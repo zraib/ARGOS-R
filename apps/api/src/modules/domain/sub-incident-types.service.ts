@@ -85,10 +85,16 @@ const BY_PARENT: Record<string, string[]> = {
 /** Repli pour un type principal hors mapping (ex. type ajouté dynamiquement). */
 const GENERIC_FALLBACK = ["secondary_fire", "evacuation", "road_cut", "power_outage", "mass_casualty", "supply_shortage"];
 
+/** Catalogue des sous-types et, pour chaque type principal, ceux qu'il propose. */
+export interface SubIncidentCatalog {
+  types: SubIncidentTypeDef[];
+  byParent: Record<string, string[]>;
+}
+
 @Injectable()
 export class SubIncidentTypesService {
   /** Catalogue complet + mapping parent→sous-types (le frontend ajoute « other »). */
-  list(): { types: SubIncidentTypeDef[]; byParent: Record<string, string[]> } {
+  list(): SubIncidentCatalog {
     return { types: SUB_TYPES, byParent: BY_PARENT };
   }
 

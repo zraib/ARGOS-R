@@ -11,6 +11,7 @@ import { Body, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Con
 import { ApiOperation, ApiResponse, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { CreateCategoryDto, CreateChannelDto, UpdateChannelDto, ChannelMembersDto, ReceiptDto, SendMessageDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { SkipAudit } from "@/common/decorators/skip-audit.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
@@ -178,6 +179,7 @@ export class CommsController {
   /** Les alertes gardées pour le compte connecté — celles qu'il aurait manquées hors ligne. */
   @Get("comms/notices")
   @RequirePermission("comms:view")
+  @ApiReturns("Notice", { array: true })
   @ApiOperation({
     summary: "Alertes adressées au compte connecté (incident déclaré dans sa région…)",
     description: "Les plus récentes d'abord ; poussées aussi par le flux temps réel à ceux qui sont connectés.",
@@ -188,6 +190,7 @@ export class CommsController {
 
   @Get("comms")
   @RequirePermission("comms:view")
+  @ApiReturns("CommsView")
   @ApiOperation({ summary: "Centre de communication : canaux, messages, présence" })
   commsAll(@CurrentUser() user: AuthUser) {
     // Les conversations directes ne sortent que pour leurs deux membres.
@@ -202,6 +205,7 @@ export class CommsController {
    */
   @Get("comms/responsables")
   @RequirePermission("comms:view")
+  @ApiReturns("Responsible", { array: true })
   @ApiOperation({
     summary: "Qui tient quoi — titulaire de chaque entité affectée et de chaque poste déployé",
     description: "Une ligne par (entité, titulaire) et par (incident, poste déployé). L'état de connexion vient du flux de présence.",

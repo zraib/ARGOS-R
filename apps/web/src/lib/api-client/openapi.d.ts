@@ -3354,6 +3354,145 @@ export interface components {
             /** @description NRBC / industriel : personnes contaminées. */
             contaminated?: number;
         };
+        Channel: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "text" | "voice";
+            topic?: string;
+            /**
+             * @description Membres autorisés (matricules).
+             *
+             *     ABSENT = canal OUVERT — c'est le cas des canaux thématiques historiques
+             *     (état-major, logistique…), qui ne changent donc pas de comportement.
+             *     DÉFINI = canal restreint : seuls les membres le voient et y écrivent.
+             *
+             *     Les canaux d'incident naissent restreints et se peuplent au fil des
+             *     engagements (lot G1).
+             */
+            members?: string[];
+            /** @description Incident porteur, pour les canaux créés à la déclaration. */
+            incidentId?: string;
+            /** @description Canal archivé avec son incident — conservé, masqué de la liste active. */
+            archived?: boolean;
+            /**
+             * @description Conversation directe entre deux comptes : ne sort du serveur que pour
+             *     ses deux membres, et sa composition ne se modifie pas.
+             */
+            direct?: boolean;
+            /** @description Les deux correspondants d'une conversation directe — pour la nommer du nom de l'AUTRE, chez chacun. */
+            correspondents?: components["schemas"]["Correspondent"][];
+        };
+        CityDef: {
+            v: string;
+            /**
+             * @description Province ou préfecture de rattachement — nom EXACT d'une entrée de
+             *     `PROVINCES_MA`. C'est ce lien qui permet de ne proposer, une province
+             *     choisie, que ses villes : la région seule mettait Marrakech et Essaouira
+             *     dans la même liste alors que 170 km les séparent.
+             */
+            province: string;
+            region: string;
+            ll: [
+                number,
+                number
+            ];
+        };
+        /** @description Pièce jointe d'un message — le contenu vit sur disque, ceci en est la fiche. */
+        CommAttachment: {
+            id: string;
+            name: string;
+            mime: string;
+            bytes: number;
+        };
+        CommCategory: {
+            id: string;
+            name: string;
+            chans: components["schemas"]["Channel"][];
+        };
+        CommMessage: {
+            id: number;
+            who: string;
+            initials: string;
+            av: string;
+            time: string;
+            txt: string;
+            /**
+             * @description MATRICULE de l'auteur — l'identité, par opposition à `who` qui en est
+             *     l'affichage. C'est le seul champ sur lequel un client peut décider si un
+             *     message est le sien : le nom affiché ne suffit pas (deux homonymes, un
+             *     grade qui change), et `mine` ne peut pas être décidé côté serveur puisque
+             *     le même message part vers tous les postes.
+             */
+            author?: string;
+            /**
+             * @description NE VIENT PLUS DU SERVEUR pour les messages d'opérateur : chaque poste le
+             *     calcule depuis `author`. Reste posé à `false` pour les messages système.
+             */
+            mine?: boolean;
+            attachment?: components["schemas"]["CommAttachment"];
+            /**
+             * @description Accusés d'une conversation DIRECTE : qui a reçu, qui a lu — des matricules,
+             *     jamais celui de l'auteur. Les deux coches de l'écran en découlent.
+             */
+            deliveredBy?: string[];
+            readBy?: string[];
+        };
+        /** @description Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la présence. */
+        CommsView: {
+            categories: components["schemas"]["CommCategory"][];
+            messages: {
+                [key: string]: components["schemas"]["CommMessage"][];
+            };
+            members: {
+                online: components["schemas"]["Member"][];
+                offline: components["schemas"]["Member"][];
+                voice: components["schemas"]["VoiceMember"][];
+            };
+        };
+        /** @description Un correspondant d'une conversation directe : son matricule, son nom affiché. */
+        Correspondent: {
+            matricule: string;
+            nom: string;
+        };
+        /** @description Statistiques de commandement (`GET /dashboard/stats`). */
+        DashStats: {
+            /**
+             * @description Déclarations et clôtures par jour sur 30 jours. ATTENTION : série encore
+             *     SIMULÉE (pseudo-aléatoire seedé) — un incident ne porte pas sa date, seulement
+             *     son heure. À remplacer quand les incidents seront datés (étape « données réelles »).
+             */
+            evolution: {
+                d: string;
+                opened: number;
+                closed: number;
+            }[];
+            severity: {
+                high: number;
+                medium: number;
+                low: number;
+            };
+            status: {
+                open: number;
+                prog: number;
+                closed: number;
+            };
+            casualties: components["schemas"]["Casualties"];
+            hospitals: {
+                id: string;
+                nom: string;
+                ville: string;
+                kind: components["schemas"]["HospitalKind"];
+                occPct: number;
+                icuPct: number;
+            }[];
+            units: {
+                total: number;
+                deployed: number;
+                ready: number;
+                avgReadiness: number;
+            };
+        };
         FeedItem: {
             time: string;
             c: string;
@@ -3426,6 +3565,13 @@ export interface components {
                 number
             ];
         };
+        /**
+         * @description Nature d'un établissement de santé — pilote le symbole cartographique.
+         *     `mil_field` / `civ_field` sont portés par les hôpitaux de campagne
+         *     (structures déployées, voir FieldHospital).
+         * @enum {string}
+         */
+        HospitalKind: "civ" | "civ_field" | "civ_reg" | "civ_univ" | "mil" | "mil_field";
         Incident: {
             id: string;
             /** @description Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService). */
@@ -3487,6 +3633,27 @@ export interface components {
             seeded?: boolean;
         };
         /**
+         * @description L'incident déclaré dans la région d'un wali, d'une place d'armes ou d'un
+         *     responsable d'établissement. Elle porte de quoi l'afficher ET de quoi
+         *     centrer la carte sans rien recharger.
+         */
+        IncidentNotice: {
+            /** @enum {string} */
+            kind: "incident_declared";
+            incidentId: string;
+            titre: string;
+            region: string;
+            ll: [
+                number,
+                number
+            ];
+            sev: string;
+            type: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /**
          * @description Un poste posé sur la carte d'une opération : un PC (OPCOM, TACOM), une
          *     cellule, un abri ou un parc d'équipement, à un point précis.
          *
@@ -3512,6 +3679,24 @@ export interface components {
             createdBy: string;
             createdAt: string;
             updatedAt: string;
+        };
+        IncidentTypeDef: {
+            id: string;
+            labels: {
+                fr: string;
+                ar: string;
+                en: string;
+            };
+            /** @description Tracé SVG (icône en trait, viewBox 24×24) */
+            icon: string;
+            /** @description Type fourni d'origine (non supprimable) */
+            builtin?: boolean;
+        };
+        Member: {
+            n: string;
+            g: string;
+            av: string;
+            initials: string;
         };
         /** @description Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
         MorgueSite: {
@@ -3568,6 +3753,8 @@ export interface components {
          * @enum {string}
          */
         MorgueStatus: "closed" | "full" | "op" | "partial";
+        /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -3578,6 +3765,32 @@ export interface components {
             spill?: "large" | "small";
             /** @enum {string} */
             release?: "continuous" | "instant";
+        };
+        /**
+         * @description Un compte a oublié son mot de passe : l'administration doit lui régénérer un
+         *     code provisoire et le lui remettre. Adressée aux seuls administrateurs qui
+         *     peuvent gérer ce compte.
+         */
+        PasswordResetNotice: {
+            /** @enum {string} */
+            kind: "password_reset_requested";
+            userId: string;
+            matricule: string;
+            nom: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        /** @description Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
+        Province: {
+            x: number;
+            y: number;
+            v: string;
+            region: string;
+            ll: [
+                number,
+                number
+            ];
         };
         QueueItem: {
             id: string;
@@ -3592,6 +3805,29 @@ export interface components {
             type: string;
             /** @enum {string} */
             urgency: "high" | "medium" | "urgent";
+        };
+        /** @description Données de référence (`GET /reference`) : provinces, villes, itinéraires animés. */
+        Reference: {
+            provinces: components["schemas"]["Province"][];
+            cities: components["schemas"]["CityDef"][];
+            vehRoutes: components["schemas"]["VehRoute"][];
+        };
+        /**
+         * @description Qui tient quoi : le titulaire d'une entité affectée (hôpital, unité, abri,
+         *     morgue, parc) ou d'un poste déployé sur un incident (`kind: "incident"`,
+         *     `entityId` = identifiant de l'incident). Sert la fiche d'une entité et la
+         *     carte, qui montrent le titulaire et son état de connexion — l'état, lui,
+         *     vient du flux de présence, jamais d'ici.
+         */
+        Responsible: {
+            /** @enum {string} */
+            kind: "equipment" | "hospital" | "incident" | "morgue" | "shelter" | "unit";
+            entityId: string;
+            /** @enum {string} */
+            role: "admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali";
+            matricule: string;
+            nom: string;
+            grade?: string;
         };
         /**
          * @description Abri d'hébergement, piloté par son responsable. Repris du catalogue statique
@@ -3652,6 +3888,21 @@ export interface components {
                 hospitals: string[];
             };
         };
+        /** @description Catalogue des sous-types et, pour chaque type principal, ceux qu'il propose. */
+        SubIncidentCatalog: {
+            types: components["schemas"]["SubIncidentTypeDef"][];
+            byParent: {
+                [key: string]: string[];
+            };
+        };
+        SubIncidentTypeDef: {
+            id: string;
+            labels: {
+                fr: string;
+                ar: string;
+                en: string;
+            };
+        };
         TransportMovement: {
             id: string;
             mission: string;
@@ -3680,6 +3931,25 @@ export interface components {
                 number,
                 number
             ];
+        };
+        /** @description Itinéraire animé sur la carte (convoi, rotation d'hélicoptère). */
+        VehRoute: {
+            id: string;
+            label: string;
+            kind: string;
+            /** @description Unités de progression par seconde. */
+            speed: number;
+            route: [
+                number,
+                number
+            ][];
+        };
+        /** @description Participant d'un salon vocal. */
+        VoiceMember: {
+            n: string;
+            initials: string;
+            av: string;
+            speaking: boolean;
         };
     };
     responses: never;
@@ -4306,11 +4576,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de IncidentTypeDef */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["IncidentTypeDef"][];
+                };
             };
         };
     };
@@ -4646,11 +4919,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description SubIncidentCatalog */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubIncidentCatalog"];
+                };
             };
         };
     };
@@ -4962,11 +5238,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de Notice */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Notice"][];
+                };
             };
         };
     };
@@ -4979,11 +5258,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description CommsView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CommsView"];
+                };
             };
         };
     };
@@ -4996,11 +5278,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de Responsible */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Responsible"][];
+                };
             };
         };
     };
@@ -5754,11 +6039,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description DashStats */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DashStats"];
+                };
             };
         };
     };
@@ -5848,11 +6136,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Reference */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Reference"];
+                };
             };
         };
     };

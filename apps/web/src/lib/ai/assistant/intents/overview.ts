@@ -43,7 +43,7 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
     ``,
     `BILAN HUMAIN · ORSEC niveau ${orsec.planLevel} (activé ${orsec.activatedAt})`,
     `  Décès ${orsec.casualties.dead} · Blessés ${orsec.casualties.injured} · Disparus ${orsec.casualties.missing} · Secourus ${orsec.casualties.rescued}`,
-    s?.casualties ? `  Stats API — Décès ${s.casualties.dead} · Blessés ${s.casualties.injured} · Disparus ${s.casualties.missing} · Secourus ${s.casualties.rescued}` : "",
+    s?.casualties ? `  Stats API — Décès ${s.casualties.dead} · Blessés ${s.casualties.injured} · Disparus ${s.casualties.missing}` : "",
     ``,
     `SANTÉ (réseau militaire · ${milHosps.length} établissements)`,
     `  Occupation moyenne lits : ${avgHospOcc}% · Occupation moyenne REA : ${avgHospRea}% · Charge ORSEC globale ${orsec.hospitalLoad}%`,

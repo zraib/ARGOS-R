@@ -24,7 +24,6 @@ import type {
   IncidentPost,
   IncidentTypeDef,
   Mission,
-  Notice,
   PostKind,
   Province,
   Responsible,
@@ -235,8 +234,8 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       api.getShelters(),
       api.getMorgues(),
     ]);
-    const commsBody = notInContract<{ categories: CommCategory[]; messages: Record<string, CommMessage[]>; members: CommMembers }>(comms);
-    const referenceBody = notInContract<{ provinces: Province[]; cities: City[]; vehRoutes: VehRoute[] }>(reference);
+    const commsBody = body(comms);
+    const referenceBody = body(reference);
     set((s) => ({
       // Décrits par le contrat : le type vient du serveur, sans conversion.
       incidents: body(incidents) ?? s.incidents,
@@ -249,13 +248,14 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       posts: body(posts) ?? s.posts,
       shelters: body(shelters) ?? s.shelters,
       morgues: body(morgues) ?? s.morgues,
-      // Pas encore décrits : conversion explicite, à retirer route par route.
+      incidentTypes: body(incidentTypes) ?? s.incidentTypes,
+      dashStats: body(dashStats) ?? s.dashStats,
+      subCatalog: body(subCatalog) ?? s.subCatalog,
+      responsables: body(responsables) ?? s.responsables,
+      rtNotices: body(notices) ?? s.rtNotices,
+      // Pas encore décrit : conversion explicite. Le catalogue sert surtout les
+      // données d'exemple que l'étape « données réelles » remplace écran par écran.
       catalog: notInContract<Catalog>(catalog) ?? s.catalog,
-      incidentTypes: notInContract<IncidentTypeDef[]>(incidentTypes) ?? s.incidentTypes,
-      dashStats: notInContract<DashStats>(dashStats) ?? s.dashStats,
-      subCatalog: notInContract<SubIncidentCatalog>(subCatalog) ?? s.subCatalog,
-      responsables: notInContract<Responsible[]>(responsables) ?? s.responsables,
-      rtNotices: notInContract<Notice[]>(notices) ?? s.rtNotices,
       comCats: commsBody?.categories ?? s.comCats,
       comMsgs: commsBody?.messages ? marquerMiens(commsBody.messages, s.sessionUser?.matricule) : s.comMsgs,
       comMembers: commsBody?.members ?? s.comMembers,

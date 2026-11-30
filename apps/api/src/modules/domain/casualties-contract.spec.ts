@@ -65,3 +65,36 @@ describe("bilan humain — compteurs d'épidémie et NRBC", () => {
     expect(corrige?.casualties).toMatchObject({ dead: 1, infected: 30 });
   });
 });
+
+// ============================================================================
+// Le bilan du tableau de bord (`GET /dashboard/stats`)
+//
+// Il venait d'une constante de démonstration (42 décès, 318 blessés…) : un
+// poste réel affichait ces chiffres sans le moindre incident. Il est la somme
+// des bilans des incidents non archivés.
+// ============================================================================
+
+describe("bilan du tableau de bord — compté sur les incidents", () => {
+  const somme = (d: DomainService, k: "dead" | "injured" | "missing") =>
+    d.listIncidents().filter((i) => !i.archived).reduce((s, i) => s + (i.casualties?.[k] ?? 0), 0);
+
+  it("additionne les bilans des incidents en cours", () => {
+    const d = new DomainService();
+    const c = d.stats().casualties;
+    expect(c.dead).toBe(somme(d, "dead"));
+    expect(c.injured).toBe(somme(d, "injured"));
+    expect(c.missing).toBe(somme(d, "missing"));
+  });
+
+  it("suit une déclaration, et oublie un incident archivé", () => {
+    const d = new DomainService();
+    const avant = d.stats().casualties;
+    const inc = d.createIncident({
+      type: "epidemic", titre: "Foyer", region: "Rabat-Salé-Kénitra", sev: "medium", st: "open", x: 1, y: 1, ll: [-6.84, 34.02],
+      casualties: { dead: 2, injured: 0, missing: 0, infected: 12 },
+    });
+    expect(d.stats().casualties).toMatchObject({ dead: avant.dead + 2, infected: (avant.infected ?? 0) + 12 });
+    d.updateIncident(inc.id, { archived: true });
+    expect(d.stats().casualties).toMatchObject({ dead: avant.dead, infected: avant.infected ?? 0 });
+  });
+});

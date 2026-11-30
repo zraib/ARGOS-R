@@ -35,6 +35,7 @@ export class DashboardController {
 
   @Get("dashboard/stats")
   @RequirePermission("dashboard:view")
+  @ApiReturns("DashStats")
   @ApiOperation({ summary: "Statistiques de commandement : évolution 30 j, gravité, bilan humain, saturation hospitalière, posture des unités" })
   dashboardStats() {
     return this.domain.stats();
@@ -78,6 +79,7 @@ export class DashboardController {
 
   @Get("reference")
   @SelfService()
+  @ApiReturns("Reference")
   @ApiOperation({ summary: "Données de référence : provinces, routes d'animation carte" })
   reference() {
     return this.domain.reference();
