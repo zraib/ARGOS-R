@@ -1,10 +1,22 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { loadDevState, saveDevState } from "@/common/dev-store";
 
 // ============================================================================
 // ARGOS — centre de communication (Phase 2, in-memory)
 // Canaux, messages et présence. En production : EMQX/MQTT + WebSocket temps réel
 // (MASTER_PLAN §5). Ici, REST simple : lecture groupée + envoi de message.
+//
+// PERSISTANCE. Canaux et messages vivaient seulement en mémoire : chaque
+// redémarrage de la station effaçait toute la conversation des opérations.
+// Ils sont désormais écrits dans l'instantané JSON `comms` (common/dev-store),
+// comme le domaine et les comptes, et relus au démarrage.
 // ============================================================================
+
+/** Ce que l'instantané `comms` garde : la structure des canaux et leurs messages. */
+interface CommsSnapshot {
+  categories?: CommCategory[];
+  messages?: Record<string, CommMessage[]>;
+}
 
 /** Pièce jointe d'un message — le contenu vit sur disque, ceci en est la fiche. */
 export interface CommAttachment {
@@ -165,6 +177,24 @@ export class CommsService {
     { n: "Cdt. N. Chraibi", g: "4e NRBC", av: "bg-gray-400 text-white", initials: "NC" },
   ];
 
+  constructor() {
+    // L'instantané fait autorité dès qu'il existe : canaux créés, renommés,
+    // archivés ou supprimés, et chaque message envoyé, survivent au redémarrage.
+    const snap = loadDevState<CommsSnapshot>("comms", {});
+    if (snap.categories?.length) this.categories.splice(0, this.categories.length, ...snap.categories);
+    if (snap.messages) {
+      for (const id of Object.keys(this.messages)) delete this.messages[id];
+      Object.assign(this.messages, snap.messages);
+      // Les identifiants de message restent strictement croissants d'un démarrage à l'autre.
+      for (const list of Object.values(snap.messages)) for (const m of list) this.dernierId = Math.max(this.dernierId, m.id);
+    }
+  }
+
+  /** Écrit l'instantané des canaux et messages (débounce dans dev-store ; no-op sans persistance). */
+  private persist(): void {
+    saveDevState("comms", { categories: this.categories, messages: this.messages } satisfies CommsSnapshot);
+  }
+
   /**
    * Le centre tel que `viewer` (un matricule) a le droit de le voir.
    *
@@ -251,6 +281,7 @@ export class CommsService {
         changed = true;
       }
     }
+    if (changed) this.persist();
     return { notify: this.otherMembers(chan, matricule), changed };
   }
 
@@ -274,6 +305,7 @@ export class CommsService {
     // messages comme les siens à quiconque rechargeait le centre.
     const entry: CommMessage = { id: this.nextMessageId(), ...msg, time };
     list.push(entry);
+    this.persist();
     return entry;
   }
 
@@ -292,6 +324,7 @@ export class CommsService {
   addCategory(name: string): CommCategory {
     const cat: CommCategory = { id: `g${Date.now()}`, name: name.trim().toUpperCase(), chans: [] };
     this.categories.push(cat);
+    this.persist();
     return cat;
   }
 
@@ -328,6 +361,7 @@ export class CommsService {
     };
     ops.chans.push(chan);
     this.messages[chan.id] = [];
+    this.persist();
     return chan;
   }
 
@@ -368,6 +402,7 @@ export class CommsService {
     };
     cat.chans.push(channel);
     this.messages[id] = [];
+    this.persist();
     return { channel, created: true };
   }
 
@@ -403,6 +438,7 @@ export class CommsService {
       chan.name = slug;
     }
     if (patch.topic !== undefined) chan.topic = patch.topic.trim();
+    this.persist();
     return chan;
   }
 
@@ -416,6 +452,7 @@ export class CommsService {
     this.assertComposable(chan);
     const set = new Set([...(chan.members ?? []), ...matricules.map((m) => m.trim()).filter(Boolean)]);
     chan.members = [...set];
+    this.persist();
     return chan;
   }
 
@@ -425,6 +462,7 @@ export class CommsService {
     this.assertComposable(chan);
     if (!chan.members) throw new BadRequestException("Ce canal est ouvert : il n'a pas de liste de membres.");
     chan.members = chan.members.filter((m) => m !== matricule);
+    this.persist();
     return chan;
   }
 
@@ -436,7 +474,10 @@ export class CommsService {
   /** Archive le canal d'un incident (appelé avec l'archivage de l'incident). */
   archiveChannelForIncident(incidentId: string, archived = true): void {
     const chan = this.categories.flatMap((c) => c.chans).find((ch) => ch.incidentId === incidentId);
-    if (chan) chan.archived = archived;
+    if (chan) {
+      chan.archived = archived;
+      this.persist();
+    }
   }
 
   /**
@@ -456,6 +497,7 @@ export class CommsService {
     }
     for (const cat of this.categories) cat.chans = cat.chans.filter((c) => c.id !== channelId);
     delete this.messages[channelId];
+    this.persist();
   }
 
   private requireChannel(channelId: string): Channel {
@@ -483,6 +525,7 @@ export class CommsService {
       // La plateforme rend compte : ce n'est le message de personne.
       mine: false,
     });
+    this.persist();
   }
 
   /**
@@ -504,6 +547,7 @@ export class CommsService {
     if (membres.length) chan.members = membres;
     cat.chans.push(chan);
     this.messages[chan.id] = [];
+    this.persist();
     return chan;
   }
 }

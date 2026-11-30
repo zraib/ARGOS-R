@@ -61,7 +61,8 @@ http:
       rule: "PathPrefix(`/llm`)"
       entryPoints: [web, websecure]
       service: llm
-      middlewares: [strip-llm, llm-origin]
+      # llm-auth d'abord : sans session IRIS valide, l'appel n'atteint jamais Ollama.
+      middlewares: [llm-auth, strip-llm, llm-origin]
       priority: 50
     web:
       rule: "PathPrefix(`/`)"
@@ -92,6 +93,13 @@ http:
     strip-routing:
       stripPrefix:
         prefixes: ["/routing"]
+    # Le runtime IA de l'hôte n'a aucune authentification propre : avant chaque
+    # appel, Traefik demande à l'API si l'en-tête Authorization du navigateur
+    # porte une session valide (GET /api/auth/llm-access → 204, sinon 401).
+    llm-auth:
+      forwardAuth:
+        address: "http://api:3005/api/auth/llm-access"
+        authRequestHeaders: ["Authorization"]
     strip-llm:
       stripPrefix:
         prefixes: ["/llm"]

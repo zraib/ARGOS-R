@@ -180,8 +180,11 @@ Quelques réglages utiles à connaître (à laisser tels quels au premier essai)
 
 3. Ouvrez un navigateur sur **http://localhost**. L'écran de connexion IRIS
    apparaît.
-4. Connectez-vous avec le compte fondateur : identifiant `m.zraib`, code
-   temporaire `ARGOS-2026`. L'application vous demande de choisir un
+4. Connectez-vous avec le compte fondateur : identifiant `m.zraib`. Le code
+   temporaire n'est écrit nulle part dans le code : l'API l'a tiré au hasard
+   à son premier démarrage. Lisez-le avec
+   `docker compose logs api | Select-String fondateur` (avec `install.ps1`, il
+   est affiché à la fin, ligne « Compte fondateur »). L'application vous demande de choisir un
    **nouveau mot de passe** : c'est obligatoire, faites-le tout de suite.
 
 > **Vérifiez** — le tableau de bord s'affiche. La carte, elle, est encore

@@ -7,6 +7,7 @@
 // ============================================================================
 
 import { AI_TIMEOUT_MS, type LlmProviderConfig, type LlmProviderId } from "@/lib/ai/config";
+import { llmHeaders } from "@/lib/ai/llm-auth";
 
 export interface LlmMessage {
   role: "system" | "user" | "assistant";
@@ -55,13 +56,13 @@ export async function listModels(cfg: LlmProviderConfig): Promise<string[]> {
   const { signal, done } = await withTimeout(3000);
   try {
     if (cfg.id === "ollama") {
-      const r = await fetch(`${cfg.endpoint}/api/tags`, { signal });
+      const r = await fetch(`${cfg.endpoint}/api/tags`, { headers: llmHeaders(cfg.endpoint), signal });
       if (!r.ok) return [];
       const d = await r.json();
       return (d?.models ?? []).map((mo: { name: string }) => mo.name).filter(Boolean);
     }
     if (cfg.id === "vllm") {
-      const r = await fetch(`${cfg.endpoint}/v1/models`, { signal });
+      const r = await fetch(`${cfg.endpoint}/v1/models`, { headers: llmHeaders(cfg.endpoint), signal });
       if (!r.ok) return [];
       const d = await r.json();
       return (d?.data ?? []).map((mo: { id: string }) => mo.id).filter(Boolean);
@@ -79,11 +80,11 @@ export async function probeProvider(cfg: LlmProviderConfig): Promise<boolean> {
   const { signal, done } = await withTimeout(3000);
   try {
     if (cfg.id === "ollama") {
-      const r = await fetch(`${cfg.endpoint}/api/tags`, { signal });
+      const r = await fetch(`${cfg.endpoint}/api/tags`, { headers: llmHeaders(cfg.endpoint), signal });
       return r.ok;
     }
     if (cfg.id === "vllm") {
-      const r = await fetch(`${cfg.endpoint}/v1/models`, { signal });
+      const r = await fetch(`${cfg.endpoint}/v1/models`, { headers: llmHeaders(cfg.endpoint), signal });
       return r.ok;
     }
     return false;
@@ -112,7 +113,7 @@ export async function warmModel(cfg: LlmProviderConfig, systemPrompt?: string): 
       : [{ role: "user", content: "OK" }];
     await fetch(`${cfg.endpoint}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: llmHeaders(cfg.endpoint, { "Content-Type": "application/json" }),
       body: JSON.stringify({ model: cfg.model, messages, stream: false, think: false, keep_alive: "30m", options: { ...OLLAMA_OPTIONS, num_predict: 1 } }),
       signal,
     });
@@ -174,7 +175,7 @@ export async function chatComplete(
     if (cfg.id === "ollama") {
       const r = await fetch(`${cfg.endpoint}/api/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: llmHeaders(cfg.endpoint, { "Content-Type": "application/json" }),
         // `think: false` — DÉCISIF. Les modèles à raisonnement (qwen3, gemma4…)
         // écrivent leur réflexion dans un champ `thinking` SÉPARÉ et laissent
         // `content` vide tant qu'ils n'ont pas conclu. ARGOS ne lit que
@@ -221,7 +222,7 @@ export async function chatComplete(
     if (cfg.id === "vllm") {
       const r = await fetch(`${cfg.endpoint}/v1/chat/completions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: llmHeaders(cfg.endpoint, { "Content-Type": "application/json" }),
         body: JSON.stringify({ model: cfg.model, messages, temperature: cfg.temperature ?? 0.2, stream: false }),
         signal,
       });
@@ -253,7 +254,7 @@ export async function chatStream(
   try {
     const r = await fetch(`${cfg.endpoint}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: llmHeaders(cfg.endpoint, { "Content-Type": "application/json" }),
       // `think: false` — le flux en avait BESOIN encore plus que l'appel bloquant :
       // un modèle à raisonnement écrit d'abord dans `thinking`, et `content` reste
       // vide fragment après fragment. Mesuré : 1er jeton visible à T+79,6 s, tout
