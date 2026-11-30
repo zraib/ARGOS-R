@@ -45,8 +45,9 @@ les fichiers, `tsc` pour les symboles), et la gate après.
 | documentation API écrite à la main et en retard | comparaison avec le contrat | remplacée par une génération depuis le code |
 
 Ce qui a été **conservé volontairement** : les dossiers « ESRI MAXAR » du
-handoff de conception (composants attribués de l'utilisateur), les données
-d'exercice, et `PERF_AUDIT.md` (l'audit de performance d'origine, dont les
+handoff de conception (composants attribués de l'utilisateur, rangés depuis
+dans `references/`), les données
+d'exercice, et `docs/archive/PERF_AUDIT.md` (l'audit de performance d'origine, dont les
 conclusions sont reprises dans [07-performance.md](07-performance.md)).
 
 ## 3. Ce qui a été refondu

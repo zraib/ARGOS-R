@@ -16,7 +16,8 @@ ARGOS-RDIA/
 │                      MinIO, EMQX, martin, Traefik), realm Keycloak, schéma Drizzle
 ├── docs/              cette documentation + docs/adr/ (décisions)
 ├── scripts/           dev.mjs (lance API + web) · gen-api-doc.mjs (03-api.md)
-├── design_handoff_argos/  référence UI haute-fidélité (spécification, pas runtime)
+├── references/       matériaux hors application : design-handoff/ (référence UI
+│                      haute-fidélité, spécification), esri-maxar/ et esri-maxar-map/
 └── README.md · package.json (commandes racine)
 ```
 

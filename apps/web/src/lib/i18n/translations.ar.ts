@@ -2,7 +2,7 @@
 // ARGOS — dictionnaire arabe (ar)
 // Fichier par langue : seul le français part dans le bundle initial ; les
 // autres langues sont chargées à la bascule (voir lib/i18n/loader.ts et
-// PERF_AUDIT.md § F-11). L'interface Dict, exhaustive, garantit qu'aucune clé
+// docs/archive/PERF_AUDIT.md § F-11). L'interface Dict, exhaustive, garantit qu'aucune clé
 // ne se perd au découpage : une clé manquante ici est une erreur de typage.
 // ============================================================================
 

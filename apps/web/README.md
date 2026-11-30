@@ -6,7 +6,7 @@ catastrophes.
 **Next.js 15 (App Router) · React 19 · TypeScript strict · Tailwind CSS ·
 Zustand · MapLibre GL.** Port **3004**.
 
-Recréation haute-fidélité de la référence de design `design_handoff_argos/`,
+Recréation haute-fidélité de la référence de design `references/design-handoff/`,
 à lire comme une **spécification** (son runtime de prototype `support.js`
 n'est pas réutilisé).
 

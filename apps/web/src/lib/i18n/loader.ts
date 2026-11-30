@@ -5,7 +5,7 @@
 // et l'arabe n'arrivent qu'à la bascule, par import dynamique — chaque branche
 // du switch devient un chunk séparé au build. Le store committe le dictionnaire
 // ET la langue dans un même set() : dir="rtl" ne peut donc jamais s'appliquer
-// avant l'arrivée des libellés arabes. Voir PERF_AUDIT.md § F-11.
+// avant l'arrivée des libellés arabes. Voir docs/archive/PERF_AUDIT.md § F-11.
 // ============================================================================
 
 import type { Lang } from "@/lib/types";
