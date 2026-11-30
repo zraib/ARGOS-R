@@ -13,7 +13,7 @@ import remarkGfm from "remark-gfm";
 //
 // Séparé ici, le module n'est chargé qu'au premier message de l'assistant,
 // c'est-à-dire après ouverture du Copilot ET envoi d'une question. Voir
-// PERF_AUDIT.md § F-01.
+// docs/archive/PERF_AUDIT.md § F-01.
 // ============================================================================
 
 export default function CopilotMarkdown({ children }: { children: string }) {

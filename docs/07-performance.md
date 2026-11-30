@@ -4,7 +4,7 @@ Ce document consigne la campagne d'optimisation menée sur ARGOS : ce qui a ét�
 mesuré, ce qui a été changé, ce que chaque changement a rapporté, et — tout
 aussi important — les constats qui se sont **effondrés** une fois mesurés. Le
 journal brut de l'audit, constat par constat, est dans
-[`PERF_AUDIT.md`](../PERF_AUDIT.md) à la racine.
+[`archive/PERF_AUDIT.md`](archive/PERF_AUDIT.md).
 
 ## Le résultat en une ligne
 

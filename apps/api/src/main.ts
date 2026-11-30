@@ -15,7 +15,7 @@ async function bootstrap() {
 
   app.setGlobalPrefix("api");
 
-  // Cache HTTP des lectures (voir PERF_AUDIT.md § F-05). Express émet déjà un
+  // Cache HTTP des lectures (voir docs/archive/PERF_AUDIT.md § F-05). Express émet déjà un
   // ETag et répond 304 sur If-None-Match ; on rend la politique EXPLICITE :
   // `no-cache` = le navigateur stocke mais REVALIDE à chaque requête. Fenêtre
   // de péremption nulle — un poste de commandement ne voit jamais une situation

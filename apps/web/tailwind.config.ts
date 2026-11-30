@@ -2,7 +2,7 @@ import type { Config } from "tailwindcss";
 
 /**
  * Tokens de design ARGOS — extraits 1:1 de l'export du design system
- * « Amin Design / Kanban RDIA » (design_handoff_argos/_ds).
+ * « Amin Design / Kanban RDIA » (references/design-handoff/_ds).
  *
  * Les couleurs sont déclarées au format canal `rgb(r g b / <alpha-value>)` pour
  * que les modificateurs d'opacité Tailwind (ex. `bg-or-500/15`, `text-rdia-300`) fonctionnent.
