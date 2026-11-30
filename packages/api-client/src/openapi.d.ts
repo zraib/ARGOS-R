@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Jeton de développement (mode dev uniquement) */
+        /** Jeton de développement (mode dev, hors production uniquement) */
         post: operations["AuthController_devToken"];
         delete?: never;
         options?: never;
@@ -135,6 +135,23 @@ export interface paths {
         put?: never;
         /** Choisir le rôle actif (compte multi-rôles) — nouveau jeton */
         post: operations["AuthController_selectRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/llm-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vérifie une session pour le relais /llm (forwardAuth) — 204 si valide */
+        get: operations["AuthController_llmAccess"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3496,6 +3513,31 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_llmAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session valide : le relais transmet l'appel au runtime IA. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pas de session valide : le relais refuse l'appel. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

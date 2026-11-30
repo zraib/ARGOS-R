@@ -84,7 +84,7 @@
             "description": ""
           }
         },
-        "summary": "Jeton de développement (mode dev uniquement)",
+        "summary": "Jeton de développement (mode dev, hors production uniquement)",
         "tags": [
           "auth"
         ]
@@ -216,6 +216,29 @@
           }
         ],
         "summary": "Choisir le rôle actif (compte multi-rôles) — nouveau jeton",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/llm-access": {
+      "get": {
+        "operationId": "AuthController_llmAccess",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Session valide : le relais transmet l'appel au runtime IA."
+          },
+          "401": {
+            "description": "Pas de session valide : le relais refuse l'appel."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Vérifie une session pour le relais /llm (forwardAuth) — 204 si valide",
         "tags": [
           "auth"
         ]
