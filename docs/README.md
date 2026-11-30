@@ -39,8 +39,9 @@ conséquences et alternatives écartées.
 - `matrice-roles-fonctionnalites.xlsx` — matrice 12 rôles × 22 fonctionnalités
   (cellules OUI/NON), **à remplir** puis à reporter dans `ROLE_PERMISSIONS` et
   dans l'onglet « Rôles & fonctionnalités » de l'application.
-- `../design_handoff_argos/` — référence de design haute-fidélité, à lire comme
+- `../references/design-handoff/` — référence de design haute-fidélité, à lire comme
   une spécification (son runtime de prototype n'est pas réutilisé).
+- `archive/PERF_AUDIT.md` — journal brut de l'audit de performance d'origine.
 
 ## Tenir cette documentation à jour
 

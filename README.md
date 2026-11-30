@@ -116,7 +116,8 @@ apps/api              API modulaire (NestJS, port 3005)
 packages/api-client   Client typé généré depuis l'OpenAPI — source canonique
 infra                 Docker Compose, realm Keycloak, schéma de base
 docs                  Documentation technique
-design_handoff_argos  Référence de design haute-fidélité (lue comme une spec)
+references           Matériaux de référence, hors application : maquette de design
+                     (design-handoff), composants carte ESRI MAXAR
 scripts/dev.mjs       Lanceur de développement, sans dépendance externe
 ```
 
