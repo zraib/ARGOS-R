@@ -46,6 +46,22 @@ function Warn([string]$msg) { Write-Host "    !   $msg" -ForegroundColor Yellow 
 # Secret aléatoire : 48 caractères parmi [0-9A-Za-z], tirés du générateur
 # cryptographique (pas Get-Random). Les octets >= 248 sont rejetés pour que
 # chaque caractère soit équiprobable (248 = 4 x 62).
+# Code initial du compte fondateur, au format des codes temporaires (XXXX-XXXX),
+# sans caractères ambigus. Tiré par le générateur cryptographique.
+function New-FounderCode {
+  $alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $buf = New-Object byte[] 1
+  $out = New-Object System.Text.StringBuilder
+  while ($out.Length -lt 9) {
+    if ($out.Length -eq 4) { [void]$out.Append("-"); continue }
+    $rng.GetBytes($buf)
+    # 248 = 8 × 31 : on rejette le reste pour ne favoriser aucun caractère.
+    if ($buf[0] -lt 248) { [void]$out.Append($alphabet[$buf[0] % 31]) }
+  }
+  $out.ToString()
+}
+
 function New-Secret {
   $chars = [char[]]((48..57) + (65..90) + (97..122))
   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -123,6 +139,7 @@ if (Test-Path $envFile) {
   $content = Get-Content (Join-Path $deploy ".env.example") -Raw
   $content = $content -replace "(?m)^POSTGRES_PASSWORD=.*$", ("POSTGRES_PASSWORD=" + (New-Secret))
   $content = $content -replace "(?m)^AUTH_DEV_SECRET=.*$", ("AUTH_DEV_SECRET=" + (New-Secret))
+  $content = $content -replace "(?m)^FOUNDER_INITIAL_CODE=.*$", ("FOUNDER_INITIAL_CODE=" + (New-FounderCode))
   if ($HttpPort -gt 0) {
     $content = $content -replace "(?m)^HTTP_PORT=.*$", "HTTP_PORT=$HttpPort"
     $content = $content -replace "(?m)^PUBLIC_URL=.*$", "PUBLIC_URL=http://localhost:$HttpPort"
@@ -174,11 +191,17 @@ while ((Get-Date) -lt $deadline) {
 }
 if ($up) { Ok "API en ligne" } else { Warn "l'API ne répond pas encore — docker compose ps, puis docker compose logs api" }
 
+# Code du fondateur : celui que ce script a écrit dans .env. Un .env antérieur
+# n'en porte pas : l'API l'a alors tiré elle-même et écrit dans son journal.
+$founderCode = "voir : docker compose logs api | Select-String fondateur"
+$envText = Get-Content $envFile -Raw
+if ($envText -match "(?m)^FOUNDER_INITIAL_CODE=(\S+)") { $founderCode = $Matches[1] }
+
 Write-Host @"
 
   Poste de commandement :  $url$(if ($Domain) { "   (public : https://$Domain)" })
   Depuis un autre poste :  la même adresse avec l'IP de la station (ipconfig) — pare-feu : autoriser le port $port en entrée (README § 11)
-  Compte fondateur      :  m.zraib  /  code temporaire ARGOS-2026  (à changer à la première connexion)
+  Compte fondateur      :  m.zraib  /  code temporaire $founderCode  (station neuve ; à changer à la première connexion)
   État de la station    :  .\scripts\status.ps1
   Fond de carte         :  $mapHint
   Démonstration à distance (tunnel, ADR 0013) :  .\scripts\tunnel.ps1

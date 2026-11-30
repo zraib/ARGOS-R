@@ -30,8 +30,10 @@ dépendances manquantes au premier lancement.
 | API | http://localhost:3005/api |
 | Documentation OpenAPI | http://localhost:3005/api/docs |
 
-Compte initial : `m.zraib` / `ARGOS-2026` — code d'amorçage **local**, remplacé
-par un mot de passe personnel à la première connexion. Les autres comptes se
+Compte initial en développement : `m.zraib` / `ARGOS-2026` — code d'amorçage
+**local**, remplacé par un mot de passe personnel à la première connexion. Une
+station de production n'accepte jamais ce code : le sien est tiré à
+l'installation (`deploy/README.md`). Les autres comptes se
 créent depuis l'écran *Gestion des utilisateurs*.
 
 ---

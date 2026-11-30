@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { resolveProvider } from "@/lib/ai/config";
+import { llmHeaders } from "@/lib/ai/llm-auth";
 
 type OllamaTag = { name: string; size: number; modified_at: string; digest: string };
 
@@ -35,6 +36,7 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
       controller = new AbortController();
       timer = setTimeout(() => controller?.abort(), 6000);
       const r = await fetch(`${cfg.endpoint.replace(/\/$/, "")}/api/tags`, {
+        headers: llmHeaders(cfg.endpoint),
         signal: controller.signal,
       });
       if (!r.ok) return;
