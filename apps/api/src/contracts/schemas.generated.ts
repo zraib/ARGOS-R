@@ -30,6 +30,394 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "missing"
     ]
   },
+  "Channel": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "text",
+          "voice"
+        ]
+      },
+      "topic": {
+        "type": "string"
+      },
+      "members": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Membres autorisés (matricules).\n\nABSENT = canal OUVERT — c'est le cas des canaux thématiques historiques\n(état-major, logistique…), qui ne changent donc pas de comportement.\nDÉFINI = canal restreint : seuls les membres le voient et y écrivent.\n\nLes canaux d'incident naissent restreints et se peuplent au fil des\nengagements (lot G1)."
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "Incident porteur, pour les canaux créés à la déclaration."
+      },
+      "archived": {
+        "type": "boolean",
+        "description": "Canal archivé avec son incident — conservé, masqué de la liste active."
+      },
+      "direct": {
+        "type": "boolean",
+        "description": "Conversation directe entre deux comptes : ne sort du serveur que pour\nses deux membres, et sa composition ne se modifie pas."
+      },
+      "correspondents": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Correspondent"
+        },
+        "description": "Les deux correspondants d'une conversation directe — pour la nommer du nom de l'AUTRE, chez chacun."
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "kind"
+    ]
+  },
+  "CityDef": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "type": "string"
+      },
+      "province": {
+        "type": "string",
+        "description": "Province ou préfecture de rattachement — nom EXACT d'une entrée de\n`PROVINCES_MA`. C'est ce lien qui permet de ne proposer, une province\nchoisie, que ses villes : la région seule mettait Marrakech et Essaouira\ndans la même liste alors que 170 km les séparent."
+      },
+      "region": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "required": [
+      "v",
+      "province",
+      "region",
+      "ll"
+    ]
+  },
+  "CommAttachment": {
+    "description": "Pièce jointe d'un message — le contenu vit sur disque, ceci en est la fiche.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "mime": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "mime",
+      "bytes"
+    ]
+  },
+  "CommCategory": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "chans": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Channel"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "chans"
+    ]
+  },
+  "CommMessage": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "who": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      },
+      "av": {
+        "type": "string"
+      },
+      "time": {
+        "type": "string"
+      },
+      "txt": {
+        "type": "string"
+      },
+      "author": {
+        "type": "string",
+        "description": "MATRICULE de l'auteur — l'identité, par opposition à `who` qui en est\nl'affichage. C'est le seul champ sur lequel un client peut décider si un\nmessage est le sien : le nom affiché ne suffit pas (deux homonymes, un\ngrade qui change), et `mine` ne peut pas être décidé côté serveur puisque\nle même message part vers tous les postes."
+      },
+      "mine": {
+        "type": "boolean",
+        "description": "NE VIENT PLUS DU SERVEUR pour les messages d'opérateur : chaque poste le\ncalcule depuis `author`. Reste posé à `false` pour les messages système."
+      },
+      "attachment": {
+        "$ref": "#/components/schemas/CommAttachment"
+      },
+      "deliveredBy": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Accusés d'une conversation DIRECTE : qui a reçu, qui a lu — des matricules,\njamais celui de l'auteur. Les deux coches de l'écran en découlent."
+      },
+      "readBy": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "who",
+      "initials",
+      "av",
+      "time",
+      "txt"
+    ]
+  },
+  "CommsView": {
+    "description": "Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la présence.",
+    "type": "object",
+    "properties": {
+      "categories": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CommCategory"
+        }
+      },
+      "messages": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/CommMessage"
+          }
+        }
+      },
+      "members": {
+        "type": "object",
+        "properties": {
+          "online": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            }
+          },
+          "offline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            }
+          },
+          "voice": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoiceMember"
+            }
+          }
+        },
+        "required": [
+          "online",
+          "offline",
+          "voice"
+        ]
+      }
+    },
+    "required": [
+      "categories",
+      "messages",
+      "members"
+    ]
+  },
+  "Correspondent": {
+    "description": "Un correspondant d'une conversation directe : son matricule, son nom affiché.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "matricule",
+      "nom"
+    ]
+  },
+  "DashStats": {
+    "description": "Statistiques de commandement (`GET /dashboard/stats`).",
+    "type": "object",
+    "properties": {
+      "evolution": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "d": {
+              "type": "string"
+            },
+            "opened": {
+              "type": "number"
+            },
+            "closed": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "d",
+            "opened",
+            "closed"
+          ]
+        },
+        "description": "Déclarations et clôtures par jour sur 30 jours. ATTENTION : série encore\nSIMULÉE (pseudo-aléatoire seedé) — un incident ne porte pas sa date, seulement\nson heure. À remplacer quand les incidents seront datés (étape « données réelles »)."
+      },
+      "severity": {
+        "type": "object",
+        "properties": {
+          "high": {
+            "type": "number"
+          },
+          "medium": {
+            "type": "number"
+          },
+          "low": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "high",
+          "medium",
+          "low"
+        ]
+      },
+      "status": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number"
+          },
+          "prog": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "prog",
+          "closed"
+        ]
+      },
+      "casualties": {
+        "$ref": "#/components/schemas/Casualties"
+      },
+      "hospitals": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "nom": {
+              "type": "string"
+            },
+            "ville": {
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/components/schemas/HospitalKind"
+            },
+            "occPct": {
+              "type": "number"
+            },
+            "icuPct": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "nom",
+            "ville",
+            "kind",
+            "occPct",
+            "icuPct"
+          ]
+        }
+      },
+      "units": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "deployed": {
+            "type": "number"
+          },
+          "ready": {
+            "type": "number"
+          },
+          "avgReadiness": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "deployed",
+          "ready",
+          "avgReadiness"
+        ]
+      }
+    },
+    "required": [
+      "evolution",
+      "severity",
+      "status",
+      "casualties",
+      "hospitals",
+      "units"
+    ]
+  },
   "FeedItem": {
     "type": "object",
     "properties": {
@@ -197,6 +585,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll"
     ]
   },
+  "HospitalKind": {
+    "description": "Nature d'un établissement de santé — pilote le symbole cartographique.\n`mil_field` / `civ_field` sont portés par les hôpitaux de campagne\n(structures déployées, voir FieldHospital).",
+    "type": "string",
+    "enum": [
+      "civ",
+      "civ_field",
+      "civ_reg",
+      "civ_univ",
+      "mil",
+      "mil_field"
+    ]
+  },
   "Incident": {
     "type": "object",
     "properties": {
@@ -337,6 +737,59 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll"
     ]
   },
+  "IncidentNotice": {
+    "description": "L'incident déclaré dans la région d'un wali, d'une place d'armes ou d'un\nresponsable d'établissement. Elle porte de quoi l'afficher ET de quoi\ncentrer la carte sans rien recharger.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "incident_declared"
+        ]
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "sev": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "incidentId",
+      "titre",
+      "region",
+      "ll",
+      "sev",
+      "type",
+      "id",
+      "at"
+    ]
+  },
   "IncidentPost": {
     "description": "Un poste posé sur la carte d'une opération : un PC (OPCOM, TACOM), une\ncellule, un abri ou un parc d'équipement, à un point précis.\n\nUn poste désigne une INSTANCE, jamais une nature : ce compte-ci (un OPCOM,\nun TACOM, une cellule — plusieurs par opération, déployés à la pose) ou\ncette entité-ci (un abri, un parc). Une instance n'est posée qu'une fois.",
     "type": "object",
@@ -397,6 +850,69 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "createdBy",
       "createdAt",
       "updatedAt"
+    ]
+  },
+  "IncidentTypeDef": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "labels": {
+        "type": "object",
+        "properties": {
+          "fr": {
+            "type": "string"
+          },
+          "ar": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fr",
+          "ar",
+          "en"
+        ]
+      },
+      "icon": {
+        "type": "string",
+        "description": "Tracé SVG (icône en trait, viewBox 24×24)"
+      },
+      "builtin": {
+        "type": "boolean",
+        "description": "Type fourni d'origine (non supprimable)"
+      }
+    },
+    "required": [
+      "id",
+      "labels",
+      "icon"
+    ]
+  },
+  "Member": {
+    "type": "object",
+    "properties": {
+      "n": {
+        "type": "string"
+      },
+      "g": {
+        "type": "string"
+      },
+      "av": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "n",
+      "g",
+      "av",
+      "initials"
     ]
   },
   "MorgueSite": {
@@ -524,6 +1040,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "partial"
     ]
   },
+  "Notice": {
+    "description": "Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire.",
+    "anyOf": [
+      {
+        "$ref": "#/components/schemas/IncidentNotice"
+      },
+      {
+        "$ref": "#/components/schemas/PasswordResetNotice"
+      }
+    ]
+  },
   "NrbcDetails": {
     "description": "Volet NRBC attaché à un incident (rempli par le wizard de déclaration).",
     "type": "object",
@@ -558,6 +1085,75 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "family"
+    ]
+  },
+  "PasswordResetNotice": {
+    "description": "Un compte a oublié son mot de passe : l'administration doit lui régénérer un\ncode provisoire et le lui remettre. Adressée aux seuls administrateurs qui\npeuvent gérer ce compte.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "password_reset_requested"
+        ]
+      },
+      "userId": {
+        "type": "string"
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "userId",
+      "matricule",
+      "nom",
+      "id",
+      "at"
+    ]
+  },
+  "Province": {
+    "description": "Province du référentiel, avec sa position sur la silhouette du tableau de bord.",
+    "type": "object",
+    "properties": {
+      "x": {
+        "type": "number"
+      },
+      "y": {
+        "type": "number"
+      },
+      "v": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "required": [
+      "x",
+      "y",
+      "v",
+      "region",
+      "ll"
     ]
   },
   "QueueItem": {
@@ -608,6 +1204,91 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "target",
       "type",
       "urgency"
+    ]
+  },
+  "Reference": {
+    "description": "Données de référence (`GET /reference`) : provinces, villes, itinéraires animés.",
+    "type": "object",
+    "properties": {
+      "provinces": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Province"
+        }
+      },
+      "cities": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CityDef"
+        }
+      },
+      "vehRoutes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VehRoute"
+        }
+      }
+    },
+    "required": [
+      "provinces",
+      "cities",
+      "vehRoutes"
+    ]
+  },
+  "Responsible": {
+    "description": "Qui tient quoi : le titulaire d'une entité affectée (hôpital, unité, abri,\nmorgue, parc) ou d'un poste déployé sur un incident (`kind: \"incident\"`,\n`entityId` = identifiant de l'incident). Sert la fiche d'une entité et la\ncarte, qui montrent le titulaire et son état de connexion — l'état, lui,\nvient du flux de présence, jamais d'ici.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "equipment",
+          "hospital",
+          "incident",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "entityId": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "bluecell",
+          "greencell",
+          "opcom",
+          "orangecell",
+          "place_arme",
+          "resp_equipment",
+          "resp_hospital",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "tacom",
+          "wali"
+        ]
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "entityId",
+      "role",
+      "matricule",
+      "nom"
     ]
   },
   "Shelter": {
@@ -775,6 +1456,63 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "time"
     ]
   },
+  "SubIncidentCatalog": {
+    "description": "Catalogue des sous-types et, pour chaque type principal, ceux qu'il propose.",
+    "type": "object",
+    "properties": {
+      "types": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SubIncidentTypeDef"
+        }
+      },
+      "byParent": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "required": [
+      "types",
+      "byParent"
+    ]
+  },
+  "SubIncidentTypeDef": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "labels": {
+        "type": "object",
+        "properties": {
+          "fr": {
+            "type": "string"
+          },
+          "ar": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fr",
+          "ar",
+          "en"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "labels"
+    ]
+  },
   "TransportMovement": {
     "type": "object",
     "properties": {
@@ -877,6 +1615,67 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "x",
       "y",
       "ll"
+    ]
+  },
+  "VehRoute": {
+    "description": "Itinéraire animé sur la carte (convoi, rotation d'hélicoptère).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "speed": {
+        "type": "number",
+        "description": "Unités de progression par seconde."
+      },
+      "route": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "kind",
+      "speed",
+      "route"
+    ]
+  },
+  "VoiceMember": {
+    "description": "Participant d'un salon vocal.",
+    "type": "object",
+    "properties": {
+      "n": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      },
+      "av": {
+        "type": "string"
+      },
+      "speaking": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "n",
+      "initials",
+      "av",
+      "speaking"
     ]
   }
 };

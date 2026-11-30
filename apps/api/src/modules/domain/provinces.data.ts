@@ -12,6 +12,12 @@ export interface ProvinceDef {
   ll: [number, number];
 }
 
+/** Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
+export interface Province extends ProvinceDef {
+  x: number;
+  y: number;
+}
+
 /** Transformation géo → SVG (inverse de svgToLL côté web). */
 export function llToSvg([lng, lat]: [number, number]): { x: number; y: number } {
   return { x: Math.round(((lng + 17) * 430) / 16), y: Math.round(40 + ((36 - lat) * 650) / 15) };

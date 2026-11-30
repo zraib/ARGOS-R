@@ -548,16 +548,19 @@ export function aggregateCasualties(
   const sortedTypes = [...byType.values()].sort((a, b) => b.total - a.total).slice(0, perTypeLimit);
   const sortedTop = [...topImpact].sort((a, b) => b.impact - a.impact).slice(0, topLimit);
 
-  // Fusion DashStats.casualties dans totaux (valeurs globales API ≥ local incident)
+  // Fusion avec le bilan de l'API (DashStats.casualties) : il est la SOMME des
+  // bilans des incidents non archivés, donc les mêmes incidents que la liste
+  // locale. Le plus grand des deux l'emporte, sans jamais additionner : une
+  // addition compterait deux fois chaque infecté ou contaminé.
   const fromDash = dashStats?.casualties;
   const aggTotals = {
     dead: Math.max(totals.dead, fromDash?.dead ?? 0),
     injured: Math.max(totals.injured, fromDash?.injured ?? 0),
     missing: Math.max(totals.missing, fromDash?.missing ?? 0),
-    rescued: fromDash?.rescued ?? (dashStats ? 0 : totals.rescued),
-    infected: totals.infected + (fromDash?.infected ?? 0),
-    exposed: totals.exposed + (fromDash?.exposed ?? 0),
-    contaminated: totals.contaminated + (fromDash?.contaminated ?? 0),
+    rescued: totals.rescued,
+    infected: Math.max(totals.infected, fromDash?.infected ?? 0),
+    exposed: totals.exposed,
+    contaminated: Math.max(totals.contaminated, fromDash?.contaminated ?? 0),
   };
 
   const hasEpi =

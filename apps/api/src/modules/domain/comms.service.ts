@@ -55,7 +55,7 @@ export interface CommMessage {
   deliveredBy?: string[];
   readBy?: string[];
 }
-interface Channel {
+export interface Channel {
   id: string;
   name: string;
   kind: "text" | "voice";
@@ -92,16 +92,31 @@ export interface Correspondent {
   matricule: string;
   nom: string;
 }
-interface CommCategory {
+export interface CommCategory {
   id: string;
   name: string;
   chans: Channel[];
 }
-interface Member {
+export interface Member {
   n: string;
   g: string;
   av: string;
   initials: string;
+}
+
+/** Participant d'un salon vocal. */
+export interface VoiceMember {
+  n: string;
+  initials: string;
+  av: string;
+  speaking: boolean;
+}
+
+/** Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la présence. */
+export interface CommsView {
+  categories: CommCategory[];
+  messages: Record<string, CommMessage[]>;
+  members: { online: Member[]; offline: Member[]; voice: VoiceMember[] };
 }
 
 /**
@@ -157,7 +172,7 @@ export class CommsService {
     c5: [{ id: 1, who: "Sgt. N. Chraibi", initials: "NC", av: "bg-gray-500 text-white", time: "07:15", txt: "Village Tizi N'Test : 12 habitations effondrées, besoin équipe cynophile." }],
   };
 
-  private readonly voice = [
+  private readonly voice: VoiceMember[] = [
     { n: "Gén. R. Alaoui", initials: "RA", av: "bg-rdia-600 text-white", speaking: true },
     { n: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", speaking: false },
     { n: "Cdt. H. Berrada", initials: "HB", av: "bg-green-500 text-white", speaking: true },
@@ -204,7 +219,7 @@ export class CommsService {
    * restreints restent servis comme avant : leur liste de membres gouverne
    * la participation, pas la lecture.
    */
-  all(viewer?: string) {
+  all(viewer?: string): CommsView {
     const visible = (ch: Channel) => !ch.direct || (!!viewer && this.isMember(ch, viewer));
     // Une conversation directe porte, chez chacun, le nom de l'AUTRE : on ne
     // lit pas « alami-bennani » dans sa propre liste, on lit « Cdt. S. Bennani ».

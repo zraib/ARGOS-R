@@ -42,6 +42,7 @@ export class IncidentsController {
 
   @Get("incident-types")
   @RequirePermission("incidents:view")
+  @ApiReturns("IncidentTypeDef", { array: true })
   @ApiOperation({ summary: "Catalogue paramétrable des types d'incident (libellés FR/AR/EN + icônes)" })
   incidentTypesList() {
     return this.incidentTypes.list();
@@ -259,6 +260,7 @@ export class IncidentsController {
 
   @Get("sub-incident-types")
   @RequirePermission("subincidents:view")
+  @ApiReturns("SubIncidentCatalog")
   @ApiOperation({ summary: "Catalogue des sous-types + mapping par type d'incident principal" })
   subIncidentTypesList() {
     return this.subIncidentTypes.list();

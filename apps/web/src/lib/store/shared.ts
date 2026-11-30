@@ -7,9 +7,7 @@
 // ============================================================================
 
 import { type StreamHandle } from "@/lib/realtime/stream";
-import type {
-  Member,
-  } from "@/lib/types";
+import type { components } from "@/lib/api-client/openapi";
 import type { AiIncidentRow, AiHospitalRow, AiTopEquip, AiAnswerStats, AiCrossBlock, AiSuggestion } from "@/lib/ai/assistant";
 import { api } from "@/lib/api";
 import type { AiUnitResult } from "@/lib/ai/assistant";
@@ -18,11 +16,7 @@ import type { RiskPrediction } from "@/lib/ai/risk/types";
 
 
 /** Présence du centre de communication (interlocuteurs + salle vocale). */
-export interface CommMembers {
-  online: Member[];
-  offline: Member[];
-  voice: { n: string; initials: string; av: string; speaking: boolean }[];
-}
+export type CommMembers = components["schemas"]["CommsView"]["members"];
 
 export const EMPTY_MEMBERS: CommMembers = { online: [], offline: [], voice: [] };
 

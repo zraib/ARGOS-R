@@ -1,5 +1,4 @@
 import type { components } from "@/lib/api-client/openapi";
-import type { Role } from "@/lib/roles";
 // ============================================================================
 // ARGOS — types du domaine
 // Partagés par la couche de données, le store et l'UI.
@@ -33,6 +32,35 @@ export type MorgueStatus = Schemas["MorgueStatus"];
 export type FeedItem = Schemas["FeedItem"];
 /** Poste de commandement rattaché à un incident (contrat OpenAPI). */
 export type IncidentPost = Schemas["IncidentPost"];
+/** Type d'incident du catalogue paramétrable (libellés trilingues + icône). */
+export type IncidentTypeDef = Schemas["IncidentTypeDef"];
+export type SubIncidentTypeDef = Schemas["SubIncidentTypeDef"];
+/** Catalogue des sous-types + mapping par type d'incident principal. */
+export type SubIncidentCatalog = Schemas["SubIncidentCatalog"];
+/** Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
+export type Province = Schemas["Province"];
+/** Ville / commune du référentiel de localisation fine. */
+export type City = Schemas["CityDef"];
+/** Itinéraire animé sur la carte (convoi, rotation d'hélicoptère). */
+export type VehRoute = Schemas["VehRoute"];
+/** Statistiques de commandement (`/dashboard/stats`). */
+export type DashStats = Schemas["DashStats"];
+export type Channel = Schemas["Channel"];
+export type ChannelKind = Channel["kind"];
+export type CommCategory = Schemas["CommCategory"];
+/** Pièce jointe d'un message — le contenu vit côté serveur. */
+export type CommAttachment = Schemas["CommAttachment"];
+/**
+ * Message du centre de communication. `mine` n'est jamais servi : le même
+ * message part vers tous les postes, il se décide ici (`marquerMiens`).
+ */
+export type CommMessage = Schemas["CommMessage"] & { mine?: boolean };
+/** Qui tient quoi : titulaire d'une entité affectée ou d'un poste déployé. */
+export type Responsible = Schemas["Responsible"];
+export type IncidentNotice = Schemas["IncidentNotice"];
+export type PasswordResetNotice = Schemas["PasswordResetNotice"];
+/** Alerte adressée au compte (incident déclaré dans sa région…). */
+export type Notice = Schemas["Notice"];
 
 export type Lang = "fr" | "ar" | "en";
 
@@ -42,14 +70,6 @@ export type Lang = "fr" | "ar" | "en";
  * types sans modifier le code.
  */
 export type IncidentType = string;
-
-/** Définition d'un type d'incident (catalogue API : libellés trilingues + icône). */
-export interface IncidentTypeDef {
-  id: string;
-  labels: { fr: string; ar: string; en: string };
-  icon: string;
-  builtin?: boolean;
-}
 
 export type Severity = "high" | "medium" | "low";
 export type IncidentStatus = "open" | "prog" | "closed";
@@ -139,18 +159,6 @@ export interface NrbcPlume {
   };
 }
 
-/** Sous-type d'incident (libellés trilingues, servis par l'API). */
-export interface SubIncidentTypeDef {
-  id: string;
-  labels: { fr: string; ar: string; en: string };
-}
-
-/** Catalogue des sous-types + mapping par type d'incident principal. */
-export interface SubIncidentCatalog {
-  types: SubIncidentTypeDef[];
-  byParent: Record<string, string[]>;
-}
-
 export type UnitReadiness = "ready" | "deployed" | "standby";
 
 /**
@@ -211,37 +219,7 @@ export const ARGOS_WARD_REFERENCE: { key: HospitalServiceKey; label: string; def
 
 export type FieldHospStatus = "op" | "partial";
 
-export interface VehRoute {
-  id: string;
-  label: string;
-  kind: string;
-  /** unités de progression par seconde */
-  speed: number;
-  route: [number, number][];
-}
-
 // --- Communications ------------------------------------------------------
-
-export type ChannelKind = "text" | "voice";
-
-export interface Channel {
-  id: string;
-  name: string;
-  kind: ChannelKind;
-  topic?: string;
-  /**
-   * Matricules autorisés. ABSENT = canal OUVERT (les canaux thématiques
-   * historiques) ; DÉFINI = canal restreint à cette liste.
-   */
-  members?: string[];
-  /** Incident porteur, pour les canaux nés d'une déclaration. */
-  incidentId?: string;
-  archived?: boolean;
-  /** Conversation directe entre deux comptes — servie à ses deux membres seulement. */
-  direct?: boolean;
-  /** Les deux correspondants d'une conversation directe (le nom servi est déjà celui de l'autre). */
-  correspondents?: { matricule: string; nom: string }[];
-}
 
 /** Compte joignable, tel que l'annuaire du centre de communication le rend. */
 export interface DirectoryEntry {
@@ -250,81 +228,6 @@ export interface DirectoryEntry {
   grade?: string;
   roles: string[];
 }
-
-export interface CommCategory {
-  id: string;
-  name: string;
-  chans: Channel[];
-}
-
-/** Pièce jointe d'un message — le contenu vit côté serveur (lot COMMS). */
-export interface CommAttachment {
-  id: string;
-  name: string;
-  mime: string;
-  bytes: number;
-}
-
-export interface CommMessage {
-  id: number;
-  /** Nom affiché de l'auteur. */
-  who: string;
-  /** MATRICULE de l'auteur — c'est lui, et non le nom, qui dit si le message est le nôtre. */
-  author?: string;
-  initials: string;
-  /** classes Tailwind pour l'avatar */
-  av: string;
-  time: string;
-  txt: string;
-  mine?: boolean;
-  /** Absente pour un message de texte seul — la majorité. */
-  attachment?: CommAttachment;
-  /** Accusés d'une conversation directe : qui a reçu, qui a lu (matricules) — les coches en découlent. */
-  deliveredBy?: string[];
-  readBy?: string[];
-}
-
-/**
- * Qui tient quoi — une ligne par (entité, titulaire) ou (incident, poste
- * déployé). Miroir de l'API ; l'état de connexion vient de la présence.
- */
-export interface Responsible {
-  kind: "hospital" | "unit" | "shelter" | "morgue" | "equipment" | "incident";
-  entityId: string;
-  role: Role;
-  matricule: string;
-  nom: string;
-  grade?: string;
-}
-
-/** Une alerte adressée au compte (incident déclaré dans sa région…). Miroir de l'API. */
-/** Ce que toute alerte adressée porte (miroir de l'API). */
-interface NoticeBase {
-  id: string;
-  at: string;
-}
-
-/** L'incident déclaré dans la région du compte — de quoi centrer la carte dessus. */
-export interface IncidentNotice extends NoticeBase {
-  kind: "incident_declared";
-  incidentId: string;
-  titre: string;
-  region: string;
-  ll: [number, number];
-  sev: string;
-  type: string;
-}
-
-/** Un compte a oublié son mot de passe : l'administration doit lui régénérer un code provisoire. */
-export interface PasswordResetNotice extends NoticeBase {
-  kind: "password_reset_requested";
-  userId: string;
-  matricule: string;
-  nom: string;
-}
-
-/** Une alerte adressée — discriminée par `kind`, pour que la cloche sache où mener. */
-export type Notice = IncidentNotice | PasswordResetNotice;
 
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
 export type PostKind = "opcom" | "tacom" | "bluecell" | "greencell" | "orangecell" | "shelter" | "equipment";
@@ -347,46 +250,8 @@ export interface PresenceUser {
   since: string;
 }
 
-export interface Member {
-  n: string;
-  g: string;
-  av: string;
-  initials: string;
-}
-
-export interface Province {
-  v: string;
-  region: string;
-  x: number;
-  y: number;
-  /** Coordonnées géographiques du chef-lieu [lng, lat] */
-  ll?: [number, number];
-}
-
-/** Ville / commune (référentiel de localisation fine, API /reference). */
-export interface City {
-  v: string;
-  /** Province ou préfecture de rattachement — nom exact d'une `Province.v`. */
-  province: string;
-  region: string;
-  ll: [number, number];
-}
-
-/** Statistiques de commandement servies par l'API (/dashboard/stats). */
-export interface DashStats {
-  evolution: { d: string; opened: number; closed: number }[];
-  severity: { high: number; medium: number; low: number };
-  status: { open: number; prog: number; closed: number };
-  casualties: {
-    dead: number; injured: number; missing: number; rescued: number;
-    /** Champs optionnels (NRBC / épidémiologique) */
-    infected?: number;
-    exposed?: number;
-    contaminated?: number;
-  };
-  hospitals: { id: string; nom: string; ville: string; kind?: HospitalKind; occPct: number; icuPct: number }[];
-  units: { total: number; deployed: number; ready: number; avgReadiness: number };
-}
+/** Interlocuteur du centre de communication (contrat OpenAPI). */
+export type Member = Schemas["Member"];
 
 // --- Flux externes : sismologie (EMSC) & météo (Open-Meteo) --------------
 // Contrats stables servis par l'API (proxy souverain, voir docs/adr/0002).
