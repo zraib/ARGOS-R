@@ -155,6 +155,23 @@ function marquerMiens(
   return sortie;
 }
 
+/**
+ * Le corps d'une réponse réussie, typé par le contrat OpenAPI — ou `undefined`
+ * quand la route a échoué (permission manquante, serveur injoignable).
+ */
+function body<T>(r: PromiseSettledResult<{ data?: T }>): T | undefined {
+  return r.status === "fulfilled" ? r.value.data : undefined;
+}
+
+/**
+ * Même lecture pour une route dont la réponse n'est PAS encore décrite dans le
+ * contrat : le type est affirmé ici, sans vérification. Chaque appel est une
+ * dette à solder en décrivant la route côté serveur (`@ApiReturns`).
+ */
+function notInContract<T>(r: PromiseSettledResult<{ data?: unknown }>): T | undefined {
+  return r.status === "fulfilled" ? (r.value.data as T | undefined) : undefined;
+}
+
 export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = (set, get) => ({
   incidents: [],
   units: [],
@@ -194,7 +211,11 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   // Charge le domaine depuis l'API. Chaque entité dégrade proprement si le rôle
   // n'a pas la permission de lecture (tableau vide plutôt qu'erreur bloquante).
   loadDomain: async (opts) => {
-    const results = await Promise.allSettled([
+    const [
+      incidents, units, hospitals, fieldHosps, feed, queue, movements,
+      catalog, comms, reference, incidentTypes, dashStats, subCatalog,
+      responsables, notices, posts, shelters, morgues,
+    ] = await Promise.allSettled([
       api.getIncidents(),
       api.getUnits(),
       api.getHospitals(),
@@ -214,35 +235,33 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       api.getShelters(),
       api.getMorgues(),
     ]);
-    const data = <T,>(i: number): T | undefined =>
-      results[i].status === "fulfilled"
-        ? ((results[i] as PromiseFulfilledResult<{ data?: unknown }>).value.data as T | undefined)
-        : undefined;
-    const comms = data<{ categories: CommCategory[]; messages: Record<string, CommMessage[]>; members: CommMembers }>(8);
-    const reference = data<{ provinces: Province[]; cities: City[]; vehRoutes: VehRoute[] }>(9);
+    const commsBody = notInContract<{ categories: CommCategory[]; messages: Record<string, CommMessage[]>; members: CommMembers }>(comms);
+    const referenceBody = notInContract<{ provinces: Province[]; cities: City[]; vehRoutes: VehRoute[] }>(reference);
     set((s) => ({
-      incidents: data<Incident[]>(0) ?? s.incidents,
-      units: data<Unit[]>(1) ?? s.units,
-      hospitals: data<Hospital[]>(2) ?? s.hospitals,
-      fieldHosps: data<FieldHospital[]>(3) ?? s.fieldHosps,
-      feed: data<FeedItem[]>(4) ?? s.feed,
-      queue: data<QueueItem[]>(5) ?? s.queue,
-      movements: data<TransportMovement[]>(6) ?? s.movements,
-      catalog: data<Catalog>(7) ?? s.catalog,
-      incidentTypes: data<IncidentTypeDef[]>(10) ?? s.incidentTypes,
-      dashStats: data<DashStats>(11) ?? s.dashStats,
-      subCatalog: data<SubIncidentCatalog>(12) ?? s.subCatalog,
-      responsables: data<Responsible[]>(13) ?? s.responsables,
-      rtNotices: data<Notice[]>(14) ?? s.rtNotices,
-      posts: data<IncidentPost[]>(15) ?? s.posts,
-      shelters: data<Shelter[]>(16) ?? s.shelters,
-      morgues: data<MorgueSite[]>(17) ?? s.morgues,
-      comCats: comms?.categories ?? s.comCats,
-      comMsgs: comms?.messages ? marquerMiens(comms.messages, s.sessionUser?.matricule) : s.comMsgs,
-      comMembers: comms?.members ?? s.comMembers,
-      provinces: reference?.provinces ?? s.provinces,
-      cities: reference?.cities ?? s.cities,
-      vehRoutes: reference?.vehRoutes ?? s.vehRoutes,
+      // Décrits par le contrat : le type vient du serveur, sans conversion.
+      incidents: body(incidents) ?? s.incidents,
+      units: body(units) ?? s.units,
+      hospitals: body(hospitals) ?? s.hospitals,
+      fieldHosps: body(fieldHosps) ?? s.fieldHosps,
+      feed: body(feed) ?? s.feed,
+      queue: body(queue) ?? s.queue,
+      movements: body(movements) ?? s.movements,
+      posts: body(posts) ?? s.posts,
+      shelters: body(shelters) ?? s.shelters,
+      morgues: body(morgues) ?? s.morgues,
+      // Pas encore décrits : conversion explicite, à retirer route par route.
+      catalog: notInContract<Catalog>(catalog) ?? s.catalog,
+      incidentTypes: notInContract<IncidentTypeDef[]>(incidentTypes) ?? s.incidentTypes,
+      dashStats: notInContract<DashStats>(dashStats) ?? s.dashStats,
+      subCatalog: notInContract<SubIncidentCatalog>(subCatalog) ?? s.subCatalog,
+      responsables: notInContract<Responsible[]>(responsables) ?? s.responsables,
+      rtNotices: notInContract<Notice[]>(notices) ?? s.rtNotices,
+      comCats: commsBody?.categories ?? s.comCats,
+      comMsgs: commsBody?.messages ? marquerMiens(commsBody.messages, s.sessionUser?.matricule) : s.comMsgs,
+      comMembers: commsBody?.members ?? s.comMembers,
+      provinces: referenceBody?.provinces ?? s.provinces,
+      cities: referenceBody?.cities ?? s.cities,
+      vehRoutes: referenceBody?.vehRoutes ?? s.vehRoutes,
       domainLoaded: true,
     }));
     // Re-calcul IA prédictions risques (100% données ARGOS réel chargées · IA Ollama
@@ -285,8 +304,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
         occ: 0,
         statut: "partial",
         depuis: "J+0",
-        x: h.x + 8 + n * 4,
-        y: h.y + 10 + n * 3,
         ll: [h.ll[0] + 0.05 * n, h.ll[1] - 0.04 * n],
       };
       return { fieldHosps: [...s.fieldHosps, entry] };

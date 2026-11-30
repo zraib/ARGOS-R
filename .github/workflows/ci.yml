@@ -31,6 +31,15 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # L'image Docker démarre `node dist/main.js` : le build doit le produire
+      # à cet endroit (un fichier hors de src/ dans la compilation le déplace).
+      - name: Build
+        run: npm run build && test -f dist/main.js
+      # Le contrat versionné (packages/api-client/openapi.json) doit suivre le
+      # code : sinon `npm run contract:sync` puis commiter.
+      - name: Contract check
+        run: node scripts/contract-check.mjs
+        working-directory: .
 
   web:
     name: Web (types + tests + build)

@@ -16,6 +16,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -27,6 +28,7 @@ export class HospitalsController {
   ) {}
 
   @Get("hospitals")
+  @ApiReturns("Hospital", { array: true })
   @RequirePermission("hospinet:view")
   @ApiOperation({ summary: "Liste des hôpitaux" })
   hospitals() {
@@ -103,6 +105,7 @@ export class HospitalsController {
   }
 
   @Get("field-hospitals")
+  @ApiReturns("FieldHospital", { array: true })
   @RequirePermission("hospinet:view")
   @ApiOperation({
     summary: "Hôpitaux de campagne visibles.",

@@ -10,6 +10,22 @@
 import type { NrbcDetails } from "@/modules/nrbc/nrbc.types";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
 
+/**
+ * Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
+ * les deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas
+ * de « blessés » au sens propre : infectés pour une épidémie, contaminés pour
+ * un incident NRBC ou industriel. L'assistant de déclaration les saisit.
+ */
+export interface Casualties {
+  dead: number;
+  injured: number;
+  missing: number;
+  /** Épidémie : personnes infectées. */
+  infected?: number;
+  /** NRBC / industriel : personnes contaminées. */
+  contaminated?: number;
+}
+
 export interface Incident {
   id: string;
   /** Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService). */
@@ -34,7 +50,7 @@ export interface Incident {
   y: number;
   ll: [number, number];
   /** Bilan humain saisi à la déclaration (optionnel). */
-  casualties?: { dead: number; injured: number; missing: number };
+  casualties?: Casualties;
   /**
    * Le bilan tel que l'opérateur l'a DÉCLARÉ ou corrigé. `casualties` en est
    * la lecture : jamais moins que les victimes nommées de chaque nature,
@@ -71,7 +87,7 @@ export interface SubIncident {
   /** Localisation propre du sous-incident [lng, lat] (optionnel). */
   ll?: [number, number];
   /** Bilan humain propre au sous-incident (optionnel). */
-  casualties?: { dead: number; injured: number; missing: number };
+  casualties?: Casualties;
   /** Intervenants rattachés au sous-incident (IDs d'unités / d'hôpitaux). */
   responders?: { units: string[]; hospitals: string[] };
 }
@@ -158,6 +174,8 @@ export interface FieldHospital {
   depuis: string;
   /** Réseau de rattachement : campagne militaire ou campagne civile. */
   kind?: "mil_field" | "civ_field";
+  /** Position [lng, lat] sur la carte. Absente sur les sites enregistrés avant qu'elle soit portée. */
+  ll?: [number, number];
 }
 
 /**

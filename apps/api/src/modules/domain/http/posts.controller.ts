@@ -20,6 +20,7 @@ import { DeploymentService } from "@/modules/domain/deployment.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { UsersService } from "@/modules/iam/users.service";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -37,6 +38,7 @@ export class PostsController {
   private readonly accountHasRole = (matricule: string, role: string) => this.users.hasRole(matricule, role as Parameters<UsersService["hasRole"]>[1]);
 
   @Get("posts")
+  @ApiReturns("IncidentPost", { array: true })
   @RequirePermission("map:view")
   @ApiOperation({
     summary: "Postes posés sur la carte — ceux des opérations visibles par le compte",

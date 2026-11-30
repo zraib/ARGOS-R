@@ -14,6 +14,7 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import { RiskService } from "@/modules/domain/risk.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -52,6 +53,7 @@ export class DashboardController {
   }
 
   @Get("feed")
+  @ApiReturns("FeedItem", { array: true })
   @RequirePermission("dashboard:view")
   @ApiOperation({ summary: "Fil des événements" })
   feed() {
@@ -59,6 +61,7 @@ export class DashboardController {
   }
 
   @Get("dispatch/queue")
+  @ApiReturns("QueueItem", { array: true })
   @RequirePermission("dispatch:view")
   @ApiOperation({ summary: "File de dispatching (besoins entrants)" })
   queue() {
@@ -66,6 +69,7 @@ export class DashboardController {
   }
 
   @Get("dispatch/movements")
+  @ApiReturns("TransportMovement", { array: true })
   @RequirePermission("dispatch:view")
   @ApiOperation({ summary: "Mouvements de transport en cours" })
   movements() {

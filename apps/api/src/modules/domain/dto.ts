@@ -32,6 +32,13 @@ export class CasualtiesDto {
   @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) dead!: number;
   @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) injured!: number;
   @ApiProperty({ minimum: 0 }) @IsInt() @Min(0) missing!: number;
+  // L'assistant de déclaration envoie ces deux compteurs pour une épidémie ou un
+  // incident NRBC. Ils manquaient ici : la validation stricte refusait alors
+  // TOUTE la déclaration (400 « property infected should not exist »).
+  @ApiPropertyOptional({ minimum: 0, description: "Épidémie : personnes infectées" })
+  @IsOptional() @IsInt() @Min(0) infected?: number;
+  @ApiPropertyOptional({ minimum: 0, description: "NRBC / industriel : personnes contaminées" })
+  @IsOptional() @IsInt() @Min(0) contaminated?: number;
 }
 
 /** Premiers intervenants rattachés (identifiants d'unités / d'hôpitaux). */
