@@ -24,16 +24,30 @@ import type {
   TransportMovement,
   Unit,
 } from "@/modules/domain/domain.types";
+import type { CommsView } from "@/modules/domain/comms.service";
+import type { DashStats } from "@/modules/domain/domain.analytics";
+import type { Reference } from "@/modules/domain/domain.service";
+import type { IncidentTypeDef } from "@/modules/domain/incident-types.service";
+import type { SubIncidentCatalog } from "@/modules/domain/sub-incident-types.service";
+import type { Notice } from "@/modules/realtime/realtime.service";
+import type { Responsible } from "@/shared/responsibilities";
 
 export interface ContractTypes {
+  CommsView: CommsView;
+  DashStats: DashStats;
   FeedItem: FeedItem;
   FieldHospital: FieldHospital;
   Hospital: Hospital;
   Incident: Incident;
   IncidentPost: IncidentPost;
+  IncidentTypeDef: IncidentTypeDef;
   MorgueSite: MorgueSite;
+  Notice: Notice;
   QueueItem: QueueItem;
+  Reference: Reference;
+  Responsible: Responsible;
   Shelter: Shelter;
+  SubIncidentCatalog: SubIncidentCatalog;
   TransportMovement: TransportMovement;
   Unit: Unit;
 }

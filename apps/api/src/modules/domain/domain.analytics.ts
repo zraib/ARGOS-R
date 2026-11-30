@@ -7,8 +7,9 @@
 // la main, et pour que le service garde la seule responsabilité de l'état.
 // ============================================================================
 
-import { ORSEC_BOARD, ROSTER, TRIAGE_ZONES, type EquipItem } from "@/modules/domain/catalog.data";
-import type { Hospital, Incident, Unit } from "@/modules/domain/domain.types";
+import { ROSTER, TRIAGE_ZONES, type EquipItem } from "@/modules/domain/catalog.data";
+import type { HospitalKind } from "@/modules/domain/hospitals.data";
+import type { Casualties, Hospital, Incident, Unit } from "@/modules/domain/domain.types";
 
 /** Ce que les calculs ont besoin de voir du domaine. */
 export interface DomainSnapshot {
@@ -18,13 +19,29 @@ export interface DomainSnapshot {
   equipment: EquipItem[];
 }
 
+/** Statistiques de commandement (`GET /dashboard/stats`). */
+export interface DashStats {
+  /**
+   * Déclarations et clôtures par jour sur 30 jours. ATTENTION : série encore
+   * SIMULÉE (pseudo-aléatoire seedé) — un incident ne porte pas sa date, seulement
+   * son heure. À remplacer quand les incidents seront datés (étape « données réelles »).
+   */
+  evolution: { d: string; opened: number; closed: number }[];
+  severity: { high: number; medium: number; low: number };
+  status: { open: number; prog: number; closed: number };
+  /** Bilan humain : somme des bilans des incidents non archivés. */
+  casualties: Casualties;
+  hospitals: { id: string; nom: string; ville: string; kind: HospitalKind; occPct: number; icuPct: number }[];
+  units: { total: number; deployed: number; ready: number; avgReadiness: number };
+}
+
 /**
  * Vue globale pour le commandement : évolution des déclarations sur 30 jours,
- * répartition par gravité, bilan humain (source unique : tableau ORSEC),
- * saturation hospitalière et posture des unités. Série d'évolution
- * déterministe (pseudo-aléatoire seedé) + comptes réels du registre.
+ * répartition par gravité, bilan humain, saturation hospitalière et posture
+ * des unités. Tout est compté sur le registre, sauf la série d'évolution
+ * (voir `DashStats.evolution`).
  */
-export function computeStats(snap: DomainSnapshot) {
+export function computeStats(snap: DomainSnapshot): DashStats {
   // Série 30 jours déterministe : même graphe à chaque appel (pas de flicker).
   const evolution: { d: string; opened: number; closed: number }[] = [];
   const today = new Date();
@@ -82,7 +99,20 @@ export function computeStats(snap: DomainSnapshot) {
     avgReadiness: Math.round(snap.units.reduce((s, u) => s + u.readiness, 0) / Math.max(1, snap.units.length)),
   };
 
-  return { evolution, severity, status, casualties: ORSEC_BOARD.casualties, hospitals, units };
+  // Le bilan venait d'une CONSTANTE du tableau ORSEC de démonstration (42 décès,
+  // 318 blessés…) : un poste réel affichait ces chiffres sans aucun incident.
+  // Il est désormais la somme des bilans déclarés sur les incidents en cours.
+  const enCours = snap.incidents.filter((i) => !i.archived);
+  const somme = (k: keyof Casualties) => enCours.reduce((s, i) => s + (i.casualties?.[k] ?? 0), 0);
+  const casualties: Casualties = {
+    dead: somme("dead"),
+    injured: somme("injured"),
+    missing: somme("missing"),
+    infected: somme("infected"),
+    contaminated: somme("contaminated"),
+  };
+
+  return { evolution, severity, status, casualties, hospitals, units };
 }
 
 export function computeAnalyticsOf(snap: DomainSnapshot) {

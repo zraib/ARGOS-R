@@ -26,6 +26,16 @@ export interface Casualties {
   contaminated?: number;
 }
 
+/** Itinéraire animé sur la carte (convoi, rotation d'hélicoptère). */
+export interface VehRoute {
+  id: string;
+  label: string;
+  kind: string;
+  /** Unités de progression par seconde. */
+  speed: number;
+  route: [number, number][];
+}
+
 export interface Incident {
   id: string;
   /** Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService). */
