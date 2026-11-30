@@ -2483,6 +2483,10 @@ export interface components {
             dead: number;
             injured: number;
             missing: number;
+            /** @description Épidémie : personnes infectées */
+            infected?: number;
+            /** @description NRBC / industriel : personnes contaminées */
+            contaminated?: number;
         };
         RespondersDto: {
             /**
@@ -2843,7 +2847,10 @@ export interface components {
             province?: string;
             ville?: string;
             /** @description [longitude, latitude] */
-            ll?: number[];
+            ll?: [
+                number,
+                number
+            ];
         };
         AdmitBodyDto: {
             lastName?: string;
@@ -2944,7 +2951,10 @@ export interface components {
             capacity: number;
             staff?: number;
             /** @description [longitude, latitude] ; absent, celle de l'établissement */
-            ll?: number[];
+            ll?: [
+                number,
+                number
+            ];
         };
         DeployMobileMorgueDto: {
             /**
@@ -2974,7 +2984,10 @@ export interface components {
              *       31.22
              *     ]
              */
-            ll: number[];
+            ll: [
+                number,
+                number
+            ];
             /**
              * @description Incident servi
              * @example INC-2607
@@ -3325,6 +3338,348 @@ export interface components {
         MilestoneDto: {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
+        };
+        /**
+         * @description Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
+         *     les deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas
+         *     de « blessés » au sens propre : infectés pour une épidémie, contaminés pour
+         *     un incident NRBC ou industriel. L'assistant de déclaration les saisit.
+         */
+        Casualties: {
+            dead: number;
+            injured: number;
+            missing: number;
+            /** @description Épidémie : personnes infectées. */
+            infected?: number;
+            /** @description NRBC / industriel : personnes contaminées. */
+            contaminated?: number;
+        };
+        FeedItem: {
+            time: string;
+            c: string;
+            txt: string;
+            /**
+             * @description Incident concerné, quand la ligne en concerne un.
+             *
+             *     Sans ce champ, reconstituer le fil d'une opération obligerait à chercher son
+             *     identifiant DANS le texte — une heuristique qui rate dès qu'une formulation
+             *     change, et qui rate en silence. Sur une plateforme de commandement, une
+             *     ligne de journal manquante ne se remarque pas.
+             */
+            incidentId?: string;
+        };
+        FieldHospital: {
+            hid: string;
+            nom: string;
+            cap: number;
+            occ: number;
+            /** @enum {string} */
+            statut: "op" | "partial";
+            depuis: string;
+            /**
+             * @description Réseau de rattachement : campagne militaire ou campagne civile.
+             * @enum {string}
+             */
+            kind?: "civ_field" | "mil_field";
+            /** @description Position [lng, lat] sur la carte. Absente sur les sites enregistrés avant qu'elle soit portée. */
+            ll?: [
+                number,
+                number
+            ];
+        };
+        Hospital: {
+            id: string;
+            nom: string;
+            ville: string;
+            /** @description Région administrative de rattachement. */
+            region?: string;
+            /** @description Province / préfecture de rattachement. */
+            province?: string;
+            /**
+             * @description Réseau et échelon de l'établissement — pilote le symbole cartographique.
+             *     Absent sur les données créées avant l'introduction du champ : le frontend
+             *     retombe alors sur « civil » (voir lib/hospitals.ts, hospKind).
+             * @enum {string}
+             */
+            kind?: "civ" | "civ_field" | "civ_reg" | "civ_univ" | "mil" | "mil_field";
+            /**
+             * @description Lits RÉSERVÉS par une EVASAN acceptée mais pas encore arrivée (lot P2-b).
+             *
+             *     Sans ce compteur, deux transferts pouvaient viser le dernier lit libre :
+             *     chacun le voyait disponible puisque l'occupation ne bouge qu'à l'arrivée.
+             *     Libres = armés − occupés − réservés.
+             */
+            reserved?: number;
+            /** @description Nature de la structure (CHU militaire, hôpital général, régional…). */
+            type?: string;
+            lits: number;
+            occ: number;
+            rea: number;
+            reaOcc: number;
+            staff: number;
+            amb: number;
+            heli: number;
+            x: number;
+            y: number;
+            ll: [
+                number,
+                number
+            ];
+        };
+        Incident: {
+            id: string;
+            /** @description Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService). */
+            type: string;
+            titre: string;
+            region: string;
+            /** @description Adresse / lieu-dit saisi à la déclaration (optionnel). */
+            adresse?: string;
+            /**
+             * @description Description libre de la situation, saisie (ou proposée par l'assistant) à la
+             *     déclaration.
+             *
+             *     L'assistant de création la collectait depuis toujours et ne l'envoyait
+             *     JAMAIS : le récit de ce qui se passait était perdu à l'enregistrement. C'est
+             *     pourtant la seule prose de la fiche — tout le reste est chiffré ou codé.
+             */
+            desc?: string;
+            /** @enum {string} */
+            sev: "high" | "low" | "medium";
+            /** @enum {string} */
+            st: "closed" | "open" | "prog";
+            time: string;
+            x: number;
+            y: number;
+            ll: [
+                number,
+                number
+            ];
+            casualties?: components["schemas"]["Casualties"];
+            /**
+             * @description Le bilan tel que l'opérateur l'a DÉCLARÉ ou corrigé. `casualties` en est
+             *     la lecture : jamais moins que les victimes nommées de chaque nature,
+             *     recalculée à chaque changement — pas un cliquet qui ne redescend jamais.
+             */
+            declaredCasualties?: {
+                dead: number;
+                injured: number;
+                missing: number;
+            };
+            /** @description Premiers intervenants rattachés : unités, hôpitaux — et sites mortuaires dès qu'un décès est déclaré. */
+            responders?: {
+                units: string[];
+                hospitals: string[];
+                morgues?: string[];
+            };
+            /** @description Sous-incidents (aléas secondaires rattachés après la déclaration). */
+            subIncidents?: components["schemas"]["SubIncident"][];
+            nrbc?: components["schemas"]["NrbcDetails"];
+            /** @description Incident archivé (masqué de la liste active). */
+            archived?: boolean;
+            /**
+             * @description Ligne du jeu de DÉMONSTRATION (lot V-4).
+             *
+             *     Une montée de version du seed reconstruit ces lignes et conserve ce qu'un
+             *     utilisateur a créé. Sans ce marqueur, il aurait fallu choisir entre tout
+             *     écraser — et perdre le travail d'une séance — ou ne rien écraser, auquel cas
+             *     un nouveau jeu de données n'aurait aucun effet là où il en faut un.
+             */
+            seeded?: boolean;
+        };
+        /**
+         * @description Un poste posé sur la carte d'une opération : un PC (OPCOM, TACOM), une
+         *     cellule, un abri ou un parc d'équipement, à un point précis.
+         *
+         *     Un poste désigne une INSTANCE, jamais une nature : ce compte-ci (un OPCOM,
+         *     un TACOM, une cellule — plusieurs par opération, déployés à la pose) ou
+         *     cette entité-ci (un abri, un parc). Une instance n'est posée qu'une fois.
+         */
+        IncidentPost: {
+            id: string;
+            incidentId: string;
+            /** @enum {string} */
+            kind: "bluecell" | "equipment" | "greencell" | "opcom" | "orangecell" | "shelter" | "tacom";
+            ll: [
+                number,
+                number
+            ];
+            /** @description Libellé libre — « PC avancé nord ». */
+            label?: string;
+            /** @description Entité représentée : identifiant de l'abri (`shelter`) ou de l'unité détentrice du parc (`equipment`). */
+            entityId?: string;
+            /** @description Compte qui tient un PC ou une cellule — déployé sur l'opération à la pose du poste. */
+            matricule?: string;
+            createdBy: string;
+            createdAt: string;
+            updatedAt: string;
+        };
+        /** @description Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
+        MorgueSite: {
+            id: string;
+            nom: string;
+            ville: string;
+            /** @description Emplacements réfrigérés. */
+            capacity: number;
+            /** @description Effectif affecté au site (médecins légistes, techniciens). */
+            staff: number;
+            statut: components["schemas"]["MorgueStatus"];
+            /**
+             * @description Nature du site ; absente sur les données antérieures (déduite du rattachement et de la mobilité).
+             * @enum {string}
+             */
+            type?: "field" | "hospital" | "temporary" | "truck";
+            /**
+             * @description Fixe (institut, chambre mortuaire) ou mobile (conteneur réfrigéré déployable) ; absent = fixe.
+             * @enum {string}
+             */
+            kind?: "fixed" | "mobile";
+            /**
+             * @description Échelon d'un site fixe — la morgue suit la logique des hôpitaux : une
+             *     morgue **de ville** (chambre mortuaire d'un établissement) ou une morgue
+             *     **régionale** (institut médico-légal, plus grande et mieux équipée).
+             * @enum {string}
+             */
+            level?: "city" | "regional";
+            region?: string;
+            province?: string;
+            /** @description L'établissement de santé auquel la morgue est rattachée. */
+            hospitalId?: string;
+            /** @description Code court des références (« RBT-2026-012 »). */
+            code?: string;
+            ll?: [
+                number,
+                number
+            ];
+            /** @description Morgue mobile : où elle est déployée, pour quel incident, depuis quand, par qui — `null` une fois repliée. */
+            deployment?: {
+                site: string;
+                ll: [
+                    number,
+                    number
+                ];
+                incidentId?: string;
+                at: string;
+                by: string;
+            } | null;
+        };
+        /**
+         * @description Statut d'un site : opérationnel, partiel, non opérationnel (`closed`) — et
+         *     `full`, DÉRIVÉ, quand la capacité est atteinte (jamais saisi, toujours lu).
+         * @enum {string}
+         */
+        MorgueStatus: "closed" | "full" | "op" | "partial";
+        /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
+        NrbcDetails: {
+            /** @enum {string} */
+            family: "B" | "C" | "N" | "R";
+            /** @description Substance du catalogue — famille C uniquement (le panache en a besoin). */
+            substanceId?: string;
+            /** @enum {string} */
+            spill?: "large" | "small";
+            /** @enum {string} */
+            release?: "continuous" | "instant";
+        };
+        QueueItem: {
+            id: string;
+            /** @enum {string} */
+            kind: "evac" | "logistics" | "shelter";
+            label: string;
+            incidentId: string;
+            target: [
+                number,
+                number
+            ];
+            type: string;
+            /** @enum {string} */
+            urgency: "high" | "medium" | "urgent";
+        };
+        /**
+         * @description Abri d'hébergement, piloté par son responsable. Repris du catalogue statique
+         *     (`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait
+         *     autorité, et `CatalogService` sert cette liste vivante à l'écran /abris.
+         */
+        Shelter: {
+            id: string;
+            nom: string;
+            ville: string;
+            /** @description Région et province d'implantation (référentiel), quand elles sont connues. */
+            region?: string;
+            province?: string;
+            /** @description Position [lng, lat] : celle de la ville du référentiel, sinon du chef-lieu. Sert à la carte. */
+            ll?: [
+                number,
+                number
+            ];
+            /**
+             * @description Typologie : camp de tentes ou bâtiment en dur. Absent sur les abris
+             *     enregistrés avant la typologie — lus comme « en dur, nature inconnue ».
+             * @enum {string}
+             */
+            kind?: "dur" | "tentes";
+            /** @enum {string} */
+            building?: "autre" | "college" | "dedie" | "ecole" | "lycee";
+            /** @description Camp de tentes : la capacité en découle (tentes × personnes par tente). */
+            tents?: number;
+            perTent?: number;
+            capacity: number;
+            occupants: number;
+            staff: number;
+            /** @enum {string} */
+            supplies: "critical" | "low" | "ok";
+            needs: string;
+            adults: number;
+            children: number;
+            elderly: number;
+        };
+        /** @description Aléa secondaire rattaché à un incident principal (mêmes détails qu'un incident). */
+        SubIncident: {
+            id: string;
+            /** @description Identifiant d'un sous-type (SubIncidentTypesService). */
+            type: string;
+            /** @enum {string} */
+            sev: "high" | "low" | "medium";
+            note?: string;
+            time: string;
+            /** @description Localisation propre du sous-incident [lng, lat] (optionnel). */
+            ll?: [
+                number,
+                number
+            ];
+            casualties?: components["schemas"]["Casualties"];
+            /** @description Intervenants rattachés au sous-incident (IDs d'unités / d'hôpitaux). */
+            responders?: {
+                units: string[];
+                hospitals: string[];
+            };
+        };
+        TransportMovement: {
+            id: string;
+            mission: string;
+            vehicles: string;
+            origin: string;
+            destination: string;
+            cargo: string;
+            progress: number;
+            etaMin: number;
+            delayMin: number;
+        };
+        Unit: {
+            id: string;
+            /** @description Ligne du jeu de démonstration — voir `Incident.seeded`. */
+            seeded?: boolean;
+            nom: string;
+            ville: string;
+            cmdt: string;
+            eff: number;
+            /** @enum {string} */
+            dispo: "deployed" | "ready" | "standby";
+            readiness: number;
+            x: number;
+            y: number;
+            ll: [
+                number,
+                number
+            ];
         };
     };
     responses: never;
@@ -3847,11 +4202,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de IncidentPost */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["IncidentPost"][];
+                };
             };
         };
     };
@@ -3986,11 +4344,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de Incident */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Incident"][];
+                };
             };
         };
     };
@@ -4007,11 +4368,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Incident */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
             };
         };
     };
@@ -4152,11 +4516,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Incident */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
             };
         };
     };
@@ -4729,11 +5096,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de Unit */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Unit"][];
+                };
             };
         };
     };
@@ -4790,11 +5160,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de Shelter */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Shelter"][];
+                };
             };
         };
     };
@@ -4937,11 +5310,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de MorgueSite */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MorgueSite"][];
+                };
             };
         };
     };
@@ -5168,11 +5544,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de Hospital */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Hospital"][];
+                };
             };
         };
     };
@@ -5338,11 +5717,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de FieldHospital */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FieldHospital"][];
+                };
             };
         };
     };
@@ -5406,11 +5788,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de FeedItem */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FeedItem"][];
+                };
             };
         };
     };
@@ -5423,11 +5808,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de QueueItem */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["QueueItem"][];
+                };
             };
         };
     };
@@ -5440,11 +5828,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de TransportMovement */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TransportMovement"][];
+                };
             };
         };
     };

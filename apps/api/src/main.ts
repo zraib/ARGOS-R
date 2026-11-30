@@ -6,7 +6,7 @@ import { ConfigService } from "@nestjs/config";
 import { SwaggerModule } from "@nestjs/swagger";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "@/app.module";
-import { buildOpenApiConfig } from "@/openapi";
+import { buildOpenApiConfig, withContractSchemas } from "@/openapi";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
@@ -47,7 +47,7 @@ async function bootstrap() {
 
   // OpenAPI (contract-first) : documentation interactive + JSON pour générer le
   // client frontend (`packages/api-client`).
-  const doc = SwaggerModule.createDocument(app, buildOpenApiConfig());
+  const doc = withContractSchemas(SwaggerModule.createDocument(app, buildOpenApiConfig()));
   SwaggerModule.setup("api/docs", app, doc, { jsonDocumentUrl: "api/openapi.json" });
 
   // Arrêt propre : SIGTERM déclenche les crochets d'arrêt (écriture des

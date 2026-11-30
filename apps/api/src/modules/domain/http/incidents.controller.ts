@@ -23,6 +23,7 @@ import { SubIncidentTypesService } from "@/modules/domain/sub-incident-types.ser
 import { NoticesService } from "@/modules/realtime/notices.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { REGIONAL_AUTHORITY_ROLES } from "@/shared/responsibilities";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -54,6 +55,7 @@ export class IncidentsController {
   }
 
   @Get("incidents")
+  @ApiReturns("Incident", { array: true })
   @RequirePermission("incidents:view")
   @ApiOperation({
     summary: "Liste des incidents VISIBLES par le compte.",
@@ -153,6 +155,7 @@ export class IncidentsController {
   }
 
   @Post("incidents")
+  @ApiReturns("Incident", { status: 201 })
   @RequirePermission("incidents:create")
   @ApiOperation({ summary: "Déclarer un incident (audité) — type validé contre le catalogue" })
   createIncident(@Body() dto: CreateIncidentDto) {
@@ -184,6 +187,7 @@ export class IncidentsController {
   }
 
   @Patch("incidents/:id")
+  @ApiReturns("Incident")
   @RequirePermission("incidents:update")
   @ApiOperation({ summary: "Modifier ou archiver un incident (audité)" })
   updateIncident(@Param("id") id: string, @Body() dto: UpdateIncidentDto) {

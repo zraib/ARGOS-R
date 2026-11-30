@@ -55,8 +55,8 @@ Node uniquement (exigence de souveraineté).
 | `npm run test:api` / `npm run test:web` | une seule suite |
 | `npm run build` | build de production API + web |
 | `npm run openapi` | exporte `apps/api/openapi.json` depuis le code (copie de travail, non versionnée) |
-| `npm run contract:check` | exporte et **compare** au contrat versionné `packages/api-client/openapi.json` — échoue en cas de dérive (pour la CI) |
-| `npm run contract:sync` | exporte, met à jour le contrat versionné, régénère les types du client et leur copie dans `apps/web` |
+| `npm run contract:check` | vérifie les schémas des réponses, exporte et **compare** au contrat versionné `packages/api-client/openapi.json`, et contrôle la copie web des types — échoue en cas de dérive (pour la CI) |
+| `npm run contract:sync` | régénère les schémas des réponses, exporte, met à jour le contrat versionné, régénère les types du client et leur copie dans `apps/web` |
 | `npm run docs:api` | `contract:sync` **puis** `docs/03-api.md` depuis le contrat et les contrôleurs |
 | `npm run clean:cache` | supprime les caches de build (`apps/web/.next`, `apps/api/dist`) — **serveurs de développement arrêtés** |
 
@@ -73,21 +73,39 @@ npm run fmc920:simulate  # simule un traceur FMC920 sur l'écouteur TCP (lot N-2
 lancer les tests pendant un build fait expirer les suites longues et donne des
 échecs qui n'en sont pas. `npm test` enchaîne déjà API puis web pour cela.
 
-## 4. Régénérer le client API
+## 4. Le contrat entre l'API et le poste web
 
-**Obligatoire après toute modification d'un endpoint, d'un DTO ou d'un
-décorateur `@ApiProperty`.** Sinon le typecheck du web échoue.
+**Obligatoire après toute modification d'un endpoint, d'un DTO, d'un
+décorateur `@ApiProperty` ou d'un type renvoyé (`domain.types.ts`…) :**
 
 ```bash
-npm run openapi
-cp apps/api/openapi.json packages/api-client/openapi.json
-npm run generate --prefix packages/api-client
-cp packages/api-client/src/openapi.d.ts apps/web/src/lib/api-client/openapi.d.ts
-npm run typecheck
+npm run contract:sync   # schémas des réponses, export, copie versionnée, types du client et leur copie web
+npm run typecheck       # le compilateur signale chaque écran à adapter
 ```
 
-`packages/api-client/src/openapi.d.ts` est la **source canonique** ; la copie
-dans `apps/web` en est le miroir. Ne jamais éditer ces fichiers à la main.
+La CI lance `npm run contract:check` et échoue si l'une des copies ne suit plus
+le code. Ne jamais éditer à la main `packages/api-client/openapi.json`,
+`packages/api-client/src/openapi.d.ts`, sa copie
+`apps/web/src/lib/api-client/openapi.d.ts`, ni
+`apps/api/src/contracts/schemas.generated.ts`.
+
+### Décrire ce qu'une route renvoie
+
+Les corps des **requêtes** sont décrits par les DTO (`@ApiProperty`). Les
+**réponses** le sont par les types TypeScript de l'API, sans DTO à recopier :
+
+1. le type est déclaré dans `apps/api/src/contracts/index.ts`
+   (`ContractTypes`) ; les types nommés qu'il utilise suivent d'eux-mêmes ;
+2. la route porte `@ApiReturns("Incident", { array: true })` — le compilateur
+   **refuse** une méthode dont le retour ne correspond pas au type annoncé ;
+3. `npm run contract:sync` : le web reçoit le type
+   (`components["schemas"]["Incident"]`) et le client `openapi-fetch` type la
+   réponse, sans conversion.
+
+Dans le web, `lib/types.ts` ré-exporte ces types sous leur nom habituel
+(`Incident`, `Unit`, `Hospital`…). Une route pas encore décrite se lit avec
+`notInContract<T>()` dans `store/slices/domain.ts` : chaque appel est une dette
+à solder en décrivant la route.
 
 ## 5. Variables d'environnement
 
@@ -244,7 +262,7 @@ Version courte :
    route.
 8. Trois niveaux de tests : unitaires avec doublures, contrat, architecture.
 9. Enregistrer le module dans `app.module.ts`.
-10. Régénérer le client API (§ 4).
+10. Synchroniser le contrat : `npm run contract:sync` (§ 4).
 
 ## 11. Dépannage
 

@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
     "openapi": "ts-node -T -r tsconfig-paths/register src/openapi-export.ts",
+    "contract:schemas": "ts-node -T scripts/contract-schemas.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "nrbc:import": "ts-node -T -r tsconfig-paths/register scripts/import-substances.ts",

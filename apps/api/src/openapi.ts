@@ -1,4 +1,5 @@
-import { DocumentBuilder } from "@nestjs/swagger";
+import { DocumentBuilder, type OpenAPIObject } from "@nestjs/swagger";
+import { CONTRACT_SCHEMAS } from "@/contracts/schemas.generated";
 
 /** Métadonnées OpenAPI de l'API ARGOS (contract-first). */
 export function buildOpenApiConfig() {
@@ -13,4 +14,15 @@ export function buildOpenApiConfig() {
     .addTag("audit", "Journal d'audit inviolable")
     .addTag("flags", "Feature flags")
     .build();
+}
+
+/**
+ * Ajoute au document les schémas du contrat des réponses
+ * (`src/contracts/schemas.generated.ts`), auxquels `@ApiReturns` renvoie.
+ */
+export function withContractSchemas(doc: OpenAPIObject): OpenAPIObject {
+  return {
+    ...doc,
+    components: { ...doc.components, schemas: { ...doc.components?.schemas, ...(CONTRACT_SCHEMAS as NonNullable<NonNullable<OpenAPIObject["components"]>["schemas"]>) } },
+  };
 }

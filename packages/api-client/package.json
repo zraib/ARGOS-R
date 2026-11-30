@@ -10,7 +10,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "generate": "openapi-typescript openapi.json -o src/openapi.d.ts"
+    "generate": "openapi-typescript openapi.json --array-length -o src/openapi.d.ts"
   },
   "dependencies": {
     "openapi-fetch": "^0.13.4"
