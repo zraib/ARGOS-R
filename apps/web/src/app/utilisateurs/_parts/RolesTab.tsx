@@ -28,7 +28,7 @@ function RolesTab() {
 
   const refresh = useCallback(async () => {
     const res = await api.getRoleFeatures();
-    if (res.data) setRoleFeatures(res.data as Record<Role, Record<string, boolean>>);
+    if (res.data) setRoleFeatures(res.data);
   }, [setRoleFeatures]);
 
   useEffect(() => { void refresh(); }, [refresh]);

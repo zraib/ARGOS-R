@@ -1,4 +1,10 @@
 import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { DRIZZLE } from "@/db/database.module";
+import type { Db } from "@/db/client";
+import type { DbDriver } from "@/config/configuration";
+import { IAM_STORE, type IamStore } from "@/modules/iam/iam.store";
+import { DrizzleIamStore } from "@/modules/iam/iam.drizzle.store";
 import { IamService } from "@/modules/iam/iam.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { IamController } from "@/modules/iam/iam.controller";
@@ -10,6 +16,14 @@ import { SCOPE_RESOLVER } from "@/common/ports/scope-resolver.port";
   controllers: [AuthController, IamController, UsersController],
   providers: [
     IamService,
+    // Registre des comptes en PostgreSQL quand la base est là ; sinon `null`
+    // et UsersService garde l'instantané JSON (développement, tests).
+    {
+      provide: IAM_STORE,
+      inject: [ConfigService, DRIZZLE],
+      useFactory: (config: ConfigService, db: Db | null): IamStore | null =>
+        config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIamStore(db) : null,
+    },
     UsersService,
     // Le registre des comptes fournit la portée ABAC à la garde JWT, qui ne
     // connaît que le port `ScopeResolver` (common/ ne dépend pas de modules/).

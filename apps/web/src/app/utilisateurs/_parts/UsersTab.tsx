@@ -54,7 +54,7 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
     setLoading(true);
     try {
       const res = await api.listUsers();
-      if (res.data) setUsers(res.data as unknown as ApiUser[]);
+      if (res.data) setUsers(res.data);
     } finally {
       setLoading(false);
     }
@@ -140,7 +140,7 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
    */
   const doReset = async (u: ApiUser) => {
     const res = await api.resetUserCode(u.id);
-    const code = (res.data as { tempPassword?: string } | undefined)?.tempPassword;
+    const code = res.data?.tempPassword;
     setConfirmReset(null);
     if (!code) {
       showToast(t.toast_fail);

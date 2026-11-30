@@ -2,9 +2,13 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
+  type OnApplicationShutdown,
+  type OnModuleInit,
 } from "@nestjs/common";
 import {
   assignableRoles,
@@ -36,6 +40,7 @@ import {
 } from "@/shared/responsibilities";
 import type { ScopeResolver } from "@/common/ports/scope-resolver.port";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { IAM_STORE, type IamSnapshot, type IamStore } from "@/modules/iam/iam.store";
 import { generateTempCode, hashPassword, isPasswordHash, safeEqual, verifyPassword } from "@/modules/iam/password-hash";
 
 /**
@@ -111,6 +116,20 @@ export interface ManagedUserPublic {
   resetRequestedAt: string | null;
 }
 
+/** Un compte créé, et son code provisoire — montré UNE fois à l'administrateur. */
+export interface CreatedAccount {
+  user: ManagedUserPublic;
+  tempPassword: string;
+}
+
+/** Code provisoire d'un compte : `null` une fois le mot de passe choisi. */
+export interface TempCode {
+  tempPassword: string | null;
+}
+
+/** Fonctions activées, par rôle puis par fonction. */
+export type RoleFeatures = Record<Role, Record<string, boolean>>;
+
 /** Code provisoire tiré par le générateur cryptographique (voir password-hash.ts). */
 const generateTempPassword = generateTempCode;
 
@@ -178,7 +197,7 @@ function founderInitialCode(): string {
 }
 
 @Injectable()
-export class UsersService implements ScopeResolver {
+export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationShutdown {
   private readonly users: ManagedUser[] = [
     // Compte fondateur : code initial remis hors-bande (voir `founderInitialCode`),
     // mot de passe personnel OBLIGATOIRE au 1er login — aucun passe-partout.
@@ -204,15 +223,25 @@ export class UsersService implements ScopeResolver {
 
   private roleFeatures = defaultRoleFeatures();
 
-  constructor() {
+  private readonly log = new Logger("Comptes");
+  private readonly production = (process.env.NODE_ENV ?? "development") === "production";
+  /** Écriture en base en cours (chaînées : jamais deux à la fois, jamais dans le désordre). */
+  private saving: Promise<void> = Promise.resolve();
+  /** Une écriture est déjà prévue : elle prendra l'état le plus récent. */
+  private savePending = false;
+
+  /**
+   * `store` : le registre en PostgreSQL (DB_DRIVER=postgres). Absent, le
+   * registre vit dans l'instantané JSON `iam.json`, relu ici même.
+   */
+  constructor(@Optional() @Inject(IAM_STORE) private readonly store?: IamStore) {
     // EN PRODUCTION, la station ne naît qu'avec le compte fondateur, et son
     // code initial n'est écrit nulle part dans le code source (voir
     // `founderInitialCode`). Les comptes de démonstration — dont deux
     // administrateurs au mot de passe connu de quiconque a lu le dépôt — ne
     // sont semés qu'en développement et en test, ou sur demande explicite
     // (SEED_DEMO_ACCOUNTS=on, pour une station de démonstration).
-    const production = (process.env.NODE_ENV ?? "development") === "production";
-    if (production) {
+    if (this.production) {
       if ((process.env.SEED_DEMO_ACCOUNTS ?? "").trim().toLowerCase() !== "on") {
         this.users.splice(0, this.users.length, ...this.users.filter((u) => u.id === FOUNDER_ID));
       }
@@ -222,11 +251,57 @@ export class UsersService implements ScopeResolver {
       if (founder) founder.tempPassword = "";
     }
 
-    // Persistance dev : restaure le registre depuis l'instantané disque afin que
-    // le mot de passe fondateur (et tous les comptes) SURVIVE aux redémarrages —
-    // plus de « 1er login » à chaque lancement. Voir common/dev-store.
-    // (Réinitialiser : supprimer le dossier .dev-data.)
-    const snap = loadDevState<{ users?: ManagedUser[]; roleFeatures?: Record<Role, Record<string, boolean>> }>("iam", {});
+    // Sans base : le registre se relit tout de suite depuis l'instantané disque,
+    // afin que le mot de passe fondateur (et tous les comptes) SURVIVE aux
+    // redémarrages. Voir common/dev-store. (Réinitialiser : supprimer le dossier
+    // .dev-data.) Avec la base, la lecture attend `onModuleInit`.
+    if (!this.store) this.restore(loadDevState<Partial<IamSnapshot>>("iam", {}));
+  }
+
+  /**
+   * Registre en base : relu avant que l'API ne serve sa première requête.
+   *
+   * Base VIDE et instantané `iam.json` présent : c'est le premier démarrage
+   * après le passage à PostgreSQL. Les comptes du fichier sont repris tels
+   * quels (mots de passe, codes, affectations) puis écrits en base ; le fichier
+   * n'est plus touché et reste sur le disque comme copie de sûreté.
+   */
+  async onModuleInit(): Promise<void> {
+    if (!this.store) return;
+    const enBase = await this.store.load();
+    if (enBase) {
+      this.restore(enBase);
+      return;
+    }
+    const fichier = loadDevState<Partial<IamSnapshot>>("iam", {});
+    const repris = (fichier.users?.length ?? 0) > 0;
+    this.restore(fichier, true);
+    await this.saving;
+    this.log.log(
+      repris
+        ? `Registre des comptes repris de iam.json vers PostgreSQL (${this.users.length} comptes) ; le fichier est gardé comme copie de sûreté.`
+        : `Registre des comptes créé en PostgreSQL (${this.users.length} comptes).`,
+    );
+  }
+
+  /** Arrêt propre : la dernière écriture en base se termine avant la sortie. */
+  async onApplicationShutdown(): Promise<void> {
+    await this.saving;
+  }
+
+  /** Attend la fin des écritures en cours (tests, arrêt). */
+  flushed(): Promise<void> {
+    return this.saving;
+  }
+
+  /**
+   * Applique un registre relu (instantané ou base) sur le jeu semé : rôles
+   * hérités migrés, mots de passe en clair hachés, comptes du seed ajoutés,
+   * code initial du fondateur tiré pour une station neuve.
+   *
+   * `save` force l'écriture (premier remplissage de la base).
+   */
+  private restore(snap: Partial<IamSnapshot>, save = false): void {
     let migratedPasswords = false;
     if (snap.users && snap.users.length > 0) {
       // `online` est un état de session : on repart déconnecté après un restart.
@@ -279,8 +354,8 @@ export class UsersService implements ScopeResolver {
     }
     const unsetFounder = this.users.find((u) => u.id === FOUNDER_ID && !u.passwordChanged && u.tempPassword === "");
     if (unsetFounder) unsetFounder.tempPassword = founderInitialCode();
-    if (migratedPasswords || unsetFounder) this.persist();
-    if (production) this.warnDefaultCredentials();
+    if (migratedPasswords || unsetFounder || save) this.persist();
+    if (this.production) this.warnDefaultCredentials();
   }
 
   /**
@@ -297,15 +372,37 @@ export class UsersService implements ScopeResolver {
       return DEMO_PASSWORD_ACCOUNTS.has(u.matricule.toLowerCase()) && verifyPassword(DEMO_PASSWORD, u.password);
     });
     if (exposed.length === 0) return;
-    new Logger("Comptes").warn(
+    this.log.warn(
       `Comptes ouverts par un secret publié dans le code source : ${exposed.map((u) => u.matricule).join(", ")}. ` +
         "Changez leur mot de passe, régénérez leur code ou désactivez-les dans Gestion des utilisateurs.",
     );
   }
 
-  /** Écrit l'instantané du registre (débounce dans dev-store ; no-op hors dev). */
+  /**
+   * Enregistre le registre : en base s'il y en a une, sinon dans l'instantané
+   * JSON (débounce dans dev-store ; no-op hors dev).
+   *
+   * En base, les écritures sont chaînées et regroupées : un changement survenu
+   * pendant une écriture en programme UNE suivante, qui prend l'état le plus
+   * récent. Une écriture qui échoue est journalisée ; la suivante réécrit tout
+   * le registre, donc rien ne reste en retard au-delà du prochain changement.
+   */
   private persist(): void {
-    saveDevState("iam", { users: this.users, roleFeatures: this.roleFeatures });
+    const store = this.store;
+    if (!store) {
+      saveDevState("iam", { users: this.users, roleFeatures: this.roleFeatures });
+      return;
+    }
+    if (this.savePending) return;
+    this.savePending = true;
+    this.saving = this.saving.then(async () => {
+      this.savePending = false;
+      try {
+        await store.save(structuredClone({ users: this.users, roleFeatures: this.roleFeatures }));
+      } catch (e) {
+        this.log.error(`Registre des comptes NON enregistré en base : ${(e as Error).message}`);
+      }
+    });
   }
 
   // --- lecture -------------------------------------------------------------
@@ -480,7 +577,7 @@ export class UsersService implements ScopeResolver {
     creator: Role,
     actorUsername: string,
     input: { matricule: string; nom: string; prenom?: string; phone?: string; grade?: string; roles: Role[]; assignments?: Assignments },
-  ): { user: ManagedUserPublic; tempPassword: string } {
+  ): CreatedAccount {
     this.validateRoles(creator, input.roles);
     const assignments = this.normalizeAssignments(input.roles, input.assignments, input.assignments !== undefined);
     this.assertCivilHasNoGrade(input.roles, input.grade);
@@ -649,7 +746,7 @@ export class UsersService implements ScopeResolver {
 
   // --- matrice rôle → fonctionnalités --------------------------------------
 
-  getRoleFeatures(): Record<Role, Record<string, boolean>> {
+  getRoleFeatures(): RoleFeatures {
     return this.roleFeatures;
   }
 

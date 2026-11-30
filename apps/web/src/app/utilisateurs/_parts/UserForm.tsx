@@ -171,12 +171,12 @@ export function UserForm({
         roles,
         assignments: payload,
       });
-      if (res.error || !res.data) {
-        const status = (res.response as Response | undefined)?.status;
-        setError(apiMessage(res.error, status === 409 ? m.users.dup_matricule : m.users.need_role));
+      // Lus avant tout test : la réponse typée n'a pas de branche d'erreur décrite.
+      const { data, error, response } = res;
+      if (!data) {
+        setError(apiMessage(error, response?.status === 409 ? m.users.dup_matricule : m.users.need_role));
         return;
       }
-      const data = res.data as unknown as { user: ApiUser; tempPassword: string };
       showToast(m.users.created_toast + data.tempPassword);
       onCreated(data.user, data.tempPassword);
     } finally {

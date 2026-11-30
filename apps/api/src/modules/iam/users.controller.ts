@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { UsersService } from "@/modules/iam/users.service";
 import { CreateUserDto, SetActiveDto, ToggleRoleFeatureDto, UpdateUserDto } from "@/modules/iam/dto";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
@@ -20,6 +21,7 @@ export class UsersController {
   constructor(private readonly users: UsersService) {}
 
   @Get("users")
+  @ApiReturns("ManagedUserPublic", { array: true })
   @RequirePermission("users:view")
   @ApiOperation({ summary: "Lister les utilisateurs (Admin/Super Admin)" })
   list(@CurrentUser() actor: AuthUser) {
@@ -28,6 +30,7 @@ export class UsersController {
   }
 
   @Post("users")
+  @ApiReturns("CreatedAccount", { status: 201 })
   @RequirePermission("users:create")
   @ApiOperation({ summary: "Créer un utilisateur (règles d'attribution appliquées côté serveur)" })
   create(@CurrentUser() actor: AuthUser, @Body() dto: CreateUserDto) {
@@ -35,6 +38,7 @@ export class UsersController {
   }
 
   @Patch("users/:id")
+  @ApiReturns("ManagedUserPublic")
   @RequirePermission("users:update")
   @ApiOperation({ summary: "Modifier un utilisateur (nom, grade, rôles)" })
   update(@CurrentUser() actor: AuthUser, @Param("id") id: string, @Body() dto: UpdateUserDto) {
@@ -50,6 +54,7 @@ export class UsersController {
   }
 
   @Post("users/:id/active")
+  @ApiReturns("ManagedUserPublic", { status: 201 })
   @RequirePermission("users:update")
   @ApiOperation({ summary: "Activer/suspendre un compte (Super Admin) — activation forcée possible" })
   setActive(@CurrentUser() actor: AuthUser, @Param("id") id: string, @Body() dto: SetActiveDto) {
@@ -57,6 +62,7 @@ export class UsersController {
   }
 
   @Post("users/:id/reset-code")
+  @ApiReturns("TempCode", { status: 201 })
   @RequirePermission("users:update")
   @ApiOperation({ summary: "Régénérer le code temporaire d'un compte" })
   resetCode(@CurrentUser() actor: AuthUser, @Param("id") id: string) {
@@ -64,6 +70,7 @@ export class UsersController {
   }
 
   @Get("users/:id/temp-code")
+  @ApiReturns("TempCode")
   @RequirePermission("users:view")
   @ApiOperation({ summary: "Consulter le code temporaire (Admin/Super Admin)" })
   tempCode(@CurrentUser() actor: AuthUser, @Param("id") id: string) {
@@ -71,6 +78,7 @@ export class UsersController {
   }
 
   @Get("role-features")
+  @ApiReturns("RoleFeatures")
   @RequirePermission("users:view")
   @ApiOperation({ summary: "Matrice rôle → fonctionnalités" })
   roleFeatures() {

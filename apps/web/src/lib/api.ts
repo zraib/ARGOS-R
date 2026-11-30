@@ -83,7 +83,7 @@ export async function loadSessionContext(): Promise<{ flags?: FlagsMap; roleFeat
   }
   try {
     const rf = await api.getRoleFeatures();
-    if (rf.data) out.roleFeatures = rf.data as RoleFeaturesMap;
+    if (rf.data) out.roleFeatures = rf.data;
   } catch {
     /* rôle sans iam:roles:read → défauts */
   }

@@ -132,3 +132,30 @@ export const workOrders = pgTable("work_orders", {
   cancelReason: text("cancel_reason"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// --- Comptes de la station (module iam) --------------------------------------
+// Support de `DrizzleIamStore`. Le registre des comptes vivait dans
+// l'instantané JSON `iam.json` ; il est ici, une ligne par compte.
+//
+// Les champs que la base doit garantir ou filtrer ont leur colonne (identifiant,
+// matricule unique, rôles, état) ; la fiche complète du compte est gardée telle
+// quelle dans `data` — le service en reste la seule autorité, et un champ ajouté
+// au compte n'impose pas de migration. Les anciennes tables `users`/`user_roles`
+// (prévues pour Keycloak) ne sont pas réutilisées : leur forme ne porte ni code
+// temporaire, ni empreinte de mot de passe, ni affectation.
+
+export const iamAccounts = pgTable("iam_accounts", {
+  id: text("id").primaryKey(),
+  matricule: text("matricule").notNull().unique(),
+  roles: text("roles").array().notNull(),
+  disabled: boolean("disabled").notNull().default(false),
+  data: jsonb("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Réglages du registre (matrice des fonctions par rôle) — une ligne par clé. */
+export const iamSettings = pgTable("iam_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

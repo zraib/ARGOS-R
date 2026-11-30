@@ -163,6 +163,14 @@ En mode mémoire, l'état survit aux redémarrages via des instantanés JSON dan
 - **Réinitialiser une collection** : supprimer le fichier correspondant.
 - **Désactiver** : `DEV_PERSIST=off`.
 
+Avec `DB_DRIVER=postgres`, les **comptes** vivent en base (`iam_accounts`,
+`iam_settings`) et `iam.json` n'est plus écrit. Au premier démarrage sur une
+base vide, les comptes de `iam.json` y sont repris tels quels (mots de passe,
+codes, affectations) ; le fichier reste sur le disque comme copie de sûreté.
+Les tests de dépôt se rejouent sur PostgreSQL avec
+`ARGOS_TEST_DATABASE_URL=postgres://… npm run test:api` (schéma appliqué par
+`npm run db:migrate`) ; la CI le fait sur une base PostGIS jetable.
+
 Les référentiels embarqués portent une **version de seed** : quand le code
 change (nouveau réseau hospitalier, nouveaux bons de démonstration), incrémenter
 la constante `*_SEED_VERSION` fait que l'instantané ancien est ignoré **pour ces
