@@ -3340,6 +3340,39 @@ export interface components {
             key: "en_route" | "on_site" | "handover";
         };
         /**
+         * @description Entités affectées à un compte, une par nature au plus.
+         *     Exemple : `{ hospital: "H4", unit: "U2" }` pour un compte cumulant deux
+         *     responsabilités.
+         *
+         *     DEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les
+         *     rôles ne répondent pas d'une entité :
+         *
+         *      • `region`   — le wali ET le commandant de place d'armes répondent d'un
+         *                     TERRITOIRE, pas d'un établissement. La place d'armes était
+         *                     rattachée à une ville avec un rayon de 40 km ; l'état-major a
+         *                     tranché pour la région, comme le wali — un seul rattachement,
+         *                     un seul titulaire par région, et une visibilité qui suit le
+         *                     découpage administratif plutôt qu'un cercle sur la carte ;
+         *      • `incident` — la conduite déployée (OPCOM, TACOM, cellules) répond d'UNE
+         *                     OPÉRATION. Un seul incident à la fois : réaffecter remplace.
+         *
+         *     Ils vivent ici et non dans une table à part parce qu'ils répondent à la même
+         *     question que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont
+         *     résolus par le même chemin (`resolveScope`), à chaque requête.
+         */
+        Assignments: {
+            hospital?: string;
+            unit?: string;
+            shelter?: string;
+            morgue?: string;
+            equipment?: string;
+        } & {
+            /** @description Région administrative (wali, place d'armes) — valeur canonique de `REGIONS_MA`. */
+            region?: string;
+            /** @description Incident sur lequel le compte est déployé (conduite). Un seul. */
+            incident?: string;
+        };
+        /**
          * @description Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
          *     les deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas
          *     de « blessés » au sens propre : infectés pour une épidémie, contaminés pour
@@ -3454,6 +3487,11 @@ export interface components {
         Correspondent: {
             matricule: string;
             nom: string;
+        };
+        /** @description Un compte créé, et son code provisoire — montré UNE fois à l'administrateur. */
+        CreatedAccount: {
+            user: components["schemas"]["ManagedUserPublic"];
+            tempPassword: string;
         };
         /** @description Statistiques de commandement (`GET /dashboard/stats`). */
         DashStats: {
@@ -3692,6 +3730,29 @@ export interface components {
             /** @description Type fourni d'origine (non supprimable) */
             builtin?: boolean;
         };
+        /** @description Projection publique : jamais de mot de passe ; code temporaire masqué. */
+        ManagedUserPublic: {
+            id: string;
+            matricule: string;
+            nom: string;
+            prenom?: string;
+            phone?: string;
+            grade?: string;
+            roles: ("admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali")[];
+            assignments?: components["schemas"]["Assignments"];
+            /** @enum {string} */
+            status: "active" | "inactive";
+            activatedByAdmin: boolean;
+            hasTempCode: boolean;
+            online: boolean;
+            photo?: string;
+            builtin: boolean;
+            createdBy: string;
+            createdAt: string;
+            lastLogin: string | null;
+            /** @description Demande de réinitialisation en attente — l'écran d'administration la signale. */
+            resetRequestedAt: string | null;
+        };
         Member: {
             n: string;
             g: string;
@@ -3829,6 +3890,54 @@ export interface components {
             nom: string;
             grade?: string;
         };
+        /** @description Fonctions activées, par rôle puis par fonction. */
+        RoleFeatures: {
+            superadmin: {
+                [key: string]: boolean;
+            };
+            admin: {
+                [key: string]: boolean;
+            };
+            strategic: {
+                [key: string]: boolean;
+            };
+            place_arme: {
+                [key: string]: boolean;
+            };
+            wali: {
+                [key: string]: boolean;
+            };
+            opcom: {
+                [key: string]: boolean;
+            };
+            tacom: {
+                [key: string]: boolean;
+            };
+            bluecell: {
+                [key: string]: boolean;
+            };
+            greencell: {
+                [key: string]: boolean;
+            };
+            orangecell: {
+                [key: string]: boolean;
+            };
+            resp_hospital: {
+                [key: string]: boolean;
+            };
+            resp_shelter: {
+                [key: string]: boolean;
+            };
+            resp_morgue: {
+                [key: string]: boolean;
+            };
+            resp_unit: {
+                [key: string]: boolean;
+            };
+            resp_equipment: {
+                [key: string]: boolean;
+            };
+        };
         /**
          * @description Abri d'hébergement, piloté par son responsable. Repris du catalogue statique
          *     (`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait
@@ -3902,6 +4011,10 @@ export interface components {
                 ar: string;
                 en: string;
             };
+        };
+        /** @description Code provisoire d'un compte : `null` une fois le mot de passe choisi. */
+        TempCode: {
+            tempPassword: string | null;
         };
         TransportMovement: {
             id: string;
@@ -4251,11 +4364,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de ManagedUserPublic */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ManagedUserPublic"][];
+                };
             };
         };
     };
@@ -4272,11 +4388,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description CreatedAccount */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreatedAccount"];
+                };
             };
         };
     };
@@ -4314,11 +4433,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description ManagedUserPublic */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ManagedUserPublic"];
+                };
             };
         };
     };
@@ -4337,11 +4459,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description ManagedUserPublic */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ManagedUserPublic"];
+                };
             };
         };
     };
@@ -4356,11 +4481,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description TempCode */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TempCode"];
+                };
             };
         };
     };
@@ -4375,11 +4503,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description TempCode */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TempCode"];
+                };
             };
         };
     };
@@ -4392,11 +4523,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description RoleFeatures */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RoleFeatures"];
+                };
             };
         };
     };

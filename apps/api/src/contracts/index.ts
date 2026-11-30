@@ -31,9 +31,11 @@ import type { IncidentTypeDef } from "@/modules/domain/incident-types.service";
 import type { SubIncidentCatalog } from "@/modules/domain/sub-incident-types.service";
 import type { Notice } from "@/modules/realtime/realtime.service";
 import type { Responsible } from "@/shared/responsibilities";
+import type { CreatedAccount, ManagedUserPublic, RoleFeatures, TempCode } from "@/modules/iam/users.service";
 
 export interface ContractTypes {
   CommsView: CommsView;
+  CreatedAccount: CreatedAccount;
   DashStats: DashStats;
   FeedItem: FeedItem;
   FieldHospital: FieldHospital;
@@ -41,13 +43,16 @@ export interface ContractTypes {
   Incident: Incident;
   IncidentPost: IncidentPost;
   IncidentTypeDef: IncidentTypeDef;
+  ManagedUserPublic: ManagedUserPublic;
   MorgueSite: MorgueSite;
   Notice: Notice;
   QueueItem: QueueItem;
   Reference: Reference;
   Responsible: Responsible;
+  RoleFeatures: RoleFeatures;
   Shelter: Shelter;
   SubIncidentCatalog: SubIncidentCatalog;
+  TempCode: TempCode;
   TransportMovement: TransportMovement;
   Unit: Unit;
 }

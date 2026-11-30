@@ -21,6 +21,21 @@ jobs:
     defaults:
       run:
         working-directory: apps/api
+    # Base jetable : les tests de dépôt (comptes, bons de travail) se rejouent
+    # sur un vrai PostgreSQL, après les migrations que la station applique.
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: argos
+          POSTGRES_PASSWORD: argos-ci
+          POSTGRES_DB: argos_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U argos -d argos_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      ARGOS_TEST_DATABASE_URL: postgres://argos:argos-ci@localhost:5432/argos_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,6 +45,10 @@ jobs:
           cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - name: Apply database migrations
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: postgres://argos:argos-ci@localhost:5432/argos_test
       - run: npm test
       # L'image Docker démarre `node dist/main.js` : le build doit le produire
       # à cet endroit (un fichier hors de src/ dans la compilation le déplace).

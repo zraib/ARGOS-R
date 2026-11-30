@@ -2,6 +2,44 @@
 // Source : src/contracts/index.ts · régénérer : npm run contract:schemas
 
 export const CONTRACT_SCHEMAS: Record<string, object> = {
+  "Assignments": {
+    "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali ET le commandant de place d'armes répondent d'un\n                TERRITOIRE, pas d'un établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — la conduite déployée (OPCOM, TACOM, cellules) répond d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
+    "allOf": [
+      {
+        "type": "object",
+        "properties": {
+          "hospital": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "shelter": {
+            "type": "string"
+          },
+          "morgue": {
+            "type": "string"
+          },
+          "equipment": {
+            "type": "string"
+          }
+        }
+      },
+      {
+        "type": "object",
+        "properties": {
+          "region": {
+            "type": "string",
+            "description": "Région administrative (wali, place d'armes) — valeur canonique de `REGIONS_MA`."
+          },
+          "incident": {
+            "type": "string",
+            "description": "Incident sur lequel le compte est déployé (conduite). Un seul."
+          }
+        }
+      }
+    ]
+  },
   "Casualties": {
     "description": "Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;\nles deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas\nde « blessés » au sens propre : infectés pour une épidémie, contaminés pour\nun incident NRBC ou industriel. L'assistant de déclaration les saisit.",
     "type": "object",
@@ -281,6 +319,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "matricule",
       "nom"
+    ]
+  },
+  "CreatedAccount": {
+    "description": "Un compte créé, et son code provisoire — montré UNE fois à l'administrateur.",
+    "type": "object",
+    "properties": {
+      "user": {
+        "$ref": "#/components/schemas/ManagedUserPublic"
+      },
+      "tempPassword": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "user",
+      "tempPassword"
     ]
   },
   "DashStats": {
@@ -892,6 +946,108 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "icon"
     ]
   },
+  "ManagedUserPublic": {
+    "description": "Projection publique : jamais de mot de passe ; code temporaire masqué.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "prenom": {
+        "type": "string"
+      },
+      "phone": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "bluecell",
+            "greencell",
+            "opcom",
+            "orangecell",
+            "place_arme",
+            "resp_equipment",
+            "resp_hospital",
+            "resp_morgue",
+            "resp_shelter",
+            "resp_unit",
+            "strategic",
+            "superadmin",
+            "tacom",
+            "wali"
+          ]
+        }
+      },
+      "assignments": {
+        "$ref": "#/components/schemas/Assignments"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "inactive"
+        ]
+      },
+      "activatedByAdmin": {
+        "type": "boolean"
+      },
+      "hasTempCode": {
+        "type": "boolean"
+      },
+      "online": {
+        "type": "boolean"
+      },
+      "photo": {
+        "type": "string"
+      },
+      "builtin": {
+        "type": "boolean"
+      },
+      "createdBy": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "lastLogin": {
+        "type": "string",
+        "nullable": true
+      },
+      "resetRequestedAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Demande de réinitialisation en attente — l'écran d'administration la signale."
+      }
+    },
+    "required": [
+      "id",
+      "matricule",
+      "nom",
+      "roles",
+      "status",
+      "activatedByAdmin",
+      "hasTempCode",
+      "online",
+      "builtin",
+      "createdBy",
+      "createdAt",
+      "lastLogin",
+      "resetRequestedAt"
+    ]
+  },
   "Member": {
     "type": "object",
     "properties": {
@@ -1291,6 +1447,134 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom"
     ]
   },
+  "RoleFeatures": {
+    "description": "Fonctions activées, par rôle puis par fonction.",
+    "type": "object",
+    "properties": {
+      "superadmin": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "admin": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "strategic": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "place_arme": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "wali": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "opcom": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "tacom": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "bluecell": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "greencell": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "orangecell": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "resp_hospital": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "resp_shelter": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "resp_morgue": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "resp_unit": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      },
+      "resp_equipment": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "boolean"
+        }
+      }
+    },
+    "required": [
+      "superadmin",
+      "admin",
+      "strategic",
+      "place_arme",
+      "wali",
+      "opcom",
+      "tacom",
+      "bluecell",
+      "greencell",
+      "orangecell",
+      "resp_hospital",
+      "resp_shelter",
+      "resp_morgue",
+      "resp_unit",
+      "resp_equipment"
+    ]
+  },
   "Shelter": {
     "description": "Abri d'hébergement, piloté par son responsable. Repris du catalogue statique\n(`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait\nautorité, et `CatalogService` sert cette liste vivante à l'écran /abris.",
     "type": "object",
@@ -1511,6 +1795,19 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "id",
       "labels"
+    ]
+  },
+  "TempCode": {
+    "description": "Code provisoire d'un compte : `null` une fois le mot de passe choisi.",
+    "type": "object",
+    "properties": {
+      "tempPassword": {
+        "type": "string",
+        "nullable": true
+      }
+    },
+    "required": [
+      "tempPassword"
     ]
   },
   "TransportMovement": {
