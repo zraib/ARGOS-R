@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { Global, Logger, Module } from "@nestjs/common";
+import { Global, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createDb, type Db } from "@/db/client";
 import type { DbDriver } from "@/config/configuration";
-import { DEV_PERSIST, STATE_SNAPSHOT_DIR } from "@/common/dev-store";
+import { DEV_PERSIST, STATE_SNAPSHOT_DIR, flushDevState } from "@/common/dev-store";
 
 /**
  * Dossier des migrations Drizzle (`apps/api/drizzle`). Cherché à côté du code
@@ -77,4 +77,13 @@ export const DRIZZLE = "DRIZZLE";
   ],
   exports: [DRIZZLE],
 })
-export class DatabaseModule {}
+export class DatabaseModule implements OnApplicationShutdown {
+  /**
+   * Arrêt propre (SIGTERM de `docker compose stop`) : les instantanés JSON en
+   * attente d'écriture sont écrits avant la sortie, au lieu d'être perdus avec
+   * le minuteur de 150 ms.
+   */
+  onApplicationShutdown(): void {
+    flushDevState();
+  }
+}

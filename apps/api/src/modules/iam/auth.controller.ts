@@ -65,8 +65,16 @@ export class AuthController {
    */
   @Public()
   @Post("dev-token")
-  @ApiOperation({ summary: "Jeton de développement (mode dev uniquement)" })
+  @ApiOperation({ summary: "Jeton de développement (mode dev, hors production uniquement)" })
   async devToken(@Body() dto: DevTokenDto) {
+    // Cette route signe un jeton pour N'IMPORTE QUEL compte et N'IMPORTE QUEL
+    // rôle, sans mot de passe : elle n'existe que pour les tests et le poste du
+    // développeur. La station déployée (NODE_ENV=production) tourne en mode
+    // `dev` pour ses comptes gérés — sans ce verrou, quiconque la joint
+    // devenait super administrateur en une requête.
+    if (!this.config.get("devTokenEnabled", { infer: true })) {
+      throw new ForbiddenException("Émission de jeton de développement désactivée en production.");
+    }
     const token = await this.signDevToken(dto.username, dto.role);
     return { access_token: token, token_type: "Bearer", expires_in: 28800, role: dto.role };
   }

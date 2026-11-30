@@ -35,6 +35,7 @@ import {
 } from "@/shared/responsibilities";
 import type { ScopeResolver } from "@/common/ports/scope-resolver.port";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { generateTempCode, hashPassword, isPasswordHash, safeEqual, verifyPassword } from "@/modules/iam/password-hash";
 
 /**
  * Compte utilisateur géré (registre serveur). En production, ces identités sont
@@ -58,7 +59,12 @@ export interface ManagedUser {
    */
   assignments?: Assignments;
   passwordChanged: boolean;
-  /** Mot de passe défini par l'utilisateur (démo ; à hacher en production). */
+  /**
+   * Empreinte scrypt du mot de passe posé par l'utilisateur (`scrypt$…`,
+   * voir password-hash.ts) — jamais le mot de passe lui-même. Un instantané
+   * antérieur peut encore porter un mot de passe en clair : il est migré au
+   * chargement du registre.
+   */
   password?: string;
   /** Code temporaire, effacé dès que l'utilisateur pose son mot de passe. */
   tempPassword: string | null;
@@ -104,13 +110,8 @@ export interface ManagedUserPublic {
   resetRequestedAt: string | null;
 }
 
-const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-function generateTempPassword(): string {
-  const group = () =>
-    Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join("");
-  return `${group()}-${group()}`;
-}
+/** Code provisoire tiré par le générateur cryptographique (voir password-hash.ts). */
+const generateTempPassword = generateTempCode;
 
 /** Nom affiché d'un compte : « Prénom Nom » si le prénom est renseigné. */
 export function displayName(u: { nom: string; prenom?: string }): string {
@@ -151,8 +152,8 @@ export class UsersService implements ScopeResolver {
     // Compte fondateur : code initial « ARGOS-2026 » (remis hors-bande), mot de
     // passe personnel OBLIGATOIRE au 1er login — aucun mot de passe passe-partout.
     { id: "u-benjelloun", matricule: "m.zraib", nom: "Zraib", prenom: "Mohammed", phone: "+212663002950", grade: "Commandant", roles: ["superadmin"], passwordChanged: false, tempPassword: "ARGOS-2026", activatedByAdmin: true, disabled: false, online: false, builtin: true, createdBy: "système", createdAt: "2026-01-04T08:00:00Z", lastLogin: null },
-    { id: "u-alami", matricule: "h.alami", nom: "Cdt. H. Alami", grade: "Commandant", roles: ["admin"], passwordChanged: true, password: "argos", tempPassword: null, activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-02-11T09:20:00Z", lastLogin: "2026-07-13T18:40:00Z" },
-    { id: "u-tazi", matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["bluecell"], passwordChanged: true, password: "argos", tempPassword: null, activatedByAdmin: false, disabled: false, online: true, createdBy: "h.alami", createdAt: "2026-03-02T14:05:00Z", lastLogin: "2026-07-14T00:10:00Z" },
+    { id: "u-alami", matricule: "h.alami", nom: "Cdt. H. Alami", grade: "Commandant", roles: ["admin"], passwordChanged: true, password: "scrypt$16384$1s0JG1NuVeAEwerY1RQAqA==$c9dbS7Lbm7UDIC1n2ZXBL16ao/G+MFOuCLOK7d78liM=", tempPassword: null, activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-02-11T09:20:00Z", lastLogin: "2026-07-13T18:40:00Z" },
+    { id: "u-tazi", matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["bluecell"], passwordChanged: true, password: "scrypt$16384$ioFs7w2kCfzyNx6ducv+hg==$ZEtL9fePu5hyUcw/fTXxRytMHJE8rf0QlOIealBdb1Q=", tempPassword: null, activatedByAdmin: false, disabled: false, online: true, createdBy: "h.alami", createdAt: "2026-03-02T14:05:00Z", lastLogin: "2026-07-14T00:10:00Z" },
     { id: "u-fassi", matricule: "n.fassi", nom: "Lt. N. Fassi", grade: "Lieutenant", roles: ["resp_unit"], assignments: { unit: "U3" }, passwordChanged: false, tempPassword: "A7X2-K9D3", activatedByAdmin: false, disabled: false, online: false, createdBy: "h.alami", createdAt: "2026-07-12T11:30:00Z", lastLogin: null },
     { id: "u-bennani", matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant", roles: ["tacom", "bluecell", "resp_unit"], assignments: { unit: "U2" }, passwordChanged: false, tempPassword: "Q4M8-P2L6", activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-13T16:45:00Z", lastLogin: null },
     { id: "u-idrissi", matricule: "r.idrissi", nom: "Cne. R. Idrissi", grade: "Capitaine", roles: ["strategic"], passwordChanged: false, tempPassword: "Z9C1-H5R7", activatedByAdmin: true, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-10T10:15:00Z", lastLogin: null },
@@ -178,6 +179,7 @@ export class UsersService implements ScopeResolver {
     // plus de « 1er login » à chaque lancement. Voir common/dev-store.
     // (Réinitialiser : supprimer le dossier .dev-data.)
     const snap = loadDevState<{ users?: ManagedUser[]; roleFeatures?: Record<Role, Record<string, boolean>> }>("iam", {});
+    let migratedPasswords = false;
     if (snap.users && snap.users.length > 0) {
       // `online` est un état de session : on repart déconnecté après un restart.
       // Les rôles HÉRITÉS (avant la refonte de l'organisation) sont migrés vers
@@ -188,6 +190,15 @@ export class UsersService implements ScopeResolver {
       };
       const seeded = [...this.users];
       this.users.splice(0, this.users.length, ...snap.users.map((u) => ({ ...u, roles: migrate(u.roles), online: false })));
+
+      // Mots de passe encore EN CLAIR (instantané écrit avant le hachage) :
+      // remplacés par leur empreinte, puis l'instantané est réécrit plus bas.
+      for (const u of this.users) {
+        if (u.password && !isPasswordHash(u.password)) {
+          u.password = hashPassword(u.password);
+          migratedPasswords = true;
+        }
+      }
 
       // Comptes du seed ABSENTS du disque : ajoutés, jamais substitués.
       //
@@ -218,6 +229,7 @@ export class UsersService implements ScopeResolver {
     if (snap.roleFeatures && ROLES.every((r) => r in snap.roleFeatures!)) {
       this.roleFeatures = snap.roleFeatures;
     }
+    if (migratedPasswords) this.persist();
   }
 
   /** Écrit l'instantané du registre (débounce dans dev-store ; no-op hors dev). */
@@ -683,8 +695,7 @@ export class UsersService implements ScopeResolver {
     if (u.disabled) return null; // compte suspendu : connexion refusée
     // Strictement le code temporaire (avant 1er login) ou le mot de passe posé.
     // Aucun passe-partout, y compris pour le compte système.
-    const expected = u.passwordChanged ? u.password : u.tempPassword ?? undefined;
-    if (expected === undefined || password !== expected) return null;
+    if (!this.credentialMatches(u, password)) return null;
     u.online = true;
     u.lastLogin = new Date().toISOString();
     // Le compte s'est reconnecté de lui-même : sa demande d'aide est sans objet.
@@ -702,8 +713,23 @@ export class UsersService implements ScopeResolver {
   verifyPassword(matricule: string, password: string): boolean {
     const u = this.byMatricule(matricule);
     if (!u || u.disabled) return false;
-    const expected = u.passwordChanged ? u.password : u.tempPassword ?? undefined;
-    return expected !== undefined && password === expected;
+    return this.credentialMatches(u, password);
+  }
+
+  /**
+   * Le secret présenté est-il celui du compte ? Le mot de passe posé est
+   * vérifié contre son empreinte ; le code provisoire, tant qu'il a cours, en
+   * temps constant. Un mot de passe encore en clair (registre hérité) qui
+   * vérifie est remplacé sur-le-champ par son empreinte.
+   */
+  private credentialMatches(u: ManagedUser, password: string): boolean {
+    if (!u.passwordChanged) return !!u.tempPassword && safeEqual(password, u.tempPassword);
+    if (!verifyPassword(password, u.password)) return false;
+    if (!isPasswordHash(u.password)) {
+      u.password = hashPassword(password);
+      this.persist();
+    }
+    return true;
   }
 
   /** Profil du compte courant (identité + photo, pour la page profil). */
@@ -727,7 +753,7 @@ export class UsersService implements ScopeResolver {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
     u.passwordChanged = true;
-    u.password = newPassword;
+    u.password = hashPassword(newPassword);
     u.tempPassword = null;
     u.disabled = false;
     u.resetRequestedAt = null;

@@ -7,6 +7,13 @@ export interface AppConfig {
   nodeEnv: string;
   authMode: AuthMode;
   devSecret: string;
+  /**
+   * `POST /auth/dev-token` (jeton pour n'importe quel compte et n'importe quel
+   * rôle, SANS mot de passe) est-il servi ? Jamais en production : la station
+   * déployée tourne en `AUTH_MODE=dev` pour ses comptes gérés, et la route
+   * ferait de quiconque la joint un super administrateur.
+   */
+  devTokenEnabled: boolean;
   keycloak: { issuer: string; audience: string; jwksUri: string };
   corsOrigins: string[];
   dbDriver: DbDriver;
@@ -15,17 +22,43 @@ export interface AppConfig {
   floodApiKey: string;
 }
 
+/** Secret de développement par défaut — refusé en production. */
+const DEFAULT_DEV_SECRET = "argos-dev-secret-change-me";
+
+/** Longueur minimale du secret de signature des jetons en production. */
+const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
+/**
+ * En production, les jetons des comptes gérés sont signés avec
+ * `AUTH_DEV_SECRET` : un secret par défaut, recopié de l'exemple ou trop court
+ * permettrait de fabriquer des jetons valides. Le processus refuse de démarrer
+ * plutôt que de servir avec.
+ */
+function assertProductionSecret(nodeEnv: string, authMode: AuthMode, secret: string): void {
+  if (nodeEnv !== "production" || authMode !== "dev") return;
+  const placeholder = secret === DEFAULT_DEV_SECRET || /CHANGER-MOI|change-me/i.test(secret);
+  if (placeholder || secret.length < MIN_PRODUCTION_SECRET_LENGTH) {
+    throw new Error(
+      `AUTH_DEV_SECRET doit être un secret aléatoire d'au moins ${MIN_PRODUCTION_SECRET_LENGTH} caractères en production ` +
+        "(valeur absente, par défaut ou recopiée de l'exemple). Générer : openssl rand -base64 48",
+    );
+  }
+}
+
 export default function configuration(): AppConfig {
   const nodeEnv = process.env.NODE_ENV ?? "development";
   // Mode d'authentification : Keycloak (RS256/JWKS) en production, mode dev
   // (HS256 + secret local) sinon — pour tester sans dépendre du serveur Keycloak.
   const authMode = (process.env.AUTH_MODE as AuthMode) ?? (nodeEnv === "production" ? "keycloak" : "dev");
   const issuer = process.env.KEYCLOAK_ISSUER ?? "http://localhost:8080/realms/argos";
+  const devSecret = process.env.AUTH_DEV_SECRET ?? DEFAULT_DEV_SECRET;
+  assertProductionSecret(nodeEnv, authMode, devSecret);
   return {
     port: parseInt(process.env.PORT ?? "3005", 10),
     nodeEnv,
     authMode,
-    devSecret: process.env.AUTH_DEV_SECRET ?? "argos-dev-secret-change-me",
+    devSecret,
+    devTokenEnabled: authMode === "dev" && nodeEnv !== "production",
     keycloak: {
       issuer,
       audience: process.env.KEYCLOAK_AUDIENCE ?? "argos-api",

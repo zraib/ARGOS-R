@@ -71,7 +71,7 @@ données créées.
 | Mode | Mécanisme |
 | --- | --- |
 | `AUTH_MODE=keycloak` (production) | jetons Keycloak (OIDC), validation RS256 via JWKS distant, `issuer` + `audience` contrôlés. Realm : `infra/keycloak/argos-realm.json` (MFA/TOTP, brute-force, politique de mot de passe). |
-| `AUTH_MODE=dev` (défaut hors production) | `POST /api/auth/dev-token { username, role }` émet un jeton HS256 local. |
+| `AUTH_MODE=dev` (défaut hors production) | `POST /api/auth/dev-token { username, role }` émet un jeton HS256 local — jamais avec `NODE_ENV=production` (403). En production, `AUTH_DEV_SECRET` doit faire au moins 32 caractères aléatoires, sinon l'API refuse de démarrer. |
 
 Le **rôle** est lu dans le jeton ; les **permissions sont résolues côté
 serveur**. Une permission portée par le client est ignorée.
