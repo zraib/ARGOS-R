@@ -50,6 +50,10 @@ async function bootstrap() {
   const doc = SwaggerModule.createDocument(app, buildOpenApiConfig());
   SwaggerModule.setup("api/docs", app, doc, { jsonDocumentUrl: "api/openapi.json" });
 
+  // Arrêt propre : SIGTERM déclenche les crochets d'arrêt (écriture des
+  // instantanés JSON en attente, voir DatabaseModule).
+  app.enableShutdownHooks();
+
   const port = config.get<number>("port") ?? 3005;
   await app.listen(port);
   app.get(Logger).log(`ARGOS API démarrée sur http://localhost:${port}/api (docs: /api/docs)`);

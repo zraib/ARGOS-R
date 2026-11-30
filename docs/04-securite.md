@@ -22,7 +22,9 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
 - Les **permissions sont résolues côté serveur** depuis le rôle
   (`permissionsForRole`). Une permission portée par le client est ignorée.
 - `@Public()` ouvre explicitement une route. Trois seulement : `/health`,
-  `/auth/login`, `/auth/dev-token`.
+  `/auth/login`, `/auth/dev-token`. Cette dernière répond 403 dès que
+  `NODE_ENV=production`, même en `AUTH_MODE=dev` (la station déployée) : elle
+  émettait un jeton pour n'importe quel rôle sans mot de passe.
 - `@SelfService()` marque les six routes qui n'agissent que sur la **session
   appelante** (`GET reference`, `GET iam/me`, `GET/PATCH auth/profile`,
   `POST auth/select-role`, `POST auth/change-password`) : authentification
