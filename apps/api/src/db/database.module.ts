@@ -70,7 +70,7 @@ export const DRIZZLE = "DRIZZLE";
         } else {
           log.warn("Dossier de migrations Drizzle introuvable : schéma supposé à jour (npm run db:migrate)");
         }
-        log.log(`DB_DRIVER=postgres — connexion vérifiée (comptes, audit, flags, bons de travail en base) ; ${snapshotNotice()}`);
+        log.log(`DB_DRIVER=postgres — connexion vérifiée (comptes, incidents, audit, flags, bons de travail en base) ; ${snapshotNotice()}`);
         return db;
       },
     },

@@ -3531,6 +3531,36 @@ export interface components {
                 avgReadiness: number;
             };
         };
+        /** @description Une suppression : l'identifiant de ce qui a été supprimé. */
+        Deleted: {
+            deleted: string;
+        };
+        /** @description Un compte déployable, avec l'opération qu'il sert déjà (`null` s'il n'en sert aucune). */
+        DeployablePost: {
+            currentIncidentId: string | null;
+            matricule: string;
+            nom: string;
+            grade?: string;
+            roles: string[];
+            online: boolean;
+        };
+        /** @description Un poste occupé sur une opération. */
+        DeployedPost: {
+            matricule: string;
+            nom: string;
+            grade?: string;
+            roles: string[];
+            online: boolean;
+        };
+        /** @description Ce qu'un déploiement a effectivement changé. */
+        DeploymentChange: {
+            matricule: string;
+            incidentId: string;
+            /** @description Opération quittée, si le compte en servait déjà une. */
+            previousIncidentId: string | null;
+            /** @description `false` quand le compte était déjà sur cette opération (geste sans effet). */
+            changed: boolean;
+        };
         FeedItem: {
             time: string;
             c: string;
@@ -3670,6 +3700,11 @@ export interface components {
              */
             seeded?: boolean;
         };
+        /** @description Suppression définitive d'un incident : son identifiant, et le nombre de cascades jouées. */
+        IncidentDeleted: {
+            deleted: string;
+            cascades: number;
+        };
         /**
          * @description L'incident déclaré dans la région d'un wali, d'une place d'armes ou d'un
          *     responsable d'établissement. Elle porte de quoi l'afficher ET de quoi
@@ -3729,6 +3764,34 @@ export interface components {
             icon: string;
             /** @description Type fourni d'origine (non supprimable) */
             builtin?: boolean;
+        };
+        IncidentVictim: {
+            id: string;
+            incidentId: string;
+            /** @enum {string} */
+            kind: "dead" | "injured" | "missing";
+            note?: string;
+            /** @description Décédé : heure du décès si connue. */
+            deathAt?: string;
+            /** @description Décédé : morgue d'affectation et dossier ouvert là-bas. */
+            morgueId?: string;
+            recordId?: string;
+            /** @description Blessé : établissement d'évacuation. */
+            hospitalId?: string;
+            /** @description Disparu : dernier lieu où la personne a été vue. */
+            lastSeen?: string;
+            createdAt: string;
+            updatedAt: string;
+            /** @description Qui a saisi / corrigé (matricule). */
+            by: string;
+            lastName?: string;
+            firstName?: string;
+            /** @description Carte nationale d'identité, si elle existe. */
+            cni?: string;
+            /** @enum {string} */
+            sex?: "f" | "m" | "unknown";
+            /** @description Âge (années), si connu. */
+            age?: number;
         };
         /** @description Projection publique : jamais de mot de passe ; code temporaire masqué. */
         ManagedUserPublic: {
@@ -3826,6 +3889,10 @@ export interface components {
             spill?: "large" | "small";
             /** @enum {string} */
             release?: "continuous" | "instant";
+        };
+        /** @description Geste accompli, sans rien d'autre à rendre. */
+        Ok: {
+            ok: boolean;
         };
         /**
          * @description Un compte a oublié son mot de passe : l'administration doit lui régénérer un
@@ -4632,6 +4699,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description IncidentPost */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentPost"];
+                };
+            };
             /** @description Instance manquante ou invalide (compte sans le rôle, abri ou unité inconnus). */
             400: {
                 headers: {
@@ -4667,6 +4743,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deleted"];
+                };
+            };
             /** @description Poste inconnu sur cette opération. */
             404: {
                 headers: {
@@ -4692,6 +4777,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description IncidentPost */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentPost"];
+                };
+            };
             /** @description Poste inconnu sur cette opération. */
             404: {
                 headers: {
@@ -4734,11 +4828,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description IncidentTypeDef */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["IncidentTypeDef"];
+                };
             };
         };
     };
@@ -4892,6 +4989,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description IncidentDeleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDeleted"];
+                };
+            };
             /** @description Réservé au Super Administrateur. */
             403: {
                 headers: {
@@ -4945,11 +5051,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de IncidentVictim */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["IncidentVictim"][];
+                };
             };
         };
     };
@@ -4968,11 +5077,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description IncidentVictim */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["IncidentVictim"];
+                };
             };
         };
     };
@@ -4988,11 +5100,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Ok */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
             };
         };
     };
@@ -5012,11 +5127,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description IncidentVictim */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["IncidentVictim"];
+                };
             };
         };
     };
@@ -5036,11 +5154,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description IncidentVictim */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["IncidentVictim"];
+                };
             };
         };
     };
@@ -5079,11 +5200,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Incident */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
             };
         };
     };
@@ -5099,11 +5223,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Incident */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
             };
         };
     };
@@ -5118,6 +5245,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de DeployedPost */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeployedPost"][];
+                };
+            };
             /** @description Incident inconnu ou hors de la portée du compte. */
             404: {
                 headers: {
@@ -5142,6 +5278,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description DeploymentChange */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentChange"];
+                };
+            };
             /** @description Le compte n'occupe pas un poste déployable. */
             400: {
                 headers: {
@@ -5174,11 +5319,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de DeployablePost */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DeployablePost"][];
+                };
             };
         };
     };
@@ -5194,6 +5342,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description DeploymentChange */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeploymentChange"];
+                };
+            };
             /** @description Incident ou compte inconnu. */
             404: {
                 headers: {

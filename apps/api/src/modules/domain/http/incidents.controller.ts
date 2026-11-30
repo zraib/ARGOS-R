@@ -49,6 +49,7 @@ export class IncidentsController {
   }
 
   @Post("incident-types")
+  @ApiReturns("IncidentTypeDef", { status: 201 })
   @RequirePermission("settings:update")
   @ApiOperation({ summary: "Enregistrer un nouveau type d'incident (Super Admin, audité)" })
   registerIncidentType(@Body() dto: RegisterIncidentTypeDto) {
@@ -134,6 +135,7 @@ export class IncidentsController {
   }
 
   @Delete("incidents/:id")
+  @ApiReturns("IncidentDeleted")
   @RequirePermission("incidents:delete")
   @ApiOperation({
     summary: "Supprimer définitivement un incident — SUPERADMIN uniquement.",
@@ -208,6 +210,7 @@ export class IncidentsController {
   // d'hôpital ceux qui l'engagent. Des identités et des CNI sont en jeu.
 
   @Get("incidents/:id/victims")
+  @ApiReturns("IncidentVictim", { array: true })
   @RequirePermission("victims:view")
   @ApiOperation({ summary: "Victimes nommées d'un incident — dans son périmètre de visibilité" })
   victims(@Param("id") id: string, @CurrentUser() user: AuthUser) {
@@ -216,6 +219,7 @@ export class IncidentsController {
   }
 
   @Post("incidents/:id/victims")
+  @ApiReturns("IncidentVictim", { status: 201 })
   @RequirePermission("victims:create")
   @ApiOperation({ summary: "Ajouter une victime nommée (décédé, blessé, disparu) — dans son périmètre" })
   addVictim(@Param("id") id: string, @Body() dto: CreateVictimDto, @CurrentUser() user: AuthUser) {
@@ -226,17 +230,19 @@ export class IncidentsController {
   }
 
   @Patch("incidents/:id/victims/:vid")
+  @ApiReturns("IncidentVictim")
   @RequirePermission("victims:update")
   @ApiOperation({ summary: "Corriger une victime nommée — dans son périmètre" })
   updateVictim(@Param("id") id: string, @Param("vid") vid: string, @Body() dto: UpdateVictimDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     const res = this.domain.updateVictim(id, vid, dto, user.username);
-    if (res.missing) throw new NotFoundException(`Victime introuvable : ${vid}`);
     if (res.error) throw new ConflictException(res.error);
+    if (!res.victim) throw new NotFoundException(`Victime introuvable : ${vid}`);
     return res.victim;
   }
 
   @Delete("incidents/:id/victims/:vid")
+  @ApiReturns("Ok")
   @RequirePermission("victims:update")
   @ApiOperation({ summary: "Retirer une victime nommée — tant qu'elle n'est pas affectée à une morgue, dans son périmètre" })
   removeVictim(@Param("id") id: string, @Param("vid") vid: string, @CurrentUser() user: AuthUser) {
@@ -244,17 +250,18 @@ export class IncidentsController {
     const res = this.domain.removeVictim(id, vid);
     if (res.missing) throw new NotFoundException(`Victime introuvable : ${vid}`);
     if (res.error) throw new ConflictException(res.error);
-    return { ok: true };
+    return { ok: true as const };
   }
 
   @Post("incidents/:id/victims/:vid/morgue")
+  @ApiReturns("IncidentVictim", { status: 201 })
   @RequirePermission("victims:update")
   @ApiOperation({ summary: "Affecter un décédé à une morgue : le dossier s'ouvre là-bas, réception à confirmer — dans son périmètre" })
   assignVictimMorgue(@Param("id") id: string, @Param("vid") vid: string, @Body() dto: AssignMorgueDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     const res = this.domain.assignVictimMorgue(id, vid, dto.mid, user.username);
-    if (res.missing) throw new NotFoundException(`Victime introuvable : ${vid}`);
     if (res.error) throw new ConflictException(res.error);
+    if (!res.victim) throw new NotFoundException(`Victime introuvable : ${vid}`);
     return res.victim;
   }
 
@@ -267,6 +274,7 @@ export class IncidentsController {
   }
 
   @Post("incidents/:id/sub-incidents")
+  @ApiReturns("Incident", { status: 201 })
   @RequirePermission("subincidents:create")
   @ApiOperation({ summary: "Rattacher un sous-incident (aléa secondaire) à un incident (audité)" })
   addSubIncident(@Param("id") id: string, @Body() dto: CreateSubIncidentDto) {
@@ -279,6 +287,7 @@ export class IncidentsController {
   }
 
   @Delete("incidents/:id/sub-incidents/:subId")
+  @ApiReturns("Incident")
   @RequirePermission("subincidents:archive")
   @ApiOperation({ summary: "Détacher un sous-incident (audité)" })
   removeSubIncident(@Param("id") id: string, @Param("subId") subId: string) {
@@ -301,6 +310,7 @@ export class IncidentsController {
   // déployer nulle part : le geste vient toujours d'en haut.
 
   @Get("incidents/:id/deployments")
+  @ApiReturns("DeployedPost", { array: true })
   @RequirePermission("incidents:view")
   @ApiOperation({
     summary: "Postes déployés sur cette opération.",
@@ -313,6 +323,7 @@ export class IncidentsController {
   }
 
   @Get("deployable-posts")
+  @ApiReturns("DeployablePost", { array: true })
   @RequirePermission("incidents:update")
   @ApiOperation({
     summary: "Comptes déployables, avec leur affectation courante.",
@@ -325,6 +336,7 @@ export class IncidentsController {
   }
 
   @Post("incidents/:id/deployments")
+  @ApiReturns("DeploymentChange", { status: 201 })
   @RequirePermission("incidents:update")
   @ApiOperation({
     summary: "Déployer un poste sur l'opération.",
@@ -349,6 +361,7 @@ export class IncidentsController {
   }
 
   @Delete("incidents/:id/deployments/:matricule")
+  @ApiReturns("DeploymentChange")
   @RequirePermission("incidents:update")
   @ApiOperation({
     summary: "Retirer un poste de l'opération.",

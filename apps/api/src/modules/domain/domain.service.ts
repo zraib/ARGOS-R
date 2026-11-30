@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { resolveShelterTypology, type ShelterTypologyInput } from "@/modules/domain/shelter.rules";
 import { computeAnalyticsOf, computeStats, type DomainSnapshot } from "@/modules/domain/domain.analytics";
 import { PROVINCES_MA, llToSvg, type Province } from "@/modules/domain/provinces.data";
@@ -14,6 +14,8 @@ import {
 import { checkRecordUpdate } from "@/modules/domain/dvi.rules";
 import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { SerialWriter } from "@/common/serial-writer";
+import { INCIDENTS_STORE, type IncidentsSnapshot, type IncidentsStore } from "@/modules/domain/incidents.store";
 
 // ============================================================================
 // ARGOS — données de domaine (Phase 2, in-memory)
@@ -39,7 +41,7 @@ import type { ResponsibilityKind } from "@/shared/responsibilities";
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-const DOMAIN_SEED_VERSION = 6;
+export const DOMAIN_SEED_VERSION = 6;
 
 /**
  * Écarte les doublons d'identifiant, en gardant la PREMIÈRE occurrence.
@@ -103,6 +105,32 @@ function canonicalizeRegion(inc: Incident): Incident {
 }
 
 /**
+ * Les incidents relus (instantané ou base), réconciliés avec le jeu de
+ * démonstration du code.
+ *
+ * Reprise INTÉGRALE tant que le seed n'a pas changé. Sur une montée de
+ * version, on reconstruit le jeu de démonstration et on CONSERVE ce qu'un
+ * utilisateur a créé pendant la séance — écraser les deux ferait perdre du
+ * travail, n'écraser ni l'un ni l'autre rendrait tout nouveau jeu de données
+ * sans effet là où il en faut un.
+ */
+function reconcileIncidents(stored: Incident[], sameSeed: boolean): Incident[] {
+  const restored = stored.map(canonicalizeRegion);
+  const seedIds = new Set(SEED_INCIDENTS.map((i) => i.id));
+  const kept = sameSeed
+    ? restored
+    : [
+        // Ce qu'un utilisateur a créé est conservé — sauf si son identifiant
+        // heurte le nouveau jeu. Cela ne peut arriver qu'aux instantanés
+        // écrits AVANT la correction de la numérotation ; le seed fait alors
+        // foi, plutôt que de laisser deux incidents porter le même identifiant.
+        ...restored.filter((i) => !i.seeded && !LEGACY_SEED_INCIDENT_IDS.has(i.id) && !seedIds.has(i.id)),
+        ...structuredClone(SEED_INCIDENTS),
+      ];
+  return dedupeById(kept);
+}
+
+/**
  * Les sites mortuaires de départ — la morgue suit la logique des hôpitaux :
  * une morgue RÉGIONALE (institut médico-légal, grande, équipée) par grande
  * région, des morgues DE VILLE (chambres mortuaires d'établissement), chacune
@@ -126,7 +154,7 @@ export interface Reference {
 }
 
 @Injectable()
-export class DomainService {
+export class DomainService implements OnModuleInit, OnApplicationShutdown {
   private incidents: Incident[] = structuredClone(SEED_INCIDENTS);
 
   private readonly units: Unit[] = structuredClone(SEED_UNITS);
@@ -200,7 +228,29 @@ export class DomainService {
     { time: "06:42", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
   ];
 
-  constructor() {
+  private readonly log = new Logger("Incidents");
+  /** Écritures des incidents en base, chaînées et regroupées (absentes sans base). */
+  private readonly incidentsWriter?: SerialWriter<IncidentsSnapshot>;
+  /**
+   * Les incidents ont été relus de la base : avant, aucune écriture ne part —
+   * elle remplacerait ce que la base contient par ce que dit le fichier.
+   */
+  private incidentsLoaded = false;
+  /** L'instantané `domain.json` portait des incidents (pour le dire au passage en base). */
+  private readonly incidentsInFile: boolean;
+
+  /**
+   * `incidentsStore` : les incidents en PostgreSQL (DB_DRIVER=postgres), relus
+   * dans `onModuleInit`. Absent, ils vivent dans l'instantané `domain.json`.
+   */
+  constructor(@Optional() @Inject(INCIDENTS_STORE) private readonly incidentsStore?: IncidentsStore) {
+    if (incidentsStore) {
+      this.incidentsWriter = new SerialWriter<IncidentsSnapshot>(
+        () => this.incidentsSnapshot(),
+        (snapshot) => incidentsStore.save(snapshot),
+        (e) => this.log.error(`Incidents NON enregistrés en base : ${e.message}`),
+      );
+    }
     // Persistance dev : restaure les collections mutables depuis l'instantané
     // disque pour que les données NE SOIENT PAS effacées à chaque redémarrage.
     // Les référentiels statiques (provinces, villes, routes, file, mouvements)
@@ -222,29 +272,13 @@ export class DomainService {
     }>("domain", {});
     const sameSeed = snap.seedVersion === DOMAIN_SEED_VERSION;
 
-    // Incidents et unités : reprise INTÉGRALE tant que le seed n'a pas changé.
-    // Sur une montée de version, on reconstruit le jeu de démonstration et on
-    // CONSERVE ce qu'un utilisateur a créé pendant la séance — écraser les deux
-    // ferait perdre du travail, n'écraser ni l'un ni l'autre rendrait tout
-    // nouveau jeu de données sans effet là où il en faut un.
-    if (snap.incidents) {
-      const restored = snap.incidents.map(canonicalizeRegion);
-      const seedIds = new Set(SEED_INCIDENTS.map((i) => i.id));
-      const kept = sameSeed
-        ? restored
-        : [
-            // Ce qu'un utilisateur a créé est conservé — sauf si son identifiant
-            // heurte le nouveau jeu. Cela ne peut arriver qu'aux instantanés
-            // écrits AVANT la correction de la numérotation ci-dessus ; le seed
-            // fait alors foi, plutôt que de laisser deux incidents porter le
-            // même identifiant.
-            ...restored.filter(
-              (i) => !i.seeded && !LEGACY_SEED_INCIDENT_IDS.has(i.id) && !seedIds.has(i.id),
-            ),
-            ...structuredClone(SEED_INCIDENTS),
-          ];
-      this.incidents.splice(0, this.incidents.length, ...dedupeById(kept));
-    }
+    // Incidents : reprise intégrale, ou reconstruction du jeu de démonstration
+    // sur une montée de version (voir `reconcileIncidents`). Avec la base, ce
+    // qui est relu ici n'est que le point de départ : `onModuleInit` remplace
+    // par ce que la base contient, ou y copie ceci au premier démarrage.
+    this.incidentsInFile = Array.isArray(snap.incidents);
+    this.restoreIncidents(snap, sameSeed);
+    // Unités : même règle que les incidents (voir `reconcileIncidents`).
     if (snap.units) {
       const seedUnitIds = new Set(SEED_UNITS.map((u) => u.id));
       const kept = sameSeed
@@ -289,15 +323,72 @@ export class DomainService {
       }
     }
     if (sameSeed && snap.mortuaryRecords) this.mortuaryRecords.splice(0, this.mortuaryRecords.length, ...snap.mortuaryRecords);
-    if (snap.posts) this.posts = snap.posts;
-    if (snap.victims) this.victims.splice(0, this.victims.length, ...snap.victims);
     if (sameSeed && snap.equipment) this.equipment.splice(0, this.equipment.length, ...snap.equipment);
     if (snap.feed) this.feed.splice(0, this.feed.length, ...snap.feed);
     if (!sameSeed) this.persist();
   }
 
-  /** Écrit l'instantané des collections mutables (débounce ; no-op hors dev). */
+  /** Incidents, victimes nommées et postes relus (instantané ou base) sur le jeu courant. */
+  private restoreIncidents(snap: { incidents?: Incident[]; victims?: IncidentVictim[]; posts?: IncidentPost[] }, sameSeed: boolean): void {
+    if (snap.incidents) this.incidents = reconcileIncidents(snap.incidents, sameSeed);
+    if (snap.posts) this.posts = snap.posts;
+    if (snap.victims) this.victims.splice(0, this.victims.length, ...snap.victims);
+  }
+
+  private incidentsSnapshot(): IncidentsSnapshot {
+    return { seedVersion: DOMAIN_SEED_VERSION, incidents: this.incidents, victims: this.victims, posts: this.posts };
+  }
+
+  /**
+   * Incidents en base : relus avant que l'API ne serve sa première requête.
+   *
+   * Base VIDE : c'est le premier démarrage après le passage à PostgreSQL. Ce
+   * que l'instantané `domain.json` a rendu (incidents, victimes, postes) est
+   * écrit en base — si l'écriture échoue, l'API ne démarre pas : mieux vaut
+   * une station qui le dit qu'une station qui perd ses incidents en silence.
+   */
+  async onModuleInit(): Promise<void> {
+    const store = this.incidentsStore;
+    if (!store) return;
+    const enBase = await store.load();
+    if (enBase) {
+      const sameSeed = enBase.seedVersion === DOMAIN_SEED_VERSION;
+      this.restoreIncidents(enBase, sameSeed);
+      this.incidentsLoaded = true;
+      if (!sameSeed) this.persist();
+      return;
+    }
+    await store.save(this.incidentsSnapshot());
+    this.incidentsLoaded = true;
+    const compte = `incidents : ${this.incidents.length}, victimes nommées : ${this.victims.length}, postes : ${this.posts.length}`;
+    this.log.log(
+      this.incidentsInFile
+        ? `Incidents repris de domain.json vers PostgreSQL (${compte}).`
+        : `Incidents créés en PostgreSQL (${compte}).`,
+    );
+  }
+
+  /** Arrêt propre : la dernière écriture en base se termine avant la sortie. */
+  async onApplicationShutdown(): Promise<void> {
+    await this.flushed();
+  }
+
+  /** Attend la fin des écritures en base en cours (tests, arrêt). */
+  flushed(): Promise<void> {
+    return this.incidentsWriter?.flushed() ?? Promise.resolve();
+  }
+
+  /**
+   * Écrit l'instantané des collections mutables (débounce ; no-op hors dev),
+   * et les incidents en base quand il y en a une.
+   *
+   * Tant que le domaine n'a pas entièrement rejoint la base, `domain.json`
+   * garde AUSSI les incidents : c'est la copie qui permet de revenir en
+   * arrière (DB_DRIVER=memory) sans rien perdre. Au démarrage, la base fait
+   * autorité.
+   */
   private persist(): void {
+    if (this.incidentsLoaded) this.incidentsWriter?.schedule();
     saveDevState("domain", {
       seedVersion: DOMAIN_SEED_VERSION,
       incidents: this.incidents,

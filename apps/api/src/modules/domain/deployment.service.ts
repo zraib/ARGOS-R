@@ -40,6 +40,11 @@ export interface DeployedPost {
   online: boolean;
 }
 
+/** Un compte déployable, avec l'opération qu'il sert déjà (`null` s'il n'en sert aucune). */
+export interface DeployablePost extends DeployedPost {
+  currentIncidentId: string | null;
+}
+
 /** Ce qu'un déploiement a effectivement changé. */
 export interface DeploymentChange {
   matricule: string;
@@ -85,7 +90,7 @@ export class DeploymentService {
    * Comptes qu'on PEUT déployer, avec leur affectation courante — pour que le
    * commandement voie, avant de cliquer, qui il s'apprête à retirer d'ailleurs.
    */
-  listDeployable(viewer: Role): (DeployedPost & { currentIncidentId: string | null })[] {
+  listDeployable(viewer: Role): DeployablePost[] {
     return this.users.listDeployable(viewer).map((u) => ({
       ...toPost(u),
       currentIncidentId: u.assignments?.incident ?? null,

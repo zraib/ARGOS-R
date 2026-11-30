@@ -15,6 +15,13 @@
       "when": 1796053869620,
       "tag": "0001_flat_nitro",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796055010699,
+      "tag": "0002_open_swarm",
+      "breakpoints": true
     }
   ]
 }

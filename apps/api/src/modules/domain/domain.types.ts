@@ -86,6 +86,12 @@ export interface Incident {
   seeded?: boolean;
 }
 
+/** Suppression définitive d'un incident : son identifiant, et le nombre de cascades jouées. */
+export interface IncidentDeleted {
+  deleted: string;
+  cascades: number;
+}
+
 /** Aléa secondaire rattaché à un incident principal (mêmes détails qu'un incident). */
 export interface SubIncident {
   id: string;

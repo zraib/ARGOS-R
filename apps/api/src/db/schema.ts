@@ -7,7 +7,7 @@
 
 import { sql } from "drizzle-orm";
 import {
-  bigserial, boolean, customType, doublePrecision, integer, jsonb,
+  bigserial, boolean, customType, doublePrecision, index, integer, jsonb,
   pgTable, primaryKey, text, timestamp, uuid,
 } from "drizzle-orm/pg-core";
 
@@ -155,6 +155,57 @@ export const iamAccounts = pgTable("iam_accounts", {
 
 /** Réglages du registre (matrice des fonctions par rôle) — une ligne par clé. */
 export const iamSettings = pgTable("iam_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// --- Incidents (module domain) ------------------------------------------------
+// Support de `DrizzleIncidentsStore`. Les incidents, leurs victimes nommées et
+// les postes posés sur leur carte vivaient dans l'instantané JSON `domain.json`.
+//
+// Même règle que les comptes : colonnes pour ce que la base doit filtrer
+// (région, statut, archivage, incident de rattachement), fiche complète dans
+// `data`. Les sous-incidents restent DANS la fiche de leur incident : ils n'ont
+// pas d'existence propre et se lisent toujours avec lui. Pas de clé étrangère
+// des victimes vers l'incident : le service tient ces règles, et une victime
+// n'est jamais écrite sans son incident.
+
+export const incidents = pgTable("incidents", {
+  id: text("id").primaryKey(),
+  region: text("region").notNull(),
+  status: text("status").notNull(),
+  archived: boolean("archived").notNull().default(false),
+  data: jsonb("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const incidentVictims = pgTable(
+  "incident_victims",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    kind: text("kind").notNull(),
+    data: jsonb("data").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("incident_victims_incident_idx").on(t.incidentId)],
+);
+
+export const incidentPosts = pgTable(
+  "incident_posts",
+  {
+    id: text("id").primaryKey(),
+    incidentId: text("incident_id").notNull(),
+    kind: text("kind").notNull(),
+    data: jsonb("data").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("incident_posts_incident_idx").on(t.incidentId)],
+);
+
+/** Réglages du domaine (version du jeu de démonstration des incidents…) — une ligne par clé. */
+export const domainSettings = pgTable("domain_settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

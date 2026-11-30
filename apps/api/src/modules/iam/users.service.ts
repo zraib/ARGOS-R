@@ -40,6 +40,7 @@ import {
 } from "@/shared/responsibilities";
 import type { ScopeResolver } from "@/common/ports/scope-resolver.port";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { SerialWriter } from "@/common/serial-writer";
 import { IAM_STORE, type IamSnapshot, type IamStore } from "@/modules/iam/iam.store";
 import { generateTempCode, hashPassword, isPasswordHash, safeEqual, verifyPassword } from "@/modules/iam/password-hash";
 
@@ -225,16 +226,21 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
 
   private readonly log = new Logger("Comptes");
   private readonly production = (process.env.NODE_ENV ?? "development") === "production";
-  /** Écriture en base en cours (chaînées : jamais deux à la fois, jamais dans le désordre). */
-  private saving: Promise<void> = Promise.resolve();
-  /** Une écriture est déjà prévue : elle prendra l'état le plus récent. */
-  private savePending = false;
+  /** Écritures en base, chaînées et regroupées (absentes sans base). */
+  private readonly writer?: SerialWriter<IamSnapshot>;
 
   /**
    * `store` : le registre en PostgreSQL (DB_DRIVER=postgres). Absent, le
    * registre vit dans l'instantané JSON `iam.json`, relu ici même.
    */
   constructor(@Optional() @Inject(IAM_STORE) private readonly store?: IamStore) {
+    if (store) {
+      this.writer = new SerialWriter<IamSnapshot>(
+        () => structuredClone({ users: this.users, roleFeatures: this.roleFeatures }),
+        (snapshot) => store.save(snapshot),
+        (e) => this.log.error(`Registre des comptes NON enregistré en base : ${e.message}`),
+      );
+    }
     // EN PRODUCTION, la station ne naît qu'avec le compte fondateur, et son
     // code initial n'est écrit nulle part dans le code source (voir
     // `founderInitialCode`). Les comptes de démonstration — dont deux
@@ -276,7 +282,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     const fichier = loadDevState<Partial<IamSnapshot>>("iam", {});
     const repris = (fichier.users?.length ?? 0) > 0;
     this.restore(fichier, true);
-    await this.saving;
+    await this.flushed();
     this.log.log(
       repris
         ? `Registre des comptes repris de iam.json vers PostgreSQL (${this.users.length} comptes) ; le fichier est gardé comme copie de sûreté.`
@@ -286,12 +292,12 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
 
   /** Arrêt propre : la dernière écriture en base se termine avant la sortie. */
   async onApplicationShutdown(): Promise<void> {
-    await this.saving;
+    await this.flushed();
   }
 
   /** Attend la fin des écritures en cours (tests, arrêt). */
   flushed(): Promise<void> {
-    return this.saving;
+    return this.writer?.flushed() ?? Promise.resolve();
   }
 
   /**
@@ -388,22 +394,10 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
    * le registre, donc rien ne reste en retard au-delà du prochain changement.
    */
   private persist(): void {
-    const store = this.store;
-    if (!store) {
-      saveDevState("iam", { users: this.users, roleFeatures: this.roleFeatures });
-      return;
-    }
-    if (this.savePending) return;
-    this.savePending = true;
-    this.saving = this.saving.then(async () => {
-      this.savePending = false;
-      try {
-        await store.save(structuredClone({ users: this.users, roleFeatures: this.roleFeatures }));
-      } catch (e) {
-        this.log.error(`Registre des comptes NON enregistré en base : ${(e as Error).message}`);
-      }
-    });
+    if (this.writer) this.writer.schedule();
+    else saveDevState("iam", { users: this.users, roleFeatures: this.roleFeatures });
   }
+
 
   // --- lecture -------------------------------------------------------------
 

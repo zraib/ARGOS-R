@@ -232,14 +232,10 @@ export interface DirectoryEntry {
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
 export type PostKind = "opcom" | "tacom" | "bluecell" | "greencell" | "orangecell" | "shelter" | "equipment";
 
-/** Un compte déployable (PC, cellule) et l'opération qu'il sert déjà — miroir de `/deployable-posts`. */
-export interface DeployableAccount {
-  matricule: string;
-  nom: string;
-  grade?: string;
-  roles: string[];
-  currentIncidentId: string | null;
-}
+/** Un poste occupé sur une opération (contrat OpenAPI, `/incidents/{id}/deployments`). */
+export type DeployedPost = Schemas["DeployedPost"];
+/** Un compte déployable (PC, cellule) et l'opération qu'il sert déjà (contrat OpenAPI, `/deployable-posts`). */
+export type DeployableAccount = Schemas["DeployablePost"];
 
 /** Un compte réellement connecté, tel que le flux temps réel le rapporte. */
 export interface PresenceUser {
@@ -534,21 +530,8 @@ export interface PersonIdentity {
 export type VictimKind = "dead" | "injured" | "missing";
 export const VICTIM_KINDS: readonly VictimKind[] = ["dead", "injured", "missing"];
 
-/** Une victime nommée d'un incident — le bilan affiné par les intervenants ; un décédé porte sa morgue d'affectation. */
-export interface IncidentVictim extends PersonIdentity {
-  id: string;
-  incidentId: string;
-  kind: VictimKind;
-  note?: string;
-  deathAt?: string;
-  morgueId?: string;
-  recordId?: string;
-  hospitalId?: string;
-  lastSeen?: string;
-  createdAt: string;
-  updatedAt: string;
-  by: string;
-}
+/** Une victime nommée d'un incident — le bilan affiné par les intervenants ; un décédé porte sa morgue d'affectation (contrat OpenAPI). */
+export type IncidentVictim = Schemas["IncidentVictim"];
 
 /** Une étape de la chaîne de garde : datée, signée, d'où à où. */
 export type CustodyStep = "recovered" | "hospital" | "transferred" | "received" | "released";

@@ -472,6 +472,110 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "units"
     ]
   },
+  "Deleted": {
+    "description": "Une suppression : l'identifiant de ce qui a été supprimé.",
+    "type": "object",
+    "properties": {
+      "deleted": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "deleted"
+    ]
+  },
+  "DeployablePost": {
+    "description": "Un compte déployable, avec l'opération qu'il sert déjà (`null` s'il n'en sert aucune).",
+    "type": "object",
+    "properties": {
+      "currentIncidentId": {
+        "type": "string",
+        "nullable": true
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "online": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "currentIncidentId",
+      "matricule",
+      "nom",
+      "roles",
+      "online"
+    ]
+  },
+  "DeployedPost": {
+    "description": "Un poste occupé sur une opération.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "online": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "roles",
+      "online"
+    ]
+  },
+  "DeploymentChange": {
+    "description": "Ce qu'un déploiement a effectivement changé.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "previousIncidentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Opération quittée, si le compte en servait déjà une."
+      },
+      "changed": {
+        "type": "boolean",
+        "description": "`false` quand le compte était déjà sur cette opération (geste sans effet)."
+      }
+    },
+    "required": [
+      "matricule",
+      "incidentId",
+      "previousIncidentId",
+      "changed"
+    ]
+  },
   "FeedItem": {
     "type": "object",
     "properties": {
@@ -791,6 +895,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll"
     ]
   },
+  "IncidentDeleted": {
+    "description": "Suppression définitive d'un incident : son identifiant, et le nombre de cascades jouées.",
+    "type": "object",
+    "properties": {
+      "deleted": {
+        "type": "string"
+      },
+      "cascades": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "deleted",
+      "cascades"
+    ]
+  },
   "IncidentNotice": {
     "description": "L'incident déclaré dans la région d'un wali, d'une place d'armes ou d'un\nresponsable d'établissement. Elle porte de quoi l'afficher ET de quoi\ncentrer la carte sans rien recharger.",
     "type": "object",
@@ -944,6 +1064,87 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "id",
       "labels",
       "icon"
+    ]
+  },
+  "IncidentVictim": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "dead",
+          "injured",
+          "missing"
+        ]
+      },
+      "note": {
+        "type": "string"
+      },
+      "deathAt": {
+        "type": "string",
+        "description": "Décédé : heure du décès si connue."
+      },
+      "morgueId": {
+        "type": "string",
+        "description": "Décédé : morgue d'affectation et dossier ouvert là-bas."
+      },
+      "recordId": {
+        "type": "string"
+      },
+      "hospitalId": {
+        "type": "string",
+        "description": "Blessé : établissement d'évacuation."
+      },
+      "lastSeen": {
+        "type": "string",
+        "description": "Disparu : dernier lieu où la personne a été vue."
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string",
+        "description": "Qui a saisi / corrigé (matricule)."
+      },
+      "lastName": {
+        "type": "string"
+      },
+      "firstName": {
+        "type": "string"
+      },
+      "cni": {
+        "type": "string",
+        "description": "Carte nationale d'identité, si elle existe."
+      },
+      "sex": {
+        "type": "string",
+        "enum": [
+          "f",
+          "m",
+          "unknown"
+        ]
+      },
+      "age": {
+        "type": "number",
+        "description": "Âge (années), si connu."
+      }
+    },
+    "required": [
+      "id",
+      "incidentId",
+      "kind",
+      "createdAt",
+      "updatedAt",
+      "by"
     ]
   },
   "ManagedUserPublic": {
@@ -1241,6 +1442,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "family"
+    ]
+  },
+  "Ok": {
+    "description": "Geste accompli, sans rien d'autre à rendre.",
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok"
     ]
   },
   "PasswordResetNotice": {
