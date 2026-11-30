@@ -17,7 +17,7 @@ Le poste de commandement doit afficher une situation **sismique en temps réel**
   auto-hébergeable**.
 
 Le `MASTER_PLAN.md` §4.3 impose la souveraineté : **aucune ressource externe au
-runtime** et le `CLAUDE.md` impose le **contrat-first** (le frontend ne consomme
+runtime** et les règles de travail de l'équipe imposent le **contrat-first** (le frontend ne consomme
 que le client généré depuis l'OpenAPI ; les données du domaine viennent de
 `apps/api`).
 

@@ -1,6 +1,6 @@
 # Décisions d'architecture (ADR)
 
-Un ADR par décision structurante. Règle du dépôt (`CLAUDE.md`) : **toute
+Un ADR par décision structurante. Règle du dépôt (règles de travail de l'équipe) : **toute
 déviation du `MASTER_PLAN.md` fait l'objet d'un ADR**, ainsi que toute nouvelle
 dépendance runtime.
 

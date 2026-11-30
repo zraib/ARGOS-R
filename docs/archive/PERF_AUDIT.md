@@ -474,7 +474,7 @@ dictionnaires, aucun composant :
 1. Découper `translations.ts` et `modules.ts` en modules par langue
    (`fr.ts` / `en.ts` / `ar.ts`) + un chargeur.
 2. Ne garder que **le français en statique** — c'est la langue d'interface par
-   défaut (`CLAUDE.md`).
+   défaut (règles de travail de l'équipe).
 3. Dans `setLang(next)` : `await import()` de la langue demandée, **puis** un
    seul `set()` qui commit le dictionnaire ET `lang` ensemble.
 
@@ -545,8 +545,8 @@ L'utilisateur reçoit une coquille vide, puis attend le JS, puis attend les
 appels API. Trois allers-retours avant le premier contenu utile.
 
 **Nuance importante, et elle est décisive**
-C'est en grande partie **une conséquence assumée de l'architecture** : `CLAUDE.md`
-impose que le frontend ne consomme que le client généré depuis l'OpenAPI, et la
+C'est en grande partie **une conséquence assumée de l'architecture** : les règles de travail de l'équipe
+imposent que le frontend ne consomme que le client généré depuis l'OpenAPI, et la
 session est portée par un JWT en `sessionStorage`. Un rendu serveur supposerait
 de repenser le transport de session. **Ce n'est pas un défaut à corriger à la
 légère, c'est un arbitrage à instruire.**

@@ -17,7 +17,7 @@ Deux contraintes structurent la décision :
 
 1. **Le `MASTER_PLAN.md` §4.3 impose la souveraineté** — aucune ressource
    externe au runtime sans arbitrage, aucune fuite de données.
-2. **Le `CLAUDE.md` impose le contrat-first** — le frontend ne consomme que le
+2. **Les règles de travail de l'équipe imposent le contrat-first** — le frontend ne consomme que le
    client généré depuis l'OpenAPI.
 
 ## Décision

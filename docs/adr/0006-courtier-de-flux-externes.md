@@ -38,8 +38,8 @@ démonstration public.
 
 Deux constats aggravants :
 
-1. **Aucune CSP n'est configurée**, alors que le `MASTER_PLAN.md` §4.3 et le
-   `CLAUDE.md` l'exigent explicitement. Rien n'empêche donc, aujourd'hui,
+1. **Aucune CSP n'est configurée**, alors que le `MASTER_PLAN.md` §4.3 et les
+   règles de travail de l'équipe l'exigent explicitement. Rien n'empêche donc, aujourd'hui,
    qu'un nouvel appel direct soit ajouté sans que personne ne le voie.
 2. `apps/web/src/lib/map/routing.ts` **documente lui-même** qu'OSRM public est
    « à NE PAS utiliser en production ». La dette est connue, pas traitée.
