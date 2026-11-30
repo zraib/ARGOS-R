@@ -92,6 +92,9 @@ services:
       # Keycloak (OIDC) reste possible : AUTH_MODE=keycloak + KEYCLOAK_ISSUER.
       AUTH_MODE: ${AUTH_MODE:-dev}
       AUTH_DEV_SECRET: ${AUTH_DEV_SECRET:?AUTH_DEV_SECRET requis (secret long et aléatoire)}
+      # Station neuve : code initial du fondateur (vide = tiré par l'API, voir son journal).
+      FOUNDER_INITIAL_CODE: ${FOUNDER_INITIAL_CODE:-}
+      SEED_DEMO_ACCOUNTS: ${SEED_DEMO_ACCOUNTS:-off}
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://keycloak:8080/realms/argos}
       KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-argos-api}
       # Même origine que la page : aucun appel inter-origines en fonctionnement

@@ -181,6 +181,25 @@ export class AuthController {
     return { access_token: token, token_type: "Bearer", expires_in: 28800, role: dto.role };
   }
 
+  /**
+   * Contrôle d'accès du relais `/llm` (Traefik `forwardAuth`, deploy/traefik).
+   *
+   * Le proxy menait au runtime Ollama de l'hôte SANS AUCUNE authentification :
+   * quiconque joignait la station pouvait s'en servir, et lire ou effacer ses
+   * modèles. Traefik pose désormais la question ici avant chaque appel, avec
+   * l'en-tête `Authorization` du navigateur : 204 laisse passer, 401 refuse.
+   */
+  @Get("llm-access")
+  @SelfService()
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Vérifie une session pour le relais /llm (forwardAuth) — 204 si valide" })
+  @ApiResponse({ status: 204, description: "Session valide : le relais transmet l'appel au runtime IA." })
+  @ApiResponse({ status: 401, description: "Pas de session valide : le relais refuse l'appel." })
+  llmAccess(): void {
+    // La garde JWT globale a déjà tout vérifié ; rien à rendre.
+  }
+
   /** 1er login : l'utilisateur pose son mot de passe → compte activé. */
   @Post("change-password")
   @SelfService()

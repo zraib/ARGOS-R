@@ -28,8 +28,10 @@ est coupé.
 | API | `http://localhost:3005/api` |
 | Documentation OpenAPI | `http://localhost:3005/api/docs` |
 
-Compte Super Administrateur par défaut : **`m.zraib` / `ARGOS-2026`**
-(mot de passe personnel obligatoire à la première connexion).
+Compte Super Administrateur par défaut en développement : **`m.zraib` /
+`ARGOS-2026`** (mot de passe personnel obligatoire à la première connexion).
+En production (`NODE_ENV=production`), ce code et les comptes de démonstration
+n'existent pas : le code du fondateur vient de `FOUNDER_INITIAL_CODE`.
 
 ### Un seul service
 

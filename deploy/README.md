@@ -88,9 +88,12 @@ Le premier `--build` compile l'API et le poste web dans les images (aucun Node
 
 - **http://localhost** — le poste de commandement (depuis un autre poste :
   `http://<nom-ou-IP-de-la-station>`).
-- Compte fondateur : `m.zraib`, code temporaire `ARGOS-2026`, à changer à la
-  première connexion. Les autres comptes se créent dans *Gestion des
-  utilisateurs*.
+- Compte fondateur : `m.zraib`, avec le code temporaire affiché par
+  `install.ps1` (variable `FOUNDER_INITIAL_CODE` de `.env`), à changer à la
+  première connexion. Si `.env` n'en porte pas, l'API en tire un et l'écrit
+  dans son journal : `docker compose logs api | Select-String fondateur`. Les
+  autres comptes se créent dans *Gestion des utilisateurs* ; aucun compte de
+  démonstration n'est semé sur une station (`SEED_DEMO_ACCOUNTS=off`).
 - `.\scripts\status.ps1` — état des services, santé de l'API, tuiles.
 
 Valhalla (routage) construit ses tuiles de routage au premier démarrage : la
@@ -211,8 +214,11 @@ changer pour l'accueillir (la base est déjà là).
   `tiles-fetch pbf` d'abord : il dépose ce que planetiler ne pourra pas
   télécharger.
 - **Copilote muet** — Ollama n'est pas joignable depuis Docker : vérifier
-  `OLLAMA_HOST=0.0.0.0`, puis `http://localhost/llm/api/tags` doit lister les
-  modèles. Dans *Paramètres* de l'application, le point d'accès est `/llm`.
+  `OLLAMA_HOST=0.0.0.0`, puis `http://localhost:11434/api/tags` (sur la
+  station) doit lister les modèles. Dans *Paramètres* de l'application, le
+  point d'accès est `/llm`. Ce relais exige une session IRIS : ouvert dans un
+  navigateur sans être connecté, `http://localhost/llm/api/tags` répond 401,
+  c'est normal.
 - **Port 80 déjà pris** (IIS, Skype…) — `HTTP_PORT=8080` dans `.env`, puis
   `http://localhost:8080` ; régler `PUBLIC_URL` en conséquence.
 - **Scripts qui échouent avec `\r`** — le dépôt impose LF (`.gitattributes`) ;

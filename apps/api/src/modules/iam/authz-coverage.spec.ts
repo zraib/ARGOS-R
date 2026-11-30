@@ -56,6 +56,8 @@ describe("couverture des gardes", () => {
       "iam/auth.controller.ts : PATCH profile → updateProfile",
       "iam/auth.controller.ts : POST select-role → selectRole",
       "iam/auth.controller.ts : POST change-password → changePassword",
+      // Relais /llm (forwardAuth Traefik) : vérifie la session de l'appelant, ne rend rien.
+      "iam/auth.controller.ts : GET llm-access → llmAccess",
       "domain/http/dashboard.controller.ts : GET reference → reference",
       // Partage de position par l'application (ADR 0008, révision) : un compte ne
       // lit et ne verse que SON partage — la propriété est vérifiée par le service.

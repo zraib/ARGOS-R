@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import {
@@ -146,12 +147,42 @@ function toPublic(u: ManagedUser): ManagedUserPublic {
   };
 }
 
+/** Identifiant technique du compte fondateur (historique : ne pas renommer). */
+const FOUNDER_ID = "u-benjelloun";
+
+/** Code initial du fondateur en développement et en test — jamais en production. */
+const DEV_FOUNDER_CODE = "ARGOS-2026";
+
+/** Mot de passe des deux comptes de démonstration déjà « activés » du seed. */
+const DEMO_PASSWORD = "argos";
+const DEMO_PASSWORD_ACCOUNTS = new Set(["h.alami", "y.tazi"]);
+
+/** Codes temporaires écrits dans le code source (seed et documentation). */
+const PUBLISHED_CODES = new Set([DEV_FOUNDER_CODE, "A7X2-K9D3", "Q4M8-P2L6", "Z9C1-H5R7", "WALI-2026", "ZONE-2026", "OPCOM-2026", "HOSP-2026"]);
+
+/**
+ * Code initial du compte fondateur EN PRODUCTION. `FOUNDER_INITIAL_CODE`
+ * (écrit dans `.env` par l'installeur, qui l'affiche à la fin) ; à défaut, un
+ * code tiré au hasard et donné UNE fois dans le journal de l'API. Jamais un
+ * code fixe : le code source n'ouvre aucune station.
+ */
+function founderInitialCode(): string {
+  const configured = (process.env.FOUNDER_INITIAL_CODE ?? "").trim();
+  if (configured.length >= 8 && !PUBLISHED_CODES.has(configured)) return configured;
+  const code = generateTempCode();
+  new Logger("Comptes").warn(
+    `FOUNDER_INITIAL_CODE absent ou trop court : code initial du compte fondateur m.zraib = ${code} ` +
+      "(valable jusqu'à la première connexion, qui impose un mot de passe personnel).",
+  );
+  return code;
+}
+
 @Injectable()
 export class UsersService implements ScopeResolver {
   private readonly users: ManagedUser[] = [
-    // Compte fondateur : code initial « ARGOS-2026 » (remis hors-bande), mot de
-    // passe personnel OBLIGATOIRE au 1er login — aucun mot de passe passe-partout.
-    { id: "u-benjelloun", matricule: "m.zraib", nom: "Zraib", prenom: "Mohammed", phone: "+212663002950", grade: "Commandant", roles: ["superadmin"], passwordChanged: false, tempPassword: "ARGOS-2026", activatedByAdmin: true, disabled: false, online: false, builtin: true, createdBy: "système", createdAt: "2026-01-04T08:00:00Z", lastLogin: null },
+    // Compte fondateur : code initial remis hors-bande (voir `founderInitialCode`),
+    // mot de passe personnel OBLIGATOIRE au 1er login — aucun passe-partout.
+    { id: "u-benjelloun", matricule: "m.zraib", nom: "Zraib", prenom: "Mohammed", grade: "Commandant", roles: ["superadmin"], passwordChanged: false, tempPassword: DEV_FOUNDER_CODE, activatedByAdmin: true, disabled: false, online: false, builtin: true, createdBy: "système", createdAt: "2026-01-04T08:00:00Z", lastLogin: null },
     { id: "u-alami", matricule: "h.alami", nom: "Cdt. H. Alami", grade: "Commandant", roles: ["admin"], passwordChanged: true, password: "scrypt$16384$1s0JG1NuVeAEwerY1RQAqA==$c9dbS7Lbm7UDIC1n2ZXBL16ao/G+MFOuCLOK7d78liM=", tempPassword: null, activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-02-11T09:20:00Z", lastLogin: "2026-07-13T18:40:00Z" },
     { id: "u-tazi", matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["bluecell"], passwordChanged: true, password: "scrypt$16384$ioFs7w2kCfzyNx6ducv+hg==$ZEtL9fePu5hyUcw/fTXxRytMHJE8rf0QlOIealBdb1Q=", tempPassword: null, activatedByAdmin: false, disabled: false, online: true, createdBy: "h.alami", createdAt: "2026-03-02T14:05:00Z", lastLogin: "2026-07-14T00:10:00Z" },
     { id: "u-fassi", matricule: "n.fassi", nom: "Lt. N. Fassi", grade: "Lieutenant", roles: ["resp_unit"], assignments: { unit: "U3" }, passwordChanged: false, tempPassword: "A7X2-K9D3", activatedByAdmin: false, disabled: false, online: false, createdBy: "h.alami", createdAt: "2026-07-12T11:30:00Z", lastLogin: null },
@@ -174,6 +205,23 @@ export class UsersService implements ScopeResolver {
   private roleFeatures = defaultRoleFeatures();
 
   constructor() {
+    // EN PRODUCTION, la station ne naît qu'avec le compte fondateur, et son
+    // code initial n'est écrit nulle part dans le code source (voir
+    // `founderInitialCode`). Les comptes de démonstration — dont deux
+    // administrateurs au mot de passe connu de quiconque a lu le dépôt — ne
+    // sont semés qu'en développement et en test, ou sur demande explicite
+    // (SEED_DEMO_ACCOUNTS=on, pour une station de démonstration).
+    const production = (process.env.NODE_ENV ?? "development") === "production";
+    if (production) {
+      if ((process.env.SEED_DEMO_ACCOUNTS ?? "").trim().toLowerCase() !== "on") {
+        this.users.splice(0, this.users.length, ...this.users.filter((u) => u.id === FOUNDER_ID));
+      }
+      // Code tiré plus bas, une fois le registre disque relu : seulement si le
+      // fondateur est réellement semé (station neuve), pas à chaque démarrage.
+      const founder = this.users.find((u) => u.id === FOUNDER_ID);
+      if (founder) founder.tempPassword = "";
+    }
+
     // Persistance dev : restaure le registre depuis l'instantané disque afin que
     // le mot de passe fondateur (et tous les comptes) SURVIVE aux redémarrages —
     // plus de « 1er login » à chaque lancement. Voir common/dev-store.
@@ -213,15 +261,15 @@ export class UsersService implements ScopeResolver {
         if (!known.has(u.matricule.toLowerCase())) this.users.push({ ...u });
       }
       // Le compte fondateur reprend l'identité par défaut si elle n'a jamais été
-      // renseignée (registre créé avant l'ajout prénom/téléphone). Le mot de
-      // passe et l'historique du compte sont conservés.
-      const founder = this.users.find((u) => u.id === "u-benjelloun");
-      if (founder && !founder.phone) {
+      // renseignée (registre créé avant l'ajout du prénom). Le mot de passe et
+      // l'historique du compte sont conservés. Aucun numéro de téléphone n'est
+      // semé : c'est une donnée personnelle, que le titulaire saisit lui-même.
+      const founder = this.users.find((u) => u.id === FOUNDER_ID);
+      if (founder && !founder.prenom) {
         founder.matricule = "m.zraib";
         founder.nom = "Zraib";
         founder.prenom = "Mohammed";
         founder.grade = "Commandant";
-        founder.phone = "+212663002950";
       }
     }
     // La matrice persistée peut porter d'anciens rôles : on repart des défauts
@@ -229,7 +277,30 @@ export class UsersService implements ScopeResolver {
     if (snap.roleFeatures && ROLES.every((r) => r in snap.roleFeatures!)) {
       this.roleFeatures = snap.roleFeatures;
     }
-    if (migratedPasswords) this.persist();
+    const unsetFounder = this.users.find((u) => u.id === FOUNDER_ID && !u.passwordChanged && u.tempPassword === "");
+    if (unsetFounder) unsetFounder.tempPassword = founderInitialCode();
+    if (migratedPasswords || unsetFounder) this.persist();
+    if (production) this.warnDefaultCredentials();
+  }
+
+  /**
+   * Station de production : signale chaque compte encore ouvert par un secret
+   * PUBLIÉ dans le code source (code de démonstration, mot de passe « argos »).
+   * Le compte n'est pas bloqué — ce serait verrouiller l'exploitant hors de sa
+   * propre station — mais le journal le dit à chaque démarrage, jusqu'à ce
+   * qu'il soit changé ou désactivé.
+   */
+  private warnDefaultCredentials(): void {
+    const exposed = this.users.filter((u) => {
+      if (u.disabled) return false;
+      if (!u.passwordChanged) return !!u.tempPassword && PUBLISHED_CODES.has(u.tempPassword);
+      return DEMO_PASSWORD_ACCOUNTS.has(u.matricule.toLowerCase()) && verifyPassword(DEMO_PASSWORD, u.password);
+    });
+    if (exposed.length === 0) return;
+    new Logger("Comptes").warn(
+      `Comptes ouverts par un secret publié dans le code source : ${exposed.map((u) => u.matricule).join(", ")}. ` +
+        "Changez leur mot de passe, régénérez leur code ou désactivez-les dans Gestion des utilisateurs.",
+    );
   }
 
   /** Écrit l'instantané du registre (débounce dans dev-store ; no-op hors dev). */

@@ -193,7 +193,7 @@ ARGOS / IRIS — station Windows, paquet ${VERSION}
 3. Dans PowerShell :   cd C:\\iris\\deploy   puis   .\\scripts\\install.ps1
    Le script charge les images (deploy\\images), écrit .env avec des secrets
    générés, démarre la pile et attend que l'API réponde. Aucun accès Internet requis.
-4. Ouvrir http://localhost — compte fondateur m.zraib, code ARGOS-2026 (à changer).
+4. Ouvrir http://localhost — compte fondateur m.zraib, code affiché par install.ps1 (à changer).
 5. Fond de carte : ${MAP_MODE} — $([ "$MAP_MODE" = external ] && echo "Esri/Maxar, OpenStreetMap et relief en ligne, rien à préparer (Internet requis sur les postes)." || echo "tuiles hors ligne à préparer une fois : deploy\\GUIDE-DEBUTANT-WINDOWS.md, étape 6.")
    Comptes, exploitation : deploy\\GUIDE-DEBUTANT-WINDOWS.md (étapes 7 à 11).
    Démonstration à distance (tunnel) : deploy\\README.md § 10, .\\scripts\\tunnel.ps1.
