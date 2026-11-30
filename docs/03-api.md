@@ -32,7 +32,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/change-password` | authentifié (soi-même) | Changer son mot de passe (1er login) — active le compte |
-| `POST` | `/api/auth/dev-token` | **publique** | Jeton de développement (mode dev uniquement) |
+| `POST` | `/api/auth/dev-token` | **publique** | Jeton de développement (mode dev hors production ; 403 si `NODE_ENV=production`) |
 | `POST` | `/api/auth/login` | **publique** | Connexion d'un compte géré (matricule + code/mot de passe) |
 | `POST` | `/api/auth/password-reset-request` | **publique** | Mot de passe oublié : demander un code provisoire à l'administration (sans session) |
 | `GET` | `/api/auth/profile` | authentifié (soi-même) | Profil du compte connecté (nom, grade, rôles, photo) |
