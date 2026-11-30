@@ -1,10 +1,38 @@
+import type { components } from "@/lib/api-client/openapi";
 import type { Role } from "@/lib/roles";
 // ============================================================================
 // ARGOS — types du domaine
-// Partagés par la couche de données, le store et l'UI. En production, ils
-// reflètent le client généré depuis l'OpenAPI (voir MASTER_PLAN §4.2). Pour le
-// prototype, ils sont écrits à la main pour coller aux données simulées.
+// Partagés par la couche de données, le store et l'UI.
+//
+// Les objets que le serveur renvoie (incidents, unités, hôpitaux…) ne sont
+// PLUS écrits à la main ici : ils viennent du contrat OpenAPI généré depuis
+// les types de l'API (`apps/api/src/contracts`). Si le serveur change la forme
+// d'un objet, `npm run contract:sync` met ces types à jour et le compilateur
+// signale chaque écran à adapter. Les autres types restent locaux tant que
+// leur route n'est pas décrite dans le contrat.
 // ============================================================================
+
+type Schemas = components["schemas"];
+
+/** Incident tel que le serveur le renvoie (contrat OpenAPI). */
+export type Incident = Schemas["Incident"];
+/** Sous-incident (effet domino) rattaché à un incident parent. */
+export type SubIncident = Schemas["SubIncident"];
+/** Volet NRBC d'un incident : famille, substance du catalogue, ampleur, rejet. */
+export type NrbcDetails = Schemas["NrbcDetails"];
+/** Unité d'intervention (contrat OpenAPI). */
+export type Unit = Schemas["Unit"];
+/** Hôpital du réseau (contrat OpenAPI). */
+export type Hospital = Schemas["Hospital"];
+/** Hôpital de campagne (contrat OpenAPI). */
+export type FieldHospital = Schemas["FieldHospital"];
+/** Site funéraire / morgue (contrat OpenAPI). */
+export type MorgueSite = Schemas["MorgueSite"];
+export type MorgueStatus = Schemas["MorgueStatus"];
+/** Élément du fil d'événements (contrat OpenAPI). */
+export type FeedItem = Schemas["FeedItem"];
+/** Poste de commandement rattaché à un incident (contrat OpenAPI). */
+export type IncidentPost = Schemas["IncidentPost"];
 
 export type Lang = "fr" | "ar" | "en";
 
@@ -63,14 +91,6 @@ export interface Mission {
 /** Familles de menace NRBC (volet déclaratif d'un incident de type nrbc). */
 export type NrbcFamily = "N" | "R" | "B" | "C";
 
-/** Volet NRBC d'un incident : famille, substance du catalogue, ampleur, rejet. */
-export interface NrbcDetails {
-  family: NrbcFamily;
-  substanceId?: string;
-  spill?: "small" | "large";
-  release?: "instant" | "continuous";
-}
-
 /** Substance chimique du catalogue API (table 1 de l'ERG 2024). */
 export interface NrbcSubstance {
   id: string;
@@ -119,64 +139,6 @@ export interface NrbcPlume {
   };
 }
 
-export interface Incident {
-  id: string;
-  type: IncidentType;
-  titre: string;
-  region: string;
-  sev: Severity;
-  st: IncidentStatus;
-  time: string;
-  /** Coordonnées de la mini-carte SVG (silhouette du Maroc) */
-  x: number;
-  y: number;
-  /** Coordonnées géographiques [lng, lat] */
-  ll: [number, number];
-  /** Adresse / lieu-dit saisi à la déclaration (optionnel) */
-  adresse?: string;
-  /**
-   * Description libre de la situation, saisie à la déclaration.
-   * Persistée par l'API depuis le lot V-3 — auparavant collectée puis perdue.
-   */
-  desc?: string;
-  /** Bilan humain saisi à la déclaration (optionnel).
-   *  Sémantique selon type d'incident :
-   *    - traumatique (séisme/inondation/…) : injured = blessés
-   *    - épidémiologique : injured peut être alias de infected
-   *    - NRBC / industriel chimique : contaminated, exposed
-   */
-  casualties?: {
-    dead: number; injured: number; missing: number;
-    infected?: number;
-    exposed?: number;
-    contaminated?: number;
-    rescued?: number;
-  };
-  /** Premiers intervenants rattachés : identifiants d'unités / d'hôpitaux — et de sites mortuaires dès qu'un décès est déclaré. */
-  responders?: { units: string[]; hospitals: string[]; morgues?: string[] };
-  /** Sous-incidents (aléas secondaires rattachés après la déclaration) */
-  subIncidents?: SubIncident[];
-  /** Volet NRBC (incidents de type nrbc) */
-  nrbc?: NrbcDetails;
-  /** Incident archivé (masqué de la liste active) */
-  archived?: boolean;
-}
-
-/** Aléa secondaire rattaché à un incident principal (mêmes détails qu'un incident). */
-export interface SubIncident {
-  id: string;
-  type: string;
-  sev: Severity;
-  note?: string;
-  time: string;
-  ll?: [number, number];
-  casualties?: {
-    dead: number; injured: number; missing: number;
-    infected?: number; exposed?: number; contaminated?: number; rescued?: number;
-  };
-  responders?: { units: string[]; hospitals: string[] };
-}
-
 /** Sous-type d'incident (libellés trilingues, servis par l'API). */
 export interface SubIncidentTypeDef {
   id: string;
@@ -190,19 +152,6 @@ export interface SubIncidentCatalog {
 }
 
 export type UnitReadiness = "ready" | "deployed" | "standby";
-
-export interface Unit {
-  id: string;
-  nom: string;
-  ville: string;
-  cmdt: string;
-  eff: number;
-  dispo: UnitReadiness;
-  readiness: number;
-  x: number;
-  y: number;
-  ll: [number, number];
-}
 
 /**
  * Réseau et échelon d'un établissement de santé — pilote le symbole
@@ -260,60 +209,7 @@ export const ARGOS_WARD_REFERENCE: { key: HospitalServiceKey; label: string; def
   { key: "reeducation",   label: "Rééducation / MPR" },
 ];
 
-export interface Hospital {
-  id: string;
-  nom: string;
-  ville: string;
-  /** Région administrative de rattachement. */
-  region?: string;
-  /** Province / préfecture de rattachement. */
-  province?: string;
-  /** Réseau et échelon (absent sur les données antérieures : voir hospKind). */
-  kind?: HospitalKind;
-  /** Nature de la structure (CHU militaire, hôpital général, régional…). */
-  type?: string;
-  /**
-   * Services (wards) renseignés localement côté frontend,
-   * transitoire, en attendant la saisie réelle via le endpoint `/hospitals/:id/wards`
-   * du backend NestJS. Si absent → dérivation statistique rétrocompat.
-   */
-  services?: HospitalStoredService[];
-  lits: number;
-  occ: number;
-  rea: number;
-  reaOcc: number;
-  staff: number;
-  amb: number;
-  heli: number;
-  x: number;
-  y: number;
-  ll: [number, number];
-  /** Lits réservés par une EVASAN acceptée mais pas encore arrivée (P2-b). */
-  reserved?: number;
-}
-
 export type FieldHospStatus = "op" | "partial";
-
-export interface FieldHospital {
-  hid: string;
-  nom: string;
-  cap: number;
-  occ: number;
-  statut: FieldHospStatus;
-  depuis: string;
-  /** Réseau de rattachement : campagne militaire ou campagne civile. */
-  kind?: "mil_field" | "civ_field";
-  x?: number;
-  y?: number;
-  ll?: [number, number];
-}
-
-export interface FeedItem {
-  time: string;
-  /** classe Tailwind bg-* pour la pastille de statut */
-  c: string;
-  txt: string;
-}
 
 export interface VehRoute {
   id: string;
@@ -432,26 +328,6 @@ export type Notice = IncidentNotice | PasswordResetNotice;
 
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
 export type PostKind = "opcom" | "tacom" | "bluecell" | "greencell" | "orangecell" | "shelter" | "equipment";
-
-/**
- * Un poste posé sur la carte d'une opération : un PC, une cellule, un abri ou
- * un parc, à un point. Le poste est un lieu ; la personne qui le tient vient
- * du déploiement ou de l'affectation, jointe à l'affichage.
- */
-export interface IncidentPost {
-  id: string;
-  incidentId: string;
-  kind: PostKind;
-  ll: [number, number];
-  label?: string;
-  /** Abri (`shelter`) ou unité détentrice du parc (`equipment`). */
-  entityId?: string;
-  /** Compte qui tient un PC ou une cellule — déployé sur l'opération à la pose. */
-  matricule?: string;
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-}
 
 /** Un compte déployable (PC, cellule) et l'opération qu'il sert déjà — miroir de `/deployable-posts`. */
 export interface DeployableAccount {
@@ -770,32 +646,6 @@ export type MorgueLevel = "regional" | "city";
 /** Nature d'un site : champ mortuaire, morgue temporaire, morgue hospitalière, camion réfrigéré. */
 export type MorgueType = "field" | "temporary" | "hospital" | "truck";
 export const MORGUE_TYPES: readonly MorgueType[] = ["hospital", "temporary", "field", "truck"];
-/** Statut lu : « plein » est dérivé de la capacité, jamais saisi. */
-export type MorgueStatus = "op" | "partial" | "closed" | "full";
-
-/** Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
-export interface MorgueSite {
-  id: string;
-  nom: string;
-  ville: string;
-  /** Emplacements réfrigérés. */
-  capacity: number;
-  staff: number;
-  statut: MorgueStatus;
-  type?: MorgueType;
-  /** Fixe ou mobile ; absent = fixe. */
-  kind?: "fixed" | "mobile";
-  /** Échelon d'un site fixe : régional (institut médico-légal) ou de ville (chambre mortuaire d'un établissement). */
-  level?: MorgueLevel;
-  region?: string;
-  province?: string;
-  /** L'établissement de santé auquel la morgue est rattachée. */
-  hospitalId?: string;
-  code?: string;
-  ll?: [number, number];
-  /** Morgue mobile : où elle est déployée, pour quel incident — `null` une fois repliée. */
-  deployment?: { site: string; ll: [number, number]; incidentId?: string; at: string; by: string } | null;
-}
 
 export const DVI_STATUSES = ["unidentified", "in_progress", "identified", "released"] as const;
 export type DviStatus = (typeof DVI_STATUSES)[number];

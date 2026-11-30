@@ -32,7 +32,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/change-password` | authentifié (soi-même) | Changer son mot de passe (1er login) — active le compte |
-| `POST` | `/api/auth/dev-token` | **publique** | Jeton de développement (mode dev hors production ; 403 si `NODE_ENV=production`) |
+| `POST` | `/api/auth/dev-token` | **publique** | Jeton de développement (mode dev, hors production uniquement) |
+| `GET` | `/api/auth/llm-access` | authentifié (soi-même) | Vérifie une session pour le relais /llm (forwardAuth) — 204 si valide |
 | `POST` | `/api/auth/login` | **publique** | Connexion d'un compte géré (matricule + code/mot de passe) |
 | `POST` | `/api/auth/password-reset-request` | **publique** | Mot de passe oublié : demander un code provisoire à l'administration (sans session) |
 | `GET` | `/api/auth/profile` | authentifié (soi-même) | Profil du compte connecté (nom, grade, rôles, photo) |
@@ -254,7 +255,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-124 chemins · 155 opérations · 13 groupes.
+125 chemins · 156 opérations · 13 groupes.
 
 ## Modifier le contrat
 

@@ -17,6 +17,7 @@ import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { UsersService } from "@/modules/iam/users.service";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -29,6 +30,7 @@ export class ResourcesController {
   ) {}
 
   @Get("units")
+  @ApiReturns("Unit", { array: true })
   @RequirePermission("teams:view")
   @ApiOperation({
     summary: "Liste des unités visibles.",
@@ -58,6 +60,7 @@ export class ResourcesController {
   // --- abris ----------------------------------------------------------------
 
   @Get("shelters")
+  @ApiReturns("Shelter", { array: true })
   @RequirePermission("shelters:view")
   @ApiOperation({ summary: "Liste des abris d'hébergement" })
   shelters() {
@@ -137,6 +140,7 @@ export class ResourcesController {
   // cantonnée au site dont le compte a la responsabilité.
 
   @Get("morgues")
+  @ApiReturns("MorgueSite", { array: true })
   @RequirePermission("morgue:view")
   @ApiOperation({ summary: "Sites mortuaires" })
   morgues() {

@@ -101,7 +101,6 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
 
   const dead = incident.casualties?.dead ?? 0;
   const missing = incident.casualties?.missing ?? 0;
-  const rescued = incident.casualties?.rescued ?? 0;
   const injuredRaw = incident.casualties?.injured ?? 0;
   const kind = casualtyKind(incident.type); // trauma | epidemic | hazmat
 
@@ -111,11 +110,11 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
   // → S'il y a un champ explicite, on le prend. Sinon alias injured→sémantique
   const infectedExplicit = incident.casualties?.infected ?? 0;
   const contaminatedExplicit = incident.casualties?.contaminated ?? 0;
-  const exposedExplicit = incident.casualties?.exposed ?? 0;
 
   let infected = infectedExplicit;
   let contaminated = contaminatedExplicit;
-  let exposed = exposedExplicit;
+  // Les « exposés » ne sont pas saisis : ils se lisent depuis les blessés d'un incident NRBC.
+  let exposed = 0;
 
   if (kind === "epidemic" && infected === 0 && injuredRaw > 0) {
     infected = injuredRaw;
@@ -135,7 +134,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
           : exposed
         : injuredRaw;
 
-  // — Build liste KPI humain (ordre Décès → primaire → autres >0 puis Disparus/Secourus)
+  // — Build liste KPI humain (ordre Décès → primaire → autres >0 puis Disparus)
   type KpiLine = { label: string; value: number; tint: "danger" | "or" | "rdia" | "purple" | "pink" | "indigo" | "green" | "blue" | "slate" };
   const kpis: KpiLine[] = [];
   const pushKpi = (label: string, value: number, tint: KpiLine["tint"]) => kpis.push({ label, value, tint });
@@ -153,7 +152,6 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
   }
 
   if (missing > 0) pushKpi("Disparus", missing, "slate");
-  if (rescued > 0) pushKpi("Secourus", rescued, "green");
   if (kpis.length < 4) pushKpi("Total", dead + semanticVictim + missing, "rdia");
   // Limiter 4 KPIs (grille md:grid-cols-4)
   const finalKpis = kpis.slice(0, 4);

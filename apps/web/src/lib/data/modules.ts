@@ -5,6 +5,8 @@
 // (aucune donnée métier locale).
 // ============================================================================
 
+import type { components } from "@/lib/api-client/openapi";
+
 export type EquipCondition = "ok" | "repair" | "oos";
 export interface EquipItem {
   id: string;
@@ -77,28 +79,8 @@ export type SupplyStatus = "ok" | "low" | "critical";
 export type ShelterKind = "tentes" | "dur";
 export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 
-export interface Shelter {
-  id: string;
-  nom: string;
-  ville: string;
-  region?: string;
-  province?: string;
-  /** Position [lng, lat] — sert à la carte. */
-  ll?: [number, number];
-  /** Camp de tentes ou bâtiment en dur ; absent sur les abris d'avant la typologie. */
-  kind?: ShelterKind;
-  building?: ShelterBuilding;
-  tents?: number;
-  perTent?: number;
-  capacity: number;
-  occupants: number;
-  staff: number;
-  supplies: SupplyStatus;
-  needs: string;
-  adults: number;
-  children: number;
-  elderly: number;
-}
+/** Abri d'hébergement tel que le serveur le renvoie (contrat OpenAPI). */
+export type Shelter = components["schemas"]["Shelter"];
 
 export type Habitability = "ok" | "restricted" | "no";
 export interface DamageRecord {

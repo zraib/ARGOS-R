@@ -4,22 +4,13 @@
 // engagements et suggestions appliquées sont créés à l'exécution dans le store.
 // ============================================================================
 
-import type { IncidentType } from "@/lib/types";
+import type { components } from "@/lib/api-client/openapi";
 
 export type QueueKind = "logistics" | "evac" | "shelter";
 export type Urgency = "urgent" | "high" | "medium";
 
-export interface QueueItem {
-  id: string;
-  kind: QueueKind;
-  label: string;
-  incidentId: string;
-  /** coordonnées cibles [lng, lat] pour le calcul du temps de trajet */
-  target: [number, number];
-  /** profil de capacités réutilisé par le moteur de reco */
-  type: IncidentType;
-  urgency: Urgency;
-}
+/** Besoin entrant de la file de dispatching (contrat OpenAPI). */
+export type QueueItem = components["schemas"]["QueueItem"];
 
 export const DISPATCH_QUEUE: QueueItem[] = [
   { id: "REQ-5012", kind: "evac", label: "Évacuation 14 blessés graves — Douar Tnirt", incidentId: "INC-2607", target: [-8.36, 31.05], type: "earthquake", urgency: "urgent" },
@@ -35,18 +26,8 @@ export const KIND_LABEL: Record<QueueKind, string> = {
   shelter: "Abris",
 };
 
-export interface TransportMovement {
-  id: string;
-  mission: string;
-  vehicles: string;
-  origin: string;
-  destination: string;
-  cargo: string;
-  progress: number;
-  etaMin: number;
-  /** minutes d'écart vs itinéraire prévu ; >0 = alerte retard */
-  delayMin: number;
-}
+/** Mouvement de transport en cours (contrat OpenAPI). */
+export type TransportMovement = components["schemas"]["TransportMovement"];
 
 export const MOVEMENTS_INIT: TransportMovement[] = [
   { id: "MVT-3301", mission: "Convoi logistique", vehicles: "LOG-1 · 6 véh.", origin: "Rabat", destination: "Marrakech (A7)", cargo: "40 t fret humanitaire", progress: 62, etaMin: 74, delayMin: 0 },

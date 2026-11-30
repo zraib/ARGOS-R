@@ -166,32 +166,15 @@ export interface ResolvedHospitalService {
 }
 
 /**
- * Résout les 5 services d'un hôpital :
- *  · PRIORITÉ 1 : `h.services[]` saisis manuellement → retournés en `source: "stored"`
- *  · PRIORITÉ 2 : dérivation statistique depuis `h.lits` / `h.occ` / `h.rea` / `h.reaOcc` → `source: "derived"`
- * REA est toujours pris depuis h.rea/h.reaOcc si pas de valeur stockée (jamais inventé partagé).
+ * Résout les 5 services d'un hôpital par dérivation statistique depuis
+ * `h.lits` / `h.occ` / `h.rea` / `h.reaOcc` (`source: "derived"`).
+ * L'ancienne priorité « services saisis sur la fiche » (`h.services`) n'a
+ * jamais été servie par l'API : les services saisis sont des sous-ressources
+ * (`/hospitals/:id/wards`) depuis la création d'établissement.
  */
 export function resolveHospitalServices(h: Hospital): ResolvedHospitalService[] {
   const globalRatio = h.lits > 0 ? h.occ / h.lits : 0;
   return SVC_ORDER.map((key): ResolvedHospitalService => {
-    // 1) stocké ?
-    const stored = (h.services ?? []).find((s) => s.key === key);
-    if (stored && stored.total >= 0) {
-      const total = Math.max(0, stored.total);
-      const occ = Math.max(0, Math.min(total, stored.occ));
-      const pct = total > 0 ? Math.round((occ / total) * 100) : 0;
-      return {
-        key,
-        name: stored.name || SVC_FALLBACK_NAMES[key],
-        total,
-        occ,
-        free: Math.max(0, total - occ),
-        pct,
-        source: "stored",
-      };
-    }
-
-    // 2) fallback dérivation
     if (key === "rea") {
       const total = Math.max(0, h.rea ?? 0);
       const occ = Math.max(0, Math.min(total, h.reaOcc ?? 0));
@@ -511,7 +494,6 @@ export function aggregateCasualties(
     const c = inc.casualties;
     const d = c?.dead ?? 0;
     const miss = c?.missing ?? 0;
-    const resc = c?.rescued ?? 0;
     const injuredRaw = c?.injured ?? 0;
     const kind = casualtyKind(inc.type); // trauma | epidemic | hazmat
 
@@ -529,11 +511,9 @@ export function aggregateCasualties(
       (kind === "hazmat" && injuredRaw > 0
         ? injuredRaw
         : 0);
-    const exposed =
-      c?.exposed ??
-      (kind === "hazmat" && contaminated === 0 && injuredRaw > 0
-        ? injuredRaw
-        : 0);
+    // Les « exposés » ne sont pas saisis par incident : ils se lisent depuis
+    // les blessés d'un incident NRBC quand aucun contaminé n'est déclaré.
+    const exposed = kind === "hazmat" && contaminated === 0 && injuredRaw > 0 ? injuredRaw : 0;
     // Semantic injured (la dim VICTIME PRINCIPALE pour l'UI)
     const semanticInjured =
       kind === "epidemic"
@@ -552,7 +532,6 @@ export function aggregateCasualties(
     totals.infected += infected;
     totals.exposed += exposed;
     totals.contaminated += contaminated;
-    totals.rescued += resc;
 
     if (impact > 0) topImpact.push({ incident: inc, impact });
 
@@ -562,7 +541,7 @@ export function aggregateCasualties(
     };
     cur.dead += d; cur.injured += injuredRaw; cur.missing += miss;
     cur.infected += infected; cur.exposed += exposed; cur.contaminated += contaminated;
-    cur.rescued += resc; cur.total += impact;
+    cur.total += impact;
     byType.set(inc.type, cur);
   }
 
