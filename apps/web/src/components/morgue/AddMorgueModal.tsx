@@ -69,7 +69,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
       showToast(m.morgue.added);
       // Les listes qui proposent les sites (affectation d'un responsable, wizard) se rechargent.
       await reloadMorgues();
-      const created = res.data as { id?: string } | undefined;
+      const created = res.data;
       if (created?.id) onCreated?.(created.id);
       onDone();
     } finally {

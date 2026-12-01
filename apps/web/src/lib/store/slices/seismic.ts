@@ -53,7 +53,7 @@ export const createSeismicSlice: StateCreator<ArgosState, [], [], SeismicSlice> 
   loadQuakes: async () => {
     const { quakesMinMag, quakesRegion, quakes: prev, quakesOn, seisConfig } = get();
     const res = await api.getSeismicEvents(quakesMinMag, quakesRegion);
-    const list = ((res.data as SeismicEvent[] | undefined) ?? []).filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lon));
+    const list = (res.data ?? []).filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lon));
     const firstLoad = prev.length === 0;
     const prevIds = new Set(prev.map((q) => q.id));
     // Seuils d'alerte configurés (Paramètres) : un séisme NATIONAL alerte dès
@@ -80,7 +80,7 @@ export const createSeismicSlice: StateCreator<ArgosState, [], [], SeismicSlice> 
   loadSeisConfig: async () => {
     try {
       const res = await api.getSeismicAlertConfig();
-      const cfg = res.data as SeismicAlertConfig | undefined;
+      const cfg = res.data;
       if (cfg && typeof cfg.maMinMag === "number") set({ seisConfig: cfg });
     } catch {
       // API injoignable : les seuils par défaut restent appliqués.

@@ -77,12 +77,18 @@ export type Notice = IncidentNotice | PasswordResetNotice;
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = Omit<IncidentNotice, "id" | "at"> | Omit<PasswordResetNotice, "id" | "at">;
 
+/** Un compte en ligne : son flux temps réel est ouvert. */
 export interface PresenceUser {
   matricule: string;
   role: string;
   /** Nombre de flux ouverts — un même compte peut avoir deux onglets. */
   sessions: number;
   since: string;
+}
+
+/** Les comptes actuellement connectés, un par compte quel que soit le nombre d'onglets. */
+export interface Presence {
+  online: PresenceUser[];
 }
 
 /**

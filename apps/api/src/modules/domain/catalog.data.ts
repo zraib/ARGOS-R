@@ -5,6 +5,7 @@
 // ============================================================================
 
 export type EquipCondition = "ok" | "repair" | "oos";
+/** Article du parc d'équipement d'une unité. */
 export interface EquipItem {
   id: string;
   desig: string;
@@ -136,7 +137,14 @@ export const TRIAGE_ZONES: TriageZone[] = [
   { id: "TZ-3", name: "Point de tri Tizi N'Test", red: 2, yellow: 6, green: 11, black: 1 },
 ];
 
-export const TRIAGE_FLOW = { site: 47, evac: 21, hospital: 63 };
+/** Flux de victimes du triage : sur site, en évacuation, admises à l'hôpital. */
+export interface TriageFlow {
+  site: number;
+  evac: number;
+  hospital: number;
+}
+
+export const TRIAGE_FLOW: TriageFlow = { site: 47, evac: 21, hospital: 63 };
 
 export const VICTIMS: Victim[] = [
   { tag: "T-1042", color: "red", zone: "PMA Amizmiz", time: "07:14", destination: "HM Avicenne" },
@@ -200,7 +208,23 @@ export const DAMAGE: DamageRecord[] = [
 ];
 
 // --- Tableau ORSEC --------------------------------------------------------
-export const ORSEC_BOARD = {
+/** Tableau de bord du plan ORSEC : niveau, bilan, moyens engagés, organisation, décisions, permanence. */
+export interface OrsecBoard {
+  planLevel: number;
+  activatedAt: string;
+  casualties: { dead: number; injured: number; missing: number; rescued: number };
+  units: { engaged: number; available: number };
+  personnel: { engaged: number; available: number };
+  vehicles: { engaged: number; available: number };
+  /** Charge hospitalière, en pourcentage. */
+  hospitalLoad: number;
+  sheltersActive: number;
+  org: { role: string; name: string }[];
+  decisions: { time: string; author: string; decision: string }[];
+  duty: { role: string; name: string }[];
+}
+
+export const ORSEC_BOARD: OrsecBoard = {
   planLevel: 3,
   activatedAt: "J-2 · 06:55",
   casualties: { dead: 42, injured: 318, missing: 11, rescued: 176 },

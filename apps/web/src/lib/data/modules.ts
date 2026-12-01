@@ -7,169 +7,55 @@
 
 import type { components } from "@/lib/api-client/openapi";
 
-export type EquipCondition = "ok" | "repair" | "oos";
-export interface EquipItem {
-  id: string;
-  desig: string;
-  cat: string;
-  unit: string;
-  stock: number;
-  threshold: number;
-  cond: EquipCondition;
-}
-export type MovementType = "in" | "out" | "transfer";
-export interface Movement {
-  id: string;
-  date: string;
-  type: MovementType;
-  item: string;
-  qty: number;
-  from: string;
-  to: string;
-  by: string;
-}
+// Les formes servies par `GET /catalog` viennent du contrat OpenAPI : plus de
+// recopie à la main, le compilateur signale tout écart avec le serveur.
+type Schemas = components["schemas"];
 
-export type Availability = "available" | "deployed" | "rest" | "unavailable";
-export interface PersonRecord {
-  id: string;
-  grade: string;
-  nom: string;
-  unit: string;
-  fonction: string;
-  spec: string;
-  av: Availability;
-}
+export type EquipCondition = Schemas["EquipCondition"];
+/** Article du parc d'équipement d'une unité (contrat OpenAPI). */
+export type EquipItem = Schemas["EquipItem"];
+export type MovementType = Schemas["MovementType"];
+export type Movement = Schemas["Movement"];
 
-export type WoPriority = "low" | "medium" | "high" | "urgent";
-export type WoStatus = "requested" | "approved" | "assigned" | "inprogress" | "done" | "verified";
-export interface WorkOrder {
-  id: string;
-  subject: string;
-  unit: string;
-  assignee: string;
-  priority: WoPriority;
-  status: WoStatus;
-  sla: string;
-  created: string;
-}
+export type Availability = Schemas["Availability"];
+export type PersonRecord = Schemas["PersonRecord"];
 
-export type TriageColor = "red" | "yellow" | "green" | "black";
-export interface TriageZone {
-  id: string;
-  name: string;
-  red: number;
-  yellow: number;
-  green: number;
-  black: number;
-}
-export interface TriageFlow {
-  site: number;
-  evac: number;
-  hospital: number;
-}
-export interface Victim {
-  tag: string;
-  color: TriageColor;
-  zone: string;
-  time: string;
-  destination: string;
-}
+export type WoPriority = Schemas["WoPriority"];
+export type WoStatus = Schemas["WoStatus"];
+export type WorkOrder = Schemas["WorkOrder"];
+
+export type TriageColor = Schemas["TriageColor"];
+export type TriageZone = Schemas["TriageZone"];
+export type TriageFlow = Schemas["TriageFlow"];
+export type Victim = Schemas["Victim"];
 
 export type SupplyStatus = "ok" | "low" | "critical";
 export type ShelterKind = "tentes" | "dur";
 export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 
 /** Abri d'hébergement tel que le serveur le renvoie (contrat OpenAPI). */
-export type Shelter = components["schemas"]["Shelter"];
+export type Shelter = Schemas["Shelter"];
 
-export type Habitability = "ok" | "restricted" | "no";
-export interface DamageRecord {
-  id: string;
-  building: string;
-  zone: string;
-  grade: 1 | 2 | 3 | 4 | 5;
-  habitability: Habitability;
-  assessor: string;
-  date: string;
-}
+export type Habitability = Schemas["Habitability"];
+export type DamageRecord = Schemas["DamageRecord"];
 
-export interface OrsecBoard {
-  planLevel: number;
-  activatedAt: string;
-  casualties: { dead: number; injured: number; missing: number; rescued: number };
-  units: { engaged: number; available: number };
-  personnel: { engaged: number; available: number };
-  vehicles: { engaged: number; available: number };
-  hospitalLoad: number;
-  sheltersActive: number;
-  org: { role: string; name: string }[];
-  decisions: { time: string; author: string; decision: string }[];
-  duty: { role: string; name: string }[];
-}
+export type OrsecBoard = Schemas["OrsecBoard"];
 
-export type PlanStatus = "active" | "draft" | "review" | "expired";
-export interface PlanRecord {
-  id: string;
-  name: string;
-  type: string;
-  zone: string;
-  version: string;
-  updated: string;
-  status: PlanStatus;
-}
+export type PlanStatus = Schemas["PlanStatus"];
+export type PlanRecord = Schemas["PlanRecord"];
 
-export type IcsStatus = "draft" | "review" | "approved";
-export interface IcsForm {
-  code: string;
-  titleKey: "f201" | "f202" | "f203" | "f204" | "f205" | "f206" | "f209" | "f214";
-  incident: string;
-  status: IcsStatus;
-  updated: string;
-  author: string;
-}
+export type IcsStatus = Schemas["IcsStatus"];
+export type IcsForm = Schemas["IcsForm"];
 
-export type ReportStatus = "draft" | "published";
-export interface Report {
-  id: string;
-  title: string;
-  incident: string;
-  period: string;
-  author: string;
-  status: ReportStatus;
-  published: string;
-}
+export type ReportStatus = Schemas["ReportStatus"];
+export type Report = Schemas["Report"];
 
-export interface Bar {
-  label: string;
-  value: number;
-  couleur: string;
-}
-export interface Analytics {
-  kpis: { avgResponse: number; evacAdmit: number; closedRate: number; util: number };
-  responseTimes: Bar[];
-  incidentTrend: Bar[];
-  resourceUtil: Bar[];
-  hospitalSat: Bar[];
-  triageOutcomes: Bar[];
-}
+/** Une barre d'histogramme de l'analytique (contrat OpenAPI). */
+export type Bar = Schemas["AnalyticsBar"];
+export type Analytics = Schemas["Analytics"];
 
-/** Catalogue complet des modules opérationnels (réponse de `GET /catalog`). */
-export interface Catalog {
-  equipment: EquipItem[];
-  movements: Movement[];
-  roster: PersonRecord[];
-  workOrders: WorkOrder[];
-  triageZones: TriageZone[];
-  triageFlow: TriageFlow;
-  victims: Victim[];
-  shelters: Shelter[];
-  damage: DamageRecord[];
-  orsec: OrsecBoard;
-  plans: PlanRecord[];
-  ics: IcsForm[];
-  reports: Report[];
-  analytics: Analytics;
-}
+/** Catalogue complet des modules opérationnels (réponse de `GET /catalog`, contrat OpenAPI). */
+export type Catalog = Schemas["Catalog"];
 
 /** Catalogue de bootstrap (vide) avant chargement depuis l'API. */
 export const EMPTY_CATALOG: Catalog = {

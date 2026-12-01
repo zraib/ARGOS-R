@@ -36,6 +36,7 @@ export class HospitalsController {
   }
 
   @Post("hospitals")
+  @ApiReturns("Hospital", { status: 201 })
   @RequirePermission("hospinet:create")
   @ApiOperation({ summary: "Créer un hôpital (audité)" })
   createHospital(@Body() dto: CreateHospitalDto) {
@@ -43,6 +44,7 @@ export class HospitalsController {
   }
 
   @Patch("hospitals/:id")
+  @ApiReturns("Hospital")
   @RequirePermission("hospinet:update")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Mettre à jour un établissement — un responsable ne peut agir que sur le sien" })
@@ -57,6 +59,7 @@ export class HospitalsController {
   // à l'établissement dont le compte a la responsabilité (@RequireScope).
 
   @Get("hospitals/:id/wards")
+  @ApiReturns("HospitalWard", { array: true })
   @RequirePermission("hospinet:view")
   @ApiOperation({ summary: "Services de soins d'un établissement" })
   listWards(@Param("id") id: string) {
@@ -65,6 +68,7 @@ export class HospitalsController {
   }
 
   @Post("hospitals/:id/deceased")
+  @ApiReturns("MortuaryRecord", { status: 201 })
   @RequirePermission("hospinet:update")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Décès en établissement : annoncer le transfert du corps vers un site mortuaire — depuis SON établissement uniquement" })
@@ -73,10 +77,12 @@ export class HospitalsController {
     if (res.missing === "hospital") throw new NotFoundException(`Établissement introuvable : ${id}`);
     if (res.missing === "morgue") throw new NotFoundException(`Site mortuaire introuvable : ${dto.mid}`);
     if (res.error) throw new ConflictException(res.error);
+    if (!res.record) throw new NotFoundException(`Établissement introuvable : ${id}`);
     return res.record;
   }
 
   @Post("hospitals/:id/wards")
+  @ApiReturns("HospitalWard", { status: 201 })
   @RequirePermission("hospinet:create")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Ouvrir un service de soins — dans SON établissement uniquement" })
@@ -86,6 +92,7 @@ export class HospitalsController {
   }
 
   @Patch("hospitals/:id/wards/:wid")
+  @ApiReturns("HospitalWard")
   @RequirePermission("hospinet:update")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Modifier un service de soins — dans SON établissement uniquement" })
@@ -96,12 +103,13 @@ export class HospitalsController {
   }
 
   @Delete("hospitals/:id/wards/:wid")
+  @ApiReturns("Ok")
   @RequirePermission("hospinet:archive")
   @RequireScope("hospital")
   @ApiOperation({ summary: "Fermer un service de soins — dans SON établissement uniquement" })
   deleteWard(@Param("id") id: string, @Param("wid") wid: string) {
     if (!this.domain.deleteWard(id, wid)) throw new NotFoundException(`Service introuvable dans ${id} : ${wid}`);
-    return { ok: true };
+    return { ok: true as const };
   }
 
   @Get("field-hospitals")

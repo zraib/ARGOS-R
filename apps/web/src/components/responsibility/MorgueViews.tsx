@@ -44,7 +44,7 @@ function useMorgue(mid: string) {
     const [sites, recs] = await Promise.all([api.getMorgues(), api.getMortuaryRecords(mid)]);
     const list = (sites.data ?? []) as unknown as MorgueSite[];
     setSite(list.find((s) => s.id === mid) ?? null);
-    setRecords((recs.data ?? []) as unknown as MortuaryRecord[]);
+    setRecords(recs.data ?? []);
   }, [mid]);
   useEffect(() => {
     void load();

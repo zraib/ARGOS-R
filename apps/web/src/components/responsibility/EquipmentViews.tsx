@@ -14,11 +14,10 @@ import { Modal } from "@/components/ui/Modal";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { Loading, RespHeader } from "@/components/responsibility/Shared";
+import type { components } from "@/lib/api-client/openapi";
 
-export interface EquipItem {
-  id: string; desig: string; cat: string; unit: string; unitId: string;
-  stock: number; threshold: number; cond: "ok" | "repair" | "oos";
-}
+/** Article du parc d'équipement (contrat OpenAPI). */
+export type EquipItem = components["schemas"]["EquipItem"];
 
 export const EQUIP_CONDITIONS = ["ok", "repair", "oos"] as const;
 
@@ -35,7 +34,7 @@ export function EquipmentPark({ unitId }: { unitId: string }) {
 
   const load = useCallback(async () => {
     const res = await api.getParkItems(unitId);
-    setItems((res.data ?? []) as unknown as EquipItem[]);
+    setItems(res.data ?? []);
   }, [unitId]);
 
   useEffect(() => {

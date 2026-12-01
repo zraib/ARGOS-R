@@ -10,17 +10,7 @@ import { FLAGGABLE_KEYS, navLabel } from "@/lib/nav";
 import { AI_PROVIDERS, AI_DEFAULT_SETTINGS, resolveProvider, type LlmProviderId } from "@/lib/ai/config";
 import { probeProvider, listModels } from "@/lib/ai/provider";
 import { api } from "@/lib/api";
-import type { AuthorityContact, SeismicAlertConfig, SeismicNotification } from "@/lib/types";
-
-interface AuditRow {
-  seq: number;
-  ts: string;
-  actor: string;
-  role: string;
-  method: string;
-  path: string;
-  hash: string;
-}
+import type { AuditEntry, AuditVerification, AuthorityContact, SeismicNotification } from "@/lib/types";
 
 type DetectStatus = "idle" | "checking" | "online" | "offline";
 
@@ -37,8 +27,8 @@ export default function ParametresPage() {
 
   const [status, setStatus] = useState<DetectStatus>("idle");
   const [models, setModels] = useState<string[]>([]);
-  const [audit, setAudit] = useState<AuditRow[]>([]);
-  const [chain, setChain] = useState<{ valid: boolean; count: number } | null>(null);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [chain, setChain] = useState<AuditVerification | null>(null);
   // Navigation par section (rail à gauche + panneau à droite) plutôt qu'un mur
   // de cartes : on ne voit que la rubrique sélectionnée.
   const [tab, setTab] = useState<"ai" | "types" | "flags" | "seis" | "audit">("ai");
@@ -48,9 +38,9 @@ export default function ParametresPage() {
     if (!apiConnected) return;
     try {
       const a = await api.getAudit(6);
-      if (a.data) setAudit(a.data as unknown as AuditRow[]);
+      if (a.data) setAudit(a.data);
       const v = await api.verifyAudit();
-      if (v.data) setChain(v.data as unknown as { valid: boolean; count: number });
+      if (v.data) setChain(v.data);
     } catch {
       /* API indisponible */
     }
@@ -58,7 +48,7 @@ export default function ParametresPage() {
 
   useEffect(() => {
     if (!apiConnected) return;
-    api.getFlags().then((r) => r.data && setFlags(r.data as Record<string, boolean>)).catch(() => {});
+    api.getFlags().then((r) => r.data && setFlags(r.data)).catch(() => {});
     loadAudit();
   }, [apiConnected, setFlags, loadAudit]);
 
@@ -67,7 +57,7 @@ export default function ParametresPage() {
       try {
         const res = await api.setFlag(key, !on);
         if (res.data) {
-          setFlags(res.data as Record<string, boolean>);
+          setFlags(res.data);
           void loadAudit();
           return;
         }
@@ -395,14 +385,14 @@ function SeismicAlertsPanel() {
 
   useEffect(() => {
     void api.getSeismicAlertConfig().then((r) => {
-      const cfg = r.data as SeismicAlertConfig | undefined;
+      const cfg = r.data;
       if (!cfg) return;
       setMaMin(String(cfg.maMinMag));
       setGlMin(String(cfg.globalMinMag));
       setContacts(cfg.contacts);
     }).catch(() => {});
     void api.getSeismicNotifications()
-      .then((r) => setNotifs(((r.data as SeismicNotification[] | undefined) ?? []).slice(0, 5)))
+      .then((r) => setNotifs((r.data ?? []).slice(0, 5)))
       .catch(() => {});
   }, []);
 
@@ -421,7 +411,7 @@ function SeismicAlertsPanel() {
         contacts: contacts.filter((c) => c.name.trim() && c.phone.trim() && c.email.trim()),
       };
       const res = await api.updateSeismicAlertConfig(body);
-      const saved = res.data as SeismicAlertConfig | undefined;
+      const saved = res.data;
       if (saved) {
         setSeisConfig(saved); // les seuils s'appliquent aussitôt aux alertes de l'app
         setContacts(saved.contacts);

@@ -11,6 +11,7 @@ import { BadRequestException, Body, Get, Param, Patch, Query, Controller } from 
 import { ApiOperation, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { UpdateSeismicAlertConfigDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { SeismicService } from "@/modules/domain/seismic.service";
 import { SeismicAlertsService } from "@/modules/domain/seismic-alerts.service";
 import { WeatherService } from "@/modules/domain/weather.service";
@@ -29,6 +30,7 @@ export class EnvironmentController {
 
   @Get("seismic/events")
   @RequirePermission("seismic:view")
+  @ApiReturns("SeismicEvent", { array: true })
   @ApiOperation({ summary: "Séismes récents (CSEM/EMSC, proxy souverain) — minmag & region (morocco|world)" })
   seismicEvents(@Query("minmag") minmag?: string, @Query("region") region?: string) {
     const mag = minmag ? Number(minmag) : 2.5;
@@ -38,6 +40,7 @@ export class EnvironmentController {
 
   @Get("seismic/alert-config")
   @RequirePermission("seismic:view")
+  @ApiReturns("SeismicAlertConfig")
   @ApiOperation({ summary: "Configuration des alertes sismiques (seuils national/mondial, autorités notifiées)" })
   seismicAlertConfig() {
     return this.seismicAlerts.getConfig();
@@ -45,6 +48,7 @@ export class EnvironmentController {
 
   @Patch("seismic/alert-config")
   @RequirePermission("settings:update")
+  @ApiReturns("SeismicAlertConfig")
   @ApiOperation({ summary: "Mettre à jour la configuration des alertes sismiques (audité)" })
   updateSeismicAlertConfig(@Body() dto: UpdateSeismicAlertConfigDto) {
     return this.seismicAlerts.updateConfig(dto);
@@ -52,6 +56,7 @@ export class EnvironmentController {
 
   @Get("seismic/notifications")
   @RequirePermission("seismic:view")
+  @ApiReturns("SeismicNotification", { array: true })
   @ApiOperation({ summary: "Historique des notifications SMS/e-mail envoyées aux autorités" })
   seismicNotifications() {
     return this.seismicAlerts.listNotifications();
@@ -59,6 +64,7 @@ export class EnvironmentController {
 
   @Get("weather/cities")
   @RequirePermission("seismic:view")
+  @ApiReturns("WeatherCity", { array: true })
   @ApiOperation({ summary: "Villes disponibles pour la météo" })
   weatherCities() {
     return this.weather.cities();
@@ -66,6 +72,7 @@ export class EnvironmentController {
 
   @Get("weather/grid")
   @RequirePermission("seismic:view")
+  @ApiReturns("WeatherGridSeries")
   @ApiOperation({ summary: "Grille de conditions actuelles (carte météo, proxy souverain)" })
   weatherGrid() {
     return this.weather.grid();
@@ -73,6 +80,7 @@ export class EnvironmentController {
 
   @Get("weather/grid-world")
   @RequirePermission("seismic:view")
+  @ApiReturns("WeatherGridSeries")
   @ApiOperation({ summary: "Grille météo mondiale grossière (pas 10°, couverture planétaire de la carte)" })
   weatherGridWorld() {
     return this.weather.gridWorld();
@@ -80,6 +88,7 @@ export class EnvironmentController {
 
   @Get("weather/forecast")
   @RequirePermission("seismic:view")
+  @ApiReturns("WeatherForecastAnswer", { description: "Prévisions du point ; corps vide si Open-Meteo est injoignable sans cache connu" })
   @ApiOperation({ summary: "Prévisions météo (Open-Meteo, proxy souverain) pour lat/lon" })
   weatherForecast(@Query("lat") lat: string, @Query("lon") lon: string) {
     const la = Number(lat);
@@ -92,6 +101,7 @@ export class EnvironmentController {
 
   @Get("floods/status")
   @RequirePermission("seismic:view")
+  @ApiReturns("FloodFeedStatus")
   @ApiOperation({ summary: "État du flux des crues (clé configurée, dernière relecture, dégradation, attribution)" })
   floodStatus() {
     return this.floods.status();
@@ -99,6 +109,7 @@ export class EnvironmentController {
 
   @Get("floods/gauges")
   @RequirePermission("seismic:view")
+  @ApiReturns("FloodGauge", { array: true })
   @ApiOperation({ summary: "Jauges du Maroc et leur dernier statut de crue (Flood Hub, proxy souverain, cache 15 min)" })
   floodGauges() {
     return this.floods.gauges();
@@ -106,6 +117,7 @@ export class EnvironmentController {
 
   @Get("floods/gauges/:id/forecast")
   @RequirePermission("seismic:view")
+  @ApiReturns("FloodForecast")
   @ApiOperation({ summary: "Dernière prévision émise pour une jauge, avec ses seuils d'alerte" })
   floodForecast(@Param("id") id: string) {
     return this.floods.forecast(id);
@@ -113,6 +125,7 @@ export class EnvironmentController {
 
   @Get("floods/polygons/:id")
   @RequirePermission("seismic:view")
+  @ApiReturns("FloodPolygon")
   @ApiOperation({ summary: "Polygone d'inondation de Flood Hub (KML converti en GeoJSON)" })
   floodPolygon(@Param("id") id: string) {
     return this.floods.polygon(id);

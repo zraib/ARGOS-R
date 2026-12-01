@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import type { Tone } from "@/components/ui/Pill";
 import type { ResponsibilityKind } from "@/lib/roles";
+import type { components } from "@/lib/api-client/openapi";
 
 /**
  * Mode SUPERVISION : le tableau de bord est consulté par un superviseur (le
@@ -26,16 +27,8 @@ export function useSupervision(): boolean {
   return useContext(SupervisionContext);
 }
 
-/** Service de soins tel que servi par l'API (/hospitals/:id/wards). */
-export interface Ward {
-  id: string;
-  hid: string;
-  nom: string;
-  lits: number;
-  occ: number;
-  statut: "open" | "saturated" | "closed";
-  chef?: string;
-}
+/** Service de soins tel que servi par l'API (/hospitals/:id/wards, contrat OpenAPI). */
+export type Ward = components["schemas"]["HospitalWard"];
 
 export const WARD_STATUSES = ["open", "saturated", "closed"] as const;
 

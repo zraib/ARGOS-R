@@ -1,8 +1,9 @@
 import { BadRequestException, Controller, Get, NotFoundException, Param, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { NrbcService, PLUME_MAX_HOUR } from "@/modules/nrbc/nrbc.service";
-import { PLUME_MODELS, type PlumeModelId } from "@/modules/nrbc/nrbc.types";
+import { PLUME_MODELS, type PlumeModelId, type PlumeView, type SubstanceList } from "@/modules/nrbc/nrbc.types";
 
 // ============================================================================
 // ARGOS — adaptateur HTTP de la capacité NRBC
@@ -19,6 +20,7 @@ export class NrbcController {
   constructor(private readonly nrbc: NrbcService) {}
 
   @Get("substances")
+  @ApiReturns("SubstanceList")
   @RequirePermission("nrbc:view")
   @ApiOperation({
     summary: "Catalogue des substances chimiques (table 1 de l'ERG 2024).",
@@ -26,11 +28,12 @@ export class NrbcController {
       "Distances d'isolement initial et d'action de protection par substance. `ergVerified` distingue " +
       "les valeurs relevées sur l'ERG 2024 de celles restant à confirmer — l'interface l'affiche.",
   })
-  async substances() {
+  async substances(): Promise<SubstanceList> {
     return { substances: await this.nrbc.substances() };
   }
 
   @Get("library")
+  @ApiReturns("SubstanceLibrary")
   @RequirePermission("nrbc:view")
   @ApiOperation({
     summary: "Bibliothèque de substances dangereuses — recherche et provenance (lot N-3).",
@@ -76,6 +79,7 @@ export class NrbcController {
   }
 
   @Get("substances/:id")
+  @ApiReturns("Substance")
   @RequirePermission("nrbc:view")
   @ApiOperation({
     summary: "Fiche opérationnelle d'une substance.",
@@ -92,6 +96,7 @@ export class NrbcController {
   }
 
   @Get("plume/:incidentId")
+  @ApiReturns("PlumeView")
   @RequirePermission("nrbc:view")
   @ApiOperation({
     summary: "Panache chimique estimé d'un incident NRBC (GeoJSON).",
@@ -106,7 +111,7 @@ export class NrbcController {
     @Param("incidentId") incidentId: string,
     @Query("models") modelsCsv?: string,
     @Query("hour") hourRaw?: string,
-  ) {
+  ): Promise<PlumeView> {
     const models = (modelsCsv ?? "")
       .split(",")
       .map((m) => m.trim())

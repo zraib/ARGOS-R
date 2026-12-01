@@ -4,7 +4,7 @@
 // (posé à la connexion). Base réglable via NEXT_PUBLIC_API_URL.
 // Client généré depuis l'OpenAPI ; source canonique dans packages/api-client,
 // embarquée ici (copie) pour la compilation du bundle Next.
-import type { Assignments } from "@/lib/roles";
+import type { FeatureFlags } from "@/lib/types";
 import { createArgosClient } from "@/lib/api-client";
 
 /**
@@ -51,21 +51,7 @@ export const api = createArgosClient({
   onUnauthorized: handleUnauthorized,
 });
 
-/** Réponse de POST /auth/login (compte géré) — jeton + état du cycle de vie. */
-export interface LoginResult {
-  access_token: string;
-  role: string;
-  roles: string[];
-  nom: string;
-  matricule: string;
-  photo?: string;
-  /** Entités affectées (portée ABAC) — oriente l'interface vers sa responsabilité. */
-  assignments?: Assignments;
-  mustChangePassword: boolean;
-  mustChooseRole: boolean;
-}
-
-export type FlagsMap = Record<string, boolean>;
+export type FlagsMap = FeatureFlags;
 export type RoleFeaturesMap = Record<string, Record<string, boolean>>;
 
 /**
@@ -77,7 +63,7 @@ export async function loadSessionContext(): Promise<{ flags?: FlagsMap; roleFeat
   const out: { flags?: FlagsMap; roleFeatures?: RoleFeaturesMap } = {};
   try {
     const f = await api.getFlags();
-    if (f.data) out.flags = f.data as FlagsMap;
+    if (f.data) out.flags = f.data;
   } catch {
     /* rôle sans admin:feature_flags:read → défauts */
   }

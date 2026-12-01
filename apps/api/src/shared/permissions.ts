@@ -122,6 +122,13 @@ export const FEATURE_LABELS: Record<Feature, string> = {
 
 export type Permission = `${Feature}:${Action}`;
 
+// Mêmes valeurs que `Permission`, mais NOMMÉES pour le contrat des réponses :
+// TypeScript ne garde pas le nom d'un gabarit déplié en union, l'intersection
+// avec `string` le lui fait garder — le schéma OpenAPI y renvoie alors au lieu
+// de recopier l'énumération.
+/** Une permission (`fonctionnalité:action`). */
+export type PermissionName = Permission & string;
+
 /** Toutes les permissions existantes (produit fonctionnalités × actions). */
 export const PERMISSIONS: Permission[] = FEATURES.flatMap((f) =>
   ACTIONS.map((a) => `${f}:${a}` as Permission),

@@ -53,7 +53,7 @@ export default function TraceursPage() {
   // Mon partage : lu à part, parce qu'un compte de terrain n'a pas forcément le droit de voir le registre.
   const chargerMien = useCallback(async () => {
     const { data } = await api.getMyTracker();
-    setMien(((data as { tracker?: Tracker | null } | undefined)?.tracker ?? null) as Tracker | null);
+    setMien(data?.tracker ?? null);
   }, []);
   useEffect(() => { void chargerMien(); }, [chargerMien]);
 
@@ -63,7 +63,7 @@ export default function TraceursPage() {
       setErreur(t.trk_load_failed);
     } else {
       setErreur(null);
-      setList((data ?? []) as unknown as Tracker[]);
+      setList(data ?? []);
     }
     setChargement(false);
   }, [archives, t]);

@@ -175,7 +175,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
   switchRole: async (role) => {
     try {
       const res = await api.selectRole(role);
-      const token = (res.data as { access_token?: string } | undefined)?.access_token;
+      const token = res.data?.access_token;
       if (!token) return false;
       get().chooseRole(token, role);
       const ctx = await loadSessionContext();

@@ -17,6 +17,7 @@ import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "
 import type { Request, Response } from "express";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { HEARTBEAT_MS, RealtimeService } from "@/modules/realtime/realtime.service";
 import { AttachmentsService, MAX_BYTES, type UploadedFileLike } from "@/modules/realtime/attachments.service";
@@ -75,6 +76,7 @@ export class RealtimeController {
 
   @Get("presence")
   @RequirePermission("comms:view")
+  @ApiReturns("Presence")
   @ApiOperation({
     summary: "Comptes actuellement connectés.",
     description:
@@ -87,6 +89,7 @@ export class RealtimeController {
 
   @Post("attachments")
   @RequirePermission("comms:create")
+  @ApiReturns("Attachment", { status: 201 })
   @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_BYTES } }))
   @ApiConsumes("multipart/form-data")
   @ApiOperation({

@@ -11,8 +11,42 @@ import {
   TRIAGE_ZONES,
   VICTIMS,
   WORK_ORDERS,
+  type DamageRecord,
+  type EquipItem,
+  type IcsForm,
+  type Movement,
+  type OrsecBoard,
+  type PersonRecord,
+  type PlanRecord,
+  type Report,
+  type TriageFlow,
+  type TriageZone,
+  type Victim,
+  type WorkOrder,
 } from "@/modules/domain/catalog.data";
+import type { Analytics } from "@/modules/domain/domain.analytics";
+import type { Shelter } from "@/modules/domain/domain.types";
 import { DomainService } from "@/modules/domain/domain.service";
+
+/** Catalogue complet des modules opérationnels (`GET /catalog`). */
+export interface Catalog {
+  /** Parc d'équipement de toutes les unités. */
+  equipment: EquipItem[];
+  movements: Movement[];
+  roster: PersonRecord[];
+  workOrders: WorkOrder[];
+  triageZones: TriageZone[];
+  triageFlow: TriageFlow;
+  victims: Victim[];
+  /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
+  shelters: Shelter[];
+  damage: DamageRecord[];
+  orsec: OrsecBoard;
+  plans: PlanRecord[];
+  ics: IcsForm[];
+  reports: Report[];
+  analytics: Analytics;
+}
 
 /**
  * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
@@ -26,7 +60,7 @@ export class CatalogService {
   // la liste vivante de DomainService, plus le tableau figé du catalogue.
   constructor(private readonly domain: DomainService) {}
 
-  all() {
+  all(): Catalog {
     return {
       equipment: this.domain.listEquipment(),
       movements: MOVEMENTS,

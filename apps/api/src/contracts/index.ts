@@ -13,31 +13,83 @@
 // ============================================================================
 
 import type {
+  AlertLevel,
   FeedItem,
   FieldHospital,
   Hospital,
+  HospitalWard,
   Incident,
   IncidentDeleted,
   IncidentPost,
   IncidentVictim,
+  MissingSitreps,
   MorgueSite,
+  MortuaryRecord,
   QueueItem,
   Shelter,
+  Sitrep,
+  SitrepList,
   TransportMovement,
   Unit,
 } from "@/modules/domain/domain.types";
 import type { Deleted, Ok } from "@/contracts/common";
-import type { CommsView } from "@/modules/domain/comms.service";
+import type { EquipItem } from "@/modules/domain/catalog.data";
+import type { Catalog } from "@/modules/domain/catalog.service";
+import type { Channel, CommCategory, CommMessage, CommsView, DirectoryEntry, SignalApplied } from "@/modules/domain/comms.service";
 import type { DeployablePost, DeployedPost, DeploymentChange } from "@/modules/domain/deployment.service";
 import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { Reference } from "@/modules/domain/domain.service";
+import type { RiskEnvelope } from "@/modules/domain/risk.service";
 import type { IncidentTypeDef } from "@/modules/domain/incident-types.service";
 import type { SubIncidentCatalog } from "@/modules/domain/sub-incident-types.service";
-import type { Notice } from "@/modules/realtime/realtime.service";
+import type { FloodFeedStatus, FloodForecast, FloodGauge, FloodPolygon } from "@/modules/domain/flood.service";
+import type { SeismicEvent } from "@/modules/domain/seismic.service";
+import type { SeismicAlertConfig, SeismicNotification } from "@/modules/domain/seismic-alerts.service";
+import type { WeatherCity, WeatherForecastAnswer, WeatherGridSeries } from "@/modules/domain/weather.service";
+import type { Notice, Presence } from "@/modules/realtime/realtime.service";
+import type { Attachment } from "@/modules/realtime/attachments.service";
 import type { Responsible } from "@/shared/responsibilities";
-import type { CreatedAccount, ManagedUserPublic, RoleFeatures, TempCode } from "@/modules/iam/users.service";
+import type {
+  CreatedAccount,
+  ManagedUserPublic,
+  OwnProfile,
+  RoleFeatureSet,
+  RoleFeatures,
+  TempCode,
+  UpdatedProfile,
+  UserDeleted,
+} from "@/modules/iam/users.service";
+import type { AccessToken, LoginSession } from "@/modules/iam/auth.controller";
+import type { RoleDef } from "@/modules/iam/iam.service";
+import type { AuthUser } from "@/common/types/auth-user";
+import type { PermissionName } from "@/shared/permissions";
+import type { FeatureFlags } from "@/modules/flags/flags.repository";
+import type { AuditEntry } from "@/modules/audit/audit.repository";
+import type { AuditVerification } from "@/modules/audit/audit.service";
+import type { HealthStatus } from "@/modules/health/health.controller";
+import type { MissionSnapshot } from "@/modules/missions/domain/mission";
+import type { MissionList } from "@/modules/missions/application/mission.service";
+import type { OrderSnapshot } from "@/modules/orders/domain/order";
+import type { OrderSummary } from "@/modules/orders/application/order.service";
+import type { MyTracker, Tracker } from "@/modules/tracking/tracking.types";
+import type { TrackedAircraft } from "@/modules/aviation/aircraft.types";
+import type { AircraftStates } from "@/modules/aviation/aviation.service";
+import type { PlumeView, Substance, SubstanceList } from "@/modules/nrbc/nrbc.types";
+import type { SubstanceLibrary } from "@/modules/nrbc/nrbc.service";
+import type { IncidentDashboard } from "@/modules/incident-dashboard/incident-dashboard.service";
 
 export interface ContractTypes {
+  AccessToken: AccessToken;
+  AircraftStates: AircraftStates;
+  AlertLevel: AlertLevel;
+  Attachment: Attachment;
+  AuditEntry: AuditEntry;
+  AuditVerification: AuditVerification;
+  AuthUser: AuthUser;
+  Catalog: Catalog;
+  Channel: Channel;
+  CommCategory: CommCategory;
+  CommMessage: CommMessage;
   CommsView: CommsView;
   CreatedAccount: CreatedAccount;
   DashStats: DashStats;
@@ -45,27 +97,68 @@ export interface ContractTypes {
   DeployablePost: DeployablePost;
   DeployedPost: DeployedPost;
   DeploymentChange: DeploymentChange;
+  DirectoryEntry: DirectoryEntry;
+  EquipItem: EquipItem;
+  FeatureFlags: FeatureFlags;
   FeedItem: FeedItem;
   FieldHospital: FieldHospital;
+  FloodFeedStatus: FloodFeedStatus;
+  FloodForecast: FloodForecast;
+  FloodGauge: FloodGauge;
+  FloodPolygon: FloodPolygon;
+  HealthStatus: HealthStatus;
   Hospital: Hospital;
+  HospitalWard: HospitalWard;
   Incident: Incident;
+  IncidentDashboard: IncidentDashboard;
   IncidentDeleted: IncidentDeleted;
   IncidentPost: IncidentPost;
   IncidentTypeDef: IncidentTypeDef;
   IncidentVictim: IncidentVictim;
+  LoginSession: LoginSession;
   ManagedUserPublic: ManagedUserPublic;
+  MissingSitreps: MissingSitreps;
+  MissionList: MissionList;
+  MissionSnapshot: MissionSnapshot;
   MorgueSite: MorgueSite;
+  MortuaryRecord: MortuaryRecord;
+  MyTracker: MyTracker;
   Notice: Notice;
   Ok: Ok;
+  OrderSnapshot: OrderSnapshot;
+  OrderSummary: OrderSummary;
+  OwnProfile: OwnProfile;
+  PermissionName: PermissionName;
+  PlumeView: PlumeView;
+  Presence: Presence;
   QueueItem: QueueItem;
   Reference: Reference;
   Responsible: Responsible;
+  RiskEnvelope: RiskEnvelope;
+  RoleDef: RoleDef;
   RoleFeatures: RoleFeatures;
+  RoleFeatureSet: RoleFeatureSet;
+  SeismicAlertConfig: SeismicAlertConfig;
+  SeismicEvent: SeismicEvent;
+  SeismicNotification: SeismicNotification;
   Shelter: Shelter;
+  SignalApplied: SignalApplied;
+  Sitrep: Sitrep;
+  SitrepList: SitrepList;
   SubIncidentCatalog: SubIncidentCatalog;
+  Substance: Substance;
+  SubstanceLibrary: SubstanceLibrary;
+  SubstanceList: SubstanceList;
   TempCode: TempCode;
+  TrackedAircraft: TrackedAircraft;
+  Tracker: Tracker;
   TransportMovement: TransportMovement;
   Unit: Unit;
+  UpdatedProfile: UpdatedProfile;
+  UserDeleted: UserDeleted;
+  WeatherCity: WeatherCity;
+  WeatherForecastAnswer: WeatherForecastAnswer;
+  WeatherGridSeries: WeatherGridSeries;
 }
 
 export type ContractName = keyof ContractTypes;

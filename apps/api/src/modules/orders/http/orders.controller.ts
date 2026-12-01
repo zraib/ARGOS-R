@@ -38,6 +38,7 @@ import {
   ChangeOrderStatusDto,
   CreateOrderDto,
 } from "@/modules/orders/http/dto";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
@@ -69,6 +70,7 @@ export class OrdersController {
   constructor(private readonly orders: OrderService) {}
 
   @Get()
+  @ApiReturns("OrderSnapshot", { array: true })
   @RequirePermission("workorders:view")
   @ApiOperation({ summary: "Liste des bons de travail (filtrable)" })
   @ApiQuery({ name: "status", required: false, enum: ORDER_STATUSES })
@@ -99,6 +101,7 @@ export class OrdersController {
   }
 
   @Get("summary")
+  @ApiReturns("OrderSummary")
   @RequirePermission("workorders:view")
   @ApiOperation({ summary: "Indicateurs des bons de travail (ouverts, en cours, urgents)" })
   summary() {
@@ -106,6 +109,7 @@ export class OrdersController {
   }
 
   @Get(":id")
+  @ApiReturns("OrderSnapshot")
   @RequirePermission("workorders:view")
   @ApiOperation({ summary: "Détail d'un bon de travail" })
   getOne(@Param("id") id: string) {
@@ -113,6 +117,7 @@ export class OrdersController {
   }
 
   @Post()
+  @ApiReturns("OrderSnapshot", { status: 201 })
   @RequirePermission("workorders:create")
   @ApiOperation({ summary: "Ouvrir un bon de travail (état « demandé »)" })
   create(@Body() dto: CreateOrderDto, @CurrentUser() user: AuthUser) {
@@ -120,6 +125,7 @@ export class OrdersController {
   }
 
   @Patch(":id")
+  @ApiReturns("OrderSnapshot")
   @RequirePermission("workorders:update")
   @ApiOperation({ summary: "Corriger les données descriptives d'un bon" })
   amend(@Param("id") id: string, @Body() dto: AmendOrderDto, @CurrentUser() user: AuthUser) {
@@ -127,6 +133,7 @@ export class OrdersController {
   }
 
   @Patch(":id/assignee")
+  @ApiReturns("OrderSnapshot")
   @RequirePermission("workorders:update")
   @ApiOperation({ summary: "Désigner l'exécutant d'un bon" })
   assign(@Param("id") id: string, @Body() dto: AssignOrderDto, @CurrentUser() user: AuthUser) {
@@ -134,6 +141,7 @@ export class OrdersController {
   }
 
   @Patch(":id/status")
+  @ApiReturns("OrderSnapshot")
   @RequirePermission("workorders:update")
   @ApiOperation({ summary: "Faire avancer un bon dans son cycle de vie" })
   changeStatus(@Param("id") id: string, @Body() dto: ChangeOrderStatusDto, @CurrentUser() user: AuthUser) {
@@ -141,6 +149,7 @@ export class OrdersController {
   }
 
   @Patch(":id/cancel")
+  @ApiReturns("OrderSnapshot")
   @RequirePermission("workorders:update")
   @ApiOperation({ summary: "Annuler un bon de travail (motif obligatoire)" })
   cancel(@Param("id") id: string, @Body() dto: CancelOrderDto, @CurrentUser() user: AuthUser) {

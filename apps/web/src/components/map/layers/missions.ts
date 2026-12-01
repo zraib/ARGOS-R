@@ -32,7 +32,7 @@ export function applyMissions(map: maplibregl.Map | null) {
     return m.payload.kind === "order";
   });
   const features = all.flatMap((m) => {
-    const unitId = typeof m.payload.unitId === "string" ? m.payload.unitId : null;
+    const unitId = m.payload.kind === "order" ? m.payload.unitId : null;
     const unit = unitId ? st.units.find((u) => u.id === unitId) : undefined;
     const inc = st.incidents.find((i) => i.id === m.incidentId);
     if (!unit?.ll || !inc?.ll) return [];

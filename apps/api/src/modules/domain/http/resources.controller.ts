@@ -41,6 +41,7 @@ export class ResourcesController {
   }
 
   @Post("units")
+  @ApiReturns("Unit", { status: 201 })
   @RequirePermission("teams:create")
   @ApiOperation({ summary: "Créer une unité (audité)" })
   createUnit(@Body() dto: CreateUnitDto) {
@@ -48,6 +49,7 @@ export class ResourcesController {
   }
 
   @Patch("units/:id")
+  @ApiReturns("Unit")
   @RequirePermission("units:update")
   @RequireScope("unit")
   @ApiOperation({ summary: "Mettre à jour une unité — un responsable ne peut agir que sur la sienne" })
@@ -68,6 +70,7 @@ export class ResourcesController {
   }
 
   @Post("shelters")
+  @ApiReturns("Shelter", { status: 201 })
   @RequirePermission("shelters:create")
   @ApiOperation({
     summary: "Ouvrir un abri (audité).",
@@ -81,6 +84,7 @@ export class ResourcesController {
   }
 
   @Patch("shelters/:id")
+  @ApiReturns("Shelter")
   @RequirePermission("shelters:update")
   @RequireScope("shelter")
   @ApiOperation({ summary: "Mettre à jour un abri — un responsable ne peut agir que sur le sien" })
@@ -96,6 +100,7 @@ export class ResourcesController {
   // exactement comme pour les services de soins d'un hôpital.
 
   @Get("equipment-parks/:id/items")
+  @ApiReturns("EquipItem", { array: true })
   @RequirePermission("equipment:view")
   @ApiOperation({ summary: "Parc d'équipement d'une unité" })
   parkItems(@Param("id") id: string) {
@@ -104,6 +109,7 @@ export class ResourcesController {
   }
 
   @Post("equipment-parks/:id/items")
+  @ApiReturns("EquipItem", { status: 201 })
   @RequirePermission("equipment:create")
   @RequireScope("equipment")
   @ApiOperation({ summary: "Ajouter un article — dans SON parc uniquement" })
@@ -115,6 +121,7 @@ export class ResourcesController {
   }
 
   @Patch("equipment-parks/:id/items/:eid")
+  @ApiReturns("EquipItem")
   @RequirePermission("equipment:update")
   @RequireScope("equipment")
   @ApiOperation({ summary: "Modifier un article — dans SON parc uniquement" })
@@ -125,6 +132,7 @@ export class ResourcesController {
   }
 
   @Delete("equipment-parks/:id/items/:eid")
+  @ApiReturns("Ok")
   @RequirePermission("equipment:archive")
   @RequireScope("equipment")
   @ApiOperation({ summary: "Sortir un article du parc — dans SON parc uniquement" })
@@ -132,7 +140,7 @@ export class ResourcesController {
     if (!this.domain.removeEquipment(id, eid)) {
       throw new NotFoundException(`Article introuvable dans le parc ${id} : ${eid}`);
     }
-    return { ok: true };
+    return { ok: true as const };
   }
 
   // --- morgue / registre DVI -------------------------------------------------
@@ -148,6 +156,7 @@ export class ResourcesController {
   }
 
   @Patch("morgues/:id")
+  @ApiReturns("MorgueSite")
   @RequirePermission("morgue:update")
   @RequireScope("morgue")
   @ApiOperation({ summary: "Mettre à jour un site mortuaire — le sien uniquement" })
@@ -158,6 +167,7 @@ export class ResourcesController {
   }
 
   @Get("morgues/:id/records")
+  @ApiReturns("MortuaryRecord", { array: true })
   @RequirePermission("morgue:view")
   @ApiOperation({ summary: "Registre d'identification d'un site mortuaire" })
   mortuaryRecords(@Param("id") id: string) {
@@ -166,6 +176,7 @@ export class ResourcesController {
   }
 
   @Post("morgues/:id/records")
+  @ApiReturns("MortuaryRecord", { status: 201 })
   @RequirePermission("morgue:create")
   @RequireScope("morgue")
   @ApiOperation({ summary: "Admettre un corps sous référence provisoire — dans SON site uniquement" })
@@ -175,6 +186,7 @@ export class ResourcesController {
   }
 
   @Patch("morgues/:id/records/:rid")
+  @ApiReturns("MortuaryRecord")
   @RequirePermission("morgue:update")
   @RequireScope("morgue")
   @ApiOperation({ summary: "Faire évoluer un dossier d'identification — dans SON site uniquement, mot de passe exigé (step-up)" })
@@ -189,12 +201,14 @@ export class ResourcesController {
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     // Violation d'un invariant du parcours DVI → 409 (règle métier, pas saisie).
     if (res.error) throw new ConflictException(res.error);
+    if (!res.record) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     return res.record;
   }
 
   // --- service morgue : registre de tous les sites, morgues mobiles, chaîne de garde ---
 
   @Get("morgues/registry")
+  @ApiReturns("MortuaryRecord", { array: true })
   @RequirePermission("morgue:view")
   @ApiOperation({ summary: "Registre mortuaire de tous les sites — par incident au besoin" })
   @ApiQuery({ name: "incidentId", required: false })
@@ -203,15 +217,17 @@ export class ResourcesController {
   }
 
   @Post("morgues")
+  @ApiReturns("MorgueSite", { status: 201 })
   @RequirePermission("morgue:create")
   @ApiOperation({ summary: "Créer un site mortuaire fixe — de ville ou régional, rattaché à un établissement" })
   createMorgue(@Body() dto: CreateMorgueDto) {
     const res = this.domain.createMorgue(dto);
-    if (res.error) throw new NotFoundException(res.error);
+    if (res.error || !res.site) throw new NotFoundException(res.error);
     return res.site;
   }
 
   @Post("morgues/mobile")
+  @ApiReturns("MorgueSite", { status: 201 })
   @RequirePermission("morgue:create")
   @ApiOperation({ summary: "Déployer une morgue mobile (conteneur réfrigéré) sur le terrain" })
   deployMobileMorgue(@Body() dto: DeployMobileMorgueDto, @CurrentUser() user: AuthUser) {
@@ -219,6 +235,7 @@ export class ResourcesController {
   }
 
   @Post("morgues/:id/recall")
+  @ApiReturns("MorgueSite", { status: 201 })
   @RequirePermission("morgue:update")
   @RequireScope("morgue")
   @ApiOperation({ summary: "Replier une morgue mobile — vide de tout corps" })
@@ -226,10 +243,12 @@ export class ResourcesController {
     const res = this.domain.recallMorgue(id);
     if (res.missing) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
     if (res.error) throw new ConflictException(res.error);
+    if (!res.site) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
     return res.site;
   }
 
   @Post("morgues/:id/records/:rid/receive")
+  @ApiReturns("MortuaryRecord", { status: 201 })
   @RequirePermission("morgue:update")
   @RequireScope("morgue")
   @ApiOperation({ summary: "Confirmer la réception d'un corps transféré — dans SON site uniquement" })
@@ -237,10 +256,12 @@ export class ResourcesController {
     const res = this.domain.receiveBody(id, rid, user.username);
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     if (res.error) throw new ConflictException(res.error);
+    if (!res.record) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     return res.record;
   }
 
   @Post("morgues/:id/records/:rid/transfer")
+  @ApiReturns("MortuaryRecord", { status: 201 })
   @RequirePermission("morgue:update")
   @RequireScope("morgue")
   @ApiOperation({ summary: "Transférer un corps vers un autre site mortuaire — depuis SON site uniquement" })
@@ -248,6 +269,7 @@ export class ResourcesController {
     const res = this.domain.transferBody(id, rid, dto.toMid, user.username, dto.note);
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     if (res.error) throw new ConflictException(res.error);
+    if (!res.record) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     return res.record;
   }
 

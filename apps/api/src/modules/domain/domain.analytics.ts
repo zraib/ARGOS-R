@@ -115,7 +115,24 @@ export function computeStats(snap: DomainSnapshot): DashStats {
   return { evolution, severity, status, casualties, hospitals, units };
 }
 
-export function computeAnalyticsOf(snap: DomainSnapshot) {
+/** Une barre d'histogramme de l'analytique : libellé, valeur, couleur. */
+export interface AnalyticsBar {
+  label: string;
+  value: number;
+  couleur: string;
+}
+
+/** Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques. */
+export interface Analytics {
+  kpis: { avgResponse: number; evacAdmit: number; closedRate: number; util: number };
+  responseTimes: AnalyticsBar[];
+  incidentTrend: AnalyticsBar[];
+  resourceUtil: AnalyticsBar[];
+  hospitalSat: AnalyticsBar[];
+  triageOutcomes: AnalyticsBar[];
+}
+
+export function computeAnalyticsOf(snap: DomainSnapshot): Analytics {
   const pct = (num: number, den: number) => (den === 0 ? 0 : Math.round((num / den) * 100));
 
   // ---- KPIs ------------------------------------------------------------

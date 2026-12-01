@@ -9,6 +9,7 @@ import { loadDevState, saveDevState } from "@/common/dev-store";
 // mis en cache (10 min). Voir docs/adr/0002.
 // ============================================================================
 
+/** Ville de référence proposée pour la météo (préfectures, grandes villes). */
 export interface WeatherCity {
   id: string;
   nom: string;
@@ -55,12 +56,20 @@ export interface WeatherDay {
   sunset: string;
 }
 
+/** Prévisions d'un point : conditions actuelles et 7 jours. */
 export interface WeatherForecast {
   lat: number;
   lon: number;
   current: WeatherNow;
   daily: WeatherDay[];
 }
+
+/**
+ * Réponse de `GET /weather/forecast` : les prévisions, ou rien quand
+ * Open-Meteo est injoignable et qu'aucun cache n'existe pour ce point (le
+ * corps de la réponse est alors vide).
+ */
+export type WeatherForecastAnswer = WeatherForecast | null;
 
 /** Série horaire d'un point de la grille météo (carte animée). */
 export interface WeatherGridPointSeries {
@@ -274,7 +283,7 @@ export class WeatherService {
     }
   }
 
-  async forecast(lat: number, lon: number): Promise<WeatherForecast | null> {
+  async forecast(lat: number, lon: number): Promise<WeatherForecastAnswer> {
     const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
     const hit = this.cache.get(key);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.data;

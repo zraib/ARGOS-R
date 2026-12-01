@@ -50,6 +50,8 @@ export type ChannelKind = Channel["kind"];
 export type CommCategory = Schemas["CommCategory"];
 /** Pièce jointe d'un message — le contenu vit côté serveur. */
 export type CommAttachment = Schemas["CommAttachment"];
+/** Fiche d'une pièce jointe versée, telle que `POST /comms/attachments` la rend (contrat OpenAPI). */
+export type UploadedAttachment = Schemas["Attachment"];
 /**
  * Message du centre de communication. `mine` n'est jamais servi : le même
  * message part vers tous les postes, il se décide ici (`marquerMiens`).
@@ -61,6 +63,12 @@ export type IncidentNotice = Schemas["IncidentNotice"];
 export type PasswordResetNotice = Schemas["PasswordResetNotice"];
 /** Alerte adressée au compte (incident déclaré dans sa région…). */
 export type Notice = Schemas["Notice"];
+/** Feature flags par module (`/flags`). */
+export type FeatureFlags = Schemas["FeatureFlags"];
+/** Entrée du journal d'audit, chaînée par hash (`/audit`). */
+export type AuditEntry = Schemas["AuditEntry"];
+/** Vérification de la chaîne d'audit (`/audit/verify`). */
+export type AuditVerification = Schemas["AuditVerification"];
 
 export type Lang = "fr" | "ar" | "en";
 
@@ -75,89 +83,31 @@ export type Severity = "high" | "medium" | "low";
 export type IncidentStatus = "open" | "prog" | "closed";
 
 
+/** Entité en retard de compte rendu (contrat OpenAPI, `/sitreps/missing`). */
+export type MissingSitrep = Schemas["MissingSitrep"];
+
 // --- Missions : la boucle fermée (ADR 0007, docs/08-workflow-operationnel.md) ---
 
+/** Mission telle que servie par l'API (contrat OpenAPI). */
+export type Mission = Schemas["MissionSnapshot"];
 /** Nature de la boucle. Le cycle de vie est le même pour les trois. */
-export type MissionKind = "order" | "resource_request" | "transfer";
+export type MissionKind = Mission["kind"];
 /** États de la boucle. */
-export type MissionState = "issued" | "accepted" | "declined" | "in_progress" | "completed" | "cancelled";
+export type MissionState = Mission["state"];
 /** Jalons d'exécution. */
-export type MissionMilestoneKey = "en_route" | "on_site" | "handover";
-
+export type MissionMilestoneKey = Schemas["Milestone"]["key"];
 /** Partie prenante (émetteur ou destinataire). */
-export interface MissionParty {
-  role: string;
-  userId?: string;
-  entity?: string;
-}
-
-/** Mission telle que servie par l'API. */
-export interface Mission {
-  id: string;
-  kind: MissionKind;
-  incidentId: string;
-  label: string;
-  from: MissionParty;
-  to: MissionParty;
-  state: MissionState;
-  milestones: { key: MissionMilestoneKey; at: string; by: string }[];
-  /** Motif — présent au refus et à l'annulation. */
-  reason?: string;
-  payload: Record<string, unknown> & { kind: MissionKind };
-  issuedAt: string;
-  updatedAt: string;
-}
+export type MissionParty = Schemas["Party"];
 
 /** Familles de menace NRBC (volet déclaratif d'un incident de type nrbc). */
 export type NrbcFamily = "N" | "R" | "B" | "C";
 
-/** Substance chimique du catalogue API (table 1 de l'ERG 2024). */
-export interface NrbcSubstance {
-  id: string;
-  un: string;
-  ergGuide: string;
-  labels: { fr: string; ar: string; en: string };
-  state: "gas" | "liquid";
-  small: { isolationM: number; protectDayKm: number; protectNightKm: number };
-  large: { isolationM: number; protectDayKm: number; protectNightKm: number };
-  /** false = distances à confirmer sur l'ERG 2024 — l'UI l'affiche. */
-  ergVerified: boolean;
-}
-
+/** Substance chimique du catalogue API (contrat OpenAPI). */
+export type NrbcSubstance = Schemas["Substance"];
 /** Zone du panache : propriétés portées par chaque Feature GeoJSON de l'API. */
-export interface NrbcPlumeZoneProps {
-  model: "atp45" | "erg";
-  level: "danger" | "protection" | "vigilance";
-  kind: "circle" | "wedge" | "square";
-  /**
-   * Nappe d'AXE émise sous le seuil de vent ATP-45 (lot N-4e) : elle dit la
-   * direction la plus probable, elle n'est pas un périmètre à poser. Le cercle
-   * de vigilance qui l'accompagne reste la zone doctrinale.
-   */
-  lowWind?: boolean;
-  radiusKm: number | null;
-  reachKm: number | null;
-}
-
-/** Panache estimé d'un incident NRBC (réponse /nrbc/plume/:id). */
-export interface NrbcPlume {
-  incidentId: string;
-  substance: Pick<NrbcSubstance, "id" | "un" | "ergGuide" | "labels" | "ergVerified"> | null;
-  spill: "small" | "large";
-  hour: number;
-  /** Vent du pas de prévision retenu — null si la prévision est indisponible. */
-  wind: { speedKmh: number; fromDeg: number; time: string; isDay: boolean } | null;
-  models: ("atp45" | "erg")[];
-  generatedAt: string;
-  fc: {
-    type: "FeatureCollection";
-    features: {
-      type: "Feature";
-      properties: NrbcPlumeZoneProps;
-      geometry: { type: "Polygon"; coordinates: [number, number][][] };
-    }[];
-  };
-}
+export type NrbcPlumeZoneProps = Schemas["PlumeZoneProps"];
+/** Panache estimé d'un incident NRBC (réponse /nrbc/plume/:id, contrat OpenAPI). */
+export type NrbcPlume = Schemas["PlumeView"];
 
 export type UnitReadiness = "ready" | "deployed" | "standby";
 
@@ -221,13 +171,8 @@ export type FieldHospStatus = "op" | "partial";
 
 // --- Communications ------------------------------------------------------
 
-/** Compte joignable, tel que l'annuaire du centre de communication le rend. */
-export interface DirectoryEntry {
-  matricule: string;
-  nom: string;
-  grade?: string;
-  roles: string[];
-}
+/** Compte joignable, tel que l'annuaire du centre de communication le rend (contrat OpenAPI). */
+export type DirectoryEntry = Schemas["DirectoryEntry"];
 
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
 export type PostKind = "opcom" | "tacom" | "bluecell" | "greencell" | "orangecell" | "shelter" | "equipment";
@@ -237,14 +182,8 @@ export type DeployedPost = Schemas["DeployedPost"];
 /** Un compte déployable (PC, cellule) et l'opération qu'il sert déjà (contrat OpenAPI, `/deployable-posts`). */
 export type DeployableAccount = Schemas["DeployablePost"];
 
-/** Un compte réellement connecté, tel que le flux temps réel le rapporte. */
-export interface PresenceUser {
-  matricule: string;
-  role: string;
-  /** Nombre de flux ouverts : deux onglets font UN présent, pas deux. */
-  sessions: number;
-  since: string;
-}
+/** Un compte réellement connecté, tel que le flux temps réel le rapporte (contrat OpenAPI). */
+export type PresenceUser = Schemas["PresenceUser"];
 
 /** Interlocuteur du centre de communication (contrat OpenAPI). */
 export type Member = Schemas["Member"];
@@ -253,172 +192,43 @@ export type Member = Schemas["Member"];
 // Contrats stables servis par l'API (proxy souverain, voir docs/adr/0002).
 
 /** Séisme normalisé depuis le CSEM/EMSC (API /seismic/events). */
-export interface SeismicEvent {
-  id: string;
-  /** ISO 8601 UTC */
-  time: string;
-  mag: number;
-  magType: string;
-  depth: number;
-  region: string;
-  lat: number;
-  lon: number;
-  /** [lng, lat] pour la carte */
-  ll: [number, number];
-  /** Type d'événement (earthquake, quarry blast…). */
-  evtype: string;
-  /** Agence / réseau d'origine. */
-  agency: string;
-  /** Dernière mise à jour de la solution (ISO 8601). */
-  lastUpdate: string;
-  /** Identifiant source EMSC. */
-  sourceId: string;
-}
-
+export type SeismicEvent = Schemas["SeismicEvent"];
 /** Ville sélectionnable pour la météo (API /weather/cities). */
-export interface WeatherCity {
-  id: string;
-  nom: string;
-  lat: number;
-  lon: number;
-}
-
+export type WeatherCity = Schemas["WeatherCity"];
 /** Conditions actuelles (API /weather/forecast). */
-export interface WeatherNow {
-  temp: number;
-  feels: number;
-  humidity: number;
-  wind: number;
-  gust: number;
-  windDir: number;
-  precip: number;
-  pressure: number;
-  cloud: number;
-  code: number;
-}
-
+export type WeatherNow = Schemas["WeatherNow"];
 /** Prévision journalière (API /weather/forecast). */
-export interface WeatherDay {
-  date: string;
-  code: number;
-  tmax: number;
-  tmin: number;
-  precip: number;
-  precipProb: number;
-  feelMax: number;
-  feelMin: number;
-  windMax: number;
-  gustMax: number;
-  uvMax: number;
-  sunrise: string;
-  sunset: string;
-}
-
+export type WeatherDay = Schemas["WeatherDay"];
 /** Prévisions météo pour un point (API /weather/forecast). */
-export interface WeatherForecast {
-  lat: number;
-  lon: number;
-  current: WeatherNow;
-  daily: WeatherDay[];
-}
-
+export type WeatherForecast = Schemas["WeatherForecast"];
 /** Série horaire d'un point de la grille météo (API /weather/grid). */
-export interface WeatherGridPoint {
-  lat: number;
-  lon: number;
-  temp: number[];
-  wind: number[];
-  /** Direction d'où vient le vent (degrés), par heure. */
-  windDir: number[];
-  /** Probabilité de précipitations (%), par heure. */
-  precipProb: number[];
-}
-
+export type WeatherGridPoint = Schemas["WeatherGridPointSeries"];
 /** Grille météo animée : heures de prévision partagées + points (row-major). */
-export interface WeatherGridSeries {
-  times: string[];
-  points: WeatherGridPoint[];
-}
+export type WeatherGridSeries = Schemas["WeatherGridSeries"];
 
 // --- Alertes sismiques (configuration serveur) ---------------------------
 
 /** Autorité notifiée (SMS + e-mail) lors d'un séisme national ≥ seuil. */
-export interface AuthorityContact {
-  name: string;
-  phone: string;
-  email: string;
-}
-
+export type AuthorityContact = Schemas["AuthorityContact"];
 /** Configuration des alertes sismiques (GET/PATCH /seismic/alert-config). */
-export interface SeismicAlertConfig {
-  /** Seuil national : SMS + e-mail aux autorités + alerte rouge dans l'app. */
-  maMinMag: number;
-  /** Seuil mondial : simple notification dans l'app. */
-  globalMinMag: number;
-  contacts: AuthorityContact[];
-}
-
+export type SeismicAlertConfig = Schemas["SeismicAlertConfig"];
 /** Trace d'un envoi SMS/e-mail aux autorités (historique serveur). */
-export interface SeismicNotification {
-  id: string;
-  quakeId: string;
-  mag: number;
-  region: string;
-  quakeTime: string;
-  sentAt: string;
-  contacts: number;
-  channels: ("sms" | "email")[];
-}
+export type SeismicNotification = Schemas["SeismicNotification"];
 
 // --- Sélection sur la carte opérationnelle -------------------------------
 
 export type MarkerKind = "unit" | "hosp" | "inc" | "veh" | "field" | "acft" | "post" | "morgue";
 
 // --- suivi aérien (feux de forêt) ---
-// Miroir des types du module `aviation` de l'API. Le poste de commandement ne
-// suit que les aéronefs qu'un opérateur a explicitement inscrits.
+// Types du module `aviation` de l'API (contrat OpenAPI). Le poste de
+// commandement ne suit que les aéronefs qu'un opérateur a explicitement inscrits.
 
-export type AircraftRole = "waterbomber" | "helicopter" | "observation" | "transport" | "medevac";
-export type AircraftCodeKind = "icao24" | "registration" | "callsign" | "squawk";
-export type TrackingStatus = "airborne" | "ground" | "no_signal";
-
-export interface TrackedAircraft {
-  id: string;
-  code: string;
-  codeKind: AircraftCodeKind;
-  icao24?: string;
-  label: string;
-  role: AircraftRole;
-  incidentId?: string;
-  archived: boolean;
-  addedAt: string;
-  addedBy: string;
-}
-
-export interface AircraftPosition {
-  icao24: string;
-  callsign: string | null;
-  lat: number;
-  lon: number;
-  ll: [number, number];
-  /** Altitude en mètres. */
-  altitude: number | null;
-  /** Cap vrai en degrés (0 = nord). */
-  heading: number | null;
-  /** Vitesse sol en m/s. */
-  velocity: number | null;
-  verticalRate: number | null;
-  onGround: boolean;
-  squawk: string | null;
-  lastContact: string;
-  originCountry: string | null;
-}
-
-export interface TrackedAircraftState {
-  aircraft: TrackedAircraft;
-  position: AircraftPosition | null;
-  status: TrackingStatus;
-}
+export type AircraftRole = Schemas["AircraftRole"];
+export type AircraftCodeKind = Schemas["AircraftCodeKind"];
+export type TrackingStatus = Schemas["TrackingStatus"];
+export type TrackedAircraft = Schemas["TrackedAircraft"];
+export type AircraftPosition = Schemas["AircraftPosition"];
+export type TrackedAircraftState = Schemas["TrackedAircraftState"];
 
 export interface MapSelection {
   kind: MarkerKind;
@@ -426,80 +236,22 @@ export interface MapSelection {
 }
 
 // --- crues : Google Flood Hub, servi par l'API (ADR 0010) --------------------
-// Miroir du contrat du courtier `flood.service.ts`. Le navigateur ne voit
+// Contrat du courtier `flood.service.ts` (OpenAPI). Le navigateur ne voit
 // jamais Google : jauges, statuts, prévisions et polygones viennent de l'API.
 
-export type FloodSeverity = "extreme" | "severe" | "above_normal" | "no_flooding" | "unknown";
-export type FloodTrend = "rise" | "fall" | "no_change" | "unknown";
-export type FloodUnit = "m" | "m3/s" | "unknown";
-
-export interface FloodThresholds {
-  warning: number;
-  danger: number;
-  extreme?: number;
-  unit: FloodUnit;
-}
-
-export interface FloodInundationMap {
-  level: "high" | "medium" | "low";
-  polygonId: string;
-  type: "probability" | "depth" | "unknown";
-}
-
+export type FloodSeverity = Schemas["FloodSeverity"];
+export type FloodTrend = Schemas["FloodTrend"];
+export type FloodUnit = Schemas["FloodUnit"];
+export type FloodThresholds = Schemas["FloodThresholds"];
+export type FloodInundationMap = Schemas["FloodInundationMap"];
 /** Une jauge et son dernier statut de crue — un marqueur sur la carte. */
-export interface FloodGauge {
-  gaugeId: string;
-  siteName: string;
-  river?: string;
-  ll: [number, number];
-  source: string;
-  qualityVerified: boolean;
-  hasModel: boolean;
-  severity: FloodSeverity;
-  trend: FloodTrend;
-  issuedTime: string | null;
-  forecastStart: string | null;
-  forecastEnd: string | null;
-  thresholds: FloodThresholds | null;
-  /** Le pic prévu sur la fenêtre, dans l'unité des seuils — lisible même quand les seuils manquent encore. */
-  peak: number | null;
-  inundationMaps: FloodInundationMap[];
-}
-
-export interface FloodForecastPoint {
-  start: string;
-  end: string;
-  value: number;
-}
-
-export interface FloodForecast {
-  gaugeId: string;
-  issuedTime: string;
-  unit: FloodUnit;
-  thresholds: FloodThresholds | null;
-  points: FloodForecastPoint[];
-}
-
-export type FloodProvider = "open-meteo-glofas" | "google-flood-hub";
-
-export interface FloodFeedStatus {
-  configured: boolean;
-  /** GloFAS par Open-Meteo sans clé ; Google Flood Hub dès qu'une clé est posée sur le serveur. */
-  provider: FloodProvider;
-  source: string;
-  region: string;
-  fetchedAt: string | null;
-  degraded: boolean;
-  error: string | null;
-  attribution: string;
-}
-
+export type FloodGauge = Schemas["FloodGauge"];
+export type FloodForecastPoint = Schemas["FloodForecastPoint"];
+export type FloodForecast = Schemas["FloodForecast"];
+export type FloodProvider = Schemas["FloodProvider"];
+export type FloodFeedStatus = Schemas["FloodFeedStatus"];
 /** Un polygone d'inondation de Flood Hub, en GeoJSON. */
-export interface FloodPolygon {
-  type: "Feature";
-  properties: { polygonId: string };
-  geometry: { type: "MultiPolygon"; coordinates: number[][][][] };
-}
+export type FloodPolygon = Schemas["FloodPolygon"];
 
 // --- service morgue (miroir de l'API : sites, registre DVI, chaîne de garde) ---
 
@@ -535,54 +287,10 @@ export type IncidentVictim = Schemas["IncidentVictim"];
 
 /** Une étape de la chaîne de garde : datée, signée, d'où à où. */
 export type CustodyStep = "recovered" | "hospital" | "transferred" | "received" | "released";
-export interface CustodyEvent {
-  at: string;
-  step: CustodyStep;
-  from?: string;
-  to?: string;
-  by: string;
-  note?: string;
-}
+export type CustodyEvent = Schemas["CustodyEvent"];
 
-/** Un corps admis dans un site mortuaire, sous référence unique, avec son parcours d'identification et sa chaîne de garde. */
-/** Une modification d'un dossier mortuaire, champ par champ. */
-export interface RecordChange {
-  at: string;
-  by: string;
-  fields: string[];
-  before: Record<string, unknown>;
-  after: Record<string, unknown>;
-}
+/** Une modification d'un dossier mortuaire, champ par champ (contrat OpenAPI). */
+export type RecordChange = Schemas["RecordChange"];
 
-export interface MortuaryRecord {
-  id: string;
-  mid: string;
-  reference: string;
-  incidentId?: string;
-  foundAt?: string;
-  sex?: "m" | "f" | "unknown";
-  ageRange?: string;
-  status: DviStatus;
-  samples: DviSample[];
-  identifiedAs?: string;
-  releasedTo?: string;
-  lastName?: string;
-  firstName?: string;
-  cni?: string;
-  age?: number;
-  /** Heure du décès (ISO), corrigée à la morgue ; absente = non connue. */
-  deathAt?: string;
-  idMethod?: IdMethod;
-  identifiedAt?: string;
-  identifiedBy?: string;
-  note?: string;
-  victimId?: string;
-  origin?: { kind: "hospital" | "field"; id?: string; label: string };
-  custody?: CustodyEvent[];
-  /** Transfert annoncé, réception à confirmer par le site. */
-  pendingReceipt?: boolean;
-  admittedAt: string;
-  updatedAt: string;
-  /** Les modifications du dossier, signées : qui, quand, quels champs, avant → après. */
-  history?: RecordChange[];
-}
+/** Un corps admis dans un site mortuaire, sous référence unique, avec son parcours d'identification et sa chaîne de garde (contrat OpenAPI). */
+export type MortuaryRecord = Schemas["MortuaryRecord"];

@@ -162,15 +162,6 @@ function body<T>(r: PromiseSettledResult<{ data?: T }>): T | undefined {
   return r.status === "fulfilled" ? r.value.data : undefined;
 }
 
-/**
- * Même lecture pour une route dont la réponse n'est PAS encore décrite dans le
- * contrat : le type est affirmé ici, sans vérification. Chaque appel est une
- * dette à solder en décrivant la route côté serveur (`@ApiReturns`).
- */
-function notInContract<T>(r: PromiseSettledResult<{ data?: unknown }>): T | undefined {
-  return r.status === "fulfilled" ? (r.value.data as T | undefined) : undefined;
-}
-
 export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = (set, get) => ({
   incidents: [],
   units: [],
@@ -253,9 +244,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       subCatalog: body(subCatalog) ?? s.subCatalog,
       responsables: body(responsables) ?? s.responsables,
       rtNotices: body(notices) ?? s.rtNotices,
-      // Pas encore décrit : conversion explicite. Le catalogue sert surtout les
-      // données d'exemple que l'étape « données réelles » remplace écran par écran.
-      catalog: notInContract<Catalog>(catalog) ?? s.catalog,
+      catalog: body(catalog) ?? s.catalog,
       comCats: commsBody?.categories ?? s.comCats,
       comMsgs: commsBody?.messages ? marquerMiens(commsBody.messages, s.sessionUser?.matricule) : s.comMsgs,
       comMembers: commsBody?.members ?? s.comMembers,
@@ -350,7 +339,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   },
   openDirect: async (matricule, opts) => {
     const res = await api.openDirectChannel(matricule);
-    const chan = res.data as { id: string } | undefined;
+    const chan = res.data;
     if (res.error || !chan?.id) throw new Error(apiErrorMessage(res.error));
     // Le canal vient peut-être de naître : la liste locale ne le connaît pas
     // encore, et l'événement temps réel n'est pas forcément arrivé.
@@ -401,7 +390,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
 
     void (async () => {
       const res = await api.sendMessage(comSel, t, attachment);
-      const envoye = res.error ? undefined : (res.data as CommMessage | undefined);
+      const envoye = res.error ? undefined : res.data;
       set((s) => {
         const sansBrouillon = (s.comMsgs[comSel] ?? []).filter((m) => m.id !== brouillon);
         // Échec : le brouillon disparaît et on le DIT. Laisser à l'écran une
@@ -444,7 +433,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   loadCommsDirectory: async () => {
     const res = await api.getCommsDirectory();
     if (res.error || !Array.isArray(res.data)) return;
-    set({ comDirectory: res.data as DirectoryEntry[] });
+    set({ comDirectory: res.data });
   },
   // Après une écriture, on RELIT les canaux depuis l'API plutôt que de recopier
   // la réponse : la liste des participants est de l'état serveur, et deux
@@ -469,10 +458,10 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     if (!name.trim()) return;
     void (async () => {
       const res = await api.createCommChannel(catId, name.trim(), matricules);
-      const created = res.data as { id?: string } | undefined;
+      const created = res.data;
       if (res.error || !created?.id) return;
       await get().refreshComms();
-      set({ comSel: created.id as string });
+      set({ comSel: created.id });
     })();
   },
   toggleCategory: (id) => set((s) => ({ comCollapsed: { ...s.comCollapsed, [id]: !s.comCollapsed[id] } })),

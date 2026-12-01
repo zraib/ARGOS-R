@@ -27,6 +27,7 @@ export class DashboardController {
   ) {}
 
   @Get("catalog")
+  @ApiReturns("Catalog")
   @RequirePermission("dashboard:view")
   @ApiOperation({ summary: "Catalogue des modules opérationnels (inventaire, triage, ORSEC, …)" })
   catalogAll() {
@@ -43,6 +44,7 @@ export class DashboardController {
 
   @Get("dashboard/risk")
   @RequirePermission("dashboard:view")
+  @ApiReturns("RiskEnvelope")
   @ApiOperation({
     summary: "Prédictions de risques (moteur déterministe, calculé côté serveur)",
     description:
