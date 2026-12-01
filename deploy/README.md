@@ -97,7 +97,8 @@ Le premier `--build` compile l'API et le poste web dans les images (aucun Node
 - Aucune donnée de démonstration non plus (`SEED_DEMO_DATA=off`) : la station
   démarre avec des listes vides et le référentiel hospitalier (noms, positions,
   lits) sans occupation déclarée — « non renseigné » jusqu'à la première
-  déclaration de chaque établissement. Une station qui a tourné avec la
+  déclaration de chaque établissement. Le niveau d'alerte national part de 1 ;
+  c'est le commandement qui le relève. Une station qui a tourné avec la
   démonstration la perd au démarrage suivant, sauf ce qu'un opérateur a créé
   ou modifié ; le journal de l'API dit ce qui a été retiré
   (`docker compose logs api | Select-String SEED_DEMO_DATA`). `SEED_DEMO_DATA=on`

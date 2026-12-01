@@ -1045,7 +1045,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   // qui cadence les comptes rendus (P3-b).
   // ==========================================================================
 
-  private alertLevel: 1 | 2 | 3 | 4 = loadDevState<1 | 2 | 3 | 4>("alert-level", 3);
+  // Une station neuve part au niveau 1 : le niveau 3 n'est qu'un décor de la
+  // démonstration, et c'est le commandement qui le relève.
+  private alertLevel: 1 | 2 | 3 | 4 = loadDevState<1 | 2 | 3 | 4>("alert-level", demoDataEnabled() ? 3 : 1);
 
   /** Niveau d'alerte national courant. */
   getAlertLevel(): 1 | 2 | 3 | 4 {

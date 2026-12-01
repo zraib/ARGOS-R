@@ -122,6 +122,8 @@ describe("SEED_DEMO_DATA", () => {
     expect(canaux.some((c) => /salama/i.test(`${c.name} ${c.topic ?? ""}`))).toBe(false);
 
     expect(await new m.orders.InMemoryOrderRepository().findAll()).toEqual([]);
+    // Le niveau d'alerte part de 1 : c'est le commandement qui le relève.
+    expect(svc.getAlertLevel()).toBe(1);
     expect(retraits(m)).toEqual([]);
   });
 
@@ -133,6 +135,7 @@ describe("SEED_DEMO_DATA", () => {
     expect(svc.listUnits()).toHaveLength(SEED_UNITS.length);
     expect(svc.listHospitals().every((h) => h.reportedAt)).toBe(true);
     expect(svc.listWards()).toHaveLength(WARD_SEEDS.length);
+    expect(svc.getAlertLevel()).toBe(3);
   });
 
   // --- passage d'une station existante à off -----------------------------------

@@ -68,9 +68,9 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
   missionInbox: [],
   missionOutbox: [],
   missionBusy: false,
-  alertLevel: 3,
+  alertLevel: 1,
   sitrepMissing: [],
-  sitrepCadenceMin: 240,
+  sitrepCadenceMin: 24 * 60,
   engagements: [],
   // --- missions : la boucle fermée (ADR 0007) ---
   loadMissions: async () => {
