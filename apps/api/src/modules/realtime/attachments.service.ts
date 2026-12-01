@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { loadDevState, saveDevState } from "@/common/dev-store";
 
 // ============================================================================
 // ARGOS — pièces jointes des communications (lot COMMS)
@@ -20,7 +21,10 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from "@nes
 // STOCKAGE SUR DISQUE, pas en mémoire : une vidéo de 40 Mo par message ferait
 // enfler le processus jusqu'à le tuer. MinIO prendra la suite (MASTER_PLAN
 // §4.2) ; le port est déjà ce service, et son remplacement ne touchera rien
-// d'autre.
+// d'autre. La fiche de chaque pièce (nom affiché, type, empreinte, auteur) est
+// enregistrée sous le nom `attachments` (en base avec DB_DRIVER=postgres ; voir
+// common/dev-store.ts) : sans elle, après un redémarrage, le fichier restait
+// sur le disque mais ne pouvait plus être ouvert depuis la conversation.
 // ============================================================================
 
 /** Taille maximale d'une pièce jointe. Au-delà, le poste de commandement passe par un autre canal. */
@@ -70,7 +74,7 @@ export interface UploadedFileLike {
 @Injectable()
 export class AttachmentsService {
   private readonly log = new Logger("Attachments");
-  private readonly meta = new Map<string, Attachment>();
+  private readonly meta = new Map<string, Attachment>(loadDevState<Attachment[]>("attachments", []).map((a) => [a.id, a]));
 
   /** Racine de stockage. Hors du dépôt, jamais commitée. */
   private dir(): string {
@@ -133,6 +137,7 @@ export class AttachmentsService {
       at: new Date().toISOString(),
     };
     this.meta.set(id, att);
+    saveDevState("attachments", [...this.meta.values()]);
     this.log.log(`${by} a versé ${att.name} (${Math.round(att.bytes / 1024)} Ko)`);
     return att;
   }

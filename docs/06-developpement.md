@@ -171,11 +171,19 @@ codes, affectations) ; le fichier reste sur le disque comme copie de sûreté.
 Les **incidents** suivent (`incidents`, `incident_victims`, `incident_posts`,
 `domain_settings`) : sous-incidents dans la fiche de leur incident, victimes
 nommées et postes de la carte dans leurs tables. Au premier démarrage sur une
-base vide, ceux de `domain.json` y sont repris. Le fichier, qui porte encore le
-reste du domaine, garde aussi une copie des incidents tant que tout le domaine
-n'est pas en base : revenir à `DB_DRIVER=memory` ne perd rien. Au démarrage, la
-base fait autorité. Seules les fiches modifiées sont réécrites à chaque
-changement.
+base vide, ceux de `domain.json` y sont repris. Seules les fiches modifiées sont
+réécrites à chaque changement.
+
+**Tout le reste** (unités, hôpitaux, abris, morgues, matériel, comptes rendus,
+niveau d'alerte, messagerie et pièces jointes, alertes adressées, missions,
+balises, aéronefs suivis, types d'incident, alertes sismiques, seuils de crue,
+météo) est gardé dans `state_snapshots`, une ligne par fichier d'avant
+(`domain`, `sitreps`, `comms`…). `main.ts` relit la table AVANT que Nest ne
+construise les services, qui lisent leur état dans leur constructeur ; au
+premier démarrage, les noms absents de la base sont repris des fichiers JSON.
+Avec `STATE_SNAPSHOT=on`, les fichiers continuent d'être écrits comme copie de
+secours (jamais relus tant que la base a la ligne) : revenir à
+`DB_DRIVER=memory` ne perd rien. Au démarrage, la base fait autorité.
 
 Les tests de dépôt se rejouent sur PostgreSQL avec
 `ARGOS_TEST_DATABASE_URL=postgres://… npm run test:api` (schéma appliqué par
