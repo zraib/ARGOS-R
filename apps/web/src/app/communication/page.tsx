@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { api } from "@/lib/api";
 import { isSuperAdmin } from "@/lib/roles";
 import { useArgos, useDict } from "@/lib/store";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Attachment } from "@/components/comms/Attachment";
@@ -428,21 +429,31 @@ export default function CommunicationPage() {
           </>
         )}
 
+        {/* Salon vocal : la présence vient de l'API (`/comms`). L'audio n'est
+            pas raccordé — « Rejoindre » reste inactif et le dit, au lieu
+            d'annoncer une connexion qui n'a pas lieu. */}
         {isVoice && (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6">
-            <div className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{t.cm_connected}</div>
-            <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
-              {comMembers.voice.map((vp) => (
-                <div key={vp.n} className="flex flex-col items-center gap-2">
-                  <div className="relative">
-                    <div className={`flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold ${vp.av}`}>{vp.initials}</div>
-                    {vp.speaking && <span className="absolute rounded-full" style={{ inset: -3, border: "2px solid #10B981" }} />}
-                  </div>
-                  <span className="text-xs text-gray-600 dark:text-rdia-200">{vp.n}</span>
+            {comMembers.voice.length === 0 ? (
+              <EmptyState label={t.cm_voice_empty} />
+            ) : (
+              <>
+                <div className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{t.cm_connected}</div>
+                <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
+                  {comMembers.voice.map((vp) => (
+                    <div key={vp.n} className="flex flex-col items-center gap-2">
+                      <div className="relative">
+                        <div className={`flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold ${vp.av}`}>{vp.initials}</div>
+                        {vp.speaking && <span className="absolute rounded-full" style={{ inset: -3, border: "2px solid #10B981" }} />}
+                      </div>
+                      <span className="text-xs text-gray-600 dark:text-rdia-200">{vp.n}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <button className="btn-primaire cible-tactile text-sm" onClick={() => showToast(t.cm_joined)}>{t.cm_join}</button>
+              </>
+            )}
+            <button className="btn-primaire cible-tactile text-sm disabled:cursor-not-allowed disabled:opacity-50" disabled aria-describedby="salon-vocal-indispo">{t.cm_join}</button>
+            <p id="salon-vocal-indispo" className="max-w-sm text-center text-[11px] text-gray-400 dark:text-rdia-400">{t.cm_voice_unavailable}</p>
           </div>
         )}
       </div>
