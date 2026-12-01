@@ -61,6 +61,12 @@ export type IncidentNotice = Schemas["IncidentNotice"];
 export type PasswordResetNotice = Schemas["PasswordResetNotice"];
 /** Alerte adressée au compte (incident déclaré dans sa région…). */
 export type Notice = Schemas["Notice"];
+/** Feature flags par module (`/flags`). */
+export type FeatureFlags = Schemas["FeatureFlags"];
+/** Entrée du journal d'audit, chaînée par hash (`/audit`). */
+export type AuditEntry = Schemas["AuditEntry"];
+/** Vérification de la chaîne d'audit (`/audit/verify`). */
+export type AuditVerification = Schemas["AuditVerification"];
 
 export type Lang = "fr" | "ar" | "en";
 

@@ -80,7 +80,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
     if (!token) return;
     api.me()
       .then((r) => {
-        const resolved = (r.data as { role?: Role } | undefined)?.role;
+        const resolved = r.data?.role;
         if (resolved) setSession(token, resolved);
       })
       .catch(() => {});

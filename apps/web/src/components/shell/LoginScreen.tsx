@@ -6,7 +6,7 @@ import { useArgos, useDict, type Role } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
-import { api, loadSessionContext, type LoginResult } from "@/lib/api";
+import { api, loadSessionContext } from "@/lib/api";
 
 /**
  * Porte d'authentification plein écran. La connexion passe EXCLUSIVEMENT par
@@ -58,12 +58,12 @@ export function LoginScreen() {
         setError(res.response?.status === 429 ? t.lg_too_many : t.lg_badpass);
         return;
       }
-      const d = res.data as LoginResult;
+      const d = res.data;
       // Pose le jeton avant de charger le contexte (flags + fonctionnalités).
       beginSession({
         token: d.access_token,
-        role: d.role as Role,
-        sessionUser: { matricule: d.matricule, nom: d.nom, roles: d.roles as Role[], photo: d.photo, assignments: d.assignments },
+        role: d.role,
+        sessionUser: { matricule: d.matricule, nom: d.nom, roles: d.roles, photo: d.photo, assignments: d.assignments },
         mustChangePassword: d.mustChangePassword,
         mustChooseRole: d.mustChooseRole,
       });

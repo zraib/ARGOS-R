@@ -28,7 +28,7 @@ export function RoleChooserScreen() {
     setBusy(true);
     try {
       const res = await api.selectRole(role);
-      const token = (res.data as { access_token?: string } | undefined)?.access_token;
+      const token = res.data?.access_token;
       if (!token) return;
       chooseRole(token, role);
       // Recharge le contexte avec le rôle actif (flags + fonctionnalités).
