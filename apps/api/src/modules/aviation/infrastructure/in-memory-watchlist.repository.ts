@@ -1,13 +1,16 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
+import { loadDevState, saveDevState } from "@/common/dev-store";
 import type { TrackedAircraft } from "@/modules/aviation/aircraft.types";
 import type { AircraftPatch, AircraftWatchlistRepository } from "@/modules/aviation/ports/aircraft-watchlist.port";
 
 // ============================================================================
 // ARGOS — adaptateur in-memory du port AircraftWatchlistRepository
 //
-// Mode développement, sans Docker ni base. Une implémentation Drizzle/Postgres
-// se substituera à celle-ci en changeant le seul `useClass` du module : le
-// service applicatif n'en saura rien.
+// La liste vit en mémoire et est enregistrée sous le nom `aviation` après
+// chaque changement (en base avec DB_DRIVER=postgres, sinon en fichier JSON ;
+// voir common/dev-store.ts) : les appareils engagés survivent au redémarrage.
+// Une table à elle se substituera à celle-ci en changeant le seul `useClass`
+// du module : le service applicatif n'en saura rien.
 // ============================================================================
 
 @Injectable()
@@ -17,7 +20,11 @@ export class InMemoryWatchlistRepository implements AircraftWatchlistRepository 
    * qu'il engage. On ne pré-remplit pas une flotte fictive qu'un opérateur
    * pourrait prendre pour la situation réelle.
    */
-  private readonly aircraft: TrackedAircraft[] = [];
+  private readonly aircraft: TrackedAircraft[] = loadDevState<TrackedAircraft[]>("aviation", []);
+
+  private persist(): void {
+    saveDevState("aviation", this.aircraft);
+  }
 
   async list(): Promise<TrackedAircraft[]> {
     return this.aircraft.map((a) => ({ ...a }));
@@ -35,6 +42,7 @@ export class InMemoryWatchlistRepository implements AircraftWatchlistRepository 
 
   async add(aircraft: TrackedAircraft): Promise<TrackedAircraft> {
     this.aircraft.push({ ...aircraft });
+    this.persist();
     return { ...aircraft };
   }
 
@@ -47,6 +55,7 @@ export class InMemoryWatchlistRepository implements AircraftWatchlistRepository 
     for (const [key, value] of Object.entries(patch)) {
       if (value !== undefined) Object.assign(current, { [key]: value });
     }
+    this.persist();
     return { ...current };
   }
 
@@ -54,5 +63,6 @@ export class InMemoryWatchlistRepository implements AircraftWatchlistRepository 
     const idx = this.aircraft.findIndex((a) => a.id === id);
     if (idx < 0) throw new NotFoundException(`Aéronef inconnu : ${id}`);
     this.aircraft.splice(idx, 1);
+    this.persist();
   }
 }

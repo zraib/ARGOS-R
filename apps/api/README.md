@@ -55,9 +55,11 @@ dépendance vérifiée par un test. Voir
   (`.dev-data/`, git-ignoré) fait survivre l'état aux redémarrages.
   Désactivable par `DEV_PERSIST=off`, ignoré en production et en test.
   Réinitialisation : `rm -rf .dev-data`.
-- `postgres` — dépôts **Drizzle/PostgreSQL** (`src/db/schema.ts`,
-  `src/db/database.module.ts`). Prérequis : `npm run db:generate` puis
-  `DATABASE_URL=… npm run db:migrate`.
+- `postgres` — tout l'état en **PostgreSQL** (`src/db/schema.ts`) : tables
+  propres pour les comptes, les incidents, l'audit, les drapeaux et les bons de
+  travail ; une ligne par module dans `state_snapshots` pour le reste
+  (`src/common/dev-store.ts`). Les migrations (`drizzle/`) s'appliquent au
+  démarrage ; au premier démarrage, ce que les fichiers JSON tenaient est repris.
 
 Les modules persistants exposent une interface de dépôt et deux implémentations
 sélectionnées par `DB_DRIVER` — **les services ne connaissent que l'interface**.

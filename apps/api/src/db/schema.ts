@@ -210,3 +210,19 @@ export const domainSettings = pgTable("domain_settings", {
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// --- État des autres modules ----------------------------------------------------
+// Support de l'instantané d'état (`common/dev-store.ts`) en DB_DRIVER=postgres.
+// Ce qui n'a pas de table à soi (unités, hôpitaux, abris, morgues, matériel,
+// fil d'activité, comptes rendus, niveau d'alerte, messagerie, missions,
+// balises, types d'incident, alertes sismiques, seuils de crue, météo) vivait
+// dans un fichier JSON par module sous /data : c'est maintenant une ligne par
+// module ici, sous le même nom (`domain`, `sitreps`, `missions`…). Le service
+// de chaque module en reste la seule autorité ; la ligne est son état complet,
+// réécrit d'un bloc après chaque changement.
+
+export const stateSnapshots = pgTable("state_snapshots", {
+  name: text("name").primaryKey(),
+  data: jsonb("data").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

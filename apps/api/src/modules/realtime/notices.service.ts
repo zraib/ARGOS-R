@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { loadDevState, saveDevState } from "@/common/dev-store";
 import { RealtimeService, type Notice, type NoticeInput } from "@/modules/realtime/realtime.service";
 
 // ============================================================================
@@ -15,18 +16,23 @@ import { RealtimeService, type Notice, type NoticeInput } from "@/modules/realti
 // adresse des alertes, et le domaine dépend déjà de l'IAM — l'inverse aurait
 // fait un cycle. Une alerte est un événement poussé, elle a sa place ici.
 //
-// En mémoire, comme le reste du domaine en Phase 1 ; cinquante par compte au
-// plus, les plus récentes d'abord.
+// Cinquante par compte au plus, les plus récentes d'abord ; enregistrées sous
+// le nom `notices` (en base avec DB_DRIVER=postgres ; voir common/dev-store.ts)
+// pour qu'un redémarrage de la station ne vide pas les cloches.
 // ============================================================================
 
 const KEEP = 50;
 
 @Injectable()
 export class NoticesService {
-  private readonly parCompte = new Map<string, Notice[]>();
-  private compteur = 0;
+  private readonly parCompte: Map<string, Notice[]>;
+  private compteur: number;
 
-  constructor(private readonly realtime: RealtimeService) {}
+  constructor(private readonly realtime: RealtimeService) {
+    const saved = loadDevState<{ compteur?: number; parCompte?: Record<string, Notice[]> }>("notices", {});
+    this.parCompte = new Map(Object.entries(saved.parCompte ?? {}));
+    this.compteur = saved.compteur ?? 0;
+  }
 
   /** Adresse une alerte à ces comptes : gardée pour chacun, poussée à ceux qui sont connectés. */
   push(matricules: readonly string[], notice: NoticeInput): Notice {
@@ -37,6 +43,7 @@ export class NoticesService {
       if (list.length > KEEP) list.length = KEEP;
       this.parCompte.set(m, list);
     }
+    saveDevState("notices", { compteur: this.compteur, parCompte: Object.fromEntries(this.parCompte) });
     this.realtime.emitTo(matricules, { kind: "notice", notice: n });
     return n;
   }

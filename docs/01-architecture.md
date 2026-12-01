@@ -134,7 +134,9 @@ Détail complet : [04-securite.md](04-securite.md).
 | PostgreSQL | `DB_DRIVER=postgres` + `DATABASE_URL` | cible de déploiement |
 
 En mode mémoire, un **instantané JSON** (`apps/api/.dev-data/`, git-ignoré)
-fait survivre l'état aux redémarrages. Désactivable par `DEV_PERSIST=off`,
+fait survivre l'état aux redémarrages. En PostgreSQL, tout l'état est en base :
+tables propres pour les comptes, les incidents, l'audit, les drapeaux et les
+bons de travail, une ligne par module dans `state_snapshots` pour le reste. Désactivable par `DEV_PERSIST=off`,
 ignoré en production et pendant les tests. Réinitialisation : supprimer le
 dossier.
 
