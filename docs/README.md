@@ -28,7 +28,7 @@ conséquences et alternatives écartées.
 | Document | Rôle | Fréquence de changement |
 | --- | --- | --- |
 | [`../MASTER_PLAN.md`](../MASTER_PLAN.md) | vision produit, architecture cible, rôles, modules, phases | rare — c'est la spécification |
-| [`../CLAUDE.md`](../CLAUDE.md) | règles permanentes de travail dans le dépôt | rare |
+| règles de travail de l'équipe (fichier local, hors dépôt) | règles permanentes de travail dans le dépôt | rare |
 | [`../CONTEXT.md`](../CONTEXT.md) | journal de session : ce qui a été fait, passe par passe | à chaque session |
 | [`../apps/api/README.md`](../apps/api/README.md) | spécificités de l'API | à l'évolution de l'API |
 | [`../apps/web/README.md`](../apps/web/README.md) | spécificités du frontend | à l'évolution du web |

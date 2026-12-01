@@ -22,7 +22,7 @@ ARGOS-RDIA/
 ```
 
 Trois fichiers de pilotage sont **volontairement hors de git** (`.gitignore`) :
-`MASTER_PLAN.md` (vision), `CLAUDE.md` (règles de travail), `CONTEXT.md`
+`MASTER_PLAN.md` (vision), les règles de travail de l'équipe, `CONTEXT.md`
 (journal de session). Ils vivent sur le poste de travail, pas dans le dépôt.
 
 ## 2. L'API (`apps/api/src`)

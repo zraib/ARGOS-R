@@ -227,7 +227,7 @@ test qui rejoue une implémentation ligne à ligne n'apporte rien.
 
 ## 9. Conventions
 
-Règles permanentes dans [`CLAUDE.md`](../CLAUDE.md). L'essentiel :
+Règles permanentes de travail de l'équipe (fichier local, hors dépôt). L'essentiel :
 
 - **Interface en français** (AR en RTL, EN disponible).
 - **Commentaires et documentation en français.** Les **identifiants** du code
