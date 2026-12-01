@@ -12,7 +12,6 @@
 
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
-import type { WeatherForecast } from "@/lib/types";
 import { api } from "@/lib/api";
 import { loadDemGrid } from "@/lib/flood/dem";
 import { cellSizeMeters, gridPixel } from "@/lib/flood/grid";
@@ -102,7 +101,7 @@ export const createFireSlice: StateCreator<ArgosState, [], [], FireSlice> = (set
     set({ fireWeatherBusy: true, fireWeatherError: false });
     try {
       const res = await api.getWeatherForecast(seed[1], seed[0]);
-      const cur = (res.data as WeatherForecast | undefined)?.current;
+      const cur = res.data?.current;
       if (!cur) {
         set({ fireWeatherError: true });
         return;

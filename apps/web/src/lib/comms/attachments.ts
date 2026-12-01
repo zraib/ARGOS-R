@@ -13,7 +13,7 @@
 // ============================================================================
 
 import { API_BASE, getStoredToken } from "@/lib/api";
-import type { CommsAttachment } from "@/lib/api-client";
+import type { UploadedAttachment } from "@/lib/types";
 
 export const ATTACHMENT_MAX_BYTES = 40 * 1024 * 1024;
 /** La liste BLANCHE du serveur, telle quelle : ce que le sélecteur de fichier propose. */
@@ -21,7 +21,7 @@ export const ATTACHMENT_ACCEPT =
   "image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain,text/csv";
 
 export type UploadFailure = "too_big" | "refused" | "failed";
-export type UploadResult = { ok: true; attachment: CommsAttachment } | { ok: false; reason: UploadFailure };
+export type UploadResult = { ok: true; attachment: UploadedAttachment } | { ok: false; reason: UploadFailure };
 
 /** Verse un fichier et rend sa fiche — ou la raison, nommée, de l'échec. */
 export async function uploadAttachment(file: File): Promise<UploadResult> {
@@ -35,7 +35,8 @@ export async function uploadAttachment(file: File): Promise<UploadResult> {
       body: form,
     });
     if (!res.ok) return { ok: false, reason: res.status === 400 ? "refused" : "failed" };
-    return { ok: true, attachment: (await res.json()) as CommsAttachment };
+    const attachment: UploadedAttachment = await res.json();
+    return { ok: true, attachment };
   } catch {
     return { ok: false, reason: "failed" };
   }

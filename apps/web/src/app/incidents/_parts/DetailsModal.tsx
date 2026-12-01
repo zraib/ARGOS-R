@@ -66,7 +66,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
     setWxLoading(true);
     void api.getWeatherForecast(incident.ll[1], incident.ll[0])
       .then((res) => {
-        if (res && res.data) setWeather(res.data as WeatherForecast);
+        if (res && res.data) setWeather(res.data);
       })
       .catch(() => { /* on reste sur weather=null, l'évolution fonctionne quand même */ })
       .finally(() => setWxLoading(false));

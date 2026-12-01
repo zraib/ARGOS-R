@@ -47,7 +47,7 @@ export function WeatherPopup({ ll, place, onClose }: { ll: [number, number]; pla
     setLoading(true);
     void api.getWeatherForecast(ll[1], ll[0]).then((res) => {
       if (!alive) return;
-      setFc((res.data as WeatherForecast | undefined) ?? null);
+      setFc(res.data ?? null);
       setLoading(false);
     });
     return () => { alive = false; };
