@@ -163,14 +163,23 @@ export interface NavGroups {
   cmd: boolean;
 }
 
+/**
+ * Une unité engagée : la mission « ordre » ouverte qui la porte (ADR 0007),
+ * relue sur `/missions` — l'état fait foi côté serveur, pas dans le navigateur.
+ */
 export interface Engagement {
+  /** Identifiant de la mission « ordre ». */
   id: string;
   unitId: string;
   incidentId: string;
+  /** Libellé de l'ordre (unité — motif). */
   reason: string;
-  /** manière dont l'affectation a été décidée (manuelle vs reco appliquée) */
-  via: "manual" | "reco";
-  score?: number;
+  state: "issued" | "accepted" | "in_progress";
+  /** Matricule de l'émetteur : lui seul peut annuler l'ordre (relève). */
+  issuer?: string;
+  /** Temps de trajet estimé à l'émission, en minutes. */
+  etaMin?: number;
+  /** Heure d'émission « HH:MM », ou « — ». */
   time: string;
 }
 

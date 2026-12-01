@@ -12,6 +12,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { dispoBadge } from "@/lib/helpers";
 import { NAV_ICONS, KPI_ICONS } from "@/lib/icons";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const URGENCY: Record<Urgency, Tone> = { urgent: "red", high: "amber", medium: "gold" };
 
@@ -25,8 +26,17 @@ function ScoreBar({ value }: { value: number }) {
   );
 }
 
+/**
+ * Répartition — recommandation d'unités pour un besoin, engagements et file.
+ * Un engagement est une mission « ordre » (`/missions`) : engager l'émet,
+ * relever l'annule (émetteur seul) ; une demande de moyens de la file est
+ * soldée sur l'API (destinataire seul). Rien n'est gardé dans le navigateur
+ * seul. Les besoins servis par `/dispatch/queue` n'ont pas de route de
+ * clôture : ils restent affichés tant que l'API les sert.
+ */
 export default function RepartitionPage() {
   const units = useArgos((s) => s.units);
+  const me = useArgos((s) => s.sessionUser?.matricule);
   const m = useModules();
   const t = useDict();
   const incidents = useArgos((s) => s.incidents);
@@ -98,17 +108,22 @@ export default function RepartitionPage() {
   );
   const best = suggestions.find((s) => !s.excluded);
 
-  const openConfirm = (s: Suggestion, via: "manual" | "reco", queueId?: string) => {
+  // Engager pour un besoin de la file le solde ensuite (demandes de moyens réelles).
+  const openConfirm = (s: Suggestion, via: "manual" | "reco", queueId: string | undefined = sel.kind === "queue" ? sel.id : undefined) => {
     setReason(via === "reco" ? `Recommandation appliquée — score ${s.score}/100, ETA ${s.etaMin} ${m.dispatch.min}` : "");
     setConfirm({ s, via, queueId });
   };
   const doEngage = () => {
-    if (!confirm || !reason.trim()) return;
-    engageUnit(confirm.s.unit.id, selectedIncidentId || "—", reason.trim(), confirm.via, confirm.s.score);
-    if (confirm.queueId) resolveQueueItem(confirm.queueId);
-    showToast(`${confirm.s.unit.id} — ${m.dispatch.engaged.toLowerCase()} · ${selectedIncidentId}`);
+    if (!confirm || !reason.trim() || !selectedIncidentId) return;
+    const { s: sug, queueId } = confirm;
+    const incidentId = selectedIncidentId;
     setConfirm(null);
     setReason("");
+    void engageUnit(sug.unit.id, incidentId, reason.trim(), sug.etaMin).then((ok) => {
+      if (!ok) return;
+      showToast(`${sug.unit.id} — ${m.dispatch.engaged.toLowerCase()} · ${incidentId}`);
+      if (queueId) void resolveQueueItem(queueId);
+    });
   };
 
   const engagementFor = (unitId: string) => engagements.find((e) => e.unitId === unitId);
@@ -227,10 +242,17 @@ export default function RepartitionPage() {
                 const b = dispoBadge(s.unit.dispo, t);
                 // Le bouton d'action : rendu seulement s'il existe, pour éviter
                 // une ligne repliée vide sur les unités exclues.
+                // Relever = annuler l'ordre : seul son émetteur le peut, les
+                // autres voient l'unité engagée sans bouton.
+                const canRelieve = !!eng && !eng.id.startsWith("pending-") && (!eng.issuer || eng.issuer === me);
                 const action = eng ? (
-                  <button className="cible-tactile rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-500 transition-colors hover:border-danger-500 hover:text-danger-500 dark:border-rdia-600 dark:text-rdia-300" onClick={() => relieveUnit(s.unit.id)}>
-                    {m.dispatch.relieve}
-                  </button>
+                  canRelieve ? (
+                    <button className="cible-tactile rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-500 transition-colors hover:border-danger-500 hover:text-danger-500 dark:border-rdia-600 dark:text-rdia-300" onClick={() => void relieveUnit(s.unit.id)}>
+                      {m.dispatch.relieve}
+                    </button>
+                  ) : (
+                    <Pill tone="amber" label={m.dispatch.engaged} />
+                  )
                 ) : !s.excluded ? (
                   <button className="cible-tactile btn-primaire text-xs" onClick={() => openConfirm(s, "manual")}>{m.dispatch.engage}</button>
                 ) : null;
@@ -347,8 +369,10 @@ export default function RepartitionPage() {
       <div>
         <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.dispatch.strip_movements}</h3>
 
+        {movements.length === 0 && <EmptyState label={m.dispatch.mv_empty} />}
+
         {/* Tableau : à partir de md, la densité de 8 colonnes redevient lisible. */}
-        <div className="hidden md:block">
+        <div className={movements.length > 0 ? "hidden md:block" : "hidden"}>
           <Table headers={[m.common.ref, m.dispatch.mv_mission, m.dispatch.mv_vehicles, m.dispatch.mv_dest, m.dispatch.mv_cargo, m.dispatch.mv_progress, m.dispatch.eta, m.dispatch.mv_delay]}>
             {movements.map((mv) => (
               <tr key={mv.id} className={TR}>
@@ -436,7 +460,7 @@ export default function RepartitionPage() {
             <p className="text-[10px] text-gray-400 dark:text-rdia-400">{m.dispatch.audit_note}</p>
             <div className="flex justify-end gap-2">
               <button className="btn-secondaire text-sm" onClick={() => setConfirm(null)}>{t.cancel}</button>
-              <button className="btn-primaire text-sm" onClick={doEngage} disabled={!reason.trim()}>{m.dispatch.confirm}</button>
+              <button className="btn-primaire text-sm" onClick={doEngage} disabled={!reason.trim() || !selectedIncidentId}>{m.dispatch.confirm}</button>
             </div>
           </div>
         )}
