@@ -79,6 +79,7 @@ export interface FloodForecastPoint {
   value: number;
 }
 
+/** La dernière prévision émise pour une jauge, avec ses seuils d'alerte. */
 export interface FloodForecast {
   gaugeId: string;
   issuedTime: string;
@@ -89,6 +90,7 @@ export interface FloodForecast {
 
 export type FloodProvider = "open-meteo-glofas" | "google-flood-hub";
 
+/** État du flux des crues : fournisseur en service, dernière relecture, dégradation, attribution. */
 export interface FloodFeedStatus {
   /** Toujours vrai : Open-Meteo ne demande rien ; Google prend le relais sur clé. */
   configured: boolean;

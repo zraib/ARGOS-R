@@ -14,12 +14,14 @@ import { SeismicService, SeismicEvent } from "@/modules/domain/seismic.service";
 // Le seuil « monde » est lu par le frontend (notification dans l'app seulement).
 // ============================================================================
 
+/** Autorité notifiée (SMS + e-mail) lors d'un séisme national au-delà du seuil. */
 export interface AuthorityContact {
   name: string;
   phone: string;
   email: string;
 }
 
+/** Configuration des alertes sismiques : seuils national et mondial, autorités notifiées. */
 export interface SeismicAlertConfig {
   /** Magnitude minimale d'un séisme NATIONAL déclenchant SMS + e-mail. */
   maMinMag: number;

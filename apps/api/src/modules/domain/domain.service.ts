@@ -28,7 +28,7 @@ import { INCIDENTS_STORE, type IncidentsSnapshot, type IncidentsStore } from "@/
 // importateurs existants (contrôleurs, autres modules).
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, QueueItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { Incident, SubIncident, Unit, Sitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, QueueItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType, VehRoute } from "@/modules/domain/domain.types";
+import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, QueueItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType, VehRoute } from "@/modules/domain/domain.types";
 import { checkPost, type PostLookup } from "@/modules/domain/post.rules";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
 
@@ -718,14 +718,14 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
    * jamais rendu compte est en retard dès qu'elle est engagée — sinon un
    * abri muet depuis toujours passerait pour à jour.
    */
-  missingSitreps(): { entityKind: string; entityId: string; nom: string; lastAt: string | null; overdueMin: number }[] {
+  missingSitreps(): MissingSitrep[] {
     const cadence = this.cadenceMinutes();
     const now = Date.now();
-    const watched: { kind: string; id: string; nom: string }[] = [
-      ...this.hospitals.map((h) => ({ kind: "hospital", id: h.id, nom: h.nom })),
-      ...this.units.map((u) => ({ kind: "unit", id: u.id, nom: u.nom })),
-      ...this.shelters.map((s) => ({ kind: "shelter", id: s.id, nom: s.nom })),
-      ...this.morgues.map((m) => ({ kind: "morgue", id: m.id, nom: m.nom })),
+    const watched: { kind: MissingSitrep["entityKind"]; id: string; nom: string }[] = [
+      ...this.hospitals.map((h) => ({ kind: "hospital" as const, id: h.id, nom: h.nom })),
+      ...this.units.map((u) => ({ kind: "unit" as const, id: u.id, nom: u.nom })),
+      ...this.shelters.map((s) => ({ kind: "shelter" as const, id: s.id, nom: s.nom })),
+      ...this.morgues.map((m) => ({ kind: "morgue" as const, id: m.id, nom: m.nom })),
     ];
     return watched
       .map((e) => {
