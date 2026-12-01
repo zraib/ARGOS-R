@@ -222,6 +222,12 @@ export interface ModulesDict {
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
     note_hosp: string; note_tension: string; note_ok: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
     note_posture: string; note_fop: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
+    /** Indicateur sans source réelle dans ARGOS (délais d'intervention, utilisation globale). */
+    not_tracked: string;
+    /** Ce que mesure le graphique d'utilisation : seules les familles suivies. */
+    ch_measured: string;
+    /** Aucun établissement n'a déclaré son occupation. */
+    note_no_reports: string;
   };
   dispatch: {
     strip_ops: string;

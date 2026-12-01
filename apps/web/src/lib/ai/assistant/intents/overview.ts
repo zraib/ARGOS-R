@@ -7,7 +7,7 @@
 // ============================================================================
 
 import { COND_LABEL, DISPO_LABEL, INCIDENT_PLACE, SEV_LABEL, ST_LABEL, UNIT_CODE } from "../labels";
-import { hospitalRow, incidentRow } from "../rows";
+import { hospitalRow, incidentRow, occupancyText } from "../rows";
 import type { AiAnswer, AiContext, AiCrossUnitEquip, AiCrossUnitRec, AiIncidentRow } from "../types";
 import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "@/lib/reco";
 import { suggestionsForIncident, withValidIncident } from "./guard";
@@ -139,7 +139,7 @@ export function crossAnalysis(q: string, ctx: AiContext): AiAnswer {
       }),
       ``,
       `➤ HÔPITAUX LES PLUS PROCHES :`,
-      ...hops.map((h) => `  • ${h.nom} (${h.ville}) · ${h.distanceKm} km / ${h.etaMin} min · occ ${h.occPct}% · REA ${h.icuPct}% · lits libres ${Math.max(0, h.lits - Math.round(h.occPct * h.lits / 100))}`),
+      ...hops.map((h) => `  • ${h.nom} (${h.ville}) · ${h.distanceKm} km / ${h.etaMin} min · ${occupancyText(h)}`),
       ``,
       inv.length ? `➤ INVENTAIRE lié aux unités du classement IRIS (score + proximité) :` : "➤ Aucun équipement rattaché aux unités de ce classement.",
       ...inv.map((e) => `  • ${e.desig} · stock ${e.stock}/${e.threshold} · unité ${e.unit} · état ${COND_LABEL[e.cond]}`),

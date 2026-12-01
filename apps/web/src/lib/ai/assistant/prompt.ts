@@ -9,6 +9,7 @@
 import type { AiAnswer, AiContext, AiCrossBlock, AiHospitalRow, AiIncidentRow } from "./types";
 import type { Bar } from "@/lib/data/modules";
 import { buildOperationalSnapshot } from "./snapshot";
+import { rowFreeBeds, rowFreeIcu } from "./rows";
 import type { RiskPrediction } from "@/lib/ai/risk/types";
 
 /** Message utilisateur transmis au LLM : requête + résultat Couche 1 à reformuler. */
@@ -72,10 +73,11 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
 
   if (answer.hospitals?.length) data.hopitaux = answer.hospitals.slice(0, LLM_MAX_ROWS_HOPITAUX).map((h: AiHospitalRow) => ({
     nom: h.nom ?? h.name ?? "Établissement", ville: h.ville, type: h.kind ?? "—",
+    // `null` = établissement qui n'a pas déclaré son occupation : non renseigné, pas « tout libre ».
     lits: h.lits, occupation_pct: h.occPct,
     occupation_rea_pct: h.icuPct ?? null,
-    rea: h.rea, rea_libres: Math.max(0, h.rea - Math.round(h.rea * (h.icuPct ?? 0) / 100)),
-    lits_disponibles: Math.max(0, h.lits - Math.round(h.lits * (h.occPct ?? 0) / 100)),
+    rea: h.rea, rea_libres: rowFreeIcu(h),
+    lits_disponibles: rowFreeBeds(h),
     distance_km: h.distKm ?? null,
   }));
 
@@ -117,11 +119,12 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
         taux_cloture_pct: a.kpis.closedRate,
         utilisation_moyens_pct: a.kpis.util,
       },
-      temps_reponse_etapes: a.responseTimes.map((b) => cleanBar(b, true)),
+      // `null` = indicateur sans source dans ARGOS : le modèle doit le dire, pas l'estimer.
+      temps_reponse_etapes: a.responseTimes?.map((b) => cleanBar(b, true)) ?? null,
       tendance_incidents_7j: a.incidentTrend.map((b) => cleanBar(b, true)),
       utilisation_des_moyens: a.resourceUtil.map((b) => cleanBar(b, true)),
       saturation_hospitaliere_top6: a.hospitalSat.map((b) => cleanBar(b, true)),
-      resultat_zones_triage: a.triageOutcomes.map((b) => cleanBar(b, true)),
+      resultat_zones_triage: a.triageOutcomes?.map((b) => cleanBar(b, true)) ?? null,
     };
   }
 

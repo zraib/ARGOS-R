@@ -18,7 +18,7 @@ export const EN_DICT: Dict = {
     acft_role_waterbomber: "Water bomber", acft_role_helicopter: "Helicopter",
     acft_role_observation: "Observation", acft_role_transport: "Transport", acft_role_medevac: "Medevac",
     nav_open: "Open navigation", nav_simulation: "What-If Simulation", col_evo: "AI evolution", send: "Send",
-    dash_tab_ops: "Operational view", dash_tab_ai: "AI analysis", dash_ai_title: "AI-driven situational awareness",
+    dash_tab_ops: "Operational view", dash_tab_ai: "AI analysis", dash_ai_title: "AI-driven situational awareness", hosp_not_reported: "not reported", kpi_beds_unreported: "{n} facility(ies) not reported", dash_undated: "{n} incident(s) without a reporting date left out of the series", dash_moyens_empty: "No unit registered yet.",
     sa_loading: "AI analysis in progress…", sa_init: "Initialising situational awareness",
     sa_hotspots: "Geographic hotspots", sa_zones: "zone(s)",
     sa_anticip: "AI anticipations", sa_horizons: "Horizons 30 min–12 h",

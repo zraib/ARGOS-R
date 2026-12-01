@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { type AiMessage, useModules } from "@/lib/store";
 import { BlockTable } from "./BlockTable";
+import { rowFreeBeds, rowFreeIcu } from "@/lib/ai/assistant/rows";
 
 /** Analyse croisée : incident cible, unités recommandées (scores décomposés), hôpitaux, inventaire, séismes proches. */
 export function CrossBlock({ cross }: { cross: NonNullable<AiMessage["cross"]> }) {
@@ -66,15 +67,17 @@ export function CrossBlock({ cross }: { cross: NonNullable<AiMessage["cross"]> }
           </thead>
           <tbody>
             {cross.hospitals.map((h) => {
-              const litsLibres = Math.max(0, h.lits - Math.round(h.lits * h.occPct / 100));
-              const reaLibre = Math.max(0, h.rea - Math.round(h.rea * h.icuPct / 100));
+              // Sans déclaration (`occPct` nul) : « — », jamais 0 % ni des lits libres supposés.
+              const litsLibres = rowFreeBeds(h);
+              const reaLibre = rowFreeIcu(h);
+              const occ = h.occPct;
               return (
                 <tr key={`ch-${h.id}`} className="border-b border-gray-100 last:border-0 dark:border-rdia-700/50">
                   <td className="px-2.5 py-1.5 font-medium text-gray-800 dark:text-rdia-100">{h.nom}</td>
                   <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-gray-600 dark:text-rdia-300">{h.distanceKm?.toFixed(1)} km</td>
-                  <td className={`px-2.5 py-1.5 text-end font-mono tabular-nums ${h.occPct >= 90 ? "text-red-500" : "text-emerald-500"}`}>{h.occPct}%</td>
-                  <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-gray-700 dark:text-rdia-200">{litsLibres}</td>
-                  <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{reaLibre}</td>
+                  <td className={`px-2.5 py-1.5 text-end font-mono tabular-nums ${occ === null ? "text-gray-400" : occ >= 90 ? "text-red-500" : "text-emerald-500"}`}>{occ === null ? "—" : `${occ}%`}</td>
+                  <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-gray-700 dark:text-rdia-200">{litsLibres ?? "—"}</td>
+                  <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{reaLibre ?? "—"}</td>
                 </tr>
               );
             })}

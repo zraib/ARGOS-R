@@ -14,7 +14,7 @@ import { sevBadge, stBadge, typeLabel, hazardLabel} from "@/lib/helpers";
 import { FLUX } from "@/lib/i18n/flux";
 import { AircraftPanel } from "@/components/map/AircraftPanel";
 import { WindRose } from "@/components/map/WindRose";
-import { HOSPITAL_KINDS, hospKind, kindDef } from "@/lib/hospitals";
+import { HOSPITAL_KINDS, freeBeds, freeIcuBeds, hospKind, kindDef } from "@/lib/hospitals";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import {
   GLASS,
@@ -274,9 +274,10 @@ export default function MapPage() {
           titre: h.nom, sub: h.region ? `${h.ville} · ${h.region}` : h.ville, badgeType: "active", badgeLabel: t.op_ok,
           lines: [
             { k: t.lg_health_kind, v: h.type ?? kindDef(hospKind(h)).long },
-            { k: t.beds_free, v: `${h.lits - h.occ} / ${h.lits}` },
-            { k: t.icu, v: `${h.rea - h.reaOcc} / ${h.rea}` },
-            { k: t.med_staff, v: String(h.staff) },
+            // Sans déclaration de l'établissement : « non renseigné », pas ses lits armés comme libres.
+            { k: t.beds_free, v: freeBeds(h) === null ? t.hosp_not_reported : `${freeBeds(h)} / ${h.lits}` },
+            { k: t.icu, v: freeIcuBeds(h) === null ? t.hosp_not_reported : `${freeIcuBeds(h)} / ${h.rea}` },
+            { k: t.med_staff, v: h.reportedAt ? String(h.staff) : t.hosp_not_reported },
           ],
           responsible: { kind: "hospital", entityId: h.id },
           action: () => { setSelHosp(h.id); clearSelection(); router.push("/hospinet"); },

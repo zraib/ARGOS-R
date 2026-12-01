@@ -18,7 +18,7 @@ export const FR_DICT: Dict = {
     acft_role_waterbomber: "Bombardier d'eau", acft_role_helicopter: "Hélicoptère",
     acft_role_observation: "Observation", acft_role_transport: "Transport", acft_role_medevac: "Évacuation sanitaire",
     nav_open: "Ouvrir la navigation", nav_simulation: "Simulation What-If", col_evo: "Évolution IA", send: "Envoyer",
-    dash_tab_ops: "Vue opérationnelle", dash_tab_ai: "Analyse IA", dash_ai_title: "Conscience situationnelle à base d'IA",
+    dash_tab_ops: "Vue opérationnelle", dash_tab_ai: "Analyse IA", dash_ai_title: "Conscience situationnelle à base d'IA", hosp_not_reported: "non renseigné", kpi_beds_unreported: "{n} établissement(s) non renseigné(s)", dash_undated: "{n} incident(s) sans date de déclaration hors de la série", dash_moyens_empty: "Aucune unité enregistrée pour l'instant.",
     sa_loading: "Analyse IA en cours…", sa_init: "Initialisation conscience situationnelle",
     sa_hotspots: "Points chauds géographiques", sa_zones: "zone(s)",
     sa_anticip: "Anticipations IA", sa_horizons: "Horizons 30 min–12 h",

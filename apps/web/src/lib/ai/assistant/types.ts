@@ -86,8 +86,10 @@ export interface AiHospitalRow {
   nom: string;
   ville: string;
   kind?: string;
-  occPct: number;
-  icuPct: number;
+  /** Taux d'occupation déclaré (%) ; `null` tant que l'établissement n'a rien déclaré. */
+  occPct: number | null;
+  /** Taux d'occupation déclaré de la réanimation (%) ; `null` sans déclaration. */
+  icuPct: number | null;
   lits: number;
   rea: number;
   distKm?: number;
@@ -138,6 +140,8 @@ export interface AiAnswerStats {
   totalRea?: number;
   reaDisponibles?: number;
   etablissementsSousTension?: number;
+  /** Établissements qui n'ont pas déclaré leur occupation (hors des lits disponibles et des moyennes). */
+  etablissementsNonRenseignes?: number;
   items?: AiAnswerStatsItem[];
 }
 

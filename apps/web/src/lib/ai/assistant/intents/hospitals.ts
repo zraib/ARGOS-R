@@ -9,7 +9,7 @@
 import { resolveTarget } from "../enrich";
 import { parseCapability, parseEquipCategory, parseThreshold } from "./equipment";
 import { DISPO_LABEL, INCIDENT_PLACE, UNIT_CODE, norm } from "../labels";
-import { hospitalRow, incidentRow } from "../rows";
+import { byOccupancyDesc, hospitalRow, incidentRow, occupancyText, rowFreeBeds, rowFreeIcu } from "../rows";
 import type { AiAnswer, AiContext, AiHospitalRow, AiUnitResult } from "../types";
 import { etaMinutes, UNIT_CAPS, CAP_LABELS } from "@/lib/reco";
 import type { Hospital } from "@/lib/types";
@@ -167,6 +167,43 @@ export function extractHospitalCityFromQuery(q: string, hospitals: Hospital[], e
 }
 
 
+/**
+ * Agrégats d'un ensemble d'établissements, comptés sur ceux qui ont DÉCLARÉ
+ * leur occupation : un établissement sans déclaration n'a ni lits libres ni
+ * taux, il ne fait pas baisser une moyenne et n'ajoute pas de lits « libres ».
+ */
+function agregat(rows: AiHospitalRow[]) {
+  const declares = rows.filter((h) => h.occPct !== null);
+  const moyenne = (arr: AiHospitalRow[], k: "occPct" | "icuPct") => {
+    const d = arr.filter((h) => h[k] !== null);
+    return d.length ? Math.round(d.reduce((a, h) => a + (h[k] ?? 0), 0) / d.length) : null;
+  };
+  const litsDeclares = declares.reduce((s, h) => s + h.lits, 0);
+  const litsDispo = declares.reduce((s, h) => s + (rowFreeBeds(h) ?? 0), 0);
+  return {
+    declares: declares.length,
+    nonDeclares: rows.length - declares.length,
+    litsTot: rows.reduce((s, h) => s + h.lits, 0),
+    reaTot: rows.reduce((s, h) => s + h.rea, 0),
+    litsDispo,
+    marge: litsDeclares ? Math.round((litsDispo * 100) / litsDeclares) : 0,
+    reaDispo: declares.reduce((s, h) => s + (rowFreeIcu(h) ?? 0), 0),
+    saturated: declares.filter((h) => (h.occPct ?? 0) >= 90 || (h.icuPct ?? 0) >= 95),
+    avg: (arr: AiHospitalRow[]) => moyenne(arr, "occPct"),
+    avgRea: (arr: AiHospitalRow[]) => moyenne(arr, "icuPct"),
+  };
+}
+
+/** « 72% » ou « non renseignée ». */
+const pctOuNR = (v: number | null) => (v === null ? "non renseignée" : `${v}%`);
+
+/** Lits disponibles, en texte : seulement ceux que les établissements ont déclarés. */
+function dispoTexte(a: ReturnType<typeof agregat>): string {
+  if (a.declares === 0) return "occupation non renseignée (aucun établissement n'a déclaré)";
+  const nr = a.nonDeclares ? ` · ${a.nonDeclares} établissement(s) non renseigné(s)` : "";
+  return `**${a.litsDispo.toLocaleString("fr-FR")} lits disponibles déclarés** par ${a.declares} établissement(s) (${a.marge}% marge) · REA libres **${a.reaDispo}**${nr}`;
+}
+
 export function hospitalsStatus(q: string, ctx: AiContext): AiAnswer {
   // Une ville dans la question → seulement ses établissements.
   const hospitals = ctx.hospitals ?? [];
@@ -175,26 +212,19 @@ export function hospitalsStatus(q: string, ctx: AiContext): AiAnswer {
   const mil = hospitals.filter((h) => h.kind === "mil");
   const civ = hospitals.filter((h) => h.kind?.startsWith("civ"));
   const rows = [...mil, ...civ].map((h) => hospitalRow(h));
-  rows.sort((a, b) => b.occPct - a.occPct);
-  const avg = (arr: AiHospitalRow[]) => arr.length ? Math.round(arr.reduce((a, h) => a + h.occPct, 0) / arr.length) : 0;
-  const avgRea = (arr: AiHospitalRow[]) => arr.length ? Math.round(arr.reduce((a, h) => a + h.icuPct, 0) / arr.length) : 0;
+  rows.sort(byOccupancyDesc);
   const milRows = mil.map((h) => hospitalRow(h));
   const civRows = civ.map((h) => hospitalRow(h));
-  const saturated = rows.filter((h) => h.occPct >= 90 || h.icuPct >= 95);
-  const litsTot = rows.reduce((s, h) => s + h.lits, 0);
-  const litsOcc = rows.reduce((s, h) => s + Math.round(h.lits * h.occPct / 100), 0);
-  const litsDispo = Math.max(0, litsTot - litsOcc);
-  const reaTot = rows.reduce((s, h) => s + h.rea, 0);
-  const reaOcc = rows.reduce((s, h) => s + Math.round(h.rea * h.icuPct / 100), 0);
-  const reaDispo = Math.max(0, reaTot - reaOcc);
+  const ag = agregat(rows);
+  const { saturated, litsTot, litsDispo, reaTot, reaDispo, avg, avgRea } = ag;
   const lines = [
-    `ÉTAT DU RÉSEAU HOSPITALIER · ${hospitals.length} établissements · ${litsTot.toLocaleString("fr-FR")} lits au total · **${litsDispo.toLocaleString("fr-FR")} lits disponibles** (${litsTot ? Math.round(litsDispo * 100 / litsTot) : 0}% marge) · REA totale : ${reaTot} · REA libres **${reaDispo}**`,
-    `Militaire (${mil.length}) : occ. moyenne ${avg(milRows)}% · REA moyenne ${avgRea(milRows)}%`,
-    civ.length ? `Civil (${civ.length}) : occ. moyenne ${avg(civRows)}% · REA moyenne ${avgRea(civRows)}%` : "",
-    saturated.length ? `Établissements sous tension (≥90% occupation lits ou ≥95% REA) : ${saturated.length}` : "Aucun établissement sous tension.",
-    ...saturated.map((h) => `  ⚠ ${h.nom} (${h.ville}) · occ ${h.occPct}% · REA ${h.icuPct}% · lits libres ${Math.max(0, h.lits - Math.round(h.occPct * h.lits / 100))} · REA libres ${Math.max(0, h.rea - Math.round(h.icuPct * h.rea / 100))}`),
-    rows.length ? `TOP 8 — taux lits disponibles (du PLUS saturé au MOINS saturé) — chaque établissement transmis dans JSON pour réponse détaillée :` : "",
-    ...rows.slice(0, 8).map((h) => `  • ${h.nom} (${h.ville}) · occ ${h.occPct}% (${Math.max(0, h.lits - Math.round(h.occPct * h.lits / 100))} lits libres sur ${h.lits}) · REA ${h.icuPct}% (${Math.max(0, h.rea - Math.round(h.icuPct * h.rea / 100))} REA libres sur ${h.rea})`),
+    `ÉTAT DU RÉSEAU HOSPITALIER · ${hospitals.length} établissements · ${litsTot.toLocaleString("fr-FR")} lits au total · REA totale : ${reaTot} · ${dispoTexte(ag)}`,
+    `Militaire (${mil.length}) : occ. moyenne ${pctOuNR(avg(milRows))} · REA moyenne ${pctOuNR(avgRea(milRows))}`,
+    civ.length ? `Civil (${civ.length}) : occ. moyenne ${pctOuNR(avg(civRows))} · REA moyenne ${pctOuNR(avgRea(civRows))}` : "",
+    saturated.length ? `Établissements sous tension (≥90% occupation lits ou ≥95% REA) : ${saturated.length}` : ag.declares ? "Aucun établissement sous tension." : "",
+    ...saturated.map((h) => `  ⚠ ${h.nom} (${h.ville}) · ${occupancyText(h)}`),
+    rows.length ? `TOP 8 — taux lits disponibles (du PLUS saturé au MOINS saturé, non renseignés en dernier) — chaque établissement transmis dans JSON pour réponse détaillée :` : "",
+    ...rows.slice(0, 8).map((h) => `  • ${h.nom} (${h.ville}) · ${occupancyText(h)}`),
   ].filter(Boolean);
   return {
     intent: "hospitals_status",
@@ -204,11 +234,12 @@ export function hospitalsStatus(q: string, ctx: AiContext): AiAnswer {
     stats: {
       totalHospitals: hospitals.length,
       totalLits: litsTot,
-      litsDisponibles: litsDispo,
-      occMoyennePct: avg(rows),
+      litsDisponibles: ag.declares ? litsDispo : undefined,
+      occMoyennePct: avg(rows) ?? undefined,
       totalRea: reaTot,
-      reaDisponibles: reaDispo,
+      reaDisponibles: ag.declares ? reaDispo : undefined,
       etablissementsSousTension: saturated.length,
+      etablissementsNonRenseignes: ag.nonDeclares,
     },
     suggestions: suggestionsGeneric({
       national: ["Hôpitaux de Marrakech", "Hôpitaux les plus proches d'Al Haouz"],
@@ -234,36 +265,29 @@ export function hospitalsByCity(q: string, ctx: AiContext, cityOverride?: { vill
     const fuzzy = hospitals.filter((h) => norm(h.ville || "").includes(villeNorm) || villeNorm.includes(norm(h.ville || "")));
     rows = fuzzy.map((h) => hospitalRow(h));
   }
-  rows.sort((a, b) => b.occPct - a.occPct);
+  rows.sort(byOccupancyDesc);
 
-  const avg = (arr: AiHospitalRow[]) => arr.length ? Math.round(arr.reduce((a, h) => a + h.occPct, 0) / arr.length) : 0;
-  const avgRea = (arr: AiHospitalRow[]) => arr.length ? Math.round(arr.reduce((a, h) => a + h.icuPct, 0) / arr.length) : 0;
-  const saturated = rows.filter((h) => h.occPct >= 90 || h.icuPct >= 95);
+  const ag = agregat(rows);
+  const { saturated, litsTot, litsDispo, reaTot, reaDispo, avg, avgRea } = ag;
   const mil = rows.filter((h) => h.kind === "mil");
   const civ = rows.filter((h) => h.kind?.startsWith("civ"));
-  const litsTot = rows.reduce((s, h) => s + h.lits, 0);
-  const litsOcc = rows.reduce((s, h) => s + Math.round(h.lits * h.occPct / 100), 0);
-  const litsDispo = Math.max(0, litsTot - litsOcc);
-  const reaTot = rows.reduce((s, h) => s + h.rea, 0);
-  const reaOcc = rows.reduce((s, h) => s + Math.round(h.rea * h.icuPct / 100), 0);
-  const reaDispo = Math.max(0, reaTot - reaOcc);
 
   const lines: string[] = [];
   if (!rows.length) {
     lines.push(`❌ Aucun établissement hospitalier répertorié à **${villeDisplay}** dans le catalogue IRIS à l'instant T.`);
     lines.push("Les hôpitaux sont classés par ville officielle (champ ville normalisé). Vérifie éventuellement une ville voisine.");
   } else {
-    lines.push(`HÔPITAUX DE **${villeDisplay}** · ${rows.length} établissement(s) · ${litsTot.toLocaleString("fr-FR")} lits au total · **${litsDispo.toLocaleString("fr-FR")} lits disponibles** (${litsTot ? Math.round(litsDispo * 100 / litsTot) : 0}% marge) · REA totale : ${reaTot} · REA libres **${reaDispo}**`);
-    if (mil.length) lines.push(`Militaire (${mil.length}) : occ. moyenne ${avg(mil)}% · REA moyenne ${avgRea(mil)}%`);
-    if (civ.length) lines.push(`Civil (${civ.length}) : occ. moyenne ${avg(civ)}% · REA moyenne ${avgRea(civ)}%`);
+    lines.push(`HÔPITAUX DE **${villeDisplay}** · ${rows.length} établissement(s) · ${litsTot.toLocaleString("fr-FR")} lits au total · REA totale : ${reaTot} · ${dispoTexte(ag)}`);
+    if (mil.length) lines.push(`Militaire (${mil.length}) : occ. moyenne ${pctOuNR(avg(mil))} · REA moyenne ${pctOuNR(avgRea(mil))}`);
+    if (civ.length) lines.push(`Civil (${civ.length}) : occ. moyenne ${pctOuNR(avg(civ))} · REA moyenne ${pctOuNR(avgRea(civ))}`);
     if (saturated.length) {
       lines.push(`Établissements sous tension (≥90% occupation lits ou ≥95% REA) : ${saturated.length}`);
-      lines.push(...saturated.map((h) => `  ⚠ ${h.nom} · occ ${h.occPct}% · REA ${h.icuPct}% · lits libres ${Math.max(0, h.lits - Math.round(h.occPct * h.lits / 100))} · REA libres ${Math.max(0, h.rea - Math.round(h.icuPct * h.rea / 100))}`));
-    } else {
+      lines.push(...saturated.map((h) => `  ⚠ ${h.nom} · ${occupancyText(h)}`));
+    } else if (ag.declares) {
       lines.push("Aucun établissement sous tension dans cette ville.");
     }
-    lines.push(`ÉTABLISSEMENTS DE **${villeDisplay.toUpperCase()}** (du PLUS saturé au MOINS saturé — chaque établissement transmis dans JSON pour réponse détaillée) :`);
-    lines.push(...rows.map((h) => `  • ${h.nom} · Type : ${h.kind === "mil" ? "Militaire" : h.kind?.startsWith("civ") ? "Civil" : h.kind || "—"} · occ ${h.occPct}% (${Math.max(0, h.lits - Math.round(h.occPct * h.lits / 100))} lits libres sur ${h.lits}) · REA ${h.icuPct}% (${Math.max(0, h.rea - Math.round(h.icuPct * h.rea / 100))} REA libres sur ${h.rea})`));
+    lines.push(`ÉTABLISSEMENTS DE **${villeDisplay.toUpperCase()}** (du PLUS saturé au MOINS saturé, non renseignés en dernier — chaque établissement transmis dans JSON pour réponse détaillée) :`);
+    lines.push(...rows.map((h) => `  • ${h.nom} · Type : ${h.kind === "mil" ? "Militaire" : h.kind?.startsWith("civ") ? "Civil" : h.kind || "—"} · ${occupancyText(h)}`));
   }
   return {
     intent: "hospitals_by_city",
@@ -273,11 +297,12 @@ export function hospitalsByCity(q: string, ctx: AiContext, cityOverride?: { vill
     stats: rows.length ? {
       totalHospitals: rows.length,
       totalLits: litsTot,
-      litsDisponibles: litsDispo,
-      occMoyennePct: avg(rows),
+      litsDisponibles: ag.declares ? litsDispo : undefined,
+      occMoyennePct: avg(rows) ?? undefined,
       totalRea: reaTot,
-      reaDisponibles: reaDispo,
+      reaDisponibles: ag.declares ? reaDispo : undefined,
       etablissementsSousTension: saturated.length,
+      etablissementsNonRenseignes: ag.nonDeclares,
     } : undefined,
     suggestions: [`Situation globale hôpitaux ${villeDisplay}`, "État du réseau hospitalier national", "Hôpitaux les plus proches d'un incident"],
     analytics: ctx.analytics ?? null,
@@ -296,7 +321,7 @@ export function hospitalsNearest(q: string, ctx: AiContext): AiAnswer {
       layer1: `hôpitaux les plus proches de ${place} (${target.id}), distance/ETA + occupation`,
       text: [
         `HÔPITAUX LES PLUS PROCHES de ${place} — ${target.id} · ${target.titre}`,
-        ...top6.map((h) => `  • ${h.nom} (${h.ville}${h.kind ? ` · ${h.kind}` : ""}) — ${h.distanceKm} km · ETA ${h.etaMin} min · occ ${h.occPct}% · REA ${h.icuPct}% · lits libres ${Math.max(0, h.lits - Math.round(h.occPct * h.lits / 100))}, REA libres ${Math.max(0, h.rea - Math.round(h.icuPct * h.rea / 100))}`),
+        ...top6.map((h) => `  • ${h.nom} (${h.ville}${h.kind ? ` · ${h.kind}` : ""}) — ${h.distanceKm} km · ETA ${h.etaMin} min · ${occupancyText(h)}`),
       ].join("\n"),
       hospitals: top6,
       incidents: [incidentRow(target)],

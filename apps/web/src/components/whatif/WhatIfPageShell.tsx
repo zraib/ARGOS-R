@@ -116,6 +116,8 @@ export function WhatIfPageShell() {
     let hospitalSatPct = 0;
     let nearHop = 0;
     for (const h of hospitals || []) {
+      // Un établissement qui n'a rien déclaré n'a pas de saturation connue.
+      if (!h.reportedAt) continue;
       const km = haversineKm(incident.ll, h.ll);
       if (km > 60) continue;
       nearHop++;

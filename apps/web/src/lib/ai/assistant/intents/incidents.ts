@@ -148,10 +148,9 @@ export function incidentConcise(q: string, ctx: AiContext, kind: IncSubIntent): 
   }));
 
   // Moyenne occupation hôpitaux : DashStats.hospitals est un tableau {occPct}[], PAS un champ simple.
-  const avgOcc =
-    ctx.dashStats?.hospitals && ctx.dashStats.hospitals.length
-      ? Math.round(ctx.dashStats.hospitals.reduce((a, b) => a + b.occPct, 0) / ctx.dashStats.hospitals.length)
-      : null;
+  // Seuls les établissements qui ont déclaré (`occPct` non nul) comptent.
+  const declares = (ctx.dashStats?.hospitals ?? []).flatMap((h) => (h.occPct === null ? [] : [h.occPct]));
+  const avgOcc = declares.length ? Math.round(declares.reduce((a, b) => a + b, 0) / declares.length) : null;
 
   let text = "";
   let layer1 = `incident_concise ${kind} ${target.id} (${placeName})`;

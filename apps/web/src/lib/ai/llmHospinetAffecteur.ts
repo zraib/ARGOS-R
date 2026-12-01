@@ -118,7 +118,9 @@ export function rankHospitals(
   // Préparation pool : hôpitaux fixes + optionnellement hôpitaux de campagne.
   type PoolItem = { h: Hospital | FieldHospital; field: boolean };
   const pool: PoolItem[] = [];
-  for (const h of hospitals) pool.push({ h, field: false });
+  // Un établissement qui n'a pas DÉCLARÉ son occupation (`reportedAt`) n'a pas
+  // de lits libres connus : ses zéros ne disent rien, il n'est pas proposé.
+  for (const h of hospitals) if (h.reportedAt) pool.push({ h, field: false });
   if (need.includeFieldHosps) for (const f of fieldHosps) pool.push({ h: f, field: true });
 
   const rows: AffecteurRow[] = [];

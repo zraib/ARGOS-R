@@ -18,7 +18,7 @@ export const AR_DICT: Dict = {
     acft_role_waterbomber: "قاذفة مياه", acft_role_helicopter: "مروحية",
     acft_role_observation: "استطلاع", acft_role_transport: "نقل", acft_role_medevac: "إخلاء طبي",
     nav_open: "فتح التنقل", nav_simulation: "محاكاة What-If", col_evo: "التطور بالذكاء الاصطناعي", send: "إرسال",
-    dash_tab_ops: "العرض العملياتي", dash_tab_ai: "تحليل الذكاء الاصطناعي", dash_ai_title: "الوعي الظرفي بالذكاء الاصطناعي",
+    dash_tab_ops: "العرض العملياتي", dash_tab_ai: "تحليل الذكاء الاصطناعي", dash_ai_title: "الوعي الظرفي بالذكاء الاصطناعي", hosp_not_reported: "غير مُصرَّح به", kpi_beds_unreported: "{n} مؤسسة(ات) غير مُصرِّحة", dash_undated: "{n} حادث(ة) بلا تاريخ تصريح خارج السلسلة", dash_moyens_empty: "لا توجد وحدة مسجلة حاليًا.",
     sa_loading: "التحليل الذكي جارٍ…", sa_init: "تهيئة الوعي الظرفي",
     sa_hotspots: "النقاط الساخنة الجغرافية", sa_zones: "منطقة",
     sa_anticip: "استباقات الذكاء الاصطناعي", sa_horizons: "آفاق 30 د–12 س",

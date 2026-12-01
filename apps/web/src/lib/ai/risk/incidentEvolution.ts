@@ -450,7 +450,9 @@ function toEvolutionTrend(score: number, durationMin: number, st: Incident["st"]
 // ========================================================================
 // POINT D'ENTRÉE PRINCIPAL
 // ========================================================================
-export function predictIncidentEvolution(ctx: IncidentEvolutionCtx): IncidentEvolution {
+export function predictIncidentEvolution(input: IncidentEvolutionCtx): IncidentEvolution {
+  // Seuls les établissements qui ont déclaré leur occupation pèsent.
+  const ctx: IncidentEvolutionCtx = { ...input, hospitals: input.hospitals.filter((h) => h.reportedAt) };
   const nowMs = safeNum(ctx.now, Date.now());
   const inc = ctx.incident;
 

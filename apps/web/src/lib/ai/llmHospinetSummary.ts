@@ -57,6 +57,12 @@ export interface HospinetKindBucket {
 export interface HospinetFacts {
   generatedAt: number;
   totalHospitals: number;
+  /**
+   * Établissements qui ont DÉCLARÉ leur occupation (`reportedAt`). Lits,
+   * occupation, réanimation, flotte, effectif, services et seuils ne sont
+   * comptés que sur eux : les autres n'ont que des zéros sans signification.
+   */
+  reportedHospitals: number;
   totalFieldHospitals: number;
   lits: number;
   occ: number;
@@ -93,8 +99,9 @@ const SVC_FALLBACK_NAMES: Record<string, string> = {
  *  Les services par hôpital sont pris depuis h.services[] stocké si renseigné,
  *  sinon fallback sur la dérivation statistique (rétrocompat.).
  */
-export function aggregateHospitalsFacts(hospitals: Hospital[], fieldHosps: FieldHospital[]): HospinetFacts {
-  const totalHospitals = hospitals.length;
+export function aggregateHospitalsFacts(allHospitals: Hospital[], fieldHosps: FieldHospital[]): HospinetFacts {
+  const totalHospitals = allHospitals.length;
+  const hospitals = allHospitals.filter((h) => h.reportedAt);
   const totalFieldHospitals = fieldHosps.length;
   let lits = 0, occ = 0, rea = 0, reaOcc = 0, amb = 0, heli = 0, staff = 0;
   let saturated = 0, tense = 0, relaxed = 0;
@@ -182,7 +189,7 @@ export function aggregateHospitalsFacts(hospitals: Hospital[], fieldHosps: Field
 
   return {
     generatedAt: Date.now(),
-    totalHospitals, totalFieldHospitals,
+    totalHospitals, reportedHospitals: hospitals.length, totalFieldHospitals,
     lits, occ, free, pct,
     rea, reaOcc, reaFree, reaPct,
     amb, heli, staff,
@@ -206,6 +213,15 @@ function pctTintLabel(pct: number): string {
 
 export function generateSummaryFallback(f: HospinetFacts): string {
   const parts: string[] = [];
+  if (f.reportedHospitals === 0) {
+    parts.push(
+      `Le réseau Hospinet compte ${f.totalHospitals} établissements permanents et ${f.totalFieldHospitals} hôpitaux de campagne. Aucun établissement n'a encore déclaré son occupation : lits libres et saturation sont non renseignés.`
+    );
+    return parts.join(" ");
+  }
+  if (f.reportedHospitals < f.totalHospitals) {
+    parts.push(`Chiffres déclarés par ${f.reportedHospitals} établissement(s) sur ${f.totalHospitals} ; les autres sont non renseignés.`);
+  }
   parts.push(
     `Le réseau Hospinet compte ${f.totalHospitals} établissements permanents et ${f.totalFieldHospitals} hôpitaux de campagne, pour un total de ${f.lits} lits (${f.free} disponibles, soit ${100 - f.pct} %), avec ${f.reaFree} lits de réanimation libres sur ${f.rea}.`
   );
@@ -292,6 +308,7 @@ function factsToUserPrompt(f: HospinetFacts): string {
     "<FACTS>",
     `date_facts_epoch_ms : ${f.generatedAt}`,
     `total_hopitaux_permanents : ${f.totalHospitals}`,
+    `hopitaux_ayant_declare_leur_occupation : ${f.reportedHospitals} (lits, occupation, REA, flotte et effectif ne portent QUE sur eux ; les autres sont non renseignés)`,
     `total_hopitaux_campagne : ${f.totalFieldHospitals}`,
     `lits_total : ${f.lits}`,
     `lits_occupes : ${f.occ}`,

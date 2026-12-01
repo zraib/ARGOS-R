@@ -9,6 +9,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { StatTile } from "@/components/ui/StatTile";
 import { occBarClass } from "@/lib/helpers";
+import { tpl } from "@/lib/i18n/format";
 import { hospitalDetail } from "@/lib/derive";
 import { AddHospitalModal } from "@/components/org/AddEntityModals";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
@@ -16,7 +17,7 @@ import { Modal } from "@/components/ui/Modal";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { HospinetIAPanel } from "@/components/health/HospinetIAPanel";
 import { HospinetAffecteurIA } from "@/components/health/HospinetAffecteurIA";
-import { HOSPITAL_KINDS, hospKind, kindDef } from "@/lib/hospitals";
+import { HOSPITAL_KINDS, hospKind, isReported, kindDef, occupancyPct } from "@/lib/hospitals";
 import { HospitalDeathModal } from "@/components/morgue/HospitalDeathModal";
 import { freePlaces, nearestSites, sitesOfHospital } from "@/lib/morgue";
 import { api } from "@/lib/api";
@@ -105,12 +106,17 @@ export default function HospinetPage() {
           : "border-gray-200 bg-white text-gray-600 hover:border-or-400 dark:border-rdia-600 dark:bg-rdia-700 dark:text-rdia-200"
       }`;
 
-    const litsTot = hospitals.reduce((n, h) => n + h.lits, 0);
-    const litsOcc = hospitals.reduce((n, h) => n + h.occ, 0);
-    const litsLibres = hospitals.reduce((n, h) => n + Math.max(0, h.lits - h.occ - (h.reserved ?? 0)), 0);
-    const reaTot = hospitals.reduce((n, h) => n + h.rea, 0);
-    const reaLibres = hospitals.reduce((n, h) => n + Math.max(0, h.rea - h.reaOcc), 0);
-    const occPct = litsTot > 0 ? Math.round((100 * litsOcc) / litsTot) : 0;
+    // Lits libres et occupation : seulement sur les établissements qui ont
+    // DÉCLARÉ leur occupation. Les autres n'ont pas « tous leurs lits libres ».
+    const declares = hospitals.filter(isReported);
+    const litsTot = declares.reduce((n, h) => n + h.lits, 0);
+    const litsOcc = declares.reduce((n, h) => n + h.occ, 0);
+    const litsLibres = declares.reduce((n, h) => n + Math.max(0, h.lits - h.occ - (h.reserved ?? 0)), 0);
+    const reaTot = declares.reduce((n, h) => n + h.rea, 0);
+    const reaLibres = declares.reduce((n, h) => n + Math.max(0, h.rea - h.reaOcc), 0);
+    const occPct = litsTot > 0 ? Math.round((100 * litsOcc) / litsTot) : null;
+    const nonDeclares = hospitals.length - declares.length;
+    const sousTitre = nonDeclares > 0 ? tpl(t.kpi_beds_unreported, { n: nonDeclares }) : undefined;
 
     const onglets: { k: typeof vue; label: string }[] = [
       { k: "apercu", label: t.hn_tab_overview },
@@ -124,16 +130,18 @@ export default function HospinetPage() {
           <StatTile label={t.hn_facilities} value={hospitals.length} icon={NAV_ICONS.hospitals} tint="or" />
           <StatTile
             label={t.beds_free}
-            value={`${litsLibres.toLocaleString("fr-FR")} / ${litsTot.toLocaleString("fr-FR")}`}
+            value={declares.length ? `${litsLibres.toLocaleString("fr-FR")} / ${litsTot.toLocaleString("fr-FR")}` : "—"}
             icon={UI_ICONS.beds}
             tint="green"
+            sub={sousTitre}
           />
-          <StatTile label={t.icu} value={`${reaLibres} / ${reaTot}`} icon={UI_ICONS.alert} tint="danger" />
+          <StatTile label={t.icu} value={declares.length ? `${reaLibres} / ${reaTot}` : "—"} icon={UI_ICONS.alert} tint="danger" sub={sousTitre} />
           <StatTile
             label={t.occupancy}
-            value={`${occPct} %`}
+            value={occPct === null ? "—" : `${occPct} %`}
             icon={UI_ICONS.activity}
-            tint={occPct >= 92 ? "danger" : occPct >= 75 ? "or" : "green"}
+            tint={occPct === null ? "green" : occPct >= 92 ? "danger" : occPct >= 75 ? "or" : "green"}
+            sub={occPct === null ? t.hosp_not_reported : undefined}
           />
         </div>
 
@@ -215,7 +223,7 @@ export default function HospinetPage() {
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {shown.map((h) => {
-                const pct = Math.round((h.occ / h.lits) * 100);
+                const pct = occupancyPct(h);
                 const kd = kindDef(hospKind(h));
                 return (
                   <div key={h.id} className="carte flex flex-col gap-3 p-4 sm:p-5">
@@ -235,16 +243,17 @@ export default function HospinetPage() {
                     <div>
                       <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400 dark:text-rdia-400">
                         <span>{t.occupancy}</span>
-                        <span className="font-mono">{pct} %</span>
+                        <span className={pct === null ? "italic" : "font-mono"}>{pct === null ? t.hosp_not_reported : `${pct} %`}</span>
                       </div>
-                      <ProgressBar value={pct} fill={occBarClass(pct)} />
+                      {pct !== null && <ProgressBar value={pct} fill={occBarClass(pct)} />}
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-500 dark:text-rdia-300">{t.beds_free}</span>
                       {/* Libres = armés − occupés − RÉSERVÉS : une EVASAN acceptée
-                          mais pas encore arrivée tient déjà son lit (P2-b). */}
+                          mais pas encore arrivée tient déjà son lit (P2-b).
+                          Sans déclaration : « non renseigné ». */}
                       <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">
-                        {h.lits - h.occ - (h.reserved ?? 0)}
+                        {pct === null ? <span className="font-normal italic text-gray-400 dark:text-rdia-400">{t.hosp_not_reported}</span> : Math.max(0, h.lits - h.occ - (h.reserved ?? 0))}
                         {(h.reserved ?? 0) > 0 && (
                           <span className="ms-1.5 rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400">
                             {h.reserved} {t.beds_reserved}
@@ -254,11 +263,11 @@ export default function HospinetPage() {
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-500 dark:text-rdia-300">{t.icu}</span>
-                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{h.rea - h.reaOcc} / {h.rea}</span>
+                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{pct === null ? "—" : `${h.rea - h.reaOcc} / ${h.rea}`}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-500 dark:text-rdia-300">{t.staff}</span>
-                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{h.staff}</span>
+                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{pct === null ? "—" : h.staff}</span>
                     </div>
                     <button className="btn-secondaire min-h-[44px] w-full text-xs lg:min-h-0" onClick={() => { setTab("staff"); setSelHosp(h.id); }}>{t.view}</button>
                   </div>
@@ -316,9 +325,10 @@ export default function HospinetPage() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {stat(t.beds_total, hosp.lits, "text-rdia-600 dark:text-rdia-50")}
-          {stat(t.beds_occ, hosp.occ, "text-or-500")}
-          {stat(t.beds_free, hosp.lits - hosp.occ, "text-green-600")}
-          {stat(t.icu, `${hosp.rea - hosp.reaOcc} / ${hosp.rea}`, "text-danger-500")}
+          {/* Sans déclaration, l'occupation n'est pas connue : « non renseigné ». */}
+          {stat(t.beds_occ, isReported(hosp) ? hosp.occ : t.hosp_not_reported, "text-or-500")}
+          {stat(t.beds_free, isReported(hosp) ? Math.max(0, hosp.lits - hosp.occ) : t.hosp_not_reported, "text-green-600")}
+          {stat(t.icu, isReported(hosp) ? `${hosp.rea - hosp.reaOcc} / ${hosp.rea}` : t.hosp_not_reported, "text-danger-500")}
         </div>
         {/* Le directeur et son état de connexion — seuls les établissements
             militaires ont un responsable désigné ; sans lui, rien n'est dit. */}

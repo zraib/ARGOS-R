@@ -39,11 +39,15 @@ export function trends(_q: string, ctx: AiContext): AiAnswer {
     `Concentration géographique (TOP 5 régions) :`,
     ...regions.map(([r, n]) => `  • ${r} — ${n} incident(s)`),
   ];
-  if (hospOcc.length) {
+  // Seuls les établissements qui ont déclaré leur occupation ont un taux.
+  const hospDeclares = hospOcc.filter((h) => h.occPct !== null);
+  if (hospDeclares.length) {
     lines.push(`Saturation hospitalière TOP 3 (charge lits %) :`);
-    [...hospOcc].sort((a, b) => b.occPct - a.occPct).slice(0, 3).forEach((h) =>
-      lines.push(`  • ${h.nom} (${h.ville}) · lits ${h.occPct}% · REA ${h.icuPct}%`),
+    [...hospDeclares].sort((a, b) => (b.occPct ?? 0) - (a.occPct ?? 0)).slice(0, 3).forEach((h) =>
+      lines.push(`  • ${h.nom} (${h.ville}) · lits ${h.occPct}% · REA ${h.icuPct ?? "—"}%`),
     );
+  } else if (hospOcc.length) {
+    lines.push(`Saturation hospitalière : aucun établissement n'a déclaré son occupation.`);
   }
   if (s?.evolution?.length) {
     lines.push(`Évolution 30 j (ouverts / fermés par jour) :`);

@@ -205,19 +205,22 @@ export default function IncidentDashboardPage() {
                         <div className="flex items-center justify-between gap-2">
                           <span className="truncate text-xs font-semibold text-gray-800 dark:text-rdia-100">{h.nom}</span>
                           <span className="shrink-0 text-[10.5px] tabular-nums text-gray-500 dark:text-rdia-300">
-                            {h.libres} {t.idash_beds_free.toLowerCase()}
+                            {/* Sans déclaration de l'établissement : ni lits libres ni saturation. */}
+                            {h.libres === null ? t.hosp_not_reported : `${h.libres} ${t.idash_beds_free.toLowerCase()}`}
                             {/* Les lits réservés par une EVASAN acceptée ne sont
                                 pas libres : les taire ferait viser deux
                                 transferts sur le même lit. */}
                             {h.reserved > 0 ? ` · ${h.reserved} ${t.idash_reserved}` : ""}
                           </span>
                         </div>
-                        <div className="mt-1 h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-rdia-700">
-                          <div
-                            className={`h-full rounded-full ${h.saturation >= 90 ? "bg-danger-500" : h.saturation >= 70 ? "bg-or-500" : "bg-green-500"}`}
-                            style={{ width: `${Math.min(100, h.saturation)}%` }}
-                          />
-                        </div>
+                        {h.saturation !== null && (
+                          <div className="mt-1 h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-rdia-700">
+                            <div
+                              className={`h-full rounded-full ${h.saturation >= 90 ? "bg-danger-500" : h.saturation >= 70 ? "bg-or-500" : "bg-green-500"}`}
+                              style={{ width: `${Math.min(100, h.saturation)}%` }}
+                            />
+                          </div>
+                        )}
                       </li>
                     ))}
                   </ul>

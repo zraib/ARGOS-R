@@ -1223,8 +1223,9 @@ export function buildBlocksFromMessage(msg: AiMessage): Block[] {
       return [
         h.nom ?? h.name ?? "",
         h.ville ?? "",
-        `${h.occPct ?? 0}`,
-        `${h.icuPct ?? 0}`,
+        // Sans déclaration de l'établissement : « — », pas 0 %.
+        h.occPct == null ? "—" : `${h.occPct}`,
+        h.icuPct == null ? "—" : `${h.icuPct}`,
         `${h.lits ?? 0}`,
         `${h.rea ?? 0}`,
         dist != null ? `${dist} km` : "—",

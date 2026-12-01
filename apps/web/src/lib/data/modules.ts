@@ -85,11 +85,11 @@ export const EMPTY_CATALOG: Catalog = {
   ics: [],
   reports: [],
   analytics: {
-    kpis: { avgResponse: 0, evacAdmit: 0, closedRate: 0, util: 0 },
-    responseTimes: [],
+    kpis: { avgResponse: null, evacAdmit: null, closedRate: null, util: null },
+    responseTimes: null,
     incidentTrend: [],
     resourceUtil: [],
     hospitalSat: [],
-    triageOutcomes: [],
+    triageOutcomes: null,
   },
 };
