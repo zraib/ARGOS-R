@@ -17,14 +17,18 @@ import type {
   FieldHospital,
   Hospital,
   Incident,
+  IncidentDeleted,
   IncidentPost,
+  IncidentVictim,
   MorgueSite,
   QueueItem,
   Shelter,
   TransportMovement,
   Unit,
 } from "@/modules/domain/domain.types";
+import type { Deleted, Ok } from "@/contracts/common";
 import type { CommsView } from "@/modules/domain/comms.service";
+import type { DeployablePost, DeployedPost, DeploymentChange } from "@/modules/domain/deployment.service";
 import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { Reference } from "@/modules/domain/domain.service";
 import type { IncidentTypeDef } from "@/modules/domain/incident-types.service";
@@ -37,15 +41,22 @@ export interface ContractTypes {
   CommsView: CommsView;
   CreatedAccount: CreatedAccount;
   DashStats: DashStats;
+  Deleted: Deleted;
+  DeployablePost: DeployablePost;
+  DeployedPost: DeployedPost;
+  DeploymentChange: DeploymentChange;
   FeedItem: FeedItem;
   FieldHospital: FieldHospital;
   Hospital: Hospital;
   Incident: Incident;
+  IncidentDeleted: IncidentDeleted;
   IncidentPost: IncidentPost;
   IncidentTypeDef: IncidentTypeDef;
+  IncidentVictim: IncidentVictim;
   ManagedUserPublic: ManagedUserPublic;
   MorgueSite: MorgueSite;
   Notice: Notice;
+  Ok: Ok;
   QueueItem: QueueItem;
   Reference: Reference;
   Responsible: Responsible;

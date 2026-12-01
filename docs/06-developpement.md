@@ -167,6 +167,16 @@ Avec `DB_DRIVER=postgres`, les **comptes** vivent en base (`iam_accounts`,
 `iam_settings`) et `iam.json` n'est plus écrit. Au premier démarrage sur une
 base vide, les comptes de `iam.json` y sont repris tels quels (mots de passe,
 codes, affectations) ; le fichier reste sur le disque comme copie de sûreté.
+
+Les **incidents** suivent (`incidents`, `incident_victims`, `incident_posts`,
+`domain_settings`) : sous-incidents dans la fiche de leur incident, victimes
+nommées et postes de la carte dans leurs tables. Au premier démarrage sur une
+base vide, ceux de `domain.json` y sont repris. Le fichier, qui porte encore le
+reste du domaine, garde aussi une copie des incidents tant que tout le domaine
+n'est pas en base : revenir à `DB_DRIVER=memory` ne perd rien. Au démarrage, la
+base fait autorité. Seules les fiches modifiées sont réécrites à chaque
+changement.
+
 Les tests de dépôt se rejouent sur PostgreSQL avec
 `ARGOS_TEST_DATABASE_URL=postgres://… npm run test:api` (schéma appliqué par
 `npm run db:migrate`) ; la CI le fait sur une base PostGIS jetable.

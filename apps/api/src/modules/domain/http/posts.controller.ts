@@ -51,6 +51,7 @@ export class PostsController {
   }
 
   @Post("incidents/:id/posts")
+  @ApiReturns("IncidentPost", { status: 201 })
   @RequirePermission("map_edit:create")
   @ApiOperation({
     summary: "Poser un poste sur la carte d'une opération — Super Administrateur (audité)",
@@ -73,6 +74,7 @@ export class PostsController {
   }
 
   @Patch("incidents/:id/posts/:postId")
+  @ApiReturns("IncidentPost")
   @RequirePermission("map_edit:update")
   @ApiOperation({ summary: "Déplacer ou renommer un poste — Super Administrateur (audité)" })
   @ApiResponse({ status: 404, description: "Poste inconnu sur cette opération." })
@@ -80,12 +82,14 @@ export class PostsController {
     const post = this.domain.listPosts([id]).find((p) => p.id === postId);
     if (!post) throw new NotFoundException(`Poste inconnu : ${postId}`);
     const updated = this.domain.updatePost(postId, dto);
+    if (!updated) throw new NotFoundException(`Poste inconnu : ${postId}`);
     audit({ post: postId, onto: id, moved: !!dto.ll, relabelled: dto.label !== undefined });
     this.realtime.emit({ kind: "posts", incidentId: id });
     return updated;
   }
 
   @Delete("incidents/:id/posts/:postId")
+  @ApiReturns("Deleted")
   @RequirePermission("map_edit:delete")
   @ApiOperation({
     summary: "Retirer un poste de la carte — Super Administrateur (audité)",

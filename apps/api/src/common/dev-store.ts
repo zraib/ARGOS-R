@@ -6,10 +6,10 @@ import { Logger } from "@nestjs/common";
 // ARGOS — instantané JSON sur disque : la persistance de tout ce qui n'est pas
 // encore en base
 //
-// Les dépôts du domaine (incidents, unités, hôpitaux, abris, comptes IAM,
-// missions, comptes rendus, types d'incident, alertes sismiques, météo) sont
-// in-memory en Phase 1 ; seuls l'audit, les drapeaux de fonctionnalité et les
-// bons de travail ont un dépôt Drizzle (DB_DRIVER=postgres). Cet utilitaire
+// Les dépôts du domaine (unités, hôpitaux, abris, missions, comptes rendus,
+// types d'incident, alertes sismiques, météo) sont encore in-memory ; l'audit,
+// les drapeaux de fonctionnalité, les bons de travail, les comptes et les
+// incidents ont un dépôt PostgreSQL (DB_DRIVER=postgres). Cet utilitaire
 // écrit et relit un instantané JSON par module pour que l'état SURVIVE aux
 // redémarrages — sur le poste du développeur comme sur la station déployée.
 //
@@ -18,6 +18,9 @@ import { Logger } from "@nestjs/common";
 //             le réglage du DÉPLOIEMENT (deploy/), où le dossier est un volume
 //             Docker. Avec DB_DRIVER=postgres, les modules qui ont un dépôt
 //             Drizzle n'appellent pas cet utilitaire : pas de double écriture.
+//             Une exception, le temps du passage : `domain.json` garde aussi
+//             les incidents, déjà en base, tant que le reste du domaine n'y
+//             est pas — c'est ce qui permet de revenir à DB_DRIVER=memory.
 //   - `off` : jamais (tests, ou base complète le jour où tout y sera).
 //   - absent : le réglage historique — actif en mémoire, hors production et
 //             hors tests. `DEV_PERSIST` reste lu, pour compatibilité.

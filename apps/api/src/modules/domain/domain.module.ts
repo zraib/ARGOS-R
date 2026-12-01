@@ -1,4 +1,10 @@
 import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { DRIZZLE } from "@/db/database.module";
+import type { Db } from "@/db/client";
+import type { DbDriver } from "@/config/configuration";
+import { INCIDENTS_STORE, type IncidentsStore } from "@/modules/domain/incidents.store";
+import { DrizzleIncidentsStore } from "@/modules/domain/incidents.drizzle.store";
 import { NOTIFICATION_GATEWAY } from "@/common/ports/notification-gateway.port";
 import { LogNotificationGateway } from "@/common/notifications/log-notification.gateway";
 import { SmtpNotificationGateway, smtpConfigFromEnv } from "@/common/notifications/smtp-notification.gateway";
@@ -42,6 +48,14 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
         const smtp = smtpConfigFromEnv();
         return smtp ? new SmtpNotificationGateway(smtp) : new LogNotificationGateway();
       },
+    },
+    // Incidents en PostgreSQL quand la base est là ; sinon `null` et
+    // DomainService garde l'instantané JSON (développement, tests).
+    {
+      provide: INCIDENTS_STORE,
+      inject: [ConfigService, DRIZZLE],
+      useFactory: (config: ConfigService, db: Db | null): IncidentsStore | null =>
+        config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIncidentsStore(db) : null,
     },
     DomainService, VisibilityService, DeploymentService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
   exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, DeploymentService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],

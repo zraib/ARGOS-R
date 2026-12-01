@@ -319,11 +319,11 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   selectChannel: (id) => set({ comSel: id }),
   loadPosts: async () => {
     const res = await api.getPosts();
-    if (res.data) set({ posts: res.data as unknown as IncidentPost[] });
+    if (res.data) set({ posts: res.data });
   },
   loadDeployable: async () => {
     const res = await api.getDeployablePosts();
-    if (res.data) set({ deployable: res.data as unknown as DeployableAccount[] });
+    if (res.data) set({ deployable: res.data });
   },
   createPost: async (incidentId, body) => {
     const res = await api.createPost(incidentId, body);

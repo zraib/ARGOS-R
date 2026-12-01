@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { canDeployPosts, type Role } from "@/lib/roles";
+import type { DeployableAccount, DeployedPost } from "@/lib/types";
 
 // ============================================================================
 // « Postes déployés » — l'état-major d'une opération, dans sa fiche (lot V-2)
@@ -28,16 +29,8 @@ import { canDeployPosts, type Role } from "@/lib/roles";
 // proposer un geste voué au 403.
 // ============================================================================
 
-interface Post {
-  matricule: string;
-  nom: string;
-  roles: string[];
-  online: boolean;
-}
-
-interface Candidate extends Post {
-  currentIncidentId: string | null;
-}
+type Post = DeployedPost;
+type Candidate = DeployableAccount;
 
 export function DeployedPosts({ incidentId }: { incidentId: string }) {
   const t = useDict();
@@ -54,10 +47,10 @@ export function DeployedPosts({ incidentId }: { incidentId: string }) {
 
   const load = useCallback(async () => {
     const { data } = await api.getDeployments(incidentId);
-    setPosts((data as Post[] | undefined) ?? []);
+    setPosts(data ?? []);
     if (canDeploy) {
       const { data: cand } = await api.getDeployablePosts();
-      setCandidates((cand as Candidate[] | undefined) ?? []);
+      setCandidates(cand ?? []);
     }
   }, [incidentId, canDeploy]);
 

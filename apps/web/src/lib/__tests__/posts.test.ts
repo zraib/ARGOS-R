@@ -33,9 +33,9 @@ describe("postes d'opération", () => {
 
   it("les instances se listent par nature : disponibles d'abord, déployées ailleurs ensuite, déjà posées en dernier", () => {
     const accounts: DeployableAccount[] = [
-      { matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant", roles: ["tacom", "bluecell"], currentIncidentId: "INC-2" },
-      { matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["bluecell"], currentIncidentId: null },
-      { matricule: "o.chraibi", nom: "Colonel Chraibi", roles: ["opcom"], currentIncidentId: null },
+      { matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant", roles: ["tacom", "bluecell"], currentIncidentId: "INC-2", online: false },
+      { matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["bluecell"], currentIncidentId: null, online: false },
+      { matricule: "o.chraibi", nom: "Colonel Chraibi", roles: ["opcom"], currentIncidentId: null, online: false },
     ];
     const posts = [{ id: "P1", incidentId: "INC-1", kind: "opcom", ll: [0, 0], matricule: "o.chraibi" } as IncidentPost, { id: "P2", incidentId: "INC-1", kind: "shelter", ll: [0, 0], entityId: "A1" } as IncidentPost];
     const groups = pickGroups({ accounts, shelters, units, posts }, "Parc");
