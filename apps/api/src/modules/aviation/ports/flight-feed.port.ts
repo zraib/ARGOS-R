@@ -10,6 +10,15 @@ import type { AircraftPosition, BoundingBox } from "@/modules/aviation/aircraft.
 // service ni aux écrans. Voir docs/adr/0004.
 // ============================================================================
 
+/** État d'un fournisseur de positions : disponible, ou refusé jusqu'à quand et pourquoi. */
+export interface FlightFeedHealth {
+  available: boolean;
+  /** Motif de l'indisponibilité, tel que le fournisseur l'a donné. */
+  reason?: string;
+  /** Prochaine interrogation prévue, ISO 8601. */
+  retryAt?: string;
+}
+
 export interface FlightFeed {
   /** Nom du fournisseur, exposé à l'opérateur pour qu'il sache d'où vient la donnée. */
   readonly name: string;
@@ -37,7 +46,7 @@ export interface FlightFeed {
    * Ce sont deux situations opposées pour un état-major, et rien ne les
    * distinguait. Optionnelle : un flux d'exercice n'a rien à déclarer.
    */
-  health?(): { available: boolean; reason?: string; retryAt?: string };
+  health?(): FlightFeedHealth;
 }
 
 /** Jeton d'injection Nest (une interface TypeScript n'existe pas à l'exécution). */

@@ -77,87 +77,26 @@ export type IncidentStatus = "open" | "prog" | "closed";
 
 // --- Missions : la boucle fermée (ADR 0007, docs/08-workflow-operationnel.md) ---
 
+/** Mission telle que servie par l'API (contrat OpenAPI). */
+export type Mission = Schemas["MissionSnapshot"];
 /** Nature de la boucle. Le cycle de vie est le même pour les trois. */
-export type MissionKind = "order" | "resource_request" | "transfer";
+export type MissionKind = Mission["kind"];
 /** États de la boucle. */
-export type MissionState = "issued" | "accepted" | "declined" | "in_progress" | "completed" | "cancelled";
+export type MissionState = Mission["state"];
 /** Jalons d'exécution. */
-export type MissionMilestoneKey = "en_route" | "on_site" | "handover";
-
+export type MissionMilestoneKey = Schemas["Milestone"]["key"];
 /** Partie prenante (émetteur ou destinataire). */
-export interface MissionParty {
-  role: string;
-  userId?: string;
-  entity?: string;
-}
-
-/** Mission telle que servie par l'API. */
-export interface Mission {
-  id: string;
-  kind: MissionKind;
-  incidentId: string;
-  label: string;
-  from: MissionParty;
-  to: MissionParty;
-  state: MissionState;
-  milestones: { key: MissionMilestoneKey; at: string; by: string }[];
-  /** Motif — présent au refus et à l'annulation. */
-  reason?: string;
-  payload: Record<string, unknown> & { kind: MissionKind };
-  issuedAt: string;
-  updatedAt: string;
-}
+export type MissionParty = Schemas["Party"];
 
 /** Familles de menace NRBC (volet déclaratif d'un incident de type nrbc). */
 export type NrbcFamily = "N" | "R" | "B" | "C";
 
-/** Substance chimique du catalogue API (table 1 de l'ERG 2024). */
-export interface NrbcSubstance {
-  id: string;
-  un: string;
-  ergGuide: string;
-  labels: { fr: string; ar: string; en: string };
-  state: "gas" | "liquid";
-  small: { isolationM: number; protectDayKm: number; protectNightKm: number };
-  large: { isolationM: number; protectDayKm: number; protectNightKm: number };
-  /** false = distances à confirmer sur l'ERG 2024 — l'UI l'affiche. */
-  ergVerified: boolean;
-}
-
+/** Substance chimique du catalogue API (contrat OpenAPI). */
+export type NrbcSubstance = Schemas["Substance"];
 /** Zone du panache : propriétés portées par chaque Feature GeoJSON de l'API. */
-export interface NrbcPlumeZoneProps {
-  model: "atp45" | "erg";
-  level: "danger" | "protection" | "vigilance";
-  kind: "circle" | "wedge" | "square";
-  /**
-   * Nappe d'AXE émise sous le seuil de vent ATP-45 (lot N-4e) : elle dit la
-   * direction la plus probable, elle n'est pas un périmètre à poser. Le cercle
-   * de vigilance qui l'accompagne reste la zone doctrinale.
-   */
-  lowWind?: boolean;
-  radiusKm: number | null;
-  reachKm: number | null;
-}
-
-/** Panache estimé d'un incident NRBC (réponse /nrbc/plume/:id). */
-export interface NrbcPlume {
-  incidentId: string;
-  substance: Pick<NrbcSubstance, "id" | "un" | "ergGuide" | "labels" | "ergVerified"> | null;
-  spill: "small" | "large";
-  hour: number;
-  /** Vent du pas de prévision retenu — null si la prévision est indisponible. */
-  wind: { speedKmh: number; fromDeg: number; time: string; isDay: boolean } | null;
-  models: ("atp45" | "erg")[];
-  generatedAt: string;
-  fc: {
-    type: "FeatureCollection";
-    features: {
-      type: "Feature";
-      properties: NrbcPlumeZoneProps;
-      geometry: { type: "Polygon"; coordinates: [number, number][][] };
-    }[];
-  };
-}
+export type NrbcPlumeZoneProps = Schemas["PlumeZoneProps"];
+/** Panache estimé d'un incident NRBC (réponse /nrbc/plume/:id, contrat OpenAPI). */
+export type NrbcPlume = Schemas["PlumeView"];
 
 export type UnitReadiness = "ready" | "deployed" | "standby";
 
@@ -375,50 +314,15 @@ export interface SeismicNotification {
 export type MarkerKind = "unit" | "hosp" | "inc" | "veh" | "field" | "acft" | "post" | "morgue";
 
 // --- suivi aérien (feux de forêt) ---
-// Miroir des types du module `aviation` de l'API. Le poste de commandement ne
-// suit que les aéronefs qu'un opérateur a explicitement inscrits.
+// Types du module `aviation` de l'API (contrat OpenAPI). Le poste de
+// commandement ne suit que les aéronefs qu'un opérateur a explicitement inscrits.
 
-export type AircraftRole = "waterbomber" | "helicopter" | "observation" | "transport" | "medevac";
-export type AircraftCodeKind = "icao24" | "registration" | "callsign" | "squawk";
-export type TrackingStatus = "airborne" | "ground" | "no_signal";
-
-export interface TrackedAircraft {
-  id: string;
-  code: string;
-  codeKind: AircraftCodeKind;
-  icao24?: string;
-  label: string;
-  role: AircraftRole;
-  incidentId?: string;
-  archived: boolean;
-  addedAt: string;
-  addedBy: string;
-}
-
-export interface AircraftPosition {
-  icao24: string;
-  callsign: string | null;
-  lat: number;
-  lon: number;
-  ll: [number, number];
-  /** Altitude en mètres. */
-  altitude: number | null;
-  /** Cap vrai en degrés (0 = nord). */
-  heading: number | null;
-  /** Vitesse sol en m/s. */
-  velocity: number | null;
-  verticalRate: number | null;
-  onGround: boolean;
-  squawk: string | null;
-  lastContact: string;
-  originCountry: string | null;
-}
-
-export interface TrackedAircraftState {
-  aircraft: TrackedAircraft;
-  position: AircraftPosition | null;
-  status: TrackingStatus;
-}
+export type AircraftRole = Schemas["AircraftRole"];
+export type AircraftCodeKind = Schemas["AircraftCodeKind"];
+export type TrackingStatus = Schemas["TrackingStatus"];
+export type TrackedAircraft = Schemas["TrackedAircraft"];
+export type AircraftPosition = Schemas["AircraftPosition"];
+export type TrackedAircraftState = Schemas["TrackedAircraftState"];
 
 export interface MapSelection {
   kind: MarkerKind;

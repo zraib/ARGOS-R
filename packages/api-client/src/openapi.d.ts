@@ -3340,6 +3340,55 @@ export interface components {
             key: "en_route" | "on_site" | "handover";
         };
         /**
+         * @description Nature du code saisi par l'opérateur, déduite de sa forme.
+         * @enum {string}
+         */
+        AircraftCodeKind: "callsign" | "icao24" | "registration" | "squawk";
+        /** @description Position instantanée telle que rapportée par un flux ADS-B. */
+        AircraftPosition: {
+            /** @description Adresse OACI 24 bits, minuscules. */
+            icao24: string;
+            /** @description Indicatif d'appel émis, sans espaces de bourrage. */
+            callsign: string | null;
+            lat: number;
+            lon: number;
+            /** @description [lng, lat] — cohérent avec le reste du domaine ARGOS. */
+            ll: [
+                number,
+                number
+            ];
+            /** @description Altitude barométrique en mètres. */
+            altitude: number | null;
+            /** @description Cap vrai en degrés (0 = nord). */
+            heading: number | null;
+            /** @description Vitesse sol en m/s. */
+            velocity: number | null;
+            /** @description Vitesse verticale en m/s (positif = montée). */
+            verticalRate: number | null;
+            onGround: boolean;
+            /** @description Code transpondeur Mode 3A / IFF. */
+            squawk: string | null;
+            /** @description Dernier contact radio, ISO 8601. */
+            lastContact: string;
+            /** @description Pays d'immatriculation déclaré par le flux. */
+            originCountry: string | null;
+        };
+        /**
+         * @description Rôle opérationnel de l'appareil dans la lutte contre le feu.
+         * @enum {string}
+         */
+        AircraftRole: "helicopter" | "medevac" | "observation" | "transport" | "waterbomber";
+        /** @description Positions courantes des appareils inscrits, avec le fournisseur qui les a données. */
+        AircraftStates: {
+            /** @description Fournisseur en service — un opérateur doit savoir si le flux est réel ou d'exercice. */
+            feed: string;
+            /** @description Santé du fournisseur : distingue « aucun appareil » de « flux indisponible ». */
+            feedHealth: components["schemas"]["FlightFeedHealth"] | null;
+            /** @description Instant de la réponse, ISO 8601. */
+            at: string;
+            aircraft: components["schemas"]["TrackedAircraftState"][];
+        };
+        /**
          * @description Entités affectées à un compte, une par nature au plus.
          *     Exemple : `{ hospital: "H4", unit: "U2" }` pour un compte cumulant deux
          *     responsabilités.
@@ -3372,6 +3421,11 @@ export interface components {
             /** @description Incident sur lequel le compte est déployé (conduite). Un seul. */
             incident?: string;
         };
+        /**
+         * @description Priorité déclarée par le boîtier pour un enregistrement.
+         * @enum {string}
+         */
+        AvlPriority: "high" | "low" | "panic";
         /**
          * @description Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
          *     les deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas
@@ -3561,6 +3615,15 @@ export interface components {
             /** @description `false` quand le compte était déjà sur cette opération (geste sans effet). */
             changed: boolean;
         };
+        /** @description Distances ERG d'un scénario (petit ou grand déversement). */
+        ErgDistances: {
+            /** @description Zone d'isolement initial, en mètres — toutes directions. */
+            isolationM: number;
+            /** @description Distance d'action de protection sous le vent, en km — de jour. */
+            protectDayKm: number;
+            /** @description Distance d'action de protection sous le vent, en km — de nuit. */
+            protectNightKm: number;
+        };
         FeedItem: {
             time: string;
             c: string;
@@ -3593,6 +3656,14 @@ export interface components {
                 number,
                 number
             ];
+        };
+        /** @description État d'un fournisseur de positions : disponible, ou refusé jusqu'à quand et pourquoi. */
+        FlightFeedHealth: {
+            available: boolean;
+            /** @description Motif de l'indisponibilité, tel que le fournisseur l'a donné. */
+            reason?: string;
+            /** @description Prochaine interrogation prévue, ISO 8601. */
+            retryAt?: string;
         };
         Hospital: {
             id: string;
@@ -3699,6 +3770,59 @@ export interface components {
              *     un nouveau jeu de données n'aurait aucun effet là où il en faut un.
              */
             seeded?: boolean;
+        };
+        /** @description Ce qu'un commandement doit voir en arrivant sur une opération. */
+        IncidentDashboard: {
+            incident: components["schemas"]["Incident"];
+            casualties: {
+                dead: number;
+                injured: number;
+                missing: number;
+                total: number;
+            };
+            engagement: {
+                units: {
+                    id: string;
+                    nom: string;
+                    eff: number;
+                    dispo: string;
+                    readiness: number;
+                }[];
+                hospitals: {
+                    id: string;
+                    nom: string;
+                    lits: number;
+                    occ: number;
+                    reserved: number;
+                    libres: number;
+                    saturation: number;
+                }[];
+                personnel: number;
+                ambulances: number;
+                helicopteres: number;
+            };
+            /** @description Qui conduit l'opération (lot V-2). */
+            posts: components["schemas"]["DeployedPost"][];
+            missions: {
+                total: number;
+                open: number;
+                byState: {
+                    [key: string]: number;
+                };
+                byKind: {
+                    [key: string]: number;
+                };
+                latest: {
+                    id: string;
+                    kind: string;
+                    state: string;
+                    label: string;
+                    issuedAt: string;
+                }[];
+            };
+            subIncidents: components["schemas"]["SubIncident"][];
+            /** @description Le fil de CETTE opération — sur le champ `incidentId`, pas sur le texte. */
+            timeline: components["schemas"]["FeedItem"][];
         };
         /** @description Suppression définitive d'un incident : son identifiant, et le nombre de cascades jouées. */
         IncidentDeleted: {
@@ -3822,6 +3946,74 @@ export interface components {
             av: string;
             initials: string;
         };
+        /** @description Jalon franchi, horodaté et attribué. */
+        Milestone: {
+            /** @enum {string} */
+            key: "en_route" | "handover" | "on_site";
+            at: string;
+            by: string;
+        };
+        /** @description Liste de missions, telle que les routes de lecture la servent. */
+        MissionList: {
+            missions: components["schemas"]["MissionSnapshot"][];
+        };
+        /**
+         * @description Charge utile propre au `kind`. Union discriminée : le compilateur refuse de
+         *     lire un champ d'ordre sur un transfert.
+         */
+        MissionPayload: {
+            /** @enum {string} */
+            kind: "order";
+            unitId: string;
+            note?: string;
+            etaMin?: number;
+        } | {
+            /** @enum {string} */
+            kind: "resource_request";
+            capability: string;
+            /** @enum {string} */
+            urgency: "high" | "low" | "medium";
+            note?: string;
+        } | {
+            /** @enum {string} */
+            kind: "transfer";
+            /**
+             * @description Ce qui est transféré : une victime, un corps, une personne à héberger.
+             * @enum {string}
+             */
+            subject: "body" | "casualty" | "displaced";
+            /** @description Entité de départ et d'arrivée (site de triage → hôpital, hôpital → morgue…). */
+            fromEntity?: string;
+            toEntity: string;
+            /**
+             * @description Catégorie de triage — jamais de donnée nominative (arbitrage Q3).
+             * @enum {string}
+             */
+            triage?: "black" | "green" | "red" | "yellow";
+            note?: string;
+        };
+        /**
+         * @description Forme sérialisable — le seul format qui traverse les frontières
+         *     (persistance, HTTP, événements).
+         */
+        MissionSnapshot: {
+            id: string;
+            /** @enum {string} */
+            kind: "order" | "resource_request" | "transfer";
+            /** @description Incident de rattachement : TOUTE mission est ancrée à un incident. */
+            incidentId: string;
+            label: string;
+            from: components["schemas"]["Party"];
+            to: components["schemas"]["Party"];
+            /** @enum {string} */
+            state: "accepted" | "cancelled" | "completed" | "declined" | "in_progress" | "issued";
+            milestones: components["schemas"]["Milestone"][];
+            /** @description Motif — obligatoire au refus et à l'annulation. */
+            reason?: string;
+            payload: components["schemas"]["MissionPayload"];
+            issuedAt: string;
+            updatedAt: string;
+        };
         /** @description Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
         MorgueSite: {
             id: string;
@@ -3877,6 +4069,10 @@ export interface components {
          * @enum {string}
          */
         MorgueStatus: "closed" | "full" | "op" | "partial";
+        /** @description Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun. */
+        MyTracker: {
+            tracker: components["schemas"]["Tracker"] | null;
+        };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
         Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
@@ -3895,6 +4091,65 @@ export interface components {
             ok: boolean;
         };
         /**
+         * @description Représentation sérialisable d'un bon de travail — le seul format qui
+         *     traverse les frontières (persistance, HTTP, événements). Les noms de champs
+         *     reprennent ceux déjà consommés par l'écran « Bons de travail » du frontend
+         *     pour que le module se branche sans adaptation côté web.
+         */
+        OrderSnapshot: {
+            id: string;
+            subject: string;
+            /** @description Unité responsable de l'exécution (ex. « 3e BG »). */
+            unit: string;
+            /** @description Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné. */
+            assignee: string;
+            /** @enum {string} */
+            priority: "high" | "low" | "medium" | "urgent";
+            /** @enum {string} */
+            status: "approved" | "assigned" | "cancelled" | "done" | "inprogress" | "requested" | "verified";
+            /** @description Échéance affichable (ex. « Aujourd'hui 14:00 »). */
+            sla: string;
+            /** @description Horodatage affichable de création (ex. « 06:15 »). */
+            created: string;
+            /** @description Incident de rattachement, si le bon découle d'une opération. */
+            incidentId?: string;
+            /** @description Motif d'annulation, renseigné uniquement à l'annulation. */
+            cancelReason?: string;
+            /** @description Dernière modification (ISO 8601) — utile au tri et à la synchronisation. */
+            updatedAt: string;
+        };
+        /** @description Indicateurs agrégés alimentant les tuiles de l'écran « Bons de travail ». */
+        OrderSummary: {
+            total: number;
+            /** @description Bons ni terminés, ni vérifiés, ni annulés. */
+            open: number;
+            inProgress: number;
+            /** @description Bons urgents non encore vérifiés — la file à surveiller. */
+            overdue: number;
+            byStatus: {
+                cancelled: number;
+                requested: number;
+                approved: number;
+                assigned: number;
+                inprogress: number;
+                done: number;
+                verified: number;
+            };
+        };
+        /**
+         * @description Partie prenante d'une mission. `entity` cantonne la boucle à une entité
+         *     précise (unité U2, hôpital H4…) et sert la portée ABAC : c'est ce champ qui
+         *     permet de dire « cette mission est pour VOUS » sans interroger l'annuaire.
+         */
+        Party: {
+            /** @description Rôle attendu du côté concerné (ex. « resp_unit », « tacom »). */
+            role: string;
+            /** @description Matricule, quand la partie est une personne nommée. */
+            userId?: string;
+            /** @description Entité concernée (identifiant d'unité, d'hôpital, d'abri, de morgue). */
+            entity?: string;
+        };
+        /**
          * @description Un compte a oublié son mot de passe : l'administration doit lui régénérer un
          *     code provisoire et le lui remettre. Adressée aux seuls administrateurs qui
          *     peuvent gérer ce compte.
@@ -3908,6 +4163,93 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+        };
+        /**
+         * @description Sévérité d'une zone du panache (pilote la couleur côté carte).
+         * @enum {string}
+         */
+        PlumeLevel: "danger" | "protection" | "vigilance";
+        /**
+         * @description Panache servi au poste : le résultat du calcul, ses zones rendues en
+         *     FeatureCollection GeoJSON — le contrat de la source MapLibre `nrbc-plume`.
+         */
+        PlumeView: {
+            fc: {
+                /** @enum {string} */
+                type: "FeatureCollection";
+                features: {
+                    /** @enum {string} */
+                    type: "Feature";
+                    properties: components["schemas"]["PlumeZoneProps"];
+                    geometry: {
+                        /** @enum {string} */
+                        type: "Polygon";
+                        coordinates: [
+                            number,
+                            number
+                        ][][];
+                    };
+                }[];
+            };
+            incidentId: string;
+            substance: ({
+                id: string;
+                /**
+                 * @description Numéro ONU (étiquette orange des transports de matières dangereuses).
+                 *
+                 *     OPTIONNEL depuis le lot N-3d : 1 361 produits du référentiel n'en ont pas
+                 *     — ils ne voyagent pas sous régime ADR mais restent dangereux, et une
+                 *     bibliothèque de consultation n'a aucune raison de les taire.
+                 */
+                un?: string;
+                /** @description Guide orange ERG correspondant (consignes d'intervention). */
+                ergGuide: string;
+                labels: {
+                    fr: string;
+                    ar: string;
+                    en: string;
+                };
+                /**
+                 * @description `true` = distances relevées sur la fiche CAMEO Chemicals (NOAA) alignée
+                 *     ERG 2024. `false` = ordres de grandeur d'éditions antérieures, à confirmer
+                 *     sur la table 1 de l'ERG 2024 avant tout emploi opérationnel — l'UI
+                 *     l'affiche.
+                 */
+                ergVerified: boolean;
+            } & {
+                hasErgDistances: boolean;
+            }) | null;
+            /** @enum {string} */
+            spill: "large" | "small";
+            /** @description Échéance : H+0 … H+6 (heures de prévision). */
+            hour: number;
+            /** @description Vent du pas retenu — absent si la prévision est indisponible. */
+            wind: components["schemas"]["PlumeWind"] | null;
+            models: ("atp45" | "erg")[];
+            generatedAt: string;
+        };
+        /** @description Vent retenu pour un pas horaire du panache. */
+        PlumeWind: {
+            /** @description Vitesse à 10 m, km/h. */
+            speedKmh: number;
+            /** @description Direction MÉTÉO (d'où vient le vent), degrés depuis le nord. */
+            fromDeg: number;
+            /** @description Heure UTC du pas de prévision utilisé (ISO). */
+            time: string;
+            /** @description Jour (7 h–19 h locales) ou nuit — choisit la distance ERG applicable. */
+            isDay: boolean;
+        };
+        /** @description Propriétés portées par chaque Feature GeoJSON du panache. */
+        PlumeZoneProps: {
+            /** @enum {string} */
+            model: "atp45" | "erg";
+            level: components["schemas"]["PlumeLevel"];
+            /** @enum {string} */
+            kind: "circle" | "square" | "wedge";
+            radiusKm: number | null;
+            reachKm: number | null;
+            /** @description Nappe d'AXE sous le seuil de vent : la carte la trace en tireté, ce n'est pas un périmètre. */
+            lowWind: boolean;
         };
         /** @description Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
         Province: {
@@ -4079,10 +4421,294 @@ export interface components {
                 en: string;
             };
         };
+        /** @description Substance chimique du catalogue (source : table 1 de l'ERG 2024). */
+        Substance: {
+            id: string;
+            /**
+             * @description Numéro ONU (étiquette orange des transports de matières dangereuses).
+             *
+             *     OPTIONNEL depuis le lot N-3d : 1 361 produits du référentiel n'en ont pas
+             *     — ils ne voyagent pas sous régime ADR mais restent dangereux, et une
+             *     bibliothèque de consultation n'a aucune raison de les taire.
+             */
+            un?: string;
+            /** @description Numéro CAS — clé de recherche dans les bases chimiques. */
+            cas?: string;
+            /** @description Guide orange ERG correspondant (consignes d'intervention). */
+            ergGuide: string;
+            labels: {
+                fr: string;
+                ar: string;
+                en: string;
+            };
+            /** @description Synonymes et noms commerciaux — la recherche doit les trouver. */
+            synonyms?: string[];
+            /** @description Classe de danger ADR (pilote le pictogramme, lot N-1). */
+            hazardClass?: string;
+            /**
+             * @description État physique au rejet — pilote le symbole et le vocabulaire de l'UI.
+             * @enum {string}
+             */
+            state: "gas" | "liquid";
+            small?: components["schemas"]["ErgDistances"];
+            large?: components["schemas"]["ErgDistances"];
+            sheet?: components["schemas"]["SubstanceSheet"];
+            /**
+             * @description La FICHE a-t-elle été confrontée à la fiche CAMEO Chemicals (NOAA) ?
+             *
+             *     Distinct de `ergVerified`, qui ne porte que sur les distances. Une fiche
+             *     juste n'implique pas des distances justes, et l'inverse non plus.
+             */
+            sheetVerified?: boolean;
+            /**
+             * @description `true` = distances relevées sur la fiche CAMEO Chemicals (NOAA) alignée
+             *     ERG 2024. `false` = ordres de grandeur d'éditions antérieures, à confirmer
+             *     sur la table 1 de l'ERG 2024 avant tout emploi opérationnel — l'UI
+             *     l'affiche.
+             */
+            ergVerified: boolean;
+        };
+        /** @description Bibliothèque consultable : la page demandée, le compte réel, l'index A–Z et la provenance. */
+        SubstanceLibrary: {
+            substances: components["schemas"]["SubstanceSummary"][];
+            /** @description Nombre d'entrées CORRESPONDANTES, avant le plafond de `limit`. */
+            matched: number;
+            /** @description Effectif par lettre sur TOUTE la bibliothèque — alimente l'index A–Z. */
+            index: {
+                [key: string]: number;
+            };
+            provenance: {
+                total: number;
+                ergVerified: number;
+                withErgDistances: number;
+                sheetVerified: number;
+                withSheet: number;
+            } & {
+                origins: {
+                    source: string;
+                    retrievedAt: string;
+                    authorization: string;
+                    count: number;
+                }[] | null;
+            };
+        };
+        /** @description Catalogue des substances, tel que `GET /nrbc/substances` le sert. */
+        SubstanceList: {
+            substances: components["schemas"]["Substance"][];
+        };
+        /**
+         * @description Fiche opérationnelle d'une substance — dimension « CAMEO Chemicals » (lot N-3).
+         *
+         *     L'ERG donne des DISTANCES ; CAMEO Chemicals donne le COMPORTEMENT : à quoi
+         *     ressemble le produit, où va son nuage, ce qu'il fait aux poumons, ce qu'il
+         *     fait au contact de l'eau. Ce sont deux jeux de données distincts, et les
+         *     confondre conduirait à croire qu'une fiche vérifiée vaut distance vérifiée.
+         *
+         *     Tous les champs sont en français : ils sont lus par l'intervenant, pas par une
+         *     machine.
+         */
+        SubstanceSheet: {
+            /** @description Aspect et odeur — la reconnaissance sur zone commence par là. */
+            appearance: string;
+            /**
+             * @description Densité de vapeur rapportée à l'air.
+             *     `> 1` : le nuage rampe et s'accumule dans les points bas, les caves, les
+             *     fosses. `< 1` : il s'élève. Ce seul chiffre change le sens d'évacuation.
+             */
+            vaporDensity?: number;
+            boilingPointC?: number;
+            /** @description Comportement au rejet — ce que l'intervenant doit anticiper. */
+            behaviour: string;
+            health: string;
+            fire: string;
+            /** @description Réactivité et incompatibilités — l'eau en est souvent une. */
+            reactivity: string;
+            /** @description Protection individuelle minimale. */
+            ppe: string;
+            /** @description Conduite à tenir devant une victime — le geste, pas la théorie. */
+            firstAid?: string;
+            /** @description Lutte contre l'incendie : agents, précautions, ce qu'il ne faut pas faire. */
+            fireFighting?: string;
+            /** @description Intervention hors incendie : endiguement, absorption, décontamination. */
+            nonFireResponse?: string;
+            /** @description Profil chimique — comportement détaillé, produits de décomposition. */
+            profile?: string;
+            /** @description Dangers particuliers signalés hors des rubriques précédentes. */
+            specialHazards?: string;
+            /** @description Consignes d'isolement et d'évacuation rédigées (distinctes des distances ERG). */
+            isolationAdvice?: string;
+            /**
+             * @description Seuil IDLH en ppm (NIOSH) — « immédiatement dangereux pour la vie ou la
+             *     santé ». Sert à qualifier une mesure de terrain, pas à poser un périmètre.
+             */
+            idlhPpm?: number;
+            /** @description Point d'éclair en °C, quand la source n'est pas la NFPA. */
+            flashPointC?: number;
+        };
+        /** @description Ce que la LISTE transporte : tout sauf la fiche, qui pèse trop. */
+        SubstanceSummary: {
+            small?: components["schemas"]["ErgDistances"];
+            large?: components["schemas"]["ErgDistances"];
+            id: string;
+            /**
+             * @description Numéro ONU (étiquette orange des transports de matières dangereuses).
+             *
+             *     OPTIONNEL depuis le lot N-3d : 1 361 produits du référentiel n'en ont pas
+             *     — ils ne voyagent pas sous régime ADR mais restent dangereux, et une
+             *     bibliothèque de consultation n'a aucune raison de les taire.
+             */
+            un?: string;
+            /** @description Guide orange ERG correspondant (consignes d'intervention). */
+            ergGuide: string;
+            labels: {
+                fr: string;
+                ar: string;
+                en: string;
+            };
+            /**
+             * @description `true` = distances relevées sur la fiche CAMEO Chemicals (NOAA) alignée
+             *     ERG 2024. `false` = ordres de grandeur d'éditions antérieures, à confirmer
+             *     sur la table 1 de l'ERG 2024 avant tout emploi opérationnel — l'UI
+             *     l'affiche.
+             */
+            ergVerified: boolean;
+            /** @description Numéro CAS — clé de recherche dans les bases chimiques. */
+            cas?: string;
+            /** @description Synonymes et noms commerciaux — la recherche doit les trouver. */
+            synonyms?: string[];
+            /** @description Classe de danger ADR (pilote le pictogramme, lot N-1). */
+            hazardClass?: string;
+            /**
+             * @description État physique au rejet — pilote le symbole et le vocabulaire de l'UI.
+             * @enum {string}
+             */
+            state: "gas" | "liquid";
+            /**
+             * @description La FICHE a-t-elle été confrontée à la fiche CAMEO Chemicals (NOAA) ?
+             *
+             *     Distinct de `ergVerified`, qui ne porte que sur les distances. Une fiche
+             *     juste n'implique pas des distances justes, et l'inverse non plus.
+             */
+            sheetVerified?: boolean;
+        } & {
+            hasSheet: boolean;
+        };
         /** @description Code provisoire d'un compte : `null` une fois le mot de passe choisi. */
         TempCode: {
             tempPassword: string | null;
         };
+        /** @description Un aéronef inscrit à la surveillance par un opérateur. */
+        TrackedAircraft: {
+            id: string;
+            /** @description Code saisi, normalisé (majuscules, sans espaces ni tirets). */
+            code: string;
+            codeKind: components["schemas"]["AircraftCodeKind"];
+            /**
+             * @description Adresse OACI 24 bits, quand elle est connue (minuscules).
+             *
+             *     Renseignée d'office si le code saisi EST une adresse OACI, sinon laissée à
+             *     l'opérateur. C'est le seul appariement sans ambiguïté : dès qu'elle existe,
+             *     elle prime sur l'indicatif et le squawk.
+             */
+            icao24?: string;
+            /** @description Libellé lisible affiché sur la carte (ex. « Canadair 01 »). */
+            label: string;
+            role: components["schemas"]["AircraftRole"];
+            /** @description Incident auquel l'appareil est rattaché, si engagé. */
+            incidentId?: string;
+            /** @description Un appareil archivé n'est plus interrogé ni affiché. */
+            archived: boolean;
+            /** @description ISO 8601. */
+            addedAt: string;
+            /** @description Identifiant de l'opérateur qui l'a inscrit (traçabilité). */
+            addedBy: string;
+        };
+        /** @description Un appareil inscrit, enrichi de sa position si le flux l'a vu. */
+        TrackedAircraftState: {
+            aircraft: components["schemas"]["TrackedAircraft"];
+            position: components["schemas"]["AircraftPosition"] | null;
+            status: components["schemas"]["TrackingStatus"];
+        };
+        /** @description Un traceur déclaré au registre. */
+        Tracker: {
+            id: string;
+            /**
+             * @description IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un
+             *     partage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne
+             *     peut présenter.
+             */
+            imei: string;
+            source: components["schemas"]["TrackerSource"];
+            /** @description Partage par l'application : le compte (matricule) qui partage sa position. */
+            account?: string;
+            /** @description Nom d'usage : « Ambulance 04 », « VLTT Cne Alami ». */
+            label: string;
+            target: components["schemas"]["TrackerTarget"] | null;
+            /** @description Opération sur laquelle le moyen est engagé, si elle est connue. */
+            incidentId: string | null;
+            /**
+             * @description Traceur retiré du service sans être effacé : il cesse d'être admis à la
+             *     poignée de main et sort des cartes, mais son historique reste lisible.
+             */
+            archived: boolean;
+            createdBy: string;
+            createdAt: string;
+            /** @description Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix. */
+            last: components["schemas"]["TrackerFix"] | null;
+            /**
+             * @description Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut
+             *     émettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre
+             *     les deux ferait passer un boîtier vivant pour un boîtier muet.
+             */
+            lastSeenAt: string | null;
+            /** @description Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX. */
+            trail: components["schemas"]["TrackerFix"][];
+        };
+        /** @description Une position relevée par un traceur, telle qu'ARGOS la conserve. */
+        TrackerFix: {
+            /** @description Millisecondes UTC — l'horodatage du BOÎTIER, pas celui de la réception. */
+            at: number;
+            /** @description [lng, lat] en degrés. */
+            ll: [
+                number,
+                number
+            ];
+            speedKmh: number;
+            headingDeg: number;
+            altitudeM: number;
+            satellites: number;
+            priority: components["schemas"]["AvlPriority"];
+        };
+        /**
+         * @description D'où viennent les positions.
+         *      - `device` : un boîtier FMC920 sur le réseau, identifié par son IMEI à la
+         *        poignée de main TCP (ADR 0008) ;
+         *      - `app`    : le compte d'un personnel partage la position de son téléphone
+         *        depuis l'application ; seul CE compte peut verser ses positions, et un
+         *        compte n'a qu'un partage (ADR 0008, révision).
+         * @enum {string}
+         */
+        TrackerSource: "app" | "device";
+        TrackerTarget: {
+            kind: components["schemas"]["TrackerTargetKind"];
+            /** @description Identifiant du moyen dans son propre registre (U1, VEH-12, matricule…). */
+            id: string;
+        };
+        /**
+         * @description Ce qu'un traceur équipe.
+         *
+         *     Le rattachement est TYPÉ plutôt que d'être un identifiant nu : ARGOS suit des
+         *     unités, des véhicules et des personnels, et un boîtier posé sur une ambulance
+         *     ne se lit pas comme un boîtier porté par un chef de détachement. Le type dit
+         *     comment interpréter la trace.
+         * @enum {string}
+         */
+        TrackerTargetKind: "equipment" | "personnel" | "unit" | "vehicle";
+        /**
+         * @description État de suivi d'un appareil inscrit.
+         * @enum {string}
+         */
+        TrackingStatus: "airborne" | "ground" | "no_signal";
         TransportMovement: {
             id: string;
             mission: string;
@@ -6671,11 +7297,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de OrderSnapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSnapshot"][];
+                };
             };
         };
     };
@@ -6692,11 +7321,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OrderSnapshot */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSnapshot"];
+                };
             };
         };
     };
@@ -6709,11 +7341,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OrderSummary */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSummary"];
+                };
             };
         };
     };
@@ -6728,11 +7363,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OrderSnapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSnapshot"];
+                };
             };
         };
     };
@@ -6751,11 +7389,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OrderSnapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSnapshot"];
+                };
             };
         };
     };
@@ -6774,11 +7415,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OrderSnapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSnapshot"];
+                };
             };
         };
     };
@@ -6797,11 +7441,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OrderSnapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSnapshot"];
+                };
             };
         };
     };
@@ -6820,11 +7467,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OrderSnapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderSnapshot"];
+                };
             };
         };
     };
@@ -6839,11 +7489,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de TrackedAircraft */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TrackedAircraft"][];
+                };
             };
         };
     };
@@ -6860,6 +7513,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description TrackedAircraft */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedAircraft"];
+                };
+            };
             /** @description Code ou libellé invalide. */
             400: {
                 headers: {
@@ -6887,11 +7549,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description AircraftStates */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AircraftStates"];
+                };
             };
         };
     };
@@ -6906,11 +7571,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Ok */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
             };
         };
     };
@@ -6929,11 +7597,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description TrackedAircraft */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TrackedAircraft"];
+                };
             };
         };
     };
@@ -6948,11 +7619,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description TrackedAircraft */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TrackedAircraft"];
+                };
             };
         };
     };
@@ -6967,11 +7641,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description TrackedAircraft */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TrackedAircraft"];
+                };
             };
         };
     };
@@ -6984,11 +7661,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description SubstanceList */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubstanceList"];
+                };
             };
         };
     };
@@ -7010,11 +7690,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description SubstanceLibrary */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SubstanceLibrary"];
+                };
             };
         };
     };
@@ -7029,6 +7712,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Substance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Substance"];
+                };
+            };
             /** @description Substance inconnue. */
             404: {
                 headers: {
@@ -7054,11 +7746,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description PlumeView */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PlumeView"];
+                };
             };
         };
     };
@@ -7073,11 +7768,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de Tracker */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Tracker"][];
+                };
             };
         };
     };
@@ -7094,6 +7792,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Tracker */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracker"];
+                };
+            };
             /** @description IMEI mal formé ou déjà déclaré ; compte partageant déjà sa position. */
             400: {
                 headers: {
@@ -7112,11 +7819,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MyTracker */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MyTracker"];
+                };
             };
         };
     };
@@ -7135,6 +7845,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Tracker */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracker"];
+                };
+            };
             /** @description Ce partage n'est pas celui du compte connecté. */
             403: {
                 headers: {
@@ -7162,6 +7881,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Tracker */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracker"];
+                };
+            };
             /** @description Traceur inconnu. */
             404: {
                 headers: {
@@ -7182,6 +7910,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deleted"];
+                };
+            };
             /** @description Réservé au Super Administrateur. */
             403: {
                 headers: {
@@ -7213,6 +7950,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Tracker */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracker"];
+                };
+            };
             /** @description Traceur inconnu. */
             404: {
                 headers: {
@@ -7309,11 +8055,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MissionList */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MissionList"];
+                };
             };
         };
     };
@@ -7330,6 +8079,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
             /** @description Corps invalide ou nature de mission inconnue. */
             400: {
                 headers: {
@@ -7348,11 +8106,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MissionList */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MissionList"];
+                };
             };
         };
     };
@@ -7365,11 +8126,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MissionList */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MissionList"];
+                };
             };
         };
     };
@@ -7384,6 +8148,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MissionSnapshot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
             /** @description Mission introuvable. */
             404: {
                 headers: {
@@ -7404,6 +8177,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
             /** @description Vous n'êtes pas le destinataire de cette mission. */
             403: {
                 headers: {
@@ -7435,6 +8217,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
             /** @description Motif manquant. */
             400: {
                 headers: {
@@ -7466,6 +8257,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
             /** @description Vous n'êtes pas le destinataire de cette mission. */
             403: {
                 headers: {
@@ -7493,6 +8293,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
             /** @description Vous n'êtes pas le destinataire de cette mission. */
             403: {
                 headers: {
@@ -7517,6 +8326,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
             /** @description Motif manquant. */
             400: {
                 headers: {
@@ -7544,6 +8362,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description IncidentDashboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDashboard"];
+                };
+            };
             /** @description Incident inconnu — ou hors de la portée du compte. */
             404: {
                 headers: {

@@ -1,5 +1,6 @@
 import { Controller, Get, NotFoundException, Param } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { DomainService } from "@/modules/domain/domain.service";
@@ -18,6 +19,7 @@ export class IncidentDashboardController {
   ) {}
 
   @Get("incidents/:id/dashboard")
+  @ApiReturns("IncidentDashboard")
   @RequirePermission("dash_incident:view")
   @ApiOperation({
     summary: "Tableau de bord d'UNE opération.",

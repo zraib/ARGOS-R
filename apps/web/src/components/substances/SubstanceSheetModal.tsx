@@ -8,7 +8,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { hazardLabel } from "@/lib/helpers";
 import { useArgos, useDict } from "@/lib/store";
 import { api } from "@/lib/api";
-import { pictogramFor, type Substance } from "@/lib/nrbc/substance";
+import { pictogramFor, type Substance, type SubstanceDetail } from "@/lib/nrbc/substance";
 
 // ============================================================================
 // Fiche d'une substance, en modale (lot N-5)
@@ -57,7 +57,7 @@ function Propriete({ label, value, alerte }: { label: string; value: string; ale
 export function SubstanceSheetModal({ summary, onClose }: Props) {
   const t = useDict();
   const lang = useArgos((s) => s.lang);
-  const [detail, setDetail] = useState<Substance | null>(null);
+  const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [echec, setEchec] = useState(false);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export function SubstanceSheetModal({ summary, onClose }: Props) {
       const { data, error } = await api.getSubstance(summary.id);
       if (!vivant) return;
       if (error || !data) setEchec(true);
-      else setDetail(data as unknown as Substance);
+      else setDetail(data);
     })();
     return () => {
       vivant = false;

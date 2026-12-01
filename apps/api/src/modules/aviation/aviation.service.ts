@@ -12,7 +12,7 @@ import {
   type AircraftPatch,
   type AircraftWatchlistRepository,
 } from "@/modules/aviation/ports/aircraft-watchlist.port";
-import { FLIGHT_FEED, type FlightFeed } from "@/modules/aviation/ports/flight-feed.port";
+import { FLIGHT_FEED, type FlightFeed, type FlightFeedHealth } from "@/modules/aviation/ports/flight-feed.port";
 
 // ============================================================================
 // ARGOS — service de suivi aérien (couche applicative)
@@ -41,6 +41,17 @@ export interface AddAircraftInput {
   icao24?: string;
 }
 
+/** Positions courantes des appareils inscrits, avec le fournisseur qui les a données. */
+export interface AircraftStates {
+  /** Fournisseur en service — un opérateur doit savoir si le flux est réel ou d'exercice. */
+  feed: string;
+  /** Santé du fournisseur : distingue « aucun appareil » de « flux indisponible ». */
+  feedHealth: FlightFeedHealth | null;
+  /** Instant de la réponse, ISO 8601. */
+  at: string;
+  aircraft: TrackedAircraftState[];
+}
+
 @Injectable()
 export class AviationService {
   constructor(
@@ -61,7 +72,7 @@ export class AviationService {
    * lire « fournisseur indisponible ». Ce sont deux situations opposées pour
    * un état-major.
    */
-  get feedHealth(): { available: boolean; reason?: string; retryAt?: string } | null {
+  get feedHealth(): FlightFeedHealth | null {
     return this.feed.health?.() ?? null;
   }
 

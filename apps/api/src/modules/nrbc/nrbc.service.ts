@@ -10,6 +10,18 @@ export type SubstanceSummary = Omit<Substance, "sheet"> & { hasSheet: boolean };
 /** Langue d'affichage retenue pour le classement alphabétique. */
 export type LibraryLang = "fr" | "en" | "ar";
 
+/** Bibliothèque consultable : la page demandée, le compte réel, l'index A–Z et la provenance. */
+export interface SubstanceLibrary {
+  substances: SubstanceSummary[];
+  /** Nombre d'entrées CORRESPONDANTES, avant le plafond de `limit`. */
+  matched: number;
+  /** Effectif par lettre sur TOUTE la bibliothèque — alimente l'index A–Z. */
+  index: Record<string, number>;
+  provenance: ReturnType<typeof libraryProvenance> & {
+    origins: { source: string; retrievedAt: string; authorization: string; count: number }[] | null;
+  };
+}
+
 /**
  * Lettre de classement d'un libellé : première lettre latine, accents ôtés.
  * Tout ce qui n'est pas A–Z — un nom commençant par un chiffre, un tiret ou un
@@ -96,16 +108,7 @@ export class NrbcService {
   async library(
     query?: string,
     opts: { letter?: string; limit?: number; lang?: LibraryLang } = {},
-  ): Promise<{
-    substances: SubstanceSummary[];
-    /** Nombre d'entrées CORRESPONDANTES, avant le plafond de `limit`. */
-    matched: number;
-    /** Effectif par lettre sur TOUTE la bibliothèque — alimente l'index A–Z. */
-    index: Record<string, number>;
-    provenance: ReturnType<typeof libraryProvenance> & {
-      origins: { source: string; retrievedAt: string; authorization: string; count: number }[] | null;
-    };
-  }> {
+  ): Promise<SubstanceLibrary> {
     const all = await this.catalog.list();
     const lang = opts.lang ?? "fr";
     const nom = (x: Substance) => x.labels[lang] || x.labels.fr;

@@ -29,11 +29,12 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { responsibilityOfRole } from "@/shared/responsibilities";
-import { MissionService } from "@/modules/missions/application/mission.service";
+import { MissionService, type MissionList } from "@/modules/missions/application/mission.service";
 import {
   isMissionKind,
   isMissionState,
@@ -68,6 +69,7 @@ export class MissionsController {
   constructor(private readonly missions: MissionService) {}
 
   @Get()
+  @ApiReturns("MissionList")
   @RequirePermission("missions:view")
   @ApiOperation({ summary: "Missions filtrées (incident, nature, état, boucles ouvertes)." })
   @ApiQuery({ name: "incidentId", required: false })
@@ -79,7 +81,7 @@ export class MissionsController {
     @Query("kind") kind?: string,
     @Query("state") state?: string,
     @Query("openOnly") openOnly?: string,
-  ) {
+  ): Promise<MissionList> {
     return {
       missions: await this.missions.list({
         ...(incidentId ? { incidentId } : {}),
@@ -91,6 +93,7 @@ export class MissionsController {
   }
 
   @Get("inbox")
+  @ApiReturns("MissionList")
   @RequirePermission("missions:view")
   @ApiOperation({
     summary: "Boucles ouvertes attendant un geste de moi.",
@@ -98,18 +101,20 @@ export class MissionsController {
       "Ce que l'écran « Ordres reçus » affiche et ce que compte la pastille de la barre haute. " +
       "Le destinataire est résolu depuis la session (rôle + entité affectée), jamais depuis la requête.",
   })
-  async inbox(@CurrentUser() user: AuthUser) {
+  async inbox(@CurrentUser() user: AuthUser): Promise<MissionList> {
     return { missions: await this.missions.inbox(actorOf(user)) };
   }
 
   @Get("outbox")
+  @ApiReturns("MissionList")
   @RequirePermission("missions:view")
   @ApiOperation({ summary: "Boucles ouvertes que j'ai émises — le suivi de mes demandes." })
-  async outbox(@CurrentUser() user: AuthUser) {
+  async outbox(@CurrentUser() user: AuthUser): Promise<MissionList> {
     return { missions: await this.missions.outbox(actorOf(user)) };
   }
 
   @Get(":id")
+  @ApiReturns("MissionSnapshot")
   @RequirePermission("missions:view")
   @ApiOperation({ summary: "Une mission par son identifiant." })
   @ApiResponse({ status: 404, description: "Mission introuvable." })
@@ -118,6 +123,7 @@ export class MissionsController {
   }
 
   @Post()
+  @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:create")
   @ApiOperation({
     summary: "Émettre une mission (ordre, demande de moyen, transfert).",
@@ -143,6 +149,7 @@ export class MissionsController {
   }
 
   @Post(":id/accept")
+  @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
   @ApiOperation({ summary: "Accuser réception — réservé au destinataire." })
   @ApiResponse({ status: 403, description: "Vous n'êtes pas le destinataire de cette mission." })
@@ -152,6 +159,7 @@ export class MissionsController {
   }
 
   @Post(":id/decline")
+  @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
   @ApiOperation({ summary: "Refuser avec motif — réservé au destinataire." })
   @ApiResponse({ status: 400, description: "Motif manquant." })
@@ -161,6 +169,7 @@ export class MissionsController {
   }
 
   @Post(":id/milestone")
+  @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
   @ApiOperation({ summary: "Franchir un jalon (en route, sur zone, relève) — réservé au destinataire." })
   @ApiResponse({ status: 403, description: "Vous n'êtes pas le destinataire de cette mission." })
@@ -170,6 +179,7 @@ export class MissionsController {
   }
 
   @Post(":id/complete")
+  @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
   @ApiOperation({ summary: "Clore la boucle — réservé au destinataire." })
   @ApiResponse({ status: 403, description: "Vous n'êtes pas le destinataire de cette mission." })
@@ -178,6 +188,7 @@ export class MissionsController {
   }
 
   @Post(":id/cancel")
+  @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
   @ApiOperation({ summary: "Annuler avec motif — réservé à l'émetteur." })
   @ApiResponse({ status: 400, description: "Motif manquant." })
