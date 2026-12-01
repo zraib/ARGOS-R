@@ -28,7 +28,7 @@ export interface LiveOrsecBoard {
   /** Effectifs déclarés des unités déployées / prêtes. */
   personnel: { engaged: number; available: number };
   vehicles: { engaged: number | null; available: number | null };
-  /** Lits occupés / lits armés du réseau, en %, ou `null` sans lit déclaré. */
+  /** Lits occupés / lits armés des établissements déclarés, en %, ou `null` sans déclaration. */
   hospitalLoad: number | null;
   sheltersActive: number;
   org: { role: string; name: string }[];
@@ -42,7 +42,7 @@ export interface OrsecSources {
   dashStats: DashStats | null;
   incidents: Pick<Incident, "archived" | "casualties">[];
   units: Pick<Unit, "dispo" | "eff">[];
-  hospitals: Pick<Hospital, "lits" | "occ">[];
+  hospitals: Pick<Hospital, "lits" | "occ" | "reportedAt">[];
   shelters: unknown[];
   catalog?: Pick<Catalog, "orsec"> | null;
 }
@@ -66,8 +66,11 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
   const ready = src.units.filter((u) => u.dispo === "ready");
   const eff = (list: Pick<Unit, "eff">[]) => list.reduce((n, u) => n + Math.max(0, u.eff ?? 0), 0);
 
-  const lits = src.hospitals.reduce((n, h) => n + Math.max(0, h.lits), 0);
-  const occ = src.hospitals.reduce((n, h) => n + Math.max(0, h.occ), 0);
+  // Seuls les établissements qui ont déclaré leur occupation comptent : un
+  // hôpital « non renseigné » n'est pas un hôpital vide.
+  const declared = src.hospitals.filter((h) => h.reportedAt);
+  const lits = declared.reduce((n, h) => n + Math.max(0, h.lits), 0);
+  const occ = declared.reduce((n, h) => n + Math.max(0, h.occ), 0);
 
   const o = src.catalog?.orsec;
   return {

@@ -24,7 +24,7 @@ describe("tableau ORSEC — sources réelles seulement", () => {
         { casualties: { dead: 9, injured: 9, missing: 9 }, archived: true },
       ],
       units: [{ dispo: "deployed", eff: 120 }, { dispo: "ready", eff: 80 }, { dispo: "standby", eff: 40 }],
-      hospitals: [{ lits: 100, occ: 60 }, { lits: 100, occ: 80 }],
+      hospitals: [{ lits: 100, occ: 60, reportedAt: "2026-12-01T08:00:00Z" }, { lits: 100, occ: 80, reportedAt: "2026-12-01T08:00:00Z" }, { lits: 500, occ: 0 }],
       shelters: [{}, {}],
     });
     expect(b.planLevel).toBe(4);
@@ -49,5 +49,9 @@ describe("tableau ORSEC — sources réelles seulement", () => {
   it("« — » pour une valeur sans source", () => {
     expect(orsecValue(null)).toBe("—");
     expect(orsecValue(42, " %")).toBe("42 %");
+  });
+
+  it("un réseau dont aucun établissement n'a déclaré son occupation n'a pas de charge", () => {
+    expect(buildOrsecBoard({ ...vide, hospitals: [{ lits: 300, occ: 0 }] }).hospitalLoad).toBeNull();
   });
 });

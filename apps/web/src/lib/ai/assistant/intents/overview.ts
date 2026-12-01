@@ -24,9 +24,10 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const inTransit = mov.filter((m) => m.progress < 100).length;
   const delayed = mov.filter((m) => m.delayMin > 0).length;
   const hospitals = ctx.hospitals ?? [];
-  const milHosps = hospitals.filter((h) => h.kind === "mil");
-  const avgHospOcc = milHosps.length ? Math.round(milHosps.reduce((a, h) => a + (h.lits ? (h.occ / h.lits) * 100 : 0), 0) / milHosps.length) : 0;
-  const avgHospRea = milHosps.length ? Math.round(milHosps.reduce((a, h) => a + (h.rea ? (h.reaOcc / h.rea) * 100 : 0), 0) / milHosps.length) : 0;
+  // Moyennes sur les seuls établissements militaires qui ont déclaré leur occupation.
+  const milHosps = hospitals.filter((h) => h.kind === "mil" && h.reportedAt);
+  const avgHospOcc = milHosps.length ? Math.round(milHosps.reduce((a, h) => a + (h.lits ? (h.occ / h.lits) * 100 : 0), 0) / milHosps.length) : null;
+  const avgHospRea = milHosps.length ? Math.round(milHosps.reduce((a, h) => a + (h.rea ? (h.reaOcc / h.rea) * 100 : 0), 0) / milHosps.length) : null;
   const units = ctx.units;
   const uReady = units.filter((u) => u.dispo === "ready").length;
   const uDeployed = units.filter((u) => u.dispo === "deployed").length;
@@ -46,7 +47,7 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
     `  Décès ${orsec.casualties.dead} · Blessés ${orsec.casualties.injured} · Disparus ${orsec.casualties.missing} · Secourus ${orsecValue(orsec.casualties.rescued)}`,
     ``,
     `SANTÉ (réseau militaire · ${milHosps.length} établissements)`,
-    `  Occupation moyenne lits : ${avgHospOcc}% · Occupation moyenne REA : ${avgHospRea}% · Charge du réseau ${orsecValue(orsec.hospitalLoad, "%")}`,
+    `  Occupation moyenne lits : ${orsecValue(avgHospOcc, "%")} · Occupation moyenne REA : ${orsecValue(avgHospRea, "%")} · Charge du réseau ${orsecValue(orsec.hospitalLoad, "%")}`,
     ``,
     `UNITÉS FAR (${units.length})`,
     `  Prêtes ${uReady} · Déployées ${uDeployed} · En attente ${units.length - uReady - uDeployed} · Readiness moyenne ${avgR}%`,
@@ -79,7 +80,7 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
         { label: "Décès", value: orsec.casualties.dead, level: Math.min(1, orsec.casualties.dead / 3000) },
         { label: "Blessés", value: orsec.casualties.injured, level: Math.min(1, orsec.casualties.injured / 6000) },
         { label: "Unités prêtes", value: uReady, level: 1 - Math.min(1, uDeployed / Math.max(1, units.length)) },
-        { label: "Occup. hôp. moyen", value: `${avgHospOcc}%`, level: avgHospOcc / 100 },
+        { label: "Occup. hôp. moyen", value: orsecValue(avgHospOcc, "%"), level: (avgHospOcc ?? 0) / 100 },
         { label: "Convois en cours", value: inTransit, level: Math.min(1, inTransit / 10) },
         { label: "Séismes ≥ M4.5", value: quakeHigh, level: Math.min(1, quakeHigh / 5) },
       ],
