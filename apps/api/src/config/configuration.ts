@@ -23,7 +23,7 @@ export interface AppConfig {
 }
 
 /** Secret de développement par défaut — refusé en production. */
-const DEFAULT_DEV_SECRET = "argos-dev-secret-change-me";
+export const DEFAULT_DEV_SECRET = "argos-dev-secret-change-me";
 
 /** Longueur minimale du secret de signature des jetons en production. */
 const MIN_PRODUCTION_SECRET_LENGTH = 32;

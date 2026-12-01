@@ -171,7 +171,7 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
 describe("Morgue — une modification se rend comme la liste", () => {
   it("PATCH rend le site avec son statut calculé et son type, comme GET /morgues", () => {
     const d = new DomainService();
-    const site = d.createMorgue({ nom: "Morgue test", type: "permanent", region: "Rabat-Salé-Kénitra", ville: "Rabat", capacity: 1 }).site!;
+    const site = d.createMorgue({ nom: "Morgue test", type: "hospital", region: "Rabat-Salé-Kénitra", ville: "Rabat", capacity: 1 }).site!;
     const modifie = d.updateMorgue(site.id, { staff: 3 });
     expect(modifie).toEqual(d.listMorgues().find((m) => m.id === site.id));
   });
