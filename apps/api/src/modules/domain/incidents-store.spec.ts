@@ -192,26 +192,32 @@ describe("Incidents — passage de domain.json à la base", () => {
     process.env = { ...saved };
   });
 
-  /** Charge le service APRÈS avoir posé l'environnement (dev-store lit le dossier à l'import). */
-  function charger(fichier?: object) {
+  /**
+   * Charge le service APRÈS avoir posé l'environnement (dev-store lit le dossier
+   * à l'import). Le fichier peut se construire sur la version courante du seed :
+   * il n'est lu qu'à l'instanciation du service.
+   */
+  function charger(fichier?: object | ((version: number) => object)) {
     const dir = mkdtempSync(join(tmpdir(), "argos-incidents-store-"));
-    if (fichier) writeFileSync(join(dir, "domain.json"), JSON.stringify(fichier), "utf8");
     process.env.STATE_SNAPSHOT = "on";
     process.env.DEV_DATA_DIR = dir;
     let mod!: typeof import("@/modules/domain/domain.service");
     jest.isolateModules(() => {
       mod = require("@/modules/domain/domain.service") as typeof import("@/modules/domain/domain.service");
     });
-    return { dir, DomainService: mod.DomainService, version: mod.DOMAIN_SEED_VERSION };
+    const version = mod.DOMAIN_SEED_VERSION;
+    const contenu = typeof fichier === "function" ? fichier(version) : fichier;
+    if (contenu) writeFileSync(join(dir, "domain.json"), JSON.stringify(contenu), "utf8");
+    return { dir, DomainService: mod.DomainService, version };
   }
 
   it("base vide + domain.json : incidents, victimes et postes du fichier passent en base, et le fichier reste lisible", async () => {
-    const { dir, DomainService, version } = charger({
-      seedVersion: 6,
+    const { dir, DomainService, version } = charger((v) => ({
+      seedVersion: v,
       incidents: [incident("INC-9001", { titre: "Créé sur la station" })],
       victims: [victime("V-1", "INC-9001")],
       posts: [poste("P-1", "INC-9001")],
-    });
+    }));
     const avant = readFileSync(join(dir, "domain.json"), "utf8");
     const store = new MemoryIncidentsStore();
     const svc = new DomainService(store);

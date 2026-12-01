@@ -46,13 +46,13 @@ function Chiffre({ label, value, unit, tone = "text-rdia-600 dark:text-rdia-50" 
   );
 }
 
-/** Une tuile de graphique : le titre, une pastille d'état, une ligne de contexte, le graphique. */
-function Graphique({ titre, eyebrow, pill, tone, children }: { titre: string; eyebrow: string; pill: string; tone: Tone; children: ReactNode }) {
+/** Une tuile de graphique : le titre, une pastille d'état (facultative), une ligne de contexte, le graphique. */
+function Graphique({ titre, eyebrow, pill, tone, children }: { titre: string; eyebrow: string; pill?: string; tone: Tone; children: ReactNode }) {
   return (
     <div className={`carte flex flex-col p-4 ${CHART_BOX}`}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 truncate text-sm font-semibold text-rdia-600 dark:text-rdia-50">{titre}</h3>
-        <Pill tone={tone} label={pill} size="sm" />
+        {pill && <Pill tone={tone} label={pill} size="sm" />}
       </div>
       <p className={`mt-0.5 ${MICRO}`}>{eyebrow}</p>
       <div className="mt-2 min-h-0 flex-1">{children}</div>
@@ -84,17 +84,18 @@ export default function AnalytiquePage() {
 
   /** « [HC037] Nom · Ville… » → « Nom · Ville » : l'indicatif et les points de suspension ne se lisent pas. */
   const cleanLabel = (s: string) => s.replace(/^\[[^\]]+\]\s*/g, "").replace(/…\s*$/g, "").replace(/\.{3,}\s*$/g, "").trim();
-  const hotHosps = useMemo(() => (a.hospitalSat ?? []).filter((h) => h.value >= 85).map((h) => cleanLabel(h.label)), [a.hospitalSat]);
-  const peakSat = useMemo(() => Math.max(0, ...(a.hospitalSat ?? []).map((h) => h.value)), [a.hospitalSat]);
-  const avgResponseSeg = useMemo(() => {
-    const arr = a.responseTimes ?? [];
-    return arr.length ? Math.round(arr.reduce((s, r) => s + r.value, 0) / arr.length) : 0;
-  }, [a.responseTimes]);
+  // La saturation ne porte que sur les établissements qui ont DÉCLARÉ leur
+  // occupation (l'API écarte les autres) : sans déclaration, pas de pic.
+  const hospitalSat = a.hospitalSat ?? [];
+  const hasSat = hospitalSat.length > 0;
+  const hotHosps = useMemo(() => hospitalSat.filter((h) => h.value >= 85).map((h) => cleanLabel(h.label)), [hospitalSat]);
+  const peakSat = useMemo(() => Math.max(0, ...hospitalSat.map((h) => h.value)), [hospitalSat]);
   const lastTrend = a.incidentTrend?.[a.incidentTrend.length - 1]?.value ?? 0;
   const prevTrend = a.incidentTrend?.[a.incidentTrend.length - 2]?.value ?? lastTrend;
   const trendDelta = prevTrend === 0 ? 0 : Math.round(((lastTrend - prevTrend) / prevTrend) * 100);
-  const slaOk = a.kpis.avgResponse <= 45;
-  const saturation = (a.hospitalSat ?? []).some((h) => h.value >= 90);
+  const saturation = hospitalSat.some((h) => h.value >= 90);
+  /** Un indicateur sans source vaut `null` : on écrit « — », jamais un chiffre. */
+  const num = (v: number | null | undefined) => (v === null || v === undefined ? "—" : v);
 
   const d = new Date();
   const date = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
@@ -105,53 +106,58 @@ export default function AnalytiquePage() {
           label: ma.st_attention,
           texte: peakSat >= 90 ? tpl(ma.synth_tension, { p: peakSat }) : tpl(ma.synth_critical, { n: highCount }),
         }
-      : a.kpis.util < 70
-        ? { tone: "green", label: ma.st_nominal, texte: tpl(ma.synth_nominal, { p: a.kpis.closedRate }) }
-        : { tone: "gold", label: ma.st_monitor, texte: tpl(ma.synth_nominal, { p: a.kpis.closedRate }) };
+      : { tone: "green", label: ma.st_nominal, texte: tpl(ma.synth_nominal, { p: num(a.kpis.closedRate) }) };
 
+  // Délais d'intervention et utilisation globale : ARGOS ne les mesure pas
+  // encore (l'API rend `null`). La tuile le dit au lieu d'afficher un chiffre.
+  const minutes = (v: number | null) => (v === null ? "—" : `${v} ${ma.minutes}`);
   const kpis: { label: string; value: string; icon: string; tint: "or" | "danger" | "green" | "blue"; sub: string }[] = [
-    { label: ma.kpi_response, value: `${a.kpis.avgResponse} ${ma.minutes}`, icon: KPI_ICONS.incidents, tint: slaOk ? "green" : "danger", sub: slaOk ? ma.kpi_sla_ok : ma.kpi_sla_over },
-    { label: ma.kpi_evac_admit, value: `${a.kpis.evacAdmit} ${ma.minutes}`, icon: KPI_ICONS.beds, tint: "or", sub: ma.kpi_care },
-    { label: ma.kpi_closed, value: `${a.kpis.closedRate} %`, icon: KPI_ICONS.units, tint: a.kpis.closedRate >= 50 ? "green" : "or", sub: tpl(ma.kpi_remaining, { n: openCount }) },
-    { label: ma.kpi_util, value: `${a.kpis.util} %`, icon: NAV_ICONS.res, tint: a.kpis.util >= 80 ? "danger" : "blue", sub: a.kpis.util >= 80 ? ma.kpi_high_load : ma.kpi_margin },
+    { label: ma.kpi_response, value: minutes(a.kpis.avgResponse), icon: KPI_ICONS.incidents, tint: "blue", sub: ma.not_tracked },
+    { label: ma.kpi_evac_admit, value: minutes(a.kpis.evacAdmit), icon: KPI_ICONS.beds, tint: "or", sub: ma.not_tracked },
+    {
+      label: ma.kpi_closed, value: a.kpis.closedRate === null ? "—" : `${a.kpis.closedRate} %`, icon: KPI_ICONS.units,
+      tint: (a.kpis.closedRate ?? 0) >= 50 ? "green" : "or", sub: tpl(ma.kpi_remaining, { n: openCount }),
+    },
+    { label: ma.kpi_util, value: a.kpis.util === null ? "—" : `${a.kpis.util} %`, icon: NAV_ICONS.res, tint: "blue", sub: ma.not_tracked },
   ];
 
-  const graphiques: { titre: string; eyebrow: string; pill: string; tone: Tone; node: ReactNode }[] = [
-    {
-      titre: ma.response_times, eyebrow: tpl(ma.ch_segments, { n: avgResponseSeg }), pill: slaOk ? ma.ch_under_sla : ma.ch_over_sla, tone: slaOk ? "green" : "red",
+  // Seuls les graphiques qui ont une source : temps de réponse et issues du
+  // triage (`null` côté API) ne sont pas tracés ; l'utilisation et la
+  // saturation disparaissent tant qu'aucune donnée ne les alimente.
+  const graphiques: { titre: string; eyebrow: string; pill?: string; tone: Tone; node: ReactNode }[] = [
+    ...(a.responseTimes ? [{
+      titre: ma.response_times, eyebrow: ma.ch_window, tone: "gray" as Tone,
       node: <ChartCard titre={ma.response_times} type="bars" data={a.responseTimes} bare />,
-    },
+    }] : []),
     {
       titre: ma.incident_trend, eyebrow: lastTrend ? tpl(ma.ch_today, { n: lastTrend }) : ma.ch_window,
       pill: trendDelta > 0 ? tpl(ma.ch_vs_prev_up, { d: trendDelta }) : trendDelta < 0 ? tpl(ma.ch_vs_prev_down, { d: trendDelta }) : ma.ch_stable,
       tone: trendDelta > 0 ? "amber" : trendDelta < 0 ? "green" : "gray",
       node: <ChartCard titre={ma.incident_trend} type="column3d" data={a.incidentTrend} bare />,
     },
-    {
-      titre: ma.triage_outcomes, eyebrow: ma.ch_triage_zones,
-      pill: (a.triageOutcomes?.[0]?.value ?? 0) > 0 ? ma.ch_priority : ma.ch_standard,
-      tone: (a.triageOutcomes?.[0]?.value ?? 0) <= (a.triageOutcomes?.[2]?.value ?? 1) / 3 ? "green" : "amber",
+    ...(a.triageOutcomes ? [{
+      titre: ma.triage_outcomes, eyebrow: ma.ch_triage_zones, tone: "gray" as Tone,
       node: <DonutChart titre={ma.triage_outcomes} data={a.triageOutcomes} bare />,
-    },
-    {
-      titre: ma.resource_util, eyebrow: ma.ch_weighted, pill: tpl(ma.ch_global, { p: a.kpis.util }), tone: a.kpis.util < 85 ? "green" : "amber",
+    }] : []),
+    ...((a.resourceUtil ?? []).length > 0 ? [{
+      titre: ma.resource_util, eyebrow: ma.ch_measured, tone: "gray" as Tone,
       node: <ChartCard titre={ma.resource_util} type="bars" data={a.resourceUtil} bare />,
-    },
-    {
-      titre: ma.hospital_sat, eyebrow: tpl(ma.ch_peak, { p: peakSat, n: (a.hospitalSat ?? []).length }), pill: saturation ? ma.ch_sat_crit : ma.ch_sat_ok, tone: saturation ? "red" : "green",
+    }] : []),
+    ...(hasSat ? [{
+      titre: ma.hospital_sat, eyebrow: tpl(ma.ch_peak, { p: peakSat, n: hospitalSat.length }), pill: saturation ? ma.ch_sat_crit : ma.ch_sat_ok, tone: (saturation ? "red" : "green") as Tone,
       node: (
         <ChartCard
           titre={ma.hospital_sat}
           type="bars"
           bare
-          data={(a.hospitalSat ?? []).map((x) => {
+          data={hospitalSat.map((x) => {
             const full = cleanLabel(x.label);
             const idx = full.lastIndexOf("·");
             return { ...x, label: idx > -1 ? full.slice(0, idx).trim() : full, subtitle: idx > -1 ? full.slice(idx + 1).trim() : undefined };
           })}
         />
       ),
-    },
+    }] : []),
     {
       titre: ma.severity_dist, eyebrow: tpl(ma.ch_ref, { n: incidents.length }), pill: highCount > 0 ? ma.ch_high_found : ma.ch_no_critical, tone: highCount > 0 ? "red" : "green",
       node: <DonutChart titre={ma.severity_dist} data={severityDist} bare />,
@@ -195,9 +201,9 @@ export default function AnalytiquePage() {
           <Chiffre label={ma.hero_ongoing} value={progCount} tone="text-or-500" />
           <Chiffre label={ma.hero_closed} value={closedCount} tone="text-green-600" />
           <Chiffre label={ma.hero_high} value={highCount} tone={highCount > 0 ? "text-danger-500" : "text-rdia-600 dark:text-rdia-50"} />
-          <Chiffre label={ma.lbl_response} value={a.kpis.avgResponse} unit={ma.minutes} />
-          <Chiffre label={ma.lbl_closure} value={a.kpis.closedRate} unit="%" />
-          <Chiffre label={ma.lbl_means} value={a.kpis.util} unit="%" />
+          <Chiffre label={ma.lbl_response} value={num(a.kpis.avgResponse)} unit={a.kpis.avgResponse === null ? undefined : ma.minutes} />
+          <Chiffre label={ma.lbl_closure} value={num(a.kpis.closedRate)} unit={a.kpis.closedRate === null ? undefined : "%"} />
+          <Chiffre label={ma.lbl_means} value={num(a.kpis.util)} unit={a.kpis.util === null ? undefined : "%"} />
         </div>
       </div>
 
@@ -218,9 +224,11 @@ export default function AnalytiquePage() {
           <div className="carte flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-rdia-600 dark:text-rdia-50">{ma.note_hosp}</h3>
-              <Pill tone={peakSat >= 85 ? "red" : "green"} label={peakSat >= 85 ? ma.note_tension : ma.note_ok} size="sm" />
+              {hasSat && <Pill tone={peakSat >= 85 ? "red" : "green"} label={peakSat >= 85 ? ma.note_tension : ma.note_ok} size="sm" />}
             </div>
-            {hotHosps.length > 0 ? (
+            {!hasSat ? (
+              <p className="text-sm text-gray-700 dark:text-rdia-100">{ma.note_no_reports}</p>
+            ) : hotHosps.length > 0 ? (
               <div className="text-sm text-gray-700 dark:text-rdia-100">
                 <p className="mb-2">{ma.note_above}</p>
                 <ul className="flex flex-col gap-1.5">
@@ -243,8 +251,8 @@ export default function AnalytiquePage() {
               <p className="text-sm text-gray-700 dark:text-rdia-100">{tpl(ma.note_none, { p: peakSat })}</p>
             )}
             <div className="mt-auto grid grid-cols-2 gap-3">
-              <Chiffre label={ma.note_peak} value={peakSat} unit="%" tone={peakSat >= 85 ? "text-danger-500" : "text-rdia-600 dark:text-rdia-50"} />
-              <Chiffre label={ma.note_sites} value={hotHosps.length} tone={hotHosps.length > 0 ? "text-or-500" : "text-green-600"} />
+              <Chiffre label={ma.note_peak} value={hasSat ? peakSat : "—"} unit={hasSat ? "%" : undefined} tone={peakSat >= 85 ? "text-danger-500" : "text-rdia-600 dark:text-rdia-50"} />
+              <Chiffre label={ma.note_sites} value={hasSat ? hotHosps.length : "—"} tone={hotHosps.length > 0 ? "text-or-500" : "text-green-600"} />
             </div>
           </div>
 
@@ -255,8 +263,8 @@ export default function AnalytiquePage() {
             </div>
             <p className="text-sm leading-relaxed text-gray-700 dark:text-rdia-100">
               {highCount > 0
-                ? tpl(ma.note_posture_high, { h: highCount, p: progCount, c: closedCount, u: a.kpis.util })
-                : tpl(ma.note_posture_ok, { p: progCount, c: closedCount, r: a.kpis.closedRate })}
+                ? tpl(ma.note_posture_high, { h: highCount, p: progCount, c: closedCount })
+                : tpl(ma.note_posture_ok, { p: progCount, c: closedCount, r: num(a.kpis.closedRate) })}
             </p>
             <div className="mt-auto grid grid-cols-3 gap-3">
               <Chiffre label={ma.lbl_open} value={openCount} />

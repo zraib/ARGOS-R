@@ -2,6 +2,11 @@
 // ARGOS — données simulées des modules opérationnels
 // Basées sur le MASTER_PLAN §6. Même rôle que lib/data/seed.ts : source unique
 // lue par les écrans des modules, à remplacer plus tard par le client API.
+//
+// Tout ce fichier est de la DÉMONSTRATION : servi par `GET /catalog` et semé
+// dans le domaine seulement avec SEED_DEMO_DATA=on (voir common/demo-data.ts).
+// Les formulaires ICS et les rapports désignent les incidents que le jeu sème
+// (INC-2616 séisme d'Al Haouz, INC-2617 crues de l'Ourika).
 // ============================================================================
 
 export type EquipCondition = "ok" | "repair" | "oos";
@@ -20,6 +25,13 @@ export interface EquipItem {
   stock: number;
   threshold: number;
   cond: EquipCondition;
+  /**
+   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+   * retire : la ligne est alors la sienne, et une montée de version du seed
+   * ne la remplace plus.
+   */
+  seeded?: boolean;
 }
 export type MovementType = "in" | "out" | "transfer";
 export interface Movement {
@@ -289,14 +301,14 @@ export interface IcsForm {
 }
 
 export const ICS_FORMS: IcsForm[] = [
-  { code: "ICS-201", titleKey: "f201", incident: "INC-2607", status: "approved", updated: "06:20", author: "Col. K. Benjelloun" },
-  { code: "ICS-202", titleKey: "f202", incident: "INC-2607", status: "approved", updated: "06:35", author: "Col. K. Benjelloun" },
-  { code: "ICS-203", titleKey: "f203", incident: "INC-2607", status: "review", updated: "06:50", author: "Lt-Col. A. Tazi" },
-  { code: "ICS-204", titleKey: "f204", incident: "INC-2607", status: "review", updated: "07:02", author: "Col. M. El Fassi" },
-  { code: "ICS-205", titleKey: "f205", incident: "INC-2607", status: "approved", updated: "06:15", author: "Cdt. H. Berrada" },
-  { code: "ICS-206", titleKey: "f206", incident: "INC-2607", status: "draft", updated: "07:10", author: "Méd. Cdt. S. Ouazzani" },
-  { code: "ICS-209", titleKey: "f209", incident: "INC-2607", status: "draft", updated: "07:12", author: "Lt-Col. A. Tazi" },
-  { code: "ICS-214", titleKey: "f214", incident: "INC-2607", status: "approved", updated: "07:08", author: "PC Opérations" },
+  { code: "ICS-201", titleKey: "f201", incident: "INC-2616", status: "approved", updated: "06:20", author: "Col. K. Benjelloun" },
+  { code: "ICS-202", titleKey: "f202", incident: "INC-2616", status: "approved", updated: "06:35", author: "Col. K. Benjelloun" },
+  { code: "ICS-203", titleKey: "f203", incident: "INC-2616", status: "review", updated: "06:50", author: "Lt-Col. A. Tazi" },
+  { code: "ICS-204", titleKey: "f204", incident: "INC-2616", status: "review", updated: "07:02", author: "Col. M. El Fassi" },
+  { code: "ICS-205", titleKey: "f205", incident: "INC-2616", status: "approved", updated: "06:15", author: "Cdt. H. Berrada" },
+  { code: "ICS-206", titleKey: "f206", incident: "INC-2616", status: "draft", updated: "07:10", author: "Méd. Cdt. S. Ouazzani" },
+  { code: "ICS-209", titleKey: "f209", incident: "INC-2616", status: "draft", updated: "07:12", author: "Lt-Col. A. Tazi" },
+  { code: "ICS-214", titleKey: "f214", incident: "INC-2616", status: "approved", updated: "07:08", author: "PC Opérations" },
 ];
 
 // --- Rapports SITREP ------------------------------------------------------
@@ -312,52 +324,12 @@ export interface Report {
 }
 
 export const REPORTS: Report[] = [
-  { id: "SITREP-072", title: "Situation Op. SALAMA — 07h00", incident: "INC-2607", period: "03:00 → 07:00", author: "Col. K. Benjelloun", status: "published", published: "07:05" },
-  { id: "SITREP-071", title: "Situation Op. SALAMA — 03h00", incident: "INC-2607", period: "23:00 → 03:00", author: "Col. K. Benjelloun", status: "published", published: "03:10" },
-  { id: "SITREP-070", title: "Bilan EVASAN nuit J-1", incident: "INC-2607", period: "J-1 20:00 → 00:00", author: "Méd. Col. A. Fassi", status: "published", published: "J-1 23:55" },
-  { id: "SITREP-069", title: "Point logistique convois", incident: "INC-2607", period: "J-1 12:00 → 18:00", author: "Lt-Col. S. Amrani", status: "published", published: "J-1 18:20" },
-  { id: "SITREP-073", title: "Situation Op. SALAMA — 11h00 (préparation)", incident: "INC-2607", period: "07:00 → 11:00", author: "Col. K. Benjelloun", status: "draft", published: "—" },
-  { id: "SITREP-068", title: "Évaluation dommages — secteur Amizmiz", incident: "INC-2607", period: "J-1 08:00 → 20:00", author: "Cne. Y. El Amrani", status: "published", published: "J-1 20:40" },
-  { id: "SITREP-067", title: "Crues Ourika — point de situation", incident: "INC-2606", period: "J-1 06:00 → 12:00", author: "Lt-Col. A. Tazi", status: "published", published: "J-1 12:30" },
-  { id: "SITREP-074", title: "Synthèse abris & personnes hébergées", incident: "INC-2607", period: "07:00 →", author: "Cdt. H. Berrada", status: "draft", published: "—" },
+  { id: "SITREP-072", title: "Situation Op. SALAMA — 07h00", incident: "INC-2616", period: "03:00 → 07:00", author: "Col. K. Benjelloun", status: "published", published: "07:05" },
+  { id: "SITREP-071", title: "Situation Op. SALAMA — 03h00", incident: "INC-2616", period: "23:00 → 03:00", author: "Col. K. Benjelloun", status: "published", published: "03:10" },
+  { id: "SITREP-070", title: "Bilan EVASAN nuit J-1", incident: "INC-2616", period: "J-1 20:00 → 00:00", author: "Méd. Col. A. Fassi", status: "published", published: "J-1 23:55" },
+  { id: "SITREP-069", title: "Point logistique convois", incident: "INC-2616", period: "J-1 12:00 → 18:00", author: "Lt-Col. S. Amrani", status: "published", published: "J-1 18:20" },
+  { id: "SITREP-073", title: "Situation Op. SALAMA — 11h00 (préparation)", incident: "INC-2616", period: "07:00 → 11:00", author: "Col. K. Benjelloun", status: "draft", published: "—" },
+  { id: "SITREP-068", title: "Évaluation dommages — secteur Amizmiz", incident: "INC-2616", period: "J-1 08:00 → 20:00", author: "Cne. Y. El Amrani", status: "published", published: "J-1 20:40" },
+  { id: "SITREP-067", title: "Crues Ourika — point de situation", incident: "INC-2617", period: "J-1 06:00 → 12:00", author: "Lt-Col. A. Tazi", status: "published", published: "J-1 12:30" },
+  { id: "SITREP-074", title: "Synthèse abris & personnes hébergées", incident: "INC-2616", period: "07:00 →", author: "Cdt. H. Berrada", status: "draft", published: "—" },
 ];
-
-// --- Analytique -----------------------------------------------------------
-export const ANALYTICS = {
-  kpis: { avgResponse: 34, evacAdmit: 52, closedRate: 68, util: 71 },
-  responseTimes: [
-    { label: "Alerte→départ", value: 8, couleur: "#C9A84C" },
-    { label: "Départ→sur site", value: 26, couleur: "#3B82F6" },
-    { label: "Tri→évac", value: 19, couleur: "#F59E0B" },
-    { label: "Évac→admission", value: 33, couleur: "#EF4444" },
-  ],
-  incidentTrend: [
-    { label: "J-6", value: 2, couleur: "#C9A84C" },
-    { label: "J-5", value: 3, couleur: "#C9A84C" },
-    { label: "J-4", value: 3, couleur: "#C9A84C" },
-    { label: "J-3", value: 5, couleur: "#C9A84C" },
-    { label: "J-2", value: 8, couleur: "#EF4444" },
-    { label: "J-1", value: 6, couleur: "#EF4444" },
-    { label: "Auj.", value: 5, couleur: "#EF4444" },
-  ],
-  resourceUtil: [
-    { label: "Personnel", value: 63, couleur: "#C9A84C" },
-    { label: "Véhicules", value: 71, couleur: "#3B82F6" },
-    { label: "Équipements", value: 58, couleur: "#10B981" },
-    { label: "Hôpitaux", value: 86, couleur: "#EF4444" },
-  ],
-  hospitalSat: [
-    { label: "HM Mohammed V", value: 79, couleur: "#C9A84C" },
-    { label: "HM Avicenne", value: 92, couleur: "#EF4444" },
-    { label: "HM Moulay Youssef", value: 77, couleur: "#F59E0B" },
-    { label: "HM Moulay Ismaïl", value: 67, couleur: "#10B981" },
-    { label: "HM Agadir", value: 88, couleur: "#F59E0B" },
-    { label: "HM Laâyoune", value: 51, couleur: "#3B82F6" },
-  ],
-  triageOutcomes: [
-    { label: "Rouge", value: 34, couleur: "#EF4444" },
-    { label: "Jaune", value: 71, couleur: "#F59E0B" },
-    { label: "Vert", value: 148, couleur: "#10B981" },
-    { label: "Noir", value: 12, couleur: "#6B7280" },
-  ],
-};

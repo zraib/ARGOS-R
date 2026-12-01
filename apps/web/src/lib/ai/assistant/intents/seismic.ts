@@ -115,7 +115,8 @@ export function seismicStatus(q: string, ctx: AiContext): AiAnswer {
     suggestions: [
       "Situation globale",
       explicitMorocco ? "Activité sismique mondiale" : "Séismes au Maroc",
-      ...(top.length ? [`Analyse croisée ${top[0].id.startsWith("INC") ? top[0].id : "INC-2607"}`] : ["Analyse croisée avec INC-2607"]),
+      // L'analyse croisée porte sur un incident RÉEL du catalogue, jamais sur un identifiant figé.
+      ...(ctx.incidents[0] ? [`Analyse croisée ${ctx.incidents[0].id}`] : []),
     ],
   };
 }

@@ -95,6 +95,11 @@ services:
       # Station neuve : code initial du fondateur (vide = tiré par l'API, voir son journal).
       FOUNDER_INITIAL_CODE: ${FOUNDER_INITIAL_CODE:-}
       SEED_DEMO_ACCOUNTS: ${SEED_DEMO_ACCOUNTS:-off}
+      # Jeu de DÉMONSTRATION (incidents, unités, occupation hospitalière,
+      # messages d'exemple, écrans du catalogue…) : off sur une station réelle,
+      # qui ne montre que des données réelles. Passer à off une station qui a
+      # tourné avec la démonstration retire ce qui en reste intact au démarrage.
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-off}
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://keycloak:8080/realms/argos}
       KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-argos-api}
       # Même origine que la page : aucun appel inter-origines en fonctionnement
@@ -114,8 +119,9 @@ services:
       STATE_SNAPSHOT: "on"
       DEV_DATA_DIR: /data
       ARGOS_ATTACHMENTS_DIR: /data/attachments
-      # Flux externes (réseau sortant requis) : exercise = noria simulée sans réseau.
-      AVIATION_FEED: ${AVIATION_FEED:-exercise}
+      # Suivi aérien : opensky = trafic réel (réseau sortant requis) ;
+      # exercise = noria SIMULÉE, pour un exercice ou une station sans Internet.
+      AVIATION_FEED: ${AVIATION_FEED:-opensky}
       # Crues : clé Google Flood Hub, jamais servie au navigateur (vide = flux indisponible).
       FLOOD_API_KEY: ${FLOOD_API_KEY:-}
       AVIATION_FEED_TTL_MS: "5000"

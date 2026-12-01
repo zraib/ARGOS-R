@@ -20,6 +20,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useEffect, useMemo, useState } from "react";
 import { hospId } from "@/lib/hospitals";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { useHospitalWards } from "@/lib/useHospitalWards";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import type { HospitalServiceKey } from "@/lib/types";
@@ -176,6 +177,8 @@ export function HospinetAffecteurIA() {
   const hospitals = useArgos((s) => s.hospitals);
   const fieldHosps = useArgos((s) => s.fieldHosps);
   const setSelHosp = useArgos((s) => s.setSelHosp);
+  // Lits par service : services déclarés des établissements (`/hospitals/:id/wards`).
+  const wardsByHosp = useHospitalWards();
 
   // ----- État : entrées (valeurs par défaut ultra-simples) -----
   const [originLabel, setOriginLabel] = useState("");
@@ -218,7 +221,7 @@ export function HospinetAffecteurIA() {
     return isFinite(originLL[0]) && isFinite(originLL[1]);
   }
 
-  // Premier classement automatique au chargement si hôpitaux dispos
+  // Classement automatique au chargement, refait quand les services déclarés arrivent.
   useEffect(() => {
     if (!hasValidCoord() || !hospitals.length) return;
     const need: AffecteurNeed = {
@@ -229,10 +232,10 @@ export function HospinetAffecteurIA() {
       radiusKm: radius,
       includeFieldHosps: includeField,
     };
-    setResult(rankHospitals(need, hospitals, fieldHosps));
+    setResult(rankHospitals(need, hospitals, fieldHosps, wardsByHosp));
     setJustification(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [wardsByHosp]);
 
   async function run() {
     if (!hasValidCoord()) return;
@@ -249,7 +252,7 @@ export function HospinetAffecteurIA() {
     setJustFallback(false);
     setJustError(undefined);
     try {
-      const res = rankHospitals(need, hospitals, fieldHosps);
+      const res = rankHospitals(need, hospitals, fieldHosps, wardsByHosp);
       setResult(res);
     } finally {
       setRanking(false);

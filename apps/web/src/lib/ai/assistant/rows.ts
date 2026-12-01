@@ -10,6 +10,7 @@ import { SEV_LABEL, ST_LABEL, sevLabel } from "./labels";
 import type { AiContext, AiHospitalRow, AiIncidentRow } from "./types";
 import type { Hospital, Incident } from "@/lib/types";
 import { etaMinutes, haversineKm } from "@/lib/reco";
+import { icuOccupancyPct, occupancyPct } from "@/lib/hospitals";
 
 export function incidentRow(i: Incident): AiIncidentRow {
   return {
@@ -25,9 +26,35 @@ export function incidentRow(i: Incident): AiIncidentRow {
 }
 
 
+/** Lits libres d'une ligne déclarée ; `null` sans déclaration. */
+export function rowFreeBeds(h: AiHospitalRow): number | null {
+  return h.occPct === null ? null : Math.max(0, h.lits - Math.round((h.occPct * h.lits) / 100));
+}
+
+/** Lits de réanimation libres d'une ligne déclarée ; `null` sans déclaration. */
+export function rowFreeIcu(h: AiHospitalRow): number | null {
+  return h.icuPct === null ? null : Math.max(0, h.rea - Math.round((h.icuPct * h.rea) / 100));
+}
+
+/** Tri : établissements déclarés du plus au moins saturé, puis ceux qui n'ont rien déclaré. */
+export function byOccupancyDesc(a: AiHospitalRow, b: AiHospitalRow): number {
+  return (b.occPct ?? -1) - (a.occPct ?? -1);
+}
+
+/**
+ * Occupation d'une ligne, en texte : « occ 72% (28 lits libres sur 100) · REA
+ * 50% (5 REA libres sur 10) », ou « occupation non renseignée » — jamais un
+ * 0 % inventé pour un établissement qui n'a rien déclaré.
+ */
+export function occupancyText(h: AiHospitalRow): string {
+  if (h.occPct === null) return `occupation non renseignée (${h.lits} lits armés, REA ${h.rea})`;
+  return `occ ${h.occPct}% (${rowFreeBeds(h)} lits libres sur ${h.lits}) · REA ${h.icuPct ?? 0}% (${rowFreeIcu(h) ?? 0} REA libres sur ${h.rea})`;
+}
+
 export function hospitalRow(h: Hospital, fromLL?: [number, number]): AiHospitalRow {
-  const occPct = h.lits ? Math.round((h.occ / h.lits) * 100) : 0;
-  const icuPct = h.rea ? Math.round((h.reaOcc / h.rea) * 100) : 0;
+  // Sans déclaration (`reportedAt`), l'occupation est inconnue : `null`, pas 0 %.
+  const occPct = occupancyPct(h);
+  const icuPct = icuOccupancyPct(h);
   const row: AiHospitalRow = {
     id: h.id,
     nom: h.nom,

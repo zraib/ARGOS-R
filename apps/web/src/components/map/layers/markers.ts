@@ -22,7 +22,7 @@ export interface VehMarker {
 export class MarkersRuntime {
   markers: maplibregl.Marker[] = [];
   veh: VehMarker[] = [];
-  /** Progression [0,1[ de chaque convoi sur sa route. */
+  /** Progression [0,1[ de chaque convoi sur sa route (posée au premier tracé). */
   vehProg: number[] = [0.1, 0.45, 0.7];
 }
 
@@ -90,8 +90,11 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   }
 
   if (L.vehicles) {
+    // Convois rendus par l'API : aucun (démonstration coupée, aucun suivi
+    // réel), la carte n'en montre aucun.
     useArgos.getState().vehRoutes.forEach((v, routeIndex) => {
       const el = mkEl(vehMarkerHTML(v, isSel("veh", v.id)), "veh", v.id);
+      rt.vehProg[routeIndex] ??= (0.1 + routeIndex * 0.35) % 1;
       const start = vehPos(v.route, rt.vehProg[routeIndex]);
       const mk = new maplibregl.Marker({ element: el }).setLngLat(start).addTo(map);
       rt.veh.push({ mk, routeIndex });
@@ -104,16 +107,34 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   // rafraîchissement de position ferait clignoter toute la carte. Ils ont leur
   // propre registre, déplacé par `setLngLat`. Voir l'effet « suivi aérien ».
 
+  // Les itinéraires suivent la liste COURANTE : la référence arrive après le
+  // montage de la carte, et une liste vide n'en trace aucun.
+  const routes = map.getSource("routes") as maplibregl.GeoJSONSource | undefined;
+  routes?.setData(routesData());
   if (map.getLayer("routes-line")) {
     map.setLayoutProperty("routes-line", "visibility", L.vehicles ? "visible" : "none");
   }
+}
+
+/** Les itinéraires des convois connus, en GeoJSON. */
+function routesData(): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  return {
+    type: "FeatureCollection",
+    features: useArgos.getState().vehRoutes.map((v) => ({
+      type: "Feature" as const,
+      properties: { id: v.id },
+      geometry: { type: "LineString" as const, coordinates: v.route },
+    })),
+  };
 }
 
 /** Avance chaque convoi le long de sa route (appelé à chaque image). */
 export function animateVehicles(rt: MarkersRuntime, dt: number): void {
   rt.veh.forEach(({ mk, routeIndex }) => {
     const v = useArgos.getState().vehRoutes[routeIndex];
-    rt.vehProg[routeIndex] = (rt.vehProg[routeIndex] + v.speed * dt) % 1;
+    // La liste a changé depuis le dernier tracé : le prochain `syncMarkers` refait les marqueurs.
+    if (!v) return;
+    rt.vehProg[routeIndex] = ((rt.vehProg[routeIndex] ?? 0) + v.speed * dt) % 1;
     mk.setLngLat(vehPos(v.route, rt.vehProg[routeIndex]));
   });
 }
@@ -121,17 +142,7 @@ export function animateVehicles(rt: MarkersRuntime, dt: number): void {
 /** Ligne des itinéraires de convois (appelée par setupStyle ; idempotente). */
 export function setupRoutesLayer(map: maplibregl.Map): void {
     if (!map.getSource("routes")) {
-      map.addSource("routes", {
-        type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: useArgos.getState().vehRoutes.map((v) => ({
-            type: "Feature" as const,
-            properties: { id: v.id },
-            geometry: { type: "LineString" as const, coordinates: v.route },
-          })),
-        },
-      });
+      map.addSource("routes", { type: "geojson", data: routesData() });
       map.addLayer({
         id: "routes-line",
         type: "line",

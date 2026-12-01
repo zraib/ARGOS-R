@@ -13,6 +13,7 @@ import { StatTile } from "@/components/flux/FluxUI";
 import { occBarClass, sevBadge, typeLabel } from "@/lib/helpers";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { aggregateCasualties, filterActiveIncidents, incidentColor, semanticChipsForType } from "@/lib/derive";
+import { freeBeds, isReported } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import type { HospitalKind, Incident, Lang } from "@/lib/types";
 import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
@@ -59,6 +60,7 @@ export default function DashboardPage() {
   const m = useModules();
   const incidents = useArgos((s) => s.incidents);
   const hospitals = useArgos((s) => s.hospitals);
+  const units = useArgos((s) => s.units);
   const fieldHosps = useArgos((s) => s.fieldHosps);
   const feed = useArgos((s) => s.feed);
   const dashStats = useArgos((s) => s.dashStats);
@@ -77,8 +79,18 @@ export default function DashboardPage() {
   const [view, setView] = useState<"ops" | "ia">("ops");
 
   const activeInc = filterActiveIncidents(incidents).length;
-  const bedsFixed = hospitals.reduce((a, h) => a + (h.lits - h.occ), 0);
-  const bedsField = fieldHosps.reduce((a, f) => a + (f.cap - f.occ), 0);
+  // Lits libres : seulement ceux que les établissements ont DÉCLARÉS — un
+  // établissement sans déclaration n'a pas « tous ses lits libres ».
+  const reported = hospitals.filter(isReported);
+  const unreported = hospitals.length - reported.length;
+  const bedsFixed = reported.reduce((a, h) => a + (freeBeds(h) ?? 0), 0);
+  const bedsField = fieldHosps.reduce((a, f) => a + Math.max(0, f.cap - f.occ), 0);
+  const hasBeds = reported.length > 0 || fieldHosps.length > 0;
+  // Unités et effectifs : le registre des unités, rien d'autre.
+  const deployedUnits = units.filter((u) => u.dispo === "deployed");
+  const effDeployed = deployedUnits.reduce((a, u) => a + u.eff, 0);
+  const effTotal = units.reduce((a, u) => a + u.eff, 0);
+  const fmtInt = (n: number) => n.toLocaleString("fr-FR");
 
   // 5e KPI : niveau global de conscience situationnelle (IA + repli).
   const kpiSA = useMemo(() => {
@@ -103,19 +115,25 @@ export default function DashboardPage() {
     return { score: situational.scoreGlobal, sub, iconWrap, subColor } as const;
   }, [situational]);
 
+  // Chaque chiffre vient de l'API (incidents, unités, hôpitaux déclarés) ;
+  // sans source, « — ». Pas de variation « +N · 24h » : rien ne la mesure.
+  const bedsSub = [
+    fieldHosps.length > 0 ? `+${fmtInt(bedsField)} HMC` : "",
+    unreported > 0 ? tpl(t.kpi_beds_unreported, { n: unreported }) : "",
+  ].filter(Boolean).join(" · ");
   const kpis: Kpi[] = [
-    { label: t.kpi_inc, val: String(activeInc), sub: "+2 · 24h", subColor: "text-danger-500", icon: KPI_ICONS.incidents, iconWrap: "bg-danger-500/10 text-danger-500" },
-    { label: t.kpi_pers, val: "1 043", sub: "+320 · 24h", subColor: "text-or-500", icon: KPI_ICONS.personnel, iconWrap: "bg-or-500/15 text-or-500" },
-    { label: t.kpi_beds, val: String(bedsFixed + bedsField), sub: `+${bedsField} HMC`, subColor: "text-green-600", icon: KPI_ICONS.beds, iconWrap: "bg-green-500/10 text-green-600" },
-    { label: t.kpi_units, val: "4", sub: `2 ${t.u_deployed.toLowerCase()}`, subColor: "text-blue-500", icon: KPI_ICONS.units, iconWrap: "bg-blue-500/10 text-blue-500" },
+    { label: t.kpi_inc, val: String(activeInc), sub: "", subColor: "text-danger-500", icon: KPI_ICONS.incidents, iconWrap: "bg-danger-500/10 text-danger-500" },
+    { label: t.kpi_pers, val: units.length > 0 ? fmtInt(effDeployed) : "—", sub: units.length > 0 ? `/ ${fmtInt(effTotal)}` : "", subColor: "text-or-500", icon: KPI_ICONS.personnel, iconWrap: "bg-or-500/15 text-or-500" },
+    { label: t.kpi_beds, val: hasBeds ? fmtInt(bedsFixed + bedsField) : "—", sub: hasBeds ? bedsSub : t.hosp_not_reported, subColor: "text-green-600", icon: KPI_ICONS.beds, iconWrap: "bg-green-500/10 text-green-600" },
+    { label: t.kpi_units, val: String(units.length), sub: units.length > 0 ? `${deployedUnits.length} ${t.u_deployed.toLowerCase()}` : "", subColor: "text-blue-500", icon: KPI_ICONS.units, iconWrap: "bg-blue-500/10 text-blue-500" },
   ];
 
-  const chartMoyens: ChartDatum[] = [
-    { label: "Véhicules", value: 86, couleur: "#C9A84C" },
-    { label: "Ambulances", value: 76, couleur: "#EF4444" },
-    { label: "Génie", value: 24, couleur: "#3B82F6" },
-    { label: "Hélicos", value: 12, couleur: "#10B981" },
-  ];
+  // Moyens : les unités du registre selon leur disponibilité.
+  const chartMoyens: ChartDatum[] = units.length === 0 ? [] : [
+    { label: t.u_deployed, value: deployedUnits.length, couleur: "#C9A84C" },
+    { label: t.u_ready, value: units.filter((u) => u.dispo === "ready").length, couleur: "#10B981" },
+    { label: t.u_standby, value: units.filter((u) => u.dispo === "standby").length, couleur: "#3B82F6" },
+  ].filter((d) => d.value > 0);
 
   // ===== Bilan humain · un seul useMemo via le helper source unique (derive.ts)
   const { casualtiesByType, topImpactIncidents, semKpis } = useMemo(() => {
@@ -146,13 +164,26 @@ export default function DashboardPage() {
     switch (id) {
       case "evolution": {
         if (!dashStats) return <Empty />;
+        // Les incidents sans date (déclarés avant qu'on la note) ne sont pas
+        // dans la série : on le dit plutôt que de les placer à un jour inventé.
+        const undated = dashStats.undated > 0 ? (
+          <p className="shrink-0 text-[10.5px] text-gray-400 dark:text-rdia-400">{tpl(t.dash_undated, { n: dashStats.undated })}</p>
+        ) : null;
         const chart = (
           <LineAreaChart bare titre={t.dash_evolution} data={dashStats.evolution} labelOpened={t.dash_opened} labelClosed={t.dash_closed} />
         );
-        if (!detail) return chart;
+        if (!detail) {
+          return undated ? (
+            <div className="flex h-full min-h-0 flex-col gap-1">
+              <div className="min-h-0 flex-1">{chart}</div>
+              {undated}
+            </div>
+          ) : chart;
+        }
         return (
           <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="min-h-0 flex-1">{chart}</div>
+            {undated}
             <DetailTable
               cols={["", t.dash_opened, t.dash_closed]}
               rows={dashStats.evolution.map((p) => [p.d, String(p.opened), String(p.closed)])}
@@ -326,6 +357,9 @@ export default function DashboardPage() {
         );
       }
       case "moyens": {
+        if (chartMoyens.length === 0) {
+          return <div className="flex h-full items-center justify-center text-center text-xs text-gray-400 dark:text-rdia-400">{t.dash_moyens_empty}</div>;
+        }
         const chart = <DonutChart compact={!detail} bare titre={t.chart_moyens} data={chartMoyens} />;
         if (!detail) return chart;
         const total = chartMoyens.reduce((a, d) => a + d.value, 0);
@@ -358,8 +392,15 @@ export default function DashboardPage() {
                 >
                   {detail ? `${h.nom} · ${h.ville}` : h.nom}
                 </span>
-                <div className="min-w-0 flex-1"><ProgressBar value={h.occPct} fill={occBarClass(h.occPct)} /></div>
-                <span className="w-10 shrink-0 text-end font-mono text-xs tabular-nums text-gray-500 dark:text-rdia-300">{h.occPct} %</span>
+                {h.occPct === null ? (
+                  // Aucune déclaration : ni barre ni pourcentage, un libellé.
+                  <span className="min-w-0 flex-1 truncate text-end text-[11px] italic text-gray-400 dark:text-rdia-400">{t.hosp_not_reported}</span>
+                ) : (
+                  <>
+                    <div className="min-w-0 flex-1"><ProgressBar value={h.occPct} fill={occBarClass(h.occPct)} /></div>
+                    <span className="w-10 shrink-0 text-end font-mono text-xs tabular-nums text-gray-500 dark:text-rdia-300">{h.occPct} %</span>
+                  </>
+                )}
               </div>
             ))}
           </div>

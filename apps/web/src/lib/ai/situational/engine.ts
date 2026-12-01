@@ -34,7 +34,10 @@ export function computeSituationalAwarenessFallback(input: {
   equipment?: EquipItem[];
   now?: number;
 }): SituationalAwareness {
-  const { incidents, hospitals, units, dashStats, equipment = [], now } = input;
+  const { incidents, units, dashStats, equipment = [], now } = input;
+  // Seuls les établissements qui ont DÉCLARÉ leur occupation comptent : les
+  // autres ont des zéros qui ne disent rien (ni lits libres, ni saturation).
+  const hospitals = input.hospitals.filter((h) => h.reportedAt);
   const time = now ?? Date.now();
   const openInc = filterActiveIncidents(incidents);
   const openHigh = openInc.filter((i) => i.sev === "high").length;
@@ -404,7 +407,7 @@ function buildCtx(inp: { incidents: Incident[]; hospitals: Hospital[]; units: Un
     adresse: i.adresse?.slice(0, 50) ?? null, ll: i.ll, time: i.time,
     casualties: i.casualties ?? null, subN: i.subIncidents?.length ?? 0,
   }));
-  const hos = inp.hospitals.slice(0, 16).map((h) => ({
+  const hos = inp.hospitals.filter((h) => h.reportedAt).slice(0, 16).map((h) => ({
     id: h.id, nom: h.nom, ville: h.ville, kind: h.kind, lits: h.lits, occ: h.occ,
     satPct: h.lits ? Math.round((100 * h.occ) / h.lits) : 0, rea: h.rea ?? 0, reaOcc: h.reaOcc ?? 0, staff: h.staff ?? 0, ll: h.ll,
   }));

@@ -20,6 +20,15 @@ export interface Dict {
   send: string;
   // --- tableau de bord : onglets + analyse IA ---
   dash_tab_ops: string; dash_tab_ai: string; dash_ai_title: string;
+  // --- chiffres sans source : occupation non déclarée, incidents sans date, moyens vides ---
+  /** Établissement qui n'a pas déclaré son occupation (`reportedAt` absent). */
+  hosp_not_reported: string;
+  /** Sous-titre du KPI lits : établissements non renseignés ({n}). */
+  kpi_beds_unreported: string;
+  /** Incidents sans date de déclaration, hors de la série 30 jours ({n}). */
+  dash_undated: string;
+  /** Tuile « moyens » sans aucune unité enregistrée. */
+  dash_moyens_empty: string;
   sa_loading: string; sa_init: string; sa_hotspots: string; sa_zones: string;
   sa_anticip: string; sa_horizons: string; sa_factors: string; sa_detected: string; sa_risks: string;
   // --- Copilot : chrome de l'assistant ---
@@ -155,6 +164,12 @@ export interface Dict {
   cancel: string;
   toast_ok: string;
   toast_field: string;
+  not_provided: string;
+  roster_not_provided: string;
+  vehicles_not_provided: string;
+  staff_declared: string;
+  fleet_declared: string;
+  wards_none: string;
   layers: string;
   legend: string;
   sel_none: string;
@@ -253,6 +268,8 @@ export interface Dict {
   cm_join: string;
   cm_connected: string;
   cm_joined: string;
+  cm_voice_empty: string;
+  cm_voice_unavailable: string;
   lg_welcome: string;
   lg_user: string;
   lg_pass: string;

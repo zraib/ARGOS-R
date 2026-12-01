@@ -56,7 +56,7 @@ export interface AiSlice {
   clearAi: () => void;
   setAiSettings: (patch: Partial<AiSettings>) => void;
   // --- Module IA Prédictions Risques ---
-  /** Force un recalcul COMPLET des prédictions (après loadDomain, addIncident, deployFieldHospital). */
+  /** Force un recalcul COMPLET des prédictions (après loadDomain, addIncident). */
   recomputeRiskPredictions: () => void;
   /** Valide une prédiction par un opérateur humain (obligatoire per spec). */
   validateRiskPrediction: (id: string, validator?: string) => void;

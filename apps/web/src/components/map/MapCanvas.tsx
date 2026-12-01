@@ -102,6 +102,8 @@ export function MapCanvas() {
   // Postes d'opération (lot #12) : la liste ET le mode — un poste devient
   // saisissable quand le mode s'allume, il faut donc rebâtir les marqueurs.
   const posts = useArgos((s) => s.posts);
+  // Convois : la carte se retrace quand la référence (itinéraires) arrive ou change.
+  const vehRoutes = useArgos((s) => s.vehRoutes);
   const mapEdit = useArgos((s) => s.mapEdit);
   const armedPost = useArgos((s) => s.armedPost);
   const map3d = useArgos((s) => s.map3d);
@@ -413,7 +415,7 @@ export function MapCanvas() {
   // --- re-synchro des marqueurs si données / sélection / couche changent ---
   useEffect(() => {
     if (readyRef.current) syncMarkers(markersRt.current, mapRef.current);
-  }, [layers, selMarker, incidents, fieldHosps, posts, mapEdit]);
+  }, [layers, selMarker, incidents, fieldHosps, posts, mapEdit, vehRoutes]);
 
   // Chip armé, ou point de départ d'une inondation attendu : le curseur le dit avant le clic.
   useEffect(() => {

@@ -447,11 +447,13 @@ function extractJsonArray(text: string): unknown[] | null {
  * prédictions affichées et AUCUNE invention.
  */
 export async function predictRiskPredictionsAI(
-  ctx: RiskContext,
+  input: RiskContext,
   cfg: LlmProviderConfig,
   /** Permet d'INTERROMPRE le calcul quand une question d'opérateur arrive. */
   signal?: AbortSignal,
 ): Promise<{ predictions: RiskPrediction[]; origin: "ai_model" | "deterministic"; error?: string; model: string; aborted?: boolean }> {
+  // Le modèle ne voit que les établissements qui ont déclaré leur occupation.
+  const ctx: RiskContext = { ...input, hospitals: input.hospitals.filter((h) => h.reportedAt) };
   const now = ctx.now ?? Date.now();
   const userMsg = `## CONTEXTE RÉEL IRIS (100% réel — AUCUNE invention autorisée)
 ${buildUserContextPayload(ctx)}

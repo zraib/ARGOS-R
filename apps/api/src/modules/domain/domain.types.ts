@@ -76,6 +76,14 @@ export interface Incident {
   /** Incident archivé (masqué de la liste active). */
   archived?: boolean;
   /**
+   * Déclaration (ISO 8601), posée par le serveur à la création. Absente sur
+   * les incidents enregistrés avant qu'elle soit portée : ils ne comptent pas
+   * dans l'évolution sur 30 jours — un jour deviné serait un chiffre inventé.
+   */
+  createdAt?: string;
+  /** Clôture (ISO 8601) : posée au passage au statut `closed`, retirée à la réouverture. */
+  closedAt?: string;
+  /**
    * Ligne du jeu de DÉMONSTRATION (lot V-4).
    *
    * Une montée de version du seed reconstruit ces lignes et conserve ce qu'un
@@ -209,6 +217,23 @@ export interface Hospital {
   x: number;
   y: number;
   ll: [number, number];
+  /**
+   * Dernière déclaration de l'état de l'établissement (ISO 8601) : posée quand
+   * un opérateur met à jour son occupation, son effectif ou sa flotte.
+   *
+   * ABSENTE, l'établissement n'a rien déclaré : `occ`, `reaOcc`, `staff`,
+   * `amb` et `heli` valent alors zéro faute de mieux, et ne disent RIEN — ni
+   * lits libres, ni saturation. Les écrans affichent « non renseigné », et les
+   * propositions automatiques ne le comptent pas comme disponible.
+   */
+  reportedAt?: string;
+  /**
+   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+   * retire : la ligne est alors la sienne, et une montée de version du seed
+   * ne la remplace plus.
+   */
+  seeded?: boolean;
 }
 
 export interface FieldHospital {
@@ -222,6 +247,13 @@ export interface FieldHospital {
   kind?: "mil_field" | "civ_field";
   /** Position [lng, lat] sur la carte. Absente sur les sites enregistrés avant qu'elle soit portée. */
   ll?: [number, number];
+  /**
+   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+   * retire : la ligne est alors la sienne, et une montée de version du seed
+   * ne la remplace plus.
+   */
+  seeded?: boolean;
 }
 
 /**
@@ -240,6 +272,13 @@ export interface HospitalWard {
   statut: "open" | "saturated" | "closed";
   /** Médecin-chef du service. */
   chef?: string;
+  /**
+   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+   * retire : la ligne est alors la sienne, et une montée de version du seed
+   * ne la remplace plus.
+   */
+  seeded?: boolean;
 }
 
 /**
@@ -273,6 +312,13 @@ export interface Shelter {
   adults: number;
   children: number;
   elderly: number;
+  /**
+   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+   * retire : la ligne est alors la sienne, et une montée de version du seed
+   * ne la remplace plus.
+   */
+  seeded?: boolean;
 }
 
 // --- Morgue / identification des victimes (DVI) -----------------------------
@@ -320,6 +366,13 @@ export interface MorgueSite {
   ll?: [number, number];
   /** Morgue mobile : où elle est déployée, pour quel incident, depuis quand, par qui — `null` une fois repliée. */
   deployment?: { site: string; ll: [number, number]; incidentId?: string; at: string; by: string } | null;
+  /**
+   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+   * retire : la ligne est alors la sienne, et une montée de version du seed
+   * ne la remplace plus.
+   */
+  seeded?: boolean;
 }
 
 /**
@@ -420,6 +473,13 @@ export interface MortuaryRecord {
   /** Horodatages ISO 8601 : admission et dernière évolution. */
   admittedAt: string;
   updatedAt: string;
+  /**
+   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+   * retire : la ligne est alors la sienne, et une montée de version du seed
+   * ne la remplace plus.
+   */
+  seeded?: boolean;
 }
 
 /** Une modification d'un dossier mortuaire : signée, datée, champ par champ. */

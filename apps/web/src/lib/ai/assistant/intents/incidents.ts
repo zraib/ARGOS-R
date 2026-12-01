@@ -13,22 +13,52 @@ import { incidentRow, toAiRow } from "../rows";
 import { exampleIncidentId, suggestionsForIncident, withValidIncident } from "./guard";
 import type { AiAnswer, AiContext, AiSuggestion, AiUnitResult, IncSubIntent } from "../types";
 import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "@/lib/reco";
+import { orsecValue } from "@/lib/orsec";
 
+/**
+ * Brouillon de SITREP rempli depuis les données du poste : incidents actifs,
+ * niveau d'alerte, bilan consolidé, moyens et mouvements. Rien n'y est écrit
+ * à l'avance — ni nom d'opération, ni lieu, ni échéance : les « prochaines
+ * étapes » reviennent à l'officier qui signe le compte rendu.
+ */
 export function sitrep(_q: string, ctx: AiContext): AiAnswer {
   const b = ctx.orsec;
-  const active = ctx.incidents.filter((i) => i.st !== "closed").length;
+  const poids: Record<string, number> = { high: 3, medium: 2, low: 1 };
+  const actifs = ctx.incidents
+    .filter((i) => i.st !== "closed" && !i.archived)
+    .sort((a, c) => (poids[c.sev] ?? 0) - (poids[a.sev] ?? 0));
+  const graves = actifs.filter((i) => i.sev === "high").length;
+  const tete = actifs.slice(0, 5);
   const inTransit = ctx.movements.filter((m) => m.progress < 100).length;
   const delayed = ctx.movements.filter((m) => m.delayMin > 0).length;
+  const stamp = new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  const c = b.casualties;
   const text = [
-    "SITREP — Opération SALAMA (brouillon)",
-    `1. SITUATION : ${active} opérations actives ; séisme M5.9 — Al Haouz, niveau ORSEC ${b.planLevel} (renforcé), activé ${b.activatedAt}.`,
-    `2. BILAN HUMAIN : ${b.casualties.dead} décès, ${b.casualties.injured} blessés, ${b.casualties.missing} disparus, ${b.casualties.rescued} secourus.`,
-    `3. MOYENS ENGAGÉS : ${b.units.engaged} unités, ${b.personnel.engaged} personnels, ${b.vehicles.engaged} véhicules.`,
-    `4. SANTÉ & ABRIS : charge hospitalière ${b.hospitalLoad} %, ${b.sheltersActive} abris actifs.`,
-    `5. MOUVEMENTS : ${inTransit} convois en cours, dont ${delayed} en retard.`,
-    "6. PROCHAINES ÉTAPES : maintien du pont aérien Agadir–Amizmiz ; réouverture RP2010 visée 14h00 ; consolidation des HMC.",
-  ].join("\n");
-  return { intent: "sitrep", layer1: "SITREP auto-rempli depuis l'état ORSEC + incidents + mouvements", text };
+    `SITREP — brouillon du ${stamp}`,
+    actifs.length
+      ? `1. SITUATION : niveau d'alerte ${b.planLevel} ; ${actifs.length} opération(s) active(s)${graves ? `, dont ${graves} de gravité élevée` : ""}.`
+      : `1. SITUATION : niveau d'alerte ${b.planLevel} ; aucune opération active.`,
+    ...tete.map((i) => `   • ${i.id} — ${i.titre} (${INCIDENT_PLACE[i.id] ?? i.region}) · gravité ${SEV_LABEL[i.sev] ?? i.sev} · ${ST_LABEL[i.st] ?? i.st}`),
+    actifs.length > tete.length ? `   … et ${actifs.length - tete.length} autre(s).` : "",
+    `2. BILAN HUMAIN : ${c.dead} décès, ${c.injured} blessés, ${c.missing} disparus${c.rescued === null ? "" : `, ${c.rescued} secourus`}.`,
+    `3. MOYENS : ${b.units.engaged} unité(s) déployée(s), ${b.units.available} prête(s) ; effectifs déclarés engagés : ${b.personnel.engaged}.`,
+    `4. SANTÉ & ABRIS : charge hospitalière ${orsecValue(b.hospitalLoad, " %")} ; ${b.sheltersActive} abri(s) ouvert(s).`,
+    ctx.movements.length
+      ? `5. MOUVEMENTS : ${inTransit} en cours, dont ${delayed} en retard.`
+      : "5. MOUVEMENTS : aucun mouvement de transport enregistré.",
+    "6. PROCHAINES ÉTAPES : à compléter par l'officier rédacteur.",
+  ].filter(Boolean).join("\n");
+  return {
+    intent: "sitrep",
+    layer1: "SITREP rempli depuis les incidents actifs, le niveau d'alerte, le bilan consolidé, les moyens et les mouvements du poste",
+    text,
+    incidents: tete.map(incidentRow),
+    stats: {
+      dead: c.dead, injured: c.injured, missing: c.missing,
+      ...(c.rescued === null ? {} : { rescued: c.rescued }),
+      unitsDeployed: b.units.engaged, unitsReady: b.units.available,
+    },
+  };
 }
 
 
@@ -113,7 +143,7 @@ export function incidentConcise(q: string, ctx: AiContext, kind: IncSubIntent): 
     return {
       intent: "incident_details",
       layer1: `incident_concise ${kind} — cible non résolue`,
-      text: "Aucun incident ne correspond. Précisez un identifiant (ex. INC-2607), une région ou un mot du titre.",
+      text: `Aucun incident ne correspond. Précisez un identifiant (ex. ${exampleIncidentId(ctx)}), une région ou un mot du titre.`,
       suggestions: [
         { label: "Liste incidents", query: "tous les incidents en cours" },
         { label: `Fiche ${exampleIncidentId(ctx)}`, query: `Détail ${exampleIncidentId(ctx)}`, priority: "primary" as const },
@@ -148,10 +178,9 @@ export function incidentConcise(q: string, ctx: AiContext, kind: IncSubIntent): 
   }));
 
   // Moyenne occupation hôpitaux : DashStats.hospitals est un tableau {occPct}[], PAS un champ simple.
-  const avgOcc =
-    ctx.dashStats?.hospitals && ctx.dashStats.hospitals.length
-      ? Math.round(ctx.dashStats.hospitals.reduce((a, b) => a + b.occPct, 0) / ctx.dashStats.hospitals.length)
-      : null;
+  // Seuls les établissements qui ont déclaré (`occPct` non nul) comptent.
+  const declares = (ctx.dashStats?.hospitals ?? []).flatMap((h) => (h.occPct === null ? [] : [h.occPct]));
+  const avgOcc = declares.length ? Math.round(declares.reduce((a, b) => a + b, 0) / declares.length) : null;
 
   let text = "";
   let layer1 = `incident_concise ${kind} ${target.id} (${placeName})`;
@@ -331,8 +360,8 @@ export function casualtiesSummary(q: string, ctx: AiContext): AiAnswer {
     return {
       intent: "casualties_summary",
       layer1: `bilan humain ciblé sur ${target.id} (${place})`,
-      text: `BILAN HUMAIN · ${target.id} — ${target.titre} (${place})\nDécès : ${c.dead}\nBlessés : ${c.injured}\nDisparus : ${c.missing}\n\nRéférentiel ORSEC global — décès ${b.dead}, blessés ${b.injured}, disparus ${b.missing}, secourus ${b.rescued}.`,
-      stats: { dead: c.dead, injured: c.injured, missing: c.missing, rescued: b.rescued },
+      text: `BILAN HUMAIN · ${target.id} — ${target.titre} (${place})\nDécès : ${c.dead}\nBlessés : ${c.injured}\nDisparus : ${c.missing}\n\nBilan consolidé du poste — décès ${b.dead}, blessés ${b.injured}, disparus ${b.missing}, secourus ${orsecValue(b.rescued)}.`,
+      stats: { dead: c.dead, injured: c.injured, missing: c.missing },
       incidents: [incidentRow(target)],
       suggestions: suggestionsForIncident(target),
     };
@@ -351,11 +380,11 @@ export function casualtiesSummary(q: string, ctx: AiContext): AiAnswer {
       layer1: "bilan humain agrégé : ORSEC + somme des incidents déclarants + détail par incident",
       text: [
         "BILAN HUMAIN GLOBAL (sources croisées)",
-        `Référentiel ORSEC : décès ${b.dead} · blessés ${b.injured} · disparus ${b.missing} · secourus ${b.rescued}`,
+        `Bilan consolidé du poste : décès ${b.dead} · blessés ${b.injured} · disparus ${b.missing} · secourus ${orsecValue(b.rescued)}`,
         `Somme des incidents (${withCas.length} incidents rapportent un bilan) : décès ${sum.dead} · blessés ${sum.injured} · disparus ${sum.missing}`,
         ...withCas.slice(0, 6).map((r) => `  • ${r.id} — ${r.region} : D${r.casualties?.dead ?? 0} / B${r.casualties?.injured ?? 0} / ?${r.casualties?.missing ?? 0}`),
       ].join("\n"),
-      stats: { dead: b.dead, injured: b.injured, missing: b.missing, rescued: b.rescued },
+      stats: { dead: b.dead, injured: b.injured, missing: b.missing, ...(b.rescued === null ? {} : { rescued: b.rescued }) },
       incidents: withCas.slice(0, 8),
       suggestions: lastInc
         ? [

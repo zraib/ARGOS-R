@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useArgos, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { StatTile } from "@/components/ui/StatTile";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -16,6 +16,7 @@ import { Pill } from "@/components/ui/Pill";
 import { Icon } from "@/components/ui/Icon";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { loadBarClass } from "@/lib/responsibility";
+import { icuOccupancyPct, isReported, occupancyPct } from "@/lib/hospitals";
 import { useSupervision, WARD_STATUSES, WARD_TONES, type Ward } from "@/components/responsibility/Shared";
 import type { Hospital } from "@/lib/types";
 
@@ -27,6 +28,7 @@ function useHospital(hid: string): Hospital | null {
 
 export function HospitalDashboard({ hid }: { hid: string }) {
   const m = useModules();
+  const t = useDict();
   const supervised = useSupervision();
   const hosp = useHospital(hid);
   const fieldHosps = useArgos((s) => s.fieldHosps);
@@ -57,8 +59,12 @@ export function HospitalDashboard({ hid }: { hid: string }) {
     );
   }
 
-  const occPct = hosp.lits > 0 ? Math.round((hosp.occ / hosp.lits) * 100) : 0;
-  const reaPct = hosp.rea > 0 ? Math.round((hosp.reaOcc / hosp.rea) * 100) : 0;
+  // Tant que l'établissement n'a rien déclaré (`reportedAt`), ses chiffres
+  // valent zéro et ne disent rien : « non renseigné », pas des lits libres.
+  const declare = isReported(hosp);
+  const occPct = occupancyPct(hosp) ?? 0;
+  const reaPct = icuOccupancyPct(hosp) ?? 0;
+  const nr = t.hosp_not_reported;
   const myFields = fieldHosps.filter((f) => f.hid === hid);
   // Incidents ayant explicitement engagé cet établissement.
   const myIncidents = incidents.filter((i) => !i.archived && i.responders?.hospitals?.includes(hid));
@@ -68,17 +74,23 @@ export function HospitalDashboard({ hid }: { hid: string }) {
       <Header hosp={{ nom: hosp.nom, ville: hosp.ville, type: hosp.type }} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label={m.resp.beds_free} value={hosp.lits - hosp.occ} sub={`/ ${hosp.lits}`} icon={KPI_ICONS.beds} tint={occPct >= 90 ? "danger" : "green"} />
-        <StatTile label={m.resp.icu_free} value={hosp.rea - hosp.reaOcc} sub={`/ ${hosp.rea}`} icon={KPI_ICONS.incidents} tint={reaPct >= 90 ? "danger" : "or"} />
-        <StatTile label={m.resp.staff} value={hosp.staff} icon={KPI_ICONS.personnel} tint="blue" />
-        <StatTile label={m.resp.vehicles} value={`${hosp.amb} + ${hosp.heli}`} sub={m.resp.amb_heli} icon={KPI_ICONS.units} tint="rdia" />
+        <StatTile label={m.resp.beds_free} value={declare ? hosp.lits - hosp.occ : "—"} sub={declare ? `/ ${hosp.lits}` : nr} icon={KPI_ICONS.beds} tint={occPct >= 90 ? "danger" : "green"} />
+        <StatTile label={m.resp.icu_free} value={declare ? hosp.rea - hosp.reaOcc : "—"} sub={declare ? `/ ${hosp.rea}` : nr} icon={KPI_ICONS.incidents} tint={reaPct >= 90 ? "danger" : "or"} />
+        <StatTile label={m.resp.staff} value={declare ? hosp.staff : "—"} sub={declare ? undefined : nr} icon={KPI_ICONS.personnel} tint="blue" />
+        <StatTile label={m.resp.vehicles} value={declare ? `${hosp.amb} + ${hosp.heli}` : "—"} sub={declare ? m.resp.amb_heli : nr} icon={KPI_ICONS.units} tint="rdia" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="carte flex flex-col gap-4 p-5">
           <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.load}</h3>
-          <Gauge label={m.resp.beds_overall} occ={hosp.occ} total={hosp.lits} pct={occPct} />
-          <Gauge label={m.resp.icu} occ={hosp.reaOcc} total={hosp.rea} pct={reaPct} />
+          {declare ? (
+            <>
+              <Gauge label={m.resp.beds_overall} occ={hosp.occ} total={hosp.lits} pct={occPct} />
+              <Gauge label={m.resp.icu} occ={hosp.reaOcc} total={hosp.rea} pct={reaPct} />
+            </>
+          ) : (
+            <Empty label={nr} />
+          )}
         </div>
 
         <div className="carte flex flex-col gap-3 p-5">

@@ -31,6 +31,7 @@ import {
   type AiContext,
 } from "@/lib/ai/assistant";
 import type { RiskPrediction } from "@/lib/ai/risk/types";
+import { buildOrsecBoard } from "@/lib/orsec";
 import { CopilotFab } from "@/components/shell/copilot/CopilotFab";
 import { CopilotHeader, type ProviderStatus } from "@/components/shell/copilot/CopilotHeader";
 import { CopilotSettings } from "@/components/shell/copilot/CopilotSettings";
@@ -68,6 +69,8 @@ export default function CopilotBody() {
   const quakes = useArgos((s) => s.quakes);
   const dashStats = useArgos((s) => s.dashStats);
   const catalog = useArgos((s) => s.catalog);
+  const alertLevel = useArgos((s) => s.alertLevel);
+  const shelters = useArgos((s) => s.shelters);
   // Module prédictions risques IA → transmis dans AiContext (Couche1 + buildLlmUserMessage)
   const riskPredictions = useArgos((s) => s.riskPredictions);
   const selUnit = useArgos((s) => s.selUnit);
@@ -225,7 +228,9 @@ export default function CopilotBody() {
         quakes,
         dashStats,
         equipment: catalog.equipment,
-        orsec: catalog.orsec,
+        // Tableau ORSEC des sources réelles (niveau, bilan, moyens) : plus la
+        // constante du catalogue, qui citait une opération qui n'existe pas.
+        orsec: buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, catalog }),
         currentPath: path,
         currentIncidentId: enriched.targetIncidentId || pathInc || (selMarker?.kind === "inc" ? selMarker.id : undefined),
         riskPredictions,
@@ -344,7 +349,7 @@ export default function CopilotBody() {
         setBusy(false);
       }
     },
-    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, path, selMarker, status, cfg, updateAi],
+    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, path, selMarker, status, cfg, updateAi],
   );
 
   /** « Afficher sur la carte » : sélectionner l'incident s'il existe, sinon centrer. */

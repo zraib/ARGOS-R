@@ -9,23 +9,22 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { StatTile } from "@/components/ui/StatTile";
 import { occBarClass } from "@/lib/helpers";
+import { tpl } from "@/lib/i18n/format";
 import { hospitalDetail } from "@/lib/derive";
+import { useHospitalWards } from "@/lib/useHospitalWards";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { AddHospitalModal } from "@/components/org/AddEntityModals";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { Modal } from "@/components/ui/Modal";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { HospinetIAPanel } from "@/components/health/HospinetIAPanel";
 import { HospinetAffecteurIA } from "@/components/health/HospinetAffecteurIA";
-import { HOSPITAL_KINDS, hospKind, kindDef } from "@/lib/hospitals";
+import { HOSPITAL_KINDS, hospKind, isReported, kindDef, occupancyPct } from "@/lib/hospitals";
 import { HospitalDeathModal } from "@/components/morgue/HospitalDeathModal";
 import { freePlaces, nearestSites, sitesOfHospital } from "@/lib/morgue";
 import { api } from "@/lib/api";
 import type { HospitalKind, MortuaryRecord } from "@/lib/types";
 
-const TH = "px-4 py-3 text-start text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
-const TD = "px-4 py-2.5";
-const etatBadge = (maint: boolean) =>
-  `rounded-md px-2 py-0.5 text-[10px] font-bold ${maint ? "bg-or-500/15 text-or-500" : "bg-green-500/10 text-green-600"}`;
 
 export default function HospinetPage() {
   const t = useDict();
@@ -34,8 +33,8 @@ export default function HospinetPage() {
   const selHosp = useArgos((s) => s.selHosp);
   const setSelHosp = useArgos((s) => s.setSelHosp);
   const fieldHosps = useArgos((s) => s.fieldHosps);
-  const deployField = useArgos((s) => s.deployFieldHospital);
-  const showToast = useArgos((s) => s.showToast);
+  // Lits par service : services déclarés de chaque établissement (`/hospitals/:id/wards`).
+  const wardsByHosp = useHospitalWards();
   const [tab, setTab] = useState<"staff" | "beds" | "veh" | "field">("staff");
   // Onglets de la vue LISTE, repris de la disposition d'OPSnet : un bandeau
   // de commandement toujours visible, puis une seule barre qui porte le titre,
@@ -105,12 +104,17 @@ export default function HospinetPage() {
           : "border-gray-200 bg-white text-gray-600 hover:border-or-400 dark:border-rdia-600 dark:bg-rdia-700 dark:text-rdia-200"
       }`;
 
-    const litsTot = hospitals.reduce((n, h) => n + h.lits, 0);
-    const litsOcc = hospitals.reduce((n, h) => n + h.occ, 0);
-    const litsLibres = hospitals.reduce((n, h) => n + Math.max(0, h.lits - h.occ - (h.reserved ?? 0)), 0);
-    const reaTot = hospitals.reduce((n, h) => n + h.rea, 0);
-    const reaLibres = hospitals.reduce((n, h) => n + Math.max(0, h.rea - h.reaOcc), 0);
-    const occPct = litsTot > 0 ? Math.round((100 * litsOcc) / litsTot) : 0;
+    // Lits libres et occupation : seulement sur les établissements qui ont
+    // DÉCLARÉ leur occupation. Les autres n'ont pas « tous leurs lits libres ».
+    const declares = hospitals.filter(isReported);
+    const litsTot = declares.reduce((n, h) => n + h.lits, 0);
+    const litsOcc = declares.reduce((n, h) => n + h.occ, 0);
+    const litsLibres = declares.reduce((n, h) => n + Math.max(0, h.lits - h.occ - (h.reserved ?? 0)), 0);
+    const reaTot = declares.reduce((n, h) => n + h.rea, 0);
+    const reaLibres = declares.reduce((n, h) => n + Math.max(0, h.rea - h.reaOcc), 0);
+    const occPct = litsTot > 0 ? Math.round((100 * litsOcc) / litsTot) : null;
+    const nonDeclares = hospitals.length - declares.length;
+    const sousTitre = nonDeclares > 0 ? tpl(t.kpi_beds_unreported, { n: nonDeclares }) : undefined;
 
     const onglets: { k: typeof vue; label: string }[] = [
       { k: "apercu", label: t.hn_tab_overview },
@@ -124,16 +128,18 @@ export default function HospinetPage() {
           <StatTile label={t.hn_facilities} value={hospitals.length} icon={NAV_ICONS.hospitals} tint="or" />
           <StatTile
             label={t.beds_free}
-            value={`${litsLibres.toLocaleString("fr-FR")} / ${litsTot.toLocaleString("fr-FR")}`}
+            value={declares.length ? `${litsLibres.toLocaleString("fr-FR")} / ${litsTot.toLocaleString("fr-FR")}` : "—"}
             icon={UI_ICONS.beds}
             tint="green"
+            sub={sousTitre}
           />
-          <StatTile label={t.icu} value={`${reaLibres} / ${reaTot}`} icon={UI_ICONS.alert} tint="danger" />
+          <StatTile label={t.icu} value={declares.length ? `${reaLibres} / ${reaTot}` : "—"} icon={UI_ICONS.alert} tint="danger" sub={sousTitre} />
           <StatTile
             label={t.occupancy}
-            value={`${occPct} %`}
+            value={occPct === null ? "—" : `${occPct} %`}
             icon={UI_ICONS.activity}
-            tint={occPct >= 92 ? "danger" : occPct >= 75 ? "or" : "green"}
+            tint={occPct === null ? "green" : occPct >= 92 ? "danger" : occPct >= 75 ? "or" : "green"}
+            sub={occPct === null ? t.hosp_not_reported : undefined}
           />
         </div>
 
@@ -215,7 +221,7 @@ export default function HospinetPage() {
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {shown.map((h) => {
-                const pct = Math.round((h.occ / h.lits) * 100);
+                const pct = occupancyPct(h);
                 const kd = kindDef(hospKind(h));
                 return (
                   <div key={h.id} className="carte flex flex-col gap-3 p-4 sm:p-5">
@@ -235,16 +241,17 @@ export default function HospinetPage() {
                     <div>
                       <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400 dark:text-rdia-400">
                         <span>{t.occupancy}</span>
-                        <span className="font-mono">{pct} %</span>
+                        <span className={pct === null ? "italic" : "font-mono"}>{pct === null ? t.hosp_not_reported : `${pct} %`}</span>
                       </div>
-                      <ProgressBar value={pct} fill={occBarClass(pct)} />
+                      {pct !== null && <ProgressBar value={pct} fill={occBarClass(pct)} />}
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-500 dark:text-rdia-300">{t.beds_free}</span>
                       {/* Libres = armés − occupés − RÉSERVÉS : une EVASAN acceptée
-                          mais pas encore arrivée tient déjà son lit (P2-b). */}
+                          mais pas encore arrivée tient déjà son lit (P2-b).
+                          Sans déclaration : « non renseigné ». */}
                       <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">
-                        {h.lits - h.occ - (h.reserved ?? 0)}
+                        {pct === null ? <span className="font-normal italic text-gray-400 dark:text-rdia-400">{t.hosp_not_reported}</span> : Math.max(0, h.lits - h.occ - (h.reserved ?? 0))}
                         {(h.reserved ?? 0) > 0 && (
                           <span className="ms-1.5 rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400">
                             {h.reserved} {t.beds_reserved}
@@ -254,11 +261,11 @@ export default function HospinetPage() {
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-500 dark:text-rdia-300">{t.icu}</span>
-                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{h.rea - h.reaOcc} / {h.rea}</span>
+                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{pct === null ? "—" : `${h.rea - h.reaOcc} / ${h.rea}`}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-gray-500 dark:text-rdia-300">{t.staff}</span>
-                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{h.staff}</span>
+                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{pct === null ? "—" : h.staff}</span>
                     </div>
                     <button className="btn-secondaire min-h-[44px] w-full text-xs lg:min-h-0" onClick={() => { setTab("staff"); setSelHosp(h.id); }}>{t.view}</button>
                   </div>
@@ -277,7 +284,7 @@ export default function HospinetPage() {
   }
 
   // ---- vue détail ----
-  const { staffRows, beds, vehRows, fields } = hospitalDetail(hosp, fieldHosps, t);
+  const { beds, fields } = hospitalDetail(hosp, fieldHosps, wardsByHosp[hosp.id], t);
   const tabs: [typeof tab, string][] = [["staff", t.med_staff], ["beds", t.beds], ["veh", t.vehicles], ["field", t.field]];
 
   const tabCls = (k: string) =>
@@ -316,9 +323,10 @@ export default function HospinetPage() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {stat(t.beds_total, hosp.lits, "text-rdia-600 dark:text-rdia-50")}
-          {stat(t.beds_occ, hosp.occ, "text-or-500")}
-          {stat(t.beds_free, hosp.lits - hosp.occ, "text-green-600")}
-          {stat(t.icu, `${hosp.rea - hosp.reaOcc} / ${hosp.rea}`, "text-danger-500")}
+          {/* Sans déclaration, l'occupation n'est pas connue : « non renseigné ». */}
+          {stat(t.beds_occ, isReported(hosp) ? hosp.occ : t.hosp_not_reported, "text-or-500")}
+          {stat(t.beds_free, isReported(hosp) ? Math.max(0, hosp.lits - hosp.occ) : t.hosp_not_reported, "text-green-600")}
+          {stat(t.icu, isReported(hosp) ? `${hosp.rea - hosp.reaOcc} / ${hosp.rea}` : t.hosp_not_reported, "text-danger-500")}
         </div>
         {/* Le directeur et son état de connexion — seuls les établissements
             militaires ont un responsable désigné ; sans lui, rien n'est dit. */}
@@ -365,141 +373,86 @@ export default function HospinetPage() {
         )}
       </div>
 
+      {/* Personnel : seul l'effectif déclaré sur la fiche est connu — aucune
+          route ne sert encore la liste nominative des soignants. */}
       {tab === "staff" && (
-        <>
-          {/* Tableau : à partir de `md`, la densité redevient lisible. */}
-          <div className="carte hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-200 dark:border-rdia-600"><th className={TH}>{t.h_grade}</th><th className={TH}>{t.h_name}</th><th className={TH}>{t.h_spec}</th><th className={TH}>{t.h_status}</th></tr></thead>
-              <tbody>
-                {staffRows.map((p, i) => (
-                  <tr key={i} className="border-b border-gray-100 dark:border-rdia-700/50">
-                    <td className={`${TD} text-xs text-gray-500 dark:text-rdia-300`}>{p.grade}</td>
-                    <td className={`${TD} font-medium text-gray-800 dark:text-rdia-50`}>{p.nom}</td>
-                    <td className={`${TD} text-xs text-gray-600 dark:text-rdia-200`}>{p.spec}</td>
-                    <td className={TD}><Badge type={p.stType} label={p.stLabel} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+            {stat(t.staff_declared, hosp.staff, "text-rdia-600 dark:text-rdia-50")}
           </div>
-
-          {/* Sous `md` : une carte par soignant — mêmes colonnes. */}
-          <div className="flex flex-col gap-2 md:hidden">
-            {staffRows.map((p, i) => (
-              <div key={i} className="carte flex flex-col gap-2 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 break-words text-sm font-semibold text-gray-800 dark:text-rdia-50">{p.nom}</span>
-                  <span className="shrink-0"><Badge type={p.stType} label={p.stLabel} /></span>
-                </div>
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                  <Champ label={t.h_grade} value={p.grade} />
-                  <Champ label={t.h_spec} value={p.spec} />
-                </dl>
-              </div>
-            ))}
-          </div>
-        </>
+          <EmptyState label={t.roster_not_provided} />
+        </div>
       )}
 
       {tab === "beds" && (
-        <div className="carte flex flex-col gap-4 p-4 sm:p-5">
-          {beds.map((b, i) => (
-            <div key={i}>
-              <div className="mb-1 flex items-center justify-between text-xs">
-                <span className="font-medium text-gray-700 dark:text-rdia-100">{b.name}</span>
-                <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{b.occ} / {b.total} · {b.pct}</span>
-              </div>
-              <ProgressBar value={b.pctNum} fill={b.barCls} height="h-2" />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tab === "veh" && (
-        <>
-          {/* Tableau : à partir de `md`, la densité redevient lisible. */}
-          <div className="carte hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-gray-200 dark:border-rdia-600"><th className={TH}>{t.h_typev}</th><th className={TH}>{t.h_qty}</th><th className={TH}>{t.h_assign}</th><th className={TH}>{t.h_state}</th></tr></thead>
-              <tbody>
-                {vehRows.map((v, i) => (
-                  <tr key={i} className="border-b border-gray-100 dark:border-rdia-700/50">
-                    <td className={`${TD} font-medium text-gray-800 dark:text-rdia-50`}>{v.type}</td>
-                    <td className={`${TD} font-mono text-xs tabular-nums text-gray-600 dark:text-rdia-200`}>{v.qty}</td>
-                    <td className={`${TD} text-xs text-gray-600 dark:text-rdia-200`}>{v.assign}</td>
-                    <td className={TD}><span className={etatBadge(v.maint)}>{v.etat}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Sous `md` : une carte par type de véhicule — mêmes colonnes. */}
-          <div className="flex flex-col gap-2 md:hidden">
-            {vehRows.map((v, i) => (
-              <div key={i} className="carte flex flex-col gap-2 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 break-words text-sm font-semibold text-gray-800 dark:text-rdia-50">{v.type}</span>
-                  <span className={`shrink-0 ${etatBadge(v.maint)}`}>{v.etat}</span>
+        beds.length === 0 ? (
+          <EmptyState label={t.wards_none} />
+        ) : (
+          <div className="carte flex flex-col gap-4 p-4 sm:p-5">
+            {beds.map((b, i) => (
+              <div key={i}>
+                <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                  <span className="min-w-0 break-words font-medium text-gray-700 dark:text-rdia-100">{b.name}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-gray-400 dark:text-rdia-400">{b.occ} / {b.total} · {b.pct}</span>
                 </div>
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                  <Champ label={t.h_qty} value={v.qty} mono />
-                  <Champ label={t.h_assign} value={v.assign} />
-                </dl>
+                <ProgressBar value={b.pctNum} fill={b.barCls} height="h-2" />
               </div>
             ))}
           </div>
-        </>
+        )
       )}
 
-      {tab === "field" && (
-        <div className="flex flex-col gap-4">
-          <div className="flex justify-end">
-            <button className="btn-primaire w-full text-sm sm:w-auto" onClick={() => { deployField(hosp); showToast(t.toast_field); }}>{t.deploy_field}</button>
+      {/* Véhicules : les nombres déclarés sur la fiche ; ni immatriculations,
+          ni état, ni affectation — aucune route ne les sert encore. */}
+      {tab === "veh" && (
+        <div className="flex flex-col gap-3">
+          <div className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{t.fleet_declared}</div>
+          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+            {stat(t.lbl_amb, hosp.amb, "text-rdia-600 dark:text-rdia-50")}
+            {stat(t.lbl_heli, hosp.heli, "text-rdia-600 dark:text-rdia-50")}
           </div>
-          {fields.length > 0 && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {fields.map((f, i) => (
-                <div key={i} className="carte flex flex-col gap-3 p-4 sm:p-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <HealthGlyph kind={f.kind} size={20} />
-                      <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-rdia-600 dark:text-rdia-50">{f.nom}</h3>
-                    </div>
-                    <span className="shrink-0"><Badge type={f.badgeType} label={f.badgeLabel} /></span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-500 dark:text-rdia-300">{t.capacity}</span>
-                    <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{f.cap} {t.beds.toLowerCase()}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-500 dark:text-rdia-300">{t.since}</span>
-                    <span className="font-semibold text-gray-800 dark:text-rdia-50">{f.depuis}</span>
-                  </div>
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400 dark:text-rdia-400">
-                      <span>{t.occupancy}</span>
-                      <span className="font-mono">{f.pct}</span>
-                    </div>
-                    <ProgressBar value={f.pctNum} fill={f.barCls} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <EmptyState label={t.vehicles_not_provided} />
         </div>
       )}
-    </section>
-  );
-}
 
-/** Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du tableau). */
-function Champ({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{label}</dt>
-      <dd className={`break-words text-gray-700 dark:text-rdia-100 ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
-    </div>
+      {/* Hôpitaux de campagne : ceux que sert `/field-hospitals`. Le bouton
+          « Déployer un hôpital de campagne » est retiré : il n'ajoutait qu'une
+          entrée locale, perdue au rechargement et invisible des autres postes.
+          Il reviendra avec une route serveur (POST /field-hospitals). */}
+      {tab === "field" && (
+        fields.length === 0 ? (
+          <EmptyState label={m.resp.no_field} />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {fields.map((f, i) => (
+              <div key={i} className="carte flex flex-col gap-3 p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <HealthGlyph kind={f.kind} size={20} />
+                    <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-rdia-600 dark:text-rdia-50">{f.nom}</h3>
+                  </div>
+                  <span className="shrink-0"><Badge type={f.badgeType} label={f.badgeLabel} /></span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-500 dark:text-rdia-300">{t.capacity}</span>
+                  <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{f.cap} {t.beds.toLowerCase()}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-500 dark:text-rdia-300">{t.since}</span>
+                  <span className="font-semibold text-gray-800 dark:text-rdia-50">{f.depuis}</span>
+                </div>
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400 dark:text-rdia-400">
+                    <span>{t.occupancy}</span>
+                    <span className="font-mono">{f.pct}</span>
+                  </div>
+                  <ProgressBar value={f.pctNum} fill={f.barCls} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+    </section>
   );
 }

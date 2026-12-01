@@ -31,7 +31,6 @@ import type {
   Unit,
   VehRoute,
 } from "@/lib/types";
-import { hospKind } from "@/lib/hospitals";
 import { FEED_POOL } from "@/lib/data/seed";
 import { api } from "@/lib/api";
 import type { QueueItem, TransportMovement } from "@/lib/data/dispatch";
@@ -111,7 +110,6 @@ export interface DomainSlice {
    */
   loadDomain: (opts?: { ai?: boolean }) => Promise<void>;
   addIncident: (inc: Incident) => void;
-  deployFieldHospital: (h: Hospital) => void;
   /** Mise à jour locale optimiste d'un hôpital (services, capacités…) */
   patchHospital: (id: string, patch: Partial<Hospital>) => void;
   selectChannel: (id: string) => void;
@@ -129,9 +127,19 @@ export interface DomainSlice {
   /** Retire un participant d'un canal. Rend `true` si l'API a accepté. */
   removeChannelMember: (channelId: string, matricule: string) => Promise<boolean>;
   toggleCategory: (id: string) => void;
-  engageUnit: (unitId: string, incidentId: string, reason: string, via: "manual" | "reco", score?: number) => void;
-  relieveUnit: (unitId: string) => void;
-  resolveQueueItem: (id: string) => void;
+  /**
+   * Engage une unité : émet une mission « ordre » (ADR 0007). Rend `true` si
+   * l'API l'a acceptée ; l'engagement affiché est celui que relit `/missions`.
+   */
+  engageUnit: (unitId: string, incidentId: string, reason: string, etaMin?: number) => Promise<boolean>;
+  /** Relève une unité : annule son ordre ouvert (seul l'émetteur le peut). */
+  relieveUnit: (unitId: string) => Promise<boolean>;
+  /**
+   * Solde une demande de moyens de la file : la prend en compte puis la clôt
+   * (seul son destinataire le peut). Les besoins servis par `/dispatch/queue`
+   * n'ont pas de route de clôture : ils restent dans la file.
+   */
+  resolveQueueItem: (id: string) => Promise<boolean>;
   simTick: () => void;
 }
 
@@ -277,26 +285,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       };
     });
     // Recalcul IA prédictions
-    get().recomputeRiskPredictions();
-  },
-  deployFieldHospital: (h) => {
-    set((s) => {
-      const n = s.fieldHosps.filter((f) => f.hid === h.id).length + 1;
-      // Le détachement hérite du réseau de son hôpital de rattachement :
-      // HMC = hôpital militaire de campagne, HCC = hôpital civil de campagne.
-      const mil = hospKind(h) === "mil";
-      const entry: FieldHospital = {
-        hid: h.id,
-        kind: mil ? "mil_field" : "civ_field",
-        nom: `${mil ? "HMC" : "HCC"} ${h.ville} — Détachement ${n}`,
-        cap: 40,
-        occ: 0,
-        statut: "partial",
-        depuis: "J+0",
-        ll: [h.ll[0] + 0.05 * n, h.ll[1] - 0.04 * n],
-      };
-      return { fieldHosps: [...s.fieldHosps, entry] };
-    });
     get().recomputeRiskPredictions();
   },
   patchHospital: (id, patch) => {
@@ -465,42 +453,66 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     })();
   },
   toggleCategory: (id) => set((s) => ({ comCollapsed: { ...s.comCollapsed, [id]: !s.comCollapsed[id] } })),
-  engageUnit: (unitId, incidentId, reason, via, score) => {
+  engageUnit: async (unitId, incidentId, reason, etaMin) => {
     const s = get();
     const d = new Date();
     const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    const others = s.engagements.filter((e) => e.unitId !== unitId);
-    const eng: Engagement = { id: `ENG-${Date.now()}`, unitId, incidentId, reason, via, score, time };
-    // Affichage immédiat : le répartiteur ne doit pas attendre le réseau pour
-    // voir son geste pris en compte.
-    set({ engagements: [eng, ...others] });
+    // Affichage immédiat, retiré si l'API refuse : la mission relue ensuite
+    // sur `/missions` remplace cette ligne provisoire.
+    const provisoire: Engagement = { id: `pending-${unitId}`, unitId, incidentId, reason, state: "issued", time, ...(etaMin !== undefined ? { etaMin } : {}) };
+    set({ engagements: [provisoire, ...s.engagements.filter((e) => e.unitId !== unitId)] });
 
-    // ...et l'engagement OUVRE UNE BOUCLE côté serveur (ADR 0007, P1-b).
-    // Avant, il ne vivait que dans ce store : l'unité n'était jamais prévenue,
-    // et rien n'en restait au rechargement. La mission est désormais la trace
-    // qui fait foi ; le fil et le canal de l'incident sont alimentés par
-    // l'API, d'où l'absence de ligne de fil locale ici.
+    // L'engagement OUVRE UNE BOUCLE côté serveur (ADR 0007, P1-b) : la mission
+    // est la trace qui fait foi ; le fil et le canal de l'incident sont
+    // alimentés par l'API, d'où l'absence de ligne de fil locale ici.
     const unit = s.units.find((u) => u.id === unitId);
-    void api
+    const res = await api
       .issueMission({
         incidentId,
         label: `${unit?.nom ?? unitId} — ${reason}`,
         to: { role: "resp_unit", entity: unitId },
-        payload: { kind: "order", unitId, ...(score !== undefined ? { etaMin: Math.round(score) } : {}) },
+        payload: { kind: "order", unitId, ...(etaMin !== undefined ? { etaMin: Math.round(etaMin) } : {}) },
       })
-      .then((res) => {
-        if (res.error) {
-          // Émission refusée (droits, incident inconnu) : on le dit plutôt que
-          // de laisser croire qu'un ordre est parti.
-          get().showToast(`Ordre non émis pour ${unitId}`);
-          return;
-        }
-        void get().loadMissions();
-        void get().loadDomain();
-      });
+      .catch(() => null);
+    if (!res || res.error) {
+      // Émission refusée (droits, incident inconnu) : on le dit plutôt que de
+      // laisser croire qu'un ordre est parti.
+      set((st) => ({ engagements: st.engagements.filter((e) => e.id !== provisoire.id) }));
+      get().showToast(`Ordre non émis pour ${unitId}`);
+      return false;
+    }
+    await get().loadMissions();
+    void get().loadDomain();
+    return true;
   },
-  relieveUnit: (unitId) => set((s) => ({ engagements: s.engagements.filter((e) => e.unitId !== unitId) })),
-  resolveQueueItem: (id) => set((s) => ({ queue: s.queue.filter((q) => q.id !== id) })),
+  relieveUnit: async (unitId) => {
+    const eng = get().engagements.find((e) => e.unitId === unitId);
+    if (!eng || eng.id.startsWith("pending-")) return false;
+    const res = await api.cancelMission(eng.id, "Unité relevée depuis l'écran de répartition.").catch(() => null);
+    const m = get().modulesDict.dispatch;
+    if (!res || res.error) {
+      get().showToast(m.relieve_failed);
+      return false;
+    }
+    get().showToast(m.relieved);
+    await get().loadMissions();
+    void get().loadDomain();
+    return true;
+  },
+  resolveQueueItem: async (id) => {
+    // Seules les demandes de moyens réelles se soldent : un besoin servi par
+    // `/dispatch/queue` n'a pas de route de clôture et reste dans la file.
+    const req = get().resourceRequests.find((r) => r.id === id);
+    if (!req) return false;
+    const accepted = req.state === "issued" ? await api.acceptMission(id).catch(() => null) : { error: undefined };
+    const done = accepted && !accepted.error ? await api.completeMission(id).catch(() => null) : null;
+    await get().loadMissions();
+    if (!done || done.error) {
+      get().showToast(get().modulesDict.dispatch.queue_failed);
+      return false;
+    }
+    return true;
+  },
   simTick: () =>
     set((s) => {
       let feed = s.feed;

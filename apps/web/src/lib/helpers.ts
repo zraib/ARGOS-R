@@ -69,6 +69,15 @@ export function occBarClass(pct: number): string {
   return "bg-green-500";
 }
 
+/**
+ * Part de `n` dans `total`, en % arrondi — `null` quand le total est nul ou
+ * invalide (évite d'afficher « NaN% » sur un écran sans données).
+ */
+export function sharePct(n: number, total: number): number | null {
+  if (!Number.isFinite(n) || !Number.isFinite(total) || total <= 0) return null;
+  return Math.round((n / total) * 100);
+}
+
 /** Remplissage du marqueur d'incident selon gravité / état clôturé. */
 export function incidentFill(sev: Severity, closed: boolean): string {
   if (closed) return "#6B7280";
@@ -90,16 +99,6 @@ export function svgLatLon(x: number, y: number): string {
   const lat = 36 - ((y - 40) / 650) * 15;
   const lon = -17 + (x / 430) * 16;
   return `${lat.toFixed(3)}° N · ${Math.abs(lon).toFixed(3)}° W`;
-}
-
-/** Statut de service déterministe du personnel (comme `persStatut` du prototype). */
-export function persStatut(j: number): { label: string; type: BadgeType } {
-  const table: [string, BadgeType][] = [
-    ["Déployé", "medium"],
-    ["Disponible", "active"],
-    ["Repos", "on_hold"],
-  ];
-  return { label: table[j % 3][0], type: table[j % 3][1] };
 }
 
 /**

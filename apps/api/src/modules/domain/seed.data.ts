@@ -1,4 +1,17 @@
-import type { Incident, Unit } from "@/modules/domain/domain.service";
+import type {
+  FeedItem,
+  FieldHospital,
+  Hospital,
+  HospitalWard,
+  Incident,
+  MorgueSite,
+  MortuaryRecord,
+  QueueItem,
+  TransportMovement,
+  Unit,
+  VehRoute,
+} from "@/modules/domain/domain.types";
+import { HOSPITALS_MA } from "@/modules/domain/hospitals.data";
 
 // ============================================================================
 // ARGOS — JEU DE DÉMONSTRATION (lot V-4)
@@ -57,6 +70,29 @@ export const LEGACY_SEED_INCIDENT_IDS = new Set([
 
 export const LEGACY_SEED_UNIT_IDS = new Set(["U1", "U2", "U3", "U4", "U5", "U6"]);
 
+/**
+ * Les identifiants ci-dessus ne désignent la démonstration que dans un
+ * instantané écrit AVANT cette version du seed : depuis, chaque ligne semée
+ * porte `seeded`, et une ligne sans marqueur est celle d'un opérateur — y
+ * compris un « U1 » créé sur une station sans démonstration.
+ */
+export const LEGACY_MARKERLESS_BEFORE = 6;
+
+/**
+ * Date plausible d'une ligne de démonstration : il y a `daysAgo` jours, à
+ * l'heure dite (heure locale du serveur) — jamais dans le futur. Calculée au
+ * démarrage, pour que l'évolution sur 30 jours du tableau de bord ait de quoi
+ * se tracer avec le jeu de démonstration.
+ */
+export function demoAt(daysAgo: number, hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  d.setDate(d.getDate() - daysAgo);
+  if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1);
+  return d.toISOString();
+}
+
 // ---------------------------------------------------------------------------
 // Unités — réparties pour que les zones de compétence aient un sens
 // ---------------------------------------------------------------------------
@@ -110,6 +146,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "high",
     st: "prog",
     time: "07:12",
+    createdAt: demoAt(0, "07:12"),
     x: 178,
     y: 172,
     ll: [-7.59, 33.57],
@@ -136,6 +173,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "high",
     st: "prog",
     time: "05:48",
+    createdAt: demoAt(0, "05:48"),
     x: 182,
     y: 168,
     ll: [-7.38, 33.69],
@@ -160,6 +198,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "medium",
     st: "prog",
     time: "06:30",
+    createdAt: demoAt(0, "06:30"),
     x: 179,
     y: 180,
     ll: [-7.59, 33.27],
@@ -181,6 +220,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "medium",
     st: "open",
     time: "J-1",
+    createdAt: demoAt(1, "17:20"),
     x: 184,
     y: 170,
     ll: [-7.12, 33.61],
@@ -203,6 +243,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "high",
     st: "prog",
     time: "06:42",
+    createdAt: demoAt(0, "06:42"),
     x: 188,
     y: 286,
     ll: [-8.44, 31.06],
@@ -227,6 +268,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "high",
     st: "prog",
     time: "05:10",
+    createdAt: demoAt(0, "05:10"),
     x: 196,
     y: 276,
     ll: [-7.79, 31.32],
@@ -248,6 +290,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "medium",
     st: "prog",
     time: "J-1",
+    createdAt: demoAt(1, "13:05"),
     x: 248,
     y: 82,
     ll: [-5.27, 35.17],
@@ -270,6 +313,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "medium",
     st: "open",
     time: "J-1",
+    createdAt: demoAt(1, "09:40"),
     x: 300,
     y: 94,
     ll: [-3.93, 35.25],
@@ -291,6 +335,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "high",
     st: "prog",
     time: "J-2",
+    createdAt: demoAt(2, "11:15"),
     x: 214,
     y: 320,
     ll: [-5.84, 30.33],
@@ -310,6 +355,7 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "medium",
     st: "open",
     time: "03:20",
+    createdAt: demoAt(0, "03:20"),
     x: 240,
     y: 58,
     ll: [-5.5, 35.89],
@@ -331,6 +377,8 @@ export const SEED_INCIDENTS: Incident[] = [
     sev: "low",
     st: "closed",
     time: "J-3",
+    createdAt: demoAt(3, "08:30"),
+    closedAt: demoAt(3, "12:45"),
     x: 112,
     y: 330,
     ll: [-9.6, 30.42],
@@ -338,4 +386,133 @@ export const SEED_INCIDENTS: Incident[] = [
     responders: { units: ["U3"], hospitals: ["H5"] },
     seeded: true,
   },
+];
+
+// ---------------------------------------------------------------------------
+// Établissements et sites — la démonstration autour du séisme d'Al Haouz
+// (INC-2616) et des crues de l'Ourika (INC-2617)
+// ---------------------------------------------------------------------------
+
+/** `at` décalé de `minutes`, sans jamais dépasser le présent. */
+function later(at: string, minutes: number): string {
+  return new Date(Math.min(Date.parse(at) + minutes * 60_000, Date.now() - 60_000)).toISOString();
+}
+
+const SEISME_AT = SEED_INCIDENTS.find((i) => i.id === "INC-2616")?.createdAt ?? demoAt(0, "06:42");
+const CRUES_AT = SEED_INCIDENTS.find((i) => i.id === "INC-2617")?.createdAt ?? demoAt(0, "05:10");
+
+/**
+ * Le référentiel hospitalier tel que le code le sème.
+ *
+ * Noms, positions et capacités en lits viennent du référentiel et sont semés
+ * dans tous les cas. L'OCCUPATION (lits et réanimation occupés), l'effectif et
+ * la flotte sanitaire ne sont que des estimations de démonstration : sans
+ * démonstration, ils partent à zéro et `reportedAt` reste absent tant que
+ * l'établissement n'a rien déclaré. Avec, les chiffres sont réputés déclarés
+ * une heure avant le démarrage.
+ */
+export function hospitalSeeds(demo: boolean): Hospital[] {
+  const reportedAt = new Date(Date.now() - 60 * 60_000).toISOString();
+  return HOSPITALS_MA.map((h) =>
+    demo
+      ? { ...h, reportedAt, seeded: true }
+      : { ...h, occ: 0, reaOcc: 0, staff: 0, amb: 0, heli: 0, seeded: true },
+  );
+}
+
+/** Champs d'un hôpital qui disent son état du moment — à zéro tant qu'il n'a rien déclaré. */
+export const HOSPITAL_FIGURES = ["occ", "reaOcc", "staff", "amb", "heli"] as const;
+
+export const FIELD_HOSPITAL_SEEDS: FieldHospital[] = [
+  { hid: "H4", nom: "HMC Amizmiz", cap: 60, occ: 48, statut: "op", depuis: "J+2", kind: "mil_field", ll: [-8.25, 31.22] },
+  { hid: "H4", nom: "HMC Talat N'Yaaqoub", cap: 40, occ: 37, statut: "op", depuis: "J+1", kind: "mil_field", ll: [-8.26, 30.98] },
+  { hid: "H5", nom: "HMC Taroudant", cap: 40, occ: 22, statut: "partial", depuis: "J+1", kind: "mil_field", ll: [-8.88, 30.47] },
+  // Structures de campagne civiles déployées par le ministère de la Santé
+  // en appui du CHU Mohammed VI (Marrakech) et du CHP d'Al Haouz.
+  { hid: "HC072", nom: "HCC Asni", cap: 50, occ: 41, statut: "op", depuis: "J+2", kind: "civ_field", ll: [-7.98, 31.25] },
+  { hid: "HC076", nom: "HCC Ouirgane", cap: 30, occ: 14, statut: "partial", depuis: "J+1", kind: "civ_field", ll: [-8.09, 31.17] },
+];
+
+/** Services de soins du réseau militaire — pilotés par le responsable de chaque établissement. */
+export const WARD_SEEDS: HospitalWard[] = [
+  { id: "W-101", hid: "H1", nom: "Réanimation polyvalente", lits: 48, occ: 39, statut: "saturated", chef: "Pr. A. Benkirane" },
+  { id: "W-102", hid: "H1", nom: "Chirurgie de guerre", lits: 120, occ: 88, statut: "open", chef: "Col. M. Sabri" },
+  { id: "W-103", hid: "H1", nom: "Urgences", lits: 60, occ: 51, statut: "open", chef: "Cdt. L. Ouazzani" },
+  { id: "W-104", hid: "H1", nom: "Brûlés", lits: 24, occ: 14, statut: "open", chef: "Cdt. S. Alaoui" },
+  { id: "W-201", hid: "H2", nom: "Réanimation", lits: 30, occ: 21, statut: "open", chef: "Cdt. K. Tahiri" },
+  { id: "W-202", hid: "H2", nom: "Traumatologie", lits: 90, occ: 74, statut: "open", chef: "Cne. R. Belkadi" },
+  { id: "W-301", hid: "H3", nom: "Réanimation", lits: 24, occ: 12, statut: "open", chef: "Cne. H. Mansouri" },
+  { id: "W-302", hid: "H3", nom: "Médecine interne", lits: 80, occ: 53, statut: "open" },
+  { id: "W-401", hid: "H4", nom: "Réanimation", lits: 36, occ: 34, statut: "saturated", chef: "Cdt. N. Berrada" },
+  { id: "W-402", hid: "H4", nom: "Chirurgie orthopédique", lits: 110, occ: 101, statut: "saturated", chef: "Cne. Y. Fadili" },
+  { id: "W-403", hid: "H4", nom: "Urgences séisme", lits: 70, occ: 62, statut: "open", chef: "Cne. I. Charki" },
+  { id: "W-501", hid: "H5", nom: "Réanimation", lits: 20, occ: 17, statut: "saturated", chef: "Cne. O. Rachidi" },
+  { id: "W-502", hid: "H5", nom: "Chirurgie", lits: 85, occ: 68, statut: "open" },
+  { id: "W-601", hid: "H6", nom: "Réanimation", lits: 12, occ: 5, statut: "open", chef: "Lt. F. Naciri" },
+  { id: "W-602", hid: "H6", nom: "Médecine générale", lits: 60, occ: 31, statut: "open" },
+  { id: "W-701", hid: "H7", nom: "Réanimation", lits: 8, occ: 3, statut: "open" },
+  { id: "W-702", hid: "H7", nom: "Médecine générale", lits: 45, occ: 22, statut: "open" },
+];
+
+/**
+ * Les sites mortuaires de départ — la morgue suit la logique des hôpitaux :
+ * une morgue RÉGIONALE (institut médico-légal, grande, équipée) par grande
+ * région, des morgues DE VILLE (chambres mortuaires d'établissement), chacune
+ * rattachée à l'hôpital qui l'abrite.
+ */
+export const MORGUE_SEEDS: readonly MorgueSite[] = [
+  { id: "M1", nom: "Institut médico-légal — HMI Mohammed V", ville: "Rabat", region: "Rabat-Salé-Kénitra", province: "Rabat", level: "regional", type: "hospital", hospitalId: "H1", capacity: 60, staff: 18, statut: "op", kind: "fixed", code: "RBT", ll: [-6.8498, 33.9716] },
+  { id: "M2", nom: "Chambre mortuaire — HM Avicenne", ville: "Marrakech", region: "Marrakech-Safi", province: "Marrakech", level: "city", type: "hospital", hospitalId: "H4", capacity: 45, staff: 14, statut: "op", kind: "fixed", code: "MRK", ll: [-8.0136, 31.6465] },
+  { id: "M3", nom: "Site mortuaire de circonstance — Amizmiz", ville: "Amizmiz", region: "Marrakech-Safi", province: "Al Haouz", level: "city", type: "temporary", capacity: 80, staff: 11, statut: "partial", kind: "fixed", code: "AMZ", ll: [-8.2417, 31.2186] },
+  { id: "M4", nom: "Morgue régionale — HM Moulay Youssef", ville: "Casablanca", region: "Casablanca-Settat", province: "Casablanca", level: "regional", type: "hospital", hospitalId: "H2", capacity: 90, staff: 22, statut: "op", kind: "fixed", code: "CAS", ll: [-7.6114, 33.5822] },
+  { id: "M5", nom: "Morgue régionale — HM Avicenne", ville: "Marrakech", region: "Marrakech-Safi", province: "Marrakech", level: "regional", type: "hospital", hospitalId: "H4", capacity: 70, staff: 16, statut: "op", kind: "fixed", code: "MRR", ll: [-8.0102, 31.6438] },
+  { id: "M6", nom: "Chambre mortuaire — HM Moulay Ismaïl", ville: "Meknès", region: "Fès-Meknès", province: "Meknès", level: "city", type: "hospital", hospitalId: "H3", capacity: 30, staff: 8, statut: "op", kind: "fixed", code: "MKN", ll: [-5.5473, 33.8935] },
+  { id: "M7", nom: "Morgue régionale — HM Ben Sergao", ville: "Agadir", region: "Souss-Massa", province: "Agadir Ida-Ou-Tanane", level: "regional", type: "hospital", hospitalId: "H5", capacity: 50, staff: 12, statut: "op", kind: "fixed", code: "AGA", ll: [-9.5495, 30.3811] },
+];
+
+/**
+ * Registre DVI de démonstration. Il désignait INC-2606 et INC-2607, que le jeu
+ * ne sème plus depuis V-4 : il suit désormais le séisme (INC-2616) et les
+ * crues de l'Ourika (INC-2617), avec des dates qui suivent les leurs.
+ */
+export const MORTUARY_RECORD_SEEDS: MortuaryRecord[] = [
+  { id: "DVI-1", mid: "M3", reference: "AH-2026-001", incidentId: "INC-2616", foundAt: "Douar Tinzert", sex: "m", ageRange: "40-55", status: "identified", samples: ["dental", "fingerprint"], identifiedAs: "M. Brahim Ait Oussaid", admittedAt: later(SEISME_AT, 38), updatedAt: later(SEISME_AT, 26 * 60) },
+  { id: "DVI-2", mid: "M3", reference: "AH-2026-002", incidentId: "INC-2616", foundAt: "Douar Tinzert", sex: "f", ageRange: "20-35", status: "in_progress", samples: ["dna"], admittedAt: later(SEISME_AT, 53), updatedAt: later(SEISME_AT, 11 * 60) },
+  { id: "DVI-3", mid: "M3", reference: "AH-2026-003", incidentId: "INC-2616", foundAt: "Piste RP2010", sex: "unknown", status: "unidentified", samples: [], admittedAt: later(SEISME_AT, 4 * 60 + 23), updatedAt: later(SEISME_AT, 4 * 60 + 23) },
+  { id: "DVI-4", mid: "M2", reference: "MK-2026-014", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "m", ageRange: "10-18", status: "released", samples: ["dna", "dental"], identifiedAs: "Youssef El Alaoui", releasedTo: "Famille El Alaoui (père)", admittedAt: later(CRUES_AT, 90), updatedAt: later(CRUES_AT, 40 * 60) },
+  { id: "DVI-5", mid: "M2", reference: "MK-2026-015", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "f", ageRange: "55-70", status: "identified", samples: ["fingerprint"], identifiedAs: "Mme Fatima Benhima", admittedAt: later(CRUES_AT, 120), updatedAt: later(CRUES_AT, 38 * 60) },
+];
+
+/** Champs d'un dossier DVI semé qui ont changé depuis V-4 (incident désigné, dates) : ignorés pour reconnaître une graine. */
+export const MORTUARY_SEED_DRIFT = ["incidentId", "admittedAt", "updatedAt"] as const;
+
+export const FEED_SEEDS: FeedItem[] = [
+  { time: "07:12", c: "bg-danger-500", txt: "Réplique M4.2 enregistrée — Al Haouz" },
+  { time: "07:02", c: "bg-or-500", txt: "7e Régiment Aéroporté : 120 personnels héliportés vers Amizmiz" },
+  { time: "06:55", c: "bg-blue-500", txt: "EVASAN : 14 blessés graves transférés vers HM Avicenne" },
+  { time: "06:48", c: "bg-green-500", txt: "HMC Amizmiz opérationnel — capacité 60 lits" },
+  { time: "06:42", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
+];
+
+/** File des besoins de démonstration — rattachée aux incidents que le jeu sème (INC-2616, INC-2617). */
+export const QUEUE_SEEDS: QueueItem[] = [
+  { id: "REQ-5012", kind: "evac", label: "Évacuation 14 blessés graves — Douar Tnirt", incidentId: "INC-2616", target: [-8.36, 31.05], type: "earthquake", urgency: "urgent" },
+  { id: "REQ-5011", kind: "logistics", label: "Groupes électrogènes + éclairage — PC Amizmiz", incidentId: "INC-2616", target: [-8.25, 31.22], type: "earthquake", urgency: "high" },
+  { id: "REQ-5009", kind: "shelter", label: "Renfort tentes & vivres — abris Talat N'Yaaqoub", incidentId: "INC-2616", target: [-8.26, 30.98], type: "earthquake", urgency: "high" },
+  { id: "REQ-5007", kind: "logistics", label: "Pompage & potabilisation — crues Ourika", incidentId: "INC-2617", target: [-7.79, 31.32], type: "flood", urgency: "medium" },
+  { id: "REQ-5004", kind: "evac", label: "Rotation EVASAN — point de tri Tizi N'Test", incidentId: "INC-2616", target: [-8.2, 30.9], type: "earthquake", urgency: "urgent" },
+];
+
+export const MOVEMENT_SEEDS: TransportMovement[] = [
+  { id: "MVT-3301", mission: "Convoi logistique", vehicles: "LOG-1 · 6 véh.", origin: "Rabat", destination: "Marrakech (A7)", cargo: "40 t fret humanitaire", progress: 62, etaMin: 74, delayMin: 0 },
+  { id: "MVT-3302", mission: "Recherche & sauvetage", vehicles: "SAR-2 · 4 véh.", origin: "Agadir", destination: "Amizmiz", cargo: "Équipe cynophile + déblaiement", progress: 78, etaMin: 33, delayMin: 12 },
+  { id: "MVT-3303", mission: "Évacuation sanitaire", vehicles: "EVASAN-1 · hélico", origin: "Marrakech", destination: "Zone sinistrée", cargo: "6 blessés graves", progress: 41, etaMin: 18, delayMin: 0 },
+  { id: "MVT-3304", mission: "Ravitaillement abris", vehicles: "LOG-3 · 3 véh.", origin: "Fès", destination: "Talat N'Yaaqoub", cargo: "12 tentes + vivres", progress: 25, etaMin: 96, delayMin: 24 },
+];
+
+/** Convois animés sur la carte — des itinéraires fixes, sans aucun suivi réel derrière. */
+export const VEH_ROUTE_SEEDS: VehRoute[] = [
+  { id: "LOG-1", label: "Convoi LOG-1", kind: "Convoi logistique · Rabat → Marrakech (A7)", speed: 0.01, route: [[-6.84, 34.02], [-7.1, 33.87], [-7.38, 33.69], [-7.59, 33.57], [-7.62, 33.42], [-7.63, 33.23], [-7.8, 32.88], [-7.94, 32.6], [-7.95, 32.23], [-8.0, 31.92], [-8.01, 31.63], [-8.13, 31.45], [-8.25, 31.22]] },
+  { id: "SAR-2", label: "Convoi SAR-2", kind: "Recherche & sauvetage · Agadir → Amizmiz", speed: 0.012, route: [[-9.6, 30.42], [-9.35, 30.44], [-9.1, 30.46], [-8.88, 30.47], [-8.6, 30.62], [-8.44, 30.83], [-8.38, 31.0], [-8.3, 31.12], [-8.25, 31.22]] },
+  { id: "EVASAN-1", label: "EVASAN-1", kind: "Hélicoptère médicalisé · rotation Marrakech ↔ zone sinistrée", speed: 0.03, route: [[-8.01, 31.63], [-8.15, 31.45], [-8.25, 31.22], [-8.26, 30.98], [-8.25, 31.22], [-8.15, 31.45], [-8.01, 31.63]] },
 ];

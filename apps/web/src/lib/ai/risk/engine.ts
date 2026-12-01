@@ -343,7 +343,10 @@ function computeReadinessFactor(units: Unit[]): RiskFactor | null {
 // CALCUL GLOBAL : génère toutes les prédictions à partir du contexte
 // (100% réel, 0 invention).
 // ========================================================================
-export function computeRiskPredictions(ctx: RiskContext): RiskPrediction[] {
+export function computeRiskPredictions(input: RiskContext): RiskPrediction[] {
+  // Un établissement qui n'a pas déclaré son occupation n'a pas de saturation
+  // connue : ses zéros ne doivent ni rassurer ni alerter.
+  const ctx: RiskContext = { ...input, hospitals: input.hospitals.filter((h) => h.reportedAt) };
   const now = ctx.now ?? Date.now();
   const predictions: RiskPrediction[] = [];
 

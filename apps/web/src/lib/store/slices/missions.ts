@@ -13,6 +13,7 @@ import type {
   MissionMilestoneKey,
   } from "@/lib/types";
 import { api } from "@/lib/api";
+import { engagementsFromMissions } from "@/lib/engagements";
 import {
   Engagement,
   } from "@/lib/store/shared";
@@ -33,6 +34,7 @@ export interface MissionsSlice {
   /** Cadence attendue en minutes, dérivée du niveau d'alerte. */
   sitrepCadenceMin: number;
   // --- dispatching (Répartiteur) ---
+  /** Unités engagées : les missions « ordre » ouvertes, relues avec les missions. */
   engagements: Engagement[];
   // --- missions ---
   /** Recharge inbox + outbox (appelé au tick de la coquille). */
@@ -66,9 +68,9 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
   missionInbox: [],
   missionOutbox: [],
   missionBusy: false,
-  alertLevel: 3,
+  alertLevel: 1,
   sitrepMissing: [],
-  sitrepCadenceMin: 240,
+  sitrepCadenceMin: 24 * 60,
   engagements: [],
   // --- missions : la boucle fermée (ADR 0007) ---
   loadMissions: async () => {
@@ -85,10 +87,12 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
       if (r.status !== "fulfilled") return [];
       return r.value.data?.missions ?? [];
     };
+    const ouvertes = pick(open);
     set({
       missionInbox: pick(inbox),
       missionOutbox: pick(outbox),
-      resourceRequests: pick(open).filter((m) => m.kind === "resource_request"),
+      resourceRequests: ouvertes.filter((m) => m.kind === "resource_request"),
+      engagements: engagementsFromMissions(ouvertes),
     });
   },
   loadPosture: async () => {

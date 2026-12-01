@@ -66,3 +66,41 @@ export function fieldKind(f: Pick<FieldHospital, "kind" | "nom">): HospitalKind 
 export function hospId(h: Hospital | FieldHospital): string {
   return "id" in h ? h.id : h.hid;
 }
+
+// ----------------------------------------------------------------------------
+// Occupation DÉCLARÉE. Un établissement n'a de lits libres, de taux
+// d'occupation ou de réanimation disponible que s'il a déclaré ses chiffres
+// (`reportedAt`, posé par l'API à chaque mise à jour de l'occupation, de
+// l'effectif ou de la flotte). Sans déclaration, ses chiffres valent zéro et
+// ne disent RIEN : les écrans affichent « non renseigné », et aucune
+// proposition automatique ne le compte comme disponible.
+// ----------------------------------------------------------------------------
+
+type Occupation = Pick<Hospital, "reportedAt" | "lits" | "occ" | "rea" | "reaOcc">;
+
+/** L'établissement a-t-il déclaré son occupation ? */
+export function isReported(h: Pick<Hospital, "reportedAt">): boolean {
+  return Boolean(h.reportedAt);
+}
+
+/** Lits libres déclarés (armés − occupés) ; `null` sans déclaration. */
+export function freeBeds(h: Occupation): number | null {
+  return isReported(h) ? Math.max(0, h.lits - h.occ) : null;
+}
+
+/** Lits de réanimation libres déclarés ; `null` sans déclaration. */
+export function freeIcuBeds(h: Occupation): number | null {
+  return isReported(h) ? Math.max(0, h.rea - h.reaOcc) : null;
+}
+
+/** Taux d'occupation déclaré (0–100) ; `null` sans déclaration. */
+export function occupancyPct(h: Occupation): number | null {
+  if (!isReported(h)) return null;
+  return h.lits > 0 ? Math.round((h.occ / h.lits) * 100) : 0;
+}
+
+/** Taux d'occupation déclaré de la réanimation (0–100) ; `null` sans déclaration. */
+export function icuOccupancyPct(h: Occupation): number | null {
+  if (!isReported(h)) return null;
+  return h.rea > 0 ? Math.round((h.reaOcc / h.rea) * 100) : 0;
+}

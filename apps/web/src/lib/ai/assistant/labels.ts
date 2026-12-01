@@ -221,11 +221,12 @@ export function resolveUnitId(unitLabel: string, ctx: AiContext): string | null 
 }
 export const UNIT_CODE = UNIT_CODE_SEED;
 
-// INCIDENT_PLACE : IDs anciens → région. Fallback, remplacé par inc.region + inc.ll en priorité.
-const INCIDENT_PLACE_SEED: Record<string, string> = {
-  "INC-2607": "Al Haouz", "INC-2606": "Ourika", "INC-2604": "Chefchaouen",
-  "INC-2601": "Al Hoceïma", "INC-2598": "Mohammedia", "INC-2595": "Zagora",
-};
+// INCIDENT_PLACE : surcharge éventuelle identifiant → lieu affiché. VIDE : le
+// lieu vient de l'incident lui-même (`region`). L'ancienne table associait des
+// identifiants d'incidents qui ne sont plus servis à des lieux (« INC-2607 » →
+// Al Haouz) : un incident réel reprenant un de ces numéros aurait été affiché
+// au mauvais endroit.
+const INCIDENT_PLACE_SEED: Record<string, string> = {};
 export function resolveIncidentRegion(incId: string, inc?: { region?: string; titre?: string; ll?: [number, number] } | null): string {
   if (inc?.region) return inc.region;
   if (INCIDENT_PLACE_SEED[incId]) return INCIDENT_PLACE_SEED[incId];

@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { demoDataEnabled, noteDemoRemoval } from "@/common/demo-data";
 import type { Role } from "@/shared/permissions";
 
 // ============================================================================
@@ -160,58 +161,138 @@ function slugify(source: string): string {
     .replace(/-+$/g, "");
 }
 
+// ---------------------------------------------------------------------------
+// Ce que la station trouve au premier démarrage
+// ---------------------------------------------------------------------------
+
+/**
+ * Groupes et canaux de DÉMONSTRATION : l'opération SALAMA (séisme d'Al Haouz),
+ * ses messages d'exemple, deux salles vocales.
+ */
+const DEMO_CATEGORIES: CommCategory[] = [
+  { id: "g1", name: "OPÉRATIONS", chans: [
+    { id: "c1", name: "état-major", kind: "text", topic: "Coordination générale — Op. SALAMA" },
+    { id: "c2", name: "op-salama", kind: "text", topic: "Secours séisme Al Haouz" },
+    { id: "c3", name: "logistique", kind: "text", topic: "Convois & approvisionnement" },
+  ] },
+  { id: "g2", name: "RENSEIGNEMENT", chans: [
+    { id: "c4", name: "meteo-alertes", kind: "text", topic: "Bulletins & vigilance" },
+    { id: "c5", name: "situation-terrain", kind: "text", topic: "Remontées zone sinistrée" },
+  ] },
+  { id: "g3", name: "SALLES VOCALES", chans: [
+    { id: "v1", name: "PC Opérations", kind: "voice" },
+    { id: "v2", name: "Coordination EVASAN", kind: "voice" },
+  ] },
+];
+
+/**
+ * Sans démonstration, la STRUCTURE dont une station réelle a besoin, et rien
+ * d'autre : le groupe OPÉRATIONS — c'est là que naît le canal de chaque
+ * incident déclaré (`channelForIncident`) — avec ses canaux thématiques
+ * ouverts (état-major, logistique), et le groupe RENSEIGNEMENT (bulletins,
+ * remontées du terrain). Pas de canal d'une opération de démonstration
+ * (« op-salama »), pas de message, et pas de salle vocale : la plateforme n'a
+ * aucune voix, une salle qu'on ne peut pas rejoindre serait un faux-semblant.
+ */
+const STATION_CATEGORIES: CommCategory[] = [
+  { id: "g1", name: "OPÉRATIONS", chans: [
+    { id: "c1", name: "état-major", kind: "text", topic: "Coordination générale" },
+    { id: "c3", name: "logistique", kind: "text", topic: "Convois & approvisionnement" },
+  ] },
+  { id: "g2", name: "RENSEIGNEMENT", chans: [
+    { id: "c4", name: "meteo-alertes", kind: "text", topic: "Bulletins & vigilance" },
+    { id: "c5", name: "situation-terrain", kind: "text", topic: "Remontées zone sinistrée" },
+  ] },
+];
+
+/** Messages d'exemple de la démonstration, par canal. */
+const DEMO_MESSAGES: Record<string, CommMessage[]> = {
+  c1: [
+    { id: 1, who: "Gén. R. Alaoui", initials: "RA", av: "bg-rdia-600 text-white", time: "06:50", txt: "Point de situation à 07h00. Toutes les cellules en ligne." },
+    { id: 2, who: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", time: "06:58", txt: "7e RA prêt. 120 personnels en attente d'héliportage à Agadir." },
+    { id: 3, who: "Lt-Col. A. Tazi", initials: "AT", av: "bg-purple-500 text-white", time: "07:04", txt: "Génie : axe RP2010 dégagé à 60 %. Estimation réouverture 14h00." },
+  ],
+  c2: [
+    { id: 1, who: "Cdt. H. Berrada", initials: "HB", av: "bg-green-500 text-white", time: "07:10", txt: "Réplique M4.2 ressentie à Amizmiz. Pas de dégâts supplémentaires signalés." },
+    { id: 2, who: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", time: "07:12", txt: "Bien reçu. Maintien du dispositif." },
+  ],
+  c3: [{ id: 1, who: "Lt-Col. S. Amrani", initials: "SA", av: "bg-or-500 text-rdia-600", time: "06:40", txt: "Convoi LOG-1 parti de Rabat, 40 t de fret. ETA Marrakech 11h30." }],
+  c4: [{ id: 1, who: "Cellule Météo", initials: "CM", av: "bg-blue-500 text-white", time: "06:30", txt: "Vigilance orange pluies fortes sur le Haut Atlas à partir de 18h00." }],
+  c5: [{ id: 1, who: "Sgt. N. Chraibi", initials: "NC", av: "bg-gray-500 text-white", time: "07:15", txt: "Village Tizi N'Test : 12 habitations effondrées, besoin équipe cynophile." }],
+};
+
+const DEMO_VOICE: VoiceMember[] = [
+  { n: "Gén. R. Alaoui", initials: "RA", av: "bg-rdia-600 text-white", speaking: true },
+  { n: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", speaking: false },
+  { n: "Cdt. H. Berrada", initials: "HB", av: "bg-green-500 text-white", speaking: true },
+  { n: "Lt-Col. S. Amrani", initials: "SA", av: "bg-or-500 text-rdia-600", speaking: false },
+];
+
+const DEMO_ONLINE: Member[] = [
+  { n: "Gén. R. Alaoui", g: "EMG", av: "bg-rdia-600 text-white", initials: "RA" },
+  { n: "Col. K. Benjelloun", g: "RDIA", av: "bg-or-500 text-rdia-600", initials: "KB" },
+  { n: "Col. M. El Fassi", g: "7e RA", av: "bg-blue-500 text-white", initials: "MF" },
+  { n: "Lt-Col. A. Tazi", g: "3e BG", av: "bg-purple-500 text-white", initials: "AT" },
+  { n: "Cdt. H. Berrada", g: "5e BS", av: "bg-green-500 text-white", initials: "HB" },
+];
+
+const DEMO_OFFLINE: Member[] = [
+  { n: "Lt-Col. S. Amrani", g: "2e GL", av: "bg-gray-400 text-white", initials: "SA" },
+  { n: "Cdt. N. Chraibi", g: "4e NRBC", av: "bg-gray-400 text-white", initials: "NC" },
+];
+
+/**
+ * Sans démonstration, retire d'un état relu ce qui est ENCORE la démonstration :
+ * les messages d'exemple, le canal « op-salama » et les salles vocales que
+ * personne n'a touchés (vides, ni renommés ni restreints), et le sujet « Op.
+ * SALAMA » du canal état-major. Les canaux créés et les messages envoyés par
+ * les opérateurs restent. Rend le décompte de ce qui est parti.
+ */
+export function pruneDemoComms(categories: CommCategory[], messages: Record<string, CommMessage[]>): { messages: number; channels: number } {
+  let nMessages = 0;
+  for (const [chanId, seeds] of Object.entries(DEMO_MESSAGES)) {
+    const list = messages[chanId];
+    if (!list) continue;
+    const kept = list.filter((m) => !seeds.some((s) => s.id === m.id && s.who === m.who && s.txt === m.txt && s.time === m.time));
+    nMessages += list.length - kept.length;
+    messages[chanId] = kept;
+  }
+  const demoChans = new Map(DEMO_CATEGORIES.flatMap((c) => c.chans).map((ch) => [ch.id, ch]));
+  const untouched = (ch: Channel) => {
+    const seed = demoChans.get(ch.id);
+    return !!seed && seed.name === ch.name && (seed.topic ?? "") === (ch.topic ?? "") && !ch.members && !ch.archived && (messages[ch.id] ?? []).length === 0;
+  };
+  let nChannels = 0;
+  for (const cat of categories) {
+    const kept = cat.chans.filter((ch) => !((ch.id === "c2" || ch.kind === "voice") && untouched(ch)));
+    nChannels += cat.chans.length - kept.length;
+    for (const ch of cat.chans) if (!kept.includes(ch)) delete messages[ch.id];
+    cat.chans = kept;
+    const etatMajor = cat.chans.find((ch) => ch.id === "c1" && ch.topic === demoChans.get("c1")?.topic);
+    if (etatMajor) etatMajor.topic = "Coordination générale";
+  }
+  // Un groupe de démonstration vidé de ses canaux (les salles vocales) part avec eux.
+  const vides = categories.filter((c) => c.id === "g3" && c.chans.length === 0 && c.name === "SALLES VOCALES");
+  for (const c of vides) categories.splice(categories.indexOf(c), 1);
+  return { messages: nMessages, channels: nChannels };
+}
+
 @Injectable()
 export class CommsService {
-  private readonly categories: CommCategory[] = [
-    { id: "g1", name: "OPÉRATIONS", chans: [
-      { id: "c1", name: "état-major", kind: "text", topic: "Coordination générale — Op. SALAMA" },
-      { id: "c2", name: "op-salama", kind: "text", topic: "Secours séisme Al Haouz" },
-      { id: "c3", name: "logistique", kind: "text", topic: "Convois & approvisionnement" },
-    ] },
-    { id: "g2", name: "RENSEIGNEMENT", chans: [
-      { id: "c4", name: "meteo-alertes", kind: "text", topic: "Bulletins & vigilance" },
-      { id: "c5", name: "situation-terrain", kind: "text", topic: "Remontées zone sinistrée" },
-    ] },
-    { id: "g3", name: "SALLES VOCALES", chans: [
-      { id: "v1", name: "PC Opérations", kind: "voice" },
-      { id: "v2", name: "Coordination EVASAN", kind: "voice" },
-    ] },
-  ];
+  /** Le jeu de démonstration est-il semé (`SEED_DEMO_DATA`, lu au démarrage) ? */
+  private readonly demo = demoDataEnabled();
 
-  private readonly messages: Record<string, CommMessage[]> = {
-    c1: [
-      { id: 1, who: "Gén. R. Alaoui", initials: "RA", av: "bg-rdia-600 text-white", time: "06:50", txt: "Point de situation à 07h00. Toutes les cellules en ligne." },
-      { id: 2, who: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", time: "06:58", txt: "7e RA prêt. 120 personnels en attente d'héliportage à Agadir." },
-      { id: 3, who: "Lt-Col. A. Tazi", initials: "AT", av: "bg-purple-500 text-white", time: "07:04", txt: "Génie : axe RP2010 dégagé à 60 %. Estimation réouverture 14h00." },
-    ],
-    c2: [
-      { id: 1, who: "Cdt. H. Berrada", initials: "HB", av: "bg-green-500 text-white", time: "07:10", txt: "Réplique M4.2 ressentie à Amizmiz. Pas de dégâts supplémentaires signalés." },
-      { id: 2, who: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", time: "07:12", txt: "Bien reçu. Maintien du dispositif." },
-    ],
-    c3: [{ id: 1, who: "Lt-Col. S. Amrani", initials: "SA", av: "bg-or-500 text-rdia-600", time: "06:40", txt: "Convoi LOG-1 parti de Rabat, 40 t de fret. ETA Marrakech 11h30." }],
-    c4: [{ id: 1, who: "Cellule Météo", initials: "CM", av: "bg-blue-500 text-white", time: "06:30", txt: "Vigilance orange pluies fortes sur le Haut Atlas à partir de 18h00." }],
-    c5: [{ id: 1, who: "Sgt. N. Chraibi", initials: "NC", av: "bg-gray-500 text-white", time: "07:15", txt: "Village Tizi N'Test : 12 habitations effondrées, besoin équipe cynophile." }],
-  };
+  private readonly categories: CommCategory[] = structuredClone(this.demo ? DEMO_CATEGORIES : STATION_CATEGORIES);
 
-  private readonly voice: VoiceMember[] = [
-    { n: "Gén. R. Alaoui", initials: "RA", av: "bg-rdia-600 text-white", speaking: true },
-    { n: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", speaking: false },
-    { n: "Cdt. H. Berrada", initials: "HB", av: "bg-green-500 text-white", speaking: true },
-    { n: "Lt-Col. S. Amrani", initials: "SA", av: "bg-or-500 text-rdia-600", speaking: false },
-  ];
+  private readonly messages: Record<string, CommMessage[]> = this.demo ? structuredClone(DEMO_MESSAGES) : {};
 
-  private readonly online: Member[] = [
-    { n: "Gén. R. Alaoui", g: "EMG", av: "bg-rdia-600 text-white", initials: "RA" },
-    { n: "Col. K. Benjelloun", g: "RDIA", av: "bg-or-500 text-rdia-600", initials: "KB" },
-    { n: "Col. M. El Fassi", g: "7e RA", av: "bg-blue-500 text-white", initials: "MF" },
-    { n: "Lt-Col. A. Tazi", g: "3e BG", av: "bg-purple-500 text-white", initials: "AT" },
-    { n: "Cdt. H. Berrada", g: "5e BS", av: "bg-green-500 text-white", initials: "HB" },
-  ];
+  // Présence et salle vocale de démonstration : la présence réelle arrive par
+  // le flux temps réel (`presence`), et la plateforme n'a pas de voix.
+  private readonly voice: VoiceMember[] = this.demo ? structuredClone(DEMO_VOICE) : [];
 
-  private readonly offline: Member[] = [
-    { n: "Lt-Col. S. Amrani", g: "2e GL", av: "bg-gray-400 text-white", initials: "SA" },
-    { n: "Cdt. N. Chraibi", g: "4e NRBC", av: "bg-gray-400 text-white", initials: "NC" },
-  ];
+  private readonly online: Member[] = this.demo ? structuredClone(DEMO_ONLINE) : [];
+
+  private readonly offline: Member[] = this.demo ? structuredClone(DEMO_OFFLINE) : [];
 
   constructor() {
     // L'instantané fait autorité dès qu'il existe : canaux créés, renommés,
@@ -223,6 +304,17 @@ export class CommsService {
       Object.assign(this.messages, snap.messages);
       // Les identifiants de message restent strictement croissants d'un démarrage à l'autre.
       for (const list of Object.values(snap.messages)) for (const m of list) this.dernierId = Math.max(this.dernierId, m.id);
+    }
+    if (!this.demo && (snap.categories?.length || snap.messages)) {
+      const parti = pruneDemoComms(this.categories, this.messages);
+      const notes = [
+        parti.messages ? `${parti.messages} message${parti.messages > 1 ? "s" : ""} d'exemple` : "",
+        parti.channels ? `${parti.channels} ${parti.channels > 1 ? "canaux" : "canal"} de démonstration` : "",
+      ].filter(Boolean);
+      if (notes.length) {
+        noteDemoRemoval(notes);
+        this.persist();
+      }
     }
   }
 

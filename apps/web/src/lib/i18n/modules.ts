@@ -45,6 +45,8 @@ export interface ModulesDict {
     kpi_refs: string;
     kpi_ok: string;
     kpi_alerts: string;
+    empty: string;
+    mv_empty: string;
   };
   personnel: {
     search: string;
@@ -57,6 +59,13 @@ export interface ModulesDict {
     kpi_total: string;
     kpi_deployed: string;
     kpi_available: string;
+    empty: string;
+    col_roles: string;
+    col_deployment: string;
+    not_deployed: string;
+    kpi_online: string;
+    inactive: string;
+    source_directory: string;
   };
   workorders: {
     col_subject: string;
@@ -76,6 +85,22 @@ export interface ModulesDict {
     kpi_open: string;
     kpi_progress: string;
     kpi_overdue: string;
+    empty: string;
+    new_order: string;
+    sla_ph: string;
+    unit_ph: string;
+    assignee_ph: string;
+    create: string;
+    created: string;
+    updated: string;
+    move_to: string;
+    assign: string;
+    assign_first: string;
+    cancel_order: string;
+    cancel_reason: string;
+    refused: string;
+    closed: string;
+    st_cancelled: string;
   };
   triage: {
     red: string;
@@ -94,6 +119,7 @@ export interface ModulesDict {
     col_category: string;
     col_destination: string;
     per_zone: string;
+    empty: string;
   };
   shelters: {
     col_occupancy: string;
@@ -140,6 +166,7 @@ export interface ModulesDict {
     kpi_uninhabitable: string;
     kpi_zones: string;
     by_grade: string;
+    empty: string;
   };
   orsec: {
     plan_level: string;
@@ -160,6 +187,11 @@ export interface ModulesDict {
     engaged: string;
     available: string;
     load: string;
+    org_empty: string;
+    decisions_empty: string;
+    duty_empty: string;
+    not_provided: string;
+    personnel_hint: string;
   };
   plans: {
     col_plan: string;
@@ -171,6 +203,7 @@ export interface ModulesDict {
     st_expired: string;
     activate: string;
     checklist: string;
+    empty: string;
   };
   ics: {
     col_code: string;
@@ -187,6 +220,7 @@ export interface ModulesDict {
     f206: string;
     f209: string;
     f214: string;
+    empty: string;
   };
   reports: {
     col_number: string;
@@ -199,6 +233,19 @@ export interface ModulesDict {
     classification: string;
     kpi_published: string;
     kpi_draft: string;
+    empty: string;
+    col_entity: string;
+    col_state: string;
+    col_needs: string;
+    col_next: string;
+    state_nominal: string;
+    state_strained: string;
+    state_overwhelmed: string;
+    kpi_overdue: string;
+    kind_hospital: string;
+    kind_unit: string;
+    kind_shelter: string;
+    kind_morgue: string;
   };
   analytics: {
     kpi_response: string;
@@ -222,6 +269,12 @@ export interface ModulesDict {
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
     note_hosp: string; note_tension: string; note_ok: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
     note_posture: string; note_fop: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
+    /** Indicateur sans source réelle dans ARGOS (délais d'intervention, utilisation globale). */
+    not_tracked: string;
+    /** Ce que mesure le graphique d'utilisation : seules les familles suivies. */
+    ch_measured: string;
+    /** Aucun établissement n'a déclaré son occupation. */
+    note_no_reports: string;
   };
   dispatch: {
     strip_ops: string;
@@ -273,6 +326,10 @@ export interface ModulesDict {
     sim_active: string;
     weights_title: string;
     weights_eta_unit: string;
+    mv_empty: string;
+    relieved: string;
+    relieve_failed: string;
+    queue_failed: string;
   };
   ai: {
     subtitle: string;

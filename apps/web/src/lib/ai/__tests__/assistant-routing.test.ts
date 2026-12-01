@@ -39,9 +39,9 @@ const ctx: AiContext = {
   hospitals,
   equipment: [],
   orsec: {
-    planLevel: 3, activatedAt: "—",
-    casualties: { dead: 0, injured: 0, missing: 0, rescued: 0 },
-    units: { engaged: 0, available: 1 }, personnel: { engaged: 0, available: 0 }, vehicles: { engaged: 0, available: 0 },
+    planLevel: 3,
+    casualties: { dead: 0, injured: 0, missing: 0, rescued: null },
+    units: { engaged: 0, available: 1 }, personnel: { engaged: 0, available: 0 }, vehicles: { engaged: null, available: null },
     hospitalLoad: 0, sheltersActive: 0, org: [], decisions: [], duty: [],
   },
 };

@@ -4,6 +4,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { type IcsStatus } from "@/lib/data/modules";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const STATUS: Record<IcsStatus, { tone: Tone; key: "st_draft" | "st_review" | "st_approved" }> = {
   draft: { tone: "gray", key: "st_draft" },
@@ -11,15 +12,41 @@ const STATUS: Record<IcsStatus, { tone: Tone; key: "st_draft" | "st_review" | "s
   approved: { tone: "green", key: "st_approved" },
 };
 
+/**
+ * Formulaires ICS — ceux que porte le catalogue (`/catalog`), sinon un état
+ * vide : aucune route ne permet encore d'en rédiger. L'incident affiché est
+ * celui que les formulaires désignent, nommé d'après la liste des incidents.
+ */
 export default function IcsPage() {
   const catalog = useArgos((s) => s.catalog);
+  const incidents = useArgos((s) => s.incidents);
   const ICS_FORMS = catalog.ics;
   const m = useModules();
+  const refs = [...new Set(ICS_FORMS.map((f) => f.incident).filter(Boolean))];
+  if (ICS_FORMS.length === 0) {
+    return (
+      <section className="flex flex-col gap-3 animate-fade-in sm:gap-4">
+        <EmptyState label={m.ics.empty} />
+      </section>
+    );
+  }
   return (
     <section className="flex flex-col gap-3 animate-fade-in sm:gap-4">
-      <p className="break-words text-xs text-gray-500 dark:text-rdia-300">
-        {m.ics.col_incident} : <span className="font-mono font-semibold text-or-500">INC-2607</span> · Séisme M5.9 — Al Haouz
-      </p>
+      {refs.length > 0 && (
+        <p className="break-words text-xs text-gray-500 dark:text-rdia-300">
+          {m.ics.col_incident} :{" "}
+          {refs.map((id, i) => {
+            const inc = incidents.find((x) => x.id === id);
+            return (
+              <span key={id}>
+                {i > 0 && " · "}
+                <span className="font-mono font-semibold text-or-500">{id}</span>
+                {inc ? ` — ${inc.titre}` : ""}
+              </span>
+            );
+          })}
+        </p>
+      )}
 
       {/* Tableau : à partir de `md`, la densité redevient lisible. */}
       <div className="hidden md:block">

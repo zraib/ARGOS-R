@@ -205,23 +205,31 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "Analytics": {
-    "description": "Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques.",
+    "description": "Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des\ngraphiques. `null` = pas de source réelle dans ARGOS aujourd'hui ; les\nécrans affichent « — » ou masquent le graphique.",
     "type": "object",
     "properties": {
       "kpis": {
         "type": "object",
         "properties": {
           "avgResponse": {
-            "type": "number"
+            "type": "number",
+            "nullable": true,
+            "description": "Délai moyen alerte → arrivée sur site (min). Non suivi : `null`."
           },
           "evacAdmit": {
-            "type": "number"
+            "type": "number",
+            "nullable": true,
+            "description": "Délai moyen évacuation → admission (min). Non suivi : `null`."
           },
           "closedRate": {
-            "type": "number"
+            "type": "number",
+            "nullable": true,
+            "description": "Part des incidents clos (%) ; `null` sans incident."
           },
           "util": {
-            "type": "number"
+            "type": "number",
+            "nullable": true,
+            "description": "Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`."
           }
         },
         "required": [
@@ -235,31 +243,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/AnalyticsBar"
-        }
+        },
+        "nullable": true,
+        "description": "Temps de réponse par étape. Les horodatages d'étape ne sont pas tenus : `null`."
       },
       "incidentTrend": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/AnalyticsBar"
-        }
+        },
+        "description": "Incidents déclarés par jour sur 7 jours (dates réelles seulement)."
       },
       "resourceUtil": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/AnalyticsBar"
-        }
+        },
+        "description": "Taux par famille de moyens — seulement celles qu'on mesure (unités, équipements, hôpitaux)."
       },
       "hospitalSat": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/AnalyticsBar"
-        }
+        },
+        "description": "Les 6 établissements les plus saturés parmi ceux qui ont déclaré leurs chiffres."
       },
       "triageOutcomes": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/AnalyticsBar"
-        }
+        },
+        "nullable": true,
+        "description": "Issues du triage. Les triages ne sont pas encore tenus par le domaine : `null`."
       }
     },
     "required": [
@@ -1048,7 +1063,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "closed"
           ]
         },
-        "description": "Déclarations et clôtures par jour sur 30 jours. ATTENTION : série encore\nSIMULÉE (pseudo-aléatoire seedé) — un incident ne porte pas sa date, seulement\nson heure. À remplacer quand les incidents seront datés (étape « données réelles »)."
+        "description": "Déclarations (`createdAt`) et clôtures (`closedAt`) par jour, sur les 30\nderniers jours (jour local, libellé « jj/mm », le plus ancien d'abord).\nLes incidents sans date n'y figurent pas : voir `undated`."
+      },
+      "undated": {
+        "type": "number",
+        "description": "Incidents sans date de déclaration (créés avant qu'on la note) : hors de `evolution`."
       },
       "severity": {
         "type": "object",
@@ -1109,10 +1128,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
               "$ref": "#/components/schemas/HospitalKind"
             },
             "occPct": {
-              "type": "number"
+              "type": "number",
+              "nullable": true
             },
             "icuPct": {
-              "type": "number"
+              "type": "number",
+              "nullable": true
             }
           },
           "required": [
@@ -1123,7 +1144,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "occPct",
             "icuPct"
           ]
-        }
+        },
+        "description": "Saturation par établissement. `occPct` / `icuPct` valent `null` tant que\nl'établissement n'a rien déclaré (`Hospital.reportedAt` absent)."
       },
       "units": {
         "type": "object",
@@ -1151,6 +1173,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "evolution",
+      "undated",
       "severity",
       "status",
       "casualties",
@@ -1350,6 +1373,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "cond": {
         "$ref": "#/components/schemas/EquipCondition"
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
       }
     },
     "required": [
@@ -1458,6 +1485,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "minItems": 2,
         "maxItems": 2,
         "description": "Position [lng, lat] sur la carte. Absente sur les sites enregistrés avant qu'elle soit portée."
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
       }
     },
     "required": [
@@ -1932,6 +1963,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "minItems": 2,
         "maxItems": 2
+      },
+      "reportedAt": {
+        "type": "string",
+        "description": "Dernière déclaration de l'état de l'établissement (ISO 8601) : posée quand\nun opérateur met à jour son occupation, son effectif ou sa flotte.\n\nABSENTE, l'établissement n'a rien déclaré : `occ`, `reaOcc`, `staff`,\n`amb` et `heli` valent alors zéro faute de mieux, et ne disent RIEN — ni\nlits libres, ni saturation. Les écrans affichent « non renseigné », et les\npropositions automatiques ne le comptent pas comme disponible."
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
       }
     },
     "required": [
@@ -1993,6 +2032,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "chef": {
         "type": "string",
         "description": "Médecin-chef du service."
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
       }
     },
     "required": [
@@ -2175,6 +2218,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "boolean",
         "description": "Incident archivé (masqué de la liste active)."
       },
+      "createdAt": {
+        "type": "string",
+        "description": "Déclaration (ISO 8601), posée par le serveur à la création. Absente sur\nles incidents enregistrés avant qu'elle soit portée : ils ne comptent pas\ndans l'évolution sur 30 jours — un jour deviné serait un chiffre inventé."
+      },
+      "closedAt": {
+        "type": "string",
+        "description": "Clôture (ISO 8601) : posée au passage au statut `closed`, retirée à la réouverture."
+      },
       "seeded": {
         "type": "boolean",
         "description": "Ligne du jeu de DÉMONSTRATION (lot V-4).\n\nUne montée de version du seed reconstruit ces lignes et conserve ce qu'un\nutilisateur a créé. Sans ce marqueur, il aurait fallu choisir entre tout\nécraser — et perdre le travail d'une séance — ou ne rien écraser, auquel cas\nun nouveau jeu de données n'aurait aucun effet là où il en faut un."
@@ -2277,10 +2328,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
                   "type": "number"
                 },
                 "libres": {
-                  "type": "number"
+                  "type": "number",
+                  "nullable": true
                 },
                 "saturation": {
-                  "type": "number"
+                  "type": "number",
+                  "nullable": true
                 }
               },
               "required": [
@@ -2292,7 +2345,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
                 "libres",
                 "saturation"
               ]
-            }
+            },
+            "description": "`libres` et `saturation` valent `null` tant que l'établissement n'a rien déclaré (`Hospital.reportedAt`)."
           },
           "personnel": {
             "type": "number"
@@ -3256,6 +3310,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ],
         "nullable": true,
         "description": "Morgue mobile : où elle est déployée, pour quel incident, depuis quand, par qui — `null` une fois repliée."
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
       }
     },
     "required": [
@@ -3424,6 +3482,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "updatedAt": {
         "type": "string"
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
       }
     },
     "required": [
@@ -5439,6 +5501,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "elderly": {
         "type": "number"
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
       }
     },
     "required": [

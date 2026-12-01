@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
+import { freeBeds } from "@/lib/hospitals";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS, NAV_ICONS, KPI_ICONS } from "@/lib/icons";
 import { isSuperAdmin } from "@/lib/roles";
@@ -72,7 +73,10 @@ export default function SupervisionPage() {
         // Seuls les établissements militaires ont un responsable désigné.
         return hospitals
           .filter((h) => (h.kind ?? "mil") === "mil")
-          .map((h) => ({ id: h.id, nom: h.nom, sub: `${h.ville} · ${h.lits - h.occ} / ${h.lits} lits libres` }));
+          .map((h) => {
+            const libres = freeBeds(h);
+            return { id: h.id, nom: h.nom, sub: `${h.ville} · ${libres === null ? `${h.lits} lits · occupation non renseignée` : `${libres} / ${h.lits} lits libres`}` };
+          });
       case "unit":
         return units.map((u) => ({ id: u.id, nom: u.nom, sub: `${u.ville} · ${u.eff} personnels · ${u.readiness} %` }));
       case "shelter":

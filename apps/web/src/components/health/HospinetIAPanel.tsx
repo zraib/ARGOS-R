@@ -3,6 +3,7 @@
 import { tpl } from "@/lib/i18n/format";
 import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { useHospitalWards } from "@/lib/useHospitalWards";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import {
@@ -25,16 +26,19 @@ import { NetworksBars } from "@/components/health/parts/NetworksBars";
 import { KpiCard } from "@/components/health/parts/KpiCard";
 import { ExpandBtn } from "@/components/health/parts/ExpandBtn";
 import { Row } from "@/components/health/parts/Row";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export function HospinetIAPanel() {
   const t = useDict();
   const m = useModules();
   const hospitals = useArgos((s) => s.hospitals);
   const fieldHosps = useArgos((s) => s.fieldHosps);
+  // Lits par service : services déclarés des établissements (`/hospitals/:id/wards`).
+  const wardsByHosp = useHospitalWards();
 
   const facts = useMemo(
-    () => aggregateHospitalsFacts(hospitals, fieldHosps),
-    [hospitals, fieldHosps]
+    () => aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp),
+    [hospitals, fieldHosps, wardsByHosp]
   );
 
   const fallback = useMemo(() => generateSummaryFallback(facts), [facts]);
@@ -53,7 +57,7 @@ export function HospinetIAPanel() {
     setIsFallback(true);
     setBusy(true);
     void (async () => {
-      const res = await generateHospinetSummary(hospitals, fieldHosps);
+      const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp);
       if (!alive) return;
       setText(res.text);
       setIsFallback(res.fallback);
@@ -63,12 +67,12 @@ export function HospinetIAPanel() {
     return () => {
       alive = false;
     };
-  }, [hospitals, fieldHosps, fallback]);
+  }, [hospitals, fieldHosps, wardsByHosp, fallback]);
 
   async function refresh() {
     if (busy) return;
     setBusy(true);
-    const res = await generateHospinetSummary(hospitals, fieldHosps);
+    const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp);
     setText(res.text);
     setIsFallback(res.fallback);
     setError(res.error);
@@ -93,6 +97,10 @@ export function HospinetIAPanel() {
   }, [expanded]);
 
   const freePct = facts.lits > 0 ? Math.round((facts.free / facts.lits) * 100) : 0;
+  // Tant qu'aucun établissement n'a déclaré son occupation, il n'y a rien à
+  // sommer : des zéros se liraient « aucun lit », un tiret dit « pas encore su ».
+  const reported = facts.reportedHospitals > 0;
+  const DASH = "—";
   const kpiFreeTint: KpiProps["tint"] =
     freePct >= 25 ? "green" : freePct >= 15 ? "orange" : "red";
   const kpiSatTint: KpiProps["tint"] =
@@ -153,34 +161,37 @@ export function HospinetIAPanel() {
         <KpiCard
           icon={NAV_ICONS.hospitals}
           label={t.hn_kpi_capacity}
-          primary={tpl(m.hospinet.beds_n, { n: fmtInt(facts.lits) })}
+          primary={reported ? tpl(m.hospinet.beds_n, { n: fmtInt(facts.lits) }) : DASH}
           secondary={tpl(m.hospinet.facilities_camps, { h: fmtInt(facts.totalHospitals), c: fmtInt(facts.totalFieldHospitals) })}
           tint="blue"
         />
         <KpiCard
           icon={UI_ICONS.beds}
           label={t.hn_kpi_free}
-          primary={fmtInt(facts.free)}
-          secondary={tpl(m.hospinet.free_icu_line, { p: fmtPct(freePct), n: fmtInt(facts.reaFree) })}
-          tint={kpiFreeTint}
+          primary={reported ? fmtInt(facts.free) : DASH}
+          secondary={reported ? tpl(m.hospinet.free_icu_line, { p: fmtPct(freePct), n: fmtInt(facts.reaFree) }) : t.hosp_not_reported}
+          tint={reported ? kpiFreeTint : "neutral"}
         />
         <KpiCard
           icon={UI_ICONS.alert}
           label={t.hn_kpi_saturated}
-          primary={`${facts.saturated} / ${facts.totalHospitals}`}
-          secondary={`${facts.tense} tendus · ${facts.relaxed} conf.`}
-          tint={kpiSatTint}
+          primary={reported ? `${facts.saturated} / ${facts.reportedHospitals}` : DASH}
+          secondary={reported ? `${facts.tense} tendus · ${facts.relaxed} conf.` : t.hosp_not_reported}
+          tint={reported ? kpiSatTint : "neutral"}
         />
         <KpiCard
           icon={UI_ICONS.ambulance}
           label={t.hn_kpi_fleet}
-          primary={`${fmtInt(facts.amb)} amb · ${fmtInt(facts.heli)} hel`}
-          secondary={tpl(m.hospinet.medical_people, { n: fmtInt(facts.staff) })}
+          primary={reported ? `${fmtInt(facts.amb)} amb · ${fmtInt(facts.heli)} hel` : DASH}
+          secondary={reported ? tpl(m.hospinet.medical_people, { n: fmtInt(facts.staff) }) : t.hosp_not_reported}
           tint="neutral"
         />
       </div>
 
       {/* ---------------- GRAPHES ---------------- */}
+      {!reported ? (
+        <EmptyState label={m.analytics.note_no_reports} />
+      ) : (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-3">
         {/* OCCUPATION */}
         <div className={`${cardCls} ${cardRelativeWrap}`}>
@@ -231,6 +242,7 @@ export function HospinetIAPanel() {
           <NetworksBars networks={facts.networks} kinds={facts.kinds} />
         </div>
       </div>
+      )}
 
       {/* ---------------- SYNTHÈSE TEXTE ---------------- */}
       <div className={cardCls}>
