@@ -1,22 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
+import { Pill, type Tone } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { UI_ICONS } from "@/lib/icons";
 import { dispoBadge } from "@/lib/helpers";
-import { unitDetail } from "@/lib/derive";
 import { AddUnitModal } from "@/components/org/AddEntityModals";
+import type { components } from "@/lib/api-client/openapi";
+
+type EquipItem = components["schemas"]["EquipItem"];
+/** Parc lu sur l'API : `null` pendant la lecture, `"denied"` si la lecture est refusée. */
+type Park = EquipItem[] | "denied" | null;
 
 const TH = "px-4 py-3 text-start text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
 const TD = "px-4 py-2.5";
-const etatBadge = (maint: boolean) =>
-  `rounded-md px-2 py-0.5 text-[10px] font-bold ${maint ? "bg-or-500/15 text-or-500" : "bg-green-500/10 text-green-600"}`;
+const COND_TONES: Record<EquipItem["cond"], Tone> = { ok: "green", repair: "amber", oos: "red" };
 
+/**
+ * Unités — la liste et le détail d'une unité. Équipement : le parc réel de
+ * l'unité (`/equipment-parks/:id/items`). Personnel et véhicules : seul
+ * l'effectif déclaré est connu ; aucune route ne sert encore la liste
+ * nominative ni le parc de véhicules d'une unité — un état vide le dit.
+ */
 export default function EquipesPage() {
   const t = useDict();
+  const m = useModules();
   const units = useArgos((s) => s.units);
   const role = useArgos((s) => s.role);
   const selUnit = useArgos((s) => s.selUnit);
@@ -26,6 +39,25 @@ export default function EquipesPage() {
 
   const canManage = role === "superadmin" || role === "admin";
   const unit = selUnit ? units.find((u) => u.id === selUnit) : null;
+  const unitId = unit?.id ?? null;
+  const [park, setPark] = useState<Park>(null);
+
+  useEffect(() => {
+    if (!unitId) return;
+    let vivant = true;
+    setPark(null);
+    void api
+      .getParkItems(unitId)
+      .then((res) => {
+        if (vivant) setPark(Array.isArray(res.data) ? res.data : "denied");
+      })
+      .catch(() => {
+        if (vivant) setPark("denied");
+      });
+    return () => {
+      vivant = false;
+    };
+  }, [unitId]);
 
   // ---- vue liste ----
   if (!unit) {
@@ -78,7 +110,7 @@ export default function EquipesPage() {
 
   // ---- vue détail ----
   const b = dispoBadge(unit.dispo, t);
-  const { pers, equip, vehs } = unitDetail(unit);
+  const items = Array.isArray(park) ? park : [];
   const tabs: [typeof tab, string][] = [["pers", t.personnel], ["equip", t.equipment], ["veh", t.vehicles]];
   const tabCls = (k: string) =>
     `min-h-[44px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors lg:min-h-0 ${
@@ -120,94 +152,60 @@ export default function EquipesPage() {
         </div>
       </div>
 
-      {/* Tableaux : à partir de `md`, quatre colonnes redeviennent lisibles. */}
-      <div className="carte hidden overflow-x-auto md:block">
-        {tab === "pers" && (
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-gray-200 dark:border-rdia-600"><th className={TH}>{t.h_grade}</th><th className={TH}>{t.h_name}</th><th className={TH}>{t.h_role}</th><th className={TH}>{t.h_status}</th></tr></thead>
-            <tbody>
-              {pers.map((p, i) => (
-                <tr key={i} className="border-b border-gray-100 dark:border-rdia-700/50">
-                  <td className={`${TD} text-xs text-gray-500 dark:text-rdia-300`}>{p.grade}</td>
-                  <td className={`${TD} font-medium text-gray-800 dark:text-rdia-50`}>{p.nom}</td>
-                  <td className={`${TD} text-xs text-gray-600 dark:text-rdia-200`}>{p.fonction}</td>
-                  <td className={TD}><Badge type={p.stType} label={p.stLabel} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {tab === "equip" && (
+      {tab === "pers" && <EmptyState label={t.roster_not_provided} />}
+      {tab === "veh" && <EmptyState label={t.vehicles_not_provided} />}
+
+      {tab === "equip" && park === null && <EmptyState label={m.resp.loading} />}
+      {tab === "equip" && park === "denied" && <EmptyState label={t.not_provided} />}
+      {tab === "equip" && Array.isArray(park) && items.length === 0 && <EmptyState label={m.resp.e_empty} />}
+
+      {/* Tableau : à partir de `md`, quatre colonnes redeviennent lisibles. */}
+      {tab === "equip" && items.length > 0 && (
+        <div className="carte hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead><tr className="border-b border-gray-200 dark:border-rdia-600"><th className={TH}>{t.h_desig}</th><th className={TH}>{t.h_cat}</th><th className={TH}>{t.h_qty}</th><th className={TH}>{t.h_state}</th></tr></thead>
             <tbody>
-              {equip.map((e, i) => (
-                <tr key={i} className="border-b border-gray-100 dark:border-rdia-700/50">
-                  <td className={`${TD} font-medium text-gray-800 dark:text-rdia-50`}>{e.desig}</td>
-                  <td className={`${TD} text-xs text-gray-600 dark:text-rdia-200`}>{e.cat}</td>
-                  <td className={`${TD} font-mono text-xs tabular-nums text-gray-600 dark:text-rdia-200`}>{e.qty}</td>
-                  <td className={TD}><span className={etatBadge(e.maint)}>{e.etat}</span></td>
-                </tr>
-              ))}
+              {items.map((e) => {
+                const low = e.stock < e.threshold;
+                return (
+                  <tr key={e.id} className="border-b border-gray-100 dark:border-rdia-700/50">
+                    <td className={`${TD} font-medium text-gray-800 dark:text-rdia-50`}>{e.desig}</td>
+                    <td className={`${TD} text-xs text-gray-600 dark:text-rdia-200`}>{e.cat}</td>
+                    <td className={`${TD} font-mono text-xs tabular-nums ${low ? "font-bold text-danger-500" : "text-gray-600 dark:text-rdia-200"}`}>{e.stock}</td>
+                    <td className={TD}>
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        <Pill tone={COND_TONES[e.cond]} label={m.resp.equip_cond[e.cond]} />
+                        {low && <Pill tone="red" label={m.resp.e_low} />}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
-        )}
-        {tab === "veh" && (
-          <table className="w-full text-sm">
-            <thead><tr className="border-b border-gray-200 dark:border-rdia-600"><th className={TH}>{t.h_typev}</th><th className={TH}>{t.h_plate}</th><th className={TH}>{t.h_assign}</th><th className={TH}>{t.h_state}</th></tr></thead>
-            <tbody>
-              {vehs.map((v, i) => (
-                <tr key={i} className="border-b border-gray-100 dark:border-rdia-700/50">
-                  <td className={`${TD} font-medium text-gray-800 dark:text-rdia-50`}>{v.type}</td>
-                  <td className={`${TD} font-mono text-xs text-gray-500 dark:text-rdia-300`}>{v.plate}</td>
-                  <td className={`${TD} text-xs text-gray-600 dark:text-rdia-200`}>{v.assign}</td>
-                  <td className={TD}><span className={etatBadge(v.maint)}>{v.etat}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Sous `md` : une carte par ligne — mêmes colonnes, aucune donnée perdue. */}
-      <div className="flex flex-col gap-2 md:hidden">
-        {tab === "pers" && pers.map((p, i) => (
-          <div key={i} className="carte flex flex-col gap-2 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <span className="min-w-0 break-words text-sm font-semibold text-gray-800 dark:text-rdia-50">{p.nom}</span>
-              <span className="shrink-0"><Badge type={p.stType} label={p.stLabel} /></span>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-              <Champ label={t.h_grade} value={p.grade} />
-              <Champ label={t.h_role} value={p.fonction} />
-            </dl>
-          </div>
-        ))}
-        {tab === "equip" && equip.map((e, i) => (
-          <div key={i} className="carte flex flex-col gap-2 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <span className="min-w-0 break-words text-sm font-semibold text-gray-800 dark:text-rdia-50">{e.desig}</span>
-              <span className={`shrink-0 ${etatBadge(e.maint)}`}>{e.etat}</span>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-              <Champ label={t.h_cat} value={e.cat} />
-              <Champ label={t.h_qty} value={e.qty} mono />
-            </dl>
-          </div>
-        ))}
-        {tab === "veh" && vehs.map((v, i) => (
-          <div key={i} className="carte flex flex-col gap-2 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <span className="min-w-0 break-words text-sm font-semibold text-gray-800 dark:text-rdia-50">{v.type}</span>
-              <span className={`shrink-0 ${etatBadge(v.maint)}`}>{v.etat}</span>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-              <Champ label={t.h_plate} value={v.plate} mono />
-              <Champ label={t.h_assign} value={v.assign} />
-            </dl>
-          </div>
-        ))}
-      </div>
+      {/* Sous `md` : une carte par article — mêmes colonnes, aucune donnée perdue. */}
+      {tab === "equip" && items.length > 0 && (
+        <div className="flex flex-col gap-2 md:hidden">
+          {items.map((e) => {
+            const low = e.stock < e.threshold;
+            return (
+              <div key={e.id} className="carte flex flex-col gap-2 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 break-words text-sm font-semibold text-gray-800 dark:text-rdia-50">{e.desig}</span>
+                  <span className="shrink-0"><Pill tone={COND_TONES[e.cond]} label={m.resp.equip_cond[e.cond]} /></span>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
+                  <Champ label={t.h_cat} value={e.cat} />
+                  <Champ label={t.h_qty} value={low ? `${e.stock} · ${m.resp.e_low}` : String(e.stock)} mono />
+                </dl>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

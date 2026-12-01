@@ -15,7 +15,7 @@
 
 import type { FieldHospital, Hospital, HospitalServiceKey } from "@/lib/types";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
-import { resolveHospitalServices } from "@/lib/derive";
+import { hospitalServices, type WardsByHospital } from "@/lib/wards";
 import { haversineKm, etaMinutes } from "@/lib/reco";
 import { AI_DEFAULT_SETTINGS, AI_ENABLED, resolveProvider } from "@/lib/ai/config";
 import { chatComplete } from "@/lib/ai/provider";
@@ -98,10 +98,16 @@ function serviceName(key: HospitalServiceKey): string {
   return ARGOS_WARD_REFERENCE.find((r) => r.key === key)?.label ?? String(key);
 }
 
+/**
+ * Classe les établissements pour une évacuation. Les lits par service viennent
+ * des services déclarés (`wardsByHosp`, lus sur `/hospitals/:id/wards`) ; un
+ * service non déclaré compte comme absent — aucun lit n'est supposé.
+ */
 export function rankHospitals(
   need: AffecteurNeed,
   hospitals: Hospital[],
   fieldHosps: FieldHospital[] = [],
+  wardsByHosp: WardsByHospital = {},
 ): AffecteurResult {
   const radius = need.radiusKm && need.radiusKm > 0 ? need.radiusKm : Infinity;
   const raw = need.weights ?? DEFAULT_WEIGHTS;
@@ -159,7 +165,7 @@ export function rankHospitals(
     // Pour chaque service demandé : bonus = min(litsLibres, 6) × poids.
     // Service absent → 0. Le score service est (somme / sum_poids) * 100
     // tronqué à 100. On garde aussi le détail pour affichage UI.
-    const resolved = field ? [] : resolveHospitalServices(h as Hospital);
+    const resolved = field ? [] : hospitalServices(h as Hospital, wardsByHosp[(h as Hospital).id]);
     let svcPts = 0;
     let denom = 0;
     const svcDetail: AffecteurRow["svcDetail"] = [];

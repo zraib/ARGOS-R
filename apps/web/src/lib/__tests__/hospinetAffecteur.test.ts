@@ -36,4 +36,13 @@ describe("rankHospitals", () => {
     const scores = r.rows.map((x) => x.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
   });
+
+  it("lit les services déclarés : un service non déclaré compte comme absent", () => {
+    const need = { ll: CASA, victims: 20, services: ["urgences"] };
+    const sans = rankHospitals(need, [hop("a", CASA, 100, 60)]);
+    expect(sans.rows[0].svcDetail[0]).toMatchObject({ present: false, free: 0 });
+    const avec = rankHospitals(need, [hop("a", CASA, 100, 60)], [], { a: [{ nom: "Urgences", lits: 20, occ: 5 }] });
+    expect(avec.rows[0].svcDetail[0]).toMatchObject({ present: true, free: 15 });
+    expect(avec.rows[0].breakdown.service).toBeGreaterThan(sans.rows[0].breakdown.service);
+  });
 });

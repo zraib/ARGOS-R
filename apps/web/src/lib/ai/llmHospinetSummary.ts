@@ -12,7 +12,7 @@
 
 import type { FieldHospital, Hospital } from "@/lib/types";
 import { hospKind, kindDef } from "@/lib/hospitals";
-import { resolveHospitalServices, SVC_ORDER } from "@/lib/derive";
+import { networkServices, type WardsByHospital } from "@/lib/wards";
 import { AI_DEFAULT_SETTINGS, AI_ENABLED, AI_TIMEOUT_MS, resolveProvider } from "@/lib/ai/config";
 import { chatComplete } from "@/lib/ai/provider";
 
@@ -87,19 +87,11 @@ export interface HospinetFacts {
   fieldHosps: { count: number; cap: number; occ: number; free: number; pct: number };
 }
 
-const SVC_FALLBACK_NAMES: Record<string, string> = {
-  rea: "Réanimation",
-  chirurgie: "Chirurgie",
-  medecine: "Médecine interne",
-  urgences: "Urgences",
-  pediatrie: "Pédiatrie",
-};
-
 /** Agrège TOUS les faits exposés au LLM et aux graphiques. Purement TS.
- *  Les services par hôpital sont pris depuis h.services[] stocké si renseigné,
- *  sinon fallback sur la dérivation statistique (rétrocompat.).
+ *  Les lits par service viennent des services déclarés des établissements
+ *  (`/hospitals/:id/wards`) ; sans service déclaré, la liste est vide.
  */
-export function aggregateHospitalsFacts(allHospitals: Hospital[], fieldHosps: FieldHospital[]): HospinetFacts {
+export function aggregateHospitalsFacts(allHospitals: Hospital[], fieldHosps: FieldHospital[], wardsByHosp: WardsByHospital = {}): HospinetFacts {
   const totalHospitals = allHospitals.length;
   const hospitals = allHospitals.filter((h) => h.reportedAt);
   const totalFieldHospitals = fieldHosps.length;
@@ -112,10 +104,6 @@ export function aggregateHospitalsFacts(allHospitals: Hospital[], fieldHosps: Fi
   };
 
   const kindsMap = new Map<string, HospinetKindBucket>();
-
-  // Accumulateurs de services, indexés par key (ordre SVC_ORDER)
-  const svcAcc: Record<string, { total: number; occ: number; free: number; name: string }> = {};
-  for (const k of SVC_ORDER) svcAcc[k] = { total: 0, occ: 0, free: 0, name: SVC_FALLBACK_NAMES[k] };
 
   for (const h of hospitals) {
     lits += h.lits; occ += h.occ; rea += h.rea; reaOcc += h.reaOcc; amb += h.amb; heli += h.heli; staff += h.staff;
@@ -134,18 +122,6 @@ export function aggregateHospitalsFacts(allHospitals: Hospital[], fieldHosps: Fi
     }
     const b = kindsMap.get(k)!;
     b.count++; b.lits += h.lits; b.free += Math.max(0, h.lits - h.occ);
-
-    // Ajout des services · source = resolveHospitalServices (stored sinon fallback)
-    const resolved = resolveHospitalServices(h);
-    for (const svc of resolved) {
-      const acc = svcAcc[svc.key];
-      if (!acc) continue;
-      acc.total += svc.total; acc.occ += svc.occ; acc.free += svc.free;
-      // Le nom vient du premier hôpital avec une valeur stockée
-      if (svc.source === "stored" && (!acc.name || acc.name === SVC_FALLBACK_NAMES[svc.key])) {
-        acc.name = svc.name;
-      }
-    }
   }
   for (const b of kindsMap.values()) {
     b.pct = b.lits > 0 ? Math.round(((b.lits - b.free) / b.lits) * 100) : 0;
@@ -165,17 +141,7 @@ export function aggregateHospitalsFacts(allHospitals: Hospital[], fieldHosps: Fi
   const reaFree = Math.max(0, rea - reaOcc);
   const reaPct = rea > 0 ? Math.round((reaOcc / rea) * 100) : 0;
 
-  // Services agrégés finaux : dans l'ordre SVC_ORDER, avec name mis à jour si stored
-  const services: HospinetServiceRow[] = SVC_ORDER.map((key) => {
-    const a = svcAcc[key];
-    return {
-      name: a.name,
-      total: a.total,
-      occ: a.occ,
-      free: Math.max(0, a.total - a.occ),
-      pct: a.total > 0 ? Math.round((a.occ / a.total) * 100) : 0,
-    };
-  });
+  const services: HospinetServiceRow[] = networkServices(hospitals, wardsByHosp).map(({ name, total, occ, free, pct }) => ({ name, total, occ, free, pct }));
 
   let fhCap = 0, fhOcc = 0;
   for (const f of fieldHosps) { fhCap += f.cap; fhOcc += f.occ; }
@@ -297,7 +263,9 @@ const SYSTEM_HOSPINET_SUMMARY = [
 ].join("\n");
 
 function factsToUserPrompt(f: HospinetFacts): string {
-  const svcs = f.services.map((s) => `- ${s.name} : ${s.total} lits, ${s.occ} occupés, ${s.free} libres (${s.pct} %)`).join("\n");
+  const svcs = f.services.length
+    ? f.services.map((s) => `- ${s.name} : ${s.total} lits, ${s.occ} occupés, ${s.free} libres (${s.pct} %)`).join("\n")
+    : "  aucun service déclaré";
   const nets = f.networks.map((n) =>
     `- ${n.reseau === "militaire" ? "Militaire" : "Civil"} : ${n.hospitals} hôp., ${n.lits} lits, ${n.occ} occ., ${n.free} libres (${n.pct} %), REA ${n.reaFree}/${n.rea} (${n.reaPct} %), amb ${n.amb}, heli ${n.heli}, staff ${n.staff}`
   ).join("\n");
@@ -398,8 +366,12 @@ export interface HospinetSummaryResult {
  * D'abord en LLM local si dispo ; sinon `generateSummaryFallback`.
  * Toujours au moins une chaîne non vide (garantie).
  */
-export async function generateHospinetSummary(hospitals: Hospital[], fieldHosps: FieldHospital[]): Promise<HospinetSummaryResult> {
-  const facts = aggregateHospitalsFacts(hospitals, fieldHosps);
+export async function generateHospinetSummary(
+  hospitals: Hospital[],
+  fieldHosps: FieldHospital[],
+  wardsByHosp: WardsByHospital = {},
+): Promise<HospinetSummaryResult> {
+  const facts = aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp);
   const fallbackText = generateSummaryFallback(facts);
 
   if (!AI_ENABLED) {

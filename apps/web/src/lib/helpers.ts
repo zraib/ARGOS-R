@@ -101,16 +101,6 @@ export function svgLatLon(x: number, y: number): string {
   return `${lat.toFixed(3)}° N · ${Math.abs(lon).toFixed(3)}° W`;
 }
 
-/** Statut de service déterministe du personnel (comme `persStatut` du prototype). */
-export function persStatut(j: number): { label: string; type: BadgeType } {
-  const table: [string, BadgeType][] = [
-    ["Déployé", "medium"],
-    ["Disponible", "active"],
-    ["Repos", "on_hold"],
-  ];
-  return { label: table[j % 3][0], type: table[j % 3][1] };
-}
-
 /**
  * Libellé traduit d'un pictogramme de danger.
  *

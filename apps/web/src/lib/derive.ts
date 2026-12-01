@@ -1,17 +1,16 @@
 // ============================================================================
-// ARGOS — générateurs de détail déterministes
-// Le prototype fabrique les effectifs par unité / services par hôpital à partir
-// d'un calcul sur l'index, si bien qu'une unité affiche toujours les mêmes
-// lignes. Reproduit ici pour que les écrans de détail collent à l'export au
-// pixel près, jusqu'à ce qu'une vraie API le remplace.
+// ARGOS — dérivations d'affichage
+// Dates d'incident, filtre « incident actif », détail d'un établissement (lits
+// par service lus sur ses services déclarés), bilan humain par type d'incident.
+// Rien n'y est fabriqué : une valeur sans source n'est pas calculée.
 // ============================================================================
 
 import type { Dict } from "@/lib/i18n/translations";
 import type { BadgeType } from "@/components/ui/Badge";
-import type { DashStats, FieldHospital, Hospital, HospitalKind, HospitalServiceKey, Incident, IncidentType, Unit } from "@/lib/types";
-import { MED_GRADES, MED_GRADES_CIV, MED_SPECS, POOLS } from "@/lib/data/seed";
-import { occBarClass, persStatut } from "@/lib/helpers";
-import { fieldKind, hospKind } from "@/lib/hospitals";
+import type { DashStats, FieldHospital, Hospital, HospitalKind, Incident, IncidentType } from "@/lib/types";
+import { occBarClass, sharePct } from "@/lib/helpers";
+import { fieldKind } from "@/lib/hospitals";
+import { hospitalServices, type WardLike } from "@/lib/wards";
 
 // ============================================================================
 // Dates d'incident robustes — jamais « Invalid Date » à l'écran
@@ -126,159 +125,15 @@ export function filterActiveIncidents<T extends { st?: string; archived?: boolea
 }
 
 // ============================================================================
-// Services hospitaliers · source unique de résolution
+// Détail d'un établissement : lits par service et hôpitaux de campagne
+// ----------------------------------------------------------------------------
+// Les lits par service viennent des services déclarés (`/hospitals/:id/wards`,
+// voir lib/wards.ts) : l'ancienne répartition par parts fixes, les listes de
+// soignants et le parc de véhicules fabriqués à partir de l'identifiant ont été
+// retirés — aucune route ne sert encore ni les soignants nommés ni le détail
+// des véhicules d'un établissement.
 // ============================================================================
-// 1) Si l'hôpital a `services[]` saisis (nouveau flux AddHospital) → utilisés tels quels
-// 2) Sinon → fallback dérivation statistique (rétrocompat. hôpitaux créés avant)
-// Les clés sont triées dans un ordre stable : REA / Chirurgie / Médecine / Urgences / Pédiatrie.
 
-export const SVC_ORDER: HospitalServiceKey[] = ["rea", "chirurgie", "medecine", "urgences", "pediatrie"];
-const SVC_FALLBACK_NAMES: Record<HospitalServiceKey, string> = {
-  rea: "Réanimation",
-  chirurgie: "Chirurgie",
-  medecine: "Médecine interne",
-  urgences: "Urgences",
-  pediatrie: "Pédiatrie",
-};
-const SVC_SHARES: Record<HospitalServiceKey, number> = {
-  rea: 0.09,
-  chirurgie: 0.28,
-  medecine: 0.32,
-  urgences: 0.18,
-  pediatrie: 0.14,
-};
-const SVC_OCC_PERT: Record<HospitalServiceKey, number> = {
-  rea: 1.0,
-  chirurgie: 1.05,
-  medecine: 0.95,
-  urgences: 1.1,
-  pediatrie: 0.8,
-};
-
-export interface ResolvedHospitalService {
-  key: HospitalServiceKey;
-  name: string;
-  total: number;
-  occ: number;
-  free: number;
-  pct: number;
-  source: "stored" | "derived";
-}
-
-/**
- * Résout les 5 services d'un hôpital par dérivation statistique depuis
- * `h.lits` / `h.occ` / `h.rea` / `h.reaOcc` (`source: "derived"`).
- * L'ancienne priorité « services saisis sur la fiche » (`h.services`) n'a
- * jamais été servie par l'API : les services saisis sont des sous-ressources
- * (`/hospitals/:id/wards`) depuis la création d'établissement.
- */
-export function resolveHospitalServices(h: Hospital): ResolvedHospitalService[] {
-  const globalRatio = h.lits > 0 ? h.occ / h.lits : 0;
-  return SVC_ORDER.map((key): ResolvedHospitalService => {
-    if (key === "rea") {
-      const total = Math.max(0, h.rea ?? 0);
-      const occ = Math.max(0, Math.min(total, h.reaOcc ?? 0));
-      const pct = total > 0 ? Math.round((occ / total) * 100) : 0;
-      return {
-        key,
-        name: SVC_FALLBACK_NAMES[key],
-        total,
-        occ,
-        free: Math.max(0, total - occ),
-        pct,
-        source: "derived",
-      };
-    }
-    const share = SVC_SHARES[key];
-    const total = Math.max(0, Math.round(h.lits * share));
-    const r = Math.min(1, globalRatio * SVC_OCC_PERT[key]);
-    const occ = Math.max(0, Math.min(total, Math.round(total * r)));
-    const pct = total > 0 ? Math.round((occ / total) * 100) : 0;
-    return {
-      key,
-      name: SVC_FALLBACK_NAMES[key],
-      total,
-      occ,
-      free: Math.max(0, total - occ),
-      pct,
-      source: "derived",
-    };
-  });
-}
-
-/**
- * Index déterministe dérivé de l'identifiant (ex. « U3 » → 2), pour reproduire à
- * l'identique les rosters de détail sans dépendre d'un tableau local d'entités.
- */
-function idIndex(id: string): number {
-  const n = parseInt(id.replace(/\D/g, ""), 10);
-  if (!Number.isNaN(n) && n > 0) return n - 1;
-  return [...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 6;
-}
-
-export interface PersonRow {
-  grade: string;
-  nom: string;
-  fonction: string;
-  stType: BadgeType;
-  stLabel: string;
-}
-export interface EquipRow {
-  desig: string;
-  cat: string;
-  qty: string;
-  etat: string;
-  maint: boolean;
-}
-export interface VehRow {
-  type: string;
-  plate: string;
-  assign: string;
-  etat: string;
-  maint: boolean;
-}
-
-export function unitDetail(unit: Unit) {
-  const idx = idIndex(unit.id);
-
-  const pers: PersonRow[] = Array.from({ length: 6 }, (_, j) => {
-    const st = persStatut(idx + j);
-    const grade = POOLS.grades[(idx + j) % 6];
-    return {
-      grade,
-      nom: grade.startsWith("C") ? POOLS.names[(idx * 2 + j) % 12] : POOLS.names[(idx * 3 + j) % 12],
-      fonction: POOLS.fonctions[(idx + j) % 6],
-      stType: st.type,
-      stLabel: st.label,
-    };
-  });
-
-  const equip: EquipRow[] = POOLS.equip.map((e, j) => {
-    const maint = (idx + j) % 4 === 1;
-    return { desig: e[0], cat: e[1], qty: String((((idx + 1) * 7 + j * 3) % 18) + 2), etat: maint ? "Maintenance" : "Opérationnel", maint };
-  });
-
-  const vehs: VehRow[] = POOLS.vehs.map((v, j) => {
-    const maint = (idx + j) % 5 === 2;
-    return {
-      type: v,
-      plate: `FAR-${2140 + idx * 61 + j * 17}`,
-      assign: unit.dispo === "deployed" && j % 2 === 0 ? "Zone Al Haouz" : unit.ville,
-      etat: maint ? "Maintenance" : "Opérationnel",
-      maint,
-    };
-  });
-
-  return { pers, equip, vehs };
-}
-
-export interface StaffRow {
-  grade: string;
-  nom: string;
-  spec: string;
-  stType: BadgeType;
-  stLabel: string;
-}
 export interface BedService {
   name: string;
   total: string;
@@ -286,13 +141,6 @@ export interface BedService {
   pct: string;
   pctNum: number;
   barCls: string;
-}
-export interface HospVehRow {
-  type: string;
-  qty: string;
-  assign: string;
-  etat: string;
-  maint: boolean;
 }
 export interface FieldCard {
   nom: string;
@@ -307,42 +155,21 @@ export interface FieldCard {
   badgeLabel: string;
 }
 
-export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], t: Dict) {
-  const idx = idIndex(h.id);
-
-  // Le vocabulaire des grades suit le réseau : grades militaires pour le
-  // service de santé militaire, qualifications hospitalières pour le civil.
-  const grades = hospKind(h) === "mil" ? MED_GRADES : MED_GRADES_CIV;
-  const staffRows: StaffRow[] = Array.from({ length: 6 }, (_, j) => {
-    const st: [string, BadgeType][] = [["Garde", "medium"], ["Disponible", "active"], ["Repos", "on_hold"]];
-    const s = st[(idx + j) % 3];
-    return { grade: grades[(idx + j) % 6], nom: POOLS.names[(idx * 5 + j * 2) % 12], spec: MED_SPECS[(idx * 2 + j) % 6], stType: s[1], stLabel: s[0] };
-  });
-
-  // Services : utilise ceux saisis si renseignés, sinon dérivation.
-  const resolved = resolveHospitalServices(h);
-  const beds: BedService[] = resolved.map((r): BedService => {
-    const name = r.key === "rea" ? t.icu : r.name;
-    return {
-      name,
-      total: String(r.total),
-      occ: String(r.occ),
-      pct: `${r.pct} %`,
-      pctNum: r.pct,
-      barCls: occBarClass(r.pct),
-    };
-  });
-
-  const vehRows: HospVehRow[] = [
-    { type: "Ambulance médicalisée", qty: String(h.amb), assign: h.ville, etat: "Opérationnel", maint: false },
-    { type: "VAB sanitaire", qty: String(Math.max(2, Math.round(h.amb / 3))), assign: idx === 1 ? "Zone Al Haouz" : h.ville, etat: "Opérationnel", maint: false },
-    { type: "Hélicoptère médicalisé", qty: String(h.heli), assign: idx === 1 ? "Rotations EVASAN" : h.ville, etat: idx === 3 ? "Maintenance" : "Opérationnel", maint: idx === 3 },
-  ];
+/** Lits par service (services déclarés) et hôpitaux de campagne rattachés à un établissement. */
+export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], wards: readonly WardLike[] | undefined, t: Dict) {
+  const beds: BedService[] = hospitalServices(h, wards).map((r): BedService => ({
+    name: r.key === "rea" ? t.icu : r.name,
+    total: String(r.total),
+    occ: String(r.occ),
+    pct: `${r.pct} %`,
+    pctNum: r.pct,
+    barCls: occBarClass(r.pct),
+  }));
 
   const fields: FieldCard[] = fieldHosps
     .filter((f) => f.hid === h.id)
     .map((f) => {
-      const pct = Math.round((f.occ / f.cap) * 100);
+      const pct = sharePct(f.occ, f.cap) ?? 0;
       return {
         nom: f.nom,
         kind: fieldKind(f),
@@ -356,7 +183,7 @@ export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], t: Dict
       };
     });
 
-  return { staffRows, beds, vehRows, fields };
+  return { beds, fields };
 }
 
 // ============================================================================

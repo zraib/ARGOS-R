@@ -9,6 +9,8 @@ import {
   fmtPct,
   occTint,
   } from "@/components/health/parts/shared";
+import { useModules } from "@/lib/store";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 
 // ===========================================================================
@@ -22,6 +24,7 @@ function ServicesBars({
   services: HospinetFacts["services"];
   big?: boolean;
 }) {
+  const m = useModules();
   const pad = big ? PAD_XL : PAD;
   const W = big ? 560 : 360;
   const H = big ? 260 : 138;
@@ -33,6 +36,9 @@ function ServicesBars({
   const tickFs = big ? 10 : 8.5;
   const nameFs = big ? 12 : 9;
   const pctFs = big ? 11 : 8.5;
+
+  // Aucun service déclaré dans le réseau : pas de barres inventées.
+  if (count === 0) return <EmptyState label={m.resp.no_ward} />;
 
   return (
     <div className="flex w-full flex-col">

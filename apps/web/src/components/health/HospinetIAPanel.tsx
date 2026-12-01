@@ -3,6 +3,7 @@
 import { tpl } from "@/lib/i18n/format";
 import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { useHospitalWards } from "@/lib/useHospitalWards";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import {
@@ -31,10 +32,12 @@ export function HospinetIAPanel() {
   const m = useModules();
   const hospitals = useArgos((s) => s.hospitals);
   const fieldHosps = useArgos((s) => s.fieldHosps);
+  // Lits par service : services déclarés des établissements (`/hospitals/:id/wards`).
+  const wardsByHosp = useHospitalWards();
 
   const facts = useMemo(
-    () => aggregateHospitalsFacts(hospitals, fieldHosps),
-    [hospitals, fieldHosps]
+    () => aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp),
+    [hospitals, fieldHosps, wardsByHosp]
   );
 
   const fallback = useMemo(() => generateSummaryFallback(facts), [facts]);
@@ -53,7 +56,7 @@ export function HospinetIAPanel() {
     setIsFallback(true);
     setBusy(true);
     void (async () => {
-      const res = await generateHospinetSummary(hospitals, fieldHosps);
+      const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp);
       if (!alive) return;
       setText(res.text);
       setIsFallback(res.fallback);
@@ -63,12 +66,12 @@ export function HospinetIAPanel() {
     return () => {
       alive = false;
     };
-  }, [hospitals, fieldHosps, fallback]);
+  }, [hospitals, fieldHosps, wardsByHosp, fallback]);
 
   async function refresh() {
     if (busy) return;
     setBusy(true);
-    const res = await generateHospinetSummary(hospitals, fieldHosps);
+    const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp);
     setText(res.text);
     setIsFallback(res.fallback);
     setError(res.error);
