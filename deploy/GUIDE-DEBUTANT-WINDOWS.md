@@ -150,7 +150,8 @@ Quelques réglages utiles à connaître (à laisser tels quels au premier essai)
 | `HTTP_PORT` | `80` | si un autre logiciel occupe déjà le port 80 (voir dépannage) |
 | `PUBLIC_URL` | `http://localhost` | mettez l'adresse que les autres postes taperont, ex. `http://192.168.1.20` |
 | `MAP_TILES` | `external` | `sovereign` pour un fond de carte hors ligne servi par la station (§ 6) — avec `COMPOSE_PROFILES=sovereign` |
-| `AVIATION_FEED` | `exercise` | `opensky` si la station a Internet et que vous voulez le trafic aérien réel |
+| `AVIATION_FEED` | `opensky` | `exercise` (trafic simulé) pour un exercice, ou si la station n'a pas Internet |
+| `SEED_DEMO_DATA` | `off` | `on` seulement pour une présentation : la station montre alors des incidents, unités et chiffres **inventés** |
 | `FLOOD_API_KEY` | vide | une clé Google Flood Hub, si l'organisme en a une — sans clé, les crues viennent de GloFAS/Open-Meteo |
 | `SAT_TILE_URL` | vide | l'adresse d'une source d'imagerie sous licence (voir § 6) |
 
@@ -346,7 +347,7 @@ you sign in »).
 ## 10. Sans Internet
 
 Une fois les tuiles préparées, la station fonctionne en réseau isolé. Dans
-`.env`, mettez `VALHALLA_TILE_URLS=` (vide) et gardez
+`.env`, mettez `VALHALLA_TILE_URLS=` (vide) et
 `AVIATION_FEED=exercise`, puis `docker compose up -d`. Les flux qui
 demandent Internet (séismes, météo, prévisions de crue) affichent « flux
 indisponible » et rien d'autre n'en dépend ; les simulateurs d'inondation

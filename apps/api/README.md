@@ -120,3 +120,8 @@ le typecheck du frontend échoue :
 
 Gabarit : `.env.example`. Table complète :
 [docs/06-developpement.md § 5](../../docs/06-developpement.md#5-variables-denvironnement).
+
+`SEED_DEMO_DATA` décide si le jeu de démonstration est semé : `on` hors
+production (développement, tests, présentations), `off` par défaut avec
+`NODE_ENV=production` — la station ne montre alors que des données réelles.
+Voir `src/common/demo-data.ts`.

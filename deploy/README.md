@@ -94,6 +94,14 @@ Le premier `--build` compile l'API et le poste web dans les images (aucun Node
   dans son journal : `docker compose logs api | Select-String fondateur`. Les
   autres comptes se créent dans *Gestion des utilisateurs* ; aucun compte de
   démonstration n'est semé sur une station (`SEED_DEMO_ACCOUNTS=off`).
+- Aucune donnée de démonstration non plus (`SEED_DEMO_DATA=off`) : la station
+  démarre avec des listes vides et le référentiel hospitalier (noms, positions,
+  lits) sans occupation déclarée — « non renseigné » jusqu'à la première
+  déclaration de chaque établissement. Une station qui a tourné avec la
+  démonstration la perd au démarrage suivant, sauf ce qu'un opérateur a créé
+  ou modifié ; le journal de l'API dit ce qui a été retiré
+  (`docker compose logs api | Select-String SEED_DEMO_DATA`). `SEED_DEMO_DATA=on`
+  ne sert qu'aux présentations et aux exercices.
 - `.\scripts\status.ps1` — état des services, santé de l'API, tuiles.
 
 Valhalla (routage) construit ses tuiles de routage au premier démarrage : la
@@ -157,7 +165,8 @@ provisionnées (§ 4). Réglages dans `.env` :
   vient de la station ;
 - `VALHALLA_TILE_URLS=` (vide) — Valhalla lit l'extrait OSM déjà déposé par
   `tiles-fetch pbf` au lieu de le télécharger ;
-- `AVIATION_FEED=exercise` — le suivi aérien passe en noria simulée.
+- `AVIATION_FEED=exercise` — le suivi aérien passe en noria simulée (le
+  défaut, `opensky`, demande Internet).
 - `FLOOD_API_KEY` vide (défaut) — les prévisions de crue (ADR 0010) viennent
   de GloFAS via Open-Meteo, sans clé ; posée, la clé bascule le courtier sur
   Google Flood Hub (jauges, seuils et cartes d'inondation du fournisseur).

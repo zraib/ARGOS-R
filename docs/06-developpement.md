@@ -127,6 +127,8 @@ Toutes les variables lues par le code, avec leur défaut. Gabarits :
 | `DATABASE_URL` | `postgres://argos:…@localhost:5432/argos` | chaîne de connexion PostgreSQL (si `postgres`) |
 | `DEV_PERSIST` | `on` | `off` désactive l'instantané JSON de développement |
 | `DEV_DATA_DIR` | `<cwd>/.dev-data` | dossier de l'instantané |
+| `SEED_DEMO_DATA` | `on` (`off` si `NODE_ENV=production`) | `on` = jeu de démonstration semé (incidents, unités, occupation hospitalière, hôpitaux de campagne, services, abris, morgues, registre DVI, matériel, fil, file de besoins, convois, messages d'exemple, écrans statiques du catalogue, bons de travail) · `off` = rien d'inventé : listes vides, référentiel hospitalier sans occupation déclarée. Passer à `off` une station qui a tourné avec la démonstration retire au démarrage ce qui en est encore intact et le journalise ; ce qu'un opérateur a créé ou modifié reste. Voir `src/common/demo-data.ts` |
+| `SEED_DEMO_ACCOUNTS` | `off` en production | `on` = semer aussi les comptes de démonstration en production (codes publiés dans le dépôt) ; toujours semés hors production |
 | `AVIATION_FEED` | `opensky` | `opensky` (flux réel) ou `exercise` (flux d'exercice, hors ligne) |
 | `AVIATION_FEED_TTL_MS` | `5000` | durée de vie du cache de positions |
 | `OPENSKY_USERNAME` / `OPENSKY_PASSWORD` | — | identifiants OpenSky (quota étendu ; anonymes sinon) |
@@ -189,10 +191,21 @@ Les tests de dépôt se rejouent sur PostgreSQL avec
 `ARGOS_TEST_DATABASE_URL=postgres://… npm run test:api` (schéma appliqué par
 `npm run db:migrate`) ; la CI le fait sur une base PostGIS jetable.
 
-Les référentiels embarqués portent une **version de seed** : quand le code
-change (nouveau réseau hospitalier, nouveaux bons de démonstration), incrémenter
-la constante `*_SEED_VERSION` fait que l'instantané ancien est ignoré **pour ces
-collections uniquement**, sans perdre les incidents et unités créés.
+Les référentiels embarqués portent une **version de seed**
+(`DOMAIN_SEED_VERSION`, `ORDERS_SEED_VERSION`). Chaque ligne semée porte le
+marqueur `seeded` tant que personne ne l'a modifiée ; le premier changement
+d'un opérateur le retire. Quand le code change (nouveau réseau hospitalier,
+nouveaux bons de démonstration), incrémenter la constante fait reprendre la
+graine courante aux seules lignes **encore intactes** et ajoute les graines
+nouvelles — sauf celles qu'un opérateur avait retirées. Ce qu'un opérateur a
+créé ou modifié (incidents, unités, hôpitaux, services, abris, morgues,
+dossiers DVI, matériel, bons) n'est jamais remplacé. Voir
+`src/modules/domain/seed.reconcile.ts`.
+
+Un hôpital porte `reportedAt` dès qu'un opérateur déclare son occupation, son
+effectif ou sa flotte (`PATCH /hospitals/:id`). Sans lui, ses chiffres valent
+zéro et ne disent rien : les écrans affichent « non renseigné », et ni
+l'analytique ni les propositions automatiques ne le comptent.
 
 ## 7. Passer sur PostgreSQL
 
@@ -222,6 +235,7 @@ npm run test:web      # 96 tests, 18 fichiers
 | `iam/authz.spec.ts` · `iam/authz-coverage.spec.ts` · `iam/scope.spec.ts` · `iam/users.spec.ts` | gate de sécurité default-deny, couverture des gardes, cantonnement ABAC, comptes |
 | `domain/visibility.spec.ts` · `domain/deployment.spec.ts` · `domain/governance.authz.spec.ts` | doctrine de visibilité, déploiement, qui supprime quoi |
 | `domain/sitrep.spec.ts` · `domain/dvi.spec.ts` · `domain/seed.spec.ts` · `domain/risk.engine.spec.ts` | comptes rendus, identification des victimes, jeu de démonstration, moteur de risques |
+| `domain/demo-data.spec.ts` · `domain/seed.reconcile.spec.ts` · `domain/domain.analytics.spec.ts` | `SEED_DEMO_DATA` (station neuve, passage à `off`, montée de version), lignes semées, statistiques et analytique sans chiffre inventé |
 | `incident-dashboard/incident-dashboard.spec.ts` | tableau de bord d'une opération |
 | `missions/**` (5 suites) · `orders/**` (4 suites) | cas d'usage **sans base ni conteneur**, contrat des ports, RBAC via HTTP, règle de dépendance hexagonale |
 | `nrbc/nrbc-library.spec.ts` · `nrbc/plume/plume.engine.spec.ts` | bibliothèque de substances, moteur de panache |
