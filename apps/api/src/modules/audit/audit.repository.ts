@@ -1,13 +1,24 @@
+/** Entrée du journal d'audit, chaînée à la précédente par son hash. */
 export interface AuditEntry {
+  /** Rang dans la chaîne (à partir de 1). */
   seq: number;
+  /** Horodatage (ISO 8601). */
   ts: string;
+  /** Compte auteur du geste. */
   actor: string;
+  /** Rôle actif de l'auteur. */
   role: string;
+  /** Méthode HTTP du geste. */
   method: string;
+  /** Route appelée. */
   path: string;
+  /** Code de statut HTTP de la réponse. */
   status?: number;
+  /** Hash de l'entrée précédente (zéros pour la première). */
   prevHash: string;
+  /** Hash SHA-256 de cette entrée. */
   hash: string;
+  /** Détails libres posés par la route (ce qui a été demandé, ce qui a changé). */
   meta?: Record<string, unknown>;
 }
 

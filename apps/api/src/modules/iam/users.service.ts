@@ -128,8 +128,32 @@ export interface TempCode {
   tempPassword: string | null;
 }
 
+/** Fonctions activées pour UN rôle, par fonction. */
+export type RoleFeatureSet = Record<string, boolean>;
+
 /** Fonctions activées, par rôle puis par fonction. */
-export type RoleFeatures = Record<Role, Record<string, boolean>>;
+export type RoleFeatures = Record<Role, RoleFeatureSet>;
+
+/** Suppression d'un compte : un simple accusé, sans l'identifiant. */
+export interface UserDeleted {
+  deleted: true;
+}
+
+/** Profil du compte courant (identité + photo, pour la page profil). */
+export interface OwnProfile {
+  matricule: string;
+  /** Nom affiché (« Prénom Nom »). */
+  nom: string;
+  grade?: string;
+  roles: Role[];
+  photo?: string;
+}
+
+/** Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo. */
+export interface UpdatedProfile {
+  nom: string;
+  photo?: string;
+}
 
 /** Code provisoire tiré par le générateur cryptographique (voir password-hash.ts). */
 const generateTempPassword = generateTempCode;
@@ -744,7 +768,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return this.roleFeatures;
   }
 
-  setRoleFeature(role: Role, feature: string, enabled: boolean): Record<string, boolean> {
+  setRoleFeature(role: Role, feature: string, enabled: boolean): RoleFeatureSet {
     if (!(MODULE_FEATURES as readonly string[]).includes(feature)) {
       throw new BadRequestException(`Fonctionnalité inconnue : ${feature}`);
     }
@@ -895,14 +919,14 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   }
 
   /** Profil du compte courant (identité + photo, pour la page profil). */
-  ownProfile(matricule: string): { matricule: string; nom: string; grade?: string; roles: Role[]; photo?: string } {
+  ownProfile(matricule: string): OwnProfile {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
     return { matricule: u.matricule, nom: displayName(u), grade: u.grade, roles: u.roles, photo: u.photo };
   }
 
   /** Mise à jour par l'utilisateur de son propre profil (nom affiché, photo). */
-  updateOwnProfile(matricule: string, patch: { nom?: string; photo?: string | null }): { nom: string; photo?: string } {
+  updateOwnProfile(matricule: string, patch: { nom?: string; photo?: string | null }): UpdatedProfile {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
     if (patch.nom !== undefined && patch.nom.trim()) u.nom = patch.nom.trim();

@@ -35,9 +35,30 @@ import type { IncidentTypeDef } from "@/modules/domain/incident-types.service";
 import type { SubIncidentCatalog } from "@/modules/domain/sub-incident-types.service";
 import type { Notice } from "@/modules/realtime/realtime.service";
 import type { Responsible } from "@/shared/responsibilities";
-import type { CreatedAccount, ManagedUserPublic, RoleFeatures, TempCode } from "@/modules/iam/users.service";
+import type {
+  CreatedAccount,
+  ManagedUserPublic,
+  OwnProfile,
+  RoleFeatureSet,
+  RoleFeatures,
+  TempCode,
+  UpdatedProfile,
+  UserDeleted,
+} from "@/modules/iam/users.service";
+import type { AccessToken, LoginSession } from "@/modules/iam/auth.controller";
+import type { RoleDef } from "@/modules/iam/iam.service";
+import type { AuthUser } from "@/common/types/auth-user";
+import type { PermissionName } from "@/shared/permissions";
+import type { FeatureFlags } from "@/modules/flags/flags.repository";
+import type { AuditEntry } from "@/modules/audit/audit.repository";
+import type { AuditVerification } from "@/modules/audit/audit.service";
+import type { HealthStatus } from "@/modules/health/health.controller";
 
 export interface ContractTypes {
+  AccessToken: AccessToken;
+  AuditEntry: AuditEntry;
+  AuditVerification: AuditVerification;
+  AuthUser: AuthUser;
   CommsView: CommsView;
   CreatedAccount: CreatedAccount;
   DashStats: DashStats;
@@ -45,27 +66,36 @@ export interface ContractTypes {
   DeployablePost: DeployablePost;
   DeployedPost: DeployedPost;
   DeploymentChange: DeploymentChange;
+  FeatureFlags: FeatureFlags;
   FeedItem: FeedItem;
   FieldHospital: FieldHospital;
+  HealthStatus: HealthStatus;
   Hospital: Hospital;
   Incident: Incident;
   IncidentDeleted: IncidentDeleted;
   IncidentPost: IncidentPost;
   IncidentTypeDef: IncidentTypeDef;
   IncidentVictim: IncidentVictim;
+  LoginSession: LoginSession;
   ManagedUserPublic: ManagedUserPublic;
   MorgueSite: MorgueSite;
   Notice: Notice;
   Ok: Ok;
+  OwnProfile: OwnProfile;
+  PermissionName: PermissionName;
   QueueItem: QueueItem;
   Reference: Reference;
   Responsible: Responsible;
+  RoleDef: RoleDef;
+  RoleFeatureSet: RoleFeatureSet;
   RoleFeatures: RoleFeatures;
   Shelter: Shelter;
   SubIncidentCatalog: SubIncidentCatalog;
   TempCode: TempCode;
   TransportMovement: TransportMovement;
   Unit: Unit;
+  UpdatedProfile: UpdatedProfile;
+  UserDeleted: UserDeleted;
 }
 
 export type ContractName = keyof ContractTypes;

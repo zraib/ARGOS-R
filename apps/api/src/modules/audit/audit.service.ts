@@ -4,6 +4,16 @@ import { AUDIT_REPOSITORY, type AuditEntry, type AuditInput, type AuditRepositor
 
 const GENESIS = "0".repeat(64);
 
+/** Résultat de la vérification de la chaîne d'audit. */
+export interface AuditVerification {
+  /** La chaîne est intacte. */
+  valid: boolean;
+  /** Nombre d'entrées vérifiées. */
+  count: number;
+  /** Rang (`seq`) de la première entrée dont le chaînage est rompu. */
+  brokenAt?: number;
+}
+
 /**
  * Journal d'audit append-only et infalsifiable (chaîné par hash) — MASTER_PLAN
  * §4.3. Chaque ligne inclut le hash de la précédente ; toute altération casse la
@@ -46,7 +56,7 @@ export class AuditService {
   }
 
   /** Recalcule toute la chaîne : détecte insertion, suppression ou modification. */
-  async verify(): Promise<{ valid: boolean; count: number; brokenAt?: number }> {
+  async verify(): Promise<AuditVerification> {
     const entries = await this.repo.all();
     let prevHash = GENESIS;
     for (const e of entries) {

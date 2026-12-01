@@ -3339,6 +3339,19 @@ export interface components {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
         };
+        /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
+        AccessToken: {
+            access_token: string;
+            /** @enum {string} */
+            token_type: "Bearer";
+            /** @description Durée de validité du jeton, en secondes. */
+            expires_in: number;
+            /**
+             * @description Rôle actif porté par le jeton.
+             * @enum {string}
+             */
+            role: "admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali";
+        };
         /**
          * @description Entités affectées à un compte, une par nature au plus.
          *     Exemple : `{ hospital: "H4", unit: "U2" }` pour un compte cumulant deux
@@ -3361,16 +3374,65 @@ export interface components {
          *     résolus par le même chemin (`resolveScope`), à chaque requête.
          */
         Assignments: {
+            morgue?: string;
+            equipment?: string;
             hospital?: string;
             unit?: string;
             shelter?: string;
-            morgue?: string;
-            equipment?: string;
         } & {
             /** @description Région administrative (wali, place d'armes) — valeur canonique de `REGIONS_MA`. */
             region?: string;
             /** @description Incident sur lequel le compte est déployé (conduite). Un seul. */
             incident?: string;
+        };
+        /** @description Entrée du journal d'audit, chaînée à la précédente par son hash. */
+        AuditEntry: {
+            /** @description Rang dans la chaîne (à partir de 1). */
+            seq: number;
+            /** @description Horodatage (ISO 8601). */
+            ts: string;
+            /** @description Compte auteur du geste. */
+            actor: string;
+            /** @description Rôle actif de l'auteur. */
+            role: string;
+            /** @description Méthode HTTP du geste. */
+            method: string;
+            /** @description Route appelée. */
+            path: string;
+            /** @description Code de statut HTTP de la réponse. */
+            status?: number;
+            /** @description Hash de l'entrée précédente (zéros pour la première). */
+            prevHash: string;
+            /** @description Hash SHA-256 de cette entrée. */
+            hash: string;
+            /** @description Détails libres posés par la route (ce qui a été demandé, ce qui a changé). */
+            meta?: {
+                [key: string]: unknown;
+            };
+        };
+        /** @description Résultat de la vérification de la chaîne d'audit. */
+        AuditVerification: {
+            /** @description La chaîne est intacte. */
+            valid: boolean;
+            /** @description Nombre d'entrées vérifiées. */
+            count: number;
+            /** @description Rang (`seq`) de la première entrée dont le chaînage est rompu. */
+            brokenAt?: number;
+        };
+        /** @description Identité authentifiée résolue depuis le jeton (claims Keycloak ou dev). */
+        AuthUser: {
+            /** @description Sujet du jeton. */
+            sub: string;
+            /** @description Identifiant de connexion (matricule). */
+            username: string;
+            /**
+             * @description Rôle actif porté par le jeton.
+             * @enum {string}
+             */
+            role: "admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali";
+            /** @description Permissions effectives, résolues côté serveur depuis le rôle (RBAC). */
+            permissions: components["schemas"]["PermissionName"][] | "*";
+            scope?: components["schemas"]["Assignments"];
         };
         /**
          * @description Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
@@ -3531,6 +3593,8 @@ export interface components {
                 avgReadiness: number;
             };
         };
+        /** @enum {string} */
+        DbDriver: "memory" | "postgres";
         /** @description Une suppression : l'identifiant de ce qui a été supprimé. */
         Deleted: {
             deleted: string;
@@ -3560,6 +3624,10 @@ export interface components {
             previousIncidentId: string | null;
             /** @description `false` quand le compte était déjà sur cette opération (geste sans effet). */
             changed: boolean;
+        };
+        /** @description Matrice des feature flags : module → activé globalement. */
+        FeatureFlags: {
+            [key: string]: boolean;
         };
         FeedItem: {
             time: string;
@@ -3593,6 +3661,17 @@ export interface components {
                 number,
                 number
             ];
+        };
+        /** @description Sonde de vivacité de l'API. */
+        HealthStatus: {
+            /** @enum {string} */
+            status: "ok";
+            service: string;
+            /** @description Heure du serveur (ISO 8601). */
+            ts: string;
+            /** @description Temps écoulé depuis le démarrage, en secondes. */
+            uptime: number;
+            persistence: components["schemas"]["PersistenceReport"];
         };
         Hospital: {
             id: string;
@@ -3793,6 +3872,30 @@ export interface components {
             /** @description Âge (années), si connu. */
             age?: number;
         };
+        /** @description Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie. */
+        LoginSession: {
+            /** @description Tous les rôles du compte ; le rôle actif est le premier. */
+            roles: ("admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali")[];
+            assignments?: components["schemas"]["Assignments"];
+            /** @description Nom affiché (« Prénom Nom »). */
+            nom: string;
+            matricule: string;
+            photo?: string;
+            /** @description 1er login : le mot de passe reste à poser. */
+            mustChangePassword: boolean;
+            /** @description Compte multi-rôles : le rôle de la session reste à choisir. */
+            mustChooseRole: boolean;
+            access_token: string;
+            /** @enum {string} */
+            token_type: "Bearer";
+            /** @description Durée de validité du jeton, en secondes. */
+            expires_in: number;
+            /**
+             * @description Rôle actif porté par le jeton.
+             * @enum {string}
+             */
+            role: "admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali";
+        };
         /** @description Projection publique : jamais de mot de passe ; code temporaire masqué. */
         ManagedUserPublic: {
             id: string;
@@ -3894,6 +3997,15 @@ export interface components {
         Ok: {
             ok: boolean;
         };
+        /** @description Profil du compte courant (identité + photo, pour la page profil). */
+        OwnProfile: {
+            matricule: string;
+            /** @description Nom affiché (« Prénom Nom »). */
+            nom: string;
+            grade?: string;
+            roles: ("admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali")[];
+            photo?: string;
+        };
         /**
          * @description Un compte a oublié son mot de passe : l'administration doit lui régénérer un
          *     code provisoire et le lui remettre. Adressée aux seuls administrateurs qui
@@ -3908,6 +4020,19 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+        };
+        /**
+         * @description Une permission (`fonctionnalité:action`).
+         * @enum {string}
+         */
+        PermissionName: "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
+        PersistenceReport: {
+            driver: components["schemas"]["DbDriver"];
+            /** @description Module → stockage effectif. */
+            modules: {
+                [key: string]: "memory" | "postgres";
+            };
         };
         /** @description Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
         Province: {
@@ -3957,53 +4082,36 @@ export interface components {
             nom: string;
             grade?: string;
         };
+        /** @description Un rôle du catalogue : son libellé et les permissions qu'il accorde. */
+        RoleDef: {
+            /** @enum {string} */
+            id: "admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali";
+            /** @description Libellé français du rôle. */
+            label: string;
+            /** @description Permissions effectives du rôle (le joker du Super Administrateur est déplié). */
+            permissions: components["schemas"]["PermissionName"][];
+        };
+        /** @description Fonctions activées pour UN rôle, par fonction. */
+        RoleFeatureSet: {
+            [key: string]: boolean;
+        };
         /** @description Fonctions activées, par rôle puis par fonction. */
         RoleFeatures: {
-            superadmin: {
-                [key: string]: boolean;
-            };
-            admin: {
-                [key: string]: boolean;
-            };
-            strategic: {
-                [key: string]: boolean;
-            };
-            place_arme: {
-                [key: string]: boolean;
-            };
-            wali: {
-                [key: string]: boolean;
-            };
-            opcom: {
-                [key: string]: boolean;
-            };
-            tacom: {
-                [key: string]: boolean;
-            };
-            bluecell: {
-                [key: string]: boolean;
-            };
-            greencell: {
-                [key: string]: boolean;
-            };
-            orangecell: {
-                [key: string]: boolean;
-            };
-            resp_hospital: {
-                [key: string]: boolean;
-            };
-            resp_shelter: {
-                [key: string]: boolean;
-            };
-            resp_morgue: {
-                [key: string]: boolean;
-            };
-            resp_unit: {
-                [key: string]: boolean;
-            };
-            resp_equipment: {
-                [key: string]: boolean;
-            };
+            superadmin: components["schemas"]["RoleFeatureSet"];
+            admin: components["schemas"]["RoleFeatureSet"];
+            strategic: components["schemas"]["RoleFeatureSet"];
+            place_arme: components["schemas"]["RoleFeatureSet"];
+            wali: components["schemas"]["RoleFeatureSet"];
+            opcom: components["schemas"]["RoleFeatureSet"];
+            tacom: components["schemas"]["RoleFeatureSet"];
+            bluecell: components["schemas"]["RoleFeatureSet"];
+            greencell: components["schemas"]["RoleFeatureSet"];
+            orangecell: components["schemas"]["RoleFeatureSet"];
+            resp_hospital: components["schemas"]["RoleFeatureSet"];
+            resp_shelter: components["schemas"]["RoleFeatureSet"];
+            resp_morgue: components["schemas"]["RoleFeatureSet"];
+            resp_unit: components["schemas"]["RoleFeatureSet"];
+            resp_equipment: components["schemas"]["RoleFeatureSet"];
         };
         /**
          * @description Abri d'hébergement, piloté par son responsable. Repris du catalogue statique
@@ -4112,6 +4220,15 @@ export interface components {
                 number
             ];
         };
+        /** @description Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo. */
+        UpdatedProfile: {
+            nom: string;
+            photo?: string;
+        };
+        /** @description Suppression d'un compte : un simple accusé, sans l'identifiant. */
+        UserDeleted: {
+            deleted: boolean;
+        };
         /** @description Itinéraire animé sur la carte (convoi, rotation d'hélicoptère). */
         VehRoute: {
             id: string;
@@ -4156,7 +4273,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AuditEntry"][];
+                };
             };
         };
     };
@@ -4169,11 +4288,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description AuditVerification */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AuditVerification"];
+                };
             };
         };
     };
@@ -4186,11 +4308,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description HealthStatus */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HealthStatus"];
+                };
             };
         };
     };
@@ -4207,11 +4332,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description AccessToken */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccessToken"];
+                };
             };
         };
     };
@@ -4233,7 +4361,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["LoginSession"];
+                };
             };
             /** @description Trop d'échecs récents pour ce compte ou cette adresse — réessayer plus tard. */
             429: {
@@ -4262,7 +4392,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
             };
         };
     };
@@ -4275,11 +4407,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OwnProfile */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OwnProfile"];
+                };
             };
         };
     };
@@ -4296,11 +4431,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description UpdatedProfile */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["UpdatedProfile"];
+                };
             };
         };
     };
@@ -4317,11 +4455,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description AccessToken */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccessToken"];
+                };
             };
         };
     };
@@ -4363,11 +4504,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Ok */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
             };
         };
     };
@@ -4380,11 +4524,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description AuthUser */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AuthUser"];
+                };
             };
         };
     };
@@ -4397,11 +4544,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de RoleDef */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RoleDef"][];
+                };
             };
         };
     };
@@ -4414,11 +4564,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de PermissionName */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PermissionName"][];
+                };
             };
         };
     };
@@ -4477,11 +4630,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description UserDeleted */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["UserDeleted"];
+                };
             };
         };
     };
@@ -4616,11 +4772,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description RoleFeatureSet */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RoleFeatureSet"];
+                };
             };
         };
     };
@@ -4633,11 +4792,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description FeatureFlags */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FeatureFlags"];
+                };
             };
         };
     };
@@ -4656,11 +4818,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description FeatureFlags */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FeatureFlags"];
+                };
             };
         };
     };

@@ -1,6 +1,9 @@
+/** Matrice des feature flags : module → activé globalement. */
+export type FeatureFlags = Record<string, boolean>;
+
 export interface FlagsRepository {
-  all(): Promise<Record<string, boolean>>;
-  set(key: string, enabled: boolean): Promise<Record<string, boolean>>;
+  all(): Promise<FeatureFlags>;
+  set(key: string, enabled: boolean): Promise<FeatureFlags>;
 }
 
 export const FLAGS_REPOSITORY = "FLAGS_REPOSITORY";

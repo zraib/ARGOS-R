@@ -46,11 +46,12 @@ export class UsersController {
   }
 
   @Delete("users/:id")
+  @ApiReturns("UserDeleted")
   @RequirePermission("users:delete")
   @ApiOperation({ summary: "Supprimer un utilisateur" })
   remove(@CurrentUser() actor: AuthUser, @Param("id") id: string) {
     this.users.remove(actor.role, actor.username, id);
-    return { deleted: true };
+    return { deleted: true as const };
   }
 
   @Post("users/:id/active")
@@ -86,6 +87,7 @@ export class UsersController {
   }
 
   @Patch("role-features/:role")
+  @ApiReturns("RoleFeatureSet")
   @RequirePermission("users:update")
   @ApiOperation({ summary: "Activer/désactiver une fonctionnalité pour un rôle (Super Admin)" })
   setRoleFeature(@Param("role") role: string, @Body() dto: ToggleRoleFeatureDto) {
