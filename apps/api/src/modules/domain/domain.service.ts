@@ -1043,7 +1043,16 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
 
   /** Les sites avec leur statut tel qu'il se lit : « plein » quand la capacité est atteinte. */
   listMorgues(): MorgueSite[] {
-    return this.morgues.map((m) => ({ ...m, type: m.type ?? defaultMorgueType(m), statut: siteStatus(m, this.mortuaryRecords) }));
+    return this.morgues.map((m) => this.morgueView(m));
+  }
+
+  /**
+   * Un site tel que l'API le rend : type par défaut et statut calculé (« plein »
+   * à capacité atteinte). Toutes les réponses passent par là, sans quoi une
+   * modification rendait le site sans son statut, autrement que la liste.
+   */
+  private morgueView(m: MorgueSite): MorgueSite {
+    return { ...m, type: m.type ?? defaultMorgueType(m), statut: siteStatus(m, this.mortuaryRecords) };
   }
 
   findMorgue(id: string): MorgueSite | undefined {
@@ -1057,7 +1066,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
       if (v !== undefined) (m as unknown as Record<string, unknown>)[k] = v;
     }
     this.persist();
-    return m;
+    return this.morgueView(m);
   }
 
   /** Registre d'un site mortuaire, du plus récemment modifié au plus ancien. */
@@ -1380,7 +1389,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     };
     this.morgues.push(m);
     this.persist();
-    return { site: m };
+    return { site: this.morgueView(m) };
   }
 
   /** Une morgue mobile part sur le terrain : un site de plus, à sa position, pour un incident. */
@@ -1402,7 +1411,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     };
     this.morgues.push(m);
     this.persist();
-    return m;
+    return this.morgueView(m);
   }
 
   /** Une morgue mobile se replie : fermée, plus déployée ; ses dossiers restent, à transférer. */
@@ -1415,7 +1424,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     m.statut = "closed";
     m.deployment = null;
     this.persist();
-    return { site: m };
+    return { site: this.morgueView(m) };
   }
 
   /**
