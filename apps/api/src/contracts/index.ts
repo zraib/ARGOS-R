@@ -49,7 +49,24 @@ import type { WeatherCity, WeatherForecastAnswer, WeatherGridSeries } from "@/mo
 import type { Notice, Presence } from "@/modules/realtime/realtime.service";
 import type { Attachment } from "@/modules/realtime/attachments.service";
 import type { Responsible } from "@/shared/responsibilities";
-import type { CreatedAccount, ManagedUserPublic, RoleFeatures, TempCode } from "@/modules/iam/users.service";
+import type {
+  CreatedAccount,
+  ManagedUserPublic,
+  OwnProfile,
+  RoleFeatureSet,
+  RoleFeatures,
+  TempCode,
+  UpdatedProfile,
+  UserDeleted,
+} from "@/modules/iam/users.service";
+import type { AccessToken, LoginSession } from "@/modules/iam/auth.controller";
+import type { RoleDef } from "@/modules/iam/iam.service";
+import type { AuthUser } from "@/common/types/auth-user";
+import type { PermissionName } from "@/shared/permissions";
+import type { FeatureFlags } from "@/modules/flags/flags.repository";
+import type { AuditEntry } from "@/modules/audit/audit.repository";
+import type { AuditVerification } from "@/modules/audit/audit.service";
+import type { HealthStatus } from "@/modules/health/health.controller";
 import type { MissionSnapshot } from "@/modules/missions/domain/mission";
 import type { MissionList } from "@/modules/missions/application/mission.service";
 import type { OrderSnapshot } from "@/modules/orders/domain/order";
@@ -62,9 +79,13 @@ import type { SubstanceLibrary } from "@/modules/nrbc/nrbc.service";
 import type { IncidentDashboard } from "@/modules/incident-dashboard/incident-dashboard.service";
 
 export interface ContractTypes {
+  AccessToken: AccessToken;
   AircraftStates: AircraftStates;
   AlertLevel: AlertLevel;
   Attachment: Attachment;
+  AuditEntry: AuditEntry;
+  AuditVerification: AuditVerification;
+  AuthUser: AuthUser;
   Catalog: Catalog;
   Channel: Channel;
   CommCategory: CommCategory;
@@ -78,12 +99,14 @@ export interface ContractTypes {
   DeploymentChange: DeploymentChange;
   DirectoryEntry: DirectoryEntry;
   EquipItem: EquipItem;
+  FeatureFlags: FeatureFlags;
   FeedItem: FeedItem;
   FieldHospital: FieldHospital;
   FloodFeedStatus: FloodFeedStatus;
   FloodForecast: FloodForecast;
   FloodGauge: FloodGauge;
   FloodPolygon: FloodPolygon;
+  HealthStatus: HealthStatus;
   Hospital: Hospital;
   HospitalWard: HospitalWard;
   Incident: Incident;
@@ -92,6 +115,7 @@ export interface ContractTypes {
   IncidentPost: IncidentPost;
   IncidentTypeDef: IncidentTypeDef;
   IncidentVictim: IncidentVictim;
+  LoginSession: LoginSession;
   ManagedUserPublic: ManagedUserPublic;
   MissingSitreps: MissingSitreps;
   MissionList: MissionList;
@@ -103,13 +127,17 @@ export interface ContractTypes {
   Ok: Ok;
   OrderSnapshot: OrderSnapshot;
   OrderSummary: OrderSummary;
+  OwnProfile: OwnProfile;
+  PermissionName: PermissionName;
   PlumeView: PlumeView;
   Presence: Presence;
   QueueItem: QueueItem;
   Reference: Reference;
   Responsible: Responsible;
   RiskEnvelope: RiskEnvelope;
+  RoleDef: RoleDef;
   RoleFeatures: RoleFeatures;
+  RoleFeatureSet: RoleFeatureSet;
   SeismicAlertConfig: SeismicAlertConfig;
   SeismicEvent: SeismicEvent;
   SeismicNotification: SeismicNotification;
@@ -126,6 +154,8 @@ export interface ContractTypes {
   Tracker: Tracker;
   TransportMovement: TransportMovement;
   Unit: Unit;
+  UpdatedProfile: UpdatedProfile;
+  UserDeleted: UserDeleted;
   WeatherCity: WeatherCity;
   WeatherForecastAnswer: WeatherForecastAnswer;
   WeatherGridSeries: WeatherGridSeries;

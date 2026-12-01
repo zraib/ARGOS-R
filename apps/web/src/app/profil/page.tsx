@@ -100,7 +100,7 @@ export default function ProfilPage() {
   // Rafraîchit l'identité depuis l'API au montage (photo non portée par le jeton).
   useEffect(() => {
     api.getProfile().then((r) => {
-      const d = r.data as { nom?: string; photo?: string } | undefined;
+      const d = r.data;
       if (d) {
         if (d.nom) setNom(d.nom);
         setPhoto(d.photo);
@@ -137,7 +137,7 @@ export default function ProfilPage() {
       if (photo !== photo0) patch.photo = photo ?? null;
       const res = await api.updateProfile(patch);
       if (res.error) { showToast(t.lg_api_down); return; }
-      const d = res.data as { nom?: string; photo?: string } | undefined;
+      const d = res.data;
       setProfile({ nom: d?.nom, photo: d?.photo ?? null });
       showToast(t.pr_profile_saved);
     } finally {

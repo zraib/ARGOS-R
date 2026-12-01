@@ -1,5 +1,14 @@
 import { Injectable } from "@nestjs/common";
-import { PERMISSIONS, ROLES, ROLE_LABELS, permissionsForRole, type Role } from "@/shared/permissions";
+import { PERMISSIONS, ROLES, ROLE_LABELS, permissionsForRole, type PermissionName, type Role } from "@/shared/permissions";
+
+/** Un rôle du catalogue : son libellé et les permissions qu'il accorde. */
+export interface RoleDef {
+  id: Role;
+  /** Libellé français du rôle. */
+  label: string;
+  /** Permissions effectives du rôle (le joker du Super Administrateur est déplié). */
+  permissions: PermissionName[];
+}
 
 export interface UserRecord {
   id: string;
@@ -29,11 +38,11 @@ export class IamService {
     return this.users;
   }
 
-  listRoles() {
+  listRoles(): RoleDef[] {
     return ROLES.map((r) => ({ id: r, label: ROLE_LABELS[r], permissions: permissionsForRole(r) }));
   }
 
-  listPermissions(): readonly string[] {
+  listPermissions(): PermissionName[] {
     return PERMISSIONS;
   }
 }

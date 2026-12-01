@@ -2,6 +2,7 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, HttpException, Htt
 import { SelfService } from "@/common/decorators/self-service.decorator";
 import { ConfigService } from "@nestjs/config";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { SignJWT } from "jose";
 import { Public } from "@/common/decorators/public.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
@@ -12,7 +13,34 @@ import { RateWindow } from "@/modules/iam/rate-window";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Role } from "@/shared/permissions";
+import type { Assignments } from "@/shared/responsibilities";
 import type { AppConfig } from "@/config/configuration";
+
+/** Jeton de session signé par l'API (comptes gérés, mode dev). */
+export interface AccessToken {
+  access_token: string;
+  token_type: "Bearer";
+  /** Durée de validité du jeton, en secondes. */
+  expires_in: number;
+  /** Rôle actif porté par le jeton. */
+  role: Role;
+}
+
+/** Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie. */
+export interface LoginSession extends AccessToken {
+  /** Tous les rôles du compte ; le rôle actif est le premier. */
+  roles: Role[];
+  /** Entités affectées : orientent l'interface vers SA page de gestion (le cantonnement reste appliqué par l'API). */
+  assignments?: Assignments;
+  /** Nom affiché (« Prénom Nom »). */
+  nom: string;
+  matricule: string;
+  photo?: string;
+  /** 1er login : le mot de passe reste à poser. */
+  mustChangePassword: boolean;
+  /** Compte multi-rôles : le rôle de la session reste à choisir. */
+  mustChooseRole: boolean;
+}
 
 @ApiTags("auth")
 @Controller("auth")
@@ -65,8 +93,9 @@ export class AuthController {
    */
   @Public()
   @Post("dev-token")
+  @ApiReturns("AccessToken", { status: 201 })
   @ApiOperation({ summary: "Jeton de développement (mode dev, hors production uniquement)" })
-  async devToken(@Body() dto: DevTokenDto) {
+  async devToken(@Body() dto: DevTokenDto): Promise<AccessToken> {
     // Cette route signe un jeton pour N'IMPORTE QUEL compte et N'IMPORTE QUEL
     // rôle, sans mot de passe : elle n'existe que pour les tests et le poste du
     // développeur. La station déployée (NODE_ENV=production) tourne en mode
@@ -86,10 +115,10 @@ export class AuthController {
    */
   @Public()
   @Post("login")
+  @ApiReturns("LoginSession", { status: 201, description: "Jeton de session, rôle actif, entités affectées et état du cycle de vie du compte." })
   @ApiOperation({ summary: "Connexion d'un compte géré (matricule + code/mot de passe)" })
-  @ApiResponse({ status: 201, description: "Jeton de session, rôle actif, entités affectées et état du cycle de vie du compte." })
   @ApiResponse({ status: 429, description: "Trop d'échecs récents pour ce compte ou cette adresse — réessayer plus tard." })
-  async login(@Body() dto: LoginDto, @Ip() ip: string) {
+  async login(@Body() dto: LoginDto, @Ip() ip: string): Promise<LoginSession> {
     const key = dto.matricule.trim().toLowerCase();
     const addr = ip ?? "?";
     if (this.loginByAccount.exhausted(key) || this.loginByAddress.exhausted(addr)) {
@@ -134,8 +163,8 @@ export class AuthController {
   @Public()
   @Post("password-reset-request")
   @HttpCode(202)
+  @ApiReturns("Ok", { status: 202, description: "Demande prise en compte — même réponse que le compte existe ou non." })
   @ApiOperation({ summary: "Mot de passe oublié : demander un code provisoire à l'administration (sans session)" })
-  @ApiResponse({ status: 202, description: "Demande prise en compte — même réponse que le compte existe ou non." })
   requestPasswordReset(@Body() dto: PasswordResetRequestDto, @Ip() ip: string, @AuditMeta() audit: AuditMetaSetter) {
     const key = dto.matricule.trim().toLowerCase();
     const admis = this.resetByAddress.allow(ip ?? "?") && this.resetByAccount.allow(key);
@@ -147,11 +176,12 @@ export class AuthController {
       );
     }
     audit({ matricule: key, registered: !!user });
-    return { ok: true };
+    return { ok: true as const };
   }
 
   /** Profil du compte courant (identité + photo). */
   @Get("profile")
+  @ApiReturns("OwnProfile")
   @SelfService()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Profil du compte connecté (nom, grade, rôles, photo)" })
@@ -161,6 +191,7 @@ export class AuthController {
 
   /** Mise à jour par l'utilisateur de son propre profil (nom affiché, photo). */
   @Patch("profile")
+  @ApiReturns("UpdatedProfile")
   @SelfService()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Modifier son profil : nom affiché et/ou photo (audité)" })
@@ -170,10 +201,11 @@ export class AuthController {
 
   /** Sélection du rôle actif d'un compte multi-rôles → nouveau jeton. */
   @Post("select-role")
+  @ApiReturns("AccessToken", { status: 201 })
   @SelfService()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Choisir le rôle actif (compte multi-rôles) — nouveau jeton" })
-  async selectRole(@CurrentUser() user: AuthUser, @Body() dto: SelectRoleDto) {
+  async selectRole(@CurrentUser() user: AuthUser, @Body() dto: SelectRoleDto): Promise<AccessToken> {
     if (!this.users.hasRole(user.username, dto.role)) {
       throw new ForbiddenException("Rôle non attribué à ce compte.");
     }
@@ -202,11 +234,12 @@ export class AuthController {
 
   /** 1er login : l'utilisateur pose son mot de passe → compte activé. */
   @Post("change-password")
+  @ApiReturns("Ok", { status: 201 })
   @SelfService()
   @ApiBearerAuth()
   @ApiOperation({ summary: "Changer son mot de passe (1er login) — active le compte" })
   changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto) {
     this.users.changePassword(user.username, dto.newPassword);
-    return { ok: true };
+    return { ok: true as const };
   }
 }

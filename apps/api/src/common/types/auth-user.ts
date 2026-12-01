@@ -1,13 +1,16 @@
-import type { Permission, Role } from "@/shared/permissions";
+import type { PermissionName, Role } from "@/shared/permissions";
 import type { Assignments } from "@/shared/responsibilities";
 
 /** Identité authentifiée résolue depuis le jeton (claims Keycloak ou dev). */
 export interface AuthUser {
+  /** Sujet du jeton. */
   sub: string;
+  /** Identifiant de connexion (matricule). */
   username: string;
+  /** Rôle actif porté par le jeton. */
   role: Role;
   /** Permissions effectives, résolues côté serveur depuis le rôle (RBAC). */
-  permissions: Permission[] | "*";
+  permissions: PermissionName[] | "*";
   /**
    * Portée ABAC : entité affectée par nature de responsabilité
    * (ex. `{ hospital: "H4" }`). Résolue côté serveur depuis le registre des

@@ -2,6 +2,52 @@
 // Source : src/contracts/index.ts · régénérer : npm run contract:schemas
 
 export const CONTRACT_SCHEMAS: Record<string, object> = {
+  "AccessToken": {
+    "description": "Jeton de session signé par l'API (comptes gérés, mode dev).",
+    "type": "object",
+    "properties": {
+      "access_token": {
+        "type": "string"
+      },
+      "token_type": {
+        "type": "string",
+        "enum": [
+          "Bearer"
+        ]
+      },
+      "expires_in": {
+        "type": "number",
+        "description": "Durée de validité du jeton, en secondes."
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "bluecell",
+          "greencell",
+          "opcom",
+          "orangecell",
+          "place_arme",
+          "resp_equipment",
+          "resp_hospital",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "tacom",
+          "wali"
+        ],
+        "description": "Rôle actif porté par le jeton."
+      }
+    },
+    "required": [
+      "access_token",
+      "token_type",
+      "expires_in",
+      "role"
+    ]
+  },
   "AircraftCodeKind": {
     "description": "Nature du code saisi par l'opérateur, déduite de sa forme.",
     "type": "string",
@@ -251,6 +297,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       {
         "type": "object",
         "properties": {
+          "morgue": {
+            "type": "string"
+          },
+          "equipment": {
+            "type": "string"
+          },
           "hospital": {
             "type": "string"
           },
@@ -258,12 +310,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "string"
           },
           "shelter": {
-            "type": "string"
-          },
-          "morgue": {
-            "type": "string"
-          },
-          "equipment": {
             "type": "string"
           }
         }
@@ -319,6 +365,147 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "sha256",
       "by",
       "at"
+    ]
+  },
+  "AuditEntry": {
+    "description": "Entrée du journal d'audit, chaînée à la précédente par son hash.",
+    "type": "object",
+    "properties": {
+      "seq": {
+        "type": "number",
+        "description": "Rang dans la chaîne (à partir de 1)."
+      },
+      "ts": {
+        "type": "string",
+        "description": "Horodatage (ISO 8601)."
+      },
+      "actor": {
+        "type": "string",
+        "description": "Compte auteur du geste."
+      },
+      "role": {
+        "type": "string",
+        "description": "Rôle actif de l'auteur."
+      },
+      "method": {
+        "type": "string",
+        "description": "Méthode HTTP du geste."
+      },
+      "path": {
+        "type": "string",
+        "description": "Route appelée."
+      },
+      "status": {
+        "type": "number",
+        "description": "Code de statut HTTP de la réponse."
+      },
+      "prevHash": {
+        "type": "string",
+        "description": "Hash de l'entrée précédente (zéros pour la première)."
+      },
+      "hash": {
+        "type": "string",
+        "description": "Hash SHA-256 de cette entrée."
+      },
+      "meta": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {},
+        "description": "Détails libres posés par la route (ce qui a été demandé, ce qui a changé)."
+      }
+    },
+    "required": [
+      "seq",
+      "ts",
+      "actor",
+      "role",
+      "method",
+      "path",
+      "prevHash",
+      "hash"
+    ]
+  },
+  "AuditVerification": {
+    "description": "Résultat de la vérification de la chaîne d'audit.",
+    "type": "object",
+    "properties": {
+      "valid": {
+        "type": "boolean",
+        "description": "La chaîne est intacte."
+      },
+      "count": {
+        "type": "number",
+        "description": "Nombre d'entrées vérifiées."
+      },
+      "brokenAt": {
+        "type": "number",
+        "description": "Rang (`seq`) de la première entrée dont le chaînage est rompu."
+      }
+    },
+    "required": [
+      "valid",
+      "count"
+    ]
+  },
+  "AuthUser": {
+    "description": "Identité authentifiée résolue depuis le jeton (claims Keycloak ou dev).",
+    "type": "object",
+    "properties": {
+      "sub": {
+        "type": "string",
+        "description": "Sujet du jeton."
+      },
+      "username": {
+        "type": "string",
+        "description": "Identifiant de connexion (matricule)."
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "bluecell",
+          "greencell",
+          "opcom",
+          "orangecell",
+          "place_arme",
+          "resp_equipment",
+          "resp_hospital",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "tacom",
+          "wali"
+        ],
+        "description": "Rôle actif porté par le jeton."
+      },
+      "permissions": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionName"
+            }
+          },
+          {
+            "type": "string",
+            "enum": [
+              "*"
+            ]
+          }
+        ],
+        "description": "Permissions effectives, résolues côté serveur depuis le rôle (RBAC)."
+      },
+      "scope": {
+        "$ref": "#/components/schemas/Assignments"
+      }
+    },
+    "required": [
+      "sub",
+      "username",
+      "role",
+      "permissions"
     ]
   },
   "AuthorityContact": {
@@ -971,6 +1158,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "units"
     ]
   },
+  "DbDriver": {
+    "type": "string",
+    "enum": [
+      "memory",
+      "postgres"
+    ]
+  },
   "Deleted": {
     "description": "Une suppression : l'identifiant de ce qui a été supprimé.",
     "type": "object",
@@ -1191,6 +1385,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "protectDayKm",
       "protectNightKm"
     ]
+  },
+  "FeatureFlags": {
+    "description": "Matrice des feature flags : module → activé globalement.",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": {
+      "type": "boolean"
+    }
   },
   "FeedItem": {
     "type": "object",
@@ -1621,6 +1823,39 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "no",
       "ok",
       "restricted"
+    ]
+  },
+  "HealthStatus": {
+    "description": "Sonde de vivacité de l'API.",
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok"
+        ]
+      },
+      "service": {
+        "type": "string"
+      },
+      "ts": {
+        "type": "string",
+        "description": "Heure du serveur (ISO 8601)."
+      },
+      "uptime": {
+        "type": "number",
+        "description": "Temps écoulé depuis le démarrage, en secondes."
+      },
+      "persistence": {
+        "$ref": "#/components/schemas/PersistenceReport"
+      }
+    },
+    "required": [
+      "status",
+      "service",
+      "ts",
+      "uptime",
+      "persistence"
     ]
   },
   "Hospital": {
@@ -2420,6 +2655,102 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "createdAt",
       "updatedAt",
       "by"
+    ]
+  },
+  "LoginSession": {
+    "description": "Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie.",
+    "type": "object",
+    "properties": {
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "bluecell",
+            "greencell",
+            "opcom",
+            "orangecell",
+            "place_arme",
+            "resp_equipment",
+            "resp_hospital",
+            "resp_morgue",
+            "resp_shelter",
+            "resp_unit",
+            "strategic",
+            "superadmin",
+            "tacom",
+            "wali"
+          ]
+        },
+        "description": "Tous les rôles du compte ; le rôle actif est le premier."
+      },
+      "assignments": {
+        "$ref": "#/components/schemas/Assignments"
+      },
+      "nom": {
+        "type": "string",
+        "description": "Nom affiché (« Prénom Nom »)."
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "photo": {
+        "type": "string"
+      },
+      "mustChangePassword": {
+        "type": "boolean",
+        "description": "1er login : le mot de passe reste à poser."
+      },
+      "mustChooseRole": {
+        "type": "boolean",
+        "description": "Compte multi-rôles : le rôle de la session reste à choisir."
+      },
+      "access_token": {
+        "type": "string"
+      },
+      "token_type": {
+        "type": "string",
+        "enum": [
+          "Bearer"
+        ]
+      },
+      "expires_in": {
+        "type": "number",
+        "description": "Durée de validité du jeton, en secondes."
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "bluecell",
+          "greencell",
+          "opcom",
+          "orangecell",
+          "place_arme",
+          "resp_equipment",
+          "resp_hospital",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "tacom",
+          "wali"
+        ],
+        "description": "Rôle actif porté par le jeton."
+      }
+    },
+    "required": [
+      "roles",
+      "nom",
+      "matricule",
+      "mustChangePassword",
+      "mustChooseRole",
+      "access_token",
+      "token_type",
+      "expires_in",
+      "role"
     ]
   },
   "ManagedUserPublic": {
@@ -3520,6 +3851,53 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "duty"
     ]
   },
+  "OwnProfile": {
+    "description": "Profil du compte courant (identité + photo, pour la page profil).",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string",
+        "description": "Nom affiché (« Prénom Nom »)."
+      },
+      "grade": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "bluecell",
+            "greencell",
+            "opcom",
+            "orangecell",
+            "place_arme",
+            "resp_equipment",
+            "resp_hospital",
+            "resp_morgue",
+            "resp_shelter",
+            "resp_unit",
+            "strategic",
+            "superadmin",
+            "tacom",
+            "wali"
+          ]
+        }
+      },
+      "photo": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "roles"
+    ]
+  },
   "Party": {
     "description": "Partie prenante d'une mission. `entity` cantonne la boucle à une entité\nprécise (unité U2, hôpital H4…) et sert la portée ABAC : c'est ce champ qui\npermet de dire « cette mission est pour VOUS » sans interroger l'annuaire.",
     "type": "object",
@@ -3575,6 +3953,227 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom",
       "id",
       "at"
+    ]
+  },
+  "PermissionName": {
+    "description": "Une permission (`fonctionnalité:action`).",
+    "type": "string",
+    "enum": [
+      "analytics:archive",
+      "analytics:create",
+      "analytics:delete",
+      "analytics:update",
+      "analytics:view",
+      "assistant:archive",
+      "assistant:create",
+      "assistant:delete",
+      "assistant:update",
+      "assistant:view",
+      "audit:archive",
+      "audit:create",
+      "audit:delete",
+      "audit:update",
+      "audit:view",
+      "aviation:archive",
+      "aviation:create",
+      "aviation:delete",
+      "aviation:update",
+      "aviation:view",
+      "comms:archive",
+      "comms:create",
+      "comms:delete",
+      "comms:update",
+      "comms:view",
+      "comms_admin:archive",
+      "comms_admin:create",
+      "comms_admin:delete",
+      "comms_admin:update",
+      "comms_admin:view",
+      "damage:archive",
+      "damage:create",
+      "damage:delete",
+      "damage:update",
+      "damage:view",
+      "dash_hospital:archive",
+      "dash_hospital:create",
+      "dash_hospital:delete",
+      "dash_hospital:update",
+      "dash_hospital:view",
+      "dash_incident:archive",
+      "dash_incident:create",
+      "dash_incident:delete",
+      "dash_incident:update",
+      "dash_incident:view",
+      "dash_morgue:archive",
+      "dash_morgue:create",
+      "dash_morgue:delete",
+      "dash_morgue:update",
+      "dash_morgue:view",
+      "dash_shelter:archive",
+      "dash_shelter:create",
+      "dash_shelter:delete",
+      "dash_shelter:update",
+      "dash_shelter:view",
+      "dash_unit:archive",
+      "dash_unit:create",
+      "dash_unit:delete",
+      "dash_unit:update",
+      "dash_unit:view",
+      "dashboard:archive",
+      "dashboard:create",
+      "dashboard:delete",
+      "dashboard:update",
+      "dashboard:view",
+      "dispatch:archive",
+      "dispatch:create",
+      "dispatch:delete",
+      "dispatch:update",
+      "dispatch:view",
+      "equipment:archive",
+      "equipment:create",
+      "equipment:delete",
+      "equipment:update",
+      "equipment:view",
+      "hospinet:archive",
+      "hospinet:create",
+      "hospinet:delete",
+      "hospinet:update",
+      "hospinet:view",
+      "ics:archive",
+      "ics:create",
+      "ics:delete",
+      "ics:update",
+      "ics:view",
+      "incidents:archive",
+      "incidents:create",
+      "incidents:delete",
+      "incidents:update",
+      "incidents:view",
+      "map:archive",
+      "map:create",
+      "map:delete",
+      "map:update",
+      "map:view",
+      "map_edit:archive",
+      "map_edit:create",
+      "map_edit:delete",
+      "map_edit:update",
+      "map_edit:view",
+      "missions:archive",
+      "missions:create",
+      "missions:delete",
+      "missions:update",
+      "missions:view",
+      "morgue:archive",
+      "morgue:create",
+      "morgue:delete",
+      "morgue:update",
+      "morgue:view",
+      "nrbc:archive",
+      "nrbc:create",
+      "nrbc:delete",
+      "nrbc:update",
+      "nrbc:view",
+      "orsec:archive",
+      "orsec:create",
+      "orsec:delete",
+      "orsec:update",
+      "orsec:view",
+      "personnel:archive",
+      "personnel:create",
+      "personnel:delete",
+      "personnel:update",
+      "personnel:view",
+      "plans:archive",
+      "plans:create",
+      "plans:delete",
+      "plans:update",
+      "plans:view",
+      "reports:archive",
+      "reports:create",
+      "reports:delete",
+      "reports:update",
+      "reports:view",
+      "seismic:archive",
+      "seismic:create",
+      "seismic:delete",
+      "seismic:update",
+      "seismic:view",
+      "settings:archive",
+      "settings:create",
+      "settings:delete",
+      "settings:update",
+      "settings:view",
+      "shelters:archive",
+      "shelters:create",
+      "shelters:delete",
+      "shelters:update",
+      "shelters:view",
+      "subincidents:archive",
+      "subincidents:create",
+      "subincidents:delete",
+      "subincidents:update",
+      "subincidents:view",
+      "teams:archive",
+      "teams:create",
+      "teams:delete",
+      "teams:update",
+      "teams:view",
+      "tracking:archive",
+      "tracking:create",
+      "tracking:delete",
+      "tracking:update",
+      "tracking:view",
+      "triage:archive",
+      "triage:create",
+      "triage:delete",
+      "triage:update",
+      "triage:view",
+      "units:archive",
+      "units:create",
+      "units:delete",
+      "units:update",
+      "units:view",
+      "users:archive",
+      "users:create",
+      "users:delete",
+      "users:update",
+      "users:view",
+      "victims:archive",
+      "victims:create",
+      "victims:delete",
+      "victims:update",
+      "victims:view",
+      "workorders:archive",
+      "workorders:create",
+      "workorders:delete",
+      "workorders:update",
+      "workorders:view"
+    ]
+  },
+  "PersistenceReport": {
+    "description": "Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module.",
+    "type": "object",
+    "properties": {
+      "driver": {
+        "$ref": "#/components/schemas/DbDriver"
+      },
+      "modules": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "string",
+          "enum": [
+            "memory",
+            "postgres"
+          ]
+        },
+        "description": "Module → stockage effectif."
+      }
+    },
+    "required": [
+      "driver",
+      "modules"
     ]
   },
   "PersonRecord": {
@@ -4455,114 +5054,104 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "stable"
     ]
   },
+  "RoleDef": {
+    "description": "Un rôle du catalogue : son libellé et les permissions qu'il accorde.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "bluecell",
+          "greencell",
+          "opcom",
+          "orangecell",
+          "place_arme",
+          "resp_equipment",
+          "resp_hospital",
+          "resp_morgue",
+          "resp_shelter",
+          "resp_unit",
+          "strategic",
+          "superadmin",
+          "tacom",
+          "wali"
+        ]
+      },
+      "label": {
+        "type": "string",
+        "description": "Libellé français du rôle."
+      },
+      "permissions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PermissionName"
+        },
+        "description": "Permissions effectives du rôle (le joker du Super Administrateur est déplié)."
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "permissions"
+    ]
+  },
+  "RoleFeatureSet": {
+    "description": "Fonctions activées pour UN rôle, par fonction.",
+    "type": "object",
+    "properties": {},
+    "additionalProperties": {
+      "type": "boolean"
+    }
+  },
   "RoleFeatures": {
     "description": "Fonctions activées, par rôle puis par fonction.",
     "type": "object",
     "properties": {
       "superadmin": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "admin": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "strategic": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "place_arme": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "wali": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "opcom": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "tacom": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "bluecell": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "greencell": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "orangecell": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_hospital": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_shelter": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_morgue": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_unit": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       },
       "resp_equipment": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "boolean"
-        }
+        "$ref": "#/components/schemas/RoleFeatureSet"
       }
     },
     "required": [
@@ -5872,6 +6461,33 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "x",
       "y",
       "ll"
+    ]
+  },
+  "UpdatedProfile": {
+    "description": "Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo.",
+    "type": "object",
+    "properties": {
+      "nom": {
+        "type": "string"
+      },
+      "photo": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "nom"
+    ]
+  },
+  "UserDeleted": {
+    "description": "Suppression d'un compte : un simple accusé, sans l'identifiant.",
+    "type": "object",
+    "properties": {
+      "deleted": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "deleted"
     ]
   },
   "VehRoute": {
