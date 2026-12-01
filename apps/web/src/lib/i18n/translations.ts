@@ -164,6 +164,12 @@ export interface Dict {
   cancel: string;
   toast_ok: string;
   toast_field: string;
+  not_provided: string;
+  roster_not_provided: string;
+  vehicles_not_provided: string;
+  staff_declared: string;
+  fleet_declared: string;
+  wards_none: string;
   layers: string;
   legend: string;
   sel_none: string;
@@ -262,6 +268,8 @@ export interface Dict {
   cm_join: string;
   cm_connected: string;
   cm_joined: string;
+  cm_voice_empty: string;
+  cm_voice_unavailable: string;
   lg_welcome: string;
   lg_user: string;
   lg_pass: string;

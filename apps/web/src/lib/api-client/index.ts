@@ -66,6 +66,10 @@ export type UpdateWardBody = Json<NonNullable<paths["/api/hospitals/{id}/wards/{
 export type AddAircraftBody = Json<NonNullable<paths["/api/aviation/aircraft"]["post"]["requestBody"]>>;
 export type PublishSitrepBody = Json<NonNullable<paths["/api/sitreps"]["post"]["requestBody"]>>;
 export type IssueMissionBody = Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
+/** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
+export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
+export type OrderListQuery = NonNullable<paths["/api/orders"]["get"]["parameters"]["query"]>;
+export type OrderStatusValue = Json<NonNullable<paths["/api/orders/{id}/status"]["patch"]["requestBody"]>>["status"];
 
 export interface ArgosClientOptions {
   /** Origine de l'API, SANS le préfixe /api (ex. http://localhost:4000). */
@@ -344,6 +348,23 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.GET("/api/sitreps", { params: { query: entityId ? { entityId } : {} } }),
     getMissingSitreps: () => client.GET("/api/sitreps/missing", {}),
     publishSitrep: (body: PublishSitrepBody) => client.POST("/api/sitreps", { body }),
+
+    // --- bons de travail (module orders) ---
+    /** Bons de travail, filtrables par statut, priorité, unité, exécutant ou incident. */
+    getOrders: (query: OrderListQuery = {}) => client.GET("/api/orders", { params: { query } }),
+    /** Indicateurs des tuiles : ouverts, en cours, urgents non vérifiés. */
+    getOrdersSummary: () => client.GET("/api/orders/summary", {}),
+    /** Ouvre un bon à l'état « demandé ». */
+    createOrder: (body: CreateOrderBody) => client.POST("/api/orders", { body }),
+    /** Désigne l'exécutant — exigé avant « assigné ». */
+    assignOrder: (id: string, assignee: string) =>
+      client.PATCH("/api/orders/{id}/assignee", { params: { path: { id } }, body: { assignee } }),
+    /** Fait avancer le bon d'une étape ; le serveur refuse toute transition interdite (409). */
+    changeOrderStatus: (id: string, status: OrderStatusValue) =>
+      client.PATCH("/api/orders/{id}/status", { params: { path: { id } }, body: { status } }),
+    /** Annule le bon — motif obligatoire. */
+    cancelOrder: (id: string, reason: string) =>
+      client.PATCH("/api/orders/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */
