@@ -16,6 +16,7 @@ import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgue
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { SerialWriter } from "@/common/serial-writer";
 import { INCIDENTS_STORE, type IncidentsSnapshot, type IncidentsStore } from "@/modules/domain/incidents.store";
+import { RealtimeService } from "@/modules/realtime/realtime.service";
 
 // ============================================================================
 // ARGOS — données de domaine (Phase 2, in-memory)
@@ -240,6 +241,29 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   private readonly incidentsInFile: boolean;
 
   /**
+   * Flux temps réel (module global) : chaque changement du domaine est annoncé
+   * aux postes connectés, qui relisent ce qu'ils ont le droit de voir. Injecté
+   * en propriété et optionnel : les tests construisent le service sans lui.
+   */
+  @Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService;
+  private changeTimer: NodeJS.Timeout | null = null;
+
+  /**
+   * Annonce « le domaine a changé » (incidents, victimes, unités, hôpitaux,
+   * abris, morgues, fil…), une fois par rafale : 300 ms après le premier
+   * changement. L'événement ne porte AUCUNE donnée — chaque poste relit avec
+   * ses propres droits, rien ne fuit hors de sa portée.
+   */
+  private announceChange(): void {
+    if (!this.realtime || this.changeTimer) return;
+    this.changeTimer = setTimeout(() => {
+      this.changeTimer = null;
+      this.realtime?.emit({ kind: "domain" });
+    }, 300);
+    this.changeTimer.unref?.();
+  }
+
+  /**
    * `incidentsStore` : les incidents en PostgreSQL (DB_DRIVER=postgres), relus
    * dans `onModuleInit`. Absent, ils vivent dans l'instantané `domain.json`.
    */
@@ -389,6 +413,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
    */
   private persist(): void {
     if (this.incidentsLoaded) this.incidentsWriter?.schedule();
+    this.announceChange();
     saveDevState("domain", {
       seedVersion: DOMAIN_SEED_VERSION,
       incidents: this.incidents,

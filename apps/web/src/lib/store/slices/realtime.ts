@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import {
   rtHandleRef,
   } from "@/lib/store/shared";
+import { throttledReload } from "@/lib/realtime/throttle";
 
 /** Un signal de frappe s'éteint seul, passé ce délai sans nouveau signal. */
 const TYPING_TTL_MS = 4_000;
@@ -29,6 +30,8 @@ const TYPING_THROTTLE_MS = 2_000;
 // Hors de l'état : des minuteurs et des horodatages, pas de quoi rendre un écran.
 const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const typingSent = new Map<string, number>();
+
+let domainReload: (() => void) | null = null;
 
 export interface TypingSignal {
   matricule: string;
@@ -156,6 +159,13 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
             s.showToast(`${s.dict.notif_reset_requested} — ${n.nom} (${n.matricule})`);
           }
           if (s.sounds.alerts) playNotificationTone();
+          return;
+        }
+        if (e.kind === "domain") {
+          // Quelqu'un a changé un incident, une victime, une unité, un
+          // hôpital… : on relit ce qu'on a le droit de voir, sans les modèles.
+          domainReload ??= throttledReload(() => void get().loadDomain({ ai: false }));
+          domainReload();
           return;
         }
         if (e.kind === "posts") {
