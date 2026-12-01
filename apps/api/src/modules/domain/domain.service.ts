@@ -12,7 +12,7 @@ import {
   SEED_UNITS,
 } from "@/modules/domain/seed.data";
 import { checkRecordUpdate } from "@/modules/domain/dvi.rules";
-import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
+import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, freePlaces, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { SerialWriter } from "@/common/serial-writer";
 import { INCIDENTS_STORE, type IncidentsSnapshot, type IncidentsStore } from "@/modules/domain/incidents.store";
@@ -719,8 +719,10 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   /** Publie un compte rendu — immuable une fois écrit. */
   publishSitrep(input: Omit<Sitrep, "id" | "number" | "publishedAt">): Sitrep {
     const number = this.sitreps.length + 1;
+    const snapshot = this.sitrepFigures(input.entityKind, input.entityId);
     const rec: Sitrep = {
       ...input,
+      ...(snapshot ? { snapshot } : {}),
       id: `SIT-${String(number).padStart(4, "0")}`,
       number,
       publishedAt: new Date().toISOString(),
@@ -729,6 +731,29 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     saveDevState("sitreps", this.sitreps);
     this.pushFeed(`${rec.id} — compte rendu de ${rec.entityId} (${rec.state})`, "bg-blue-500");
     return rec;
+  }
+
+  /**
+   * Les chiffres de l'entité au moment du compte rendu, tels que le serveur
+   * les connaît : le compte rendu les fige, pour qu'on relise plus tard ce qui
+   * était vrai à l'heure où il a été rendu. `undefined` si l'entité est inconnue.
+   */
+  private sitrepFigures(kind: Sitrep["entityKind"], id: string): Record<string, number> | undefined {
+    if (kind === "hospital") {
+      const h = this.hospitals.find((x) => x.id === id);
+      return h && { lits: h.lits, occ: h.occ, rea: h.rea, reaOcc: h.reaOcc, staff: h.staff, amb: h.amb, heli: h.heli };
+    }
+    if (kind === "unit") {
+      const u = this.units.find((x) => x.id === id);
+      return u && { eff: u.eff, readiness: u.readiness };
+    }
+    if (kind === "shelter") {
+      const a = this.shelters.find((x) => x.id === id);
+      return a && { capacity: a.capacity, occupants: a.occupants, staff: a.staff };
+    }
+    const m = this.morgues.find((x) => x.id === id);
+    if (!m) return undefined;
+    return { capacity: m.capacity, staff: m.staff, libres: freePlaces(m, this.mortuaryRecords) };
   }
 
   /** Comptes rendus, du plus récent au plus ancien. */

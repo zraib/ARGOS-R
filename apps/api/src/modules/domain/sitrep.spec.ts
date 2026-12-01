@@ -58,6 +58,16 @@ describe("SITREP — publier", () => {
     expect(domain.listSitreps()[0].id).toBe("SIT-0002");
   });
 
+  it("fige les chiffres de l'entité au moment du rendu", async () => {
+    const domain = await build();
+    const h = domain.listHospitals().find((x) => x.id === "H1")!;
+    const rec = domain.publishSitrep({ entityKind: "hospital", entityId: "H1", state: "strained", author: "i.benfares" });
+    expect(rec.snapshot).toMatchObject({ lits: h.lits, occ: h.occ, rea: h.rea, reaOcc: h.reaOcc });
+    // Une entité inconnue : rien d'inventé.
+    const inconnu = domain.publishSitrep({ entityKind: "shelter", entityId: "ABSENT", state: "nominal", author: "a" });
+    expect(inconnu.snapshot).toBeUndefined();
+  });
+
   it("filtre par entité", async () => {
     const domain = await build();
     domain.publishSitrep({ entityKind: "hospital", entityId: "H1", state: "nominal", author: "a" });
