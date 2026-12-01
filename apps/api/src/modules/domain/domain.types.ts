@@ -145,6 +145,36 @@ export interface Sitrep {
   publishedAt: string;
 }
 
+/** Comptes rendus, du plus récent au plus ancien, et la cadence attendue. */
+export interface SitrepList {
+  sitreps: Sitrep[];
+  /** Cadence attendue en minutes, dérivée du niveau d'alerte national. */
+  cadenceMin: number;
+}
+
+/** Entité en retard de compte rendu. */
+export interface MissingSitrep {
+  entityKind: Sitrep["entityKind"];
+  entityId: string;
+  nom: string;
+  /** Dernier compte rendu publié (ISO 8601), `null` s'il n'y en a jamais eu. */
+  lastAt: string | null;
+  /** Retard en minutes au-delà de la cadence ; `-1` pour une entité qui n'a jamais rendu compte. */
+  overdueMin: number;
+}
+
+/** Entités en retard de compte rendu, et la cadence attendue. */
+export interface MissingSitreps {
+  missing: MissingSitrep[];
+  /** Cadence attendue en minutes, dérivée du niveau d'alerte national. */
+  cadenceMin: number;
+}
+
+/** Niveau d'alerte national : 1 routine, 2 vigilance, 3 vigilance renforcée, 4 urgence nationale. */
+export interface AlertLevel {
+  level: 1 | 2 | 3 | 4;
+}
+
 export interface Hospital {
   id: string;
   nom: string;

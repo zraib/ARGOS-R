@@ -2,6 +2,24 @@
 // Source : src/contracts/index.ts · régénérer : npm run contract:schemas
 
 export const CONTRACT_SCHEMAS: Record<string, object> = {
+  "AlertLevel": {
+    "description": "Niveau d'alerte national : 1 routine, 2 vigilance, 3 vigilance renforcée, 4 urgence nationale.",
+    "type": "object",
+    "properties": {
+      "level": {
+        "type": "number",
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    "required": [
+      "level"
+    ]
+  },
   "Analytics": {
     "description": "Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques.",
     "type": "object",
@@ -125,6 +143,64 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           }
         }
       }
+    ]
+  },
+  "Attachment": {
+    "description": "Ce qu'une pièce jointe est, une fois versée.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string",
+        "description": "Nom SAISI par l'expéditeur — affiché, jamais utilisé comme chemin."
+      },
+      "mime": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "number"
+      },
+      "sha256": {
+        "type": "string",
+        "description": "Empreinte du contenu : permet de reconnaître un doublon sans le relire."
+      },
+      "by": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "mime",
+      "bytes",
+      "sha256",
+      "by",
+      "at"
+    ]
+  },
+  "AuthorityContact": {
+    "description": "Autorité notifiée (SMS + e-mail) lors d'un séisme national au-delà du seuil.",
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "phone": {
+        "type": "string"
+      },
+      "email": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "phone",
+      "email"
     ]
   },
   "Availability": {
@@ -264,6 +340,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "Channel": {
+    "description": "Canal du centre de communication : thématique, d'incident ou conversation directe.",
     "type": "object",
     "properties": {
       "id": {
@@ -369,6 +446,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "CommCategory": {
+    "description": "Groupe de canaux.",
     "type": "object",
     "properties": {
       "id": {
@@ -391,6 +469,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "CommMessage": {
+    "description": "Message d'un canal, tel qu'il est gardé et poussé à tous les postes.",
     "type": "object",
     "properties": {
       "id": {
@@ -583,8 +662,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "grade": {
         "type": "number",
         "enum": [
-          2,
           1,
+          2,
           3,
           4,
           5
@@ -849,6 +928,50 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "changed"
     ]
   },
+  "DirectoryEntry": {
+    "description": "Compte joignable de l'annuaire : le strict nécessaire pour le convoquer dans un canal.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string",
+        "description": "« Nom Prénom »."
+      },
+      "grade": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "bluecell",
+            "greencell",
+            "opcom",
+            "orangecell",
+            "place_arme",
+            "resp_equipment",
+            "resp_hospital",
+            "resp_morgue",
+            "resp_shelter",
+            "resp_unit",
+            "strategic",
+            "superadmin",
+            "tacom",
+            "wali"
+          ]
+        }
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "roles"
+    ]
+  },
   "EquipCondition": {
     "type": "string",
     "enum": [
@@ -972,6 +1095,334 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "occ",
       "statut",
       "depuis"
+    ]
+  },
+  "FloodFeedStatus": {
+    "description": "État du flux des crues : fournisseur en service, dernière relecture, dégradation, attribution.",
+    "type": "object",
+    "properties": {
+      "configured": {
+        "type": "boolean",
+        "description": "Toujours vrai : Open-Meteo ne demande rien ; Google prend le relais sur clé."
+      },
+      "provider": {
+        "$ref": "#/components/schemas/FloodProvider"
+      },
+      "source": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "fetchedAt": {
+        "type": "string",
+        "nullable": true
+      },
+      "degraded": {
+        "type": "boolean",
+        "description": "La dernière relecture a échoué : ce qui est servi est le dernier cache connu."
+      },
+      "error": {
+        "type": "string",
+        "nullable": true
+      },
+      "attribution": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "configured",
+      "provider",
+      "source",
+      "region",
+      "fetchedAt",
+      "degraded",
+      "error",
+      "attribution"
+    ]
+  },
+  "FloodForecast": {
+    "description": "La dernière prévision émise pour une jauge, avec ses seuils d'alerte.",
+    "type": "object",
+    "properties": {
+      "gaugeId": {
+        "type": "string"
+      },
+      "issuedTime": {
+        "type": "string"
+      },
+      "unit": {
+        "$ref": "#/components/schemas/FloodUnit"
+      },
+      "thresholds": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FloodThresholds"
+          }
+        ],
+        "nullable": true
+      },
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FloodForecastPoint"
+        }
+      }
+    },
+    "required": [
+      "gaugeId",
+      "issuedTime",
+      "unit",
+      "thresholds",
+      "points"
+    ]
+  },
+  "FloodForecastPoint": {
+    "type": "object",
+    "properties": {
+      "start": {
+        "type": "string"
+      },
+      "end": {
+        "type": "string"
+      },
+      "value": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "start",
+      "end",
+      "value"
+    ]
+  },
+  "FloodGauge": {
+    "description": "Une jauge et son dernier statut — ce que la carte pose comme marqueur.",
+    "type": "object",
+    "properties": {
+      "gaugeId": {
+        "type": "string"
+      },
+      "siteName": {
+        "type": "string"
+      },
+      "river": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat] — cohérent avec le reste du domaine."
+      },
+      "source": {
+        "type": "string"
+      },
+      "qualityVerified": {
+        "type": "boolean"
+      },
+      "hasModel": {
+        "type": "boolean"
+      },
+      "severity": {
+        "$ref": "#/components/schemas/FloodSeverity"
+      },
+      "trend": {
+        "$ref": "#/components/schemas/FloodTrend"
+      },
+      "issuedTime": {
+        "type": "string",
+        "nullable": true
+      },
+      "forecastStart": {
+        "type": "string",
+        "nullable": true
+      },
+      "forecastEnd": {
+        "type": "string",
+        "nullable": true
+      },
+      "thresholds": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FloodThresholds"
+          }
+        ],
+        "nullable": true
+      },
+      "peak": {
+        "type": "number",
+        "nullable": true,
+        "description": "Le pic prévu sur la fenêtre de prévision, dans l'unité des seuils — ce qu'on lit même sans seuil."
+      },
+      "inundationMaps": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FloodInundationMap"
+        }
+      }
+    },
+    "required": [
+      "gaugeId",
+      "siteName",
+      "ll",
+      "source",
+      "qualityVerified",
+      "hasModel",
+      "severity",
+      "trend",
+      "issuedTime",
+      "forecastStart",
+      "forecastEnd",
+      "thresholds",
+      "peak",
+      "inundationMaps"
+    ]
+  },
+  "FloodInundationMap": {
+    "type": "object",
+    "properties": {
+      "level": {
+        "type": "string",
+        "enum": [
+          "high",
+          "low",
+          "medium"
+        ]
+      },
+      "polygonId": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "depth",
+          "probability",
+          "unknown"
+        ]
+      }
+    },
+    "required": [
+      "level",
+      "polygonId",
+      "type"
+    ]
+  },
+  "FloodPolygon": {
+    "description": "Un polygone d'inondation de Flood Hub, en GeoJSON.",
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "Feature"
+        ]
+      },
+      "properties": {
+        "type": "object",
+        "properties": {
+          "polygonId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "polygonId"
+        ]
+      },
+      "geometry": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "MultiPolygon"
+            ]
+          },
+          "coordinates": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ]
+      }
+    },
+    "required": [
+      "type",
+      "properties",
+      "geometry"
+    ]
+  },
+  "FloodProvider": {
+    "type": "string",
+    "enum": [
+      "google-flood-hub",
+      "open-meteo-glofas"
+    ]
+  },
+  "FloodSeverity": {
+    "type": "string",
+    "enum": [
+      "above_normal",
+      "extreme",
+      "no_flooding",
+      "severe",
+      "unknown"
+    ]
+  },
+  "FloodThresholds": {
+    "type": "object",
+    "properties": {
+      "warning": {
+        "type": "number"
+      },
+      "danger": {
+        "type": "number"
+      },
+      "extreme": {
+        "type": "number"
+      },
+      "unit": {
+        "$ref": "#/components/schemas/FloodUnit"
+      }
+    },
+    "required": [
+      "warning",
+      "danger",
+      "unit"
+    ]
+  },
+  "FloodTrend": {
+    "type": "string",
+    "enum": [
+      "fall",
+      "no_change",
+      "rise",
+      "unknown"
+    ]
+  },
+  "FloodUnit": {
+    "type": "string",
+    "enum": [
+      "m",
+      "m3/s",
+      "unknown"
     ]
   },
   "Habitability": {
@@ -1694,6 +2145,63 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "initials"
     ]
   },
+  "MissingSitrep": {
+    "description": "Entité en retard de compte rendu.",
+    "type": "object",
+    "properties": {
+      "entityKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "entityId": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "lastAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Dernier compte rendu publié (ISO 8601), `null` s'il n'y en a jamais eu."
+      },
+      "overdueMin": {
+        "type": "number",
+        "description": "Retard en minutes au-delà de la cadence ; `-1` pour une entité qui n'a jamais rendu compte."
+      }
+    },
+    "required": [
+      "entityKind",
+      "entityId",
+      "nom",
+      "lastAt",
+      "overdueMin"
+    ]
+  },
+  "MissingSitreps": {
+    "description": "Entités en retard de compte rendu, et la cadence attendue.",
+    "type": "object",
+    "properties": {
+      "missing": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MissingSitrep"
+        }
+      },
+      "cadenceMin": {
+        "type": "number",
+        "description": "Cadence attendue en minutes, dérivée du niveau d'alerte national."
+      }
+    },
+    "required": [
+      "missing",
+      "cadenceMin"
+    ]
+  },
   "MorgueSite": {
     "description": "Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain.",
     "type": "object",
@@ -2357,6 +2865,46 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "review"
     ]
   },
+  "Presence": {
+    "description": "Les comptes actuellement connectés, un par compte quel que soit le nombre d'onglets.",
+    "type": "object",
+    "properties": {
+      "online": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PresenceUser"
+        }
+      }
+    },
+    "required": [
+      "online"
+    ]
+  },
+  "PresenceUser": {
+    "description": "Un compte en ligne : son flux temps réel est ouvert.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      },
+      "sessions": {
+        "type": "number",
+        "description": "Nombre de flux ouverts — un même compte peut avoir deux onglets."
+      },
+      "since": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "matricule",
+      "role",
+      "sessions",
+      "since"
+    ]
+  },
   "Province": {
     "description": "Province du référentiel, avec sa position sur la silhouette du tableau de bord.",
     "type": "object",
@@ -2984,6 +3532,191 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "resp_equipment"
     ]
   },
+  "SeismicAlertConfig": {
+    "description": "Configuration des alertes sismiques : seuils national et mondial, autorités notifiées.",
+    "type": "object",
+    "properties": {
+      "maMinMag": {
+        "type": "number",
+        "description": "Magnitude minimale d'un séisme NATIONAL déclenchant SMS + e-mail."
+      },
+      "globalMinMag": {
+        "type": "number",
+        "description": "Magnitude minimale d'un séisme MONDIAL pour la notification dans l'app."
+      },
+      "contacts": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AuthorityContact"
+        },
+        "description": "Autorités notifiées (SMS + e-mail) pour les séismes nationaux."
+      }
+    },
+    "required": [
+      "maMinMag",
+      "globalMinMag",
+      "contacts"
+    ]
+  },
+  "SeismicEvent": {
+    "description": "Séisme normalisé (indépendant du format EMSC).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "time": {
+        "type": "string",
+        "description": "ISO 8601 (heure d'origine du séisme)."
+      },
+      "mag": {
+        "type": "number",
+        "description": "Magnitude."
+      },
+      "magType": {
+        "type": "string",
+        "description": "Type de magnitude (mb, ml, mw…)."
+      },
+      "depth": {
+        "type": "number",
+        "description": "Profondeur en km."
+      },
+      "region": {
+        "type": "string",
+        "description": "Région / lieu (Flynn region EMSC)."
+      },
+      "lat": {
+        "type": "number"
+      },
+      "lon": {
+        "type": "number"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat] — cohérent avec le reste du domaine."
+      },
+      "evtype": {
+        "type": "string",
+        "description": "Type d'événement (earthquake, quarry blast…)."
+      },
+      "agency": {
+        "type": "string",
+        "description": "Agence / réseau d'origine (auth EMSC)."
+      },
+      "lastUpdate": {
+        "type": "string",
+        "description": "Dernière mise à jour de la solution (ISO 8601)."
+      },
+      "sourceId": {
+        "type": "string",
+        "description": "Identifiant source (source_id EMSC), pour le lien de détail."
+      }
+    },
+    "required": [
+      "id",
+      "time",
+      "mag",
+      "magType",
+      "depth",
+      "region",
+      "lat",
+      "lon",
+      "ll",
+      "evtype",
+      "agency",
+      "lastUpdate",
+      "sourceId"
+    ]
+  },
+  "SeismicNotification": {
+    "description": "Trace d'un envoi aux autorités (historique consultable dans les Paramètres).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "quakeId": {
+        "type": "string"
+      },
+      "mag": {
+        "type": "number"
+      },
+      "region": {
+        "type": "string"
+      },
+      "quakeTime": {
+        "type": "string",
+        "description": "Heure d'origine du séisme (ISO)."
+      },
+      "sentAt": {
+        "type": "string",
+        "description": "Heure de l'envoi (ISO)."
+      },
+      "contacts": {
+        "type": "number",
+        "description": "Nombre d'autorités notifiées."
+      },
+      "channels": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "email",
+            "sms"
+          ]
+        }
+      },
+      "deliveries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "channel": {
+              "type": "string",
+              "enum": [
+                "email",
+                "sms"
+              ]
+            },
+            "to": {
+              "type": "string"
+            },
+            "via": {
+              "type": "string"
+            },
+            "ok": {
+              "type": "boolean"
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "channel",
+            "to",
+            "via",
+            "ok"
+          ]
+        },
+        "description": "Ce qui est RÉELLEMENT parti, par destinataire et par canal. `via: \"log\"`\nsignifie « simulé, rien n'est parti » : l'historique ne laisse jamais croire\nà un envoi qui n'a pas eu lieu."
+      }
+    },
+    "required": [
+      "id",
+      "quakeId",
+      "mag",
+      "region",
+      "quakeTime",
+      "sentAt",
+      "contacts",
+      "channels"
+    ]
+  },
   "Shelter": {
     "description": "Abri d'hébergement, piloté par son responsable. Repris du catalogue statique\n(`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait\nautorité, et `CatalogService` sert cette liste vivante à l'écran /abris.",
     "type": "object",
@@ -3080,6 +3813,103 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "adults",
       "children",
       "elderly"
+    ]
+  },
+  "SignalApplied": {
+    "description": "Effet d'un signal de conversation directe (accusé, frappe) : `false` quand\nle canal n'est pas une conversation directe, ou que rien n'a changé.",
+    "type": "object",
+    "properties": {
+      "applied": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "applied"
+    ]
+  },
+  "Sitrep": {
+    "description": "Compte rendu de situation d'une entité. Trois champs saisis, le reste\nphotographié : un compte rendu long n'est pas rendu.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "number": {
+        "type": "number",
+        "description": "Numéro d'ordre — un compte rendu publié est immuable et numéroté."
+      },
+      "entityKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "entityId": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "nominal",
+          "overwhelmed",
+          "strained"
+        ],
+        "description": "État général en un mot : nominal, tendu, débordé."
+      },
+      "needs": {
+        "type": "string",
+        "description": "Besoins exprimés en clair."
+      },
+      "nextPoint": {
+        "type": "string",
+        "description": "Prochain point attendu / action en cours."
+      },
+      "snapshot": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
+        },
+        "description": "Photographie automatique des chiffres de l'entité au moment du rendu."
+      },
+      "author": {
+        "type": "string"
+      },
+      "publishedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "number",
+      "entityKind",
+      "entityId",
+      "state",
+      "author",
+      "publishedAt"
+    ]
+  },
+  "SitrepList": {
+    "description": "Comptes rendus, du plus récent au plus ancien, et la cadence attendue.",
+    "type": "object",
+    "properties": {
+      "sitreps": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Sitrep"
+        }
+      },
+      "cadenceMin": {
+        "type": "number",
+        "description": "Cadence attendue en minutes, dérivée du niveau d'alerte national."
+      }
+    },
+    "required": [
+      "sitreps",
+      "cadenceMin"
     ]
   },
   "SubIncident": {
@@ -3469,6 +4299,250 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "initials",
       "av",
       "speaking"
+    ]
+  },
+  "WeatherCity": {
+    "description": "Ville de référence proposée pour la météo (préfectures, grandes villes).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "lat": {
+        "type": "number"
+      },
+      "lon": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "nom",
+      "lat",
+      "lon"
+    ]
+  },
+  "WeatherDay": {
+    "type": "object",
+    "properties": {
+      "date": {
+        "type": "string"
+      },
+      "code": {
+        "type": "number"
+      },
+      "tmax": {
+        "type": "number"
+      },
+      "tmin": {
+        "type": "number"
+      },
+      "precip": {
+        "type": "number"
+      },
+      "precipProb": {
+        "type": "number",
+        "description": "Probabilité de précipitations max (%)."
+      },
+      "feelMax": {
+        "type": "number",
+        "description": "Ressenti max / min."
+      },
+      "feelMin": {
+        "type": "number"
+      },
+      "windMax": {
+        "type": "number",
+        "description": "Vent max & rafales max (km/h)."
+      },
+      "gustMax": {
+        "type": "number"
+      },
+      "uvMax": {
+        "type": "number",
+        "description": "Indice UV max."
+      },
+      "sunrise": {
+        "type": "string",
+        "description": "Lever / coucher du soleil (ISO 8601 local)."
+      },
+      "sunset": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "date",
+      "code",
+      "tmax",
+      "tmin",
+      "precip",
+      "precipProb",
+      "feelMax",
+      "feelMin",
+      "windMax",
+      "gustMax",
+      "uvMax",
+      "sunrise",
+      "sunset"
+    ]
+  },
+  "WeatherForecast": {
+    "description": "Prévisions d'un point : conditions actuelles et 7 jours.",
+    "type": "object",
+    "properties": {
+      "lat": {
+        "type": "number"
+      },
+      "lon": {
+        "type": "number"
+      },
+      "current": {
+        "$ref": "#/components/schemas/WeatherNow"
+      },
+      "daily": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/WeatherDay"
+        }
+      }
+    },
+    "required": [
+      "lat",
+      "lon",
+      "current",
+      "daily"
+    ]
+  },
+  "WeatherForecastAnswer": {
+    "description": "Réponse de `GET /weather/forecast` : les prévisions, ou rien quand\nOpen-Meteo est injoignable et qu'aucun cache n'existe pour ce point (le\ncorps de la réponse est alors vide).",
+    "allOf": [
+      {
+        "$ref": "#/components/schemas/WeatherForecast"
+      }
+    ],
+    "nullable": true
+  },
+  "WeatherGridPointSeries": {
+    "description": "Série horaire d'un point de la grille météo (carte animée).",
+    "type": "object",
+    "properties": {
+      "lat": {
+        "type": "number"
+      },
+      "lon": {
+        "type": "number"
+      },
+      "temp": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "wind": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      },
+      "windDir": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "description": "Direction d'où vient le vent (degrés), par heure."
+      },
+      "precipProb": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "description": "Probabilité de précipitations (%), par heure."
+      }
+    },
+    "required": [
+      "lat",
+      "lon",
+      "temp",
+      "wind",
+      "windDir",
+      "precipProb"
+    ]
+  },
+  "WeatherGridSeries": {
+    "description": "Grille météo animée : heures de prévision partagées + points (row-major).",
+    "type": "object",
+    "properties": {
+      "times": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/WeatherGridPointSeries"
+        }
+      }
+    },
+    "required": [
+      "times",
+      "points"
+    ]
+  },
+  "WeatherNow": {
+    "type": "object",
+    "properties": {
+      "temp": {
+        "type": "number"
+      },
+      "feels": {
+        "type": "number",
+        "description": "Température ressentie."
+      },
+      "humidity": {
+        "type": "number"
+      },
+      "wind": {
+        "type": "number"
+      },
+      "gust": {
+        "type": "number",
+        "description": "Rafales de vent (km/h)."
+      },
+      "windDir": {
+        "type": "number",
+        "description": "Direction du vent (degrés)."
+      },
+      "precip": {
+        "type": "number"
+      },
+      "pressure": {
+        "type": "number",
+        "description": "Pression de surface (hPa)."
+      },
+      "cloud": {
+        "type": "number",
+        "description": "Couverture nuageuse (%)."
+      },
+      "code": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "temp",
+      "feels",
+      "humidity",
+      "wind",
+      "gust",
+      "windDir",
+      "precip",
+      "pressure",
+      "cloud",
+      "code"
     ]
   },
   "WoPriority": {

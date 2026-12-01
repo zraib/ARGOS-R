@@ -106,8 +106,8 @@ export const createFloodSlice: StateCreator<ArgosState, [], [], FloodSlice> = (s
     try {
       const [status, gauges] = await Promise.all([api.getFloodStatus(), api.getFloodGauges()]);
       set({
-        floodStatus: (status.data as FloodFeedStatus | undefined) ?? get().floodStatus,
-        floodGauges: Array.isArray(gauges.data) ? (gauges.data as FloodGauge[]) : get().floodGauges,
+        floodStatus: status.data ?? get().floodStatus,
+        floodGauges: Array.isArray(gauges.data) ? gauges.data : get().floodGauges,
       });
     } catch {
       /* flux indisponible : l'état précédent reste, le statut le dit */
@@ -130,12 +130,12 @@ export const createFloodSlice: StateCreator<ArgosState, [], [], FloodSlice> = (s
     // La prévision et les cartes d'inondation arrivent chacune de leur côté :
     // une carte absente ne prive pas de la prévision, et inversement.
     const [prevision, cartes] = await Promise.all([
-      api.getFloodForecast(id).then((r) => (r.data as FloodForecast | undefined) ?? null).catch(() => null),
+      api.getFloodForecast(id).then((r) => r.data ?? null).catch(() => null),
       Promise.all(
         (jauge?.inundationMaps ?? []).map((m) =>
           api
             .getFloodPolygon(m.polygonId)
-            .then((r) => (r.data ? { level: m.level, polygon: r.data as FloodPolygon } : null))
+            .then((r) => (r.data ? { level: m.level, polygon: r.data } : null))
             .catch(() => null),
         ),
       ),

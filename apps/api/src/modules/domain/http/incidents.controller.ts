@@ -76,6 +76,7 @@ export class IncidentsController {
   // aucun responsable d'entité, or ce sont précisément eux qui rendent compte.
   // Il suit donc la permission des missions.
   @RequirePermission("missions:view")
+  @ApiReturns("SitrepList")
   @ApiOperation({ summary: "Comptes rendus de situation, du plus récent au plus ancien." })
   @ApiQuery({ name: "entityId", required: false })
   sitreps(@Query("entityId") entityId?: string) {
@@ -84,6 +85,7 @@ export class IncidentsController {
 
   @Get("sitreps/missing")
   @RequirePermission("missions:view")
+  @ApiReturns("MissingSitreps")
   @ApiOperation({
     summary: "Entités EN RETARD de compte rendu.",
     description:
@@ -97,6 +99,7 @@ export class IncidentsController {
 
   @Post("sitreps")
   @RequirePermission("missions:create")
+  @ApiReturns("Sitrep", { status: 201 })
   @ApiOperation({
     summary: "Publier un compte rendu — IMMUABLE et numéroté une fois publié.",
     description: "Trois champs saisis ; les chiffres de l'entité sont photographiés automatiquement.",
@@ -117,6 +120,7 @@ export class IncidentsController {
   // Lue par TOUS les postes : le niveau s'affiche dans la barre haute quel que
   // soit le rôle, et il cadence les comptes rendus de chaque entité.
   @RequirePermission("missions:view")
+  @ApiReturns("AlertLevel")
   @ApiOperation({ summary: "Niveau d'alerte national courant (1 à 4)." })
   alertLevel() {
     return { level: this.domain.getAlertLevel() };
@@ -124,6 +128,7 @@ export class IncidentsController {
 
   @Patch("alert-level")
   @RequirePermission("orsec:update")
+  @ApiReturns("AlertLevel")
   @ApiOperation({
     summary: "Changer le niveau d'alerte national — décision de commandement.",
     description:

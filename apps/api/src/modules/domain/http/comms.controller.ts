@@ -62,6 +62,7 @@ export class CommsController {
   // conduite en cours ne se rattrape pas. `comms:update` reste ce qui gouverne
   // la gestion des MEMBRES, geste opérationnel ordinaire.
   @RequirePermission("comms_admin:update")
+  @ApiReturns("Channel")
   @ApiOperation({ summary: "Renommer un canal / changer son sujet." })
   @ApiResponse({ status: 404, description: "Canal inconnu." })
   updateChannel(@Param("id") id: string, @Body() dto: UpdateChannelDto) {
@@ -79,6 +80,7 @@ export class CommsController {
   @RequirePermission("comms:view")
   @SkipAudit()
   @HttpCode(200)
+  @ApiReturns("SignalApplied")
   @ApiOperation({ summary: "Accuser réception ou lecture des messages d'une conversation directe, jusqu'à `upToId`." })
   receipt(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() dto: ReceiptDto) {
     const r = this.comms.markReceipt(id, user.username, dto.state, dto.upToId);
@@ -93,6 +95,7 @@ export class CommsController {
   @RequirePermission("comms:view")
   @SkipAudit()
   @HttpCode(200)
+  @ApiReturns("SignalApplied")
   @ApiOperation({ summary: "Signaler qu'on écrit dans une conversation directe (transitoire, non journalisé)." })
   typing(@CurrentUser() user: AuthUser, @Param("id") id: string) {
     const cibles = this.comms.typingTargets(id, user.username);
@@ -102,6 +105,7 @@ export class CommsController {
 
   @Post("comms/channels/:id/members")
   @RequirePermission("comms:update")
+  @ApiReturns("Channel", { status: 201 })
   @ApiOperation({
     summary: "Ajouter des membres à un canal.",
     description: "Un canal OUVERT devient restreint dès son premier membre — le geste est explicite.",
@@ -112,6 +116,7 @@ export class CommsController {
 
   @Delete("comms/channels/:id/members/:matricule")
   @RequirePermission("comms:update")
+  @ApiReturns("Channel")
   @ApiOperation({ summary: "Retirer un membre d'un canal." })
   removeChannelMember(@Param("id") id: string, @Param("matricule") matricule: string) {
     return this.comms.removeMember(id, matricule);
@@ -119,6 +124,7 @@ export class CommsController {
 
   @Delete("comms/channels/:id")
   @RequirePermission("comms_admin:delete")
+  @ApiReturns("Deleted")
   @ApiOperation({
     summary: "Supprimer définitivement un canal — SUPERADMIN uniquement.",
     description:
@@ -160,6 +166,7 @@ export class CommsController {
    */
   @Get("comms/directory")
   @RequirePermission("comms:view")
+  @ApiReturns("DirectoryEntry", { array: true })
   @ApiOperation({
     summary: "Annuaire des comptes joignables — pour composer un canal",
     description: "Comptes actifs ET déjà connectés au moins une fois. Un compte créé mais jamais utilisé n'y figure pas.",
@@ -221,6 +228,7 @@ export class CommsController {
    */
   @Post("comms/direct/:matricule")
   @RequirePermission("comms:update")
+  @ApiReturns("Channel", { status: 201 })
   @ApiOperation({
     summary: "Ouvrir la conversation directe avec un compte (idempotent)",
     description: "Rend le canal restreint aux deux correspondants ; le crée au premier contact.",
@@ -247,6 +255,7 @@ export class CommsController {
   // répondre n'est pas un centre de communication. Prendre la parole fait
   // partie de la participation, pas de l'administration.
   @RequirePermission("comms:view")
+  @ApiReturns("CommMessage", { status: 201 })
   @ApiOperation({ summary: "Envoyer un message dans un canal (audité)" })
   sendMessage(@CurrentUser() user: AuthUser, @Body() dto: SendMessageDto) {
     // Le message porte le NOM de son auteur, pas son matricule : dans un fil de
@@ -269,6 +278,7 @@ export class CommsController {
 
   @Post("comms/categories")
   @RequirePermission("comms_admin:create")
+  @ApiReturns("CommCategory", { status: 201 })
   @ApiOperation({ summary: "Créer un groupe de canaux — ADMINISTRATION (audité)" })
   createCategory(@Body() dto: CreateCategoryDto) {
     return this.comms.addCategory(dto.name);
@@ -276,6 +286,7 @@ export class CommsController {
 
   @Post("comms/channels")
   @RequirePermission("comms_admin:create")
+  @ApiReturns("Channel", { status: 201 })
   @ApiOperation({
     summary: "Créer un canal texte dans un groupe — ADMINISTRATION (audité).",
     description:

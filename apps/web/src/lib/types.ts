@@ -50,6 +50,8 @@ export type ChannelKind = Channel["kind"];
 export type CommCategory = Schemas["CommCategory"];
 /** Pièce jointe d'un message — le contenu vit côté serveur. */
 export type CommAttachment = Schemas["CommAttachment"];
+/** Fiche d'une pièce jointe versée, telle que `POST /comms/attachments` la rend (contrat OpenAPI). */
+export type UploadedAttachment = Schemas["Attachment"];
 /**
  * Message du centre de communication. `mine` n'est jamais servi : le même
  * message part vers tous les postes, il se décide ici (`marquerMiens`).
@@ -74,6 +76,9 @@ export type IncidentType = string;
 export type Severity = "high" | "medium" | "low";
 export type IncidentStatus = "open" | "prog" | "closed";
 
+
+/** Entité en retard de compte rendu (contrat OpenAPI, `/sitreps/missing`). */
+export type MissingSitrep = Schemas["MissingSitrep"];
 
 // --- Missions : la boucle fermée (ADR 0007, docs/08-workflow-operationnel.md) ---
 
@@ -221,13 +226,8 @@ export type FieldHospStatus = "op" | "partial";
 
 // --- Communications ------------------------------------------------------
 
-/** Compte joignable, tel que l'annuaire du centre de communication le rend. */
-export interface DirectoryEntry {
-  matricule: string;
-  nom: string;
-  grade?: string;
-  roles: string[];
-}
+/** Compte joignable, tel que l'annuaire du centre de communication le rend (contrat OpenAPI). */
+export type DirectoryEntry = Schemas["DirectoryEntry"];
 
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
 export type PostKind = "opcom" | "tacom" | "bluecell" | "greencell" | "orangecell" | "shelter" | "equipment";
@@ -237,14 +237,8 @@ export type DeployedPost = Schemas["DeployedPost"];
 /** Un compte déployable (PC, cellule) et l'opération qu'il sert déjà (contrat OpenAPI, `/deployable-posts`). */
 export type DeployableAccount = Schemas["DeployablePost"];
 
-/** Un compte réellement connecté, tel que le flux temps réel le rapporte. */
-export interface PresenceUser {
-  matricule: string;
-  role: string;
-  /** Nombre de flux ouverts : deux onglets font UN présent, pas deux. */
-  sessions: number;
-  since: string;
-}
+/** Un compte réellement connecté, tel que le flux temps réel le rapporte (contrat OpenAPI). */
+export type PresenceUser = Schemas["PresenceUser"];
 
 /** Interlocuteur du centre de communication (contrat OpenAPI). */
 export type Member = Schemas["Member"];
@@ -253,122 +247,28 @@ export type Member = Schemas["Member"];
 // Contrats stables servis par l'API (proxy souverain, voir docs/adr/0002).
 
 /** Séisme normalisé depuis le CSEM/EMSC (API /seismic/events). */
-export interface SeismicEvent {
-  id: string;
-  /** ISO 8601 UTC */
-  time: string;
-  mag: number;
-  magType: string;
-  depth: number;
-  region: string;
-  lat: number;
-  lon: number;
-  /** [lng, lat] pour la carte */
-  ll: [number, number];
-  /** Type d'événement (earthquake, quarry blast…). */
-  evtype: string;
-  /** Agence / réseau d'origine. */
-  agency: string;
-  /** Dernière mise à jour de la solution (ISO 8601). */
-  lastUpdate: string;
-  /** Identifiant source EMSC. */
-  sourceId: string;
-}
-
+export type SeismicEvent = Schemas["SeismicEvent"];
 /** Ville sélectionnable pour la météo (API /weather/cities). */
-export interface WeatherCity {
-  id: string;
-  nom: string;
-  lat: number;
-  lon: number;
-}
-
+export type WeatherCity = Schemas["WeatherCity"];
 /** Conditions actuelles (API /weather/forecast). */
-export interface WeatherNow {
-  temp: number;
-  feels: number;
-  humidity: number;
-  wind: number;
-  gust: number;
-  windDir: number;
-  precip: number;
-  pressure: number;
-  cloud: number;
-  code: number;
-}
-
+export type WeatherNow = Schemas["WeatherNow"];
 /** Prévision journalière (API /weather/forecast). */
-export interface WeatherDay {
-  date: string;
-  code: number;
-  tmax: number;
-  tmin: number;
-  precip: number;
-  precipProb: number;
-  feelMax: number;
-  feelMin: number;
-  windMax: number;
-  gustMax: number;
-  uvMax: number;
-  sunrise: string;
-  sunset: string;
-}
-
+export type WeatherDay = Schemas["WeatherDay"];
 /** Prévisions météo pour un point (API /weather/forecast). */
-export interface WeatherForecast {
-  lat: number;
-  lon: number;
-  current: WeatherNow;
-  daily: WeatherDay[];
-}
-
+export type WeatherForecast = Schemas["WeatherForecast"];
 /** Série horaire d'un point de la grille météo (API /weather/grid). */
-export interface WeatherGridPoint {
-  lat: number;
-  lon: number;
-  temp: number[];
-  wind: number[];
-  /** Direction d'où vient le vent (degrés), par heure. */
-  windDir: number[];
-  /** Probabilité de précipitations (%), par heure. */
-  precipProb: number[];
-}
-
+export type WeatherGridPoint = Schemas["WeatherGridPointSeries"];
 /** Grille météo animée : heures de prévision partagées + points (row-major). */
-export interface WeatherGridSeries {
-  times: string[];
-  points: WeatherGridPoint[];
-}
+export type WeatherGridSeries = Schemas["WeatherGridSeries"];
 
 // --- Alertes sismiques (configuration serveur) ---------------------------
 
 /** Autorité notifiée (SMS + e-mail) lors d'un séisme national ≥ seuil. */
-export interface AuthorityContact {
-  name: string;
-  phone: string;
-  email: string;
-}
-
+export type AuthorityContact = Schemas["AuthorityContact"];
 /** Configuration des alertes sismiques (GET/PATCH /seismic/alert-config). */
-export interface SeismicAlertConfig {
-  /** Seuil national : SMS + e-mail aux autorités + alerte rouge dans l'app. */
-  maMinMag: number;
-  /** Seuil mondial : simple notification dans l'app. */
-  globalMinMag: number;
-  contacts: AuthorityContact[];
-}
-
+export type SeismicAlertConfig = Schemas["SeismicAlertConfig"];
 /** Trace d'un envoi SMS/e-mail aux autorités (historique serveur). */
-export interface SeismicNotification {
-  id: string;
-  quakeId: string;
-  mag: number;
-  region: string;
-  quakeTime: string;
-  sentAt: string;
-  contacts: number;
-  channels: ("sms" | "email")[];
-}
+export type SeismicNotification = Schemas["SeismicNotification"];
 
 // --- Sélection sur la carte opérationnelle -------------------------------
 
@@ -426,80 +326,22 @@ export interface MapSelection {
 }
 
 // --- crues : Google Flood Hub, servi par l'API (ADR 0010) --------------------
-// Miroir du contrat du courtier `flood.service.ts`. Le navigateur ne voit
+// Contrat du courtier `flood.service.ts` (OpenAPI). Le navigateur ne voit
 // jamais Google : jauges, statuts, prévisions et polygones viennent de l'API.
 
-export type FloodSeverity = "extreme" | "severe" | "above_normal" | "no_flooding" | "unknown";
-export type FloodTrend = "rise" | "fall" | "no_change" | "unknown";
-export type FloodUnit = "m" | "m3/s" | "unknown";
-
-export interface FloodThresholds {
-  warning: number;
-  danger: number;
-  extreme?: number;
-  unit: FloodUnit;
-}
-
-export interface FloodInundationMap {
-  level: "high" | "medium" | "low";
-  polygonId: string;
-  type: "probability" | "depth" | "unknown";
-}
-
+export type FloodSeverity = Schemas["FloodSeverity"];
+export type FloodTrend = Schemas["FloodTrend"];
+export type FloodUnit = Schemas["FloodUnit"];
+export type FloodThresholds = Schemas["FloodThresholds"];
+export type FloodInundationMap = Schemas["FloodInundationMap"];
 /** Une jauge et son dernier statut de crue — un marqueur sur la carte. */
-export interface FloodGauge {
-  gaugeId: string;
-  siteName: string;
-  river?: string;
-  ll: [number, number];
-  source: string;
-  qualityVerified: boolean;
-  hasModel: boolean;
-  severity: FloodSeverity;
-  trend: FloodTrend;
-  issuedTime: string | null;
-  forecastStart: string | null;
-  forecastEnd: string | null;
-  thresholds: FloodThresholds | null;
-  /** Le pic prévu sur la fenêtre, dans l'unité des seuils — lisible même quand les seuils manquent encore. */
-  peak: number | null;
-  inundationMaps: FloodInundationMap[];
-}
-
-export interface FloodForecastPoint {
-  start: string;
-  end: string;
-  value: number;
-}
-
-export interface FloodForecast {
-  gaugeId: string;
-  issuedTime: string;
-  unit: FloodUnit;
-  thresholds: FloodThresholds | null;
-  points: FloodForecastPoint[];
-}
-
-export type FloodProvider = "open-meteo-glofas" | "google-flood-hub";
-
-export interface FloodFeedStatus {
-  configured: boolean;
-  /** GloFAS par Open-Meteo sans clé ; Google Flood Hub dès qu'une clé est posée sur le serveur. */
-  provider: FloodProvider;
-  source: string;
-  region: string;
-  fetchedAt: string | null;
-  degraded: boolean;
-  error: string | null;
-  attribution: string;
-}
-
+export type FloodGauge = Schemas["FloodGauge"];
+export type FloodForecastPoint = Schemas["FloodForecastPoint"];
+export type FloodForecast = Schemas["FloodForecast"];
+export type FloodProvider = Schemas["FloodProvider"];
+export type FloodFeedStatus = Schemas["FloodFeedStatus"];
 /** Un polygone d'inondation de Flood Hub, en GeoJSON. */
-export interface FloodPolygon {
-  type: "Feature";
-  properties: { polygonId: string };
-  geometry: { type: "MultiPolygon"; coordinates: number[][][][] };
-}
+export type FloodPolygon = Schemas["FloodPolygon"];
 
 // --- service morgue (miroir de l'API : sites, registre DVI, chaîne de garde) ---
 

@@ -118,11 +118,11 @@ export const createMapSlice: StateCreator<ArgosState, [], [], MapSlice> = (set, 
   loadWxGrid: async () => {
     const [res, resW] = await Promise.allSettled([api.getWeatherGrid(), api.getWeatherGridWorld()]);
     if (res.status === "fulfilled") {
-      const g = res.value.data as WeatherGridSeries | undefined;
+      const g = res.value.data;
       if (g && Array.isArray(g.points) && g.points.length > 0) set({ wxGrid: g });
     }
     if (resW.status === "fulfilled") {
-      const w = resW.value.data as WeatherGridSeries | undefined;
+      const w = resW.value.data;
       if (w && Array.isArray(w.points) && w.points.length > 0) set({ wxWorld: w });
     }
   },

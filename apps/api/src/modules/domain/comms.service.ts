@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import type { Role } from "@/shared/permissions";
 
 // ============================================================================
 // ARGOS — centre de communication (Phase 2, in-memory)
@@ -26,6 +27,7 @@ export interface CommAttachment {
   bytes: number;
 }
 
+/** Message d'un canal, tel qu'il est gardé et poussé à tous les postes. */
 export interface CommMessage {
   id: number;
   who: string;
@@ -55,6 +57,7 @@ export interface CommMessage {
   deliveredBy?: string[];
   readBy?: string[];
 }
+/** Canal du centre de communication : thématique, d'incident ou conversation directe. */
 export interface Channel {
   id: string;
   name: string;
@@ -92,6 +95,7 @@ export interface Correspondent {
   matricule: string;
   nom: string;
 }
+/** Groupe de canaux. */
 export interface CommCategory {
   id: string;
   name: string;
@@ -117,6 +121,23 @@ export interface CommsView {
   categories: CommCategory[];
   messages: Record<string, CommMessage[]>;
   members: { online: Member[]; offline: Member[]; voice: VoiceMember[] };
+}
+
+/**
+ * Effet d'un signal de conversation directe (accusé, frappe) : `false` quand
+ * le canal n'est pas une conversation directe, ou que rien n'a changé.
+ */
+export interface SignalApplied {
+  applied: boolean;
+}
+
+/** Compte joignable de l'annuaire : le strict nécessaire pour le convoquer dans un canal. */
+export interface DirectoryEntry {
+  matricule: string;
+  /** « Nom Prénom ». */
+  nom: string;
+  grade?: string;
+  roles: Role[];
 }
 
 /**

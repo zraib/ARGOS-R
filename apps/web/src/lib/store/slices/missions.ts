@@ -8,6 +8,7 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import type {
+  MissingSitrep,
   Mission,
   MissionMilestoneKey,
   } from "@/lib/types";
@@ -28,7 +29,7 @@ export interface MissionsSlice {
   /** Niveau d'alerte national, servi par l'API (plus une constante figée). */
   alertLevel: 1 | 2 | 3 | 4;
   /** Entités en retard de compte rendu — le silence rendu visible. */
-  sitrepMissing: { entityKind: string; entityId: string; nom: string; lastAt: string | null; overdueMin: number }[];
+  sitrepMissing: MissingSitrep[];
   /** Cadence attendue en minutes, dérivée du niveau d'alerte. */
   sitrepCadenceMin: number;
   // --- dispatching (Répartiteur) ---
@@ -93,13 +94,13 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
   },
   loadPosture: async () => {
     const [lvl, missing] = await Promise.allSettled([api.getAlertLevel(), api.getMissingSitreps()]);
-    const patch: Partial<{ alertLevel: 1 | 2 | 3 | 4; sitrepMissing: never[]; sitrepCadenceMin: number }> = {};
+    const patch: Partial<{ alertLevel: 1 | 2 | 3 | 4; sitrepMissing: MissingSitrep[]; sitrepCadenceMin: number }> = {};
     if (lvl.status === "fulfilled") {
-      const d = lvl.value.data as { level?: 1 | 2 | 3 | 4 } | undefined;
+      const d = lvl.value.data;
       if (d?.level) patch.alertLevel = d.level;
     }
     if (missing.status === "fulfilled") {
-      const d = missing.value.data as { missing?: never[]; cadenceMin?: number } | undefined;
+      const d = missing.value.data;
       if (d?.missing) patch.sitrepMissing = d.missing;
       if (d?.cadenceMin) patch.sitrepCadenceMin = d.cadenceMin;
     }

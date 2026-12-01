@@ -10,7 +10,7 @@ import { FLAGGABLE_KEYS, navLabel } from "@/lib/nav";
 import { AI_PROVIDERS, AI_DEFAULT_SETTINGS, resolveProvider, type LlmProviderId } from "@/lib/ai/config";
 import { probeProvider, listModels } from "@/lib/ai/provider";
 import { api } from "@/lib/api";
-import type { AuthorityContact, SeismicAlertConfig, SeismicNotification } from "@/lib/types";
+import type { AuthorityContact, SeismicNotification } from "@/lib/types";
 
 interface AuditRow {
   seq: number;
@@ -395,14 +395,14 @@ function SeismicAlertsPanel() {
 
   useEffect(() => {
     void api.getSeismicAlertConfig().then((r) => {
-      const cfg = r.data as SeismicAlertConfig | undefined;
+      const cfg = r.data;
       if (!cfg) return;
       setMaMin(String(cfg.maMinMag));
       setGlMin(String(cfg.globalMinMag));
       setContacts(cfg.contacts);
     }).catch(() => {});
     void api.getSeismicNotifications()
-      .then((r) => setNotifs(((r.data as SeismicNotification[] | undefined) ?? []).slice(0, 5)))
+      .then((r) => setNotifs((r.data ?? []).slice(0, 5)))
       .catch(() => {});
   }, []);
 
@@ -421,7 +421,7 @@ function SeismicAlertsPanel() {
         contacts: contacts.filter((c) => c.name.trim() && c.phone.trim() && c.email.trim()),
       };
       const res = await api.updateSeismicAlertConfig(body);
-      const saved = res.data as SeismicAlertConfig | undefined;
+      const saved = res.data;
       if (saved) {
         setSeisConfig(saved); // les seuils s'appliquent aussitôt aux alertes de l'app
         setContacts(saved.contacts);

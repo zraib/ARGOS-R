@@ -3339,6 +3339,11 @@ export interface components {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
         };
+        /** @description Niveau d'alerte national : 1 routine, 2 vigilance, 3 vigilance renforcée, 4 urgence nationale. */
+        AlertLevel: {
+            /** @enum {number} */
+            level: 1 | 2 | 3 | 4;
+        };
         /** @description Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques. */
         Analytics: {
             kpis: {
@@ -3392,6 +3397,24 @@ export interface components {
             /** @description Incident sur lequel le compte est déployé (conduite). Un seul. */
             incident?: string;
         };
+        /** @description Ce qu'une pièce jointe est, une fois versée. */
+        Attachment: {
+            id: string;
+            /** @description Nom SAISI par l'expéditeur — affiché, jamais utilisé comme chemin. */
+            name: string;
+            mime: string;
+            bytes: number;
+            /** @description Empreinte du contenu : permet de reconnaître un doublon sans le relire. */
+            sha256: string;
+            by: string;
+            at: string;
+        };
+        /** @description Autorité notifiée (SMS + e-mail) lors d'un séisme national au-delà du seuil. */
+        AuthorityContact: {
+            name: string;
+            phone: string;
+            email: string;
+        };
         /** @enum {string} */
         Availability: "available" | "deployed" | "rest" | "unavailable";
         /**
@@ -3428,6 +3451,7 @@ export interface components {
             reports: components["schemas"]["Report"][];
             analytics: components["schemas"]["Analytics"];
         };
+        /** @description Canal du centre de communication : thématique, d'incident ou conversation directe. */
         Channel: {
             id: string;
             name: string;
@@ -3479,11 +3503,13 @@ export interface components {
             mime: string;
             bytes: number;
         };
+        /** @description Groupe de canaux. */
         CommCategory: {
             id: string;
             name: string;
             chans: components["schemas"]["Channel"][];
         };
+        /** @description Message d'un canal, tel qu'il est gardé et poussé à tous les postes. */
         CommMessage: {
             id: number;
             who: string;
@@ -3549,7 +3575,7 @@ export interface components {
             building: string;
             zone: string;
             /** @enum {number} */
-            grade: 2 | 1 | 3 | 4 | 5;
+            grade: 1 | 2 | 3 | 4 | 5;
             habitability: components["schemas"]["Habitability"];
             assessor: string;
             date: string;
@@ -3622,6 +3648,14 @@ export interface components {
             /** @description `false` quand le compte était déjà sur cette opération (geste sans effet). */
             changed: boolean;
         };
+        /** @description Compte joignable de l'annuaire : le strict nécessaire pour le convoquer dans un canal. */
+        DirectoryEntry: {
+            matricule: string;
+            /** @description « Nom Prénom ». */
+            nom: string;
+            grade?: string;
+            roles: ("admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali")[];
+        };
         /** @enum {string} */
         EquipCondition: "ok" | "oos" | "repair";
         /** @description Article du parc d'équipement d'une unité. */
@@ -3673,6 +3707,89 @@ export interface components {
                 number
             ];
         };
+        /** @description État du flux des crues : fournisseur en service, dernière relecture, dégradation, attribution. */
+        FloodFeedStatus: {
+            /** @description Toujours vrai : Open-Meteo ne demande rien ; Google prend le relais sur clé. */
+            configured: boolean;
+            provider: components["schemas"]["FloodProvider"];
+            source: string;
+            region: string;
+            fetchedAt: string | null;
+            /** @description La dernière relecture a échoué : ce qui est servi est le dernier cache connu. */
+            degraded: boolean;
+            error: string | null;
+            attribution: string;
+        };
+        /** @description La dernière prévision émise pour une jauge, avec ses seuils d'alerte. */
+        FloodForecast: {
+            gaugeId: string;
+            issuedTime: string;
+            unit: components["schemas"]["FloodUnit"];
+            thresholds: components["schemas"]["FloodThresholds"] | null;
+            points: components["schemas"]["FloodForecastPoint"][];
+        };
+        FloodForecastPoint: {
+            start: string;
+            end: string;
+            value: number;
+        };
+        /** @description Une jauge et son dernier statut — ce que la carte pose comme marqueur. */
+        FloodGauge: {
+            gaugeId: string;
+            siteName: string;
+            river?: string;
+            /** @description [lng, lat] — cohérent avec le reste du domaine. */
+            ll: [
+                number,
+                number
+            ];
+            source: string;
+            qualityVerified: boolean;
+            hasModel: boolean;
+            severity: components["schemas"]["FloodSeverity"];
+            trend: components["schemas"]["FloodTrend"];
+            issuedTime: string | null;
+            forecastStart: string | null;
+            forecastEnd: string | null;
+            thresholds: components["schemas"]["FloodThresholds"] | null;
+            /** @description Le pic prévu sur la fenêtre de prévision, dans l'unité des seuils — ce qu'on lit même sans seuil. */
+            peak: number | null;
+            inundationMaps: components["schemas"]["FloodInundationMap"][];
+        };
+        FloodInundationMap: {
+            /** @enum {string} */
+            level: "high" | "low" | "medium";
+            polygonId: string;
+            /** @enum {string} */
+            type: "depth" | "probability" | "unknown";
+        };
+        /** @description Un polygone d'inondation de Flood Hub, en GeoJSON. */
+        FloodPolygon: {
+            /** @enum {string} */
+            type: "Feature";
+            properties: {
+                polygonId: string;
+            };
+            geometry: {
+                /** @enum {string} */
+                type: "MultiPolygon";
+                coordinates: number[][][][];
+            };
+        };
+        /** @enum {string} */
+        FloodProvider: "google-flood-hub" | "open-meteo-glofas";
+        /** @enum {string} */
+        FloodSeverity: "above_normal" | "extreme" | "no_flooding" | "severe" | "unknown";
+        FloodThresholds: {
+            warning: number;
+            danger: number;
+            extreme?: number;
+            unit: components["schemas"]["FloodUnit"];
+        };
+        /** @enum {string} */
+        FloodTrend: "fall" | "no_change" | "rise" | "unknown";
+        /** @enum {string} */
+        FloodUnit: "m" | "m3/s" | "unknown";
         /** @enum {string} */
         Habitability: "no" | "ok" | "restricted";
         Hospital: {
@@ -3932,6 +4049,23 @@ export interface components {
             av: string;
             initials: string;
         };
+        /** @description Entité en retard de compte rendu. */
+        MissingSitrep: {
+            /** @enum {string} */
+            entityKind: "hospital" | "morgue" | "shelter" | "unit";
+            entityId: string;
+            nom: string;
+            /** @description Dernier compte rendu publié (ISO 8601), `null` s'il n'y en a jamais eu. */
+            lastAt: string | null;
+            /** @description Retard en minutes au-delà de la cadence ; `-1` pour une entité qui n'a jamais rendu compte. */
+            overdueMin: number;
+        };
+        /** @description Entités en retard de compte rendu, et la cadence attendue. */
+        MissingSitreps: {
+            missing: components["schemas"]["MissingSitrep"][];
+            /** @description Cadence attendue en minutes, dérivée du niveau d'alerte national. */
+            cadenceMin: number;
+        };
         /** @description Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
         MorgueSite: {
             id: string;
@@ -4151,6 +4285,18 @@ export interface components {
         };
         /** @enum {string} */
         PlanStatus: "active" | "draft" | "expired" | "review";
+        /** @description Les comptes actuellement connectés, un par compte quel que soit le nombre d'onglets. */
+        Presence: {
+            online: components["schemas"]["PresenceUser"][];
+        };
+        /** @description Un compte en ligne : son flux temps réel est ouvert. */
+        PresenceUser: {
+            matricule: string;
+            role: string;
+            /** @description Nombre de flux ouverts — un même compte peut avoir deux onglets. */
+            sessions: number;
+            since: string;
+        };
         /** @description Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
         Province: {
             x: number;
@@ -4374,6 +4520,71 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /** @description Configuration des alertes sismiques : seuils national et mondial, autorités notifiées. */
+        SeismicAlertConfig: {
+            /** @description Magnitude minimale d'un séisme NATIONAL déclenchant SMS + e-mail. */
+            maMinMag: number;
+            /** @description Magnitude minimale d'un séisme MONDIAL pour la notification dans l'app. */
+            globalMinMag: number;
+            /** @description Autorités notifiées (SMS + e-mail) pour les séismes nationaux. */
+            contacts: components["schemas"]["AuthorityContact"][];
+        };
+        /** @description Séisme normalisé (indépendant du format EMSC). */
+        SeismicEvent: {
+            id: string;
+            /** @description ISO 8601 (heure d'origine du séisme). */
+            time: string;
+            /** @description Magnitude. */
+            mag: number;
+            /** @description Type de magnitude (mb, ml, mw…). */
+            magType: string;
+            /** @description Profondeur en km. */
+            depth: number;
+            /** @description Région / lieu (Flynn region EMSC). */
+            region: string;
+            lat: number;
+            lon: number;
+            /** @description [lng, lat] — cohérent avec le reste du domaine. */
+            ll: [
+                number,
+                number
+            ];
+            /** @description Type d'événement (earthquake, quarry blast…). */
+            evtype: string;
+            /** @description Agence / réseau d'origine (auth EMSC). */
+            agency: string;
+            /** @description Dernière mise à jour de la solution (ISO 8601). */
+            lastUpdate: string;
+            /** @description Identifiant source (source_id EMSC), pour le lien de détail. */
+            sourceId: string;
+        };
+        /** @description Trace d'un envoi aux autorités (historique consultable dans les Paramètres). */
+        SeismicNotification: {
+            id: string;
+            quakeId: string;
+            mag: number;
+            region: string;
+            /** @description Heure d'origine du séisme (ISO). */
+            quakeTime: string;
+            /** @description Heure de l'envoi (ISO). */
+            sentAt: string;
+            /** @description Nombre d'autorités notifiées. */
+            contacts: number;
+            channels: ("email" | "sms")[];
+            /**
+             * @description Ce qui est RÉELLEMENT parti, par destinataire et par canal. `via: "log"`
+             *     signifie « simulé, rien n'est parti » : l'historique ne laisse jamais croire
+             *     à un envoi qui n'a pas eu lieu.
+             */
+            deliveries?: {
+                /** @enum {string} */
+                channel: "email" | "sms";
+                to: string;
+                via: string;
+                ok: boolean;
+                detail?: string;
+            }[];
+        };
         /**
          * @description Abri d'hébergement, piloté par son responsable. Repris du catalogue statique
          *     (`catalog.data.ts`) mais désormais MUTABLE : c'est `DomainService` qui fait
@@ -4411,6 +4622,46 @@ export interface components {
             adults: number;
             children: number;
             elderly: number;
+        };
+        /**
+         * @description Effet d'un signal de conversation directe (accusé, frappe) : `false` quand
+         *     le canal n'est pas une conversation directe, ou que rien n'a changé.
+         */
+        SignalApplied: {
+            applied: boolean;
+        };
+        /**
+         * @description Compte rendu de situation d'une entité. Trois champs saisis, le reste
+         *     photographié : un compte rendu long n'est pas rendu.
+         */
+        Sitrep: {
+            id: string;
+            /** @description Numéro d'ordre — un compte rendu publié est immuable et numéroté. */
+            number: number;
+            /** @enum {string} */
+            entityKind: "hospital" | "morgue" | "shelter" | "unit";
+            entityId: string;
+            /**
+             * @description État général en un mot : nominal, tendu, débordé.
+             * @enum {string}
+             */
+            state: "nominal" | "overwhelmed" | "strained";
+            /** @description Besoins exprimés en clair. */
+            needs?: string;
+            /** @description Prochain point attendu / action en cours. */
+            nextPoint?: string;
+            /** @description Photographie automatique des chiffres de l'entité au moment du rendu. */
+            snapshot?: {
+                [key: string]: number;
+            };
+            author: string;
+            publishedAt: string;
+        };
+        /** @description Comptes rendus, du plus récent au plus ancien, et la cadence attendue. */
+        SitrepList: {
+            sitreps: components["schemas"]["Sitrep"][];
+            /** @description Cadence attendue en minutes, dérivée du niveau d'alerte national. */
+            cadenceMin: number;
         };
         /** @description Aléa secondaire rattaché à un incident principal (mêmes détails qu'un incident). */
         SubIncident: {
@@ -4522,6 +4773,79 @@ export interface components {
             initials: string;
             av: string;
             speaking: boolean;
+        };
+        /** @description Ville de référence proposée pour la météo (préfectures, grandes villes). */
+        WeatherCity: {
+            id: string;
+            nom: string;
+            lat: number;
+            lon: number;
+        };
+        WeatherDay: {
+            date: string;
+            code: number;
+            tmax: number;
+            tmin: number;
+            precip: number;
+            /** @description Probabilité de précipitations max (%). */
+            precipProb: number;
+            /** @description Ressenti max / min. */
+            feelMax: number;
+            feelMin: number;
+            /** @description Vent max & rafales max (km/h). */
+            windMax: number;
+            gustMax: number;
+            /** @description Indice UV max. */
+            uvMax: number;
+            /** @description Lever / coucher du soleil (ISO 8601 local). */
+            sunrise: string;
+            sunset: string;
+        };
+        /** @description Prévisions d'un point : conditions actuelles et 7 jours. */
+        WeatherForecast: {
+            lat: number;
+            lon: number;
+            current: components["schemas"]["WeatherNow"];
+            daily: components["schemas"]["WeatherDay"][];
+        };
+        /**
+         * @description Réponse de `GET /weather/forecast` : les prévisions, ou rien quand
+         *     Open-Meteo est injoignable et qu'aucun cache n'existe pour ce point (le
+         *     corps de la réponse est alors vide).
+         */
+        WeatherForecastAnswer: components["schemas"]["WeatherForecast"] | null;
+        /** @description Série horaire d'un point de la grille météo (carte animée). */
+        WeatherGridPointSeries: {
+            lat: number;
+            lon: number;
+            temp: number[];
+            wind: number[];
+            /** @description Direction d'où vient le vent (degrés), par heure. */
+            windDir: number[];
+            /** @description Probabilité de précipitations (%), par heure. */
+            precipProb: number[];
+        };
+        /** @description Grille météo animée : heures de prévision partagées + points (row-major). */
+        WeatherGridSeries: {
+            times: string[];
+            points: components["schemas"]["WeatherGridPointSeries"][];
+        };
+        WeatherNow: {
+            temp: number;
+            /** @description Température ressentie. */
+            feels: number;
+            humidity: number;
+            wind: number;
+            /** @description Rafales de vent (km/h). */
+            gust: number;
+            /** @description Direction du vent (degrés). */
+            windDir: number;
+            precip: number;
+            /** @description Pression de surface (hPa). */
+            pressure: number;
+            /** @description Couverture nuageuse (%). */
+            cloud: number;
+            code: number;
         };
         /** @enum {string} */
         WoPriority: "high" | "low" | "medium" | "urgent";
@@ -5300,11 +5624,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description SitrepList */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SitrepList"];
+                };
             };
         };
     };
@@ -5321,11 +5648,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Sitrep */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Sitrep"];
+                };
             };
         };
     };
@@ -5338,11 +5668,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MissingSitreps */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MissingSitreps"];
+                };
             };
         };
     };
@@ -5355,11 +5688,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description AlertLevel */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AlertLevel"];
+                };
             };
         };
     };
@@ -5376,11 +5712,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description AlertLevel */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AlertLevel"];
+                };
             };
         };
     };
@@ -5784,6 +6123,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deleted"];
+                };
+            };
             /** @description L'incident porteur est encore actif. */
             400: {
                 headers: {
@@ -5815,6 +6163,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Channel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Channel"];
+                };
+            };
             /** @description Canal inconnu. */
             404: {
                 headers: {
@@ -5839,11 +6196,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description SignalApplied */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SignalApplied"];
+                };
             };
         };
     };
@@ -5858,11 +6218,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description SignalApplied */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SignalApplied"];
+                };
             };
         };
     };
@@ -5881,11 +6244,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Channel */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Channel"];
+                };
             };
         };
     };
@@ -5901,11 +6267,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Channel */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Channel"];
+                };
             };
         };
     };
@@ -5918,11 +6287,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de DirectoryEntry */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DirectoryEntry"][];
+                };
             };
         };
     };
@@ -5997,6 +6369,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Channel */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Channel"];
+                };
+            };
             /** @description Compte inconnu ou invisible. */
             404: {
                 headers: {
@@ -6019,11 +6400,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description CommMessage */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CommMessage"];
+                };
             };
         };
     };
@@ -6040,11 +6424,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description CommCategory */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CommCategory"];
+                };
             };
         };
     };
@@ -6061,11 +6448,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Channel */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Channel"];
+                };
             };
         };
     };
@@ -6943,11 +7333,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de SeismicEvent */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SeismicEvent"][];
+                };
             };
         };
     };
@@ -6960,11 +7353,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description SeismicAlertConfig */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SeismicAlertConfig"];
+                };
             };
         };
     };
@@ -6981,11 +7377,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description SeismicAlertConfig */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SeismicAlertConfig"];
+                };
             };
         };
     };
@@ -6998,11 +7397,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de SeismicNotification */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SeismicNotification"][];
+                };
             };
         };
     };
@@ -7015,11 +7417,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de WeatherCity */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WeatherCity"][];
+                };
             };
         };
     };
@@ -7032,11 +7437,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description WeatherGridSeries */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WeatherGridSeries"];
+                };
             };
         };
     };
@@ -7049,11 +7457,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description WeatherGridSeries */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WeatherGridSeries"];
+                };
             };
         };
     };
@@ -7069,11 +7480,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Prévisions du point ; corps vide si Open-Meteo est injoignable sans cache connu */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WeatherForecastAnswer"];
+                };
             };
         };
     };
@@ -7086,11 +7500,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description FloodFeedStatus */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FloodFeedStatus"];
+                };
             };
         };
     };
@@ -7103,11 +7520,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de FloodGauge */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FloodGauge"][];
+                };
             };
         };
     };
@@ -7122,11 +7542,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description FloodForecast */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FloodForecast"];
+                };
             };
         };
     };
@@ -7141,11 +7564,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description FloodPolygon */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FloodPolygon"];
+                };
             };
         };
     };
@@ -7741,11 +8167,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Presence */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Presence"];
+                };
             };
         };
     };
@@ -7758,6 +8187,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Attachment */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
             /** @description Type refusé, contenu non conforme au type, ou fichier trop volumineux. */
             400: {
                 headers: {
