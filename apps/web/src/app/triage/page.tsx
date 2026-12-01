@@ -3,6 +3,8 @@
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { type TriageColor } from "@/lib/data/modules";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { sharePct } from "@/lib/helpers";
 
 const COLORS: Record<TriageColor, { hex: string; ring: string; key: "red" | "yellow" | "green" | "black" }> = {
   red: { hex: "#EF4444", ring: "ring-danger-500/30", key: "red" },
@@ -12,6 +14,10 @@ const COLORS: Record<TriageColor, { hex: string; ring: string; key: "red" | "yel
 };
 const ORDER: TriageColor[] = ["red", "yellow", "green", "black"];
 
+/**
+ * Triage — zones, flux et victimes tirés du catalogue (`/catalog`) ; aucune
+ * route ne sert encore les fiches de triage. Sans données : un état vide.
+ */
 export default function TriagePage() {
   const catalog = useArgos((s) => s.catalog);
   const TRIAGE_ZONES = catalog.triageZones;
@@ -24,6 +30,18 @@ export default function TriagePage() {
     return acc;
   }, {} as Record<TriageColor, number>);
   const totalVictims = ORDER.reduce((s, c) => s + totals[c], 0);
+  const pctLabel = (n: number) => {
+    const v = sharePct(n, totalVictims);
+    return v === null ? "—" : `${v}%`;
+  };
+
+  if (TRIAGE_ZONES.length === 0 && VICTIMS.length === 0) {
+    return (
+      <section className="flex flex-col gap-4 animate-fade-in">
+        <EmptyState label={m.triage.empty} />
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-4 animate-fade-in">
@@ -39,7 +57,7 @@ export default function TriagePage() {
               </div>
               <div className="min-w-0">
                 <div className="break-words text-xs font-semibold text-gray-700 dark:text-rdia-100">{m.triage[cfg.key]}</div>
-                <div className="text-xs text-gray-400 dark:text-rdia-400 md:text-[10px]">{Math.round((totals[c] / totalVictims) * 100)}%</div>
+                <div className="text-xs text-gray-400 dark:text-rdia-400 md:text-[10px]">{pctLabel(totals[c])}</div>
               </div>
             </div>
           );
@@ -85,7 +103,7 @@ export default function TriagePage() {
                   <span className="shrink-0 font-mono text-xs text-gray-400 dark:text-rdia-400">{zTotal} {m.triage.kpi_victims.toLowerCase()}</span>
                 </div>
                 <div className="flex h-2.5 w-full overflow-hidden rounded-full">
-                  {ORDER.map((c) => z[c] > 0 && <div key={c} style={{ backgroundColor: COLORS[c].hex, width: `${(z[c] / zTotal) * 100}%` }} />)}
+                  {ORDER.map((c) => z[c] > 0 && <div key={c} style={{ backgroundColor: COLORS[c].hex, width: `${sharePct(z[c], zTotal) ?? 0}%` }} />)}
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {ORDER.map((c) => (
@@ -100,8 +118,10 @@ export default function TriagePage() {
         </div>
       </div>
 
+      {VICTIMS.length === 0 && <EmptyState label={m.triage.empty} />}
+
       {/* Victimes récentes — tableau : à partir de `md`, la densité redevient lisible. */}
-      <div className="hidden md:block">
+      <div className={VICTIMS.length > 0 ? "hidden md:block" : "hidden"}>
         <Table headers={[m.triage.col_tag, m.triage.col_category, m.common.zone, t.sort_time, m.triage.col_destination]}>
           {VICTIMS.map((v) => (
             <tr key={v.tag} className={TR}>

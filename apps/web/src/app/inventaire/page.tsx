@@ -7,6 +7,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { NAV_ICONS, KPI_ICONS } from "@/lib/icons";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 const CONDITION: Record<EquipCondition, { tone: Tone; key: "cond_ok" | "cond_repair" | "cond_oos" }> = {
   ok: { tone: "green", key: "cond_ok" },
@@ -15,6 +16,11 @@ const CONDITION: Record<EquipCondition, { tone: Tone; key: "cond_ok" | "cond_rep
 };
 const MOVE: Record<MovementType, Tone> = { in: "green", out: "amber", transfer: "blue" };
 
+/**
+ * Inventaire — articles et mouvements tirés du catalogue (`/catalog`) ; aucune
+ * route ne sert encore le journal des mouvements de stock. Sans données : un
+ * état vide par onglet.
+ */
 export default function InventairePage() {
   const catalog = useArgos((s) => s.catalog);
   const EQUIPMENT = catalog.equipment;
@@ -70,8 +76,10 @@ export default function InventairePage() {
 
       {tab === "catalog" ? (
         <>
+          {rows.length === 0 && <EmptyState label={EQUIPMENT.length === 0 ? m.equip.empty : m.common.none} />}
+
           {/* Tableau : à partir de `md`, la densité redevient lisible. */}
-          <div className="hidden md:block">
+          <div className={rows.length > 0 ? "hidden md:block" : "hidden"}>
             <Table headers={[m.common.ref, m.equip.tab_catalog, m.common.unit, m.equip.col_stock, m.equip.col_threshold, m.common.status]}>
               {rows.map((e) => {
                 const low = e.stock < e.threshold;
@@ -129,8 +137,10 @@ export default function InventairePage() {
         </>
       ) : (
         <>
+          {MOVEMENTS.length === 0 && <EmptyState label={m.equip.mv_empty} />}
+
           {/* Tableau : à partir de `md`, la densité redevient lisible. */}
-          <div className="hidden md:block">
+          <div className={MOVEMENTS.length > 0 ? "hidden md:block" : "hidden"}>
             <Table headers={[m.common.date, m.equip.col_type, m.equip.col_item, t.h_qty, m.equip.col_from, m.equip.col_to, m.common.author]}>
               {MOVEMENTS.map((mv) => (
                 <tr key={mv.id} className={TR}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { llToSvg, occBarClass, sevBadge, stBadge, svgToLL } from "@/lib/helpers";
+import { llToSvg, occBarClass, sevBadge, sharePct, stBadge, svgToLL } from "@/lib/helpers";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
 
 describe("helpers", () => {
@@ -15,5 +15,11 @@ describe("helpers", () => {
   it("chaque gravité et chaque statut a un libellé non vide", () => {
     for (const s of ["high", "medium", "low"] as const) expect(sevBadge(s, FR_DICT).label).not.toBe("");
     for (const s of ["open", "prog", "closed"] as const) expect(stBadge(s, FR_DICT).label).not.toBe("");
+  });
+  it("part en % : null sans total, jamais NaN", () => {
+    expect(sharePct(0, 0)).toBeNull();
+    expect(sharePct(3, 0)).toBeNull();
+    expect(sharePct(1, 4)).toBe(25);
+    expect(sharePct(2, 3)).toBe(67);
   });
 });

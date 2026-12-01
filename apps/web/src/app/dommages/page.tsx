@@ -6,6 +6,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { ChartCard, type ChartDatum } from "@/components/charts/ChartCard";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { NAV_ICONS, KPI_ICONS } from "@/lib/icons";
 
 const GRADE_TONE: Record<number, Tone> = { 1: "green", 2: "blue", 3: "amber", 4: "red", 5: "red" };
@@ -17,6 +18,10 @@ const HAB: Record<Habitability, { tone: Tone; key: "hab_ok" | "hab_restricted" |
   no: { tone: "red", key: "hab_no" },
 };
 
+/**
+ * Évaluation des dommages — fiches tirées du catalogue (`/catalog`) ; aucune
+ * route ne sert encore les évaluations de bâtiments. Sans fiche : un état vide.
+ */
 export default function DommagesPage() {
   const catalog = useArgos((s) => s.catalog);
   const DAMAGE = catalog.damage;
@@ -39,6 +44,9 @@ export default function DommagesPage() {
         <StatTile label={m.damage.kpi_zones} value={zones} icon={NAV_ICONS.map} tint="blue" />
       </div>
 
+      {total === 0 && <EmptyState label={m.damage.empty} />}
+
+      {total > 0 && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-1">
           <ChartCard titre={m.damage.by_grade} type="column3d" data={byGrade} />
@@ -88,6 +96,7 @@ export default function DommagesPage() {
           </div>
         </div>
       </div>
+      )}
     </section>
   );
 }
