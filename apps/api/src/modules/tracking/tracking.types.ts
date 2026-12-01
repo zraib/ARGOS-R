@@ -104,6 +104,11 @@ export interface Tracker {
  */
 export const TRAIL_MAX = 240;
 
+/** Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun. */
+export interface MyTracker {
+  tracker: Tracker | null;
+}
+
 /** Ce qu'un opérateur peut modifier sur un traceur déclaré. */
 export type TrackerPatch = Partial<Pick<Tracker, "label" | "target" | "incidentId" | "archived">>;
 

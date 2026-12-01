@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useArgos, useDict } from "@/lib/store";
 import { api } from "@/lib/api";
+import type { components } from "@/lib/api-client/openapi";
 import { Icon } from "@/components/ui/Icon";
 import { StatTile } from "@/components/ui/StatTile";
 import { UI_ICONS } from "@/lib/icons";
@@ -30,37 +31,8 @@ import { subTypeLabel, typeLabel, hazardLabel} from "@/lib/helpers";
 // et de laisser l'officier croire à une panne.
 // ============================================================================
 
-interface Dash {
-  incident: {
-    id: string;
-    nrbc?: { family: string };
-    titre: string;
-    type: string;
-    region: string;
-    sev: string;
-    st: string;
-    time: string;
-    adresse?: string;
-    desc?: string;
-  };
-  casualties: { dead: number; injured: number; missing: number; total: number };
-  engagement: {
-    units: { id: string; nom: string; eff: number; dispo: string; readiness: number }[];
-    hospitals: { id: string; nom: string; lits: number; occ: number; reserved: number; libres: number; saturation: number }[];
-    personnel: number;
-    ambulances: number;
-    helicopteres: number;
-  };
-  missions: {
-    total: number;
-    open: number;
-    byState: Record<string, number>;
-    byKind: Record<string, number>;
-    latest: { id: string; kind: string; state: string; label: string; issuedAt: string }[];
-  };
-  subIncidents: { id: string; type: string; note?: string; time: string }[];
-  timeline: { time: string; c: string; txt: string }[];
-}
+/** Agrégat servi par `GET /api/incidents/{id}/dashboard` (contrat OpenAPI). */
+type Dash = components["schemas"]["IncidentDashboard"];
 
 /** Panneau au même gabarit que les tuiles du tableau de bord national. */
 function Tile({ title, icon, badge, className = "", children }: { title: string; icon: string; badge?: ReactNode; className?: string; children: ReactNode }) {
@@ -106,7 +78,7 @@ export default function IncidentDashboardPage() {
       // L'API renvoie 404 aussi bien pour « inconnu » que pour « hors portée » —
       // délibérément : distinguer les deux apprendrait qu'une opération existe.
       if (error || !data) setDenied(true);
-      else setDash(data as unknown as Dash);
+      else setDash(data);
     })();
     return () => {
       alive = false;

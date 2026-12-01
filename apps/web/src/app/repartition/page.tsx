@@ -43,7 +43,7 @@ export default function RepartitionPage() {
    */
   const queue = useMemo(() => {
     const fromField: QueueItem[] = resourceRequests.map((m) => {
-      const urg = typeof m.payload.urgency === "string" ? m.payload.urgency : "medium";
+      const urg = m.payload.kind === "resource_request" ? m.payload.urgency : "medium";
       const inc = incidents.find((i) => i.id === m.incidentId);
       return {
         id: m.id,

@@ -95,8 +95,7 @@ export const createNrbcSlice: StateCreator<ArgosState, [], [], NrbcSlice> = (set
   // --- capacité NRBC (ADR 0005) ---
   ensureNrbcSubstances: async () => {
     if (get().nrbcSubstances.length > 0) return;
-    const res = await api.getNrbcSubstances();
-    const data = res.data as { substances?: NrbcSubstance[] } | undefined;
+    const { data } = await api.getNrbcSubstances();
     if (data?.substances) set({ nrbcSubstances: data.substances });
   },
   showPlume: (incidentId) => {
@@ -134,7 +133,7 @@ export const createNrbcSlice: StateCreator<ArgosState, [], [], NrbcSlice> = (set
       Array.from({ length: 7 }, (_, h) => api.getNrbcPlume(plumeIncidentId, models, h)),
     );
     const steps = res.map((r) =>
-      r.status === "fulfilled" ? ((r.value.data as unknown as NrbcPlume) ?? null) : null,
+      r.status === "fulfilled" ? (r.value.data ?? null) : null,
     );
     // Réponse d'un panache abandonné entre-temps : ignorée.
     if (get().plumeIncidentId === plumeIncidentId) set({ plumeSteps: steps });
@@ -149,8 +148,7 @@ export const createNrbcSlice: StateCreator<ArgosState, [], [], NrbcSlice> = (set
     const models = [plumeModels.atp45 ? "atp45" : null, plumeModels.erg ? "erg" : null].filter(Boolean).join(",");
     set({ plumeBusy: true });
     try {
-      const res = await api.getNrbcPlume(plumeIncidentId, models, plumeHour);
-      const data = res.data as unknown as NrbcPlume | undefined;
+      const { data } = await api.getNrbcPlume(plumeIncidentId, models, plumeHour);
       // Réponse d'une requête périmée (l'opérateur a déjà changé d'incident) : ignorée.
       if (data && get().plumeIncidentId === data.incidentId) set({ plumeData: data });
     } finally {

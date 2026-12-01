@@ -1,52 +1,25 @@
 // ============================================================================
 // Traceurs GPS FMC920, côté écran (lot N-2)
 //
-// Miroir des types du domaine servis par `GET /api/tracking/trackers`. Écrits
-// ici plutôt que dérivés du client généré : la carte, l'écran de gestion et une
-// future fiche lisent la même forme, et un seul endroit la décrit.
+// Types servis par `GET /api/tracking/trackers`, tirés du contrat OpenAPI : la
+// carte, l'écran de gestion et une future fiche lisent la même forme, et c'est
+// l'API qui la décrit.
 // ============================================================================
 
-export type TrackerTargetKind = "unit" | "vehicle" | "personnel" | "equipment";
+import type { components } from "@/lib/api-client/openapi";
+
+type Schemas = components["schemas"];
+
+export type TrackerTargetKind = Schemas["TrackerTargetKind"];
 
 export const TRACKER_TARGET_KINDS: TrackerTargetKind[] = ["unit", "vehicle", "personnel", "equipment"];
 
-export interface TrackerFix {
-  /** Millisecondes UTC — l'horodatage du BOÎTIER, pas celui de la réception. */
-  at: number;
-  /** [lng, lat] en degrés. */
-  ll: [number, number];
-  speedKmh: number;
-  headingDeg: number;
-  altitudeM: number;
-  satellites: number;
-  priority: "low" | "high" | "panic";
-}
+export type TrackerFix = Schemas["TrackerFix"];
 
 /** D'où viennent les positions : un boîtier FMC920 (`device`) ou le téléphone d'un compte via l'application (`app`). */
-export type TrackerSource = "device" | "app";
+export type TrackerSource = Schemas["TrackerSource"];
 
-export interface Tracker {
-  id: string;
-  /** IMEI du boîtier ; pour un partage par l'application, la clé `app:<matricule>`. */
-  imei: string;
-  source: TrackerSource;
-  /** Partage par l'application : le compte qui partage. */
-  account?: string;
-  label: string;
-  target: { kind: TrackerTargetKind; id: string } | null;
-  incidentId: string | null;
-  archived: boolean;
-  createdBy: string;
-  createdAt: string;
-  /** Dernière position EXPLOITABLE, ou `null` si le boîtier n'a jamais eu de fix. */
-  last: TrackerFix | null;
-  /**
-   * Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut
-   * émettre fidèlement depuis un sous-sol sans jamais se localiser.
-   */
-  lastSeenAt: string | null;
-  trail: TrackerFix[];
-}
+export type Tracker = Schemas["Tracker"];
 
 /**
  * Délai au-delà duquel un traceur est tenu pour MUET.

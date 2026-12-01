@@ -37,6 +37,11 @@ import {
 /** Émission d'une mission — l'identifiant est attribué par le générateur. */
 export type IssueMissionInput = Omit<NewMissionProps, "id">;
 
+/** Liste de missions, telle que les routes de lecture la servent. */
+export interface MissionList {
+  missions: MissionSnapshot[];
+}
+
 @Injectable()
 export class MissionService {
   constructor(

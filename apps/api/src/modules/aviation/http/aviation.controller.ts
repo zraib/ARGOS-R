@@ -1,9 +1,10 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import { AviationService } from "@/modules/aviation/aviation.service";
+import { AviationService, type AircraftStates } from "@/modules/aviation/aviation.service";
 import { AddAircraftDto, UpdateAircraftDto } from "@/modules/aviation/http/aviation.dto";
 
 // ============================================================================
@@ -22,6 +23,7 @@ export class AviationController {
   constructor(private readonly aviation: AviationService) {}
 
   @Get("aircraft")
+  @ApiReturns("TrackedAircraft", { array: true })
   @RequirePermission("aviation:view")
   @ApiOperation({ summary: "Aéronefs inscrits à la surveillance." })
   @ApiQuery({ name: "includeArchived", required: false, type: Boolean })
@@ -30,6 +32,7 @@ export class AviationController {
   }
 
   @Get("states")
+  @ApiReturns("AircraftStates")
   @RequirePermission("aviation:view")
   @ApiOperation({
     summary: "Positions courantes des seuls aéronefs inscrits.",
@@ -39,7 +42,7 @@ export class AviationController {
       "jamais transmise au fournisseur.",
   })
   @ApiQuery({ name: "incidentId", required: false })
-  async states(@Query("incidentId") incidentId?: string) {
+  async states(@Query("incidentId") incidentId?: string): Promise<AircraftStates> {
     return {
       /** Fournisseur en service — un opérateur doit savoir si le flux est réel ou d'exercice. */
       feed: this.aviation.feedName,
@@ -51,6 +54,7 @@ export class AviationController {
   }
 
   @Post("aircraft")
+  @ApiReturns("TrackedAircraft", { status: 201 })
   @RequirePermission("aviation:create")
   @ApiOperation({ summary: "Inscrire un aéronef à la surveillance." })
   // Réponses d'échec déclarées explicitement : sans elles, le client généré
@@ -62,6 +66,7 @@ export class AviationController {
   }
 
   @Patch("aircraft/:id")
+  @ApiReturns("TrackedAircraft")
   @RequirePermission("aviation:update")
   @ApiOperation({ summary: "Modifier un aéronef inscrit." })
   async update(@Param("id") id: string, @Body() dto: UpdateAircraftDto) {
@@ -69,6 +74,7 @@ export class AviationController {
   }
 
   @Post("aircraft/:id/archive")
+  @ApiReturns("TrackedAircraft", { status: 201 })
   @RequirePermission("aviation:archive")
   @ApiOperation({ summary: "Archiver un aéronef (geste par défaut, réversible)." })
   async archive(@Param("id") id: string) {
@@ -76,6 +82,7 @@ export class AviationController {
   }
 
   @Post("aircraft/:id/restore")
+  @ApiReturns("TrackedAircraft", { status: 201 })
   @RequirePermission("aviation:archive")
   @ApiOperation({ summary: "Réactiver un aéronef archivé." })
   async restore(@Param("id") id: string) {
@@ -83,10 +90,11 @@ export class AviationController {
   }
 
   @Delete("aircraft/:id")
+  @ApiReturns("Ok")
   @RequirePermission("aviation:delete")
   @ApiOperation({ summary: "Supprimer définitivement (superadmin uniquement)." })
   async remove(@Param("id") id: string) {
     await this.aviation.remove(id);
-    return { ok: true };
+    return { ok: true as const };
   }
 }

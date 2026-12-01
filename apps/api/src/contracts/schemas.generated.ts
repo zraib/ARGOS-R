@@ -2,6 +2,144 @@
 // Source : src/contracts/index.ts · régénérer : npm run contract:schemas
 
 export const CONTRACT_SCHEMAS: Record<string, object> = {
+  "AircraftCodeKind": {
+    "description": "Nature du code saisi par l'opérateur, déduite de sa forme.",
+    "type": "string",
+    "enum": [
+      "callsign",
+      "icao24",
+      "registration",
+      "squawk"
+    ]
+  },
+  "AircraftPosition": {
+    "description": "Position instantanée telle que rapportée par un flux ADS-B.",
+    "type": "object",
+    "properties": {
+      "icao24": {
+        "type": "string",
+        "description": "Adresse OACI 24 bits, minuscules."
+      },
+      "callsign": {
+        "type": "string",
+        "nullable": true,
+        "description": "Indicatif d'appel émis, sans espaces de bourrage."
+      },
+      "lat": {
+        "type": "number"
+      },
+      "lon": {
+        "type": "number"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat] — cohérent avec le reste du domaine ARGOS."
+      },
+      "altitude": {
+        "type": "number",
+        "nullable": true,
+        "description": "Altitude barométrique en mètres."
+      },
+      "heading": {
+        "type": "number",
+        "nullable": true,
+        "description": "Cap vrai en degrés (0 = nord)."
+      },
+      "velocity": {
+        "type": "number",
+        "nullable": true,
+        "description": "Vitesse sol en m/s."
+      },
+      "verticalRate": {
+        "type": "number",
+        "nullable": true,
+        "description": "Vitesse verticale en m/s (positif = montée)."
+      },
+      "onGround": {
+        "type": "boolean"
+      },
+      "squawk": {
+        "type": "string",
+        "nullable": true,
+        "description": "Code transpondeur Mode 3A / IFF."
+      },
+      "lastContact": {
+        "type": "string",
+        "description": "Dernier contact radio, ISO 8601."
+      },
+      "originCountry": {
+        "type": "string",
+        "nullable": true,
+        "description": "Pays d'immatriculation déclaré par le flux."
+      }
+    },
+    "required": [
+      "icao24",
+      "callsign",
+      "lat",
+      "lon",
+      "ll",
+      "altitude",
+      "heading",
+      "velocity",
+      "verticalRate",
+      "onGround",
+      "squawk",
+      "lastContact",
+      "originCountry"
+    ]
+  },
+  "AircraftRole": {
+    "description": "Rôle opérationnel de l'appareil dans la lutte contre le feu.",
+    "type": "string",
+    "enum": [
+      "helicopter",
+      "medevac",
+      "observation",
+      "transport",
+      "waterbomber"
+    ]
+  },
+  "AircraftStates": {
+    "description": "Positions courantes des appareils inscrits, avec le fournisseur qui les a données.",
+    "type": "object",
+    "properties": {
+      "feed": {
+        "type": "string",
+        "description": "Fournisseur en service — un opérateur doit savoir si le flux est réel ou d'exercice."
+      },
+      "feedHealth": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FlightFeedHealth"
+          }
+        ],
+        "nullable": true,
+        "description": "Santé du fournisseur : distingue « aucun appareil » de « flux indisponible »."
+      },
+      "at": {
+        "type": "string",
+        "description": "Instant de la réponse, ISO 8601."
+      },
+      "aircraft": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TrackedAircraftState"
+        }
+      }
+    },
+    "required": [
+      "feed",
+      "feedHealth",
+      "at",
+      "aircraft"
+    ]
+  },
   "AlertLevel": {
     "description": "Niveau d'alerte national : 1 routine, 2 vigilance, 3 vigilance renforcée, 4 urgence nationale.",
     "type": "object",
@@ -9,8 +147,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "level": {
         "type": "number",
         "enum": [
-          1,
           2,
+          1,
           3,
           4
         ]
@@ -210,6 +348,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "deployed",
       "rest",
       "unavailable"
+    ]
+  },
+  "AvlPriority": {
+    "description": "Priorité déclarée par le boîtier pour un enregistrement.",
+    "type": "string",
+    "enum": [
+      "high",
+      "low",
+      "panic"
     ]
   },
   "Casualties": {
@@ -662,8 +809,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "grade": {
         "type": "number",
         "enum": [
-          1,
           2,
+          1,
           3,
           4,
           5
@@ -1022,6 +1169,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "cond"
     ]
   },
+  "ErgDistances": {
+    "description": "Distances ERG d'un scénario (petit ou grand déversement).",
+    "type": "object",
+    "properties": {
+      "isolationM": {
+        "type": "number",
+        "description": "Zone d'isolement initial, en mètres — toutes directions."
+      },
+      "protectDayKm": {
+        "type": "number",
+        "description": "Distance d'action de protection sous le vent, en km — de jour."
+      },
+      "protectNightKm": {
+        "type": "number",
+        "description": "Distance d'action de protection sous le vent, en km — de nuit."
+      }
+    },
+    "required": [
+      "isolationM",
+      "protectDayKm",
+      "protectNightKm"
+    ]
+  },
   "FeedItem": {
     "type": "object",
     "properties": {
@@ -1095,6 +1265,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "occ",
       "statut",
       "depuis"
+    ]
+  },
+  "FlightFeedHealth": {
+    "description": "État d'un fournisseur de positions : disponible, ou refusé jusqu'à quand et pourquoi.",
+    "type": "object",
+    "properties": {
+      "available": {
+        "type": "boolean"
+      },
+      "reason": {
+        "type": "string",
+        "description": "Motif de l'indisponibilité, tel que le fournisseur l'a donné."
+      },
+      "retryAt": {
+        "type": "string",
+        "description": "Prochaine interrogation prévue, ISO 8601."
+      }
+    },
+    "required": [
+      "available"
     ]
   },
   "FloodFeedStatus": {
@@ -1768,6 +1958,218 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll"
     ]
   },
+  "IncidentDashboard": {
+    "description": "Ce qu'un commandement doit voir en arrivant sur une opération.",
+    "type": "object",
+    "properties": {
+      "incident": {
+        "$ref": "#/components/schemas/Incident"
+      },
+      "casualties": {
+        "type": "object",
+        "properties": {
+          "dead": {
+            "type": "number"
+          },
+          "injured": {
+            "type": "number"
+          },
+          "missing": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "dead",
+          "injured",
+          "missing",
+          "total"
+        ]
+      },
+      "engagement": {
+        "type": "object",
+        "properties": {
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "eff": {
+                  "type": "number"
+                },
+                "dispo": {
+                  "type": "string"
+                },
+                "readiness": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "nom",
+                "eff",
+                "dispo",
+                "readiness"
+              ]
+            }
+          },
+          "hospitals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "lits": {
+                  "type": "number"
+                },
+                "occ": {
+                  "type": "number"
+                },
+                "reserved": {
+                  "type": "number"
+                },
+                "libres": {
+                  "type": "number"
+                },
+                "saturation": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "nom",
+                "lits",
+                "occ",
+                "reserved",
+                "libres",
+                "saturation"
+              ]
+            }
+          },
+          "personnel": {
+            "type": "number"
+          },
+          "ambulances": {
+            "type": "number"
+          },
+          "helicopteres": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "units",
+          "hospitals",
+          "personnel",
+          "ambulances",
+          "helicopteres"
+        ]
+      },
+      "posts": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/DeployedPost"
+        },
+        "description": "Qui conduit l'opération (lot V-2)."
+      },
+      "missions": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "open": {
+            "type": "number"
+          },
+          "byState": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "byKind": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "latest": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "issuedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "state",
+                "label",
+                "issuedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "total",
+          "open",
+          "byState",
+          "byKind",
+          "latest"
+        ]
+      },
+      "subIncidents": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SubIncident"
+        }
+      },
+      "timeline": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FeedItem"
+        },
+        "description": "Le fil de CETTE opération — sur le champ `incidentId`, pas sur le texte."
+      }
+    },
+    "required": [
+      "incident",
+      "casualties",
+      "engagement",
+      "posts",
+      "missions",
+      "subIncidents",
+      "timeline"
+    ]
+  },
   "IncidentDeleted": {
     "description": "Suppression définitive d'un incident : son identifiant, et le nombre de cascades jouées.",
     "type": "object",
@@ -2145,6 +2547,31 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "initials"
     ]
   },
+  "Milestone": {
+    "description": "Jalon franchi, horodaté et attribué.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "enum": [
+          "en_route",
+          "handover",
+          "on_site"
+        ]
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "at",
+      "by"
+    ]
+  },
   "MissingSitrep": {
     "description": "Entité en retard de compte rendu.",
     "type": "object",
@@ -2200,6 +2627,198 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "missing",
       "cadenceMin"
+    ]
+  },
+  "MissionList": {
+    "description": "Liste de missions, telle que les routes de lecture la servent.",
+    "type": "object",
+    "properties": {
+      "missions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MissionSnapshot"
+        }
+      }
+    },
+    "required": [
+      "missions"
+    ]
+  },
+  "MissionPayload": {
+    "description": "Charge utile propre au `kind`. Union discriminée : le compilateur refuse de\nlire un champ d'ordre sur un transfert.",
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "order"
+            ]
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "etaMin": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "unitId"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "resource_request"
+            ]
+          },
+          "capability": {
+            "type": "string"
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "high",
+              "low",
+              "medium"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "capability",
+          "urgency"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "transfer"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "body",
+              "casualty",
+              "displaced"
+            ],
+            "description": "Ce qui est transféré : une victime, un corps, une personne à héberger."
+          },
+          "fromEntity": {
+            "type": "string",
+            "description": "Entité de départ et d'arrivée (site de triage → hôpital, hôpital → morgue…)."
+          },
+          "toEntity": {
+            "type": "string"
+          },
+          "triage": {
+            "type": "string",
+            "enum": [
+              "black",
+              "green",
+              "red",
+              "yellow"
+            ],
+            "description": "Catégorie de triage — jamais de donnée nominative (arbitrage Q3)."
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "subject",
+          "toEntity"
+        ]
+      }
+    ]
+  },
+  "MissionSnapshot": {
+    "description": "Forme sérialisable — le seul format qui traverse les frontières\n(persistance, HTTP, événements).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "order",
+          "resource_request",
+          "transfer"
+        ]
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "Incident de rattachement : TOUTE mission est ancrée à un incident."
+      },
+      "label": {
+        "type": "string"
+      },
+      "from": {
+        "$ref": "#/components/schemas/Party"
+      },
+      "to": {
+        "$ref": "#/components/schemas/Party"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "cancelled",
+          "completed",
+          "declined",
+          "in_progress",
+          "issued"
+        ]
+      },
+      "milestones": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Milestone"
+        }
+      },
+      "reason": {
+        "type": "string",
+        "description": "Motif — obligatoire au refus et à l'annulation."
+      },
+      "payload": {
+        "$ref": "#/components/schemas/MissionPayload"
+      },
+      "issuedAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "incidentId",
+      "label",
+      "from",
+      "to",
+      "state",
+      "milestones",
+      "payload",
+      "issuedAt",
+      "updatedAt"
     ]
   },
   "MorgueSite": {
@@ -2533,6 +3152,23 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "transfer"
     ]
   },
+  "MyTracker": {
+    "description": "Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun.",
+    "type": "object",
+    "properties": {
+      "tracker": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Tracker"
+          }
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "tracker"
+    ]
+  },
   "Notice": {
     "description": "Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire.",
     "anyOf": [
@@ -2590,6 +3226,140 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "ok"
+    ]
+  },
+  "OrderSnapshot": {
+    "description": "Représentation sérialisable d'un bon de travail — le seul format qui\ntraverse les frontières (persistance, HTTP, événements). Les noms de champs\nreprennent ceux déjà consommés par l'écran « Bons de travail » du frontend\npour que le module se branche sans adaptation côté web.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "subject": {
+        "type": "string"
+      },
+      "unit": {
+        "type": "string",
+        "description": "Unité responsable de l'exécution (ex. « 3e BG »)."
+      },
+      "assignee": {
+        "type": "string",
+        "description": "Exécutant nommé, ou chaîne vide tant qu'aucun n'est désigné."
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "high",
+          "low",
+          "medium",
+          "urgent"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "assigned",
+          "cancelled",
+          "done",
+          "inprogress",
+          "requested",
+          "verified"
+        ]
+      },
+      "sla": {
+        "type": "string",
+        "description": "Échéance affichable (ex. « Aujourd'hui 14:00 »)."
+      },
+      "created": {
+        "type": "string",
+        "description": "Horodatage affichable de création (ex. « 06:15 »)."
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "Incident de rattachement, si le bon découle d'une opération."
+      },
+      "cancelReason": {
+        "type": "string",
+        "description": "Motif d'annulation, renseigné uniquement à l'annulation."
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernière modification (ISO 8601) — utile au tri et à la synchronisation."
+      }
+    },
+    "required": [
+      "id",
+      "subject",
+      "unit",
+      "assignee",
+      "priority",
+      "status",
+      "sla",
+      "created",
+      "updatedAt"
+    ]
+  },
+  "OrderSummary": {
+    "description": "Indicateurs agrégés alimentant les tuiles de l'écran « Bons de travail ».",
+    "type": "object",
+    "properties": {
+      "total": {
+        "type": "number"
+      },
+      "open": {
+        "type": "number",
+        "description": "Bons ni terminés, ni vérifiés, ni annulés."
+      },
+      "inProgress": {
+        "type": "number"
+      },
+      "overdue": {
+        "type": "number",
+        "description": "Bons urgents non encore vérifiés — la file à surveiller."
+      },
+      "byStatus": {
+        "type": "object",
+        "properties": {
+          "requested": {
+            "type": "number"
+          },
+          "approved": {
+            "type": "number"
+          },
+          "assigned": {
+            "type": "number"
+          },
+          "inprogress": {
+            "type": "number"
+          },
+          "done": {
+            "type": "number"
+          },
+          "verified": {
+            "type": "number"
+          },
+          "cancelled": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "requested",
+          "approved",
+          "assigned",
+          "inprogress",
+          "done",
+          "verified",
+          "cancelled"
+        ]
+      }
+    },
+    "required": [
+      "total",
+      "open",
+      "inProgress",
+      "overdue",
+      "byStatus"
     ]
   },
   "OrsecBoard": {
@@ -2750,6 +3520,27 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "duty"
     ]
   },
+  "Party": {
+    "description": "Partie prenante d'une mission. `entity` cantonne la boucle à une entité\nprécise (unité U2, hôpital H4…) et sert la portée ABAC : c'est ce champ qui\npermet de dire « cette mission est pour VOUS » sans interroger l'annuaire.",
+    "type": "object",
+    "properties": {
+      "role": {
+        "type": "string",
+        "description": "Rôle attendu du côté concerné (ex. « resp_unit », « tacom »)."
+      },
+      "userId": {
+        "type": "string",
+        "description": "Matricule, quand la partie est une personne nommée."
+      },
+      "entity": {
+        "type": "string",
+        "description": "Entité concernée (identifiant d'unité, d'hôpital, d'abri, de morgue)."
+      }
+    },
+    "required": [
+      "role"
+    ]
+  },
   "PasswordResetNotice": {
     "description": "Un compte a oublié son mot de passe : l'administration doit lui régénérer un\ncode provisoire et le lui remettre. Adressée aux seuls administrateurs qui\npeuvent gérer ce compte.",
     "type": "object",
@@ -2863,6 +3654,266 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "draft",
       "expired",
       "review"
+    ]
+  },
+  "PlumeLevel": {
+    "description": "Sévérité d'une zone du panache (pilote la couleur côté carte).",
+    "type": "string",
+    "enum": [
+      "danger",
+      "protection",
+      "vigilance"
+    ]
+  },
+  "PlumeView": {
+    "description": "Panache servi au poste : le résultat du calcul, ses zones rendues en\nFeatureCollection GeoJSON — le contrat de la source MapLibre `nrbc-plume`.",
+    "type": "object",
+    "properties": {
+      "fc": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "FeatureCollection"
+            ]
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Feature"
+                  ]
+                },
+                "properties": {
+                  "$ref": "#/components/schemas/PlumeZoneProps"
+                },
+                "geometry": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "Polygon"
+                      ]
+                    },
+                    "coordinates": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "coordinates"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "properties",
+                "geometry"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "features"
+        ]
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "substance": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "un": {
+                "type": "string",
+                "description": "Numéro ONU (étiquette orange des transports de matières dangereuses).\n\nOPTIONNEL depuis le lot N-3d : 1 361 produits du référentiel n'en ont pas\n— ils ne voyagent pas sous régime ADR mais restent dangereux, et une\nbibliothèque de consultation n'a aucune raison de les taire."
+              },
+              "ergGuide": {
+                "type": "string",
+                "description": "Guide orange ERG correspondant (consignes d'intervention)."
+              },
+              "labels": {
+                "type": "object",
+                "properties": {
+                  "fr": {
+                    "type": "string"
+                  },
+                  "ar": {
+                    "type": "string"
+                  },
+                  "en": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fr",
+                  "ar",
+                  "en"
+                ]
+              },
+              "ergVerified": {
+                "type": "boolean",
+                "description": "`true` = distances relevées sur la fiche CAMEO Chemicals (NOAA) alignée\nERG 2024. `false` = ordres de grandeur d'éditions antérieures, à confirmer\nsur la table 1 de l'ERG 2024 avant tout emploi opérationnel — l'UI\nl'affiche."
+              }
+            },
+            "required": [
+              "id",
+              "ergGuide",
+              "labels",
+              "ergVerified"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "hasErgDistances": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "hasErgDistances"
+            ]
+          }
+        ],
+        "nullable": true
+      },
+      "spill": {
+        "type": "string",
+        "enum": [
+          "large",
+          "small"
+        ]
+      },
+      "hour": {
+        "type": "number",
+        "description": "Échéance : H+0 … H+6 (heures de prévision)."
+      },
+      "wind": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlumeWind"
+          }
+        ],
+        "nullable": true,
+        "description": "Vent du pas retenu — absent si la prévision est indisponible."
+      },
+      "models": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "atp45",
+            "erg"
+          ]
+        }
+      },
+      "generatedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "fc",
+      "incidentId",
+      "substance",
+      "spill",
+      "hour",
+      "wind",
+      "models",
+      "generatedAt"
+    ]
+  },
+  "PlumeWind": {
+    "description": "Vent retenu pour un pas horaire du panache.",
+    "type": "object",
+    "properties": {
+      "speedKmh": {
+        "type": "number",
+        "description": "Vitesse à 10 m, km/h."
+      },
+      "fromDeg": {
+        "type": "number",
+        "description": "Direction MÉTÉO (d'où vient le vent), degrés depuis le nord."
+      },
+      "time": {
+        "type": "string",
+        "description": "Heure UTC du pas de prévision utilisé (ISO)."
+      },
+      "isDay": {
+        "type": "boolean",
+        "description": "Jour (7 h–19 h locales) ou nuit — choisit la distance ERG applicable."
+      }
+    },
+    "required": [
+      "speedKmh",
+      "fromDeg",
+      "time",
+      "isDay"
+    ]
+  },
+  "PlumeZoneProps": {
+    "description": "Propriétés portées par chaque Feature GeoJSON du panache.",
+    "type": "object",
+    "properties": {
+      "model": {
+        "type": "string",
+        "enum": [
+          "atp45",
+          "erg"
+        ]
+      },
+      "level": {
+        "$ref": "#/components/schemas/PlumeLevel"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "circle",
+          "square",
+          "wedge"
+        ]
+      },
+      "radiusKm": {
+        "type": "number",
+        "nullable": true
+      },
+      "reachKm": {
+        "type": "number",
+        "nullable": true
+      },
+      "lowWind": {
+        "type": "boolean",
+        "description": "Nappe d'AXE sous le seuil de vent : la carte la trace en tireté, ce n'est pas un périmètre."
+      }
+    },
+    "required": [
+      "model",
+      "level",
+      "kind",
+      "radiusKm",
+      "reachKm",
+      "lowWind"
     ]
   },
   "Presence": {
@@ -4036,6 +5087,370 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "labels"
     ]
   },
+  "Substance": {
+    "description": "Substance chimique du catalogue (source : table 1 de l'ERG 2024).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "un": {
+        "type": "string",
+        "description": "Numéro ONU (étiquette orange des transports de matières dangereuses).\n\nOPTIONNEL depuis le lot N-3d : 1 361 produits du référentiel n'en ont pas\n— ils ne voyagent pas sous régime ADR mais restent dangereux, et une\nbibliothèque de consultation n'a aucune raison de les taire."
+      },
+      "cas": {
+        "type": "string",
+        "description": "Numéro CAS — clé de recherche dans les bases chimiques."
+      },
+      "ergGuide": {
+        "type": "string",
+        "description": "Guide orange ERG correspondant (consignes d'intervention)."
+      },
+      "labels": {
+        "type": "object",
+        "properties": {
+          "fr": {
+            "type": "string"
+          },
+          "ar": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fr",
+          "ar",
+          "en"
+        ]
+      },
+      "synonyms": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Synonymes et noms commerciaux — la recherche doit les trouver."
+      },
+      "hazardClass": {
+        "type": "string",
+        "description": "Classe de danger ADR (pilote le pictogramme, lot N-1)."
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "gas",
+          "liquid"
+        ],
+        "description": "État physique au rejet — pilote le symbole et le vocabulaire de l'UI."
+      },
+      "small": {
+        "$ref": "#/components/schemas/ErgDistances"
+      },
+      "large": {
+        "$ref": "#/components/schemas/ErgDistances"
+      },
+      "sheet": {
+        "$ref": "#/components/schemas/SubstanceSheet"
+      },
+      "sheetVerified": {
+        "type": "boolean",
+        "description": "La FICHE a-t-elle été confrontée à la fiche CAMEO Chemicals (NOAA) ?\n\nDistinct de `ergVerified`, qui ne porte que sur les distances. Une fiche\njuste n'implique pas des distances justes, et l'inverse non plus."
+      },
+      "ergVerified": {
+        "type": "boolean",
+        "description": "`true` = distances relevées sur la fiche CAMEO Chemicals (NOAA) alignée\nERG 2024. `false` = ordres de grandeur d'éditions antérieures, à confirmer\nsur la table 1 de l'ERG 2024 avant tout emploi opérationnel — l'UI\nl'affiche."
+      }
+    },
+    "required": [
+      "id",
+      "ergGuide",
+      "labels",
+      "state",
+      "ergVerified"
+    ]
+  },
+  "SubstanceLibrary": {
+    "description": "Bibliothèque consultable : la page demandée, le compte réel, l'index A–Z et la provenance.",
+    "type": "object",
+    "properties": {
+      "substances": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SubstanceSummary"
+        }
+      },
+      "matched": {
+        "type": "number",
+        "description": "Nombre d'entrées CORRESPONDANTES, avant le plafond de `limit`."
+      },
+      "index": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
+        },
+        "description": "Effectif par lettre sur TOUTE la bibliothèque — alimente l'index A–Z."
+      },
+      "provenance": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "number"
+              },
+              "ergVerified": {
+                "type": "number"
+              },
+              "withErgDistances": {
+                "type": "number"
+              },
+              "sheetVerified": {
+                "type": "number"
+              },
+              "withSheet": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "total",
+              "ergVerified",
+              "withErgDistances",
+              "sheetVerified",
+              "withSheet"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "origins": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "retrievedAt": {
+                      "type": "string"
+                    },
+                    "authorization": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "retrievedAt",
+                    "authorization",
+                    "count"
+                  ]
+                },
+                "nullable": true
+              }
+            },
+            "required": [
+              "origins"
+            ]
+          }
+        ]
+      }
+    },
+    "required": [
+      "substances",
+      "matched",
+      "index",
+      "provenance"
+    ]
+  },
+  "SubstanceList": {
+    "description": "Catalogue des substances, tel que `GET /nrbc/substances` le sert.",
+    "type": "object",
+    "properties": {
+      "substances": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Substance"
+        }
+      }
+    },
+    "required": [
+      "substances"
+    ]
+  },
+  "SubstanceSheet": {
+    "description": "Fiche opérationnelle d'une substance — dimension « CAMEO Chemicals » (lot N-3).\n\nL'ERG donne des DISTANCES ; CAMEO Chemicals donne le COMPORTEMENT : à quoi\nressemble le produit, où va son nuage, ce qu'il fait aux poumons, ce qu'il\nfait au contact de l'eau. Ce sont deux jeux de données distincts, et les\nconfondre conduirait à croire qu'une fiche vérifiée vaut distance vérifiée.\n\nTous les champs sont en français : ils sont lus par l'intervenant, pas par une\nmachine.",
+    "type": "object",
+    "properties": {
+      "appearance": {
+        "type": "string",
+        "description": "Aspect et odeur — la reconnaissance sur zone commence par là."
+      },
+      "vaporDensity": {
+        "type": "number",
+        "description": "Densité de vapeur rapportée à l'air.\n`> 1` : le nuage rampe et s'accumule dans les points bas, les caves, les\nfosses. `< 1` : il s'élève. Ce seul chiffre change le sens d'évacuation."
+      },
+      "boilingPointC": {
+        "type": "number"
+      },
+      "behaviour": {
+        "type": "string",
+        "description": "Comportement au rejet — ce que l'intervenant doit anticiper."
+      },
+      "health": {
+        "type": "string"
+      },
+      "fire": {
+        "type": "string"
+      },
+      "reactivity": {
+        "type": "string",
+        "description": "Réactivité et incompatibilités — l'eau en est souvent une."
+      },
+      "ppe": {
+        "type": "string",
+        "description": "Protection individuelle minimale."
+      },
+      "firstAid": {
+        "type": "string",
+        "description": "Conduite à tenir devant une victime — le geste, pas la théorie."
+      },
+      "fireFighting": {
+        "type": "string",
+        "description": "Lutte contre l'incendie : agents, précautions, ce qu'il ne faut pas faire."
+      },
+      "nonFireResponse": {
+        "type": "string",
+        "description": "Intervention hors incendie : endiguement, absorption, décontamination."
+      },
+      "profile": {
+        "type": "string",
+        "description": "Profil chimique — comportement détaillé, produits de décomposition."
+      },
+      "specialHazards": {
+        "type": "string",
+        "description": "Dangers particuliers signalés hors des rubriques précédentes."
+      },
+      "isolationAdvice": {
+        "type": "string",
+        "description": "Consignes d'isolement et d'évacuation rédigées (distinctes des distances ERG)."
+      },
+      "idlhPpm": {
+        "type": "number",
+        "description": "Seuil IDLH en ppm (NIOSH) — « immédiatement dangereux pour la vie ou la\nsanté ». Sert à qualifier une mesure de terrain, pas à poser un périmètre."
+      },
+      "flashPointC": {
+        "type": "number",
+        "description": "Point d'éclair en °C, quand la source n'est pas la NFPA."
+      }
+    },
+    "required": [
+      "appearance",
+      "behaviour",
+      "health",
+      "fire",
+      "reactivity",
+      "ppe"
+    ]
+  },
+  "SubstanceSummary": {
+    "description": "Ce que la LISTE transporte : tout sauf la fiche, qui pèse trop.",
+    "allOf": [
+      {
+        "type": "object",
+        "properties": {
+          "small": {
+            "$ref": "#/components/schemas/ErgDistances"
+          },
+          "large": {
+            "$ref": "#/components/schemas/ErgDistances"
+          },
+          "id": {
+            "type": "string"
+          },
+          "un": {
+            "type": "string",
+            "description": "Numéro ONU (étiquette orange des transports de matières dangereuses).\n\nOPTIONNEL depuis le lot N-3d : 1 361 produits du référentiel n'en ont pas\n— ils ne voyagent pas sous régime ADR mais restent dangereux, et une\nbibliothèque de consultation n'a aucune raison de les taire."
+          },
+          "ergGuide": {
+            "type": "string",
+            "description": "Guide orange ERG correspondant (consignes d'intervention)."
+          },
+          "labels": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string"
+              },
+              "ar": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "fr",
+              "ar",
+              "en"
+            ]
+          },
+          "ergVerified": {
+            "type": "boolean",
+            "description": "`true` = distances relevées sur la fiche CAMEO Chemicals (NOAA) alignée\nERG 2024. `false` = ordres de grandeur d'éditions antérieures, à confirmer\nsur la table 1 de l'ERG 2024 avant tout emploi opérationnel — l'UI\nl'affiche."
+          },
+          "cas": {
+            "type": "string",
+            "description": "Numéro CAS — clé de recherche dans les bases chimiques."
+          },
+          "synonyms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Synonymes et noms commerciaux — la recherche doit les trouver."
+          },
+          "hazardClass": {
+            "type": "string",
+            "description": "Classe de danger ADR (pilote le pictogramme, lot N-1)."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "liquid"
+            ],
+            "description": "État physique au rejet — pilote le symbole et le vocabulaire de l'UI."
+          },
+          "sheetVerified": {
+            "type": "boolean",
+            "description": "La FICHE a-t-elle été confrontée à la fiche CAMEO Chemicals (NOAA) ?\n\nDistinct de `ergVerified`, qui ne porte que sur les distances. Une fiche\njuste n'implique pas des distances justes, et l'inverse non plus."
+          }
+        },
+        "required": [
+          "id",
+          "ergGuide",
+          "labels",
+          "ergVerified",
+          "state"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "hasSheet": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hasSheet"
+        ]
+      }
+    ]
+  },
   "TempCode": {
     "description": "Code provisoire d'un compte : `null` une fois le mot de passe choisi.",
     "type": "object",
@@ -4047,6 +5462,252 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "tempPassword"
+    ]
+  },
+  "TrackedAircraft": {
+    "description": "Un aéronef inscrit à la surveillance par un opérateur.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "code": {
+        "type": "string",
+        "description": "Code saisi, normalisé (majuscules, sans espaces ni tirets)."
+      },
+      "codeKind": {
+        "$ref": "#/components/schemas/AircraftCodeKind"
+      },
+      "icao24": {
+        "type": "string",
+        "description": "Adresse OACI 24 bits, quand elle est connue (minuscules).\n\nRenseignée d'office si le code saisi EST une adresse OACI, sinon laissée à\nl'opérateur. C'est le seul appariement sans ambiguïté : dès qu'elle existe,\nelle prime sur l'indicatif et le squawk."
+      },
+      "label": {
+        "type": "string",
+        "description": "Libellé lisible affiché sur la carte (ex. « Canadair 01 »)."
+      },
+      "role": {
+        "$ref": "#/components/schemas/AircraftRole"
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "Incident auquel l'appareil est rattaché, si engagé."
+      },
+      "archived": {
+        "type": "boolean",
+        "description": "Un appareil archivé n'est plus interrogé ni affiché."
+      },
+      "addedAt": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "addedBy": {
+        "type": "string",
+        "description": "Identifiant de l'opérateur qui l'a inscrit (traçabilité)."
+      }
+    },
+    "required": [
+      "id",
+      "code",
+      "codeKind",
+      "label",
+      "role",
+      "archived",
+      "addedAt",
+      "addedBy"
+    ]
+  },
+  "TrackedAircraftState": {
+    "description": "Un appareil inscrit, enrichi de sa position si le flux l'a vu.",
+    "type": "object",
+    "properties": {
+      "aircraft": {
+        "$ref": "#/components/schemas/TrackedAircraft"
+      },
+      "position": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AircraftPosition"
+          }
+        ],
+        "nullable": true
+      },
+      "status": {
+        "$ref": "#/components/schemas/TrackingStatus"
+      }
+    },
+    "required": [
+      "aircraft",
+      "position",
+      "status"
+    ]
+  },
+  "Tracker": {
+    "description": "Un traceur déclaré au registre.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "imei": {
+        "type": "string",
+        "description": "IMEI à 15 chiffres — la seule identité que le boîtier présente. Pour un\npartage par l'application : la clé `app:<matricule>`, qu'aucun boîtier ne\npeut présenter."
+      },
+      "source": {
+        "$ref": "#/components/schemas/TrackerSource"
+      },
+      "account": {
+        "type": "string",
+        "description": "Partage par l'application : le compte (matricule) qui partage sa position."
+      },
+      "label": {
+        "type": "string",
+        "description": "Nom d'usage : « Ambulance 04 », « VLTT Cne Alami »."
+      },
+      "target": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TrackerTarget"
+          }
+        ],
+        "nullable": true
+      },
+      "incidentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Opération sur laquelle le moyen est engagé, si elle est connue."
+      },
+      "archived": {
+        "type": "boolean",
+        "description": "Traceur retiré du service sans être effacé : il cesse d'être admis à la\npoignée de main et sort des cartes, mais son historique reste lisible."
+      },
+      "createdBy": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "last": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TrackerFix"
+          }
+        ],
+        "nullable": true,
+        "description": "Dernière position EXPLOITABLE reçue, ou `null` si le boîtier n'a jamais eu de fix."
+      },
+      "lastSeenAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Dernier contact, fix ou non. Distinct de `last` à dessein : un boîtier peut\némettre fidèlement depuis un sous-sol sans jamais se localiser. Confondre\nles deux ferait passer un boîtier vivant pour un boîtier muet."
+      },
+      "trail": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TrackerFix"
+        },
+        "description": "Trace récente, du plus ancien au plus récent. Bornée — voir TRAIL_MAX."
+      }
+    },
+    "required": [
+      "id",
+      "imei",
+      "source",
+      "label",
+      "target",
+      "incidentId",
+      "archived",
+      "createdBy",
+      "createdAt",
+      "last",
+      "lastSeenAt",
+      "trail"
+    ]
+  },
+  "TrackerFix": {
+    "description": "Une position relevée par un traceur, telle qu'ARGOS la conserve.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "number",
+        "description": "Millisecondes UTC — l'horodatage du BOÎTIER, pas celui de la réception."
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat] en degrés."
+      },
+      "speedKmh": {
+        "type": "number"
+      },
+      "headingDeg": {
+        "type": "number"
+      },
+      "altitudeM": {
+        "type": "number"
+      },
+      "satellites": {
+        "type": "number"
+      },
+      "priority": {
+        "$ref": "#/components/schemas/AvlPriority"
+      }
+    },
+    "required": [
+      "at",
+      "ll",
+      "speedKmh",
+      "headingDeg",
+      "altitudeM",
+      "satellites",
+      "priority"
+    ]
+  },
+  "TrackerSource": {
+    "description": "D'où viennent les positions.\n - `device` : un boîtier FMC920 sur le réseau, identifié par son IMEI à la\n   poignée de main TCP (ADR 0008) ;\n - `app`    : le compte d'un personnel partage la position de son téléphone\n   depuis l'application ; seul CE compte peut verser ses positions, et un\n   compte n'a qu'un partage (ADR 0008, révision).",
+    "type": "string",
+    "enum": [
+      "app",
+      "device"
+    ]
+  },
+  "TrackerTarget": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/TrackerTargetKind"
+      },
+      "id": {
+        "type": "string",
+        "description": "Identifiant du moyen dans son propre registre (U1, VEH-12, matricule…)."
+      }
+    },
+    "required": [
+      "kind",
+      "id"
+    ]
+  },
+  "TrackerTargetKind": {
+    "description": "Ce qu'un traceur équipe.\n\nLe rattachement est TYPÉ plutôt que d'être un identifiant nu : ARGOS suit des\nunités, des véhicules et des personnels, et un boîtier posé sur une ambulance\nne se lit pas comme un boîtier porté par un chef de détachement. Le type dit\ncomment interpréter la trace.",
+    "type": "string",
+    "enum": [
+      "equipment",
+      "personnel",
+      "unit",
+      "vehicle"
+    ]
+  },
+  "TrackingStatus": {
+    "description": "État de suivi d'un appareil inscrit.",
+    "type": "string",
+    "enum": [
+      "airborne",
+      "ground",
+      "no_signal"
     ]
   },
   "TransportMovement": {

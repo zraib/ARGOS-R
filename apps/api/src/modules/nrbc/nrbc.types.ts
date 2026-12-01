@@ -38,7 +38,6 @@ export interface ErgDistances {
   protectNightKm: number;
 }
 
-/** Substance chimique du catalogue (source : table 1 de l'ERG 2024). */
 /**
  * Fiche opérationnelle d'une substance — dimension « CAMEO Chemicals » (lot N-3).
  *
@@ -95,6 +94,7 @@ export interface SubstanceSheet {
   flashPointC?: number;
 }
 
+/** Substance chimique du catalogue (source : table 1 de l'ERG 2024). */
 export interface Substance {
   id: string;
   /**
@@ -206,4 +206,35 @@ export interface PlumeResult {
   zones: PlumeZone[];
   models: PlumeModelId[];
   generatedAt: string;
+}
+
+/** Catalogue des substances, tel que `GET /nrbc/substances` le sert. */
+export interface SubstanceList {
+  substances: Substance[];
+}
+
+/** Propriétés portées par chaque Feature GeoJSON du panache. */
+export interface PlumeZoneProps {
+  model: PlumeModelId;
+  level: PlumeLevel;
+  kind: PlumeZone["kind"];
+  radiusKm: number | null;
+  reachKm: number | null;
+  /** Nappe d'AXE sous le seuil de vent : la carte la trace en tireté, ce n'est pas un périmètre. */
+  lowWind: boolean;
+}
+
+/**
+ * Panache servi au poste : le résultat du calcul, ses zones rendues en
+ * FeatureCollection GeoJSON — le contrat de la source MapLibre `nrbc-plume`.
+ */
+export interface PlumeView extends Omit<PlumeResult, "zones"> {
+  fc: {
+    type: "FeatureCollection";
+    features: {
+      type: "Feature";
+      properties: PlumeZoneProps;
+      geometry: { type: "Polygon"; coordinates: [number, number][][] };
+    }[];
+  };
 }

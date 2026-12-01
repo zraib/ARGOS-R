@@ -11,7 +11,6 @@ import { SubstanceSheetModal } from "@/components/substances/SubstanceSheetModal
 import {
   ALPHABET,
   pictogramFor,
-  type LibraryResponse,
   type Substance,
 } from "@/lib/nrbc/substance";
 
@@ -118,11 +117,10 @@ export default function SubstancesPage() {
           lang,
         });
         if (!vivant) return;
-        const d = data as unknown as LibraryResponse | undefined;
-        if (d) {
-          setList(d.substances);
-          setMatched(d.matched);
-          setIndex(d.index);
+        if (data) {
+          setList(data.substances);
+          setMatched(data.matched);
+          setIndex(data.index);
         }
         setChargement(false);
       })();

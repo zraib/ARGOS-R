@@ -81,10 +81,9 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
       // s'adressent à la conduite en général et non à un destinataire nommé.
       api.getMissions(undefined, true),
     ]);
-    const pick = (r: PromiseSettledResult<{ data?: unknown }>): Mission[] => {
+    const pick = (r: PromiseSettledResult<{ data?: { missions: Mission[] } }>): Mission[] => {
       if (r.status !== "fulfilled") return [];
-      const d = r.value.data as { missions?: Mission[] } | undefined;
-      return d?.missions ?? [];
+      return r.value.data?.missions ?? [];
     };
     set({
       missionInbox: pick(inbox),

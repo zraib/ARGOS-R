@@ -1,11 +1,13 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { TrackingService } from "@/modules/tracking/tracking.service";
 import { DeclareTrackerDto, SharePositionDto, UpdateTrackerDto } from "@/modules/tracking/http/tracking.dto";
 import { SelfService } from "@/common/decorators/self-service.decorator";
+import type { MyTracker } from "@/modules/tracking/tracking.types";
 
 // ============================================================================
 // ARGOS — adaptateur HTTP du suivi de traceurs FMC920 (lot N-2)
@@ -31,6 +33,7 @@ export class TrackingController {
   constructor(private readonly tracking: TrackingService) {}
 
   @Get("trackers")
+  @ApiReturns("Tracker", { array: true })
   @RequirePermission("tracking:view")
   @ApiOperation({
     summary: "Traceurs déclarés, avec leur dernière position connue.",
@@ -46,13 +49,15 @@ export class TrackingController {
   }
 
   @Get("trackers/mine")
+  @ApiReturns("MyTracker")
   @SelfService()
   @ApiOperation({ summary: "Le partage de position de MON compte (null si aucun n'est déclaré)." })
-  async mine(@CurrentUser() user: AuthUser) {
+  async mine(@CurrentUser() user: AuthUser): Promise<MyTracker> {
     return { tracker: await this.tracking.mine(user.username) };
   }
 
   @Post("trackers/:id/position")
+  @ApiReturns("Tracker", { status: 201 })
   @SelfService()
   @ApiOperation({ summary: "Verser la position de mon téléphone sur MON partage (application) — seul le compte du partage peut verser, et seulement sur un partage actif : un compte ne dit que sa propre position." })
   @ApiResponse({ status: 403, description: "Ce partage n'est pas celui du compte connecté." })
@@ -62,6 +67,7 @@ export class TrackingController {
   }
 
   @Get("trackers/:id")
+  @ApiReturns("Tracker")
   @RequirePermission("tracking:view")
   @ApiOperation({ summary: "Un traceur et sa trace récente." })
   @ApiResponse({ status: 404, description: "Traceur inconnu." })
@@ -70,6 +76,7 @@ export class TrackingController {
   }
 
   @Post("trackers")
+  @ApiReturns("Tracker", { status: 201 })
   @RequirePermission("tracking:create")
   @ApiOperation({
     summary: "Déclarer un traceur — sans quoi le boîtier n'est pas admis.",
@@ -91,6 +98,7 @@ export class TrackingController {
   }
 
   @Patch("trackers/:id")
+  @ApiReturns("Tracker")
   @RequirePermission("tracking:update")
   @ApiOperation({
     summary: "Modifier le libellé, le rattachement, l'engagement, ou archiver.",
@@ -105,6 +113,7 @@ export class TrackingController {
   }
 
   @Delete("trackers/:id")
+  @ApiReturns("Deleted")
   @RequirePermission("tracking:delete")
   @ApiOperation({
     summary: "Supprimer définitivement un traceur — SUPERADMIN uniquement.",
