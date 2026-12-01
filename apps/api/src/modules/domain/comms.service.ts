@@ -309,7 +309,7 @@ export class CommsService {
       const parti = pruneDemoComms(this.categories, this.messages);
       const notes = [
         parti.messages ? `${parti.messages} message${parti.messages > 1 ? "s" : ""} d'exemple` : "",
-        parti.channels ? `${parti.channels} canal${parti.channels > 1 ? "aux" : ""} de démonstration` : "",
+        parti.channels ? `${parti.channels} ${parti.channels > 1 ? "canaux" : "canal"} de démonstration` : "",
       ].filter(Boolean);
       if (notes.length) {
         noteDemoRemoval(notes);
