@@ -151,6 +151,7 @@ export interface OwnProfile {
 
 /** Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo. */
 export interface UpdatedProfile {
+  /** Nom affiché (« Prénom Nom »), comme dans le profil. */
   nom: string;
   photo?: string;
 }
@@ -161,6 +162,23 @@ const generateTempPassword = generateTempCode;
 /** Nom affiché d'un compte : « Prénom Nom » si le prénom est renseigné. */
 export function displayName(u: { nom: string; prenom?: string }): string {
   return u.prenom ? `${u.prenom} ${u.nom}` : u.nom;
+}
+
+/**
+ * Applique un nom affiché saisi par l'utilisateur (« Prénom Nom »). Le profil
+ * montre le nom complet ; l'enregistrer tel quel dans `nom` doublait le
+ * prénom (« Karim Karim Bennani »). S'il commence par le prénom connu, seul le
+ * reste devient le nom ; sinon le nom complet saisi remplace prénom et nom.
+ */
+export function setDisplayName(u: { nom: string; prenom?: string }, saisi: string): void {
+  const full = saisi.trim().replace(/\s+/g, " ");
+  if (!full) return;
+  if (u.prenom && full.toLowerCase().startsWith(`${u.prenom.toLowerCase()} `)) {
+    u.nom = full.slice(u.prenom.length + 1);
+    return;
+  }
+  u.prenom = undefined;
+  u.nom = full;
 }
 
 function userActive(u: ManagedUser): boolean {
@@ -929,10 +947,10 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   updateOwnProfile(matricule: string, patch: { nom?: string; photo?: string | null }): UpdatedProfile {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
-    if (patch.nom !== undefined && patch.nom.trim()) u.nom = patch.nom.trim();
+    if (patch.nom !== undefined && patch.nom.trim()) setDisplayName(u, patch.nom);
     if (patch.photo !== undefined) u.photo = patch.photo === null ? undefined : patch.photo;
     this.persist();
-    return { nom: u.nom, photo: u.photo };
+    return { nom: displayName(u), photo: u.photo };
   }
 
   changePassword(matricule: string, newPassword: string): void {
