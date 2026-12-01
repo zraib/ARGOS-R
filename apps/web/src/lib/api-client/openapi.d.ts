@@ -5484,6 +5484,7 @@ export interface components {
         };
         /** @description Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo. */
         UpdatedProfile: {
+            /** @description Nom affiché (« Prénom Nom »), comme dans le profil. */
             nom: string;
             photo?: string;
         };
