@@ -6468,7 +6468,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "type": "object",
     "properties": {
       "nom": {
-        "type": "string"
+        "type": "string",
+        "description": "Nom affiché (« Prénom Nom »), comme dans le profil."
       },
       "photo": {
         "type": "string"

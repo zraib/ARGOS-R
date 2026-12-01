@@ -31,6 +31,15 @@ export type CreatePostBody = Json<NonNullable<paths["/api/incidents/{id}/posts"]
 export type UpdatePostBody = Json<NonNullable<paths["/api/incidents/{id}/posts/{postId}"]["patch"]["requestBody"]>>;
 /** Fiche d'une pièce jointe versée — le contenu vit côté serveur (lot COMMS). */
 export type CommsAttachment = { id: string; name: string; mime: string; bytes: number };
+/**
+ * Ce qu'un message porte d'une pièce jointe : ces quatre champs, et eux seuls.
+ * La fiche rendue au versement en a d'autres (empreinte, auteur, date) que
+ * l'API refuse dans un message (400 « property sha256 should not exist ») :
+ * les recopier tels quels faisait échouer tout envoi avec pièce jointe.
+ */
+export function attachmentRef(a: CommsAttachment): CommsAttachment {
+  return { id: a.id, name: a.name, mime: a.mime, bytes: a.bytes };
+}
 // Traceurs GPS FMC920 (lot N-2). Le type de la RÉPONSE est exporté aussi : la
 // carte et l'écran de gestion lisent la même forme, qui vient du contrat.
 export type DeclareTrackerBody = Json<NonNullable<paths["/api/tracking/trackers"]["post"]["requestBody"]>>;
@@ -301,7 +310,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getComms: () => client.GET("/api/comms"),
     /** Envoie un message, avec ou sans pièce jointe déjà versée. */
     sendMessage: (channelId: string, txt: string, attachment?: CommsAttachment) =>
-      client.POST("/api/comms/messages", { body: { channelId, txt, ...(attachment ? { attachment } : {}) } }),
+      client.POST("/api/comms/messages", { body: { channelId, txt, ...(attachment ? { attachment: attachmentRef(attachment) } : {}) } }),
     /** Accusé « remis » / « lu » d'une conversation directe, jusqu'à ce message. */
     sendReceipt: (channelId: string, state: "delivered" | "read", upToId: number) =>
       client.POST("/api/comms/channels/{id}/receipts", { params: { path: { id: channelId } }, body: { state, upToId } }),

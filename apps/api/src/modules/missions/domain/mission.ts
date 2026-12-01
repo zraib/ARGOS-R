@@ -149,6 +149,65 @@ function requireText(value: string | undefined, field: string, max = 120): strin
   return v;
 }
 
+/** Valeur d'une liste fermée, ou erreur de validation qui la nomme. */
+function requireOneOf<T extends string>(value: unknown, allowed: readonly T[], field: string): T {
+  if (typeof value === "string" && (allowed as readonly string[]).includes(value)) return value as T;
+  throw new MissionValidationError(`Le champ « ${field} » doit valoir ${allowed.join(", ")}.`);
+}
+
+/** Texte facultatif, borné ; absent s'il est vide. */
+function optionalText(value: string | undefined, field: string, max: number): string | undefined {
+  const v = (value ?? "").trim();
+  if (!v) return undefined;
+  if (v.length > max) throw new MissionValidationError(`Le champ « ${field} » dépasse ${max} caractères.`);
+  return v;
+}
+
+/**
+ * Valide la charge utile SELON SA NATURE. La requête HTTP marque tous ces
+ * champs facultatifs (une seule forme pour trois natures) : sans ce contrôle,
+ * un ordre sans unité ou un transfert sans destination était enregistré, et
+ * le contrat annonçait des champs toujours présents qui manquaient.
+ */
+function requirePayload(p: MissionPayload | undefined): MissionPayload {
+  const kind = p?.kind;
+  if (!kind || !MISSION_KINDS.includes(kind)) {
+    throw new MissionValidationError(`Nature de mission inconnue : ${String(kind)}.`);
+  }
+  const raw = p as Partial<Record<string, unknown>>;
+  const note = optionalText(raw.note as string | undefined, "note", 400);
+  if (kind === "order") {
+    const etaMin = raw.etaMin;
+    if (etaMin !== undefined && (typeof etaMin !== "number" || !Number.isInteger(etaMin) || etaMin < 0)) {
+      throw new MissionValidationError("Le champ « etaMin » doit être un nombre entier de minutes.");
+    }
+    return {
+      kind,
+      unitId: requireText(raw.unitId as string | undefined, "unité", 40),
+      ...(note ? { note } : {}),
+      ...(etaMin !== undefined ? { etaMin: etaMin as number } : {}),
+    };
+  }
+  if (kind === "resource_request") {
+    return {
+      kind,
+      capability: requireText(raw.capability as string | undefined, "capacité", 40),
+      urgency: requireOneOf(raw.urgency, ["low", "medium", "high"] as const, "urgence"),
+      ...(note ? { note } : {}),
+    };
+  }
+  const fromEntity = optionalText(raw.fromEntity as string | undefined, "entité de départ", 40);
+  const triage = raw.triage === undefined ? undefined : requireOneOf(raw.triage, ["red", "yellow", "green", "black"] as const, "triage");
+  return {
+    kind,
+    subject: requireOneOf(raw.subject, ["casualty", "body", "displaced"] as const, "objet du transfert"),
+    toEntity: requireText(raw.toEntity as string | undefined, "entité d'arrivée", 40),
+    ...(fromEntity ? { fromEntity } : {}),
+    ...(triage ? { triage } : {}),
+    ...(note ? { note } : {}),
+  };
+}
+
 /** Valide une partie prenante. */
 function requireParty(p: Party | undefined, field: string): Party {
   if (!p) throw new MissionValidationError(`Le champ « ${field} » est obligatoire.`);
@@ -200,13 +259,11 @@ export class Mission {
 
   /** Émet une nouvelle mission à l'état « émise ». */
   static issue(props: NewMissionProps, now: Date): Mission {
-    if (!MISSION_KINDS.includes(props.payload?.kind)) {
-      throw new MissionValidationError(`Nature de mission inconnue : ${String(props.payload?.kind)}.`);
-    }
+    const payload = requirePayload(props.payload);
     const at = now.toISOString();
     return new Mission(
       requireText(props.id, "identifiant", 32),
-      props.payload.kind,
+      payload.kind,
       requireText(props.incidentId, "incident"),
       requireText(props.label, "objet", MAX_LABEL),
       requireParty(props.from, "émetteur"),
@@ -214,7 +271,7 @@ export class Mission {
       "issued",
       [],
       undefined,
-      props.payload,
+      payload,
       at,
       at,
     );

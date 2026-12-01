@@ -43,6 +43,7 @@ import { loadDevState, saveDevState } from "@/common/dev-store";
 import { SerialWriter } from "@/common/serial-writer";
 import { IAM_STORE, type IamSnapshot, type IamStore } from "@/modules/iam/iam.store";
 import { generateTempCode, hashPassword, isPasswordHash, safeEqual, verifyPassword } from "@/modules/iam/password-hash";
+import { isSealedCode, openCode, sealCode } from "@/modules/iam/temp-code-seal";
 
 /**
  * Compte utilisateur géré (registre serveur). En production, ces identités sont
@@ -151,6 +152,7 @@ export interface OwnProfile {
 
 /** Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo. */
 export interface UpdatedProfile {
+  /** Nom affiché (« Prénom Nom »), comme dans le profil. */
   nom: string;
   photo?: string;
 }
@@ -161,6 +163,23 @@ const generateTempPassword = generateTempCode;
 /** Nom affiché d'un compte : « Prénom Nom » si le prénom est renseigné. */
 export function displayName(u: { nom: string; prenom?: string }): string {
   return u.prenom ? `${u.prenom} ${u.nom}` : u.nom;
+}
+
+/**
+ * Applique un nom affiché saisi par l'utilisateur (« Prénom Nom »). Le profil
+ * montre le nom complet ; l'enregistrer tel quel dans `nom` doublait le
+ * prénom (« Karim Karim Bennani »). S'il commence par le prénom connu, seul le
+ * reste devient le nom ; sinon le nom complet saisi remplace prénom et nom.
+ */
+export function setDisplayName(u: { nom: string; prenom?: string }, saisi: string): void {
+  const full = saisi.trim().replace(/\s+/g, " ");
+  if (!full) return;
+  if (u.prenom && full.toLowerCase().startsWith(`${u.prenom.toLowerCase()} `)) {
+    u.nom = full.slice(u.prenom.length + 1);
+    return;
+  }
+  u.prenom = undefined;
+  u.nom = full;
 }
 
 function userActive(u: ManagedUser): boolean {
@@ -384,7 +403,16 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     }
     const unsetFounder = this.users.find((u) => u.id === FOUNDER_ID && !u.passwordChanged && u.tempPassword === "");
     if (unsetFounder) unsetFounder.tempPassword = founderInitialCode();
-    if (migratedPasswords || unsetFounder || save) this.persist();
+    // Codes provisoires encore en clair (semis, registre écrit avant le
+    // scellement) : scellés avant toute écriture, en base comme en fichier.
+    let sealedCodes = false;
+    for (const u of this.users) {
+      if (u.tempPassword && !isSealedCode(u.tempPassword)) {
+        u.tempPassword = sealCode(u.tempPassword);
+        sealedCodes = true;
+      }
+    }
+    if (migratedPasswords || unsetFounder || sealedCodes || save) this.persist();
     if (this.production) this.warnDefaultCredentials();
   }
 
@@ -398,7 +426,10 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   private warnDefaultCredentials(): void {
     const exposed = this.users.filter((u) => {
       if (u.disabled) return false;
-      if (!u.passwordChanged) return !!u.tempPassword && PUBLISHED_CODES.has(u.tempPassword);
+      if (!u.passwordChanged) {
+        const code = openCode(u.tempPassword);
+        return !!code && PUBLISHED_CODES.has(code);
+      }
       return DEMO_PASSWORD_ACCOUNTS.has(u.matricule.toLowerCase()) && verifyPassword(DEMO_PASSWORD, u.password);
     });
     if (exposed.length === 0) return;
@@ -615,7 +646,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       roles: input.roles,
       assignments,
       passwordChanged: false,
-      tempPassword,
+      tempPassword: sealCode(tempPassword),
       activatedByAdmin: false,
       disabled: false,
       online: false,
@@ -701,7 +732,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     const u = this.findVisible(actorRole, id);
     this.assertManageable(actorRole, u);
     const tempPassword = generateTempPassword();
-    u.tempPassword = tempPassword;
+    u.tempPassword = sealCode(tempPassword);
     u.passwordChanged = false;
     u.password = undefined;
     u.disabled = false;
@@ -759,7 +790,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     if (actorRole !== "superadmin" && u.roles.some((r) => r === "superadmin" || r === "admin")) {
       throw new ForbiddenException("Code d'un compte privilégié réservé au Super Admin.");
     }
-    return { tempPassword: !u.passwordChanged ? u.tempPassword : null };
+    return { tempPassword: !u.passwordChanged ? openCode(u.tempPassword) : null };
   }
 
   // --- matrice rôle → fonctionnalités --------------------------------------
@@ -909,7 +940,10 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
    * vérifie est remplacé sur-le-champ par son empreinte.
    */
   private credentialMatches(u: ManagedUser, password: string): boolean {
-    if (!u.passwordChanged) return !!u.tempPassword && safeEqual(password, u.tempPassword);
+    if (!u.passwordChanged) {
+      const code = openCode(u.tempPassword);
+      return !!code && safeEqual(password, code);
+    }
     if (!verifyPassword(password, u.password)) return false;
     if (!isPasswordHash(u.password)) {
       u.password = hashPassword(password);
@@ -929,10 +963,10 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   updateOwnProfile(matricule: string, patch: { nom?: string; photo?: string | null }): UpdatedProfile {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
-    if (patch.nom !== undefined && patch.nom.trim()) u.nom = patch.nom.trim();
+    if (patch.nom !== undefined && patch.nom.trim()) setDisplayName(u, patch.nom);
     if (patch.photo !== undefined) u.photo = patch.photo === null ? undefined : patch.photo;
     this.persist();
-    return { nom: u.nom, photo: u.photo };
+    return { nom: displayName(u), photo: u.photo };
   }
 
   changePassword(matricule: string, newPassword: string): void {

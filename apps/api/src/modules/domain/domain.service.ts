@@ -12,10 +12,11 @@ import {
   SEED_UNITS,
 } from "@/modules/domain/seed.data";
 import { checkRecordUpdate } from "@/modules/domain/dvi.rules";
-import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
+import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, freePlaces, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { SerialWriter } from "@/common/serial-writer";
 import { INCIDENTS_STORE, type IncidentsSnapshot, type IncidentsStore } from "@/modules/domain/incidents.store";
+import { RealtimeService } from "@/modules/realtime/realtime.service";
 
 // ============================================================================
 // ARGOS — données de domaine (Phase 2, in-memory)
@@ -240,6 +241,29 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   private readonly incidentsInFile: boolean;
 
   /**
+   * Flux temps réel (module global) : chaque changement du domaine est annoncé
+   * aux postes connectés, qui relisent ce qu'ils ont le droit de voir. Injecté
+   * en propriété et optionnel : les tests construisent le service sans lui.
+   */
+  @Optional() @Inject(RealtimeService) private readonly realtime?: RealtimeService;
+  private changeTimer: NodeJS.Timeout | null = null;
+
+  /**
+   * Annonce « le domaine a changé » (incidents, victimes, unités, hôpitaux,
+   * abris, morgues, fil…), une fois par rafale : 300 ms après le premier
+   * changement. L'événement ne porte AUCUNE donnée — chaque poste relit avec
+   * ses propres droits, rien ne fuit hors de sa portée.
+   */
+  private announceChange(): void {
+    if (!this.realtime || this.changeTimer) return;
+    this.changeTimer = setTimeout(() => {
+      this.changeTimer = null;
+      this.realtime?.emit({ kind: "domain" });
+    }, 300);
+    this.changeTimer.unref?.();
+  }
+
+  /**
    * `incidentsStore` : les incidents en PostgreSQL (DB_DRIVER=postgres), relus
    * dans `onModuleInit`. Absent, ils vivent dans l'instantané `domain.json`.
    */
@@ -389,6 +413,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
    */
   private persist(): void {
     if (this.incidentsLoaded) this.incidentsWriter?.schedule();
+    this.announceChange();
     saveDevState("domain", {
       seedVersion: DOMAIN_SEED_VERSION,
       incidents: this.incidents,
@@ -694,8 +719,10 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   /** Publie un compte rendu — immuable une fois écrit. */
   publishSitrep(input: Omit<Sitrep, "id" | "number" | "publishedAt">): Sitrep {
     const number = this.sitreps.length + 1;
+    const snapshot = this.sitrepFigures(input.entityKind, input.entityId);
     const rec: Sitrep = {
       ...input,
+      ...(snapshot ? { snapshot } : {}),
       id: `SIT-${String(number).padStart(4, "0")}`,
       number,
       publishedAt: new Date().toISOString(),
@@ -704,6 +731,29 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     saveDevState("sitreps", this.sitreps);
     this.pushFeed(`${rec.id} — compte rendu de ${rec.entityId} (${rec.state})`, "bg-blue-500");
     return rec;
+  }
+
+  /**
+   * Les chiffres de l'entité au moment du compte rendu, tels que le serveur
+   * les connaît : le compte rendu les fige, pour qu'on relise plus tard ce qui
+   * était vrai à l'heure où il a été rendu. `undefined` si l'entité est inconnue.
+   */
+  private sitrepFigures(kind: Sitrep["entityKind"], id: string): Record<string, number> | undefined {
+    if (kind === "hospital") {
+      const h = this.hospitals.find((x) => x.id === id);
+      return h && { lits: h.lits, occ: h.occ, rea: h.rea, reaOcc: h.reaOcc, staff: h.staff, amb: h.amb, heli: h.heli };
+    }
+    if (kind === "unit") {
+      const u = this.units.find((x) => x.id === id);
+      return u && { eff: u.eff, readiness: u.readiness };
+    }
+    if (kind === "shelter") {
+      const a = this.shelters.find((x) => x.id === id);
+      return a && { capacity: a.capacity, occupants: a.occupants, staff: a.staff };
+    }
+    const m = this.morgues.find((x) => x.id === id);
+    if (!m) return undefined;
+    return { capacity: m.capacity, staff: m.staff, libres: freePlaces(m, this.mortuaryRecords) };
   }
 
   /** Comptes rendus, du plus récent au plus ancien. */
@@ -1018,7 +1068,16 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
 
   /** Les sites avec leur statut tel qu'il se lit : « plein » quand la capacité est atteinte. */
   listMorgues(): MorgueSite[] {
-    return this.morgues.map((m) => ({ ...m, type: m.type ?? defaultMorgueType(m), statut: siteStatus(m, this.mortuaryRecords) }));
+    return this.morgues.map((m) => this.morgueView(m));
+  }
+
+  /**
+   * Un site tel que l'API le rend : type par défaut et statut calculé (« plein »
+   * à capacité atteinte). Toutes les réponses passent par là, sans quoi une
+   * modification rendait le site sans son statut, autrement que la liste.
+   */
+  private morgueView(m: MorgueSite): MorgueSite {
+    return { ...m, type: m.type ?? defaultMorgueType(m), statut: siteStatus(m, this.mortuaryRecords) };
   }
 
   findMorgue(id: string): MorgueSite | undefined {
@@ -1032,7 +1091,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
       if (v !== undefined) (m as unknown as Record<string, unknown>)[k] = v;
     }
     this.persist();
-    return m;
+    return this.morgueView(m);
   }
 
   /** Registre d'un site mortuaire, du plus récemment modifié au plus ancien. */
@@ -1355,7 +1414,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     };
     this.morgues.push(m);
     this.persist();
-    return { site: m };
+    return { site: this.morgueView(m) };
   }
 
   /** Une morgue mobile part sur le terrain : un site de plus, à sa position, pour un incident. */
@@ -1377,7 +1436,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     };
     this.morgues.push(m);
     this.persist();
-    return m;
+    return this.morgueView(m);
   }
 
   /** Une morgue mobile se replie : fermée, plus déployée ; ses dossiers restent, à transférer. */
@@ -1390,7 +1449,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     m.statut = "closed";
     m.deployment = null;
     this.persist();
-    return { site: m };
+    return { site: this.morgueView(m) };
   }
 
   /**
