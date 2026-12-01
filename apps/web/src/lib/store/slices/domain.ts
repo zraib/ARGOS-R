@@ -162,15 +162,6 @@ function body<T>(r: PromiseSettledResult<{ data?: T }>): T | undefined {
   return r.status === "fulfilled" ? r.value.data : undefined;
 }
 
-/**
- * Même lecture pour une route dont la réponse n'est PAS encore décrite dans le
- * contrat : le type est affirmé ici, sans vérification. Chaque appel est une
- * dette à solder en décrivant la route côté serveur (`@ApiReturns`).
- */
-function notInContract<T>(r: PromiseSettledResult<{ data?: unknown }>): T | undefined {
-  return r.status === "fulfilled" ? (r.value.data as T | undefined) : undefined;
-}
-
 export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = (set, get) => ({
   incidents: [],
   units: [],
@@ -253,9 +244,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       subCatalog: body(subCatalog) ?? s.subCatalog,
       responsables: body(responsables) ?? s.responsables,
       rtNotices: body(notices) ?? s.rtNotices,
-      // Pas encore décrit : conversion explicite. Le catalogue sert surtout les
-      // données d'exemple que l'étape « données réelles » remplace écran par écran.
-      catalog: notInContract<Catalog>(catalog) ?? s.catalog,
+      catalog: body(catalog) ?? s.catalog,
       comCats: commsBody?.categories ?? s.comCats,
       comMsgs: commsBody?.messages ? marquerMiens(commsBody.messages, s.sessionUser?.matricule) : s.comMsgs,
       comMembers: commsBody?.members ?? s.comMembers,

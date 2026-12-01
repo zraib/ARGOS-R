@@ -50,7 +50,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
   const load = useCallback(async () => {
     const [v, r] = await Promise.all([api.getVictims(incident.id), api.getMortuaryRegistry(incident.id)]);
     if (v.data) setVictims(v.data);
-    if (Array.isArray(r.data)) setRecords(r.data as unknown as MortuaryRecord[]);
+    if (Array.isArray(r.data)) setRecords(r.data);
   }, [incident.id]);
   useEffect(() => {
     void load();

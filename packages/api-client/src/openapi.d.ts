@@ -3339,6 +3339,26 @@ export interface components {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
         };
+        /** @description Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques. */
+        Analytics: {
+            kpis: {
+                avgResponse: number;
+                evacAdmit: number;
+                closedRate: number;
+                util: number;
+            };
+            responseTimes: components["schemas"]["AnalyticsBar"][];
+            incidentTrend: components["schemas"]["AnalyticsBar"][];
+            resourceUtil: components["schemas"]["AnalyticsBar"][];
+            hospitalSat: components["schemas"]["AnalyticsBar"][];
+            triageOutcomes: components["schemas"]["AnalyticsBar"][];
+        };
+        /** @description Une barre d'histogramme de l'analytique : libellé, valeur, couleur. */
+        AnalyticsBar: {
+            label: string;
+            value: number;
+            couleur: string;
+        };
         /**
          * @description Entités affectées à un compte, une par nature au plus.
          *     Exemple : `{ hospital: "H4", unit: "U2" }` pour un compte cumulant deux
@@ -3372,6 +3392,8 @@ export interface components {
             /** @description Incident sur lequel le compte est déployé (conduite). Un seul. */
             incident?: string;
         };
+        /** @enum {string} */
+        Availability: "available" | "deployed" | "rest" | "unavailable";
         /**
          * @description Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
          *     les deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas
@@ -3386,6 +3408,25 @@ export interface components {
             infected?: number;
             /** @description NRBC / industriel : personnes contaminées. */
             contaminated?: number;
+        };
+        /** @description Catalogue complet des modules opérationnels (`GET /catalog`). */
+        Catalog: {
+            /** @description Parc d'équipement de toutes les unités. */
+            equipment: components["schemas"]["EquipItem"][];
+            movements: components["schemas"]["Movement"][];
+            roster: components["schemas"]["PersonRecord"][];
+            workOrders: components["schemas"]["WorkOrder"][];
+            triageZones: components["schemas"]["TriageZone"][];
+            triageFlow: components["schemas"]["TriageFlow"];
+            victims: components["schemas"]["Victim"][];
+            /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
+            shelters: components["schemas"]["Shelter"][];
+            damage: components["schemas"]["DamageRecord"][];
+            orsec: components["schemas"]["OrsecBoard"];
+            plans: components["schemas"]["PlanRecord"][];
+            ics: components["schemas"]["IcsForm"][];
+            reports: components["schemas"]["Report"][];
+            analytics: components["schemas"]["Analytics"];
         };
         Channel: {
             id: string;
@@ -3493,6 +3534,26 @@ export interface components {
             user: components["schemas"]["ManagedUserPublic"];
             tempPassword: string;
         };
+        CustodyEvent: {
+            at: string;
+            /** @enum {string} */
+            step: "hospital" | "received" | "recovered" | "released" | "transferred";
+            from?: string;
+            to?: string;
+            /** @description Qui a acté l'étape (matricule). */
+            by: string;
+            note?: string;
+        };
+        DamageRecord: {
+            id: string;
+            building: string;
+            zone: string;
+            /** @enum {number} */
+            grade: 2 | 1 | 3 | 4 | 5;
+            habitability: components["schemas"]["Habitability"];
+            assessor: string;
+            date: string;
+        };
         /** @description Statistiques de commandement (`GET /dashboard/stats`). */
         DashStats: {
             /**
@@ -3561,6 +3622,24 @@ export interface components {
             /** @description `false` quand le compte était déjà sur cette opération (geste sans effet). */
             changed: boolean;
         };
+        /** @enum {string} */
+        EquipCondition: "ok" | "oos" | "repair";
+        /** @description Article du parc d'équipement d'une unité. */
+        EquipItem: {
+            id: string;
+            desig: string;
+            cat: string;
+            /** @description Libellé court de l'unité détentrice (affichage). */
+            unit: string;
+            /**
+             * @description Unité détentrice — identifiant du référentiel (U1…U6). C'est LUI qui porte
+             *     le cantonnement ABAC du parc ; `unit` reste un libellé d'affichage.
+             */
+            unitId: string;
+            stock: number;
+            threshold: number;
+            cond: components["schemas"]["EquipCondition"];
+        };
         FeedItem: {
             time: string;
             c: string;
@@ -3594,6 +3673,8 @@ export interface components {
                 number
             ];
         };
+        /** @enum {string} */
+        Habitability: "no" | "ok" | "restricted";
         Hospital: {
             id: string;
             nom: string;
@@ -3640,6 +3721,35 @@ export interface components {
          * @enum {string}
          */
         HospitalKind: "civ" | "civ_field" | "civ_reg" | "civ_univ" | "mil" | "mil_field";
+        /**
+         * @description Service de soins d'un établissement (réanimation, chirurgie, urgences…).
+         *     Piloté par le responsable de SON hôpital — le cantonnement est appliqué par
+         *     le `ScopeGuard`, ce service ne connaît pas la notion de responsable.
+         *     Identifiant anglais `Ward` pour ne pas confondre avec les « services » NestJS.
+         */
+        HospitalWard: {
+            id: string;
+            /** @description Hôpital de rattachement. */
+            hid: string;
+            nom: string;
+            lits: number;
+            occ: number;
+            /** @enum {string} */
+            statut: "closed" | "open" | "saturated";
+            /** @description Médecin-chef du service. */
+            chef?: string;
+        };
+        IcsForm: {
+            code: string;
+            /** @enum {string} */
+            titleKey: "f201" | "f202" | "f203" | "f204" | "f205" | "f206" | "f209" | "f214";
+            incident: string;
+            status: components["schemas"]["IcsStatus"];
+            updated: string;
+            author: string;
+        };
+        /** @enum {string} */
+        IcsStatus: "approved" | "draft" | "review";
         Incident: {
             id: string;
             /** @description Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService). */
@@ -3877,6 +3987,79 @@ export interface components {
          * @enum {string}
          */
         MorgueStatus: "closed" | "full" | "op" | "partial";
+        /**
+         * @description Enregistrement d'un corps admis dans un site mortuaire.
+         *     `reference` est la référence PROVISOIRE attribuée à l'admission : elle reste
+         *     l'identifiant opérationnel tant que l'identité n'est pas confirmée.
+         */
+        MortuaryRecord: {
+            id: string;
+            /** @description Site mortuaire de rattachement. */
+            mid: string;
+            reference: string;
+            /** @description Incident d'origine, s'il est connu. */
+            incidentId?: string;
+            /** @description Lieu de découverte. */
+            foundAt?: string;
+            /** @enum {string} */
+            sex?: "f" | "m" | "unknown";
+            ageRange?: string;
+            /** @enum {string} */
+            status: "identified" | "in_progress" | "released" | "unidentified";
+            samples: ("dental" | "dna" | "fingerprint")[];
+            /** @description Identité confirmée — exigée dès le statut « identifié ». */
+            identifiedAs?: string;
+            /** @description Personne à qui le corps a été restitué — exigée au statut « restitué ». */
+            releasedTo?: string;
+            lastName?: string;
+            firstName?: string;
+            cni?: string;
+            age?: number;
+            /** @description Heure du décès (ISO 8601), corrigée à la morgue ; absente = non connue. */
+            deathAt?: string;
+            /**
+             * @description Mode d'identification retenu, quand et par qui, note.
+             * @enum {string}
+             */
+            idMethod?: "body_mark" | "dental" | "dna" | "fingerprint";
+            identifiedAt?: string;
+            identifiedBy?: string;
+            note?: string;
+            /** @description La victime de l'incident dont ce dossier est issu, s'il vient du terrain. */
+            victimId?: string;
+            /** @description D'où vient le corps : un hôpital (décès en établissement) ou le terrain. */
+            origin?: {
+                /** @enum {string} */
+                kind: "field" | "hospital";
+                id?: string;
+                label: string;
+            };
+            /** @description La chaîne de garde, dans l'ordre ; absente sur les dossiers antérieurs. */
+            custody?: components["schemas"]["CustodyEvent"][];
+            /** @description Transfert annoncé par l'expéditeur, réception à confirmer par le site : le corps n'est pas encore « chez lui ». */
+            pendingReceipt?: boolean;
+            /**
+             * @description Les modifications du dossier, dans l'ordre : qui, quand, quels champs,
+             *     avant → après. C'est la traçabilité que l'identification progressive
+             *     exige — chaque détail ajouté ou corrigé se retrouve ici, signé.
+             */
+            history?: components["schemas"]["RecordChange"][];
+            /** @description Horodatages ISO 8601 : admission et dernière évolution. */
+            admittedAt: string;
+            updatedAt: string;
+        };
+        Movement: {
+            id: string;
+            date: string;
+            type: components["schemas"]["MovementType"];
+            item: string;
+            qty: number;
+            from: string;
+            to: string;
+            by: string;
+        };
+        /** @enum {string} */
+        MovementType: "in" | "out" | "transfer";
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
         Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
@@ -3894,6 +4077,45 @@ export interface components {
         Ok: {
             ok: boolean;
         };
+        /** @description Tableau de bord du plan ORSEC : niveau, bilan, moyens engagés, organisation, décisions, permanence. */
+        OrsecBoard: {
+            planLevel: number;
+            activatedAt: string;
+            casualties: {
+                dead: number;
+                injured: number;
+                missing: number;
+                rescued: number;
+            };
+            units: {
+                engaged: number;
+                available: number;
+            };
+            personnel: {
+                engaged: number;
+                available: number;
+            };
+            vehicles: {
+                engaged: number;
+                available: number;
+            };
+            /** @description Charge hospitalière, en pourcentage. */
+            hospitalLoad: number;
+            sheltersActive: number;
+            org: {
+                role: string;
+                name: string;
+            }[];
+            decisions: {
+                time: string;
+                author: string;
+                decision: string;
+            }[];
+            duty: {
+                role: string;
+                name: string;
+            }[];
+        };
         /**
          * @description Un compte a oublié son mot de passe : l'administration doit lui régénérer un
          *     code provisoire et le lui remettre. Adressée aux seuls administrateurs qui
@@ -3909,6 +4131,26 @@ export interface components {
             /** @description ISO 8601. */
             at: string;
         };
+        PersonRecord: {
+            id: string;
+            grade: string;
+            nom: string;
+            unit: string;
+            fonction: string;
+            spec: string;
+            av: components["schemas"]["Availability"];
+        };
+        PlanRecord: {
+            id: string;
+            name: string;
+            type: string;
+            zone: string;
+            version: string;
+            updated: string;
+            status: components["schemas"]["PlanStatus"];
+        };
+        /** @enum {string} */
+        PlanStatus: "active" | "draft" | "expired" | "review";
         /** @description Province du référentiel, avec sa position sur la silhouette du tableau de bord. */
         Province: {
             x: number;
@@ -3934,12 +4176,37 @@ export interface components {
             /** @enum {string} */
             urgency: "high" | "medium" | "urgent";
         };
+        /** @description Une modification d'un dossier mortuaire : signée, datée, champ par champ. */
+        RecordChange: {
+            at: string;
+            by: string;
+            /** @description Les champs touchés, dans l'ordre de la saisie. */
+            fields: string[];
+            /** @description Valeurs avant et après, pour ces seuls champs (absent = non renseigné). */
+            before: {
+                [key: string]: unknown;
+            };
+            after: {
+                [key: string]: unknown;
+            };
+        };
         /** @description Données de référence (`GET /reference`) : provinces, villes, itinéraires animés. */
         Reference: {
             provinces: components["schemas"]["Province"][];
             cities: components["schemas"]["CityDef"][];
             vehRoutes: components["schemas"]["VehRoute"][];
         };
+        Report: {
+            id: string;
+            title: string;
+            incident: string;
+            period: string;
+            author: string;
+            status: components["schemas"]["ReportStatus"];
+            published: string;
+        };
+        /** @enum {string} */
+        ReportStatus: "draft" | "published";
         /**
          * @description Qui tient quoi : le titulaire d'une entité affectée (hôpital, unité, abri,
          *     morgue, parc) ou d'un poste déployé sur un incident (`kind: "incident"`,
@@ -3957,6 +4224,108 @@ export interface components {
             nom: string;
             grade?: string;
         };
+        /**
+         * @description Source de données utilisée (auditabilité / non-invention).
+         * @enum {string}
+         */
+        RiskDataSource: "dashstats.casualties" | "dashstats.evolution" | "dashstats.severity" | "dashstats.status" | "geo.concentration" | "geo.corridor" | "hospitals.rea" | "hospitals.saturation" | "incidents.actifs" | "incidents.historiques.24h" | "movements.flux" | "seismic.events" | "units.deploiement" | "units.readiness" | "weather.current" | "weather.forecast";
+        /** @description Enveloppe de réponse : les métriques rendent le gain VISIBLE (démo F-04). */
+        RiskEnvelope: {
+            /** @description Horodatage du calcul (ISO 8601). */
+            computedAt: string;
+            /** @description Durée du calcul serveur, en millisecondes. */
+            computeMs: number;
+            /** @description true si la réponse vient du mémo (aucun recalcul). */
+            cached: boolean;
+            predictions: components["schemas"]["RiskPrediction"][];
+        };
+        /** @description Facteur explicatif associé à un score (toujours fondé sur des données ARGOS). */
+        RiskFactor: {
+            /** @description Libellé factuel affiché à l'utilisateur. */
+            label: string;
+            /** @description Contribution relative 0..1 au score final. */
+            weight: number;
+            /** @description Sources utilisées pour ce facteur. */
+            sources: components["schemas"]["RiskDataSource"][];
+            /** @description Valeur brute observée (ex: occPct=0.96) pour traçabilité. */
+            rawValue?: string | number;
+        };
+        /**
+         * @description Fenêtre temporelle associée à la prédiction.
+         * @enum {string}
+         */
+        RiskHorizon: "24h" | "2h" | "48h" | "6h";
+        /** @enum {string} */
+        RiskLevel: "critique" | "eleve" | "faible" | "modere";
+        RiskPrediction: {
+            /** @description ID déterministe (ex: `zone:rabat:24h`) pour déduplication. */
+            id: string;
+            /** @description Nom affiché (zone, établissement, corridor opérationnel). */
+            label: string;
+            /**
+             * @description Type d'entité prédite (catégorie technique d'objet lié).
+             * @enum {string}
+             */
+            kind: "corridor" | "hopital" | "incident.courant" | "zone";
+            /**
+             * @description Type de risque opérationnel HUMAN-READABLE : Inondation, Incendie,
+             *     Saturation hospitalière, Aggravation séisme, Glissement de terrain,
+             *     Évacuation massives, Affaissement, Tempête, Accident routier massif, etc.
+             */
+            riskType: string;
+            /**
+             * @description Libellé ZONE CONCERNÉE affiché en clair (ville, province, région,
+             *     corridor géographique, établissement).
+             */
+            zoneLabel: string;
+            /**
+             * @description Localisation géographique en clair (si plus détaillé que zoneLabel,
+             *     ex: "Al Haouz · Commune d'Asni · route RN9"). Peut être identique à zoneLabel.
+             */
+            locationLabel?: string;
+            trend: components["schemas"]["RiskTrend"];
+            /** @description Coordonnées [lng, lat] optionnelles pour flyTo carte. */
+            ll?: [
+                number,
+                number
+            ];
+            level: components["schemas"]["RiskLevel"];
+            /** @description Score ARGOS 0..100, 100 = dégradation certaine. */
+            score: number;
+            /** @description Probabilité estimée 0..1 (toujours factuelle, jamais inventée). */
+            probability: number;
+            horizon: components["schemas"]["RiskHorizon"];
+            /** @description Facteurs qui ont construit le score (transparence). */
+            factors: components["schemas"]["RiskFactor"][];
+            /** @description Incidents liés (dégradation possible). */
+            linkedIncidentIds?: string[];
+            /** @description Établissements liés (saturation). */
+            linkedHospitalIds?: string[];
+            /** @description Unités liées (readiness insuffisante). */
+            linkedUnitIds?: string[];
+            /** @description Timestamp calcul (nouveau calcul = nouvel id suffixé). */
+            computedAt: number;
+            /** @description Validation humaine (obligatoire). */
+            validatedByHuman?: boolean;
+            /** @description Validateur (optionnel : nom ou ID). */
+            validatedBy?: string;
+            /** @description Ignoré / écarté par un opérateur (n'apparait plus en vue principale). */
+            dismissed?: boolean;
+            /**
+             * @description Origine du calcul : moteur déterministe pondéré OU inférence modèle IA LLM local.
+             * @enum {string}
+             */
+            origin?: "ai_model" | "deterministic";
+            /** @description Modèle IA ayant généré la prédiction (si origin=ai_model). */
+            aiModelName?: string;
+            /** @description Timestamp de l'inférence IA (différent de computedAt si fallback). */
+            aiGeneratedAt?: number;
+        };
+        /**
+         * @description Une prédiction de risque (résultat du moteur déterministe ou IA LLM).
+         * @enum {string}
+         */
+        RiskTrend: "aggravation" | "amelioration" | "stable";
         /** @description Fonctions activées, par rôle puis par fonction. */
         RoleFeatures: {
             superadmin: {
@@ -4094,6 +4463,22 @@ export interface components {
             etaMin: number;
             delayMin: number;
         };
+        /** @enum {string} */
+        TriageColor: "black" | "green" | "red" | "yellow";
+        /** @description Flux de victimes du triage : sur site, en évacuation, admises à l'hôpital. */
+        TriageFlow: {
+            site: number;
+            evac: number;
+            hospital: number;
+        };
+        TriageZone: {
+            id: string;
+            name: string;
+            red: number;
+            yellow: number;
+            green: number;
+            black: number;
+        };
         Unit: {
             id: string;
             /** @description Ligne du jeu de démonstration — voir `Incident.seeded`. */
@@ -4124,12 +4509,33 @@ export interface components {
                 number
             ][];
         };
+        Victim: {
+            tag: string;
+            color: components["schemas"]["TriageColor"];
+            zone: string;
+            time: string;
+            destination: string;
+        };
         /** @description Participant d'un salon vocal. */
         VoiceMember: {
             n: string;
             initials: string;
             av: string;
             speaking: boolean;
+        };
+        /** @enum {string} */
+        WoPriority: "high" | "low" | "medium" | "urgent";
+        /** @enum {string} */
+        WoStatus: "approved" | "assigned" | "done" | "inprogress" | "requested" | "verified";
+        WorkOrder: {
+            id: string;
+            subject: string;
+            unit: string;
+            assignee: string;
+            priority: components["schemas"]["WoPriority"];
+            status: components["schemas"]["WoStatus"];
+            sla: string;
+            created: string;
         };
     };
     responses: never;
@@ -5696,11 +6102,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Unit */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Unit"];
+                };
             };
         };
     };
@@ -5719,11 +6128,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Unit */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Unit"];
+                };
             };
         };
     };
@@ -5760,11 +6172,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Shelter */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Shelter"];
+                };
             };
         };
     };
@@ -5783,11 +6198,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Shelter */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Shelter"];
+                };
             };
         };
     };
@@ -5802,11 +6220,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de EquipItem */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["EquipItem"][];
+                };
             };
         };
     };
@@ -5825,11 +6246,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description EquipItem */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["EquipItem"];
+                };
             };
         };
     };
@@ -5845,11 +6269,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Ok */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
             };
         };
     };
@@ -5869,11 +6296,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description EquipItem */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["EquipItem"];
+                };
             };
         };
     };
@@ -5910,11 +6340,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MorgueSite */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MorgueSite"];
+                };
             };
         };
     };
@@ -5933,11 +6366,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MorgueSite */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MorgueSite"];
+                };
             };
         };
     };
@@ -5952,11 +6388,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de MortuaryRecord */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"][];
+                };
             };
         };
     };
@@ -5975,11 +6414,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MortuaryRecord */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"];
+                };
             };
         };
     };
@@ -5999,6 +6441,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MortuaryRecord */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"];
+                };
+            };
             /** @description Mot de passe absent ou incorrect : le geste n'est pas signé. */
             403: {
                 headers: {
@@ -6019,11 +6470,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de MortuaryRecord */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"][];
+                };
             };
         };
     };
@@ -6040,11 +6494,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MorgueSite */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MorgueSite"];
+                };
             };
         };
     };
@@ -6059,11 +6516,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MorgueSite */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MorgueSite"];
+                };
             };
         };
     };
@@ -6079,11 +6539,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description MortuaryRecord */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"];
+                };
             };
         };
     };
@@ -6103,11 +6566,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MortuaryRecord */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"];
+                };
             };
         };
     };
@@ -6144,11 +6610,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Hospital */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Hospital"];
+                };
             };
         };
     };
@@ -6167,11 +6636,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Hospital */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Hospital"];
+                };
             };
         };
     };
@@ -6186,11 +6658,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Liste de HospitalWard */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HospitalWard"][];
+                };
             };
         };
     };
@@ -6209,11 +6684,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description HospitalWard */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HospitalWard"];
+                };
             };
         };
     };
@@ -6232,11 +6710,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description MortuaryRecord */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"];
+                };
             };
         };
     };
@@ -6252,11 +6733,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Ok */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
             };
         };
     };
@@ -6276,11 +6760,14 @@ export interface operations {
             };
         };
         responses: {
+            /** @description HospitalWard */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["HospitalWard"];
+                };
             };
         };
     };
@@ -6313,11 +6800,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Catalog */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
+                };
             };
         };
     };
@@ -6350,11 +6840,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description RiskEnvelope */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RiskEnvelope"];
+                };
             };
         };
     };

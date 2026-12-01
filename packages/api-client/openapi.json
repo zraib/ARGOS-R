@@ -2271,7 +2271,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Unit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unit"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2310,7 +2317,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Unit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unit"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2369,7 +2383,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Shelter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shelter"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2408,7 +2429,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Shelter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shelter"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2437,7 +2465,17 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Liste de EquipItem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquipItem"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2474,7 +2512,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "EquipItem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipItem"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2521,7 +2566,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "EquipItem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EquipItem"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2556,7 +2608,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2614,7 +2673,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "MorgueSite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorgueSite"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2653,7 +2719,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "MorgueSite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorgueSite"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2682,7 +2755,17 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Liste de MortuaryRecord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MortuaryRecord"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2719,7 +2802,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "MortuaryRecord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortuaryRecord"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2765,6 +2855,16 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "MortuaryRecord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortuaryRecord"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Mot de passe absent ou incorrect : le geste n'est pas signé."
           }
@@ -2795,7 +2895,17 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Liste de MortuaryRecord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MortuaryRecord"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2825,7 +2935,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "MorgueSite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorgueSite"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2854,7 +2971,14 @@
         ],
         "responses": {
           "201": {
-            "description": ""
+            "description": "MorgueSite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorgueSite"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2891,7 +3015,14 @@
         ],
         "responses": {
           "201": {
-            "description": ""
+            "description": "MortuaryRecord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortuaryRecord"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2938,7 +3069,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "MortuaryRecord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortuaryRecord"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2996,7 +3134,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "Hospital",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hospital"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3035,7 +3180,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "Hospital",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hospital"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3064,7 +3216,17 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Liste de HospitalWard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HospitalWard"
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3101,7 +3263,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "HospitalWard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalWard"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3140,7 +3309,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "MortuaryRecord",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MortuaryRecord"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3187,7 +3363,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "HospitalWard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalWard"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3222,7 +3405,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3273,7 +3463,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "Catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3321,7 +3518,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "RiskEnvelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskEnvelope"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7761,6 +7965,93 @@
           "key"
         ]
       },
+      "Analytics": {
+        "description": "Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques.",
+        "type": "object",
+        "properties": {
+          "kpis": {
+            "type": "object",
+            "properties": {
+              "avgResponse": {
+                "type": "number"
+              },
+              "evacAdmit": {
+                "type": "number"
+              },
+              "closedRate": {
+                "type": "number"
+              },
+              "util": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "avgResponse",
+              "evacAdmit",
+              "closedRate",
+              "util"
+            ]
+          },
+          "responseTimes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsBar"
+            }
+          },
+          "incidentTrend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsBar"
+            }
+          },
+          "resourceUtil": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsBar"
+            }
+          },
+          "hospitalSat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsBar"
+            }
+          },
+          "triageOutcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsBar"
+            }
+          }
+        },
+        "required": [
+          "kpis",
+          "responseTimes",
+          "incidentTrend",
+          "resourceUtil",
+          "hospitalSat",
+          "triageOutcomes"
+        ]
+      },
+      "AnalyticsBar": {
+        "description": "Une barre d'histogramme de l'analytique : libellé, valeur, couleur.",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "couleur": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "couleur"
+        ]
+      },
       "Assignments": {
         "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le wali ET le commandant de place d'armes répondent d'un\n                TERRITOIRE, pas d'un établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — la conduite déployée (OPCOM, TACOM, cellules) répond d'UNE\n                OPÉRATION. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
         "allOf": [
@@ -7799,6 +8090,15 @@
           }
         ]
       },
+      "Availability": {
+        "type": "string",
+        "enum": [
+          "available",
+          "deployed",
+          "rest",
+          "unavailable"
+        ]
+      },
       "Casualties": {
         "description": "Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;\nles deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas\nde « blessés » au sens propre : infectés pour une épidémie, contaminés pour\nun incident NRBC ou industriel. L'assistant de déclaration les saisit.",
         "type": "object",
@@ -7825,6 +8125,105 @@
           "dead",
           "injured",
           "missing"
+        ]
+      },
+      "Catalog": {
+        "description": "Catalogue complet des modules opérationnels (`GET /catalog`).",
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipItem"
+            },
+            "description": "Parc d'équipement de toutes les unités."
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Movement"
+            }
+          },
+          "roster": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonRecord"
+            }
+          },
+          "workOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrder"
+            }
+          },
+          "triageZones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriageZone"
+            }
+          },
+          "triageFlow": {
+            "$ref": "#/components/schemas/TriageFlow"
+          },
+          "victims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Victim"
+            }
+          },
+          "shelters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shelter"
+            },
+            "description": "Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue."
+          },
+          "damage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageRecord"
+            }
+          },
+          "orsec": {
+            "$ref": "#/components/schemas/OrsecBoard"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanRecord"
+            }
+          },
+          "ics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IcsForm"
+            }
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Report"
+            }
+          },
+          "analytics": {
+            "$ref": "#/components/schemas/Analytics"
+          }
+        },
+        "required": [
+          "equipment",
+          "movements",
+          "roster",
+          "workOrders",
+          "triageZones",
+          "triageFlow",
+          "victims",
+          "shelters",
+          "damage",
+          "orsec",
+          "plans",
+          "ics",
+          "reports",
+          "analytics"
         ]
       },
       "Channel": {
@@ -8096,6 +8495,84 @@
           "tempPassword"
         ]
       },
+      "CustodyEvent": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "hospital",
+              "received",
+              "recovered",
+              "released",
+              "transferred"
+            ]
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Qui a acté l'étape (matricule)."
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "step",
+          "by"
+        ]
+      },
+      "DamageRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "building": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "number",
+            "enum": [
+              2,
+              1,
+              3,
+              4,
+              5
+            ]
+          },
+          "habitability": {
+            "$ref": "#/components/schemas/Habitability"
+          },
+          "assessor": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "building",
+          "zone",
+          "grade",
+          "habitability",
+          "assessor",
+          "date"
+        ]
+      },
       "DashStats": {
         "description": "Statistiques de commandement (`GET /dashboard/stats`).",
         "type": "object",
@@ -8335,6 +8812,56 @@
           "changed"
         ]
       },
+      "EquipCondition": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "oos",
+          "repair"
+        ]
+      },
+      "EquipItem": {
+        "description": "Article du parc d'équipement d'une unité.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "desig": {
+            "type": "string"
+          },
+          "cat": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string",
+            "description": "Libellé court de l'unité détentrice (affichage)."
+          },
+          "unitId": {
+            "type": "string",
+            "description": "Unité détentrice — identifiant du référentiel (U1…U6). C'est LUI qui porte\nle cantonnement ABAC du parc ; `unit` reste un libellé d'affichage."
+          },
+          "stock": {
+            "type": "number"
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "cond": {
+            "$ref": "#/components/schemas/EquipCondition"
+          }
+        },
+        "required": [
+          "id",
+          "desig",
+          "cat",
+          "unit",
+          "unitId",
+          "stock",
+          "threshold",
+          "cond"
+        ]
+      },
       "FeedItem": {
         "type": "object",
         "properties": {
@@ -8408,6 +8935,14 @@
           "occ",
           "statut",
           "depuis"
+        ]
+      },
+      "Habitability": {
+        "type": "string",
+        "enum": [
+          "no",
+          "ok",
+          "restricted"
         ]
       },
       "Hospital": {
@@ -8512,6 +9047,97 @@
           "civ_univ",
           "mil",
           "mil_field"
+        ]
+      },
+      "HospitalWard": {
+        "description": "Service de soins d'un établissement (réanimation, chirurgie, urgences…).\nPiloté par le responsable de SON hôpital — le cantonnement est appliqué par\nle `ScopeGuard`, ce service ne connaît pas la notion de responsable.\nIdentifiant anglais `Ward` pour ne pas confondre avec les « services » NestJS.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "hid": {
+            "type": "string",
+            "description": "Hôpital de rattachement."
+          },
+          "nom": {
+            "type": "string"
+          },
+          "lits": {
+            "type": "number"
+          },
+          "occ": {
+            "type": "number"
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "open",
+              "saturated"
+            ]
+          },
+          "chef": {
+            "type": "string",
+            "description": "Médecin-chef du service."
+          }
+        },
+        "required": [
+          "id",
+          "hid",
+          "nom",
+          "lits",
+          "occ",
+          "statut"
+        ]
+      },
+      "IcsForm": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "titleKey": {
+            "type": "string",
+            "enum": [
+              "f201",
+              "f202",
+              "f203",
+              "f204",
+              "f205",
+              "f206",
+              "f209",
+              "f214"
+            ]
+          },
+          "incident": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IcsStatus"
+          },
+          "updated": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "titleKey",
+          "incident",
+          "status",
+          "updated",
+          "author"
+        ]
+      },
+      "IcsStatus": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "draft",
+          "review"
         ]
       },
       "Incident": {
@@ -9156,6 +9782,212 @@
           "partial"
         ]
       },
+      "MortuaryRecord": {
+        "description": "Enregistrement d'un corps admis dans un site mortuaire.\n`reference` est la référence PROVISOIRE attribuée à l'admission : elle reste\nl'identifiant opérationnel tant que l'identité n'est pas confirmée.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mid": {
+            "type": "string",
+            "description": "Site mortuaire de rattachement."
+          },
+          "reference": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "Incident d'origine, s'il est connu."
+          },
+          "foundAt": {
+            "type": "string",
+            "description": "Lieu de découverte."
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "f",
+              "m",
+              "unknown"
+            ]
+          },
+          "ageRange": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "identified",
+              "in_progress",
+              "released",
+              "unidentified"
+            ]
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "dental",
+                "dna",
+                "fingerprint"
+              ]
+            }
+          },
+          "identifiedAs": {
+            "type": "string",
+            "description": "Identité confirmée — exigée dès le statut « identifié »."
+          },
+          "releasedTo": {
+            "type": "string",
+            "description": "Personne à qui le corps a été restitué — exigée au statut « restitué »."
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "cni": {
+            "type": "string"
+          },
+          "age": {
+            "type": "number"
+          },
+          "deathAt": {
+            "type": "string",
+            "description": "Heure du décès (ISO 8601), corrigée à la morgue ; absente = non connue."
+          },
+          "idMethod": {
+            "type": "string",
+            "enum": [
+              "body_mark",
+              "dental",
+              "dna",
+              "fingerprint"
+            ],
+            "description": "Mode d'identification retenu, quand et par qui, note."
+          },
+          "identifiedAt": {
+            "type": "string"
+          },
+          "identifiedBy": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "victimId": {
+            "type": "string",
+            "description": "La victime de l'incident dont ce dossier est issu, s'il vient du terrain."
+          },
+          "origin": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "field",
+                  "hospital"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "label"
+            ],
+            "description": "D'où vient le corps : un hôpital (décès en établissement) ou le terrain."
+          },
+          "custody": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustodyEvent"
+            },
+            "description": "La chaîne de garde, dans l'ordre ; absente sur les dossiers antérieurs."
+          },
+          "pendingReceipt": {
+            "type": "boolean",
+            "description": "Transfert annoncé par l'expéditeur, réception à confirmer par le site : le corps n'est pas encore « chez lui »."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordChange"
+            },
+            "description": "Les modifications du dossier, dans l'ordre : qui, quand, quels champs,\navant → après. C'est la traçabilité que l'identification progressive\nexige — chaque détail ajouté ou corrigé se retrouve ici, signé."
+          },
+          "admittedAt": {
+            "type": "string",
+            "description": "Horodatages ISO 8601 : admission et dernière évolution."
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "mid",
+          "reference",
+          "status",
+          "samples",
+          "admittedAt",
+          "updatedAt"
+        ]
+      },
+      "Movement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MovementType"
+          },
+          "item": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "type",
+          "item",
+          "qty",
+          "from",
+          "to",
+          "by"
+        ]
+      },
+      "MovementType": {
+        "type": "string",
+        "enum": [
+          "in",
+          "out",
+          "transfer"
+        ]
+      },
       "Notice": {
         "description": "Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire.",
         "anyOf": [
@@ -9215,6 +10047,164 @@
           "ok"
         ]
       },
+      "OrsecBoard": {
+        "description": "Tableau de bord du plan ORSEC : niveau, bilan, moyens engagés, organisation, décisions, permanence.",
+        "type": "object",
+        "properties": {
+          "planLevel": {
+            "type": "number"
+          },
+          "activatedAt": {
+            "type": "string"
+          },
+          "casualties": {
+            "type": "object",
+            "properties": {
+              "dead": {
+                "type": "number"
+              },
+              "injured": {
+                "type": "number"
+              },
+              "missing": {
+                "type": "number"
+              },
+              "rescued": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "dead",
+              "injured",
+              "missing",
+              "rescued"
+            ]
+          },
+          "units": {
+            "type": "object",
+            "properties": {
+              "engaged": {
+                "type": "number"
+              },
+              "available": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "engaged",
+              "available"
+            ]
+          },
+          "personnel": {
+            "type": "object",
+            "properties": {
+              "engaged": {
+                "type": "number"
+              },
+              "available": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "engaged",
+              "available"
+            ]
+          },
+          "vehicles": {
+            "type": "object",
+            "properties": {
+              "engaged": {
+                "type": "number"
+              },
+              "available": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "engaged",
+              "available"
+            ]
+          },
+          "hospitalLoad": {
+            "type": "number",
+            "description": "Charge hospitalière, en pourcentage."
+          },
+          "sheltersActive": {
+            "type": "number"
+          },
+          "org": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "role",
+                "name"
+              ]
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "string"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "decision": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "time",
+                "author",
+                "decision"
+              ]
+            }
+          },
+          "duty": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "role",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "planLevel",
+          "activatedAt",
+          "casualties",
+          "units",
+          "personnel",
+          "vehicles",
+          "hospitalLoad",
+          "sheltersActive",
+          "org",
+          "decisions",
+          "duty"
+        ]
+      },
       "PasswordResetNotice": {
         "description": "Un compte a oublié son mot de passe : l'administration doit lui régénérer un\ncode provisoire et le lui remettre. Adressée aux seuls administrateurs qui\npeuvent gérer ce compte.",
         "type": "object",
@@ -9249,6 +10239,85 @@
           "nom",
           "id",
           "at"
+        ]
+      },
+      "PersonRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "fonction": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string"
+          },
+          "av": {
+            "$ref": "#/components/schemas/Availability"
+          }
+        },
+        "required": [
+          "id",
+          "grade",
+          "nom",
+          "unit",
+          "fonction",
+          "spec",
+          "av"
+        ]
+      },
+      "PlanRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "zone",
+          "version",
+          "updated",
+          "status"
+        ]
+      },
+      "PlanStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "draft",
+          "expired",
+          "review"
         ]
       },
       "Province": {
@@ -9334,6 +10403,43 @@
           "urgency"
         ]
       },
+      "RecordChange": {
+        "description": "Une modification d'un dossier mortuaire : signée, datée, champ par champ.",
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Les champs touchés, dans l'ordre de la saisie."
+          },
+          "before": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {},
+            "description": "Valeurs avant et après, pour ces seuls champs (absent = non renseigné)."
+          },
+          "after": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "fields",
+          "before",
+          "after"
+        ]
+      },
       "Reference": {
         "description": "Données de référence (`GET /reference`) : provinces, villes, itinéraires animés.",
         "type": "object",
@@ -9361,6 +10467,48 @@
           "provinces",
           "cities",
           "vehRoutes"
+        ]
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "incident": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportStatus"
+          },
+          "published": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "incident",
+          "period",
+          "author",
+          "status",
+          "published"
+        ]
+      },
+      "ReportStatus": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "published"
         ]
       },
       "Responsible": {
@@ -9417,6 +10565,258 @@
           "role",
           "matricule",
           "nom"
+        ]
+      },
+      "RiskDataSource": {
+        "description": "Source de données utilisée (auditabilité / non-invention).",
+        "type": "string",
+        "enum": [
+          "dashstats.casualties",
+          "dashstats.evolution",
+          "dashstats.severity",
+          "dashstats.status",
+          "geo.concentration",
+          "geo.corridor",
+          "hospitals.rea",
+          "hospitals.saturation",
+          "incidents.actifs",
+          "incidents.historiques.24h",
+          "movements.flux",
+          "seismic.events",
+          "units.deploiement",
+          "units.readiness",
+          "weather.current",
+          "weather.forecast"
+        ]
+      },
+      "RiskEnvelope": {
+        "description": "Enveloppe de réponse : les métriques rendent le gain VISIBLE (démo F-04).",
+        "type": "object",
+        "properties": {
+          "computedAt": {
+            "type": "string",
+            "description": "Horodatage du calcul (ISO 8601)."
+          },
+          "computeMs": {
+            "type": "number",
+            "description": "Durée du calcul serveur, en millisecondes."
+          },
+          "cached": {
+            "type": "boolean",
+            "description": "true si la réponse vient du mémo (aucun recalcul)."
+          },
+          "predictions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskPrediction"
+            }
+          }
+        },
+        "required": [
+          "computedAt",
+          "computeMs",
+          "cached",
+          "predictions"
+        ]
+      },
+      "RiskFactor": {
+        "description": "Facteur explicatif associé à un score (toujours fondé sur des données ARGOS).",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Libellé factuel affiché à l'utilisateur."
+          },
+          "weight": {
+            "type": "number",
+            "description": "Contribution relative 0..1 au score final."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskDataSource"
+            },
+            "description": "Sources utilisées pour ce facteur."
+          },
+          "rawValue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "Valeur brute observée (ex: occPct=0.96) pour traçabilité."
+          }
+        },
+        "required": [
+          "label",
+          "weight",
+          "sources"
+        ]
+      },
+      "RiskHorizon": {
+        "description": "Fenêtre temporelle associée à la prédiction.",
+        "type": "string",
+        "enum": [
+          "24h",
+          "2h",
+          "48h",
+          "6h"
+        ]
+      },
+      "RiskLevel": {
+        "type": "string",
+        "enum": [
+          "critique",
+          "eleve",
+          "faible",
+          "modere"
+        ]
+      },
+      "RiskPrediction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID déterministe (ex: `zone:rabat:24h`) pour déduplication."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nom affiché (zone, établissement, corridor opérationnel)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "corridor",
+              "hopital",
+              "incident.courant",
+              "zone"
+            ],
+            "description": "Type d'entité prédite (catégorie technique d'objet lié)."
+          },
+          "riskType": {
+            "type": "string",
+            "description": "Type de risque opérationnel HUMAN-READABLE : Inondation, Incendie,\nSaturation hospitalière, Aggravation séisme, Glissement de terrain,\nÉvacuation massives, Affaissement, Tempête, Accident routier massif, etc."
+          },
+          "zoneLabel": {
+            "type": "string",
+            "description": "Libellé ZONE CONCERNÉE affiché en clair (ville, province, région,\ncorridor géographique, établissement)."
+          },
+          "locationLabel": {
+            "type": "string",
+            "description": "Localisation géographique en clair (si plus détaillé que zoneLabel,\nex: \"Al Haouz · Commune d'Asni · route RN9\"). Peut être identique à zoneLabel."
+          },
+          "trend": {
+            "$ref": "#/components/schemas/RiskTrend"
+          },
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Coordonnées [lng, lat] optionnelles pour flyTo carte."
+          },
+          "level": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "score": {
+            "type": "number",
+            "description": "Score ARGOS 0..100, 100 = dégradation certaine."
+          },
+          "probability": {
+            "type": "number",
+            "description": "Probabilité estimée 0..1 (toujours factuelle, jamais inventée)."
+          },
+          "horizon": {
+            "$ref": "#/components/schemas/RiskHorizon"
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskFactor"
+            },
+            "description": "Facteurs qui ont construit le score (transparence)."
+          },
+          "linkedIncidentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Incidents liés (dégradation possible)."
+          },
+          "linkedHospitalIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Établissements liés (saturation)."
+          },
+          "linkedUnitIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Unités liées (readiness insuffisante)."
+          },
+          "computedAt": {
+            "type": "number",
+            "description": "Timestamp calcul (nouveau calcul = nouvel id suffixé)."
+          },
+          "validatedByHuman": {
+            "type": "boolean",
+            "description": "Validation humaine (obligatoire)."
+          },
+          "validatedBy": {
+            "type": "string",
+            "description": "Validateur (optionnel : nom ou ID)."
+          },
+          "dismissed": {
+            "type": "boolean",
+            "description": "Ignoré / écarté par un opérateur (n'apparait plus en vue principale)."
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "ai_model",
+              "deterministic"
+            ],
+            "description": "Origine du calcul : moteur déterministe pondéré OU inférence modèle IA LLM local."
+          },
+          "aiModelName": {
+            "type": "string",
+            "description": "Modèle IA ayant généré la prédiction (si origin=ai_model)."
+          },
+          "aiGeneratedAt": {
+            "type": "number",
+            "description": "Timestamp de l'inférence IA (différent de computedAt si fallback)."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "riskType",
+          "zoneLabel",
+          "trend",
+          "level",
+          "score",
+          "probability",
+          "horizon",
+          "factors",
+          "computedAt"
+        ]
+      },
+      "RiskTrend": {
+        "description": "Une prédiction de risque (résultat du moteur déterministe ou IA LLM).",
+        "type": "string",
+        "enum": [
+          "aggravation",
+          "amelioration",
+          "stable"
         ]
       },
       "RoleFeatures": {
@@ -9825,6 +11225,66 @@
           "delayMin"
         ]
       },
+      "TriageColor": {
+        "type": "string",
+        "enum": [
+          "black",
+          "green",
+          "red",
+          "yellow"
+        ]
+      },
+      "TriageFlow": {
+        "description": "Flux de victimes du triage : sur site, en évacuation, admises à l'hôpital.",
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "number"
+          },
+          "evac": {
+            "type": "number"
+          },
+          "hospital": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "site",
+          "evac",
+          "hospital"
+        ]
+      },
+      "TriageZone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "red": {
+            "type": "number"
+          },
+          "yellow": {
+            "type": "number"
+          },
+          "green": {
+            "type": "number"
+          },
+          "black": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "red",
+          "yellow",
+          "green",
+          "black"
+        ]
+      },
       "Unit": {
         "type": "object",
         "properties": {
@@ -9923,6 +11383,33 @@
           "route"
         ]
       },
+      "Victim": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string"
+          },
+          "color": {
+            "$ref": "#/components/schemas/TriageColor"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "color",
+          "zone",
+          "time",
+          "destination"
+        ]
+      },
       "VoiceMember": {
         "description": "Participant d'un salon vocal.",
         "type": "object",
@@ -9945,6 +11432,65 @@
           "initials",
           "av",
           "speaking"
+        ]
+      },
+      "WoPriority": {
+        "type": "string",
+        "enum": [
+          "high",
+          "low",
+          "medium",
+          "urgent"
+        ]
+      },
+      "WoStatus": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "assigned",
+          "done",
+          "inprogress",
+          "requested",
+          "verified"
+        ]
+      },
+      "WorkOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "assignee": {
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/WoPriority"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WoStatus"
+          },
+          "sla": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "unit",
+          "assignee",
+          "priority",
+          "status",
+          "sla",
+          "created"
         ]
       }
     }

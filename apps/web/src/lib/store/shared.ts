@@ -108,8 +108,7 @@ export function clearAiLogFor(userId: string | null | undefined): void {
  */
 export async function fetchRiskPredictions(): Promise<RiskPrediction[]> {
   const res = await api.getDashboardRisk();
-  const env = res.data as { predictions?: RiskPrediction[] } | undefined;
-  return (env?.predictions ?? []).map((p) => ({ ...p, origin: "deterministic" as const }));
+  return (res.data?.predictions ?? []).map((p) => ({ ...p, origin: "deterministic" as const }));
 }
 
 /** Rôle de la session (aligné sur l'API/Keycloak). En production : claim OIDC (§4.3). Défini dans lib/roles. */

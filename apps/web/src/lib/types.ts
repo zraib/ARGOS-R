@@ -535,54 +535,10 @@ export type IncidentVictim = Schemas["IncidentVictim"];
 
 /** Une étape de la chaîne de garde : datée, signée, d'où à où. */
 export type CustodyStep = "recovered" | "hospital" | "transferred" | "received" | "released";
-export interface CustodyEvent {
-  at: string;
-  step: CustodyStep;
-  from?: string;
-  to?: string;
-  by: string;
-  note?: string;
-}
+export type CustodyEvent = Schemas["CustodyEvent"];
 
-/** Un corps admis dans un site mortuaire, sous référence unique, avec son parcours d'identification et sa chaîne de garde. */
-/** Une modification d'un dossier mortuaire, champ par champ. */
-export interface RecordChange {
-  at: string;
-  by: string;
-  fields: string[];
-  before: Record<string, unknown>;
-  after: Record<string, unknown>;
-}
+/** Une modification d'un dossier mortuaire, champ par champ (contrat OpenAPI). */
+export type RecordChange = Schemas["RecordChange"];
 
-export interface MortuaryRecord {
-  id: string;
-  mid: string;
-  reference: string;
-  incidentId?: string;
-  foundAt?: string;
-  sex?: "m" | "f" | "unknown";
-  ageRange?: string;
-  status: DviStatus;
-  samples: DviSample[];
-  identifiedAs?: string;
-  releasedTo?: string;
-  lastName?: string;
-  firstName?: string;
-  cni?: string;
-  age?: number;
-  /** Heure du décès (ISO), corrigée à la morgue ; absente = non connue. */
-  deathAt?: string;
-  idMethod?: IdMethod;
-  identifiedAt?: string;
-  identifiedBy?: string;
-  note?: string;
-  victimId?: string;
-  origin?: { kind: "hospital" | "field"; id?: string; label: string };
-  custody?: CustodyEvent[];
-  /** Transfert annoncé, réception à confirmer par le site. */
-  pendingReceipt?: boolean;
-  admittedAt: string;
-  updatedAt: string;
-  /** Les modifications du dossier, signées : qui, quand, quels champs, avant → après. */
-  history?: RecordChange[];
-}
+/** Un corps admis dans un site mortuaire, sous référence unique, avec son parcours d'identification et sa chaîne de garde (contrat OpenAPI). */
+export type MortuaryRecord = Schemas["MortuaryRecord"];

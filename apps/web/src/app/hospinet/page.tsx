@@ -66,7 +66,7 @@ export default function HospinetPage() {
     if (!hospId || nbSites === 0) return;
     let vivant = true;
     void api.getMortuaryRegistry().then((res) => {
-      if (vivant && Array.isArray(res.data)) setRegistry(res.data as unknown as MortuaryRecord[]);
+      if (vivant && Array.isArray(res.data)) setRegistry(res.data);
     });
     return () => {
       vivant = false;

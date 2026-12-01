@@ -77,7 +77,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
         ll: locationLL(loc, provinces, cities) ?? svgToLL(p.x, p.y),
       });
       if (res.error) return;
-      const created = res.data as { id?: string } | undefined;
+      const created = res.data;
       await loadDomain();
       showToast(t.toast_unit);
       setNom(""); setVille(""); setLoc(EMPTY_LOCATION);
@@ -200,7 +200,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
       // CRÉATION d'un établissement : l'API valide en `forbidNonWhitelisted`, les
       // envoyer ici faisait échouer la requête en 400. Les services ont leur
       // propre sous-ressource — on crée l'établissement, puis ses services.
-      const created = res.data as { id?: string } | undefined;
+      const created = res.data;
       if (created?.id) {
         for (const svc of svcs) {
           await api.createWard(created.id, { nom: svc.name, lits: svc.total, occ: svc.occ, statut: "open" });
@@ -344,7 +344,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
         ...(needs.trim() ? { needs: needs.trim() } : {}),
       });
       if (res.error) return;
-      const created = res.data as { id?: string } | undefined;
+      const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
       setLoc(EMPTY_LOCATION);

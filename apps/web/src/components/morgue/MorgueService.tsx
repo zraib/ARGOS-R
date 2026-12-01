@@ -77,7 +77,7 @@ export function MorgueService() {
 
   const load = useCallback(async () => {
     const res = await api.getMortuaryRegistry();
-    setRecords(((res.data ?? []) as unknown as MortuaryRecord[]) ?? []);
+    setRecords(res.data ?? []);
   }, []);
   useEffect(() => {
     void load();

@@ -38,7 +38,7 @@ export function HospitalDashboard({ hid }: { hid: string }) {
     setLoading(true);
     try {
       const res = await api.getWards(hid);
-      if (res.data) setWards(res.data as unknown as Ward[]);
+      if (res.data) setWards(res.data);
     } finally {
       setLoading(false);
     }
@@ -212,7 +212,7 @@ export function HospitalManagement({ hid }: { hid: string }) {
 
   const loadWards = useCallback(async () => {
     const res = await api.getWards(hid);
-    if (res.data) setWards(res.data as unknown as Ward[]);
+    if (res.data) setWards(res.data);
   }, [hid]);
 
   useEffect(() => {
