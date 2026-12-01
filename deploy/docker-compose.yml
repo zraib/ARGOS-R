@@ -101,12 +101,14 @@ services:
       # normal ; la liste ci-dessous ne sert qu'aux outils qui appellent l'API
       # directement (documentation /api/docs depuis un autre hôte, scripts).
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
-      # Persistance : PostgreSQL pour ce qui a un dépôt Drizzle (comptes,
-      # incidents, audit, drapeaux, bons de travail) ; instantané JSON dans le
-      # volume /data pour le reste (unités, hôpitaux, missions, comptes rendus…).
-      # STATE_SNAPSHOT=on est ce qui rend cet instantané actif en production —
-      # ne pas le retirer : c'est aussi là que le premier démarrage en base relit
-      # les comptes (/data/iam.json) et les incidents (/data/domain.json).
+      # Persistance : TOUT est en PostgreSQL. Comptes, incidents, audit,
+      # drapeaux et bons de travail ont leurs tables ; le reste (unités,
+      # hôpitaux, missions, comptes rendus, messagerie…) une ligne par module
+      # dans `state_snapshots`. Au premier démarrage en base, ce que les
+      # fichiers JSON du volume /data tenaient y est repris.
+      # STATE_SNAPSHOT=on garde en plus une copie de secours en fichiers JSON
+      # dans /data (jamais relue tant que la base a la donnée) : c'est ce qui
+      # permet de revenir à DB_DRIVER=memory sans rien perdre.
       DB_DRIVER: ${DB_DRIVER:-postgres}
       DATABASE_URL: postgres://${POSTGRES_USER:-argos}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}@db:5432/${POSTGRES_DB:-argos}
       STATE_SNAPSHOT: "on"

@@ -6,9 +6,21 @@ import { ConfigService } from "@nestjs/config";
 import { SwaggerModule } from "@nestjs/swagger";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "@/app.module";
+import { useDatabaseForState } from "@/common/dev-store";
+import configuration from "@/config/configuration";
+import { connectDatabase } from "@/db/connect";
 import { buildOpenApiConfig, withContractSchemas } from "@/openapi";
 
 async function bootstrap() {
+  // AVANT NEST, en DB_DRIVER=postgres : la base est ouverte et migrée, et l'état
+  // des modules sans table à eux (domaine, missions, messagerie…) en est relu.
+  // Les services le lisent dans leur constructeur, et Nest les construit en
+  // parallèle : seule cette étape garantit qu'aucun ne démarre sur le jeu de
+  // démonstration faute d'avoir attendu la base. (`.env` est déjà chargé :
+  // l'import d'AppModule a lu la configuration.)
+  const { dbDriver, databaseUrl } = configuration();
+  if (dbDriver === "postgres") await useDatabaseForState((await connectDatabase(databaseUrl)).db);
+
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   const config = app.get(ConfigService);
@@ -50,8 +62,8 @@ async function bootstrap() {
   const doc = withContractSchemas(SwaggerModule.createDocument(app, buildOpenApiConfig()));
   SwaggerModule.setup("api/docs", app, doc, { jsonDocumentUrl: "api/openapi.json" });
 
-  // Arrêt propre : SIGTERM déclenche les crochets d'arrêt (écriture des
-  // instantanés JSON en attente, voir DatabaseModule).
+  // Arrêt propre : SIGTERM déclenche les crochets d'arrêt (écriture de l'état
+  // en attente, en base et en fichiers, voir DatabaseModule).
   app.enableShutdownHooks();
 
   const port = config.get<number>("port") ?? 3005;

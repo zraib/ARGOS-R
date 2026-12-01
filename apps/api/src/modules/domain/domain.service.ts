@@ -379,13 +379,13 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   }
 
   /**
-   * Écrit l'instantané des collections mutables (débounce ; no-op hors dev),
-   * et les incidents en base quand il y en a une.
+   * Enregistre l'état du domaine sous le nom `domain` (en base avec
+   * DB_DRIVER=postgres, sinon en fichier ; débounce), et les incidents dans
+   * leurs tables quand il y en a.
    *
-   * Tant que le domaine n'a pas entièrement rejoint la base, `domain.json`
-   * garde AUSSI les incidents : c'est la copie qui permet de revenir en
-   * arrière (DB_DRIVER=memory) sans rien perdre. Au démarrage, la base fait
-   * autorité.
+   * L'état `domain` garde AUSSI les incidents : c'est ce qui permet de
+   * revenir en arrière (DB_DRIVER=memory, relu de la copie JSON) sans rien
+   * perdre. Au démarrage, les tables des incidents font autorité.
    */
   private persist(): void {
     if (this.incidentsLoaded) this.incidentsWriter?.schedule();

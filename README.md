@@ -134,8 +134,9 @@ scripts/dev.mjs       Lanceur de développement, sans dépendance externe
 | `npm run build` | build de production |
 | `npm run openapi` | régénère le contrat OpenAPI |
 
-En mode mémoire, l'état survit aux redémarrages via un instantané JSON dans
-`apps/api/.dev-data/` (git-ignoré ; `rm -rf` pour réinitialiser).
+En mode mémoire, l'état survit aux redémarrages via des fichiers JSON dans
+`apps/api/.dev-data/` (git-ignoré ; `rm -rf` pour réinitialiser). Avec
+PostgreSQL, tout l'état est en base.
 
 Bascule sur PostgreSQL :
 

@@ -9,7 +9,7 @@ Docker Desktop. Les postes du réseau local s'y connectent avec un navigateur.
 navigateur ──http://<station>──▶ proxy (Traefik, :80)
                                    ├─ /          → web      (Next.js)
                                    ├─ /api       → api      (NestJS)  ──▶ db (PostgreSQL + PostGIS)
-                                   │                                    ──▶ volume /data (instantané JSON, pièces jointes)
+                                   │                                    ──▶ volume /data (copie de secours JSON, pièces jointes)
                                    ├─ /tiles     → tiles    (tileserver-gl : sat, plan, lbl, dem)
                                    ├─ /routing   → routing  (Valhalla)
                                    └─ /llm       → Ollama sur la station (hors Docker, GPU)
@@ -185,19 +185,25 @@ calcule sur les tuiles d'altitude de la station et reste disponible.
 
 | Donnée | Où | Sauvegardé par |
 | --- | --- | --- |
-| Journal d'audit, drapeaux de fonctionnalité, bons de travail | PostgreSQL (`iris_db_data`) | `backup.ps1` (pg_dump) |
-| Incidents, unités, hôpitaux, abris, morgues, **comptes**, missions, comptes rendus, canaux et messages | instantané JSON du volume `iris_api_data` (`STATE_SNAPSHOT=on`) | `backup.ps1` (archive) |
-| Pièces jointes des messages | `iris_api_data/attachments` | `backup.ps1` (archive) |
+| Comptes, incidents (victimes, postes de la carte), journal d'audit, drapeaux de fonctionnalité, bons de travail | PostgreSQL (`iris_db_data`), une table chacun | `backup.ps1` (pg_dump) |
+| Unités, hôpitaux, abris, morgues, matériel, missions, balises, comptes rendus, canaux et messages, alertes, aéronefs suivis, réglages | PostgreSQL (`iris_db_data`), table `state_snapshots` (une ligne par module) | `backup.ps1` (pg_dump) |
+| Copie de secours JSON de ces mêmes données (`STATE_SNAPSHOT=on`) | volume `iris_api_data` | `backup.ps1` (archive) |
+| Pièces jointes des messages (fichiers) | `iris_api_data/attachments` | `backup.ps1` (archive) |
 | Tuiles, polices, styles | `iris_argos_tiles` | à recopier une fois (`docker run --rm -v iris_argos_tiles:/data -v D:\tuiles:/out alpine tar czf /out/tiles.tgz -C /data .`) |
 | Tuiles de routage, extrait OSM | `iris_valhalla_data` | se reconstruit (~3 min depuis l'extrait) |
 | Jeux annexes de planetiler (Natural Earth, lacs, polygones d'eau) | `iris_planetiler_cache` | se retélécharge ; inutile une fois `plan-vector.mbtiles` produit |
 
-Honnêteté sur l'état : en Phase 1, le domaine et les comptes vivent dans
-l'instantané JSON, pas dans PostgreSQL. C'est durable (volume Docker,
-sauvegardé), mais ce n'est pas une base relationnelle : pas de requêtes SQL
-sur les incidents, pas d'accès concurrent depuis un second serveur. Le passage
-du domaine en base est un lot distinct ; la pile de déploiement n'aura pas à
-changer pour l'accueillir (la base est déjà là).
+Tout l'état vit dans PostgreSQL. Les comptes et les incidents ont leurs
+tables, interrogeables en SQL. Le reste est gardé une ligne par module (son
+état complet en JSON) : c'est durable et sauvegardé par `pg_dump`, mais pas
+encore découpé en tables ; un module le sera le jour où il faudra l'interroger
+finement. Le serveur reste unique : chaque service garde son état en mémoire
+et l'écrit après chaque changement, deux serveurs sur la même base ne se
+verraient pas.
+
+Au premier démarrage d'une version qui met une donnée en base, ce que les
+fichiers JSON de `/data` tenaient y est repris (le journal le dit : « repris des
+fichiers JSON : … »). Les fichiers restent en place.
 
 ## 8. Dépannage
 

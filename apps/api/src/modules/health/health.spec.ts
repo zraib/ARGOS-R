@@ -7,7 +7,7 @@ import { persistenceReport } from "@/modules/health/health.controller";
 
 // ============================================================================
 // La sonde de santé dit ce qui persiste où (registre R-1). En mémoire, tout est
-// « memory » ; en PostgreSQL, seuls audit, flags et bons de travail changent.
+// « memory » ; en PostgreSQL, tout ce qui garde des données est en base.
 // ============================================================================
 
 describe("Santé — rapport de persistance", () => {
@@ -29,8 +29,23 @@ describe("Santé — rapport de persistance", () => {
     expect(res.body.persistence.modules.domain).toBe("memory");
   });
 
-  it("avec PostgreSQL, trois modules persistent en base et les autres restent en mémoire — et c'est DIT", () => {
-    const r = persistenceReport("postgres");
-    expect(r.modules).toMatchObject({ audit: "postgres", flags: "postgres", orders: "postgres", iam: "memory", domain: "memory", missions: "memory", tracking: "memory" });
+  it("avec PostgreSQL branché au démarrage, tous les modules qui gardent des données sont en base", () => {
+    const r = persistenceReport("postgres", true);
+    expect(r.modules).toEqual({
+      audit: "postgres",
+      flags: "postgres",
+      orders: "postgres",
+      iam: "postgres",
+      domain: "postgres",
+      missions: "postgres",
+      tracking: "postgres",
+      aviation: "postgres",
+      realtime: "postgres",
+    });
+  });
+
+  it("si l'état des modules n'a pas été relu de la base (outillage, tests), c'est DIT aussi", () => {
+    const r = persistenceReport("postgres", false);
+    expect(r.modules).toMatchObject({ iam: "postgres", audit: "postgres", domain: "memory", missions: "memory" });
   });
 });
