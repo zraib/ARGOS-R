@@ -78,6 +78,11 @@ export class DeploymentService {
     this.domain.registerIncidentCascade(async (incidentId) => {
       this.withdrawAll(incidentId, "cascade:suppression");
     });
+    // Un incident, une unité, un abri ou un site de démonstration auquel un
+    // compte est affecté ou déployé sert encore : SEED_DEMO_DATA=off ne le retire pas.
+    this.domain.registerDemoUsage((kind, id) =>
+      this.users.list("superadmin").some((u) => u.assignments?.[kind] === id),
+    );
   }
 
   /** Postes actuellement déployés sur cette opération, tels que `viewer` peut les voir. */

@@ -3406,19 +3406,32 @@ export interface components {
             /** @enum {number} */
             level: 2 | 1 | 3 | 4;
         };
-        /** @description Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques. */
+        /**
+         * @description Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des
+         *     graphiques. `null` = pas de source réelle dans ARGOS aujourd'hui ; les
+         *     écrans affichent « — » ou masquent le graphique.
+         */
         Analytics: {
             kpis: {
-                avgResponse: number;
-                evacAdmit: number;
-                closedRate: number;
-                util: number;
+                /** @description Délai moyen alerte → arrivée sur site (min). Non suivi : `null`. */
+                avgResponse: number | null;
+                /** @description Délai moyen évacuation → admission (min). Non suivi : `null`. */
+                evacAdmit: number | null;
+                /** @description Part des incidents clos (%) ; `null` sans incident. */
+                closedRate: number | null;
+                /** @description Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`. */
+                util: number | null;
             };
-            responseTimes: components["schemas"]["AnalyticsBar"][];
+            /** @description Temps de réponse par étape. Les horodatages d'étape ne sont pas tenus : `null`. */
+            responseTimes: components["schemas"]["AnalyticsBar"][] | null;
+            /** @description Incidents déclarés par jour sur 7 jours (dates réelles seulement). */
             incidentTrend: components["schemas"]["AnalyticsBar"][];
+            /** @description Taux par famille de moyens — seulement celles qu'on mesure (unités, équipements, hôpitaux). */
             resourceUtil: components["schemas"]["AnalyticsBar"][];
+            /** @description Les 6 établissements les plus saturés parmi ceux qui ont déclaré leurs chiffres. */
             hospitalSat: components["schemas"]["AnalyticsBar"][];
-            triageOutcomes: components["schemas"]["AnalyticsBar"][];
+            /** @description Issues du triage. Les triages ne sont pas encore tenus par le domaine : `null`. */
+            triageOutcomes: components["schemas"]["AnalyticsBar"][] | null;
         };
         /** @description Une barre d'histogramme de l'analytique : libellé, valeur, couleur. */
         AnalyticsBar: {
@@ -3699,15 +3712,17 @@ export interface components {
         /** @description Statistiques de commandement (`GET /dashboard/stats`). */
         DashStats: {
             /**
-             * @description Déclarations et clôtures par jour sur 30 jours. ATTENTION : série encore
-             *     SIMULÉE (pseudo-aléatoire seedé) — un incident ne porte pas sa date, seulement
-             *     son heure. À remplacer quand les incidents seront datés (étape « données réelles »).
+             * @description Déclarations (`createdAt`) et clôtures (`closedAt`) par jour, sur les 30
+             *     derniers jours (jour local, libellé « jj/mm », le plus ancien d'abord).
+             *     Les incidents sans date n'y figurent pas : voir `undated`.
              */
             evolution: {
                 d: string;
                 opened: number;
                 closed: number;
             }[];
+            /** @description Incidents sans date de déclaration (créés avant qu'on la note) : hors de `evolution`. */
+            undated: number;
             severity: {
                 high: number;
                 medium: number;
@@ -3719,13 +3734,17 @@ export interface components {
                 closed: number;
             };
             casualties: components["schemas"]["Casualties"];
+            /**
+             * @description Saturation par établissement. `occPct` / `icuPct` valent `null` tant que
+             *     l'établissement n'a rien déclaré (`Hospital.reportedAt` absent).
+             */
             hospitals: {
                 id: string;
                 nom: string;
                 ville: string;
                 kind: components["schemas"]["HospitalKind"];
-                occPct: number;
-                icuPct: number;
+                occPct: number | null;
+                icuPct: number | null;
             }[];
             units: {
                 total: number;
@@ -3791,6 +3810,13 @@ export interface components {
             stock: number;
             threshold: number;
             cond: components["schemas"]["EquipCondition"];
+            /**
+             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+             *     retire : la ligne est alors la sienne, et une montée de version du seed
+             *     ne la remplace plus.
+             */
+            seeded?: boolean;
         };
         /** @description Distances ERG d'un scénario (petit ou grand déversement). */
         ErgDistances: {
@@ -3837,6 +3863,13 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+             *     retire : la ligne est alors la sienne, et une montée de version du seed
+             *     ne la remplace plus.
+             */
+            seeded?: boolean;
         };
         /** @description État d'un fournisseur de positions : disponible, ou refusé jusqu'à quand et pourquoi. */
         FlightFeedHealth: {
@@ -3980,6 +4013,23 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * @description Dernière déclaration de l'état de l'établissement (ISO 8601) : posée quand
+             *     un opérateur met à jour son occupation, son effectif ou sa flotte.
+             *
+             *     ABSENTE, l'établissement n'a rien déclaré : `occ`, `reaOcc`, `staff`,
+             *     `amb` et `heli` valent alors zéro faute de mieux, et ne disent RIEN — ni
+             *     lits libres, ni saturation. Les écrans affichent « non renseigné », et les
+             *     propositions automatiques ne le comptent pas comme disponible.
+             */
+            reportedAt?: string;
+            /**
+             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+             *     retire : la ligne est alors la sienne, et une montée de version du seed
+             *     ne la remplace plus.
+             */
+            seeded?: boolean;
         };
         /**
          * @description Nature d'un établissement de santé — pilote le symbole cartographique.
@@ -4005,6 +4055,13 @@ export interface components {
             statut: "closed" | "open" | "saturated";
             /** @description Médecin-chef du service. */
             chef?: string;
+            /**
+             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+             *     retire : la ligne est alors la sienne, et une montée de version du seed
+             *     ne la remplace plus.
+             */
+            seeded?: boolean;
         };
         IcsForm: {
             code: string;
@@ -4068,6 +4125,14 @@ export interface components {
             /** @description Incident archivé (masqué de la liste active). */
             archived?: boolean;
             /**
+             * @description Déclaration (ISO 8601), posée par le serveur à la création. Absente sur
+             *     les incidents enregistrés avant qu'elle soit portée : ils ne comptent pas
+             *     dans l'évolution sur 30 jours — un jour deviné serait un chiffre inventé.
+             */
+            createdAt?: string;
+            /** @description Clôture (ISO 8601) : posée au passage au statut `closed`, retirée à la réouverture. */
+            closedAt?: string;
+            /**
              * @description Ligne du jeu de DÉMONSTRATION (lot V-4).
              *
              *     Une montée de version du seed reconstruit ces lignes et conserve ce qu'un
@@ -4094,14 +4159,15 @@ export interface components {
                     dispo: string;
                     readiness: number;
                 }[];
+                /** @description `libres` et `saturation` valent `null` tant que l'établissement n'a rien déclaré (`Hospital.reportedAt`). */
                 hospitals: {
                     id: string;
                     nom: string;
                     lits: number;
                     occ: number;
                     reserved: number;
-                    libres: number;
-                    saturation: number;
+                    libres: number | null;
+                    saturation: number | null;
                 }[];
                 personnel: number;
                 ambulances: number;
@@ -4409,6 +4475,13 @@ export interface components {
                 at: string;
                 by: string;
             } | null;
+            /**
+             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+             *     retire : la ligne est alors la sienne, et une montée de version du seed
+             *     ne la remplace plus.
+             */
+            seeded?: boolean;
         };
         /**
          * @description Statut d'un site : opérationnel, partiel, non opérationnel (`closed`) — et
@@ -4476,6 +4549,13 @@ export interface components {
             /** @description Horodatages ISO 8601 : admission et dernière évolution. */
             admittedAt: string;
             updatedAt: string;
+            /**
+             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+             *     retire : la ligne est alors la sienne, et une montée de version du seed
+             *     ne la remplace plus.
+             */
+            seeded?: boolean;
         };
         Movement: {
             id: string;
@@ -5072,6 +5152,13 @@ export interface components {
             adults: number;
             children: number;
             elderly: number;
+            /**
+             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
+             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
+             *     retire : la ligne est alors la sienne, et une montée de version du seed
+             *     ne la remplace plus.
+             */
+            seeded?: boolean;
         };
         /**
          * @description Effet d'un signal de conversation directe (accusé, frappe) : `false` quand

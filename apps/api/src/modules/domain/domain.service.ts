@@ -1,16 +1,29 @@
-import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional, type OnApplicationBootstrap, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { resolveShelterTypology, type ShelterTypologyInput } from "@/modules/domain/shelter.rules";
 import { computeAnalyticsOf, computeStats, type DomainSnapshot } from "@/modules/domain/domain.analytics";
 import { PROVINCES_MA, llToSvg, type Province } from "@/modules/domain/provinces.data";
 import { CITIES_MA, type CityDef } from "@/modules/domain/cities.data";
 import { EQUIPMENT, SHELTERS, type EquipItem } from "@/modules/domain/catalog.data";
-import { HOSPITALS_MA } from "@/modules/domain/hospitals.data";
 import {
+  FEED_SEEDS,
+  FIELD_HOSPITAL_SEEDS,
+  HOSPITAL_FIGURES,
+  LEGACY_MARKERLESS_BEFORE,
   LEGACY_SEED_INCIDENT_IDS,
   LEGACY_SEED_UNIT_IDS,
+  MORGUE_SEEDS,
+  MORTUARY_RECORD_SEEDS,
+  MORTUARY_SEED_DRIFT,
+  MOVEMENT_SEEDS,
+  QUEUE_SEEDS,
   SEED_INCIDENTS,
   SEED_UNITS,
+  VEH_ROUTE_SEEDS,
+  WARD_SEEDS,
+  hospitalSeeds,
 } from "@/modules/domain/seed.data";
+import { adoptSeeded, pruneSeeds, refreshSeeds, sameContent, touched, type SeedSpec } from "@/modules/domain/seed.reconcile";
+import { demoDataEnabled, logDemoRemovals, noteDemoRemoval } from "@/common/demo-data";
 import { checkRecordUpdate } from "@/modules/domain/dvi.rules";
 import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, freePlaces, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
 import { loadDevState, saveDevState } from "@/common/dev-store";
@@ -35,14 +48,27 @@ import type { ResponsibilityKind } from "@/shared/responsibilities";
 
 
 /**
- * Version des données de référence embarquées (hôpitaux, hôpitaux de campagne).
- * À INCRÉMENTER à chaque mise à jour du réseau : l'instantané dev écrit avec une
- * version antérieure est alors ignoré pour ces collections.
+ * Version des données semées par le code (référentiel hospitalier, jeu de
+ * démonstration). À INCRÉMENTER quand ces données changent : sur une montée
+ * de version, les lignes semées que personne n'a modifiées reprennent les
+ * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
+ * `seed.reconcile.ts`).
+ * v7 — incidents datés (`createdAt`/`closedAt`), hôpitaux `reportedAt`,
+ *      marqueur `seeded` sur toutes les collections, registre DVI et file des
+ *      besoins rattachés aux incidents que le jeu sème (INC-2616/2617).
  * v4 — services de soins par établissement (wards).
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 6;
+export const DOMAIN_SEED_VERSION = 7;
+
+/**
+ * Version qui a posé le marqueur `seeded` sur toutes les collections. Dans un
+ * état plus ancien, une ligne identique à une graine EST cette graine (voir
+ * `adoptSeeded`) ; depuis, seul le marqueur fait foi : une ligne sans
+ * marqueur est celle d'un opérateur, même si elle ressemble au jeu.
+ */
+const SEEDED_MARKER_SINCE = 7;
 
 /**
  * Écarte les doublons d'identifiant, en gardant la PREMIÈRE occurrence.
@@ -105,47 +131,87 @@ function canonicalizeRegion(inc: Incident): Incident {
   return fixed ? { ...inc, region: fixed } : inc;
 }
 
+/** Ce que le code sème, collection par collection, selon `SEED_DEMO_DATA`. */
+function seedSpecs(demo: boolean) {
+  const marked = <T extends object>(rows: readonly T[]): T[] => (demo ? rows.map((r) => ({ ...structuredClone(r), seeded: true })) : []);
+  return {
+    incidents: { key: (i: Incident) => i.id, seeds: demo ? SEED_INCIDENTS : [] } as SeedSpec<Incident>,
+    units: { key: (u: Unit) => u.id, seeds: demo ? SEED_UNITS : [] } as SeedSpec<Unit>,
+    // Le référentiel est semé dans tous les cas ; seule l'occupation dépend de
+    // la démonstration. Une ligne sans marqueur est reconnue sur les chiffres
+    // de démonstration, ceux que les instantanés antérieurs ont écrits.
+    hospitals: { key: (h: Hospital) => h.id, seeds: hospitalSeeds(demo), known: hospitalSeeds(true), ignore: ["reportedAt"] } as SeedSpec<Hospital>,
+    fieldHospitals: { key: (f: FieldHospital) => `${f.hid}|${f.nom}`, seeds: marked(FIELD_HOSPITAL_SEEDS), known: FIELD_HOSPITAL_SEEDS } as SeedSpec<FieldHospital>,
+    wards: { key: (w: HospitalWard) => w.id, seeds: marked(WARD_SEEDS), known: WARD_SEEDS } as SeedSpec<HospitalWard>,
+    shelters: { key: (s: Shelter) => s.id, seeds: marked(SHELTERS as Shelter[]), known: SHELTERS as Shelter[] } as SeedSpec<Shelter>,
+    morgues: { key: (m: MorgueSite) => m.id, seeds: marked(MORGUE_SEEDS), known: MORGUE_SEEDS } as SeedSpec<MorgueSite>,
+    mortuaryRecords: { key: (r: MortuaryRecord) => r.id, seeds: marked(MORTUARY_RECORD_SEEDS), known: MORTUARY_RECORD_SEEDS, ignore: MORTUARY_SEED_DRIFT } as SeedSpec<MortuaryRecord>,
+    equipment: { key: (e: EquipItem) => e.id, seeds: marked(EQUIPMENT), known: EQUIPMENT } as SeedSpec<EquipItem>,
+  };
+}
+type SeedSpecs = ReturnType<typeof seedSpecs>;
+type SeedCollection = keyof SeedSpecs;
+
+/** Clés des graines de chaque collection — écrites avec l'état pour la prochaine montée de version. */
+function seedKeysOf(specs: SeedSpecs): Partial<Record<SeedCollection, string[]>> {
+  const out: Partial<Record<SeedCollection, string[]>> = {};
+  for (const name of Object.keys(specs) as SeedCollection[]) {
+    const spec = specs[name] as unknown as SeedSpec<{ seeded?: boolean }>;
+    out[name] = spec.seeds.map(spec.key);
+  }
+  return out;
+}
+
+/** Comment relire une collection semée : montée de version ou non, démonstration ou non, instantané ancien ou non. */
+interface RestoreMode {
+  bump: boolean;
+  demo: boolean;
+  /** État antérieur à `SEEDED_MARKER_SINCE` : les graines se reconnaissent à leur contenu. */
+  adopt: boolean;
+  /** Instantané antérieur au marqueur `seeded` (voir `LEGACY_MARKERLESS_BEFORE`). */
+  legacy: boolean;
+  /** Clés des graines que la station avait reçues (voir `refreshSeeds`). */
+  priorKeys?: readonly string[];
+}
+
+/**
+ * Une collection semée relue : dans un état antérieur au marqueur, ses lignes
+ * encore intactes reconnues à leur contenu ; puis, sur une montée de version, rafraîchies et complétées des graines nouvelles. Avec
+ * la démonstration, ce que le code ne sème plus part tout de suite ; sans
+ * elle, le retrait est fait par l'appelant, qui sait ce qui est encore en
+ * service.
+ */
+function restoreSeeded<T extends { seeded?: boolean }>(stored: T[], spec: SeedSpec<T>, mode: RestoreMode): T[] {
+  if (mode.adopt) adoptSeeded(stored, spec);
+  if (!mode.bump) return stored;
+  const rows = refreshSeeds(stored, spec, { addNew: true, priorKeys: mode.priorKeys });
+  return mode.demo ? pruneSeeds(rows, spec).rows : rows;
+}
+
 /**
  * Les incidents relus (instantané ou base), réconciliés avec le jeu de
  * démonstration du code.
  *
  * Reprise INTÉGRALE tant que le seed n'a pas changé. Sur une montée de
- * version, on reconstruit le jeu de démonstration et on CONSERVE ce qu'un
- * utilisateur a créé pendant la séance — écraser les deux ferait perdre du
- * travail, n'écraser ni l'un ni l'autre rendrait tout nouveau jeu de données
- * sans effet là où il en faut un.
+ * version, les incidents de démonstration que personne n'a touchés reprennent
+ * leur graine, et ce qu'un utilisateur a créé ou modifié est CONSERVÉ — même
+ * s'il porte un identifiant du jeu : un incident déclaré sur une station sans
+ * démonstration peut s'appeler INC-2612.
  */
-function reconcileIncidents(stored: Incident[], sameSeed: boolean): Incident[] {
+function reconcileIncidents(stored: Incident[], spec: SeedSpec<Incident>, mode: RestoreMode): Incident[] {
   const restored = stored.map(canonicalizeRegion);
-  const seedIds = new Set(SEED_INCIDENTS.map((i) => i.id));
-  const kept = sameSeed
-    ? restored
-    : [
-        // Ce qu'un utilisateur a créé est conservé — sauf si son identifiant
-        // heurte le nouveau jeu. Cela ne peut arriver qu'aux instantanés
-        // écrits AVANT la correction de la numérotation ; le seed fait alors
-        // foi, plutôt que de laisser deux incidents porter le même identifiant.
-        ...restored.filter((i) => !i.seeded && !LEGACY_SEED_INCIDENT_IDS.has(i.id) && !seedIds.has(i.id)),
-        ...structuredClone(SEED_INCIDENTS),
-      ];
-  return dedupeById(kept);
+  // Instantané antérieur au marqueur : les identifiants de l'ancien jeu SONT la démonstration.
+  if (mode.legacy) for (const i of restored) if (!i.seeded && LEGACY_SEED_INCIDENT_IDS.has(i.id)) i.seeded = true;
+  return dedupeById(restoreSeeded(restored, spec, mode));
 }
 
-/**
- * Les sites mortuaires de départ — la morgue suit la logique des hôpitaux :
- * une morgue RÉGIONALE (institut médico-légal, grande, équipée) par grande
- * région, des morgues DE VILLE (chambres mortuaires d'établissement), chacune
- * rattachée à l'hôpital qui l'abrite.
- */
-const MORGUE_SEEDS: readonly MorgueSite[] = [
-  { id: "M1", nom: "Institut médico-légal — HMI Mohammed V", ville: "Rabat", region: "Rabat-Salé-Kénitra", province: "Rabat", level: "regional", type: "hospital", hospitalId: "H1", capacity: 60, staff: 18, statut: "op", kind: "fixed", code: "RBT", ll: [-6.8498, 33.9716] },
-  { id: "M2", nom: "Chambre mortuaire — HM Avicenne", ville: "Marrakech", region: "Marrakech-Safi", province: "Marrakech", level: "city", type: "hospital", hospitalId: "H4", capacity: 45, staff: 14, statut: "op", kind: "fixed", code: "MRK", ll: [-8.0136, 31.6465] },
-  { id: "M3", nom: "Site mortuaire de circonstance — Amizmiz", ville: "Amizmiz", region: "Marrakech-Safi", province: "Al Haouz", level: "city", type: "temporary", capacity: 80, staff: 11, statut: "partial", kind: "fixed", code: "AMZ", ll: [-8.2417, 31.2186] },
-  { id: "M4", nom: "Morgue régionale — HM Moulay Youssef", ville: "Casablanca", region: "Casablanca-Settat", province: "Casablanca", level: "regional", type: "hospital", hospitalId: "H2", capacity: 90, staff: 22, statut: "op", kind: "fixed", code: "CAS", ll: [-7.6114, 33.5822] },
-  { id: "M5", nom: "Morgue régionale — HM Avicenne", ville: "Marrakech", region: "Marrakech-Safi", province: "Marrakech", level: "regional", type: "hospital", hospitalId: "H4", capacity: 70, staff: 16, statut: "op", kind: "fixed", code: "MRR", ll: [-8.0102, 31.6438] },
-  { id: "M6", nom: "Chambre mortuaire — HM Moulay Ismaïl", ville: "Meknès", region: "Fès-Meknès", province: "Meknès", level: "city", type: "hospital", hospitalId: "H3", capacity: 30, staff: 8, statut: "op", kind: "fixed", code: "MKN", ll: [-5.5473, 33.8935] },
-  { id: "M7", nom: "Morgue régionale — HM Ben Sergao", ville: "Agadir", region: "Souss-Massa", province: "Agadir Ida-Ou-Tanane", level: "regional", type: "hospital", hospitalId: "H5", capacity: 50, staff: 12, statut: "op", kind: "fixed", code: "AGA", ll: [-9.5495, 30.3811] },
-];
+/** Pluriel français d'un décompte : « 1 incident », « 3 incidents ». */
+function compte(n: number, singulier: string, pluriel: string): string {
+  return `${n} ${n > 1 ? pluriel : singulier}`;
+}
+
+/** Nature d'une entité de démonstration qu'un autre module peut encore utiliser. */
+export type DemoEntityKind = "incident" | "unit" | "shelter" | "morgue";
 
 /** Données de référence (`GET /reference`) : provinces, villes, itinéraires animés. */
 export interface Reference {
@@ -155,79 +221,45 @@ export interface Reference {
 }
 
 @Injectable()
-export class DomainService implements OnModuleInit, OnApplicationShutdown {
-  private incidents: Incident[] = structuredClone(SEED_INCIDENTS);
+export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnApplicationShutdown {
+  /** Le jeu de démonstration est-il semé (`SEED_DEMO_DATA`, lu au démarrage) ? */
+  private readonly demo = demoDataEnabled();
+  /** Ce que le code sème à cette version, pour cette station. */
+  private readonly specs = seedSpecs(this.demo);
 
-  private readonly units: Unit[] = structuredClone(SEED_UNITS);
+  private incidents: Incident[] = structuredClone([...this.specs.incidents.seeds]);
+
+  private readonly units: Unit[] = structuredClone([...this.specs.units.seeds]);
 
   // Référentiel hospitalier national : réseau militaire (7) + réseau public
   // civil (106). Voir hospitals.data.ts. x/y positionnent le marqueur sur la
-  // silhouette du tableau de bord.
-  private readonly hospitals: Hospital[] = HOSPITALS_MA.map((h) => ({ ...h }));
+  // silhouette du tableau de bord. Sans démonstration, l'occupation part à
+  // zéro et `reportedAt` reste absent tant que l'établissement n'a rien déclaré.
+  private readonly hospitals: Hospital[] = structuredClone([...this.specs.hospitals.seeds]);
 
-  private readonly fieldHospitals: FieldHospital[] = [
-    { hid: "H4", nom: "HMC Amizmiz", cap: 60, occ: 48, statut: "op", depuis: "J+2", kind: "mil_field", ll: [-8.25, 31.22] },
-    { hid: "H4", nom: "HMC Talat N'Yaaqoub", cap: 40, occ: 37, statut: "op", depuis: "J+1", kind: "mil_field", ll: [-8.26, 30.98] },
-    { hid: "H5", nom: "HMC Taroudant", cap: 40, occ: 22, statut: "partial", depuis: "J+1", kind: "mil_field", ll: [-8.88, 30.47] },
-    // Structures de campagne civiles déployées par le ministère de la Santé
-    // en appui du CHU Mohammed VI (Marrakech) et du CHP d'Al Haouz.
-    { hid: "HC072", nom: "HCC Asni", cap: 50, occ: 41, statut: "op", depuis: "J+2", kind: "civ_field", ll: [-7.98, 31.25] },
-    { hid: "HC076", nom: "HCC Ouirgane", cap: 30, occ: 14, statut: "partial", depuis: "J+1", kind: "civ_field", ll: [-8.09, 31.17] },
-  ];
+  private readonly fieldHospitals: FieldHospital[] = structuredClone([...this.specs.fieldHospitals.seeds]);
 
-  // Services de soins du réseau militaire — pilotés par le responsable de
-  // chaque établissement depuis « Ma responsabilité › Gestion ».
-  private readonly wards: HospitalWard[] = [
-    { id: "W-101", hid: "H1", nom: "Réanimation polyvalente", lits: 48, occ: 39, statut: "saturated", chef: "Pr. A. Benkirane" },
-    { id: "W-102", hid: "H1", nom: "Chirurgie de guerre", lits: 120, occ: 88, statut: "open", chef: "Col. M. Sabri" },
-    { id: "W-103", hid: "H1", nom: "Urgences", lits: 60, occ: 51, statut: "open", chef: "Cdt. L. Ouazzani" },
-    { id: "W-104", hid: "H1", nom: "Brûlés", lits: 24, occ: 14, statut: "open", chef: "Cdt. S. Alaoui" },
-    { id: "W-201", hid: "H2", nom: "Réanimation", lits: 30, occ: 21, statut: "open", chef: "Cdt. K. Tahiri" },
-    { id: "W-202", hid: "H2", nom: "Traumatologie", lits: 90, occ: 74, statut: "open", chef: "Cne. R. Belkadi" },
-    { id: "W-301", hid: "H3", nom: "Réanimation", lits: 24, occ: 12, statut: "open", chef: "Cne. H. Mansouri" },
-    { id: "W-302", hid: "H3", nom: "Médecine interne", lits: 80, occ: 53, statut: "open" },
-    { id: "W-401", hid: "H4", nom: "Réanimation", lits: 36, occ: 34, statut: "saturated", chef: "Cdt. N. Berrada" },
-    { id: "W-402", hid: "H4", nom: "Chirurgie orthopédique", lits: 110, occ: 101, statut: "saturated", chef: "Cne. Y. Fadili" },
-    { id: "W-403", hid: "H4", nom: "Urgences séisme", lits: 70, occ: 62, statut: "open", chef: "Cne. I. Charki" },
-    { id: "W-501", hid: "H5", nom: "Réanimation", lits: 20, occ: 17, statut: "saturated", chef: "Cne. O. Rachidi" },
-    { id: "W-502", hid: "H5", nom: "Chirurgie", lits: 85, occ: 68, statut: "open" },
-    { id: "W-601", hid: "H6", nom: "Réanimation", lits: 12, occ: 5, statut: "open", chef: "Lt. F. Naciri" },
-    { id: "W-602", hid: "H6", nom: "Médecine générale", lits: 60, occ: 31, statut: "open" },
-    { id: "W-701", hid: "H7", nom: "Réanimation", lits: 8, occ: 3, statut: "open" },
-    { id: "W-702", hid: "H7", nom: "Médecine générale", lits: 45, occ: 22, statut: "open" },
-  ];
+  // Services de soins — pilotés par le responsable de chaque établissement
+  // depuis « Ma responsabilité › Gestion ».
+  private readonly wards: HospitalWard[] = structuredClone([...this.specs.wards.seeds]);
 
-  // Abris d'hébergement — seedés depuis le catalogue puis pilotés par leur
-  // responsable. `structuredClone` : ne jamais muter le tableau du catalogue.
-  private readonly shelters: Shelter[] = structuredClone(SHELTERS) as Shelter[];
+  // Abris d'hébergement — pilotés par leur responsable.
+  private readonly shelters: Shelter[] = structuredClone([...this.specs.shelters.seeds]);
 
-  // Sites mortuaires engagés sur le séisme d'Al Haouz.
-  private readonly morgues: MorgueSite[] = structuredClone(MORGUE_SEEDS as MorgueSite[]);
+  private readonly morgues: MorgueSite[] = structuredClone([...this.specs.morgues.seeds]);
 
   /** Postes posés sur la carte des opérations (lot #12). */
   private posts: IncidentPost[] = [];
   /** Le bilan nommé des incidents : décédés (identification préliminaire), blessés, disparus. */
   private readonly victims: IncidentVictim[] = [];
 
-  private readonly mortuaryRecords: MortuaryRecord[] = [
-    { id: "DVI-1", mid: "M3", reference: "AH-2026-001", incidentId: "INC-2607", foundAt: "Douar Tinzert", sex: "m", ageRange: "40-55", status: "identified", samples: ["dental", "fingerprint"], identifiedAs: "M. Brahim Ait Oussaid", admittedAt: "2026-08-08T07:20:00Z", updatedAt: "2026-08-09T09:10:00Z" },
-    { id: "DVI-2", mid: "M3", reference: "AH-2026-002", incidentId: "INC-2607", foundAt: "Douar Tinzert", sex: "f", ageRange: "20-35", status: "in_progress", samples: ["dna"], admittedAt: "2026-08-08T07:35:00Z", updatedAt: "2026-08-08T18:00:00Z" },
-    { id: "DVI-3", mid: "M3", reference: "AH-2026-003", incidentId: "INC-2607", foundAt: "Piste RP2010", sex: "unknown", status: "unidentified", samples: [], admittedAt: "2026-08-08T11:05:00Z", updatedAt: "2026-08-08T11:05:00Z" },
-    { id: "DVI-4", mid: "M2", reference: "MK-2026-014", incidentId: "INC-2606", foundAt: "Oued Ourika", sex: "m", ageRange: "10-18", status: "released", samples: ["dna", "dental"], identifiedAs: "Youssef El Alaoui", releasedTo: "Famille El Alaoui (père)", admittedAt: "2026-08-07T16:40:00Z", updatedAt: "2026-08-09T08:00:00Z" },
-    { id: "DVI-5", mid: "M2", reference: "MK-2026-015", incidentId: "INC-2606", foundAt: "Oued Ourika", sex: "f", ageRange: "55-70", status: "identified", samples: ["fingerprint"], identifiedAs: "Mme Fatima Benhima", admittedAt: "2026-08-07T17:10:00Z", updatedAt: "2026-08-09T07:30:00Z" },
-  ];
+  private readonly mortuaryRecords: MortuaryRecord[] = structuredClone([...this.specs.mortuaryRecords.seeds]);
 
-  // Parc d'équipement — seedé depuis le catalogue puis piloté par le
-  // responsable de CHAQUE unité détentrice (cantonnement sur `unitId`).
-  private readonly equipment: EquipItem[] = structuredClone(EQUIPMENT) as EquipItem[];
+  // Parc d'équipement — piloté par le responsable de CHAQUE unité détentrice
+  // (cantonnement sur `unitId`).
+  private readonly equipment: EquipItem[] = structuredClone([...this.specs.equipment.seeds]);
 
-  private readonly feed: FeedItem[] = [
-    { time: "07:12", c: "bg-danger-500", txt: "Réplique M4.2 enregistrée — Al Haouz" },
-    { time: "07:02", c: "bg-or-500", txt: "7e Régiment Aéroporté : 120 personnels héliportés vers Amizmiz" },
-    { time: "06:55", c: "bg-blue-500", txt: "EVASAN : 14 blessés graves transférés vers HM Avicenne" },
-    { time: "06:48", c: "bg-green-500", txt: "HMC Amizmiz opérationnel — capacité 60 lits" },
-    { time: "06:42", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
-  ];
+  private readonly feed: FeedItem[] = this.demo ? structuredClone(FEED_SEEDS) : [];
 
   private readonly log = new Logger("Incidents");
   /** Écritures des incidents en base, chaînées et regroupées (absentes sans base). */
@@ -239,6 +271,8 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   private incidentsLoaded = false;
   /** L'instantané `domain.json` portait des incidents (pour le dire au passage en base). */
   private readonly incidentsInFile: boolean;
+  /** Clés des graines que la station avait reçues, relues de l'instantané (voir `refreshSeeds`). */
+  private readonly priorSeedKeys?: Partial<Record<SeedCollection, string[]>>;
 
   /**
    * Flux temps réel (module global) : chaque changement du domaine est annoncé
@@ -281,6 +315,9 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     // ne sont pas persistés. Voir common/dev-store. (Réinitialiser : rm -rf .dev-data)
     const snap = loadDevState<{
       seedVersion?: number;
+      seedKeys?: Partial<Record<SeedCollection, string[]>>;
+      /** Écrit avec la démonstration ? Absent : avant le réglage, elle l'était toujours. */
+      demo?: boolean;
       incidents?: Incident[];
       units?: Unit[];
       hospitals?: Hospital[];
@@ -295,66 +332,146 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
       posts?: IncidentPost[];
     }>("domain", {});
     const sameSeed = snap.seedVersion === DOMAIN_SEED_VERSION;
+    this.priorSeedKeys = snap.seedKeys;
+    const mode = (name: SeedCollection): RestoreMode => ({
+      bump: !sameSeed,
+      demo: this.demo,
+      adopt: (snap.seedVersion ?? 0) < SEEDED_MARKER_SINCE,
+      legacy: (snap.seedVersion ?? 0) < LEGACY_MARKERLESS_BEFORE,
+      priorKeys: snap.seedKeys?.[name],
+    });
 
-    // Incidents : reprise intégrale, ou reconstruction du jeu de démonstration
-    // sur une montée de version (voir `reconcileIncidents`). Avec la base, ce
-    // qui est relu ici n'est que le point de départ : `onModuleInit` remplace
-    // par ce que la base contient, ou y copie ceci au premier démarrage.
+    // Incidents : reprise intégrale, ou rafraîchissement du jeu de
+    // démonstration sur une montée de version (voir `reconcileIncidents`).
+    // Avec la base, ce qui est relu ici n'est que le point de départ :
+    // `onModuleInit` remplace par ce que la base contient, ou y copie ceci au
+    // premier démarrage.
     this.incidentsInFile = Array.isArray(snap.incidents);
-    this.restoreIncidents(snap, sameSeed);
-    // Unités : même règle que les incidents (voir `reconcileIncidents`).
+    this.restoreIncidents(snap, mode("incidents"));
+    // Unités : même règle que les incidents.
     if (snap.units) {
-      const seedUnitIds = new Set(SEED_UNITS.map((u) => u.id));
-      const kept = sameSeed
-        ? snap.units
-        : [
-            ...snap.units.filter(
-              (u) => !u.seeded && !LEGACY_SEED_UNIT_IDS.has(u.id) && !seedUnitIds.has(u.id),
-            ),
-            ...structuredClone(SEED_UNITS),
-          ];
-      this.units.splice(0, this.units.length, ...dedupeById(kept));
+      const m = mode("units");
+      if (m.legacy) for (const u of snap.units) if (!u.seeded && LEGACY_SEED_UNIT_IDS.has(u.id)) u.seeded = true;
+      this.units.splice(0, this.units.length, ...dedupeById(restoreSeeded(snap.units, this.specs.units, m)));
     }
-    // Référentiel hospitalier : repris du disque UNIQUEMENT si l'instantané a
-    // été écrit avec la version de seed courante. Sinon (mise à jour du réseau
-    // hospitalier officiel), les seeds du code font autorité et écrasent
-    // l'ancienne liste — les incidents et unités, eux, sont conservés.
-    if (sameSeed && snap.hospitals) this.hospitals.splice(0, this.hospitals.length, ...snap.hospitals);
-    if (sameSeed && snap.fieldHospitals) this.fieldHospitals.splice(0, this.fieldHospitals.length, ...snap.fieldHospitals);
-    if (sameSeed && snap.wards) this.wards.splice(0, this.wards.length, ...snap.wards);
-    if (sameSeed && snap.shelters) this.shelters.splice(0, this.shelters.length, ...snap.shelters);
-    if (sameSeed && snap.morgues) {
-      this.morgues.splice(0, this.morgues.length, ...snap.morgues);
+    // Référentiel hospitalier et collections semées : les lignes intactes
+    // suivent le code sur une montée de version, celles d'un opérateur restent.
+    // Passage à `off` d'un état écrit avec la démonstration : les établissements
+    // qui portent encore son occupation, notés AVANT qu'une montée de version
+    // ne les rafraîchisse. Un état écrit sans démonstration n'a que des
+    // chiffres déclarés : on n'y touche pas.
+    const demoFigures = !this.demo && (snap.demo ?? true) ? this.withDemoFigures(snap.hospitals ?? []) : new Set<string>();
+    if (snap.hospitals) this.hospitals.splice(0, this.hospitals.length, ...restoreSeeded(snap.hospitals, this.specs.hospitals, mode("hospitals")));
+    if (snap.fieldHospitals) this.fieldHospitals.splice(0, this.fieldHospitals.length, ...restoreSeeded(snap.fieldHospitals, this.specs.fieldHospitals, mode("fieldHospitals")));
+    if (snap.wards) this.wards.splice(0, this.wards.length, ...restoreSeeded(snap.wards, this.specs.wards, mode("wards")));
+    if (snap.shelters) this.shelters.splice(0, this.shelters.length, ...restoreSeeded(snap.shelters, this.specs.shelters, mode("shelters")));
+    if (snap.morgues) {
       // Les instantanés antérieurs au service morgue ignorent la nature, le
       // code, la position, l'échelon et le rattachement des sites : on les
-      // complète depuis les graines — et les sites de départ apparus depuis
-      // (morgues régionales) rejoignent la liste.
-      for (const m of this.morgues) {
-        const graine = MORGUE_SEEDS.find((g) => g.id === m.id);
-        if (!graine) continue;
-        m.kind ??= graine.kind;
-        m.code ??= graine.code;
-        m.ll ??= graine.ll;
-        m.level ??= graine.level;
-        m.region ??= graine.region;
-        m.province ??= graine.province;
-        m.hospitalId ??= graine.hospitalId;
-        m.type ??= graine.type;
+      // complète depuis les graines. Seulement eux — un site sans nature n'a
+      // pas été créé par le service, qui la pose toujours. Les sites de départ
+      // ne sont plus rajoutés à chaque démarrage : retiré, un site le reste.
+      for (const m of snap.morgues) {
+        const graine = m.kind === undefined ? MORGUE_SEEDS.find((g) => g.id === m.id) : undefined;
+        if (graine) {
+          m.kind ??= graine.kind;
+          m.code ??= graine.code;
+          m.ll ??= graine.ll;
+          m.level ??= graine.level;
+          m.region ??= graine.region;
+          m.province ??= graine.province;
+          m.hospitalId ??= graine.hospitalId;
+          m.type ??= graine.type;
+        }
+        m.type ??= defaultMorgueType(m);
       }
-      for (const m of this.morgues) m.type ??= defaultMorgueType(m);
-      for (const graine of MORGUE_SEEDS) {
-        if (!this.morgues.some((m) => m.id === graine.id)) this.morgues.push(structuredClone(graine));
-      }
+      this.morgues.splice(0, this.morgues.length, ...restoreSeeded(snap.morgues, this.specs.morgues, mode("morgues")));
     }
-    if (sameSeed && snap.mortuaryRecords) this.mortuaryRecords.splice(0, this.mortuaryRecords.length, ...snap.mortuaryRecords);
-    if (sameSeed && snap.equipment) this.equipment.splice(0, this.equipment.length, ...snap.equipment);
+    if (snap.mortuaryRecords) this.mortuaryRecords.splice(0, this.mortuaryRecords.length, ...restoreSeeded(snap.mortuaryRecords, this.specs.mortuaryRecords, mode("mortuaryRecords")));
+    if (snap.equipment) this.equipment.splice(0, this.equipment.length, ...restoreSeeded(snap.equipment, this.specs.equipment, mode("equipment")));
     if (snap.feed) this.feed.splice(0, this.feed.length, ...snap.feed);
-    if (!sameSeed) this.persist();
+
+    const pruned = this.demo ? false : this.pruneDemoAtLoad(demoFigures);
+    if (!sameSeed || pruned) this.persist();
+  }
+
+  /**
+   * Les établissements dont l'occupation est encore, chiffre pour chiffre,
+   * celle de la démonstration — semés, ou touchés sans que leurs chiffres
+   * aient changé (renommés, lits armés corrigés…). Leur `reportedAt` est alors
+   * celui du jeu, pas une déclaration.
+   */
+  private withDemoFigures(rows: readonly Hospital[]): Set<string> {
+    const demo = new Map((this.specs.hospitals.known ?? []).map((h) => [h.id, h]));
+    const out = new Set<string>();
+    for (const h of rows) {
+      const graine = demo.get(h.id);
+      if (graine && HOSPITAL_FIGURES.some((f) => h[f] !== 0) && HOSPITAL_FIGURES.every((f) => h[f] === graine[f])) out.add(h.id);
+    }
+    return out;
+  }
+
+  /**
+   * Sans démonstration : retire ce qui est ENCORE le jeu semé, dans les
+   * collections dont rien hors du domaine ne dépend, et remet à zéro
+   * l'occupation de démonstration des hôpitaux qui n'ont rien déclaré
+   * (`demoFigures`, voir `withDemoFigures`). Les incidents, unités, abris et
+   * sites mortuaires attendent `onApplicationBootstrap`, qui sait s'ils
+   * servent encore ailleurs. Rend `true` si quelque chose a changé.
+   */
+  private pruneDemoAtLoad(demoFigures: ReadonlySet<string>): boolean {
+    const notes: string[] = [];
+
+    // Hôpitaux : le référentiel reste, l'occupation de démonstration part. Une
+    // ligne intacte reprend la graine (chiffres à zéro, sans `reportedAt`) ;
+    // une ligne touchée dont les chiffres sont encore ceux du jeu les voit
+    // remis à zéro, sans date de déclaration. Le reste est à l'opérateur.
+    let changed = false;
+    const hospitals = this.hospitals.map((h) => {
+      const zero = this.specs.hospitals.seeds.find((s) => s.id === h.id);
+      if (h.seeded && zero && !sameContent(h, zero)) {
+        changed = true;
+        return structuredClone(zero);
+      }
+      if (!h.seeded && demoFigures.has(h.id) && HOSPITAL_FIGURES.some((f) => h[f] !== 0)) {
+        changed = true;
+        const out: Hospital = { ...h };
+        for (const f of HOSPITAL_FIGURES) out[f] = 0;
+        delete out.reportedAt;
+        return out;
+      }
+      return h;
+    });
+    this.hospitals.splice(0, this.hospitals.length, ...hospitals);
+    const reset = this.hospitals.filter((h) => demoFigures.has(h.id) && HOSPITAL_FIGURES.every((f) => h[f] === 0)).length;
+    if (reset) notes.push(`occupation de démonstration remise à zéro pour ${compte(reset, "hôpital", "hôpitaux")}`);
+
+    const fh = pruneSeeds(this.fieldHospitals, this.specs.fieldHospitals);
+    this.fieldHospitals.splice(0, this.fieldHospitals.length, ...fh.rows);
+    const wards = pruneSeeds(this.wards, this.specs.wards);
+    this.wards.splice(0, this.wards.length, ...wards.rows);
+    // Un dossier auquel une victime nommée renvoie est celui d'un opérateur, même semé.
+    const records = pruneSeeds(this.mortuaryRecords, this.specs.mortuaryRecords, (r) => this.victims.some((v) => v.recordId === r.id));
+    this.mortuaryRecords.splice(0, this.mortuaryRecords.length, ...records.rows);
+    const equipment = pruneSeeds(this.equipment, this.specs.equipment);
+    this.equipment.splice(0, this.equipment.length, ...equipment.rows);
+    // Le fil n'a pas d'identifiant : une ligne identique à une ligne du jeu EST cette ligne.
+    const feedBefore = this.feed.length;
+    const feed = this.feed.filter((f) => !FEED_SEEDS.some((s) => sameContent(f, s)));
+    this.feed.splice(0, this.feed.length, ...feed);
+
+    if (fh.removed.length) notes.push(compte(fh.removed.length, "hôpital de campagne", "hôpitaux de campagne"));
+    if (wards.removed.length) notes.push(compte(wards.removed.length, "service hospitalier", "services hospitaliers"));
+    if (records.removed.length) notes.push(compte(records.removed.length, "dossier mortuaire", "dossiers mortuaires"));
+    if (equipment.removed.length) notes.push(compte(equipment.removed.length, "article de matériel", "articles de matériel"));
+    if (feedBefore > feed.length) notes.push(compte(feedBefore - feed.length, "ligne du fil", "lignes du fil"));
+    noteDemoRemoval(notes);
+    return changed || notes.length > 0;
   }
 
   /** Incidents, victimes nommées et postes relus (instantané ou base) sur le jeu courant. */
-  private restoreIncidents(snap: { incidents?: Incident[]; victims?: IncidentVictim[]; posts?: IncidentPost[] }, sameSeed: boolean): void {
-    if (snap.incidents) this.incidents = reconcileIncidents(snap.incidents, sameSeed);
+  private restoreIncidents(snap: { incidents?: Incident[]; victims?: IncidentVictim[]; posts?: IncidentPost[] }, mode: RestoreMode): void {
+    if (snap.incidents) this.incidents = reconcileIncidents(snap.incidents, this.specs.incidents, mode);
     if (snap.posts) this.posts = snap.posts;
     if (snap.victims) this.victims.splice(0, this.victims.length, ...snap.victims);
   }
@@ -377,7 +494,13 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     const enBase = await store.load();
     if (enBase) {
       const sameSeed = enBase.seedVersion === DOMAIN_SEED_VERSION;
-      this.restoreIncidents(enBase, sameSeed);
+      this.restoreIncidents(enBase, {
+        bump: !sameSeed,
+        demo: this.demo,
+        adopt: enBase.seedVersion < SEEDED_MARKER_SINCE,
+        legacy: enBase.seedVersion < LEGACY_MARKERLESS_BEFORE,
+        priorKeys: this.priorSeedKeys?.incidents,
+      });
       this.incidentsLoaded = true;
       if (!sameSeed) this.persist();
       return;
@@ -390,6 +513,101 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
         ? `Incidents repris de domain.json vers PostgreSQL (${compte}).`
         : `Incidents créés en PostgreSQL (${compte}).`,
     );
+  }
+
+  /**
+   * Démarrage terminé — tous les modules ont relu leur état et inscrit leurs
+   * usages. Sans démonstration, les incidents, unités, abris et sites
+   * mortuaires encore semés et dont plus rien ne dépend sont retirés ; puis
+   * une ligne de journal dit tout ce que le démarrage a retiré.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    if (!this.demo) await this.pruneDemoInUse();
+    logDemoRemovals();
+  }
+
+  /**
+   * Usages d'une entité de démonstration hors du domaine (boucles d'un
+   * incident, compte affecté à une unité…), inscrits par les modules qui
+   * dépendent du domaine — même inversion que les cascades de suppression.
+   */
+  private readonly usages: ((kind: DemoEntityKind, id: string) => boolean | Promise<boolean>)[] = [];
+
+  /** Inscrit un usage : rend `true` si l'entité sert encore dans ce module. */
+  registerDemoUsage(fn: (kind: DemoEntityKind, id: string) => boolean | Promise<boolean>): void {
+    this.usages.push(fn);
+  }
+
+  private async usedElsewhere(kind: DemoEntityKind, id: string): Promise<boolean> {
+    for (const fn of this.usages) if (await fn(kind, id)) return true;
+    return false;
+  }
+
+  /** Les lignes encore semées et sans graine courante, que `keepLocal` ou un module ne retient pas. */
+  private async unused<T extends { seeded?: boolean }>(
+    rows: readonly T[],
+    spec: SeedSpec<T>,
+    kind: DemoEntityKind,
+    id: (row: T) => string,
+    keepLocal: (row: T) => boolean,
+  ): Promise<Set<string>> {
+    const current = new Set(spec.seeds.map(spec.key));
+    const out = new Set<string>();
+    for (const r of rows) {
+      if (!r.seeded || current.has(spec.key(r)) || keepLocal(r)) continue;
+      if (!(await this.usedElsewhere(kind, id(r)))) out.add(id(r));
+    }
+    return out;
+  }
+
+  /**
+   * Retire les incidents, unités, abris et sites mortuaires encore semés que
+   * plus rien n'utilise : ni victime, poste, dossier ou compte rendu ici, ni
+   * boucle ou affectation de compte dans un autre module. Les incidents
+   * d'abord : une unité ne sert plus si le seul incident qui l'engageait part.
+   */
+  private async pruneDemoInUse(): Promise<void> {
+    const notes: string[] = [];
+    const incidents = await this.unused(this.incidents, this.specs.incidents, "incident", (i) => i.id, (i) =>
+      this.victims.some((v) => v.incidentId === i.id) ||
+      this.posts.some((p) => p.incidentId === i.id) ||
+      this.mortuaryRecords.some((r) => r.incidentId === i.id) ||
+      this.morgues.some((m) => m.deployment?.incidentId === i.id),
+    );
+    this.incidents = this.incidents.filter((i) => !incidents.has(i.id));
+
+    const unitRefs = new Set<string>([
+      ...this.incidents.flatMap((i) => [...(i.responders?.units ?? []), ...(i.subIncidents ?? []).flatMap((s) => s.responders?.units ?? [])]),
+      ...this.equipment.map((e) => e.unitId),
+      ...this.posts.flatMap((p) => (p.kind === "equipment" && p.entityId ? [p.entityId] : [])),
+      ...this.sitreps.filter((r) => r.entityKind === "unit").map((r) => r.entityId),
+    ]);
+    const units = await this.unused(this.units, this.specs.units, "unit", (u) => u.id, (u) => unitRefs.has(u.id));
+    this.units.splice(0, this.units.length, ...this.units.filter((u) => !units.has(u.id)));
+
+    const shelterRefs = new Set<string>([
+      ...this.posts.flatMap((p) => (p.kind === "shelter" && p.entityId ? [p.entityId] : [])),
+      ...this.sitreps.filter((r) => r.entityKind === "shelter").map((r) => r.entityId),
+    ]);
+    const shelters = await this.unused(this.shelters, this.specs.shelters, "shelter", (s) => s.id, (s) => shelterRefs.has(s.id));
+    this.shelters.splice(0, this.shelters.length, ...this.shelters.filter((s) => !shelters.has(s.id)));
+
+    const morgueRefs = new Set<string>([
+      ...this.mortuaryRecords.map((r) => r.mid),
+      ...this.victims.flatMap((v) => (v.morgueId ? [v.morgueId] : [])),
+      ...this.incidents.flatMap((i) => i.responders?.morgues ?? []),
+      ...this.sitreps.filter((r) => r.entityKind === "morgue").map((r) => r.entityId),
+    ]);
+    const morgues = await this.unused(this.morgues, this.specs.morgues, "morgue", (m) => m.id, (m) => morgueRefs.has(m.id));
+    this.morgues.splice(0, this.morgues.length, ...this.morgues.filter((m) => !morgues.has(m.id)));
+
+    if (incidents.size) notes.push(compte(incidents.size, "incident", "incidents"));
+    if (units.size) notes.push(compte(units.size, "unité", "unités"));
+    if (shelters.size) notes.push(compte(shelters.size, "abri", "abris"));
+    if (morgues.size) notes.push(compte(morgues.size, "site mortuaire", "sites mortuaires"));
+    if (notes.length === 0) return;
+    noteDemoRemoval(notes);
+    this.persist();
   }
 
   /** Arrêt propre : la dernière écriture en base se termine avant la sortie. */
@@ -416,6 +634,8 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     this.announceChange();
     saveDevState("domain", {
       seedVersion: DOMAIN_SEED_VERSION,
+      seedKeys: seedKeysOf(this.specs),
+      demo: this.demo,
       incidents: this.incidents,
       units: this.units,
       hospitals: this.hospitals,
@@ -430,7 +650,6 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
       posts: this.posts,
     });
   }
-
   // --- région d'une entité ------------------------------------------------------
 
   /**
@@ -571,7 +790,17 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     }, 2607);
     // `archived: false` explicite : un incident fraîchement déclaré est actif ;
     // l'absence du champ laissait les filtres « actifs » interpréter `undefined`.
-    const inc: Incident = { archived: false, ...input, id: `INC-${highest + 1}`, time };
+    // La date de déclaration est celle du serveur, jamais celle du client :
+    // c'est elle que l'évolution sur 30 jours compte.
+    const createdAt = d.toISOString();
+    const inc: Incident = {
+      archived: false,
+      ...input,
+      id: `INC-${highest + 1}`,
+      time,
+      createdAt,
+      ...(input.st === "closed" ? { closedAt: createdAt } : {}),
+    };
     this.incidents.unshift(inc);
     this.feed.unshift({ time, c: "bg-danger-500", txt: `${inc.id} — ${inc.titre}` });
     this.persist();
@@ -585,9 +814,14 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     // N'écrase que les champs réellement fournis : les DTO exposent les champs
     // optionnels absents comme `undefined`, et un Object.assign brut effacerait
     // les valeurs existantes (titre, type, gravité…) lors d'une mise à jour partielle.
+    const wasClosed = inc.st === "closed";
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (inc as unknown as Record<string, unknown>)[k] = v;
     }
+    touched(inc);
+    // Clôture datée au passage à « closed » ; une réouverture retire la date.
+    if (inc.st === "closed" && !wasClosed) inc.closedAt = new Date().toISOString();
+    else if (inc.st !== "closed") delete inc.closedAt;
     // Un bilan corrigé par l'opérateur devient le nouveau chiffre déclaré ; la lecture garde le plancher des victimes nommées.
     if (patch.casualties) {
       inc.declaredCasualties = { dead: patch.casualties.dead, injured: patch.casualties.injured, missing: patch.casualties.missing };
@@ -615,6 +849,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
       responders: input.responders,
     };
     inc.subIncidents = [...(inc.subIncidents ?? []), sub];
+    touched(inc);
     this.feed.unshift({ time, c: "bg-or-500", txt: `Sous-incident rattaché à ${inc.id}` });
     this.persist();
     return inc;
@@ -676,6 +911,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     const h = this.hospitals.find((x) => x.id === hospitalId);
     if (!h) return;
     h.reserved = Math.max(0, (h.reserved ?? 0) + n);
+    touched(h);
     this.persist();
   }
 
@@ -685,6 +921,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     if (!h) return;
     h.reserved = Math.max(0, (h.reserved ?? 0) - n);
     h.occ = Math.min(h.lits, h.occ + n);
+    touched(h);
     this.persist();
   }
 
@@ -693,6 +930,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     const h = this.hospitals.find((x) => x.id === hospitalId);
     if (!h) return;
     h.reserved = Math.max(0, (h.reserved ?? 0) - n);
+    touched(h);
     this.persist();
   }
 
@@ -838,6 +1076,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     const inc = this.incidents.find((i) => i.id === id);
     if (!inc) return undefined;
     inc.subIncidents = (inc.subIncidents ?? []).filter((s) => s.id !== subId);
+    touched(inc);
     this.persist();
     return inc;
   }
@@ -939,8 +1178,12 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
    * Mise à jour partielle d'un hôpital (pilotage par son responsable).
    * Le cantonnement au périmètre affecté est appliqué en amont par le
    * `ScopeGuard` — ce service ne connaît pas la notion de responsable.
+   *
+   * Une mise à jour qui porte l'occupation, l'effectif ou la flotte est une
+   * DÉCLARATION : `reportedAt` en prend la date. Avant, l'établissement n'a
+   * rien déclaré et ses chiffres ne disent rien.
    */
-  updateHospital(id: string, patch: Partial<Omit<Hospital, "id">>): Hospital | undefined {
+  updateHospital(id: string, patch: Partial<Omit<Hospital, "id" | "reportedAt" | "seeded">>): Hospital | undefined {
     const h = this.hospitals.find((x) => x.id === id);
     if (!h) return undefined;
     // N'écrase que les champs réellement fournis (les DTO exposent les champs
@@ -948,6 +1191,8 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (h as unknown as Record<string, unknown>)[k] = v;
     }
+    touched(h);
+    if (HOSPITAL_FIGURES.some((f) => patch[f] !== undefined)) h.reportedAt = new Date().toISOString();
     this.persist();
     return h;
   }
@@ -992,6 +1237,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (w as unknown as Record<string, unknown>)[k] = v;
     }
+    touched(w);
     this.persist();
     return w;
   }
@@ -1022,6 +1268,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (sh as unknown as Record<string, unknown>)[k] = v;
     }
+    touched(sh);
     // Camp de tentes : la capacité SUIT les tentes, elle ne se saisit pas.
     if (sh.kind === "tentes" && (patch.tents !== undefined || patch.perTent !== undefined)) {
       const typo = resolveShelterTypology({ ...sh, kind: "tentes" });
@@ -1060,6 +1307,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (u as unknown as Record<string, unknown>)[k] = v;
     }
+    touched(u);
     this.persist();
     return u;
   }
@@ -1090,6 +1338,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (m as unknown as Record<string, unknown>)[k] = v;
     }
+    touched(m);
     this.persist();
     return this.morgueView(m);
   }
@@ -1211,6 +1460,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     rec.pendingReceipt = false;
     rec.custody = [...(rec.custody ?? []), custodyEvent("received", by, { to: site.nom })];
     rec.updatedAt = new Date().toISOString();
+    touched(rec);
     this.persist();
     return { record: rec };
   }
@@ -1227,6 +1477,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     rec.pendingReceipt = true;
     rec.custody = [...(rec.custody ?? []), custodyEvent("transferred", by, { from: from.nom, to: to.nom, note })];
     rec.updatedAt = new Date().toISOString();
+    touched(rec);
     this.persist();
     return { record: rec };
   }
@@ -1255,6 +1506,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
    * victime nommée fait redescendre ce qu'elle avait fait monter.
    */
   private reconcileCasualties(inc: Incident): void {
+    touched(inc);
     const c = inc.casualties ?? { dead: 0, injured: 0, missing: 0 };
     const base = (inc.declaredCasualties ??= { dead: c.dead, injured: c.injured, missing: c.missing });
     const nommes = (k: VictimKind) => this.victims.filter((v) => v.incidentId === inc.id && v.kind === k).length;
@@ -1317,6 +1569,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
       rec.age = v.age;
       rec.deathAt ??= v.deathAt;
       rec.updatedAt = v.updatedAt;
+      touched(rec);
     }
     this.reconcileCasualties(inc);
     this.persist();
@@ -1379,6 +1632,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     v.updatedAt = now;
     v.by = by;
     // La morgue sert désormais cet incident.
+    touched(inc);
     const resp = (inc.responders ??= { units: [], hospitals: [] });
     if (!(resp.morgues ??= []).includes(site.id)) resp.morgues.push(site.id);
     this.persist();
@@ -1448,6 +1702,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     if (presents > 0) return { error: `${presents} corps encore présents : transférez-les avant de replier l'unité.` };
     m.statut = "closed";
     m.deployment = null;
+    touched(m);
     this.persist();
     return { site: this.morgueView(m) };
   }
@@ -1486,6 +1741,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     }
     if (change.fields.length === 0) return { record: rec };
     rec.history = [...(rec.history ?? []), change];
+    touched(rec);
     // La restitution est la dernière étape de la chaîne de garde : datée, signée, à qui.
     if (patch.status === "released") rec.custody = [...(rec.custody ?? []), custodyEvent("released", by, { to: rec.releasedTo })];
     rec.updatedAt = change.at;
@@ -1519,6 +1775,7 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (e as unknown as Record<string, unknown>)[k] = v;
     }
+    touched(e);
     this.persist();
     return e;
   }
@@ -1536,20 +1793,11 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
     return this.feed.slice(0, 8);
   }
 
-  private readonly queue: QueueItem[] = [
-    { id: "REQ-5012", kind: "evac", label: "Évacuation 14 blessés graves — Douar Tnirt", incidentId: "INC-2607", target: [-8.36, 31.05], type: "earthquake", urgency: "urgent" },
-    { id: "REQ-5011", kind: "logistics", label: "Groupes électrogènes + éclairage — PC Amizmiz", incidentId: "INC-2607", target: [-8.25, 31.22], type: "earthquake", urgency: "high" },
-    { id: "REQ-5009", kind: "shelter", label: "Renfort tentes & vivres — abris Talat N'Yaaqoub", incidentId: "INC-2607", target: [-8.26, 30.98], type: "earthquake", urgency: "high" },
-    { id: "REQ-5007", kind: "logistics", label: "Pompage & potabilisation — crues Ourika", incidentId: "INC-2606", target: [-7.79, 31.32], type: "flood", urgency: "medium" },
-    { id: "REQ-5004", kind: "evac", label: "Rotation EVASAN — point de tri Tizi N'Test", incidentId: "INC-2607", target: [-8.2, 30.9], type: "earthquake", urgency: "urgent" },
-  ];
+  /** File des besoins de démonstration — aucune n'est semée sans démonstration. */
+  private readonly queue: QueueItem[] = this.demo ? structuredClone(QUEUE_SEEDS) : [];
 
-  private readonly movements: TransportMovement[] = [
-    { id: "MVT-3301", mission: "Convoi logistique", vehicles: "LOG-1 · 6 véh.", origin: "Rabat", destination: "Marrakech (A7)", cargo: "40 t fret humanitaire", progress: 62, etaMin: 74, delayMin: 0 },
-    { id: "MVT-3302", mission: "Recherche & sauvetage", vehicles: "SAR-2 · 4 véh.", origin: "Agadir", destination: "Amizmiz", cargo: "Équipe cynophile + déblaiement", progress: 78, etaMin: 33, delayMin: 12 },
-    { id: "MVT-3303", mission: "Évacuation sanitaire", vehicles: "EVASAN-1 · hélico", origin: "Marrakech", destination: "Zone sinistrée", cargo: "6 blessés graves", progress: 41, etaMin: 18, delayMin: 0 },
-    { id: "MVT-3304", mission: "Ravitaillement abris", vehicles: "LOG-3 · 3 véh.", origin: "Fès", destination: "Talat N'Yaaqoub", cargo: "12 tentes + vivres", progress: 25, etaMin: 96, delayMin: 24 },
-  ];
+  /** Mouvements de transport de démonstration — ARGOS ne suit pas encore de vrais convois. */
+  private readonly movements: TransportMovement[] = this.demo ? structuredClone(MOVEMENT_SEEDS) : [];
 
   listQueue(): QueueItem[] {
     return this.queue;
@@ -1565,11 +1813,8 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   // coordonnées géographiques (transformation partagée avec le frontend).
   private readonly provinces: Province[] = PROVINCES_MA.map((p) => ({ ...p, ...llToSvg(p.ll) }));
 
-  private readonly vehRoutes: VehRoute[] = [
-    { id: "LOG-1", label: "Convoi LOG-1", kind: "Convoi logistique · Rabat → Marrakech (A7)", speed: 0.01, route: [[-6.84, 34.02], [-7.1, 33.87], [-7.38, 33.69], [-7.59, 33.57], [-7.62, 33.42], [-7.63, 33.23], [-7.8, 32.88], [-7.94, 32.6], [-7.95, 32.23], [-8.0, 31.92], [-8.01, 31.63], [-8.13, 31.45], [-8.25, 31.22]] },
-    { id: "SAR-2", label: "Convoi SAR-2", kind: "Recherche & sauvetage · Agadir → Amizmiz", speed: 0.012, route: [[-9.6, 30.42], [-9.35, 30.44], [-9.1, 30.46], [-8.88, 30.47], [-8.6, 30.62], [-8.44, 30.83], [-8.38, 31.0], [-8.3, 31.12], [-8.25, 31.22]] },
-    { id: "EVASAN-1", label: "EVASAN-1", kind: "Hélicoptère médicalisé · rotation Marrakech ↔ zone sinistrée", speed: 0.03, route: [[-8.01, 31.63], [-8.15, 31.45], [-8.25, 31.22], [-8.26, 30.98], [-8.25, 31.22], [-8.15, 31.45], [-8.01, 31.63]] },
-  ];
+  /** Convois animés de démonstration : sans démonstration, la carte n'en montre aucun. */
+  private readonly vehRoutes: VehRoute[] = this.demo ? structuredClone(VEH_ROUTE_SEEDS) : [];
 
   reference(): Reference {
     return { provinces: this.provinces, cities: CITIES_MA, vehRoutes: this.vehRoutes };
@@ -1587,10 +1832,8 @@ export class DomainService implements OnModuleInit, OnApplicationShutdown {
   }
 
   // ========================================================================
-  // Analytique · KPI + graphiques calculés depuis DONNÉES RÉELLES du domaine
-  // Remplace la constante statique ANALYTICS du catalogue (catalog.data.ts).
-  // Format contractuel strictement identique à Catalog.analytics pour ne
-  // rien casser dans le frontend.
+  // Analytique · KPI + graphiques calculés depuis les DONNÉES RÉELLES du
+  // domaine (domain.analytics.ts) ; ce qui n'a pas de source vaut `null`.
   // ========================================================================
 
   computeAnalytics() {

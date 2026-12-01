@@ -8,6 +8,7 @@
 
 import { Injectable } from "@nestjs/common";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { demoDataEnabled, noteDemoRemoval } from "@/common/demo-data";
 import { WORK_ORDERS } from "@/modules/domain/catalog.data";
 import type { OrderSnapshot } from "@/modules/orders/domain/order";
 import type { OrderQuery, OrderRepository } from "@/modules/orders/ports/order-repository.port";
@@ -23,6 +24,9 @@ interface OrdersSnapshotFile {
   seedVersion?: number;
   orders?: OrderSnapshot[];
 }
+
+/** Date des bons semés : l'origine des temps. Un bon touché depuis porte une autre date. */
+const SEEDED_AT = new Date(0).toISOString();
 
 /** Convertit un bon de travail du catalogue de démonstration en instantané. */
 function fromCatalog(w: (typeof WORK_ORDERS)[number], at: string): OrderSnapshot {
@@ -44,14 +48,36 @@ function fromCatalog(w: (typeof WORK_ORDERS)[number], at: string): OrderSnapshot
 export class InMemoryOrderRepository implements OrderRepository {
   private readonly items = new Map<string, OrderSnapshot>();
 
+  /**
+   * Bons de démonstration semés seulement avec SEED_DEMO_DATA (voir
+   * common/demo-data.ts). Sans démonstration, ceux qu'un instantané porte
+   * encore tels que semés — même contenu, jamais modifiés (`updatedAt` à
+   * l'origine des temps) — sont retirés ; les autres sont le travail d'un
+   * opérateur et restent.
+   */
   constructor() {
+    const demo = demoDataEnabled();
     const snap = loadDevState<OrdersSnapshotFile>("orders", {});
-    const source =
-      snap.seedVersion === ORDERS_SEED_VERSION && snap.orders
-        ? snap.orders
-        : WORK_ORDERS.map((w) => fromCatalog(w, new Date(0).toISOString()));
+    const seeds = demo ? WORK_ORDERS.map((w) => fromCatalog(w, SEEDED_AT)) : [];
+    const known = new Map(WORK_ORDERS.map((w) => [w.id, fromCatalog(w, SEEDED_AT)]));
+    /** Un bon encore tel que semé : même contenu, jamais modifié. */
+    const intact = (o: OrderSnapshot) => {
+      const seed = known.get(o.id);
+      return !!seed && o.updatedAt === SEEDED_AT && JSON.stringify(o) === JSON.stringify(seed);
+    };
+    let source = seeds;
+    let removed = 0;
+    if (snap.orders) {
+      // Ce qu'un opérateur a créé ou modifié est TOUJOURS repris — une montée
+      // de version ne remplace que les bons de démonstration intacts.
+      const kept = snap.orders.filter((o) => !intact(o) || (demo && snap.seedVersion === ORDERS_SEED_VERSION));
+      removed = demo ? 0 : snap.orders.length - kept.length;
+      const present = new Set(kept.map((o) => o.id));
+      source = snap.seedVersion === ORDERS_SEED_VERSION ? kept : [...kept, ...seeds.filter((o) => !present.has(o.id))];
+    }
     for (const o of source) this.items.set(o.id, o);
-    if (snap.seedVersion !== ORDERS_SEED_VERSION) this.persist();
+    if (removed) noteDemoRemoval([`${removed} bon${removed > 1 ? "s" : ""} de travail`]);
+    if (snap.seedVersion !== ORDERS_SEED_VERSION || removed) this.persist();
   }
 
   async findById(id: string): Promise<OrderSnapshot | null> {

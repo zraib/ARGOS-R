@@ -33,7 +33,8 @@ export interface IncidentDashboard {
   casualties: { dead: number; injured: number; missing: number; total: number };
   engagement: {
     units: { id: string; nom: string; eff: number; dispo: string; readiness: number }[];
-    hospitals: { id: string; nom: string; lits: number; occ: number; reserved: number; libres: number; saturation: number }[];
+    /** `libres` et `saturation` valent `null` tant que l'établissement n'a rien déclaré (`Hospital.reportedAt`). */
+    hospitals: { id: string; nom: string; lits: number; occ: number; reserved: number; libres: number | null; saturation: number | null }[];
     personnel: number;
     ambulances: number;
     helicopteres: number;
@@ -92,16 +93,17 @@ export class IncidentDashboardService {
           // Libres = armés − occupés − RÉSERVÉS. Omettre les réservations
           // ferait apparaître disponible un lit qu'une EVASAN acceptée attend
           // déjà (lot P2-b) — deux transferts viseraient le même.
+          // Sans déclaration, l'occupation est inconnue : ni lits libres, ni saturation.
           const reserved = h.reserved ?? 0;
-          const libres = Math.max(0, h.lits - h.occ - reserved);
+          const declare = Boolean(h.reportedAt);
           return {
             id: h.id,
             nom: h.nom,
             lits: h.lits,
             occ: h.occ,
             reserved,
-            libres,
-            saturation: h.lits > 0 ? Math.round(((h.occ + reserved) / h.lits) * 100) : 0,
+            libres: declare ? Math.max(0, h.lits - h.occ - reserved) : null,
+            saturation: declare ? (h.lits > 0 ? Math.round(((h.occ + reserved) / h.lits) * 100) : 0) : null,
           };
         }),
         personnel: units.reduce((n, u) => n + u.eff, 0),

@@ -40,7 +40,9 @@ export class RiskService {
     const t0 = process.hrtime.bigint();
     const predictions = computeRiskPredictions({
       incidents: this.domain.listIncidents(),
-      hospitals: this.domain.listHospitals(),
+      // Un établissement qui n'a rien déclaré n'a ni lits libres ni
+      // saturation connus : il ne pèse pas dans les prédictions.
+      hospitals: this.domain.listHospitals().filter((h) => h.reportedAt),
       units: this.domain.listUnits(),
       movements: this.domain.listMovements(),
       dashStats: this.domain.stats(),

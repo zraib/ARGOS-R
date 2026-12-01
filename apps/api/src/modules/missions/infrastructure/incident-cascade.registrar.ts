@@ -38,5 +38,12 @@ export class IncidentCascadeRegistrar implements OnModuleInit {
       const purged = await this.missions.purgeIncident(incidentId);
       this.logger.log(`${incidentId} : ${cancelled} boucle(s) annulée(s), ${purged} purgée(s).`);
     });
+    // Une boucle ancrée à un incident de démonstration, ou adressée à l'une
+    // de ses entités, est le travail d'un opérateur : SEED_DEMO_DATA=off ne
+    // retire pas ce à quoi elle se rattache.
+    this.domain.registerDemoUsage(async (kind, id) => {
+      const missions = await this.missions.list(kind === "incident" ? { incidentId: id } : {});
+      return kind === "incident" ? missions.length > 0 : missions.some((m) => m.from.entity === id || m.to.entity === id);
+    });
   }
 }

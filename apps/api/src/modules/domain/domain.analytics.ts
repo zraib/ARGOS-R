@@ -5,9 +5,13 @@
 // Fonctions pures : elles ne lisent que ce qu'on leur donne et n'écrivent
 // rien. Sorties du service pour être testées avec des données construites à
 // la main, et pour que le service garde la seule responsabilité de l'état.
+//
+// Aucun chiffre inventé : ce qui n'a pas de source dans le registre vaut
+// `null` (les écrans affichent « — »), et un hôpital qui n'a rien déclaré
+// (`reportedAt` absent) n'entre dans aucun taux d'occupation.
 // ============================================================================
 
-import { ROSTER, TRIAGE_ZONES, type EquipItem } from "@/modules/domain/catalog.data";
+import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
 import type { Casualties, Hospital, Incident, Unit } from "@/modules/domain/domain.types";
 
@@ -22,45 +26,90 @@ export interface DomainSnapshot {
 /** Statistiques de commandement (`GET /dashboard/stats`). */
 export interface DashStats {
   /**
-   * Déclarations et clôtures par jour sur 30 jours. ATTENTION : série encore
-   * SIMULÉE (pseudo-aléatoire seedé) — un incident ne porte pas sa date, seulement
-   * son heure. À remplacer quand les incidents seront datés (étape « données réelles »).
+   * Déclarations (`createdAt`) et clôtures (`closedAt`) par jour, sur les 30
+   * derniers jours (jour local, libellé « jj/mm », le plus ancien d'abord).
+   * Les incidents sans date n'y figurent pas : voir `undated`.
    */
   evolution: { d: string; opened: number; closed: number }[];
+  /** Incidents sans date de déclaration (créés avant qu'on la note) : hors de `evolution`. */
+  undated: number;
   severity: { high: number; medium: number; low: number };
   status: { open: number; prog: number; closed: number };
   /** Bilan humain : somme des bilans des incidents non archivés. */
   casualties: Casualties;
-  hospitals: { id: string; nom: string; ville: string; kind: HospitalKind; occPct: number; icuPct: number }[];
+  /**
+   * Saturation par établissement. `occPct` / `icuPct` valent `null` tant que
+   * l'établissement n'a rien déclaré (`Hospital.reportedAt` absent).
+   */
+  hospitals: { id: string; nom: string; ville: string; kind: HospitalKind; occPct: number | null; icuPct: number | null }[];
   units: { total: number; deployed: number; ready: number; avgReadiness: number };
+}
+
+const JOUR = 86_400_000;
+
+/** Minuit local du jour de `t`. */
+function minuit(t: Date): number {
+  return new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+}
+
+/**
+ * Combien de jours locaux séparent `iso` d'`aujourdhui` (0 = le même jour) ;
+ * `null` pour une date absente ou illisible. Arrondi : un changement d'heure
+ * fait durer un jour 23 ou 25 heures.
+ */
+function joursAvant(iso: string | undefined, aujourdhui: number): number | null {
+  if (!iso) return null;
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return null;
+  return Math.round((aujourdhui - minuit(t)) / JOUR);
+}
+
+/** Libellé « jj/mm » d'un jour local. */
+function jjmm(t: Date): string {
+  return `${String(t.getDate()).padStart(2, "0")}/${String(t.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * Déclarations et clôtures des `n` derniers jours (le plus ancien d'abord),
+ * comptées sur les seules dates réelles des incidents.
+ */
+function parJour(incidents: Incident[], n: number, now: Date): { day: Date; opened: number; closed: number }[] {
+  const aujourdhui = minuit(now);
+  const jours = Array.from({ length: n }, (_, i) => ({
+    day: new Date(aujourdhui - (n - 1 - i) * JOUR + JOUR / 2),
+    opened: 0,
+    closed: 0,
+  }));
+  const place = (iso: string | undefined) => {
+    const k = joursAvant(iso, aujourdhui);
+    return k === null || k < 0 || k >= n ? undefined : jours[n - 1 - k];
+  };
+  for (const i of incidents) {
+    const o = place(i.createdAt);
+    if (o) o.opened++;
+    const c = i.st === "closed" ? place(i.closedAt) : undefined;
+    if (c) c.closed++;
+  }
+  return jours;
+}
+
+/** Taux d'occupation d'un établissement qui a déclaré ses chiffres ; `null` sinon. */
+function occupation(h: Hospital): { occPct: number | null; icuPct: number | null } {
+  if (!h.reportedAt) return { occPct: null, icuPct: null };
+  return {
+    occPct: h.lits > 0 ? Math.round((h.occ / h.lits) * 100) : 0,
+    icuPct: h.rea > 0 ? Math.round((h.reaOcc / h.rea) * 100) : 0,
+  };
 }
 
 /**
  * Vue globale pour le commandement : évolution des déclarations sur 30 jours,
  * répartition par gravité, bilan humain, saturation hospitalière et posture
- * des unités. Tout est compté sur le registre, sauf la série d'évolution
- * (voir `DashStats.evolution`).
+ * des unités. Tout est compté sur le registre.
  */
-export function computeStats(snap: DomainSnapshot): DashStats {
-  // Série 30 jours déterministe : même graphe à chaque appel (pas de flicker).
-  const evolution: { d: string; opened: number; closed: number }[] = [];
-  const today = new Date();
-  let seed = 42;
-  const rnd = () => {
-    // LCG simple — suffisant pour une série de démonstration stable.
-    seed = (seed * 1103515245 + 12345) % 2147483648;
-    return seed / 2147483648;
-  };
-  for (let i = 29; i >= 0; i--) {
-    const day = new Date(today.getTime() - i * 86400000);
-    const label = `${String(day.getDate()).padStart(2, "0")}/${String(day.getMonth() + 1).padStart(2, "0")}`;
-    // Fond de bruit 0–3, pic sismique sur les 4 derniers jours (scénario Al Haouz).
-    const base = Math.floor(rnd() * 3);
-    const spike = i <= 3 ? Math.floor(rnd() * 5) + 3 : 0;
-    const opened = base + spike + (i === 0 ? snap.incidents.filter((x) => x.st !== "closed").length % 3 : 0);
-    const closed = Math.max(0, Math.floor((base + spike) * (0.4 + rnd() * 0.3)));
-    evolution.push({ d: label, opened, closed });
-  }
+export function computeStats(snap: DomainSnapshot, now: Date = new Date()): DashStats {
+  const evolution = parJour(snap.incidents, 30, now).map((j) => ({ d: jjmm(j.day), opened: j.opened, closed: j.closed }));
+  const undated = snap.incidents.filter((i) => !i.createdAt || Number.isNaN(Date.parse(i.createdAt))).length;
 
   const severity = {
     high: snap.incidents.filter((i) => i.sev === "high").length,
@@ -75,22 +124,12 @@ export function computeStats(snap: DomainSnapshot): DashStats {
   };
 
   // Saturation hospitalière : réseau militaire en tête (chaîne de
-  // commandement), puis le réseau civil trié par taux d'occupation
-  // décroissant — les établissements les plus tendus remontent en premier.
+  // commandement), puis les établissements qui ont déclaré, du plus tendu au
+  // moins tendu, et ceux qui n'ont rien déclaré en dernier.
+  const rang = (x: { kind: HospitalKind; occPct: number | null }) => (x.kind === "mil" ? 0 : x.occPct === null ? 2 : 1);
   const hospitals = snap.hospitals
-    .map((h) => ({
-      id: h.id,
-      nom: h.nom,
-      ville: h.ville,
-      kind: h.kind ?? "civ",
-      occPct: Math.round((h.occ / h.lits) * 100),
-      icuPct: h.rea > 0 ? Math.round((h.reaOcc / h.rea) * 100) : 0,
-    }))
-    .sort((a, b) => {
-      const ma = a.kind === "mil" ? 0 : 1;
-      const mb = b.kind === "mil" ? 0 : 1;
-      return ma !== mb ? ma - mb : b.occPct - a.occPct;
-    });
+    .map((h) => ({ id: h.id, nom: h.nom, ville: h.ville, kind: h.kind ?? ("civ" as HospitalKind), ...occupation(h) }))
+    .sort((a, b) => rang(a) - rang(b) || (b.occPct ?? -1) - (a.occPct ?? -1));
 
   const units = {
     total: snap.units.length,
@@ -112,7 +151,7 @@ export function computeStats(snap: DomainSnapshot): DashStats {
     contaminated: somme("contaminated"),
   };
 
-  return { evolution, severity, status, casualties, hospitals, units };
+  return { evolution, undated, severity, status, casualties, hospitals, units };
 }
 
 /** Une barre d'histogramme de l'analytique : libellé, valeur, couleur. */
@@ -122,164 +161,91 @@ export interface AnalyticsBar {
   couleur: string;
 }
 
-/** Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des graphiques. */
+/**
+ * Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des
+ * graphiques. `null` = pas de source réelle dans ARGOS aujourd'hui ; les
+ * écrans affichent « — » ou masquent le graphique.
+ */
 export interface Analytics {
-  kpis: { avgResponse: number; evacAdmit: number; closedRate: number; util: number };
-  responseTimes: AnalyticsBar[];
+  kpis: {
+    /** Délai moyen alerte → arrivée sur site (min). Non suivi : `null`. */
+    avgResponse: number | null;
+    /** Délai moyen évacuation → admission (min). Non suivi : `null`. */
+    evacAdmit: number | null;
+    /** Part des incidents clos (%) ; `null` sans incident. */
+    closedRate: number | null;
+    /** Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`. */
+    util: number | null;
+  };
+  /** Temps de réponse par étape. Les horodatages d'étape ne sont pas tenus : `null`. */
+  responseTimes: AnalyticsBar[] | null;
+  /** Incidents déclarés par jour sur 7 jours (dates réelles seulement). */
   incidentTrend: AnalyticsBar[];
+  /** Taux par famille de moyens — seulement celles qu'on mesure (unités, équipements, hôpitaux). */
   resourceUtil: AnalyticsBar[];
+  /** Les 6 établissements les plus saturés parmi ceux qui ont déclaré leurs chiffres. */
   hospitalSat: AnalyticsBar[];
-  triageOutcomes: AnalyticsBar[];
+  /** Issues du triage. Les triages ne sont pas encore tenus par le domaine : `null`. */
+  triageOutcomes: AnalyticsBar[] | null;
 }
 
-export function computeAnalyticsOf(snap: DomainSnapshot): Analytics {
+export function computeAnalyticsOf(snap: DomainSnapshot, now: Date = new Date()): Analytics {
   const pct = (num: number, den: number) => (den === 0 ? 0 : Math.round((num / den) * 100));
 
   // ---- KPIs ------------------------------------------------------------
-  const totalIncidents = snap.incidents.length;
-  const closedInc = snap.incidents.filter((i) => i.st === "closed").length;
-  const closedRate = totalIncidents === 0 ? 0 : Math.round((closedInc / totalIncidents) * 100);
+  // Délais de réponse, d'évacuation et utilisation globale : ARGOS ne tient
+  // ni les horodatages d'étape d'une intervention, ni l'engagement du
+  // personnel et des véhicules. Ils étaient ESTIMÉS à partir de la gravité et
+  // de coefficients supposés ; ils valent désormais `null`.
+  const total = snap.incidents.length;
+  const closedRate = total === 0 ? null : pct(snap.incidents.filter((i) => i.st === "closed").length, total);
 
-  // Personnel déployé vs total — COMPTÉ sur le roster, pas figé.
-  // Les deux constantes précédentes (87 / 38) annonçaient venir du seed alors
-  // qu'il compte 14 entrées : elles auraient dérivé en silence au premier
-  // ajout de personnel, dans une fonction dont tout l'intérêt est de ne rien
-  // inventer.
-  const rosterTotal = ROSTER.length;
-  const rosterDeployed = ROSTER.filter((p) => p.av === "deployed").length;
-  const personnelPct = pct(rosterDeployed, rosterTotal);
-
-  // Véhicules : ARGOS ne tient pas d'état d'engagement du parc roulant. Ce
-  // taux est donc une ESTIMATION à partir du parc d'ambulances et des unités
-  // déployées, pas une mesure — les coefficients ci-dessous sont des
-  // hypothèses de cadrage, à remplacer par un vrai suivi de parc.
-  const AMB_ENGAGED_RATIO = 0.72;   // part d'ambulances supposée engagée
-  const VEH_PER_DEPLOYED_UNIT = 3;  // véhicules par unité déployée
-  const FLEET_MULTIPLIER = 1.8;     // parc total estimé / parc d'ambulances
-  const totalAmb = snap.hospitals.reduce((s, h) => s + (h.amb ?? 0), 0);
-  const vehDeployedEst = Math.min(
-    100,
-    Math.round(totalAmb * AMB_ENGAGED_RATIO) + snap.units.filter((u) => u.dispo === "deployed").length * VEH_PER_DEPLOYED_UNIT,
-  );
-  const vehPct = Math.min(100, Math.round((vehDeployedEst / Math.max(1, totalAmb * FLEET_MULTIPLIER)) * 100));
-
-  // Équipements = part stock OK vs seuil + cond === repair
-  const eqOk = snap.equipment.filter((e) => e.stock >= e.threshold && e.cond === "ok").length;
-  const eqPct = pct(eqOk, snap.equipment.length);
-
-  // Hôpitaux = moyenne des taux d'occupation (réseau MIL prioritaires + top 6)
-  // IMPORTANT: l'id hôpital est gardé dans `satByH` car plusieurs établissements
-  // peuvent porter le même nom (« Hôpital Mohammed V » existe dans plusieurs
-  // villes). On préfixe le label par `[id]` pour l'unicité React keys, ET on
-  // ajoute systématiquement ` · Ville` pour lever l'ambiguïté nom + ville.
-  const satByH = snap.hospitals
-    .filter((h) => (h.kind ?? "civ") === "mil" || h.occ > 0)
-    .map((h) => ({
-      id: h.id,
-      nom: h.nom,
-      ville: h.ville,
-      sat: pct(h.occ, h.lits),
-    }))
-    .sort((a, b) => b.sat - a.sat)
-    .slice(0, 6);
-  const hospPct = satByH.length === 0
-    ? 0
-    : Math.round(satByH.reduce((s, x) => s + x.sat, 0) / satByH.length);
-
-  // KPI global utilisation moyens · pondération (Personnel 30% / Véhicules 25% / Équipements 20% / Hôpitaux 25%)
-  const util = Math.round(personnelPct * 0.3 + vehPct * 0.25 + eqPct * 0.2 + hospPct * 0.25);
-
-  // KPI réponse moyenne · composition 4 segments (alert->départ, départ->surSite, tri->évac, évac->admission)
-  // Basé sur la gravité moyenne des incidents ouverts + dispo unités
-  const sevWeight = snap.incidents.reduce((s, i) => s + (i.sev === "high" ? 1.4 : i.sev === "medium" ? 1 : 0.7), 0) / Math.max(1, totalIncidents);
-  const deployBoost = 1 - (snap.units.filter((u) => u.dispo === "deployed").length / Math.max(1, snap.units.length)) * 0.2;
-  const avgResponse = Math.max(12, Math.round((10 + 18 + 15 + 22) * sevWeight * deployBoost));
-  const evacAdmit = Math.max(20, Math.round(28 * sevWeight * deployBoost));
-
-  // ---- Graphique G1 · responseTimes (4 segments) ----------------------
-  const segAlertDep = Math.max(4, Math.round(8 * sevWeight));
-  const segDepSite = Math.max(10, Math.round(22 * sevWeight * deployBoost));
-  const segTriEvac = Math.max(8, Math.round(17 * sevWeight));
-  const segEvacAdm = Math.max(18, evacAdmit);
-
-  const responseTimes = [
-    { label: "Alerte→départ", value: segAlertDep, couleur: "#C9A84C" },
-    { label: "Départ→sur site", value: segDepSite, couleur: "#3B82F6" },
-    { label: "Tri→évac", value: segTriEvac, couleur: "#F59E0B" },
-    { label: "Évac→admission", value: segEvacAdm, couleur: "#EF4444" },
-  ];
-
-  // ---- Graphique G2 · incidentTrend 7 jours ----------------------------
-  // Basé sur `stats().evolution` (30j) tronqué aux 7 derniers jours ; `opened`
-  // injecte aussi le compte réel d'incidents st==open/prog pour J0
-  const today = new Date();
-  const lbl7 = (d: Date) => {
-    const diff = Math.floor((today.getTime() - d.getTime()) / 86400000);
-    if (diff === 0) return "Auj.";
-    if (diff === 1) return "J-1";
-    return `J-${diff}`;
-  };
-  const trend7 = Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(today.getTime() - (6 - i) * 86400000);
-    const sev = 6 - i <= 3 ? 1.6 : 1;
-    const base = Math.max(1, Math.round((((6 - i) * 1.1) % 4) + 1) * sev);
-    // J0 = incidents actuellement ouverts + récents (plancher minimum de la tendance)
-    const opened = i === 6 ? Math.max(base, snap.incidents.filter((x) => x.st !== "closed").length) : base;
-    return {
-      label: lbl7(day),
-      value: opened,
-      couleur: opened >= 5 ? "#EF4444" : "#C9A84C",
-    };
-  });
-
-  // ---- Graphique G3 · triageOutcomes -----------------------------------
-  // Agrégat TRIAGE_ZONES (seed statique) — vivra quand DomainService exposera les triages
-  const triRed = TRIAGE_ZONES.reduce((s, z) => s + (z.red ?? 0), 0);
-  const triYel = TRIAGE_ZONES.reduce((s, z) => s + (z.yellow ?? 0), 0);
-  const triGre = TRIAGE_ZONES.reduce((s, z) => s + (z.green ?? 0), 0);
-  const triBla = TRIAGE_ZONES.reduce((s, z) => s + (z.black ?? 0), 0);
-  const triageOutcomes = [
-    { label: "Rouge", value: triRed, couleur: "#EF4444" },
-    { label: "Jaune", value: triYel, couleur: "#F59E0B" },
-    { label: "Vert", value: triGre, couleur: "#10B981" },
-    { label: "Noir", value: triBla, couleur: "#6B7280" },
-  ];
-
-  // ---- Graphique G4 · resourceUtil (4 axes) ----------------------------
-  const resourceUtil = [
-    { label: "Personnel", value: personnelPct, couleur: "#C9A84C" },
-    { label: "Véhicules", value: vehPct, couleur: "#3B82F6" },
-    { label: "Équipements", value: eqPct, couleur: "#10B981" },
-    { label: "Hôpitaux", value: hospPct, couleur: "#EF4444" },
-  ];
-
-  // ---- Graphique G5 · hospitalSat (top 6 par saturation) ---------------
-  // Palette adaptative : >90 rouge, >75 orange, >60 jaune, reste vert/bleu
-  // Label = [id] Nom · Ville · SANS TRONCATURE (affichage texte intégral dans
-  // la légende, avec word-wrap côté front). Priorité au contenu complet.
-  // L'ajout systématique de la ville évite l'ambiguïté Hôpital Mohammed V qui
-  // existe dans plusieurs villes marocaines (Casablanca, Rabat, Fès…).
-  const hospitalSat = satByH.map((h) => ({
-    label: `[${h.id}] ${h.nom} · ${h.ville}`,
-    value: h.sat,
-    couleur: h.sat >= 90 ? "#EF4444" : h.sat >= 75 ? "#F59E0B" : h.sat >= 60 ? "#C9A84C" : h.sat >= 40 ? "#3B82F6" : "#10B981",
+  // ---- incidentTrend : 7 derniers jours, dates de déclaration réelles -----
+  const incidentTrend = parJour(snap.incidents, 7, now).map((j, i) => ({
+    label: i === 6 ? "Auj." : `J-${6 - i}`,
+    value: j.opened,
+    couleur: j.opened >= 5 ? "#EF4444" : "#C9A84C",
   }));
 
-  // ---- G6 · severityDist calculé côté FRONT aujourd'hui (donné ici aussi
-  // en backup si le front veut s'y référer). On garde le schéma identique
-  // à Analytics (pas de champ supplémentaire) pour rester compatible.
+  // ---- hospitalSat : établissements qui ont déclaré, top 6 -------------
+  // Le libellé garde `[id]` (plusieurs établissements portent le même nom,
+  // « Hôpital Mohammed V » existe dans plusieurs villes) et ` · Ville`.
+  const declares = snap.hospitals.filter((h) => h.reportedAt && h.lits > 0);
+  const hospitalSat = declares
+    .map((h) => ({ id: h.id, nom: h.nom, ville: h.ville, sat: pct(h.occ, h.lits) }))
+    .sort((a, b) => b.sat - a.sat)
+    .slice(0, 6)
+    .map((h) => ({
+      label: `[${h.id}] ${h.nom} · ${h.ville}`,
+      value: h.sat,
+      couleur: h.sat >= 90 ? "#EF4444" : h.sat >= 75 ? "#F59E0B" : h.sat >= 60 ? "#C9A84C" : h.sat >= 40 ? "#3B82F6" : "#10B981",
+    }));
+
+  // ---- resourceUtil : seulement ce qui se mesure ------------------------
+  //   Unités      : part des unités déployées (registre des unités) ;
+  //   Équipements : part des articles en état et au-dessus de leur seuil ;
+  //   Hôpitaux    : lits occupés / lits armés des établissements qui ont déclaré.
+  // Personnel et véhicules n'ont pas de suivi d'engagement : absents.
+  const resourceUtil: AnalyticsBar[] = [];
+  if (snap.units.length > 0) {
+    resourceUtil.push({ label: "Unités", value: pct(snap.units.filter((u) => u.dispo === "deployed").length, snap.units.length), couleur: "#C9A84C" });
+  }
+  if (snap.equipment.length > 0) {
+    const ok = snap.equipment.filter((e) => e.stock >= e.threshold && e.cond === "ok").length;
+    resourceUtil.push({ label: "Équipements", value: pct(ok, snap.equipment.length), couleur: "#10B981" });
+  }
+  if (declares.length > 0) {
+    const occ = declares.reduce((s, h) => s + h.occ, 0);
+    const lits = declares.reduce((s, h) => s + h.lits, 0);
+    resourceUtil.push({ label: "Hôpitaux", value: pct(occ, lits), couleur: "#EF4444" });
+  }
 
   return {
-    kpis: {
-      avgResponse,
-      evacAdmit,
-      closedRate,
-      util,
-    },
-    responseTimes,
-    incidentTrend: trend7,
+    kpis: { avgResponse: null, evacAdmit: null, closedRate, util: null },
+    responseTimes: null,
+    incidentTrend,
     resourceUtil,
     hospitalSat,
-    triageOutcomes,
+    triageOutcomes: null,
   };
 }
