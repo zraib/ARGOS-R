@@ -979,7 +979,12 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   private sitrepFigures(kind: Sitrep["entityKind"], id: string): Record<string, number> | undefined {
     if (kind === "hospital") {
       const h = this.hospitals.find((x) => x.id === id);
-      return h && { lits: h.lits, occ: h.occ, rea: h.rea, reaOcc: h.reaOcc, staff: h.staff, amb: h.amb, heli: h.heli };
+      if (!h) return undefined;
+      // Un établissement qui n'a pas déclaré son occupation n'a que sa capacité
+      // de référence : ses zéros ne sont pas des chiffres à figer.
+      return h.reportedAt
+        ? { lits: h.lits, occ: h.occ, rea: h.rea, reaOcc: h.reaOcc, staff: h.staff, amb: h.amb, heli: h.heli }
+        : { lits: h.lits, rea: h.rea };
     }
     if (kind === "unit") {
       const u = this.units.find((x) => x.id === id);

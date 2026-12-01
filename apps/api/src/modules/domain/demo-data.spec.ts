@@ -106,6 +106,9 @@ describe("SEED_DEMO_DATA", () => {
     expect(hospitals.every(sansChiffres)).toBe(true);
     expect(hospitals.every((h) => h.reportedAt === undefined)).toBe(true);
     expect(svc.stats().hospitals.every((h) => h.occPct === null)).toBe(true);
+    // Un compte rendu ne fige que la capacité de référence d'un établissement non déclaré.
+    const rendu = svc.publishSitrep({ entityKind: "hospital", entityId: hospitals[0].id, state: "nominal", author: "essai" });
+    expect(rendu.snapshot).toEqual({ lits: hospitals[0].lits, rea: hospitals[0].rea });
 
     const catalog = new m.catalog.CatalogService(svc).all();
     for (const k of ["movements", "roster", "workOrders", "triageZones", "victims", "damage", "plans", "ics", "reports"] as const) {
