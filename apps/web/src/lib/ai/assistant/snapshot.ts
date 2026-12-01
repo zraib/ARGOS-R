@@ -114,8 +114,7 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
     },
     orsec: o
       ? {
-          niveau_plan: o.planLevel,
-          active_le: o.activatedAt,
+          niveau_alerte: o.planLevel,
           casualties: { deces: o.casualties.dead, blesses: o.casualties.injured, disparus: o.casualties.missing, secourus: o.casualties.rescued },
           moyens: { unites_engagees: o.units.engaged, unites_disponibles: o.units.available, personnels_engages: o.personnel.engaged, vehicules_engages: o.vehicles.engaged },
           charge_hospitaliere_pct: o.hospitalLoad,

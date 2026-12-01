@@ -13,7 +13,7 @@ import { byOccupancyDesc, hospitalRow, incidentRow, occupancyText, rowFreeBeds, 
 import type { AiAnswer, AiContext, AiHospitalRow, AiUnitResult } from "../types";
 import { etaMinutes, UNIT_CAPS, CAP_LABELS } from "@/lib/reco";
 import type { Hospital } from "@/lib/types";
-import { suggestionsForIncident, suggestionsGeneric, withValidIncident } from "./guard";
+import { exampleIncidentId, suggestionsForIncident, suggestionsGeneric, withValidIncident } from "./guard";
 
 // --- Intentions : existentes (gardées) ------------------------------------
 
@@ -27,7 +27,7 @@ export function reachability(q: string, ctx: AiContext): AiAnswer {
     return {
       intent: "reachability",
       layer1: "portée d'unités — lieu non résolu",
-      text: "Je n'ai pas identifié le lieu ou l'opération visée. Précisez une zone (ex. « Al Haouz », « Ourika », « Al Hoceïma ») ou un identifiant (ex. « INC-2607 »).",
+      text: `Je n'ai pas identifié le lieu ou l'opération visée. Précisez une zone (ex. « Al Haouz », « Ourika », « Al Hoceïma ») ou un identifiant (ex. « ${exampleIncidentId(ctx)} »).`,
     };
   }
 

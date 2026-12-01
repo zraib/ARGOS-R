@@ -8,7 +8,8 @@
 
 import type { DashStats, Hospital, Incident, SeismicEvent, Unit } from "@/lib/types";
 import type { TransportMovement } from "@/lib/data/dispatch";
-import type { Analytics, EquipItem, OrsecBoard } from "@/lib/data/modules";
+import type { Analytics, EquipItem } from "@/lib/data/modules";
+import type { LiveOrsecBoard } from "@/lib/orsec";
 import type { RiskPrediction } from "@/lib/ai/risk/types";
 
 export type AiIntent =
@@ -224,7 +225,8 @@ export interface AiContext {
   units: Unit[];
   hospitals?: Hospital[];
   equipment: EquipItem[];
-  orsec: OrsecBoard;
+  /** Tableau ORSEC bâti sur les sources réelles (`lib/orsec.ts`) — `null` là où rien ne renseigne. */
+  orsec: LiveOrsecBoard;
   dashStats?: DashStats | null;
   quakes?: SeismicEvent[];
   currentPath?: string;

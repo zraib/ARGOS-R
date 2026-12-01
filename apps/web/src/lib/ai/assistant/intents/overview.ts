@@ -11,6 +11,7 @@ import { hospitalRow, incidentRow, occupancyText } from "../rows";
 import type { AiAnswer, AiContext, AiCrossUnitEquip, AiCrossUnitRec, AiIncidentRow } from "../types";
 import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "@/lib/reco";
 import { suggestionsForIncident, withValidIncident } from "./guard";
+import { orsecValue } from "@/lib/orsec";
 
 export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const s = ctx.dashStats ?? null;
@@ -41,12 +42,11 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
     ...active.slice(0, 5).map((i) => `  • ${i.id} ${SEV_LABEL[i.sev].toUpperCase()} ${i.titre} (${INCIDENT_PLACE[i.id] ?? i.region})`),
     (active.length > 5 ? `    … et ${active.length - 5} autres.` : ""),
     ``,
-    `BILAN HUMAIN · ORSEC niveau ${orsec.planLevel} (activé ${orsec.activatedAt})`,
-    `  Décès ${orsec.casualties.dead} · Blessés ${orsec.casualties.injured} · Disparus ${orsec.casualties.missing} · Secourus ${orsec.casualties.rescued}`,
-    s?.casualties ? `  Stats API — Décès ${s.casualties.dead} · Blessés ${s.casualties.injured} · Disparus ${s.casualties.missing}` : "",
+    `BILAN HUMAIN · niveau d'alerte ${orsec.planLevel}`,
+    `  Décès ${orsec.casualties.dead} · Blessés ${orsec.casualties.injured} · Disparus ${orsec.casualties.missing} · Secourus ${orsecValue(orsec.casualties.rescued)}`,
     ``,
     `SANTÉ (réseau militaire · ${milHosps.length} établissements)`,
-    `  Occupation moyenne lits : ${avgHospOcc}% · Occupation moyenne REA : ${avgHospRea}% · Charge ORSEC globale ${orsec.hospitalLoad}%`,
+    `  Occupation moyenne lits : ${avgHospOcc}% · Occupation moyenne REA : ${avgHospRea}% · Charge du réseau ${orsecValue(orsec.hospitalLoad, "%")}`,
     ``,
     `UNITÉS FAR (${units.length})`,
     `  Prêtes ${uReady} · Déployées ${uDeployed} · En attente ${units.length - uReady - uDeployed} · Readiness moyenne ${avgR}%`,
@@ -70,12 +70,13 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
     stats: {
       open: openSt, prog: progSt, closed: s?.status?.closed ?? 0,
       high, medium: active.filter((i) => i.sev === "medium").length, low: active.filter((i) => i.sev === "low").length,
-      dead: orsec.casualties.dead, injured: orsec.casualties.injured, missing: orsec.casualties.missing, rescued: orsec.casualties.rescued,
+      dead: orsec.casualties.dead, injured: orsec.casualties.injured, missing: orsec.casualties.missing,
+      ...(orsec.casualties.rescued === null ? {} : { rescued: orsec.casualties.rescued }),
       unitsReady: uReady, unitsDeployed: uDeployed, avgReadiness: avgR,
       items: [
         { label: "Incidents actifs", value: active.length, level: Math.min(1, active.length / 12) },
         { label: "Dont sév. HIGH", value: high, level: Math.min(1, high / 4) },
-        { label: "Décès (ORSEC)", value: orsec.casualties.dead, level: Math.min(1, orsec.casualties.dead / 3000) },
+        { label: "Décès", value: orsec.casualties.dead, level: Math.min(1, orsec.casualties.dead / 3000) },
         { label: "Blessés", value: orsec.casualties.injured, level: Math.min(1, orsec.casualties.injured / 6000) },
         { label: "Unités prêtes", value: uReady, level: 1 - Math.min(1, uDeployed / Math.max(1, units.length)) },
         { label: "Occup. hôp. moyen", value: `${avgHospOcc}%`, level: avgHospOcc / 100 },
@@ -83,12 +84,16 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
         { label: "Séismes ≥ M4.5", value: quakeHigh, level: Math.min(1, quakeHigh / 5) },
       ],
     },
-    suggestions: [
-      "Détail de l'incident INC-2607",
-      "Montre les hôpitaux les plus proches d'Al Haouz",
-      "Quelles unités mobiliser en moins d'une heure pour INC-2607 ?",
-      "Rapport de situation (SITREP)",
-    ],
+    // Suggestions bâties sur un incident RÉEL du catalogue : un identifiant
+    // figé renvoyait vers une opération qui n'existe plus.
+    suggestions: active[0]
+      ? [
+          `Détail de l'incident ${active[0].id}`,
+          `Montre les hôpitaux les plus proches de ${active[0].id}`,
+          `Quelles unités mobiliser en moins d'une heure pour ${active[0].id} ?`,
+          "Rapport de situation (SITREP)",
+        ]
+      : ["Rapport de situation (SITREP)", "État du réseau hospitalier", "Posture des unités"],
     analytics: ctx.analytics ?? null,
   };
 }
@@ -166,23 +171,24 @@ export function crossAnalysis(q: string, ctx: AiContext): AiAnswer {
 export function orsecSummary(_q: string, ctx: AiContext): AiAnswer {
   const b = ctx.orsec;
   const lines = [
-    `TABLEAU ORSEC · Niveau ${b.planLevel} activé le ${b.activatedAt}`,
-    `Bilan humain consolidé : Décès ${b.casualties.dead} · Blessés ${b.casualties.injured} · Disparus ${b.casualties.missing} · Secourus ${b.casualties.rescued}`,
-    `Moyens engagés : ${b.units.engaged} unités (${b.units.available} dispo) · ${b.personnel.engaged} personnels · ${b.vehicles.engaged} véhicules`,
-    `Système de santé : charge hospitalière ${b.hospitalLoad}% · Abris actifs ${b.sheltersActive}`,
+    `TABLEAU ORSEC · niveau d'alerte ${b.planLevel}`,
+    `Bilan humain consolidé : Décès ${b.casualties.dead} · Blessés ${b.casualties.injured} · Disparus ${b.casualties.missing} · Secourus ${orsecValue(b.casualties.rescued)}`,
+    `Moyens engagés : ${b.units.engaged} unités (${b.units.available} dispo) · ${b.personnel.engaged} personnels (effectifs déclarés) · véhicules ${orsecValue(b.vehicles.engaged)}`,
+    `Système de santé : charge hospitalière ${orsecValue(b.hospitalLoad, "%")} · Abris actifs ${b.sheltersActive}`,
     `Organisation de la chaîne de commandement :`,
-    ...b.org.map((o) => `  • ${o.role} : ${o.name}`),
+    ...(b.org.length ? b.org.map((o) => `  • ${o.role} : ${o.name}`) : ["  • non renseignée"]),
     `Décisions récentes (${b.decisions.length}) :`,
     ...b.decisions.slice(-5).map((d) => `  • ${d.time} · ${d.author} : ${d.decision}`),
     `Personnes de permanence :`,
-    ...b.duty.map((d) => `  • ${d.role} : ${d.name}`),
+    ...(b.duty.length ? b.duty.map((d) => `  • ${d.role} : ${d.name}`) : ["  • non renseignées"]),
   ];
   return {
     intent: "orsec_summary",
     layer1: "synthèse ORSEC : niveau, bilan, moyens, commandement, décisions, permanence",
     text: lines.join("\n"),
     stats: {
-      dead: b.casualties.dead, injured: b.casualties.injured, missing: b.casualties.missing, rescued: b.casualties.rescued,
+      dead: b.casualties.dead, injured: b.casualties.injured, missing: b.casualties.missing,
+      ...(b.casualties.rescued === null ? {} : { rescued: b.casualties.rescued }),
       unitsDeployed: b.units.engaged, unitsReady: b.units.available,
     },
     suggestions: ["Situation globale", "SITREP", "Tendances incidents"],
