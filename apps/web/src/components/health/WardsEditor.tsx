@@ -1,6 +1,8 @@
 "use client";
 
-import { useModules } from "@/lib/store";
+import { useDict, useModules } from "@/lib/store";
+import { labelValue } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useMemo, useState } from "react";
 import { ARGOS_WARD_REFERENCE, type HospitalStoredService, type HospitalServiceKey } from "@/lib/types";
 import { UI_ICONS } from "@/lib/icons";
@@ -27,6 +29,8 @@ export function WardsEditor({
   onChange: (v: WardsEditorValue[]) => void;
 }) {
   const m = useModules();
+  const t = useDict();
+  const { pct: pourcent } = useFormat();
   // Intitulé du service libre en cours de saisie.
   const [pendingCustom, setPendingCustom] = useState<string>("");
 
@@ -104,12 +108,12 @@ export function WardsEditor({
               return (
                 <li key={s.key} className={`${COLS} grid grid-cols-2 items-center px-3 py-2.5`}>
                   <div className="col-span-2 flex min-w-0 items-center gap-2 sm:contents">
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg sm:order-1">{s.name}</span>
+                    <span dir="auto" className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg [text-align:match-parent] sm:order-1">{s.name}</span>
                     <span className={`shrink-0 text-end text-[13px] font-semibold tabular-nums sm:order-4 ${s.total === 0 ? "text-fg-3" : LOAD_TEXT[loadLevel(pct, 92)]}`}>
-                      {s.total > 0 ? `${pct} %` : "—"}
+                      {s.total > 0 ? pourcent(pct) : "—"}
                     </span>
                     <span className="flex shrink-0 justify-end sm:order-5">
-                      <IconButton icon={UI_ICONS.trash} label={`${m.hospinet.remove_ward} : ${s.name}`} onClick={() => removeWard(s.key)} danger />
+                      <IconButton icon={UI_ICONS.trash} label={labelValue(t, m.hospinet.remove_ward, s.name)} onClick={() => removeWard(s.key)} danger />
                     </span>
                   </div>
                   <label className="block min-w-0 sm:order-2">

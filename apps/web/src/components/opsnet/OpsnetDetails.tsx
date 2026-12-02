@@ -3,7 +3,9 @@
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Modal } from "@/components/ui/Modal";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
-import { Champ, EtatAppro, EtatUnite, Mesure, etatSaturation, useNombre, useTypologie } from "@/components/opsnet/OpsnetParts";
+import { Champ, EtatAppro, EtatUnite, Mesure, etatSaturation, useTypologie } from "@/components/opsnet/OpsnetParts";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { shelterPosition } from "@/lib/ai/opsnetAffecteur";
 import type { Shelter } from "@/lib/data/modules";
 import type { Unit } from "@/lib/types";
@@ -18,7 +20,7 @@ import type { Unit } from "@/lib/types";
 
 export function UnitDetailModal({ unit, onClose }: { unit: Unit | null; onClose: () => void }) {
   const t = useDict();
-  const n = useNombre();
+  const { n, pct } = useFormat();
   const incidents = useArgos((s) => s.incidents);
   if (!unit) return null;
 
@@ -27,15 +29,19 @@ export function UnitDetailModal({ unit, onClose }: { unit: Unit | null; onClose:
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <EtatUnite dispo={unit.dispo} />
-          <span className="text-[13px] text-fg-2">{unit.ville}</span>
+          <span dir="auto" className="text-[13px] text-fg-2">{unit.ville}</span>
         </div>
-        <Mesure label={t.ops_readiness} value={`${unit.readiness} %`} pct={unit.readiness} etat={etatSaturation(100 - unit.readiness)} />
+        <Mesure label={t.ops_readiness} value={pct(unit.readiness)} pct={unit.readiness} etat={etatSaturation(100 - unit.readiness)} />
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <Champ label={t.ops_commander}>{unit.cmdt}</Champ>
+          <Champ label={t.ops_commander}>
+            <span dir="auto">{unit.cmdt}</span>
+          </Champ>
           <Champ label={t.ops_strength} mono>
             {n(unit.eff)}
           </Champ>
-          <Champ label={t.lbl_city}>{unit.ville}</Champ>
+          <Champ label={t.lbl_city}>
+            <span dir="auto">{unit.ville}</span>
+          </Champ>
           <Champ label={t.ops_position} mono>
             {unit.ll[1].toFixed(4)}, {unit.ll[0].toFixed(4)}
           </Champ>
@@ -56,7 +62,7 @@ export function UnitDetailModal({ unit, onClose }: { unit: Unit | null; onClose:
 export function ShelterDetailModal({ shelter, onClose }: { shelter: Shelter | null; onClose: () => void }) {
   const t = useDict();
   const m = useModules();
-  const n = useNombre();
+  const { n, pct: pourcent } = useFormat();
   const cities = useArgos((s) => s.cities);
   const typologie = useTypologie();
   if (!shelter) return null;
@@ -72,13 +78,13 @@ export function ShelterDetailModal({ shelter, onClose }: { shelter: Shelter | nu
         <div className="flex flex-wrap items-center gap-2">
           <EtatAppro niveau={shelter.supplies} />
           <span className="text-[13px] text-fg-2">
-            {shelter.ville}
+            <span dir="auto">{shelter.ville}</span>
             {nature ? ` · ${nature}` : ""}
           </span>
         </div>
         <Mesure
           label={t.ops_occupancy}
-          value={`${n(shelter.occupants)} / ${n(shelter.capacity)} · ${pct} %`}
+          value={tpl(m.capacite.occupancy_line, { o: n(shelter.occupants), c: n(shelter.capacity), p: pourcent(pct) })}
           pct={pct}
           etat={etatSaturation(pct)}
         />
@@ -111,7 +117,7 @@ export function ShelterDetailModal({ shelter, onClose }: { shelter: Shelter | nu
             </Champ>
           )}
           <Champ label={t.ops_needs} className="col-span-2 sm:col-span-3">
-            {shelter.needs.trim() || "—"}
+            <span dir="auto">{shelter.needs.trim() || "—"}</span>
           </Champ>
           {/* La position vient de la COMMUNE, pas de l'abri : le dire évite
               qu'un point sur une carte passe pour une adresse. */}

@@ -15,12 +15,12 @@ import {
   Compteur,
   ETAT_TEINTE,
   GRILLE_CARTES,
-  Ratio,
   Recherche,
   ShelterCard,
   etatSaturation,
   useNombre,
 } from "@/components/opsnet/OpsnetParts";
+import { tpl } from "@/lib/i18n/format";
 
 type Filtre = "all" | SupplyStatus;
 /** Le critique en tête : ce qui manque se lit d'abord. */
@@ -75,7 +75,8 @@ export default function AbrisPage() {
         <StatTile label={m.shelters.kpi_active} value={enLecture ? "—" : n(shelters.length)} icon={NAV_ICONS.shelters} tint="gray" />
         <StatTile
           label={t.ops_occupants}
-          value={capacity > 0 ? <Ratio value={n(displaced)} total={n(capacity)} /> : "—"}
+          value={capacity > 0 ? n(displaced) : "—"}
+          sub={capacity > 0 ? tpl(c.of_total, { t: n(capacity) }) : undefined}
           icon={KPI_ICONS.personnel}
           tint={capacity > 0 ? ETAT_TEINTE[etatSaturation(satPct)] : "gray"}
         />
@@ -110,7 +111,10 @@ export default function AbrisPage() {
         {enLecture ? (
           <Chargement />
         ) : vus.length === 0 ? (
-          <EmptyState carte label={shelters.length === 0 ? c.shelters.empty : m.common.none} />
+          <EmptyState
+            carte
+            label={shelters.length === 0 ? (canManage ? tpl(c.shelters.empty_manage, { action: t.ops_add_shelter }) : c.shelters.empty) : m.common.none}
+          />
         ) : (
           <ul className={GRILLE_CARTES}>
             {vus.map((s) => (

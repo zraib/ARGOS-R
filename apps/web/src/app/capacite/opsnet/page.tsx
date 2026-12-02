@@ -25,13 +25,13 @@ import {
   Compteur,
   ETAT_TEINTE,
   GRILLE_CARTES,
-  Ratio,
   Recherche,
   ShelterCard,
   UnitCard,
   etatSaturation,
-  useNombre,
 } from "@/components/opsnet/OpsnetParts";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import type { Shelter } from "@/lib/data/modules";
 import type { Unit } from "@/lib/types";
 
@@ -65,7 +65,7 @@ export default function OpsnetPage() {
   const t = useDict();
   const m = useModules();
   const c = m.capacite;
-  const n = useNombre();
+  const { n, pct } = useFormat();
   const units = useArgos((s) => s.units);
   const shelters = useArgos((s) => s.catalog.shelters);
   const loaded = useArgos((s) => s.domainLoaded);
@@ -115,16 +115,20 @@ export default function OpsnetPage() {
       {/* --- bandeau de commandement -------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={t.ops_kpi_units} value={enCours ? "—" : n(units.length)} icon={NAV_ICONS.units} tint="gray" />
+        {/* Le total suit le chiffre en précision (« sur 3 450 ») : à 360 px, la
+            valeur garde toute la largeur de sa tuile. */}
         <StatTile
           label={t.ops_kpi_available}
-          value={kpi.eff > 0 ? <Ratio value={n(kpi.dispoEff)} total={n(kpi.eff)} /> : "—"}
+          value={kpi.eff > 0 ? n(kpi.dispoEff) : "—"}
+          sub={kpi.eff > 0 ? tpl(c.of_total, { t: n(kpi.eff) }) : undefined}
           icon={KPI_ICONS.personnel}
           tint={kpi.eff > 0 ? ETAT_TEINTE[etatSaturation(100 - kpi.dispoPct)] : "gray"}
         />
         <StatTile label={t.ops_kpi_shelters} value={enCours ? "—" : n(shelters.length)} icon={NAV_ICONS.shelters} tint="gray" />
         <StatTile
-          label={t.ops_kpi_sheltered}
-          value={kpi.cap > 0 ? <Ratio value={n(kpi.occ)} total={n(kpi.cap)} /> : "—"}
+          label={t.ops_occupants}
+          value={kpi.cap > 0 ? n(kpi.occ) : "—"}
+          sub={kpi.cap > 0 ? tpl(c.of_total, { t: n(kpi.cap) }) : undefined}
           icon={KPI_ICONS.beds}
           tint={kpi.cap > 0 ? ETAT_TEINTE[etatSaturation(kpi.satPct)] : "gray"}
         />
@@ -153,7 +157,7 @@ export default function OpsnetPage() {
               trois boutons de front y couperaient leurs libellés en deux. */}
           <button className="btn-secondaire text-sm max-sm:flex-1 max-sm:basis-[calc(50%-0.25rem)]" onClick={() => setAjoutUnite(true)}>
             <Icon path={UI_ICONS.plus} size={15} />
-            {t.ops_add_unit}
+            {t.add_unit}
           </button>
           <button className="btn-primaire text-sm max-sm:flex-1 max-sm:basis-[calc(50%-0.25rem)]" onClick={() => setAjoutAbri(true)}>
             <Icon path={UI_ICONS.plus} size={15} />
@@ -173,17 +177,16 @@ export default function OpsnetPage() {
         ) : (
           <div className="flex flex-col gap-3">
             {kpi.critiques > 0 && (
-              // L'alerte est un ÉNONCÉ, pas une pastille : « 1 abri en rupture »
-              // se lit et se transmet ; un point rouge ne se transmet pas.
-              <Alerte>
-                {kpi.critiques} {kpi.critiques > 1 ? t.ops_critical_many : t.ops_critical_one}
-              </Alerte>
+              // L'alerte est un ÉNONCÉ, pas une pastille : « Abris en rupture
+              // d'approvisionnement : 1 » se lit et se transmet ; un point rouge
+              // ne se transmet pas.
+              <Alerte>{tpl(c.opsnet.critical, { n: n(kpi.critiques) })}</Alerte>
             )}
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              <Anneau pct={100 - kpi.dispoPct} label={t.ops_engagement_rate} sous={`${kpi.dispoPct} % ${t.ops_available_now}`} />
+              <Anneau pct={100 - kpi.dispoPct} label={t.ops_engagement_rate} sous={tpl(c.opsnet.available_now, { p: pct(kpi.dispoPct) })} />
               <DispoUnites units={units} />
               <PreparationUnites units={units} />
-              <Anneau pct={kpi.satPct} label={t.ops_shelter_saturation} sous={`${n(Math.max(0, kpi.cap - kpi.occ))} ${t.ops_places_left}`} />
+              <Anneau pct={kpi.satPct} label={t.ops_shelter_saturation} sous={tpl(c.opsnet.places_left, { n: n(Math.max(0, kpi.cap - kpi.occ)) })} />
               <SaturationAbris shelters={shelters} />
               <Approvisionnement shelters={shelters} />
               <div className="md:col-span-2 xl:col-span-3">

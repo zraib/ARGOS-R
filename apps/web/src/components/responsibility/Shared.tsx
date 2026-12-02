@@ -16,6 +16,7 @@ import type { ResponsibilityKind } from "@/lib/roles";
 import type { components } from "@/lib/api-client/openapi";
 import { HREF } from "@/lib/nav";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 
 /**
  * Mode SUPERVISION : le tableau de bord est consulté par un superviseur (le
@@ -107,10 +108,13 @@ export const ROW = "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl borde
 /** Petit libellé de donnée dans une fiche. */
 export const DT = "text-[11px] font-medium uppercase tracking-wide text-fg-3";
 
-/** Puce de choix ou de filtre : l'or marque la sélection. */
+/**
+ * Puce de choix ou de filtre. La sélection se lit sans la couleur : bordure
+ * pleine et texte en demi-gras, l'or ne fait qu'appuyer.
+ */
 export function choiceCls(active: boolean): string {
-  return `inline-flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-lg:min-h-[44px] ${
-    active ? "border-accent/60 bg-accent-fill/15 text-accent" : "border-line bg-surface text-fg-2 hover:border-line-strong hover:text-fg"
+  return `inline-flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 max-lg:min-h-[44px] ${
+    active ? "border-accent bg-accent-fill/15 font-semibold text-accent" : "border-line bg-surface font-medium text-fg-2 hover:border-line-strong hover:text-fg"
   }`;
 }
 
@@ -145,17 +149,21 @@ export function IconButton({
   );
 }
 
-/** Jauge de charge : libellé, « occupés / total », taux, barre au palier. */
+/** Jauge de charge : libellé, « occupés sur total », taux, barre au palier. */
 export function Gauge({
   label, value, total, pct, level, height = "h-2",
 }: { label: ReactNode; value: number | string; total: number | string; pct: number; level?: LoadLevel; height?: string }) {
+  const s = useModules().sante;
+  const { n, pct: pourcent } = useFormat();
   const lvl = level ?? loadLevel(pct);
+  const nombre = (v: number | string) => (typeof v === "number" ? n(v) : v);
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
-        <span className="min-w-0 truncate font-medium text-fg">{label}</span>
+        {/* Le libellé est souvent un nom venu des données : sa direction suit son écriture. */}
+        <span dir="auto" className="min-w-0 truncate font-medium text-fg [text-align:match-parent]">{label}</span>
         <span className="shrink-0 tabular-nums text-fg-2">
-          {value} / {total} · <span className={`font-semibold ${LOAD_TEXT[lvl]}`}>{pct} %</span>
+          {tpl(s.ratio, { n: nombre(value), total: nombre(total) })} · <span className={`font-semibold ${LOAD_TEXT[lvl]}`}>{pourcent(pct)}</span>
         </span>
       </div>
       <ProgressBar value={pct} fill={LOAD_FILL[lvl]} height={height} />
@@ -328,7 +336,7 @@ export function IncidentRows({ items }: { items: readonly { id: string; titre: s
         <li key={i.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
           <Icon path={UI_ICONS.alert} size={15} className="shrink-0 text-fg-3" />
           <span className="shrink-0 font-mono text-xs text-fg-2">{i.id}</span>
-          <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{i.titre}</span>
+          <span dir="auto" className="min-w-0 flex-1 truncate text-[13px] text-fg [text-align:match-parent]">{i.titre}</span>
           <span className="shrink-0 font-mono text-xs text-fg-3">{i.time}</span>
         </li>
       ))}

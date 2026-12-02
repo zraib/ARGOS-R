@@ -13,6 +13,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Table, TD, TD_MUTED, TR } from "@/components/ui/Table";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { freePlaces, lastCustody, levelOf, presentBodies, sortRegistry, sortSites, type SiteLevel } from "@/lib/morgue";
 import {
   BlockTitle, DVI_TONES, FIELD, Gauge, IconButton, MORGUE_SITE_TONES, choiceCls, loadLevel, type LoadLevel,
@@ -52,6 +53,7 @@ const ROW_BTN = "cible-tactile px-2.5 py-1 text-xs";
 
 export function MorgueService() {
   const m = useModules();
+  const { n: nf } = useFormat();
   const router = useRouter();
   const role = useArgos((s) => s.role);
   const morgues = useArgos((s) => s.morgues);
@@ -229,6 +231,26 @@ export function MorgueService() {
       )}
     </div>
   );
+  // Créer un site, déployer une morgue mobile : les gestes du service viennent
+  // APRÈS les filtres et la recherche de la vue, empilés en pleine largeur au
+  // téléphone — côte à côte, leurs libellés s'y coupaient sur deux lignes.
+  const actionsService = (canCreate || canWrite) && (
+    <div role="group" aria-label={s.mg_actions} className="ms-auto flex items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+      {canCreate && (
+        <button type="button" className="btn-secondaire text-sm" onClick={() => setAdding(true)}>
+          <Icon path={UI_ICONS.plus} size={15} />
+          {m.morgue.add}
+        </button>
+      )}
+      {canWrite && (
+        <button type="button" className="btn-primaire text-sm" onClick={() => setDeploying(true)}>
+          <Icon path={UI_ICONS.truck} size={15} />
+          {m.morgue.deploy}
+        </button>
+      )}
+    </div>
+  );
+  const RESET = "cible-tactile inline-flex items-center font-medium text-accent hover:underline";
   const pastilles = (r: MortuaryRecord) => (
     <span className="flex flex-wrap gap-1">
       <Pill tone={DVI_TONES[r.status]} label={m.resp.dvi_status[r.status]} />
@@ -240,19 +262,19 @@ export function MorgueService() {
     <section className="flex animate-fade-in flex-col gap-4">
       {/* --- chiffres clés du service ----------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={m.morgue.sites} value={actifs.length} sub={tpl(s.mg_sites_open, { n: ouverts.length })} icon={NAV_ICONS.morgue} tint="gray" />
+        <StatTile label={m.morgue.sites} value={nf(actifs.length)} sub={tpl(s.mg_sites_open, { n: nf(ouverts.length) })} icon={NAV_ICONS.morgue} tint="gray" />
         <StatTile
           label={m.morgue.places_free}
-          value={libres}
-          sub={tpl(s.rs_of_total, { t: totalPlaces })}
+          value={nf(libres)}
+          sub={tpl(s.rs_of_total, { t: nf(totalPlaces) })}
           icon={KPI_ICONS.beds}
           tint={totalPlaces > 0 ? LEVEL_TINT[loadLevel(occGlobale, 85)] : "gray"}
         />
-        <StatTile label={m.morgue.unidentified} value={nonIdentifies} icon={UI_ICONS.users} tint={nonIdentifies > 0 ? "amber" : "gray"} />
-        <StatTile label={m.morgue.pending} value={enAttente} icon={UI_ICONS.clock} tint={enAttente > 0 ? "amber" : "gray"} />
+        <StatTile label={m.morgue.unidentified} value={nf(nonIdentifies)} icon={UI_ICONS.users} tint={nonIdentifies > 0 ? "amber" : "gray"} />
+        <StatTile label={m.morgue.pending} value={nf(enAttente)} icon={UI_ICONS.clock} tint={enAttente > 0 ? "amber" : "gray"} />
       </div>
 
-      {/* --- barre d'outils : vue à gauche, actions à droite --------------------- */}
+      {/* --- vue du service, et l'actualisation en bout de ligne ------------------ */}
       <div className="flex flex-wrap items-center gap-2">
         <Segmented<Vue>
           label={s.mg_view_label}
@@ -263,63 +285,53 @@ export function MorgueService() {
             { value: "bodies", label: m.morgue.tab_bodies, count: records.length },
           ]}
         />
-        {/* Au téléphone, l'actualisation reste sur la ligne des onglets et les
-            deux actions s'empilent en pleine largeur : côte à côte, leurs
-            libellés se coupaient sur deux lignes. */}
         <span className="ms-auto">
           <IconButton icon={UI_ICONS.refresh} label={m.morgue.refresh} onClick={refresh} />
         </span>
-        <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
-          {canCreate && (
-            <button type="button" className="btn-secondaire text-sm" onClick={() => setAdding(true)}>
-              <Icon path={UI_ICONS.plus} size={15} />
-              {m.morgue.add}
-            </button>
-          )}
-          {canWrite && (
-            <button type="button" className="btn-primaire text-sm" onClick={() => setDeploying(true)}>
-              <Icon path={UI_ICONS.truck} size={15} />
-              {m.morgue.deploy}
-            </button>
-          )}
-        </div>
       </div>
 
       {tab === "sites" && (
         <>
           {/* --- filtres des sites ------------------------------------------- */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {/* Les puces défilent sur une ligne au téléphone plutôt que de se replier. */}
-            <div role="group" aria-label={s.mg_level_filter} className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+            {/* Les puces défilent sur une ligne au téléphone plutôt que de se replier.
+                La marge négative reprend la marge de la page (12 px), pas plus. */}
+            <div role="group" aria-label={s.mg_level_filter} className="-mx-3 flex min-w-0 gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               <button type="button" className={choiceCls(levelFilter === "")} onClick={() => setLevelFilter("")} aria-pressed={levelFilter === ""}>
                 {m.morgue.filter_level_all}
-                <span className="tabular-nums opacity-70">{actifs.length}</span>
+                <span className="font-normal tabular-nums">{nf(actifs.length)}</span>
               </button>
               {(["regional", "city", "mobile"] as SiteLevel[]).map((l) => (
                 <button key={l} type="button" className={choiceCls(levelFilter === l)} onClick={() => setLevelFilter(levelFilter === l ? "" : l)} aria-pressed={levelFilter === l}>
                   {levelLabel[l]}
-                  <span className="tabular-nums opacity-70">{parEchelon(l)}</span>
+                  <span className="font-normal tabular-nums">{nf(parEchelon(l))}</span>
                 </button>
               ))}
             </div>
             <div className="ms-auto flex flex-wrap items-center gap-2 max-sm:w-full">
-              <select className={`${FIELD} max-sm:flex-1 sm:w-auto lg:h-9 lg:py-0`} value={regionFilter} onChange={(e) => setRegionFilter(e.target.value)} aria-label={m.morgue.filter_region_all}>
+              <select className={`${FIELD} max-sm:flex-1 sm:w-auto`} value={regionFilter} onChange={(e) => setRegionFilter(e.target.value)} aria-label={m.morgue.filter_region_all}>
                 <option value="">{m.morgue.filter_region_all}</option>
                 {regions.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
               <div className="relative max-sm:w-full sm:w-[240px]">
                 <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
-                <input className={`${FIELD} ps-9 lg:h-9 lg:py-0`} type="search" placeholder={m.morgue.search_ph} aria-label={m.morgue.search_ph} value={siteQuery} onChange={(e) => setSiteQuery(e.target.value)} />
+                <input className={`${FIELD} ps-9`} type="search" placeholder={m.morgue.search_ph} aria-label={m.morgue.search_ph} value={siteQuery} onChange={(e) => setSiteQuery(e.target.value)} />
               </div>
             </div>
           </div>
-          {filtreSites && (
-            <p className="-mt-1 flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
-              {tpl(s.mg_shown, { n: nbSitesVisibles, total: actifs.length })}
-              <button type="button" className="font-medium text-accent hover:underline" onClick={() => { setRegionFilter(""); setLevelFilter(""); setSiteQuery(""); }}>
-                {s.hn_reset_filters}
-              </button>
-            </p>
+          {/* Ce que le filtre laisse voir, puis les gestes du service. */}
+          {(filtreSites || actionsService) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {filtreSites && (
+                <p className="flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
+                  {tpl(s.mg_shown, { n: nf(nbSitesVisibles), total: nf(actifs.length) })}
+                  <button type="button" className={RESET} onClick={() => { setRegionFilter(""); setLevelFilter(""); setSiteQuery(""); }}>
+                    {s.hn_reset_filters}
+                  </button>
+                </p>
+              )}
+              {actionsService}
+            </div>
           )}
 
           {/* --- sites, par région -------------------------------------------- */}
@@ -330,7 +342,7 @@ export function MorgueService() {
           {groupes.map(([region, sites]) => (
             <section key={region} className={`flex min-w-0 flex-col gap-2 ${sites.length >= 3 ? "md:col-span-2 xl:col-span-3" : sites.length === 2 ? "md:col-span-2" : ""}`}>
               <h2 className="surtitre">
-                {region} <span className="tabular-nums">· {sites.length}</span>
+                <span dir="auto">{region}</span> <span className="tabular-nums">· {nf(sites.length)}</span>
               </h2>
               <ul className={`grid grid-cols-1 gap-3 ${sites.length >= 3 ? "md:grid-cols-2 xl:grid-cols-3" : sites.length === 2 ? "md:grid-cols-2" : ""}`}>
                 {sites.map((site) => {
@@ -353,7 +365,7 @@ export function MorgueService() {
                               title={m.morgue.open_detail}
                               className="text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]"
                             >
-                              {site.nom}
+                              <span dir="auto">{site.nom}</span>
                             </button>
                           </h3>
                           <p className="mt-0.5 truncate text-xs text-fg-2">
@@ -370,19 +382,19 @@ export function MorgueService() {
 
                       <p className="flex items-center gap-1.5 text-xs text-fg-2">
                         <Icon path={NAV_ICONS.hospitals} size={13} className="shrink-0 text-fg-3" />
-                        <span className="truncate">{hosp ? `${m.morgue.attached} ${hosp.nom}` : m.morgue.not_attached}</span>
+                        <span dir="auto" className="truncate [text-align:match-parent]">{hosp ? `${m.morgue.attached} ${hosp.nom}` : m.morgue.not_attached}</span>
                       </p>
 
                       <Gauge label={m.morgue.present} value={presents} total={site.capacity} pct={pct} />
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2 text-xs text-fg-2">
-                        <span className="tabular-nums">{tpl(s.mg_staff_n, { n: site.staff })}</span>
-                        {attente > 0 && <Pill tone="amber" label={`${attente} ${m.morgue.pending_short}`} />}
+                        <span className="tabular-nums">{tpl(s.mg_staff_n, { n: nf(site.staff) })}</span>
+                        {attente > 0 && <Pill tone="amber" label={tpl(s.mg_pending_n, { n: nf(attente) })} />}
                         {/* Au-dessus de la cible de la carte : ces gestes restent distincts. */}
                         <span className="relative z-10 ms-auto flex flex-wrap items-center justify-end gap-1">
                           {presents > 0 && (
                             <button type="button" onClick={() => { setSiteFilter(site.id); setTab("bodies"); }} className={`btn-discret ${ROW_BTN} text-accent`}>
-                              {tpl(s.mg_see_bodies, { n: presents })}
+                              {tpl(s.mg_see_bodies, { n: nf(presents) })}
                             </button>
                           )}
                           {canWrite && echelon === "mobile" && (
@@ -429,21 +441,21 @@ export function MorgueService() {
             <div role="group" aria-label={s.mg_status_filter} className="-mx-3 flex min-w-0 gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               <button type="button" className={choiceCls(statusFilter === "")} onClick={() => setStatusFilter("")} aria-pressed={statusFilter === ""}>
                 {m.morgue.status_all}
-                <span className="tabular-nums opacity-70">{records.length}</span>
+                <span className="font-normal tabular-nums">{nf(records.length)}</span>
               </button>
               {DVI_STATUSES.map((st) => (
                 <button key={st} type="button" className={choiceCls(statusFilter === st)} onClick={() => setStatusFilter(statusFilter === st ? "" : st)} aria-pressed={statusFilter === st}>
                   {m.resp.dvi_status[st]}
-                  <span className="tabular-nums opacity-70">{parStatut(st)}</span>
+                  <span className="font-normal tabular-nums">{nf(parStatut(st))}</span>
                 </button>
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem] lg:h-9 lg:py-0`} value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} aria-label={m.morgue.filter_site}>
+              <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem]`} value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} aria-label={m.morgue.filter_site}>
                 <option value="">{m.morgue.filter_site}</option>
                 {morgues.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
               </select>
-              <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem] lg:h-9 lg:py-0`} value={incidentFilter} onChange={(e) => setIncidentFilter(e.target.value)} aria-label={m.morgue.filter_incident}>
+              <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem]`} value={incidentFilter} onChange={(e) => setIncidentFilter(e.target.value)} aria-label={m.morgue.filter_incident}>
                 <option value="">{m.morgue.filter_incident}</option>
                 {incidents.map((i) => <option key={i.id} value={i.id}>{i.id} — {i.titre}</option>)}
               </select>
@@ -454,13 +466,15 @@ export function MorgueService() {
             </div>
           </div>
 
+          {actionsService && <div className="flex flex-wrap items-center gap-2">{actionsService}</div>}
+
           <BlockTitle
             title={m.morgue.registry}
             actions={
               <p className="flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
-                {tpl(s.mg_shown, { n: visibles.length, total: records.length })}
+                {tpl(s.mg_shown, { n: nf(visibles.length), total: nf(records.length) })}
                 {filtreRegistre && (
-                  <button type="button" className="font-medium text-accent hover:underline" onClick={() => { setSiteFilter(""); setIncidentFilter(""); setStatusFilter(""); setPendingOnly(false); setQuery(""); }}>
+                  <button type="button" className={RESET} onClick={() => { setSiteFilter(""); setIncidentFilter(""); setStatusFilter(""); setPendingOnly(false); setQuery(""); }}>
                     {s.hn_reset_filters}
                   </button>
                 )}
@@ -481,13 +495,13 @@ export function MorgueService() {
             <>
               {/* Tableau à partir de md ; une carte par dossier en dessous. */}
               <div className="hidden md:block">
-                <Table headers={[m.morgue.col_ref, m.morgue.col_site, m.morgue.col_status, m.morgue.col_identity, m.morgue.col_origin, m.morgue.col_last, m.morgue.col_actions]}>
+                <Table caption={m.morgue.registry} headers={[m.morgue.col_ref, m.morgue.col_site, m.morgue.col_status, m.morgue.col_identity, m.morgue.col_origin, m.morgue.col_last, m.morgue.col_actions]}>
                   {visibles.map((r) => (
                     <tr key={r.id} className={TR}>
                       <td className={`${TD} whitespace-nowrap font-mono text-xs text-fg`}>{r.reference}</td>
-                      <td className={`${TD} text-[13px] text-fg`}>{siteOf(r.mid)?.nom ?? r.mid}</td>
+                      <td dir="auto" className={`${TD} text-[13px] text-fg [text-align:match-parent]`}>{siteOf(r.mid)?.nom ?? r.mid}</td>
                       <td className={TD}>{pastilles(r)}</td>
-                      <td className={`${TD} text-[13px] ${identite(r) ? "text-fg" : "text-fg-3"}`}>{identite(r) ?? "—"}</td>
+                      <td dir="auto" className={`${TD} text-[13px] [text-align:match-parent] ${identite(r) ? "text-fg" : "text-fg-3"}`}>{identite(r) ?? "—"}</td>
                       <td className={TD_MUTED}>{origine(r)}</td>
                       <td className={TD_MUTED}>{derniere(r)}</td>
                       <td className={TD}>{actions(r)}</td>
@@ -502,8 +516,8 @@ export function MorgueService() {
                       <span className="min-w-0 truncate font-mono text-[13px] font-semibold text-fg">{r.reference}</span>
                       <span className="shrink-0">{pastilles(r)}</span>
                     </div>
-                    <p className="mt-1.5 text-[13px] text-fg">{identite(r) ?? m.morgue.unknown}</p>
-                    <p className="text-xs text-fg-2">{siteOf(r.mid)?.nom ?? r.mid}</p>
+                    <p dir="auto" className="mt-1.5 text-[13px] text-fg [text-align:match-parent]">{identite(r) ?? m.morgue.unknown}</p>
+                    <p dir="auto" className="text-xs text-fg-2 [text-align:match-parent]">{siteOf(r.mid)?.nom ?? r.mid}</p>
                     <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       {origine(r)} · {derniere(r)}
                     </p>
@@ -526,7 +540,7 @@ export function MorgueService() {
       <Modal open={!!recalling} onClose={() => setRecalling(null)} size="sm" title={m.morgue.recall}>
         <div className="flex flex-col gap-4">
           <p className="text-sm leading-relaxed text-fg-2">
-            <strong className="block font-semibold text-fg">{recalling?.nom}</strong>
+            <strong dir="auto" className="block font-semibold text-fg [text-align:match-parent]">{recalling?.nom}</strong>
             {m.morgue.recall_confirm}
           </p>
           <div className="flex flex-wrap justify-end gap-2">

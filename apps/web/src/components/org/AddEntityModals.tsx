@@ -6,8 +6,9 @@ import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
-import { svgToLL } from "@/lib/helpers";
-import { HOSPITAL_KINDS, kindDef } from "@/lib/hospitals";
+import { dispoLabel, svgToLL } from "@/lib/helpers";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { HOSPITAL_KINDS, kindDef, kindLabel } from "@/lib/hospitals";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { WardsEditor, autosumServices, type WardsEditorValue } from "@/components/health/WardsEditor";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
@@ -58,12 +59,12 @@ function Refus() {
   );
 }
 
-/** Pied d'une modale de création : annuler, puis l'action. */
+/** Pied d'une modale de création : annuler, en retrait, puis l'action. */
 function Actions({ onClose, onSubmit, disabled, busy, label, busyLabel }: { onClose: () => void; onSubmit: () => void; disabled: boolean; busy: boolean; label: string; busyLabel: string }) {
   const t = useDict();
   return (
     <div className="flex justify-end gap-2 pt-1">
-      <button type="button" className="btn-secondaire text-sm" onClick={onClose} disabled={busy}>
+      <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose} disabled={busy}>
         {t.cancel}
       </button>
       <button type="button" className="btn-primaire text-sm" onClick={onSubmit} disabled={disabled || busy}>
@@ -160,7 +161,8 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
           <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={c.modals.unit_name_ph} />
         </Field>
         <LocationCascade value={loc} onChange={onLoc} />
-        <Field label={t.lbl_city} aide={c.modals.city_help}>
+        {/* La cascade porte déjà un champ « Ville » : celui-ci est la saisie libre qu'elle remplit. */}
+        <Field label={c.modals.locality} aide={c.modals.city_help}>
           <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -170,7 +172,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
           <Field label={t.ops_status}>
             <select className={inputCls} value={dispo} onChange={(e) => setDispo(e.target.value as UnitReadiness)}>
               {dispoOptions.map((v) => (
-                <option key={v} value={v}>{c.unit_state[v]}</option>
+                <option key={v} value={v}>{dispoLabel(v, t)}</option>
               ))}
             </select>
           </Field>
@@ -188,7 +190,8 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
 /** Modale « Ajouter un hôpital » (Super Admin / Admin). */
 export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: Created }) {
   const t = useDict();
-  const c = useModules().capacite;
+  const m = useModules();
+  const c = m.capacite;
   const provinces = useArgos((s) => s.provinces);
   const cities = useArgos((s) => s.cities);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -265,13 +268,16 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
       // envoyer ici faisait échouer la requête en 400. Les services ont leur
       // propre sous-ressource — on crée l'établissement, puis ses services.
       const created = res.data;
+      // Un service refusé n'annule pas l'établissement : il est compté, et dit.
+      let refuses = 0;
       if (created?.id) {
         for (const svc of svcs) {
-          await api.createWard(created.id, { nom: svc.name, lits: svc.total, occ: svc.occ, statut: "open" });
+          const ward = await api.createWard(created.id, { nom: svc.name, lits: svc.total, occ: svc.occ, statut: "open" });
+          if (ward.error) refuses++;
         }
       }
       await loadDomain();
-      showToast(t.toast_hosp);
+      showToast(refuses > 0 ? tpl(c.modals.wards_partial, { n: refuses }) : t.toast_hosp);
       setNom(""); setVille(""); setSvcs(defaultSvcs()); setLoc(EMPTY_LOCATION);
       if (created?.id) onCreated?.(created.id);
       onClose();
@@ -297,13 +303,14 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
             {HOSPITAL_KINDS.filter((k) => !k.campagne).map((k) => (
               <button key={k.kind} type="button" onClick={() => setKind(k.kind)} aria-pressed={kind === k.kind} className={choixCls(kind === k.kind)}>
                 <HealthGlyph kind={k.kind} size={16} />
-                {k.label}
+                {kindLabel(k.kind, m.sante)}
               </button>
             ))}
           </div>
         </fieldset>
         <LocationCascade value={loc} onChange={onLoc} />
-        <Field label={t.lbl_city} aide={c.modals.city_help}>
+        {/* La cascade porte déjà un champ « Ville » : celui-ci est la saisie libre qu'elle remplit. */}
+        <Field label={c.modals.locality} aide={c.modals.city_help}>
           <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
         </Field>
 
@@ -479,9 +486,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
             </div>
             <p className={`${aideCls} flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5`}>
               <span>{m.shelters.tent_hint}</span>
-              <span className="shrink-0 font-semibold tabular-nums text-fg">
-                {m.shelters.derived} : {n(derived)}
-              </span>
+              <span className="shrink-0 font-semibold tabular-nums text-fg">{labelValue(t, m.shelters.derived, n(derived))}</span>
             </p>
           </div>
         )}

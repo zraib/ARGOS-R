@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
 import { FIELD, FormError, LABEL } from "@/components/responsibility/Shared";
 import { nearestSites } from "@/lib/morgue";
+import { pickOrDefault } from "@/components/responsibility/formState";
 import { fromLocalInput } from "@/lib/victims";
 import { EMPTY_IDENTITY, IdentityFields, identityBody, type IdentityDraft } from "@/components/morgue/IdentityFields";
 import type { Hospital, MorgueSite, MortuaryRecord } from "@/lib/types";
@@ -29,7 +30,11 @@ export function HospitalDeathModal({
   const incidents = useArgos((s) => s.incidents);
   // La chambre mortuaire de l'établissement d'abord, puis la régionale, puis le plus proche.
   const choix = nearestSites(hospital.ll, sites, records, { hospitalId: hospital.id, region: hospital.region });
-  const [mid, setMid] = useState(choix.find((c) => c.free > 0)?.site.id ?? choix[0]?.site.id ?? "");
+  // Site d'accueil : celui choisi, sinon le premier qui a de la place — la
+  // valeur affichée et la valeur envoyée restent la même si la liste arrive
+  // après l'ouverture.
+  const [choisi, setChoisi] = useState("");
+  const mid = pickOrDefault(choisi, choix.map((c) => c.site.id), (choix.find((c) => c.free > 0) ?? choix[0])?.site.id);
   const [identity, setIdentity] = useState<IdentityDraft>(EMPTY_IDENTITY);
   const [deathAt, setDeathAt] = useState("");
   const [incidentId, setIncidentId] = useState("");
@@ -68,7 +73,7 @@ export function HospitalDeathModal({
         <p className="text-[13px] leading-relaxed text-fg-2">{m.morgue.h_hint}</p>
         <label className="block">
           <span className={LABEL}>{m.morgue.h_to}</span>
-          <select className={FIELD} value={mid} onChange={(e) => setMid(e.target.value)}>
+          <select className={FIELD} value={mid} onChange={(e) => setChoisi(e.target.value)}>
             {choix.map(({ site, km, free, attached }) => (
               <option key={site.id} value={site.id} disabled={free <= 0}>
                 {attached ? `★ ${m.morgue.attached_short} · ` : ""}{site.nom} · {km !== null ? `${Math.round(km)} km · ` : ""}{free} {m.morgue.t_free}

@@ -87,7 +87,7 @@ export function SitrepForm({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
           <Icon path={UI_ICONS.legend} size={15} className="shrink-0 text-fg-3" />
-          <h3 className="text-sm font-semibold text-fg">{t.sit_title}</h3>
+          <h2 className="text-sm font-semibold text-fg">{t.sit_title}</h2>
           <span className="text-xs text-fg-3">{tpl(ms.cadence, { n: cadenceH })}</span>
         </div>
         {late && <Pill tone="red" label={late.lastAt === null ? t.sit_never : tpl(ms.late, { n: Math.round(late.overdueMin / 60) })} />}

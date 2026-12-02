@@ -35,7 +35,8 @@ export function ServicesBars({ services, big = false }: { services: HospinetFact
             // sur la longueur de son propre chiffre et les barres ne s'alignaient plus.
             className={`grid items-center gap-x-3 grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_2.75rem] ${big ? "text-[13px] sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_12rem] sm:text-sm" : "text-xs"}`}
           >
-            <span className="truncate font-medium text-fg">{s.name}</span>
+            {/* Nom venu des données : sa direction suit son écriture, l'alignement celle de la ligne. */}
+            <span dir="auto" className="truncate font-medium text-fg [text-align:match-parent]">{s.name}</span>
             <span className={`block overflow-hidden rounded-full bg-surface-3 ${big ? "h-2.5" : "h-2"}`} aria-hidden="true">
               <span className={`block h-full rounded-full ${LOAD_FILL[level]}`} style={{ width: `${Math.max(2, clamped)}%` }} />
             </span>

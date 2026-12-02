@@ -10,6 +10,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Segmented } from "@/components/ui/Segmented";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { hospitalDetail } from "@/lib/derive";
 import { useHospitalWards } from "@/lib/useHospitalWards";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -21,7 +22,7 @@ import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { HospinetIAPanel } from "@/components/health/HospinetIAPanel";
 import { HospinetAffecteurIA } from "@/components/health/HospinetAffecteurIA";
 import { occLabelKey, occLevel } from "@/components/health/parts/shared";
-import { HOSPITAL_KINDS, hospKind, isReported, kindDef, occupancyPct } from "@/lib/hospitals";
+import { HOSPITAL_KINDS, hospKind, hospitalTypeLabel, isReported, kindLabel, occupancyPct } from "@/lib/hospitals";
 import { HospitalDeathModal } from "@/components/morgue/HospitalDeathModal";
 import { freePlaces, nearestSites, sitesOfHospital } from "@/lib/morgue";
 import { api } from "@/lib/api";
@@ -104,7 +105,8 @@ export default function HospinetPage() {
     });
   }, [hospitals, kindFilter, query]);
 
-  const nf = (n: number) => n.toLocaleString("fr-FR");
+  // Nombres et pourcentages dans la langue de l'écran.
+  const { n: nf, pct: pourcent } = useFormat();
 
   // Lits libres et occupation : seulement sur les établissements qui ont
   // DÉCLARÉ leur occupation. Les autres n'ont pas « tous leurs lits libres ».
@@ -117,7 +119,7 @@ export default function HospinetPage() {
   const occPct = litsTot > 0 ? Math.round((100 * litsOcc) / litsTot) : null;
   const reaPct = reaTot > 0 ? Math.round((100 * (reaTot - reaLibres)) / reaTot) : null;
   const nonDeclares = hospitals.length - declares.length;
-  const sousTitre = nonDeclares > 0 ? tpl(t.kpi_beds_unreported, { n: nonDeclares }) : undefined;
+  const sousTitre = nonDeclares > 0 ? tpl(t.kpi_beds_unreported, { n: nf(nonDeclares) }) : undefined;
   // « sur N », suivi du nombre d'établissements qui n'ont rien déclaré : le
   // total ne couvre alors qu'une partie du réseau, et la tuile le dit.
   const sousTuile = (total: number) =>
@@ -150,7 +152,7 @@ export default function HospinetPage() {
         />
         <StatTile
           label={t.occupancy}
-          value={occPct === null ? "—" : `${occPct} %`}
+          value={occPct === null ? "—" : pourcent(occPct)}
           icon={UI_ICONS.activity}
           tint={occPct === null ? "gray" : LEVEL_TINT[occLevel(occPct)]}
           sub={occPct === null ? t.hosp_not_reported : m.hospinet[occLabelKey(occPct)]}
@@ -173,7 +175,7 @@ export default function HospinetPage() {
           <div className="relative max-sm:w-full sm:w-[280px]">
             <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
             <input
-              className="input-champ ps-9 text-base md:text-sm lg:h-9 lg:py-0"
+              className="input-champ ps-9 text-base md:text-sm"
               placeholder={t.hn_search}
               aria-label={t.hn_search}
               type="search"
@@ -205,30 +207,33 @@ export default function HospinetPage() {
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {/* Les puces défilent sur une ligne au téléphone plutôt que de se
-                replier sur quatre et de repousser la liste hors de l'écran. */}
-            <div role="group" aria-label={s.hn_filters_label} className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                replier sur quatre et de repousser la liste hors de l'écran. La
+                marge négative reprend la marge de la page (12 px), pas plus. */}
+            <div role="group" aria-label={s.hn_filters_label} className="-mx-3 flex min-w-0 gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
               <button type="button" className={choiceCls(kindFilter === "all")} aria-pressed={kindFilter === "all"} onClick={() => setKindFilter("all")}>
                 {t.flt_all}
-                <span className="tabular-nums opacity-70">{hospitals.length}</span>
+                <span className="font-normal tabular-nums">{nf(hospitals.length)}</span>
               </button>
               {HOSPITAL_KINDS.filter((k) => (counts[k.kind] ?? 0) > 0).map((k) => (
                 <button key={k.kind} type="button" className={choiceCls(kindFilter === k.kind)} aria-pressed={kindFilter === k.kind} onClick={() => setKindFilter(k.kind)}>
                   <HealthGlyph kind={k.kind} size={16} />
-                  {k.label}
-                  <span className="tabular-nums opacity-70">{counts[k.kind]}</span>
+                  {kindLabel(k.kind, s)}
+                  <span className="font-normal tabular-nums">{nf(counts[k.kind] ?? 0)}</span>
                 </button>
               ))}
             </div>
             <p className="ms-auto flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
-              {tpl(s.hn_shown, { n: shown.length, total: hospitals.length })}
+              {tpl(s.hn_shown, { n: nf(shown.length), total: nf(hospitals.length) })}
               {filtered && (
-                <button type="button" className="font-medium text-accent hover:underline" onClick={() => { setKindFilter("all"); setQuery(""); }}>
+                <button type="button" className="cible-tactile inline-flex items-center font-medium text-accent hover:underline" onClick={() => { setKindFilter("all"); setQuery(""); }}>
                   {s.hn_reset_filters}
                 </button>
               )}
             </p>
           </div>
 
+          {/* Titre de niveau 2, hors écran : les cartes portent des titres de niveau 3. */}
+          <h2 className="sr-only">{t.hn_facilities}</h2>
           {hospitals.length === 0 ? (
             <EmptyState carte label={domainLoaded ? s.hn_empty : s.hn_loading} />
           ) : shown.length === 0 ? (
@@ -237,7 +242,6 @@ export default function HospinetPage() {
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {shown.map((h) => {
                 const pct = occupancyPct(h);
-                const kd = kindDef(hospKind(h));
                 const level = pct === null ? null : occLevel(pct);
                 const libres = Math.max(0, h.lits - h.occ - (h.reserved ?? 0));
                 return (
@@ -251,14 +255,15 @@ export default function HospinetPage() {
                         <h3 className="break-words text-sm font-semibold leading-snug text-fg">
                           {/* Le bouton du titre couvre toute la carte : un seul geste, une seule cible. */}
                           <button type="button" className="text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]" onClick={() => open(h.id)}>
-                            {h.nom}
+                            <span dir="auto">{h.nom}</span>
                           </button>
                         </h3>
-                        <p className="mt-0.5 truncate text-xs text-fg-2">
+                        {/* Lieu et type viennent des données : leur direction suit leur écriture. */}
+                        <p dir="auto" className="mt-0.5 truncate text-xs text-fg-2 [text-align:match-parent]">
                           {h.ville}
                           {h.region ? ` · ${h.region}` : ""}
                         </p>
-                        <p className="truncate text-xs text-fg-3">{h.type ?? kd.long}</p>
+                        <p dir="auto" className="truncate text-xs text-fg-3 [text-align:match-parent]">{hospitalTypeLabel(h, s)}</p>
                       </div>
                       <span className="shrink-0">
                         {level === null ? <Pill tone="gray" label={s.hn_state_unknown} /> : <Pill tone={LOAD_TONE[level]} label={m.hospinet[occLabelKey(pct!)]} />}
@@ -268,7 +273,7 @@ export default function HospinetPage() {
                     <div>
                       <div className="mb-1.5 flex items-baseline justify-between text-xs">
                         <span className="text-fg-2">{t.occupancy}</span>
-                        <span className={`text-base font-semibold tabular-nums ${level === null ? "text-fg-3" : LOAD_TEXT[level]}`}>{pct === null ? "—" : `${pct} %`}</span>
+                        <span className={`text-base font-semibold tabular-nums ${level === null ? "text-fg-3" : LOAD_TEXT[level]}`}>{pct === null ? "—" : pourcent(pct)}</span>
                       </div>
                       <ProgressBar value={pct ?? 0} fill={level === null ? "bg-surface-3" : LOAD_FILL[level]} height="h-2" />
                     </div>
@@ -279,15 +284,15 @@ export default function HospinetPage() {
                         {/* Libres = armés − occupés − RÉSERVÉS : une EVASAN acceptée
                             mais pas encore arrivée tient déjà son lit (P2-b). */}
                         <dd className="text-sm font-semibold tabular-nums text-fg">
-                          {pct === null ? "—" : libres}
-                          {pct !== null && <span className="font-normal text-fg-3"> / {h.lits}</span>}
+                          {pct === null ? "—" : nf(libres)}
+                          {pct !== null && <span className="font-normal text-fg-3"> {tpl(s.hn_free_of, { t: nf(h.lits) })}</span>}
                         </dd>
                       </div>
                       <div className="min-w-0">
                         <dt className="truncate text-xs text-fg-3">{t.icu}</dt>
                         <dd className="text-sm font-semibold tabular-nums text-fg">
-                          {pct === null ? "—" : h.rea - h.reaOcc}
-                          {pct !== null && <span className="font-normal text-fg-3"> / {h.rea}</span>}
+                          {pct === null ? "—" : nf(h.rea - h.reaOcc)}
+                          {pct !== null && <span className="font-normal text-fg-3"> {tpl(s.hn_free_of, { t: nf(h.rea) })}</span>}
                         </dd>
                       </div>
                       <div className="min-w-0">
@@ -296,9 +301,7 @@ export default function HospinetPage() {
                       </div>
                     </dl>
                     {(h.reserved ?? 0) > 0 && (
-                      <p className="-mt-1 text-xs font-medium text-blue-700 dark:text-blue-400">
-                        {h.reserved} {t.beds_reserved}
-                      </p>
+                      <p className="-mt-1 text-xs font-medium text-blue-700 dark:text-blue-400">{tpl(s.hn_reserved, { n: nf(h.reserved ?? 0) })}</p>
                     )}
                   </li>
                 );
@@ -351,8 +354,13 @@ export default function HospinetPage() {
         <div className="flex flex-wrap items-center gap-3">
           <HealthGlyph kind={hospKind(hosp)} size={30} />
           <p className="min-w-0 flex-1 basis-48 text-[13px] text-fg-2">
-            {hosp.type ?? kindDef(hospKind(hosp)).long} · {hosp.ville}
-            {hosp.region ? ` · ${hosp.region}` : ""}
+            <span dir="auto">{hospitalTypeLabel(hosp, s)}</span> · <span dir="auto">{hosp.ville}</span>
+            {hosp.region ? (
+              <>
+                {" · "}
+                <span dir="auto">{hosp.region}</span>
+              </>
+            ) : null}
           </p>
           {level === null ? <Pill tone="gray" label={s.hn_state_unknown} /> : <Pill tone={LOAD_TONE[level]} label={m.hospinet[occLabelKey(pct!)]} />}
         </div>
@@ -362,7 +370,7 @@ export default function HospinetPage() {
           {/* Sans déclaration, l'occupation n'est pas connue : « non renseigné ». */}
           {stat(t.beds_occ, declare ? nf(hosp.occ) : nr)}
           {stat(t.beds_free, declare ? nf(Math.max(0, hosp.lits - hosp.occ)) : nr)}
-          {stat(t.icu, declare ? hosp.rea - hosp.reaOcc : nr, declare ? `/ ${hosp.rea}` : undefined)}
+          {stat(t.icu, declare ? nf(hosp.rea - hosp.reaOcc) : nr, declare ? tpl(s.hn_free_of, { t: nf(hosp.rea) }) : undefined)}
         </dl>
         {declare && pct !== null && <Gauge label={t.occupancy} value={hosp.occ} total={hosp.lits} pct={pct} level={occLevel(pct)} height="h-2.5" />}
 
@@ -399,7 +407,7 @@ export default function HospinetPage() {
             <ul className="flex flex-col gap-3.5 rounded-xl border border-line bg-surface-2 p-4">
               {beds.map((b, i) => (
                 <li key={i}>
-                  <Gauge label={b.name} value={b.occ} total={b.total} pct={Math.round(b.pctNum)} level={occLevel(b.pctNum)} />
+                  <Gauge label={b.name} value={Number(b.occ)} total={Number(b.total)} pct={Math.round(b.pctNum)} level={occLevel(b.pctNum)} />
                 </li>
               ))}
             </ul>
@@ -411,8 +419,8 @@ export default function HospinetPage() {
           <div className="flex flex-col gap-3">
             <h3 className="surtitre">{t.fleet_declared}</h3>
             <dl className="grid grid-cols-2 gap-2 sm:max-w-md">
-              {stat(t.lbl_amb, hosp.amb)}
-              {stat(t.lbl_heli, hosp.heli)}
+              {stat(t.lbl_amb, nf(hosp.amb))}
+              {stat(t.lbl_heli, nf(hosp.heli))}
             </dl>
             <EmptyState label={t.vehicles_not_provided} />
           </div>
@@ -432,7 +440,7 @@ export default function HospinetPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-start gap-2">
                       <HealthGlyph kind={f.kind} size={20} />
-                      <h3 className="min-w-0 break-words text-sm font-semibold leading-snug text-fg">{f.nom}</h3>
+                      <h3 dir="auto" className="min-w-0 break-words text-sm font-semibold leading-snug text-fg [text-align:match-parent]">{f.nom}</h3>
                     </div>
                     <span className="shrink-0">
                       <Badge type={f.badgeType} label={f.badgeLabel} />
@@ -441,9 +449,7 @@ export default function HospinetPage() {
                   <dl className="grid grid-cols-2 gap-2 text-[13px]">
                     <div>
                       <dt className="text-xs text-fg-3">{t.capacity}</dt>
-                      <dd className="font-semibold tabular-nums text-fg">
-                        {f.cap} {t.beds.toLowerCase()}
-                      </dd>
+                      <dd className="font-semibold tabular-nums text-fg">{tpl(m.hospinet.beds_n, { n: nf(Number(f.cap)) })}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-fg-3">{t.since}</dt>
@@ -453,7 +459,7 @@ export default function HospinetPage() {
                   <div>
                     <div className="mb-1.5 flex items-baseline justify-between text-xs">
                       <span className="text-fg-2">{t.occupancy}</span>
-                      <span className={`font-semibold tabular-nums ${LOAD_TEXT[occLevel(f.pctNum)]}`}>{f.pct}</span>
+                      <span className={`font-semibold tabular-nums ${LOAD_TEXT[occLevel(f.pctNum)]}`}>{pourcent(Math.round(f.pctNum))}</span>
                     </div>
                     <ProgressBar value={f.pctNum} fill={LOAD_FILL[occLevel(f.pctNum)]} height="h-2" />
                   </div>
@@ -479,16 +485,14 @@ export default function HospinetPage() {
               {morguesRattachees.length > 0 ? (
                 morguesRattachees.map((site) => (
                   <li key={site.id}>
-                    <span className="text-fg">{site.nom}</span> · {site.level === "regional" ? m.morgue.level_regional : m.morgue.level_city} ·{" "}
-                    <span className="tabular-nums">
-                      {Math.max(0, freePlaces(site, registry))} / {site.capacity}
-                    </span>{" "}
-                    {m.morgue.t_free}
+                    <span dir="auto" className="text-fg">{site.nom}</span> · {site.level === "regional" ? m.morgue.level_regional : m.morgue.level_city} ·{" "}
+                    <span className="tabular-nums">{tpl(s.hn_svc_free, { f: nf(Math.max(0, freePlaces(site, registry))), t: nf(site.capacity) })}</span>
                   </li>
                 ))
               ) : morgueIndiquee ? (
                 <li>
-                  {m.morgue.hosp_none} — {m.morgue.hosp_nearest} <span className="text-fg">{morgueIndiquee.nom}</span> ({morgueIndiquee.ville})
+                  {m.morgue.hosp_none} — {m.morgue.hosp_nearest}{" "}
+                  <span dir="auto" className="text-fg">{morgueIndiquee.nom}</span> (<span dir="auto">{morgueIndiquee.ville}</span>)
                 </li>
               ) : (
                 <li>{m.morgue.hosp_none}</li>

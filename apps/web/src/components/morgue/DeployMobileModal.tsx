@@ -5,6 +5,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
 import { FIELD, FormError, HINT, LABEL, choiceCls } from "@/components/responsibility/Shared";
+import { pickOrDefault } from "@/components/responsibility/formState";
 
 /**
  * Déployer une morgue mobile : un conteneur réfrigéré posé sur le terrain, à
@@ -21,7 +22,10 @@ export function DeployMobileModal({ onClose, onDone }: { onClose: () => void; on
   const [capacity, setCapacity] = useState(24);
   const [staff, setStaff] = useState(4);
   const [incidentId, setIncidentId] = useState(actifs[0]?.id ?? "");
-  const [cityName, setCityName] = useState(cities[0]?.v ?? "");
+  // Ville : celle choisie, sinon la première du référentiel — y compris s'il
+  // arrive après l'ouverture de la fenêtre.
+  const [villeChoisie, setVilleChoisie] = useState("");
+  const cityName = pickOrDefault(villeChoisie, cities.map((c) => c.v), cities[0]?.v);
   const [site, setSite] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,7 +93,7 @@ export function DeployMobileModal({ onClose, onDone }: { onClose: () => void; on
           </label>
           <label className="block min-w-0">
             <span className={LABEL}>{m.morgue.d_city}</span>
-            <select className={FIELD} value={cityName} onChange={(e) => setCityName(e.target.value)} disabled={!!incident}>
+            <select className={FIELD} value={cityName} onChange={(e) => setVilleChoisie(e.target.value)} disabled={!!incident}>
               {cities.map((c) => (
                 <option key={c.v} value={c.v}>{c.v}</option>
               ))}

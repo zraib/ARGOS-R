@@ -5,7 +5,7 @@
 // PATCH /units/:id, route cantonnée côté API (@RequireScope("unit")).
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useArgos, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Panel } from "@/components/ui/Panel";
@@ -16,9 +16,10 @@ import {
   DT, FIELD, HINT, IncidentRows, LABEL, LOAD_FILL, LOAD_TEXT, Loading, RespHeader, Section, type LoadLevel,
 } from "@/components/responsibility/Shared";
 import type { Unit } from "@/lib/types";
-import { DISPO_TONE } from "@/lib/helpers";
+import { DISPO_TONE, dispoLabel } from "@/lib/helpers";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { StatTile } from "@/components/ui/StatTile";
-
+import { unitFormInitial, type UnitFormState } from "@/components/responsibility/formState";
 
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
@@ -40,7 +41,9 @@ function useMyUnit(uid: string): Unit | null {
  * chiffres : la page y place ce qui attend un geste (ordres, compte rendu).
  */
 export function UnitDashboard({ uid, children }: { uid: string; children?: ReactNode }) {
+  const t = useDict();
   const m = useModules();
+  const { n, pct } = useFormat();
   const unit = useMyUnit(uid);
   const incidents = useArgos((s) => s.incidents);
   if (!unit) return <Loading>{children}</Loading>;
@@ -54,17 +57,17 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
         icon={NAV_ICONS.units}
         title={unit.nom}
         subtitle={`${unit.ville} · ${unit.cmdt}`}
-        badge={<Pill tone={DISPO_TONE[unit.dispo]} label={m.resp.unit_dispo[unit.dispo]} />}
+        badge={<Pill tone={DISPO_TONE[unit.dispo]} label={dispoLabel(unit.dispo, t)} />}
         sitrep={{ kind: "unit", entityId: uid }}
       />
 
       {children}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={m.resp.u_effectif} value={unit.eff} icon={KPI_ICONS.personnel} tint="gray" />
-        <StatTile label={m.resp.u_readiness} value={`${unit.readiness} %`} icon={UI_ICONS.activity} tint={LEVEL_TINT[level]} />
-        <StatTile label={m.resp.u_posture} value={<span className="text-lg">{m.resp.unit_dispo[unit.dispo]}</span>} icon={UI_ICONS.shield} tint="gray" />
-        <StatTile label={m.resp.u_missions} value={myIncidents.length} icon={KPI_ICONS.incidents} tint={myIncidents.length > 0 ? "blue" : "gray"} />
+        <StatTile label={m.resp.u_effectif} value={n(unit.eff)} icon={KPI_ICONS.personnel} tint="gray" />
+        <StatTile label={m.resp.u_readiness} value={pct(unit.readiness)} icon={UI_ICONS.activity} tint={LEVEL_TINT[level]} />
+        <StatTile label={m.resp.u_posture} value={<span className="text-lg">{dispoLabel(unit.dispo, t)}</span>} icon={UI_ICONS.shield} tint="gray" />
+        <StatTile label={m.resp.u_missions} value={n(myIncidents.length)} icon={KPI_ICONS.incidents} tint={myIncidents.length > 0 ? "blue" : "gray"} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -72,18 +75,18 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
           <div>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
               <span className="font-medium text-fg">{m.resp.u_readiness}</span>
-              <span className={`font-semibold tabular-nums ${LOAD_TEXT[level]}`}>{unit.readiness} %</span>
+              <span className={`font-semibold tabular-nums ${LOAD_TEXT[level]}`}>{pct(unit.readiness)}</span>
             </div>
             <ProgressBar value={unit.readiness} fill={LOAD_FILL[level]} height="h-2.5" />
           </div>
           <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3">
             <div className="min-w-0">
               <dt className={DT}>{m.resp.u_cmdt}</dt>
-              <dd className="mt-0.5 break-words text-[13px] font-medium text-fg">{unit.cmdt || "—"}</dd>
+              <dd dir="auto" className="mt-0.5 break-words text-[13px] font-medium text-fg [text-align:match-parent]">{unit.cmdt || "—"}</dd>
             </div>
             <div className="min-w-0">
               <dt className={DT}>{m.resp.u_effectif}</dt>
-              <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-fg">{unit.eff}</dd>
+              <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-fg">{n(unit.eff)}</dd>
             </div>
           </dl>
         </Section>
@@ -96,23 +99,31 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
   );
 }
 
+/**
+ * Gestion de l'unité. Le formulaire ne se monte qu'une fois l'unité lue : son
+ * état de départ vient d'elle. Monté plus tôt (rechargement de la page, magasin
+ * encore vide), il partirait de valeurs vides que l'enregistrement écrirait à
+ * la place des vraies.
+ */
 export function UnitManagement({ uid }: { uid: string }) {
-  const m = useModules();
   const unit = useMyUnit(uid);
+  if (!unit) return <Loading />;
+  return <UnitForm key={unit.id} unit={unit} />;
+}
+
+function UnitForm({ unit }: { unit: Unit }) {
+  const t = useDict();
+  const m = useModules();
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
-  const [form, setForm] = useState(() => ({
-    cmdt: unit?.cmdt ?? "", eff: unit?.eff ?? 0,
-    dispo: (unit?.dispo ?? "ready") as Unit["dispo"], readiness: unit?.readiness ?? 0,
-  }));
+  const [form, setForm] = useState<UnitFormState>(() => unitFormInitial(unit));
   const [busy, setBusy] = useState(false);
-  if (!unit) return <Loading />;
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await api.updateUnit(uid, form);
+      const res = await api.updateUnit(unit.id, form);
       if (res.error) { showToast(m.resp.err_denied); return; }
       showToast(m.resp.saved);
       void loadDomain();
@@ -125,7 +136,7 @@ export function UnitManagement({ uid }: { uid: string }) {
     <section className="flex animate-fade-in flex-col gap-4">
       <RespHeader back icon={NAV_ICONS.units} title={m.resp.manage_unit} subtitle={`${unit.nom} — ${unit.ville}`} />
 
-      <Panel title={m.resp.u_posture_block} subtitle={m.sante.rs_figures} actions={<Pill tone={DISPO_TONE[form.dispo]} label={m.resp.unit_dispo[form.dispo]} />}>
+      <Panel title={m.resp.u_posture_block} subtitle={m.sante.rs_figures} actions={<Pill tone={DISPO_TONE[form.dispo]} label={dispoLabel(form.dispo, t)} />}>
         <form className="flex flex-col gap-4" onSubmit={(e) => void save(e)} noValidate>
           <p className={`${HINT} mt-0`}>{m.sante.rs_figures_hint}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -140,8 +151,8 @@ export function UnitManagement({ uid }: { uid: string }) {
             <label className="block">
               <span className={LABEL}>{m.resp.u_posture}</span>
               <select className={FIELD} value={form.dispo} onChange={(e) => setForm((f) => ({ ...f, dispo: e.target.value as Unit["dispo"] }))}>
-                {(["ready", "deployed", "standby"] as const).map((d) => (
-                  <option key={d} value={d}>{m.resp.unit_dispo[d]}</option>
+                {(["ready", "standby", "deployed"] as const).map((d) => (
+                  <option key={d} value={d}>{dispoLabel(d, t)}</option>
                 ))}
               </select>
             </label>

@@ -36,7 +36,7 @@ export function IdentityFields({
       </label>
       <label className="block">
         <span className={labelCls}>{m.victims.f_cni}</span>
-        <input className={`${inputCls} font-mono`} placeholder={m.victims.f_cni_ph} value={value.cni} disabled={disabled} autoComplete="off" onChange={(e) => set({ cni: e.target.value.toUpperCase() })} />
+        <input className={`${inputCls} font-mono placeholder:font-sans`} placeholder={m.victims.f_cni_ph} value={value.cni} disabled={disabled} autoComplete="off" onChange={(e) => set({ cni: e.target.value.toUpperCase() })} />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block min-w-0">

@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { icuOccupancyPct, isReported, occupancyPct } from "@/lib/hospitals";
 import { whenShort } from "@/lib/victims";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
 import {
   FIELD, FormError, Gauge, HINT, IconButton, IncidentRows, LABEL, LOAD_TONE, Loading, RespHeader, ROW, Section,
   WARD_STATUSES, WARD_TONES, type LoadLevel, type Ward,
@@ -260,8 +260,8 @@ export function HospitalManagement({ hid }: { hid: string }) {
                     <Gauge label={t.occupancy} value={w.occ} total={w.lits} pct={pct} level={occLevel(pct)} />
                   </div>
                   <div className="flex shrink-0 gap-1">
-                    <IconButton icon={UI_ICONS.edit} label={`${m.resp.edit} : ${w.nom}`} onClick={() => setEditing(w)} />
-                    <IconButton icon={UI_ICONS.trash} label={`${m.resp.delete} : ${w.nom}`} danger onClick={() => setConfirmDel(w)} />
+                    <IconButton icon={UI_ICONS.edit} label={labelValue(t, m.resp.edit, w.nom)} onClick={() => setEditing(w)} />
+                    <IconButton icon={UI_ICONS.trash} label={labelValue(t, m.resp.delete, w.nom)} danger onClick={() => setConfirmDel(w)} />
                   </div>
                 </li>
               );

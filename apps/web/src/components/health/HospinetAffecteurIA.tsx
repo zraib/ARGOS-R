@@ -14,8 +14,9 @@
 // ============================================================================
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { tpl } from "@/lib/i18n/format";
-import { hospId } from "@/lib/hospitals";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { hospId, hospitalTypeLabel } from "@/lib/hospitals";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { useHospitalWards } from "@/lib/useHospitalWards";
 import { Icon } from "@/components/ui/Icon";
@@ -31,9 +32,10 @@ import {
   type AffecteurNeed,
   type AffecteurResult,
   type AffecteurRow,
+  type JustificationWording,
 } from "@/lib/ai/llmHospinetAffecteur";
 import { FIELD, HINT, LABEL, LOAD_FILL, LOAD_TEXT, choiceCls } from "@/components/responsibility/Shared";
-import { fmtInt, occLevel } from "@/components/health/parts/shared";
+import { fmtInt, fmtPct, occLevel } from "@/components/health/parts/shared";
 import { OfflineNote } from "@/components/health/parts/OfflineNote";
 
 const TOP_DEFAULT: HospitalServiceKey[] = ["rea", "urgences", "chirurgie", "pediatrie"];
@@ -117,7 +119,7 @@ function CoordInput(props: {
             const on = !!ll && ll[0] === p.ll[0] && ll[1] === p.ll[1];
             return (
               <button key={p.label} type="button" aria-pressed={on} onClick={() => onChange([p.ll[0], p.ll[1]])} className={choiceCls(on)}>
-                {p.label}
+                <span dir="auto">{p.label}</span>
               </button>
             );
           })}
@@ -167,6 +169,9 @@ export function HospinetAffecteurIA() {
   const t = useDict();
   const m = useModules();
   const s = m.sante;
+  const { n: nf, pct } = useFormat();
+  // Gabarits et formateurs de la justification calculée, dans la langue de l'écran.
+  const wording = useMemo<JustificationWording>(() => ({ t: s.af_just, n: nf, pct }), [s, nf, pct]);
   const hospitals = useArgos((st) => st.hospitals);
   const fieldHosps = useArgos((st) => st.fieldHosps);
   const setSelHosp = useArgos((st) => st.setSelHosp);
@@ -264,7 +269,7 @@ export function HospinetAffecteurIA() {
     };
     setJustifying(true);
     try {
-      const res = await justifyTop3(need, result);
+      const res = await justifyTop3(need, result, wording);
       setJustification(res.text);
       setJustFallback(res.fallback);
       setJustError(res.llmError);
@@ -279,7 +284,9 @@ export function HospinetAffecteurIA() {
   const openRecord = (r: AffecteurRow) => setSelHosp(hospId(r.hospital));
   // Un hôpital de campagne n'a pas de ville : on le dit par sa nature.
   const whereOf = (r: AffecteurRow) => ("ville" in r.hospital && r.hospital.ville ? r.hospital.ville : m.hospinet.field_hospital);
-  const typeOf = (r: AffecteurRow) => ("type" in r.hospital && r.hospital.type ? r.hospital.type : r.field ? m.hospinet.field_short : m.hospinet.hospital);
+  // Type d'un établissement fixe : saisi librement, ou sa catégorie dans la langue de l'écran.
+  const typeOf = (r: AffecteurRow) => (r.field || !("ville" in r.hospital) ? m.hospinet.field_short : hospitalTypeLabel(r.hospital, s));
+  const km = (v: number) => tpl(s.af_km_n, { n: nf(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
   const svcLabel = (k: HospitalServiceKey) => ARGOS_WARD_REFERENCE.find((r) => r.key === k)?.label ?? String(k);
 
   return (
@@ -416,7 +423,7 @@ export function HospinetAffecteurIA() {
             ) : (
               <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {top3.map((r) => (
-                  <TopRankCard key={hospId(r.hospital)} row={r} where={whereOf(r)} type={typeOf(r)} onOpen={r.field ? undefined : () => openRecord(r)} />
+                  <TopRankCard key={hospId(r.hospital)} row={r} where={whereOf(r)} type={typeOf(r)} km={km(r.km)} onOpen={r.field ? undefined : () => openRecord(r)} />
                 ))}
               </ol>
             )}
@@ -426,8 +433,8 @@ export function HospinetAffecteurIA() {
           {(justification || justFallback || justError) && (
             <Block title={m.hospinet.justification} subtitle={m.hospinet.neutral_summary}>
               {(justFallback || justError) && <OfflineNote title={t.af_fallback} detail={justError} />}
-              <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-fg">
-                {justification ?? fallbackJustification({ ll: originLL, label: originLabel, victims, services, radiusKm: radius, includeFieldHosps: includeField }, result)}
+              <p dir="auto" className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-fg [text-align:match-parent]">
+                {justification ?? fallbackJustification({ ll: originLL, label: originLabel, victims, services, radiusKm: radius, includeFieldHosps: includeField }, result, wording)}
               </p>
             </Block>
           )}
@@ -439,7 +446,7 @@ export function HospinetAffecteurIA() {
                 <h3 className="surtitre">{t.af_rank_all}</h3>
                 <p className="mt-0.5 text-xs text-fg-2">{tpl(s.af_ranks_line, { n: listed.length, total: result.rows.length })}</p>
               </header>
-              <Table headers={[s.af_col_rank, s.af_col_facility, <Num key="sc">{t.af_score}</Num>, <Num key="eta">{s.af_delay}</Num>, <Num key="km">{t.af_km}</Num>, <Num key="occ">{t.af_occ}</Num>, <Num key="free">{t.af_free}</Num>, <Num key="svc">{t.af_svc}</Num>]}>
+              <Table caption={t.af_rank_all} headers={[s.af_col_rank, s.af_col_facility, <Num key="sc">{t.af_score}</Num>, <Num key="eta">{s.af_delay}</Num>, <Num key="km">{t.af_km}</Num>, <Num key="occ">{t.af_occ}</Num>, <Num key="free">{t.af_free}</Num>, <Num key="svc">{t.af_svc}</Num>]}>
                 {listed.map((r) => {
                   const level = occLevel(r.pctOcc);
                   return (
@@ -452,7 +459,7 @@ export function HospinetAffecteurIA() {
                           <Icon path={r.field ? UI_ICONS.tent : UI_ICONS.hospitals} size={14} className="shrink-0 text-fg-3" />
                           <div className="min-w-0">
                             {r.field ? (
-                              <span className="block truncate font-medium text-fg">{r.hospital.nom}</span>
+                              <span dir="auto" className="block truncate font-medium text-fg [text-align:match-parent]">{r.hospital.nom}</span>
                             ) : (
                               <button
                                 type="button"
@@ -460,29 +467,29 @@ export function HospinetAffecteurIA() {
                                 title={tpl(s.af_open_record, { nom: r.hospital.nom })}
                                 className="block max-w-full truncate text-start font-medium text-fg underline-offset-2 hover:text-accent hover:underline"
                               >
-                                {r.hospital.nom}
+                                <span dir="auto">{r.hospital.nom}</span>
                               </button>
                             )}
-                            <span className="block truncate text-xs text-fg-3">
+                            <span dir="auto" className="block truncate text-xs text-fg-3 [text-align:match-parent]">
                               {whereOf(r)} · {typeOf(r)}
                             </span>
                           </div>
                         </div>
                       </td>
-                      <td className={`${TD} text-end font-semibold tabular-nums text-fg`}>{r.score}</td>
-                      <td className={`${TD} whitespace-nowrap text-end tabular-nums text-fg-2`}>{tpl(s.af_min, { n: r.etaMin })}</td>
-                      <td className={`${TD} whitespace-nowrap text-end tabular-nums text-fg-2`}>{tpl(s.af_km_n, { n: r.km.toFixed(1) })}</td>
+                      <td className={`${TD} text-end font-semibold tabular-nums text-fg`}>{nf(r.score)}</td>
+                      <td className={`${TD} whitespace-nowrap text-end tabular-nums text-fg-2`}>{tpl(s.af_min, { n: nf(r.etaMin) })}</td>
+                      <td className={`${TD} whitespace-nowrap text-end tabular-nums text-fg-2`}>{km(r.km)}</td>
                       <td className={`${TD} text-end`}>
                         <span className="inline-flex items-center justify-end gap-2">
                           <span className="block h-1.5 w-12 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
                             <span className={`block h-full rounded-full ${LOAD_FILL[level]}`} style={{ width: `${Math.min(100, r.pctOcc)}%` }} />
                           </span>
-                          <span className={`w-10 whitespace-nowrap text-xs font-semibold tabular-nums ${LOAD_TEXT[level]}`}>{r.pctOcc} %</span>
+                          <span className={`min-w-[2.5rem] whitespace-nowrap text-xs font-semibold tabular-nums ${LOAD_TEXT[level]}`}>{fmtPct(r.pctOcc)}</span>
                         </span>
                       </td>
                       <td className={`${TD} text-end font-semibold tabular-nums text-fg`}>{fmtInt(r.estimatedFreeBeds)}</td>
                       <td className={`${TD} text-end tabular-nums text-fg-2`}>
-                        {r.svcMatch[0]}/{r.svcMatch[1]}
+                        {tpl(s.ratio, { n: nf(r.svcMatch[0]), total: nf(r.svcMatch[1]) })}
                       </td>
                     </tr>
                   );
@@ -503,9 +510,10 @@ function Num({ children }: { children: ReactNode }) {
 
 /* ---------------- Carte d'un des trois premiers ---------------- */
 
-function TopRankCard({ row, where, type, onOpen }: { row: AffecteurRow; where: string; type: string; onOpen?: () => void }) {
+function TopRankCard({ row, where, type, km, onOpen }: { row: AffecteurRow; where: string; type: string; km: string; onOpen?: () => void }) {
   const t = useDict();
   const s = useModules().sante;
+  const { n: nf } = useFormat();
   const h = row.hospital;
   const level = occLevel(row.pctOcc);
   return (
@@ -513,7 +521,7 @@ function TopRankCard({ row, where, type, onOpen }: { row: AffecteurRow; where: s
       <div className="flex items-start gap-3">
         <RankBadge rank={row.rank} />
         <div className="min-w-0 flex-1">
-          <h4 className="break-words text-sm font-semibold leading-snug text-fg">
+          <h4 dir="auto" className="break-words text-sm font-semibold leading-snug text-fg [text-align:match-parent]">
             {onOpen ? (
               // Le titre porte l'action et couvre la carte : une seule cible.
               <button
@@ -530,24 +538,24 @@ function TopRankCard({ row, where, type, onOpen }: { row: AffecteurRow; where: s
           </h4>
           <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-2">
             <Icon path={row.field ? UI_ICONS.tent : UI_ICONS.hospitals} size={13} className="shrink-0 text-fg-3" />
-            <span className="truncate">
+            <span dir="auto" className="truncate">
               {where} · {type}
             </span>
           </p>
         </div>
         <p className="shrink-0 text-end">
           <span className="block text-[11px] font-medium uppercase tracking-wide text-fg-3">{t.af_score}</span>
-          <span className="block text-2xl font-semibold leading-none tabular-nums text-fg">{row.score}</span>
+          <span className="block text-2xl font-semibold leading-none tabular-nums text-fg">{nf(row.score)}</span>
         </p>
       </div>
 
       {/* Deux colonnes, libellé et valeur sur la même ligne : à quatre de front,
           « Occupation » ne tenait plus dans sa case. */}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-surface-2 px-3 py-2.5">
-        <Fact label={s.af_delay} value={tpl(s.af_min, { n: row.etaMin })} sub={tpl(s.af_km_n, { n: row.km.toFixed(1) })} />
-        <Fact label={s.af_occ_short} value={`${row.pctOcc} %`} tint={LOAD_TEXT[level]} />
+        <Fact label={s.af_delay} value={tpl(s.af_min, { n: nf(row.etaMin) })} sub={km} />
+        <Fact label={s.af_occ_short} value={fmtPct(row.pctOcc)} tint={LOAD_TEXT[level]} />
         <Fact label={s.af_free_short} value={fmtInt(row.estimatedFreeBeds)} sub={s.af_estimated} />
-        <Fact label={s.af_svc_short} value={`${row.svcMatch[0]}/${row.svcMatch[1]}`} />
+        <Fact label={s.af_svc_short} value={tpl(s.ratio, { n: nf(row.svcMatch[0]), total: nf(row.svcMatch[1]) })} />
       </dl>
 
       <ScoreBars row={row} />
@@ -563,9 +571,9 @@ function TopRankCard({ row, where, type, onOpen }: { row: AffecteurRow; where: s
               }`}
             >
               <Icon path={d.present ? UI_ICONS.check : UI_ICONS.close} size={11} strokeWidth={2.5} />
-              <span className="sr-only">{d.present ? s.af_svc_present : s.af_svc_absent} :</span>
-              {d.name.split(" / ")[0]}
-              {d.present ? <span className="tabular-nums"> · {d.free}</span> : null}
+              <span className="sr-only">{labelValue(t, d.present ? s.af_svc_present : s.af_svc_absent, "")}</span>
+              <span dir="auto">{d.name.split(" / ")[0]}</span>
+              {d.present ? <span className="tabular-nums"> · {nf(d.free)}</span> : null}
             </li>
           ))}
         </ul>

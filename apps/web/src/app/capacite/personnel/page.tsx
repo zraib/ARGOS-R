@@ -140,7 +140,7 @@ export default function PersonnelPage() {
       {/* Tableau : à partir de `md`, la densité redevient lisible. */}
       {rows.length > 0 && (
         <div className="hidden md:block">
-          <Table headers={[m.personnel.col_matricule, t.h_grade, t.h_name, m.personnel.col_roles, m.personnel.col_deployment, t.h_assign, m.common.status]}>
+          <Table caption={c.personnel.caption} headers={[m.personnel.col_matricule, t.h_grade, t.h_name, m.personnel.col_roles, m.personnel.col_deployment, t.h_assign, m.common.status]}>
             {rows.map((p) => (
               <tr key={p.matricule} className={TR}>
                 <td className={TD_MONO}>{p.matricule}</td>

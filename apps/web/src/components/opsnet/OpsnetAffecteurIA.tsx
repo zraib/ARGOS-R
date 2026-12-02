@@ -6,7 +6,8 @@ import { Icon } from "@/components/ui/Icon";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Table, TR, TD, TD_STRONG } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Champ, ETAT_TEXTE, useNombre } from "@/components/opsnet/OpsnetParts";
 import { rankShelters, rankUnits, type ShelterRow, type UnitRow } from "@/lib/ai/opsnetAffecteur";
 
@@ -31,7 +32,7 @@ import { rankShelters, rankUnits, type ShelterRow, type UnitRow } from "@/lib/ai
 
 const BLOC = "rounded-xl border border-line bg-surface-2 p-3 sm:p-4";
 const LABEL = "mb-1 block text-xs font-medium text-fg-2";
-const CHAMP = "input-champ w-full py-2 text-base md:text-sm";
+const CHAMP = "input-champ w-full text-base md:text-sm";
 const NOTE = "text-xs leading-snug text-fg-2";
 /** Cellule chiffrée, alignée à la fin de ligne comme son en-tête. */
 const TD_NB = `${TD} text-end text-[13px] tabular-nums text-fg-2`;
@@ -150,7 +151,7 @@ export function OpsnetAffecteurIA() {
               <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-fg-2 max-sm:w-full">
                 {t.ops_from_incident}
                 <select
-                  className="input-champ w-auto min-w-0 max-w-full py-2 text-base max-sm:w-full md:text-sm"
+                  className="input-champ w-auto min-w-0 max-w-full text-base max-sm:w-full md:text-sm"
                   defaultValue=""
                   onChange={(e) => depuisIncident(e.target.value)}
                 >
@@ -191,9 +192,13 @@ export function OpsnetAffecteurIA() {
 
 // --- rendu du classement -----------------------------------------------------
 
-/** Verdict de couverture. `abris` : le classement est celui des abris, pas des unités. */
-function Couverture({ rang, besoin, unite, abris = false }: { rang: number | null; besoin: number; unite: string; abris?: boolean }) {
+/**
+ * Verdict de couverture. `besoin` rappelle ce qui était demandé, libellé du
+ * champ compris. `abris` : le classement est celui des abris, pas des unités.
+ */
+function Couverture({ rang, besoin, abris = false }: { rang: number | null; besoin: string; abris?: boolean }) {
   const t = useDict();
+  const c = useModules().capacite;
   const n = useNombre();
   return (
     <p
@@ -207,8 +212,11 @@ function Couverture({ rang, besoin, unite, abris = false }: { rang: number | nul
       <Icon path={rang === null ? UI_ICONS.alert : UI_ICONS.check} size={15} strokeWidth={2.2} className="mt-0.5 shrink-0" />
       <span>
         {rang === null
-          ? `${t.ops_not_covered} ${n(besoin)} ${unite}.`
-          : `${rang > 1 ? tpl(abris ? t.ops_ranks_shelter : t.ops_ranks, { n: n(rang) }) : abris ? t.ops_rank_shelter : t.ops_rank} — ${n(besoin)} ${unite}.`}
+          ? tpl(c.opsnet.cover_none, { besoin })
+          : tpl(c.opsnet.cover_ok, {
+              verdict: rang > 1 ? tpl(abris ? t.ops_ranks_shelter : t.ops_ranks, { n: n(rang) }) : abris ? t.ops_rank_shelter : t.ops_rank,
+              besoin,
+            })}
       </span>
     </p>
   );
@@ -216,10 +224,11 @@ function Couverture({ rang, besoin, unite, abris = false }: { rang: number | nul
 
 /** Les trois sous-scores, dans l'ordre des libellés : un seul ton, c'est leur longueur qui se compare. */
 function BarreScore({ parts, labels }: { parts: number[]; labels: string[] }) {
+  const t = useDict();
   return (
-    <span className="flex gap-0.5" role="img" aria-label={parts.map((p, i) => `${labels[i]} ${p}`).join(", ")}>
+    <span className="flex gap-0.5" role="img" aria-label={parts.map((p, i) => labelValue(t, labels[i], p)).join(" · ")}>
       {parts.map((p, i) => (
-        <span key={labels[i]} className="relative h-1.5 w-8 overflow-hidden rounded-full bg-surface-3" title={`${labels[i]} : ${p}`}>
+        <span key={labels[i]} className="relative h-1.5 w-8 overflow-hidden rounded-full bg-surface-3" title={labelValue(t, labels[i], p)}>
           <span className="absolute inset-y-0 start-0 rounded-full bg-accent-fill" style={{ width: `${Math.min(100, p)}%` }} />
         </span>
       ))}
@@ -242,9 +251,7 @@ const ligne = (couvre: boolean) => `${TR} ${couvre ? "bg-accent-fill/10" : ""}`;
 function Legende({ labels }: { labels: string[] }) {
   const t = useDict();
   return (
-    <p className={NOTE}>
-      {t.ops_score} : {labels.join(" · ")}
-    </p>
+    <p className={NOTE}>{labelValue(t, t.ops_score, labels.join(" · "))}</p>
   );
 }
 
@@ -273,8 +280,8 @@ function CartesClassement({ candidats }: { candidats: Candidat[] }) {
           <div className="flex items-start gap-2.5">
             <span className="mt-px w-5 shrink-0 font-mono text-[13px] font-semibold tabular-nums text-fg-2">{i + 1}</span>
             <div className="min-w-0 flex-1">
-              <div className="break-words text-sm font-semibold leading-snug text-fg">{k.nom}</div>
-              <div className="mt-0.5 text-xs text-fg-2">{k.ville}</div>
+              <div dir="auto" className="break-words text-sm font-semibold leading-snug text-fg [text-align:match-parent]">{k.nom}</div>
+              <div dir="auto" className="mt-0.5 text-xs text-fg-2 [text-align:match-parent]">{k.ville}</div>
             </div>
             <span className="mt-0.5 shrink-0">{k.score}</span>
           </div>
@@ -293,18 +300,20 @@ function CartesClassement({ candidats }: { candidats: Candidat[] }) {
 
 function ResultatUnites({ r, besoin }: { r: ReturnType<typeof rankUnits>; besoin: number }) {
   const t = useDict();
+  const c = useModules().capacite;
   const n = useNombre();
   const labels = [t.ops_part_travel, t.ops_part_strength, t.ops_part_readiness];
   const couvre = (i: number) => r.couvertAuRang !== null && i < r.couvertAuRang;
   return (
     <>
-      <Couverture rang={r.couvertAuRang} besoin={besoin} unite={t.ops_personnel} />
+      <Couverture rang={r.couvertAuRang} besoin={labelValue(t, t.ops_need_strength, n(besoin))} />
       {r.rows.length === 0 ? (
         <p className={`${BLOC} text-[13px] text-fg-2`}>{t.ops_no_candidate}</p>
       ) : (
         <>
           <div className="hidden md:block">
             <Table
+              caption={c.opsnet.units_ranking}
               headers={[
                 "#",
                 t.ops_unit,
@@ -319,11 +328,11 @@ function ResultatUnites({ r, besoin }: { r: ReturnType<typeof rankUnits>; besoin
                 <tr key={row.unit.id} className={ligne(couvre(i))}>
                   <td className={`${TD} font-mono text-[13px] font-semibold tabular-nums text-fg`}>{i + 1}</td>
                   <td className={`${TD_STRONG} min-w-[180px]`}>
-                    {row.unit.nom}
-                    <span className="ms-2 text-xs font-normal text-fg-2">{row.unit.ville}</span>
+                    <span dir="auto">{row.unit.nom}</span>
+                    <span dir="auto" className="ms-2 text-xs font-normal text-fg-2">{row.unit.ville}</span>
                   </td>
-                  <td className={TD_NB}>{row.etaMin} min</td>
-                  <td className={TD_NB}>{row.km} km</td>
+                  <td className={TD_NB}>{tpl(c.opsnet.minutes, { n: n(row.etaMin) })}</td>
+                  <td className={TD_NB}>{tpl(c.opsnet.km, { n: n(row.km) })}</td>
                   <td className={TD_NB}>{n(row.unit.eff)}</td>
                   <td className={TD_CUMUL}>{n(r.cumul[i])}</td>
                   <td className={TD}>
@@ -341,8 +350,8 @@ function ResultatUnites({ r, besoin }: { r: ReturnType<typeof rankUnits>; besoin
               couvre: couvre(i),
               score: <Score score={row.score} parts={[row.parts.travel, row.parts.strength, row.parts.readiness]} labels={labels} />,
               champs: [
-                { label: t.ops_eta, value: `${row.etaMin} min` },
-                { label: t.ops_distance, value: `${row.km} km` },
+                { label: t.ops_eta, value: tpl(c.opsnet.minutes, { n: n(row.etaMin) }) },
+                { label: t.ops_distance, value: tpl(c.opsnet.km, { n: n(row.km) }) },
                 { label: t.ops_strength, value: n(row.unit.eff) },
                 { label: t.ops_cumulative, value: <span className="font-semibold">{n(r.cumul[i])}</span> },
               ],
@@ -353,35 +362,35 @@ function ResultatUnites({ r, besoin }: { r: ReturnType<typeof rankUnits>; besoin
       {r.rows.length > 0 && <Legende labels={labels} />}
       {/* Les écartées sont DITES, avec leur motif : une unité absente du
           classement sans explication passe pour une unité oubliée. */}
-      {r.ecartes.length > 0 && (
-        <p className={NOTE}>
-          {/* Accord au singulier : « 1 écarté », pas « 1 écartés ». */}
-          {r.ecartes.length} {r.ecartes.length === 1 ? t.ops_excluded_one : t.ops_excluded} —{" "}
-          {r.ecartes.length === 1 ? t.ops_excluded_why_one : t.ops_excluded_why}
-        </p>
-      )}
+      {r.ecartes.length > 0 && <p className={NOTE}>{tpl(c.opsnet.excluded_units, { n: n(r.ecartes.length) })}</p>}
     </>
   );
 }
 
 function ResultatAbris({ r, besoin }: { r: ReturnType<typeof rankShelters>; besoin: number }) {
   const t = useDict();
-  const n = useNombre();
+  const c = useModules().capacite;
+  const { n, pct } = useFormat();
   const labels = [t.ops_part_travel, t.ops_part_capacity, t.ops_part_supplies];
   const couvre = (i: number) => r.couvertAuRang !== null && i < r.couvertAuRang;
   // Une position inconnue est DITE, jamais convertie en tiret muet : l'abri est
   // classé sans trajet, et le chef doit le savoir avant d'y envoyer une colonne.
   const trajet = (row: ShelterRow): ReactNode =>
-    row.etaMin === null ? <span className={`text-xs font-semibold ${ETAT_TEXTE.tendu}`}>{t.ops_pos_unknown}</span> : `${row.etaMin} min`;
+    row.etaMin === null ? (
+      <span className={`text-xs font-semibold ${ETAT_TEXTE.tendu}`}>{t.ops_pos_unknown}</span>
+    ) : (
+      tpl(c.opsnet.minutes, { n: n(row.etaMin) })
+    );
   return (
     <>
-      <Couverture rang={r.couvertAuRang} besoin={besoin} unite={t.ops_people} abris />
+      <Couverture rang={r.couvertAuRang} besoin={labelValue(t, t.ops_need_people, n(besoin))} abris />
       {r.rows.length === 0 ? (
         <p className={`${BLOC} text-[13px] text-fg-2`}>{t.ops_no_candidate}</p>
       ) : (
         <>
           <div className="hidden md:block">
             <Table
+              caption={c.opsnet.shelters_ranking}
               headers={[
                 "#",
                 t.ops_shelter,
@@ -396,12 +405,12 @@ function ResultatAbris({ r, besoin }: { r: ReturnType<typeof rankShelters>; beso
                 <tr key={row.shelter.id} className={ligne(couvre(i))}>
                   <td className={`${TD} font-mono text-[13px] font-semibold tabular-nums text-fg`}>{i + 1}</td>
                   <td className={`${TD_STRONG} min-w-[180px]`}>
-                    {row.shelter.nom}
-                    <span className="ms-2 text-xs font-normal text-fg-2">{row.shelter.ville}</span>
+                    <span dir="auto">{row.shelter.nom}</span>
+                    <span dir="auto" className="ms-2 text-xs font-normal text-fg-2">{row.shelter.ville}</span>
                   </td>
                   <td className={TD_NB}>{trajet(row)}</td>
                   <td className={TD_NB}>{n(row.libres)}</td>
-                  <td className={TD_NB}>{row.occPct} %</td>
+                  <td className={TD_NB}>{pct(row.occPct)}</td>
                   <td className={TD_CUMUL}>{n(r.cumul[i])}</td>
                   <td className={TD}>
                     <Score score={row.score} parts={[row.parts.travel, row.parts.capacity, row.parts.supplies]} labels={labels} />
@@ -420,7 +429,7 @@ function ResultatAbris({ r, besoin }: { r: ReturnType<typeof rankShelters>; beso
               champs: [
                 { label: t.ops_eta, value: trajet(row) },
                 { label: t.ops_free, value: n(row.libres) },
-                { label: t.ops_occupancy, value: `${row.occPct} %` },
+                { label: t.ops_occupancy, value: pct(row.occPct) },
                 { label: t.ops_cumulative, value: <span className="font-semibold">{n(r.cumul[i])}</span> },
               ],
             }))}
@@ -428,17 +437,8 @@ function ResultatAbris({ r, besoin }: { r: ReturnType<typeof rankShelters>; beso
         </>
       )}
       {r.rows.length > 0 && <Legende labels={labels} />}
-      {r.sansPosition > 0 && (
-        <p className={NOTE}>
-          {r.sansPosition} {r.sansPosition === 1 ? t.ops_no_position_note_one : t.ops_no_position_note}
-        </p>
-      )}
-      {r.ecartes.length > 0 && (
-        <p className={NOTE}>
-          {r.ecartes.length} {r.ecartes.length === 1 ? t.ops_excluded_one : t.ops_excluded} —{" "}
-          {r.ecartes.length === 1 ? t.ops_excluded_shelter_why_one : t.ops_excluded_shelter_why}
-        </p>
-      )}
+      {r.sansPosition > 0 && <p className={NOTE}>{tpl(c.opsnet.no_position, { n: n(r.sansPosition) })}</p>}
+      {r.ecartes.length > 0 && <p className={NOTE}>{tpl(c.opsnet.excluded_shelters, { n: n(r.ecartes.length) })}</p>}
     </>
   );
 }

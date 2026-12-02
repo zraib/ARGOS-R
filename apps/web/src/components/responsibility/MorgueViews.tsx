@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { api } from "@/lib/api";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Icon } from "@/components/ui/Icon";
@@ -66,6 +67,7 @@ function useMorgue(mid: string) {
  */
 export function MorgueDashboard({ mid, children }: { mid: string; children?: ReactNode }) {
   const m = useModules();
+  const { n: nf, pct: pourcent } = useFormat();
   const { site, records } = useMorgue(mid);
   if (!site) return <Loading>{children}</Loading>;
 
@@ -95,9 +97,9 @@ export function MorgueDashboard({ mid, children }: { mid: string; children?: Rea
           icon={KPI_ICONS.beds}
           tint={LEVEL_TINT[loadLevel(pct)]}
         />
-        <StatTile label={m.resp.g_unidentified} value={byStatus("unidentified")} icon={UI_ICONS.users} tint={byStatus("unidentified") > 0 ? "amber" : "gray"} />
-        <StatTile label={m.resp.g_in_progress} value={byStatus("in_progress")} icon={UI_ICONS.clock} tint={byStatus("in_progress") > 0 ? "blue" : "gray"} />
-        <StatTile label={m.resp.g_released} value={byStatus("released")} icon={UI_ICONS.check} tint="gray" />
+        <StatTile label={m.resp.g_unidentified} value={nf(byStatus("unidentified"))} icon={UI_ICONS.users} tint={byStatus("unidentified") > 0 ? "amber" : "gray"} />
+        <StatTile label={m.resp.g_in_progress} value={nf(byStatus("in_progress"))} icon={UI_ICONS.clock} tint={byStatus("in_progress") > 0 ? "blue" : "gray"} />
+        <StatTile label={m.resp.g_released} value={nf(byStatus("released"))} icon={UI_ICONS.check} tint="gray" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -114,7 +116,7 @@ export function MorgueDashboard({ mid, children }: { mid: string; children?: Rea
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
                   <span className="font-medium text-fg">{m.resp.dvi_status[st]}</span>
                   <span className="tabular-nums text-fg-2">
-                    {n} · <span className="font-semibold text-fg">{share} %</span>
+                    {nf(n)} · <span className="font-semibold text-fg">{pourcent(share)}</span>
                   </span>
                 </div>
                 {/* Une part du registre n'est pas un état : teinte neutre. */}
@@ -133,7 +135,7 @@ export function MorgueDashboard({ mid, children }: { mid: string; children?: Rea
           <>
             {/* Tableau : à partir de md, les cinq colonnes redeviennent lisibles. */}
             <div className="hidden md:block">
-              <Table headers={[m.resp.g_reference, m.resp.g_status, m.resp.g_identity, m.resp.g_samples, m.resp.g_found_at]}>
+              <Table caption={m.resp.g_register} headers={[m.resp.g_reference, m.resp.g_status, m.resp.g_identity, m.resp.g_samples, m.resp.g_found_at]}>
                 {records.map((r) => (
                   <tr key={r.id} className={TR}>
                     <td className={`${TD} font-mono text-xs text-fg`}>{r.reference}</td>
@@ -353,7 +355,7 @@ export function AdmitForm({ mid, onClose, onDone }: { mid: string; onClose: () =
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={LABEL}>{m.resp.g_reference}</span>
-            <input className={`${FIELD} font-mono`} placeholder={m.resp.g_reference_ph} value={reference} onChange={(e) => { setReference(e.target.value); setError(null); }} />
+            <input className={`${FIELD} font-mono placeholder:font-sans`} placeholder={m.resp.g_reference_ph} value={reference} onChange={(e) => { setReference(e.target.value); setError(null); }} />
           </label>
           <label className="block min-w-0">
             <span className={LABEL}>{m.resp.g_incident}</span>

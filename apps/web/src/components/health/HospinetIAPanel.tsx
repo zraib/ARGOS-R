@@ -1,8 +1,10 @@
 "use client";
 
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { kindLabel } from "@/lib/hospitals";
 import { useHospitalWards } from "@/lib/useHospitalWards";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -12,7 +14,12 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Table, TD, TD_STRONG, TR } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { aggregateHospitalsFacts, generateHospinetSummary, generateSummaryFallback } from "@/lib/ai/llmHospinetSummary";
+import {
+  aggregateHospitalsFacts,
+  generateHospinetSummary,
+  generateSummaryFallback,
+  type SummaryWording,
+} from "@/lib/ai/llmHospinetSummary";
 import { fmtInt, fmtPct, occLabelKey, occLevel, type ExpandedKey, type KpiProps } from "@/components/health/parts/shared";
 import { OccupancyRing } from "@/components/health/parts/OccupancyRing";
 import { ServicesBars } from "@/components/health/parts/ServicesBars";
@@ -44,8 +51,21 @@ export function HospinetIAPanel() {
   // Lits par service : services déclarés des établissements (`/hospitals/:id/wards`).
   const wardsByHosp = useHospitalWards();
 
+  const { n: nombre, pct: pourcent } = useFormat();
+
   const facts = useMemo(() => aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp), [hospitals, fieldHosps, wardsByHosp]);
-  const fallback = useMemo(() => generateSummaryFallback(facts), [facts]);
+  // Formulation de la synthèse calculée : gabarits, paliers et formateurs de
+  // la langue de l'écran. Les paliers portent le mot des pastilles d'occupation.
+  const wording = useMemo<SummaryWording>(
+    () => ({
+      t: s.ia_sum,
+      etat: { ok: m.hospinet.occ_comfortable, tight: m.hospinet.occ_tight, critical: m.hospinet.occ_saturated },
+      n: (v) => nombre(v),
+      pct: (points) => pourcent(points),
+    }),
+    [s, m, nombre, pourcent],
+  );
+  const fallback = useMemo(() => generateSummaryFallback(facts, wording), [facts, wording]);
 
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState<string>(fallback);
@@ -60,7 +80,7 @@ export function HospinetIAPanel() {
     setIsFallback(true);
     setBusy(true);
     void (async () => {
-      const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp);
+      const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp, wording);
       if (!alive) return;
       setText(res.text);
       setIsFallback(res.fallback);
@@ -70,12 +90,12 @@ export function HospinetIAPanel() {
     return () => {
       alive = false;
     };
-  }, [hospitals, fieldHosps, wardsByHosp, fallback]);
+  }, [hospitals, fieldHosps, wardsByHosp, fallback, wording]);
 
   async function refresh() {
     if (busy) return;
     setBusy(true);
-    const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp);
+    const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp, wording);
     setText(res.text);
     setIsFallback(res.fallback);
     setError(res.error);
@@ -121,7 +141,8 @@ export function HospinetIAPanel() {
               <h3 className="surtitre">{isFallback ? m.hospinet.summary_det : m.hospinet.summary_ai}</h3>
               {busy && <span className="text-xs text-fg-3">{m.hospinet.updating}</span>}
             </div>
-            <p aria-live="polite" aria-busy={busy} className="max-w-[80ch] whitespace-pre-line text-sm leading-relaxed text-fg">
+            {/* Le modèle local peut répondre dans une autre langue que l'écran : la direction suit le texte. */}
+            <p dir="auto" aria-live="polite" aria-busy={busy} className="max-w-[80ch] whitespace-pre-line text-sm leading-relaxed text-fg">
               {shown}
             </p>
             {offline && <OfflineNote title={s.ia_offline_title} text={s.ia_offline_text} detail={devError} />}
@@ -144,8 +165,8 @@ export function HospinetIAPanel() {
             <KpiCard
               icon={UI_ICONS.alert}
               label={t.hn_kpi_saturated}
-              primary={reported ? `${facts.saturated} / ${facts.reportedHospitals}` : DASH}
-              secondary={reported ? tpl(s.hn_tense_line, { t: facts.tense, c: facts.relaxed }) : t.hosp_not_reported}
+              primary={reported ? tpl(s.ratio, { n: fmtInt(facts.saturated), total: fmtInt(facts.reportedHospitals) }) : DASH}
+              secondary={reported ? tpl(s.hn_tense_line, { t: fmtInt(facts.tense), c: fmtInt(facts.relaxed) }) : t.hosp_not_reported}
               tint={reported ? kpiSatTint : "neutral"}
             />
             <KpiCard
@@ -199,7 +220,7 @@ export function HospinetIAPanel() {
                     <dt className={`truncate text-xs font-semibold ${LOAD_TEXT[x.level]}`}>{x.label}</dt>
                     <dd className="mt-0.5 text-xl font-semibold tabular-nums text-fg">
                       {fmtInt(x.val)}
-                      <span className="text-xs font-normal text-fg-3"> / {fmtInt(facts.totalHospitals)}</span>
+                      <span className="text-xs font-normal text-fg-3"> {tpl(s.hn_free_of, { t: fmtInt(facts.totalHospitals) })}</span>
                     </dd>
                     <dd className="mt-2">
                       <ProgressBar value={facts.totalHospitals > 0 ? (x.val / facts.totalHospitals) * 100 : 0} fill={LOAD_FILL[x.level]} />
@@ -240,6 +261,7 @@ export function HospinetIAPanel() {
           </div>
           {facts.services.length > 0 && (
             <Table
+              caption={s.hn_chart_alt_services}
               headers={[
                 m.hospinet.col_service,
                 <span key="t" className={END}>{m.hospinet.col_tot}</span>,
@@ -255,7 +277,7 @@ export function HospinetIAPanel() {
                   const level = occLevel(sv.pct);
                   return (
                     <tr key={sv.name} className={TR}>
-                      <td className={TD_STRONG}>{sv.name}</td>
+                      <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{sv.name}</td>
                       <td className={`${TD} text-end tabular-nums text-fg-2`}>{fmtInt(sv.total)}</td>
                       <td className={`${TD} text-end tabular-nums text-fg-2`}>{fmtInt(sv.occ)}</td>
                       <td className={`${TD} text-end font-semibold tabular-nums text-fg`}>{fmtInt(sv.free)}</td>
@@ -302,7 +324,7 @@ export function HospinetIAPanel() {
                       <Row label={m.hospinet.occ_rate} val={fmtPct(n.pct)} tint={LOAD_TEXT[level]} />
                     </dl>
                     <dl>
-                      <Row label={m.hospinet.icu_free} val={`${fmtInt(n.reaFree)} / ${fmtInt(n.rea)}`} />
+                      <Row label={m.hospinet.icu_free} val={tpl(s.ratio, { n: fmtInt(n.reaFree), total: fmtInt(n.rea) })} />
                       <Row label={m.hospinet.icu_occ} val={fmtPct(n.reaPct)} tint={LOAD_TEXT[occLevel(n.reaPct)]} />
                     </dl>
                     <dl>
@@ -324,7 +346,7 @@ export function HospinetIAPanel() {
                   <div className="flex min-w-0 items-center gap-2.5">
                     {k.kind && <HealthGlyph kind={k.kind} size={20} />}
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-semibold text-fg">{k.label}</div>
+                      <div className="truncate text-[13px] font-semibold text-fg">{kindLabel(k.kind, s)}</div>
                       <div className="text-xs text-fg-2">{tpl(m.hospinet.beds_occ_line, { n: fmtInt(k.lits), p: fmtPct(k.pct) })}</div>
                     </div>
                   </div>

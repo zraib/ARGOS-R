@@ -9,7 +9,9 @@ import { isReported } from "@/lib/hospitals";
 import { itemVisible, navItem, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { DISPO_FILL } from "@/lib/helpers";
+import { DISPO_FILL, dispoLabel } from "@/lib/helpers";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { ETAT_FOND, ETAT_TEXTE, etatSaturation, useNombre, type Etat } from "@/components/opsnet/OpsnetParts";
 
 // ============================================================================
@@ -20,7 +22,7 @@ import { ETAT_FOND, ETAT_TEXTE, etatSaturation, useNombre, type Etat } from "@/c
 // disponible ; presque vide, il ne reste rien à engager. La tuile mène à
 // l'écran qui détaille son chiffre.
 //
-// RIEN N'EST INVENTÉ. Une station qui n'a rien déclaré ne montre pas « 0 / 0 » :
+// RIEN N'EST INVENTÉ. Une station qui n'a rien déclaré ne montre pas « 0 sur 0 » :
 // la tuile dit qu'il n'y a rien encore. Un établissement qui n'a pas déclaré
 // son occupation n'a pas « tous ses lits libres » : il est compté à part, comme
 // le fait Hospinet.
@@ -62,7 +64,8 @@ interface Tuile {
 }
 
 const part = (n: number, total: number): number => (total > 0 ? (100 * n) / total : 0);
-const pct = (n: number, total: number): number => Math.round(part(n, total));
+/** Taux arrondi, en points. */
+const taux = (n: number, total: number): number => Math.round(part(n, total));
 /** Jauge de niveau : ce qui reste libre, à la couleur de l'état. */
 const niveau = (libre: number, total: number, etat: Etat): Part[] => [{ pct: part(libre, total), fond: ETAT_FOND[etat] }];
 
@@ -70,7 +73,7 @@ function useTuiles(): Tuile[] {
   const t = useDict();
   const m = useModules();
   const o = m.capacite.overview;
-  const n = useNombre();
+  const { n, pct } = useFormat();
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
   const fieldHosps = useArgos((s) => s.fieldHosps);
@@ -83,13 +86,15 @@ function useTuiles(): Tuile[] {
     const par = (k: "ready" | "standby" | "deployed") => units.filter((u) => u.dispo === k);
     const eff = (k: "ready" | "standby" | "deployed") => par(k).reduce((s, u) => s + u.eff, 0);
     const effTotal = units.reduce((s, u) => s + u.eff, 0);
-    const repartition = (v: (k: "ready" | "standby" | "deployed") => number, total: number): Mesure => ({
+    // `deployes` : le libellé s'accorde avec ce qu'on compte — des unités
+    // « déployées », un effectif « déployé ».
+    const repartition = (v: (k: "ready" | "standby" | "deployed") => number, total: number, deployes: string): Mesure => ({
       libre: v("ready"),
       total,
       parts: (["ready", "standby", "deployed"] as const).map((k) => ({ pct: part(v(k), total), fond: DISPO_FILL[k] })),
       faits: [
-        { label: t.ops_standby, value: n(v("standby")), fond: DISPO_FILL.standby },
-        { label: t.ops_deployed, value: n(v("deployed")), fond: DISPO_FILL.deployed },
+        { label: dispoLabel("standby", t), value: n(v("standby")), fond: DISPO_FILL.standby },
+        { label: deployes, value: n(v("deployed")), fond: DISPO_FILL.deployed },
       ],
     });
 
@@ -106,15 +111,15 @@ function useTuiles(): Tuile[] {
     const reaLibres = declares.reduce((s, h) => s + Math.max(0, h.rea - h.reaOcc), 0);
     const sansChiffres: Fait[] = nonDeclares > 0 ? [{ label: o.unreported, value: n(nonDeclares) }] : [];
     const soins = (libre: number, total: number, occ: number): Mesure => {
-      const taux = pct(occ, total);
-      const etat = etatSaturation(taux);
-      return { libre, total, parts: niveau(libre, total, etat), etat, faits: [{ label: t.occupancy, value: `${taux} %` }, ...sansChiffres] };
+      const occupation = taux(occ, total);
+      const etat = etatSaturation(occupation);
+      return { libre, total, parts: niveau(libre, total, etat), etat, faits: [{ label: t.occupancy, value: pct(occupation) }, ...sansChiffres] };
     };
     const sansLits = hospitals.length === 0 ? o.beds_empty : o.beds_unreported;
 
     const campTot = fieldHosps.reduce((s, f) => s + f.cap, 0);
     const campLibres = fieldHosps.reduce((s, f) => s + Math.max(0, f.cap - f.occ), 0);
-    const campEtat = etatSaturation(pct(campTot - campLibres, campTot));
+    const campEtat = etatSaturation(taux(campTot - campLibres, campTot));
 
     // Un site plein ou fermé ne reçoit plus : il existe, mais ne compte pas.
     const sitesOuverts = morgues.filter((s) => s.statut !== "closed" && s.statut !== "full");
@@ -125,7 +130,7 @@ function useTuiles(): Tuile[] {
     const places = shelters.reduce((s, x) => s + x.capacity, 0);
     const heberges = shelters.reduce((s, x) => s + x.occupants, 0);
     const ruptures = shelters.filter((x) => x.supplies === "critical").length;
-    const abrisEtat = etatSaturation(pct(heberges, places));
+    const abrisEtat = etatSaturation(taux(heberges, places));
 
     // Même règle que l'écran des moyens : une référence est en alerte sous son seuil.
     const sousSeuil = equipment.filter((e) => e.stock < e.threshold).length;
@@ -133,8 +138,8 @@ function useTuiles(): Tuile[] {
     const stocksEtat: Etat = sousSeuil > 0 || horsService > 0 ? "tendu" : "ok";
 
     return [
-      { key: "units", nav: "units", icon: NAV_ICONS.units, label: o.units, vide: o.units_empty, mesure: units.length > 0 ? repartition((k) => par(k).length, units.length) : null },
-      { key: "strength", nav: "opsnet", icon: KPI_ICONS.personnel, label: o.strength, vide: o.strength_empty, mesure: effTotal > 0 ? repartition(eff, effTotal) : null },
+      { key: "units", nav: "units", icon: NAV_ICONS.units, label: o.units, vide: o.units_empty, mesure: units.length > 0 ? repartition((k) => par(k).length, units.length, t.ops_deployed) : null },
+      { key: "strength", nav: "opsnet", icon: KPI_ICONS.personnel, label: o.strength, vide: o.strength_empty, mesure: effTotal > 0 ? repartition(eff, effTotal, o.strength_deployed) : null },
       { key: "beds", nav: "hospitals", icon: UI_ICONS.beds, label: o.beds, vide: sansLits, mesure: litsTot > 0 ? soins(litsLibres, litsTot, litsOcc) : null },
       {
         key: "icu",
@@ -189,7 +194,7 @@ function useTuiles(): Tuile[] {
                 parts: niveau(Math.max(0, places - heberges), places, abrisEtat),
                 etat: abrisEtat,
                 faits: [
-                  { label: t.occupancy, value: `${pct(heberges, places)} %` },
+                  { label: t.occupancy, value: pct(taux(heberges, places)) },
                   ...(ruptures > 0 ? [{ label: o.shelters_critical, value: n(ruptures), alerte: true }] : []),
                 ],
               }
@@ -216,7 +221,7 @@ function useTuiles(): Tuile[] {
             : null,
       },
     ];
-  }, [t, m, o, n, units, hospitals, fieldHosps, morgues, shelters, equipment]);
+  }, [t, m, o, n, pct, units, hospitals, fieldHosps, morgues, shelters, equipment]);
 }
 
 function TuileCapacite({ tuile, href, loading }: { tuile: Tuile; href: string | null; loading: boolean }) {
@@ -252,7 +257,7 @@ function TuileCapacite({ tuile, href, loading }: { tuile: Tuile; href: string | 
         <>
           <span className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-[26px] font-semibold leading-none tabular-nums text-fg">{n(mesure.libre)}</span>
-            <span className="text-sm tabular-nums text-fg-3">/ {n(mesure.total)}</span>
+            <span className="text-sm tabular-nums text-fg-3">{tpl(c.of_total, { t: n(mesure.total) })}</span>
           </span>
           <span className="flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-surface-3" aria-hidden>
             {mesure.parts.map(

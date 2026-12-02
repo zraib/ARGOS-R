@@ -7,10 +7,13 @@
 // diagnostic, aucune recommandation.
 //
 // Si Ollama est injoignable → `generateSummaryFallback` rend un texte 100 %
-// déterministe bâti à partir des mêmes faits.
+// déterministe bâti à partir des mêmes faits, dans la langue de l'écran : ses
+// phrases viennent du dictionnaire, ses nombres des formateurs reçus.
 // ============================================================================
 
 import type { FieldHospital, Hospital } from "@/lib/types";
+import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
+import { tpl } from "@/lib/i18n/format";
 import { hospKind, kindDef } from "@/lib/hospitals";
 import { networkServices, type WardsByHospital } from "@/lib/wards";
 import { AI_DEFAULT_SETTINGS, AI_ENABLED, AI_TIMEOUT_MS, resolveProvider } from "@/lib/ai/config";
@@ -46,6 +49,7 @@ export interface HospinetNetwork {
 
 export interface HospinetKindBucket {
   kind: Hospital["kind"];
+  /** Libellé français de référence (invite du modèle local) ; l'écran traduit par `kindLabel`. */
   label: string;
   color: string;
   count: number;
@@ -168,50 +172,57 @@ export function aggregateHospitalsFacts(allHospitals: Hospital[], fieldHosps: Fi
 }
 
 // ---------------------------------------------------------------------------
-// Texte de fallback 100 % déterministe (LLM indisponible)
+// Synthèse calculée, 100 % déterministe (modèle local indisponible)
 // ---------------------------------------------------------------------------
 
-function pctTintLabel(pct: number): string {
-  if (pct >= 90) return "saturation élevée";
-  if (pct >= 75) return "tension notable";
-  return "bonne tenue";
+/**
+ * Ce qu'il faut pour écrire la synthèse calculée dans la langue de l'écran :
+ * les gabarits du dictionnaire, le nom des trois paliers d'occupation et les
+ * formateurs de nombres. Tout est reçu en argument : ce module ne lit ni le
+ * magasin ni la langue courante, et se teste sans eux.
+ */
+export interface SummaryWording {
+  /** Gabarits de phrases (`areas/sante.*`, clé `ia_sum`). */
+  t: SanteDict["ia_sum"];
+  /** Nom des paliers, le même que sur les pastilles d'occupation. */
+  etat: Record<"ok" | "tight" | "critical", string>;
+  /** Nombre entier avec les séparateurs de la langue. */
+  n: (v: number) => string;
+  /** Pourcentage à partir de points : 85 → « 85 % ». */
+  pct: (points: number) => string;
 }
 
-export function generateSummaryFallback(f: HospinetFacts): string {
+/** Palier d'occupation : saturé à 92 %, tendu dès 75 % — les seuils des écrans. */
+function occupancyLevel(pct: number): "ok" | "tight" | "critical" {
+  if (pct >= 92) return "critical";
+  if (pct >= 75) return "tight";
+  return "ok";
+}
+
+export function generateSummaryFallback(f: HospinetFacts, w: SummaryWording): string {
+  const { t, n, pct } = w;
+  const network = tpl(t.network, { h: n(f.totalHospitals), c: n(f.totalFieldHospitals) });
+  if (f.reportedHospitals === 0) return `${network} ${t.none}`;
+
   const parts: string[] = [];
-  if (f.reportedHospitals === 0) {
-    parts.push(
-      `Le réseau Hospinet compte ${f.totalHospitals} établissements permanents et ${f.totalFieldHospitals} hôpitaux de campagne. Aucun établissement n'a encore déclaré son occupation : lits libres et saturation sont non renseignés.`
-    );
-    return parts.join(" ");
-  }
   if (f.reportedHospitals < f.totalHospitals) {
-    parts.push(`Chiffres déclarés par ${f.reportedHospitals} établissement(s) sur ${f.totalHospitals} ; les autres sont non renseignés.`);
+    parts.push(tpl(t.partial, { n: n(f.reportedHospitals), total: n(f.totalHospitals) }));
   }
-  parts.push(
-    `Le réseau Hospinet compte ${f.totalHospitals} établissements permanents et ${f.totalFieldHospitals} hôpitaux de campagne, pour un total de ${f.lits} lits (${f.free} disponibles, soit ${100 - f.pct} %), avec ${f.reaFree} lits de réanimation libres sur ${f.rea}.`
-  );
-  parts.push(
-    `État global : ${pctTintLabel(f.pct)} (${f.pct} % d'occupation). ${f.saturated} établissements sont saturés (≥ 92 %), ${f.tense} en tension (75–91 %), ${f.relaxed} en situation confortable (< 75 %).`
-  );
-  if (f.networks[0] && f.networks[1]) {
-    const [mil, civ] = f.networks;
-    parts.push(
-      `Réseau militaire : ${mil.hospitals} hôpitaux, ${mil.lits} lits, ${100 - mil.pct} % de disponibilité. Réseau civil : ${civ.hospitals} hôpitaux, ${civ.lits} lits, ${100 - civ.pct} % de disponibilité.`
-    );
-  }
+  parts.push(network);
+  parts.push(tpl(t.beds, { lits: n(f.lits), free: n(f.free), p: pct(100 - f.pct), reaFree: n(f.reaFree), rea: n(f.rea) }));
+  parts.push(tpl(t.state, { etat: w.etat[occupancyLevel(f.pct)], p: pct(f.pct) }));
+  parts.push(tpl(t.levels, { s: n(f.saturated), t: n(f.tense), r: n(f.relaxed) }));
+  const [mil, civ] = f.networks;
+  parts.push(tpl(t.net_mil, { h: n(mil.hospitals), lits: n(mil.lits), p: pct(100 - mil.pct) }));
+  parts.push(tpl(t.net_civ, { h: n(civ.hospitals), lits: n(civ.lits), p: pct(100 - civ.pct) }));
   if (f.fieldHosps.count > 0) {
     parts.push(
-      `${f.fieldHosps.count} hôpitaux de campagne sont déployés, offrant ${f.fieldHosps.free} lits libres sur ${f.fieldHosps.cap} (${100 - f.fieldHosps.pct} %).`
+      tpl(t.field, { n: n(f.fieldHosps.count), free: n(f.fieldHosps.free), cap: n(f.fieldHosps.cap), p: pct(100 - f.fieldHosps.pct) }),
     );
   }
-  const busySvcs = f.services.filter((s) => s.pct >= 80).map((s) => `${s.name} (${s.pct} %)`);
-  if (busySvcs.length) {
-    parts.push(`Services les plus chargés : ${busySvcs.join(", ")}.`);
-  }
-  parts.push(
-    `Flotte sanitaire : ${f.amb} ambulances, ${f.heli} hélicoptères médicalisés. Effectif médical total : ${f.staff} personnes.`
-  );
+  const busy = f.services.filter((sv) => sv.pct >= 80).map((sv) => tpl(t.busy_item, { nom: sv.name, p: pct(sv.pct) }));
+  if (busy.length) parts.push(tpl(t.busy, { liste: busy.join(t.sep) }));
+  parts.push(tpl(t.fleet, { amb: n(f.amb), heli: n(f.heli), staff: n(f.staff) }));
   return parts.join(" ");
 }
 
@@ -363,16 +374,18 @@ export interface HospinetSummaryResult {
 
 /**
  * Génère le paragraphe de synthèse du réseau Hospinet.
- * D'abord en LLM local si dispo ; sinon `generateSummaryFallback`.
+ * D'abord en LLM local si dispo ; sinon `generateSummaryFallback`, écrit avec
+ * la formulation reçue (`wording`).
  * Toujours au moins une chaîne non vide (garantie).
  */
 export async function generateHospinetSummary(
   hospitals: Hospital[],
   fieldHosps: FieldHospital[],
-  wardsByHosp: WardsByHospital = {},
+  wardsByHosp: WardsByHospital,
+  wording: SummaryWording,
 ): Promise<HospinetSummaryResult> {
   const facts = aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp);
-  const fallbackText = generateSummaryFallback(facts);
+  const fallbackText = generateSummaryFallback(facts, wording);
 
   if (!AI_ENABLED) {
     return { text: fallbackText, fallback: true, error: "IA désactivée (feature flag)" };

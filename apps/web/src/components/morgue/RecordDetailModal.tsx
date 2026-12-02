@@ -1,6 +1,7 @@
 "use client";
 
-import { useModules } from "@/lib/store";
+import { useDict, useModules } from "@/lib/store";
+import { formatDayTime, labelValue } from "@/lib/i18n/format";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
@@ -8,11 +9,9 @@ import { DT, DVI_TONES } from "@/components/responsibility/Shared";
 import { personName, whenShort } from "@/lib/victims";
 import type { CustodyEvent, MorgueSite, MortuaryRecord, RecordChange } from "@/lib/types";
 
-/** « 15/09 08:12 » — l'instant d'une étape. */
+/** L'instant d'une étape, jour et heure dans la langue de l'interface ; « — » s'il est illisible. */
 export function quand(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return formatDayTime(iso);
 }
 
 /** Libellé d'un champ du dossier, pour l'historique. */
@@ -45,6 +44,7 @@ export function valueLabel(m: ModulesDict, k: string, v: unknown): string {
  */
 export function RecordDetailModal({ record, sites, onClose }: { record: MortuaryRecord; sites: readonly MorgueSite[]; onClose: () => void }) {
   const m = useModules();
+  const t = useDict();
   const site = sites.find((s) => s.id === record.mid);
   const etapes: CustodyEvent[] = record.custody ?? [];
   const changes: RecordChange[] = record.history ?? [];
@@ -126,9 +126,9 @@ export function RecordDetailModal({ record, sites, onClose }: { record: Mortuary
                   <ul className="mt-1.5 flex flex-col gap-1">
                     {c.fields.map((k) => (
                       <li key={k} className="leading-relaxed text-fg">
-                        <span className="font-semibold">{fieldLabel(m, k)}</span>
-                        <span className="text-fg-3"> : {valueLabel(m, k, c.before[k])} → </span>
-                        <span>{valueLabel(m, k, c.after[k])}</span>
+                        {/* « Champ : avant → après », la ponctuation dans la langue de l'écran. */}
+                        <span className="text-fg-3">{labelValue(t, fieldLabel(m, k), `${valueLabel(m, k, c.before[k])} → `)}</span>
+                        <span className="font-semibold">{valueLabel(m, k, c.after[k])}</span>
                       </li>
                     ))}
                   </ul>

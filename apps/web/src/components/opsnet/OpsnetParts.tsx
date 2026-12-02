@@ -8,7 +8,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { DISPO_TONE } from "@/lib/helpers";
+import { DISPO_TONE, dispoLabel } from "@/lib/helpers";
 import type { Shelter } from "@/lib/data/modules";
 import type { Unit } from "@/lib/types";
 
@@ -55,9 +55,10 @@ export function useNombre(): (v: number) => string {
 
 // --- pastilles d'état ----------------------------------------------------------
 
+/** Disponibilité d'une unité : le vocabulaire et les teintes communs à toute la plateforme. */
 export function EtatUnite({ dispo }: { dispo: Unit["dispo"] }) {
-  const c = useModules().capacite;
-  return <Pill tone={DISPO_TONE[dispo]} label={c.unit_state[dispo]} />;
+  const t = useDict();
+  return <Pill tone={DISPO_TONE[dispo]} label={dispoLabel(dispo, t)} />;
 }
 
 export function EtatAppro({ niveau }: { niveau: Shelter["supplies"] }) {
@@ -78,16 +79,6 @@ export function Mesure({ label, value, pct, etat }: { label: string; value: Reac
       </div>
       <ProgressBar value={pct} fill={ETAT_FOND[etat]} />
     </div>
-  );
-}
-
-/** « 1 305 / 3 450 » : le chiffre fort, puis son total en retrait. Passe à la ligne entre les deux, jamais dedans. */
-export function Ratio({ value, total }: { value: string; total: string }) {
-  return (
-    <>
-      <span className="whitespace-nowrap">{value}</span>{" "}
-      <span className="whitespace-nowrap text-sm font-medium text-fg-3">/ {total}</span>
-    </>
   );
 }
 
@@ -119,7 +110,7 @@ export function Recherche({ value, onChange, label, className = "" }: { value: s
       {/* 16 px sur téléphone : sous cette taille, iOS zoome à la mise au point. */}
       <input
         type="search"
-        className="input-champ w-full py-2 ps-8 text-base md:text-sm"
+        className="input-champ w-full ps-8 text-base md:text-sm"
         placeholder={label}
         aria-label={label}
         value={value}
@@ -130,12 +121,13 @@ export function Recherche({ value, onChange, label, className = "" }: { value: s
   );
 }
 
-/** « 4 / 12 » à côté de la recherche : ce que le filtre laisse voir. */
+/** « 4 sur 12 » à côté de la recherche : ce que le filtre laisse voir. */
 export function Compteur({ n, total }: { n: number; total: number }) {
   const c = useModules().capacite;
+  const nombre = useNombre();
   return (
-    <span className="shrink-0 font-mono text-xs tabular-nums text-fg-3" role="status" aria-label={tpl(c.shown, { n, total })}>
-      {n} / {total}
+    <span className="shrink-0 text-xs tabular-nums text-fg-3" role="status" aria-label={tpl(c.shown, { n: nombre(n), total: nombre(total) })}>
+      {nombre(n)} {tpl(c.of_total, { t: nombre(total) })}
     </span>
   );
 }
@@ -196,7 +188,7 @@ export function useTypologie(): (a: Shelter) => string | null {
 export function UnitCard({ unit: u, onOpen }: { unit: Unit; onOpen: () => void }) {
   const t = useDict();
   const c = useModules().capacite;
-  const n = useNombre();
+  const { n, pct } = useFormat();
   return (
     <li className={CARTE}>
       <div className="flex items-start gap-3">
@@ -206,10 +198,10 @@ export function UnitCard({ unit: u, onOpen }: { unit: Unit; onOpen: () => void }
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-sm font-semibold leading-snug text-fg">
             <button type="button" onClick={onOpen} aria-label={tpl(c.open_sheet, { nom: u.nom })} className={TITRE_ETENDU}>
-              {u.nom}
+              <span dir="auto">{u.nom}</span>
             </button>
           </h3>
-          <p className="mt-0.5 truncate text-xs text-fg-2">{u.ville}</p>
+          <p dir="auto" className="mt-0.5 truncate text-xs text-fg-2 [text-align:match-parent]">{u.ville}</p>
         </div>
         <span className="shrink-0">
           <EtatUnite dispo={u.dispo} />
@@ -217,9 +209,11 @@ export function UnitCard({ unit: u, onOpen }: { unit: Unit; onOpen: () => void }
       </div>
       {/* Une préparation ÉLEVÉE est bonne : la barre se lit à l'envers d'un taux
           d'occupation, d'où le complément. */}
-      <Mesure label={t.ops_readiness} value={`${u.readiness} %`} pct={u.readiness} etat={etatSaturation(100 - u.readiness)} />
+      <Mesure label={t.ops_readiness} value={pct(u.readiness)} pct={u.readiness} etat={etatSaturation(100 - u.readiness)} />
       <dl className="flex flex-col gap-1.5 text-xs">
-        <Ligne label={t.ops_commander}>{u.cmdt}</Ligne>
+        <Ligne label={t.ops_commander}>
+          <span dir="auto">{u.cmdt}</span>
+        </Ligne>
         <Ligne label={t.ops_strength}>
           <span className="tabular-nums">{n(u.eff)}</span>
         </Ligne>
@@ -233,7 +227,7 @@ export function ShelterCard({ shelter: a, onOpen }: { shelter: Shelter; onOpen: 
   const t = useDict();
   const m = useModules();
   const c = m.capacite;
-  const n = useNombre();
+  const { n, pct: pourcent } = useFormat();
   const typologie = useTypologie()(a);
   const pct = Math.round((100 * a.occupants) / Math.max(1, a.capacity));
   const ages = [
@@ -252,11 +246,11 @@ export function ShelterCard({ shelter: a, onOpen }: { shelter: Shelter; onOpen: 
         <div className="min-w-0 flex-1">
           <h3 className="break-words text-sm font-semibold leading-snug text-fg">
             <button type="button" onClick={onOpen} aria-label={tpl(c.open_sheet, { nom: a.nom })} className={TITRE_ETENDU}>
-              {a.nom}
+              <span dir="auto">{a.nom}</span>
             </button>
           </h3>
           <p className="mt-0.5 truncate text-xs text-fg-2">
-            {a.ville}
+            <span dir="auto">{a.ville}</span>
             {typologie ? ` · ${typologie}` : ""}
           </p>
         </div>
@@ -264,7 +258,7 @@ export function ShelterCard({ shelter: a, onOpen }: { shelter: Shelter; onOpen: 
           <EtatAppro niveau={a.supplies} />
         </span>
       </div>
-      <Mesure label={t.ops_occupancy} value={`${n(a.occupants)} / ${n(a.capacity)} · ${pct} %`} pct={pct} etat={etatSaturation(pct)} />
+      <Mesure label={t.ops_occupancy} value={tpl(c.occupancy_line, { o: n(a.occupants), c: n(a.capacity), p: pourcent(pct) })} pct={pct} etat={etatSaturation(pct)} />
       {recense ? (
         <dl className="grid grid-cols-3 gap-2 rounded-xl bg-surface-2 px-2 py-2 text-center">
           {ages.map((d) => (
@@ -282,7 +276,9 @@ export function ShelterCard({ shelter: a, onOpen }: { shelter: Shelter; onOpen: 
         <Ligne label={t.ops_staff}>
           <span className="tabular-nums">{n(a.staff)}</span>
         </Ligne>
-        <Ligne label={t.ops_needs}>{a.needs.trim() || "—"}</Ligne>
+        <Ligne label={t.ops_needs}>
+          <span dir="auto">{a.needs.trim() || "—"}</span>
+        </Ligne>
       </dl>
       <Pied label={t.view} />
     </li>

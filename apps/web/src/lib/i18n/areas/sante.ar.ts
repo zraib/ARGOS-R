@@ -3,11 +3,30 @@ import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
 
 export const SANTE_AR: SanteDict = {
   title: "الصحة والمسؤوليات",
+  ratio: "{n} من {total}",
+
+  // --- فئات المؤسسات (عوامل التصفية، المفاتيح، البطاقات) ---
+  kind_short: {
+    mil: "عسكري",
+    mil_field: "ميداني عسكري",
+    civ_univ: "جامعي (CHU)",
+    civ_reg: "جهوي (CHR)",
+    civ: "مدني (CHP)",
+    civ_field: "ميداني مدني",
+  },
+  kind_long: {
+    mil: "مستشفى عسكري",
+    mil_field: "مستشفى ميداني عسكري",
+    civ_univ: "مستشفى جامعي مدني",
+    civ_reg: "مستشفى جهوي مدني",
+    civ: "مستشفى مدني",
+    civ_field: "مستشفى ميداني مدني",
+  },
 
   // --- Hospinet : الشاشة ---
   hn_view_label: "عرض الشبكة",
   hn_filters_label: "التصفية حسب الفئة",
-  hn_shown: "{n} من {total} مؤسسة",
+  hn_shown: "المؤسسات: {n} من {total}",
   hn_none_match: "لا توجد مؤسسة مطابقة لهذا البحث.",
   hn_reset_filters: "مسح عوامل التصفية",
   hn_state_unknown: "غير مصرَّح به",
@@ -17,6 +36,7 @@ export const SANTE_AR: SanteDict = {
   hn_detail_tabs: "أقسام البطاقة",
   hn_loading: "جارٍ تحميل الشبكة…",
   hn_empty: "لا توجد أي مؤسسة مسجّلة في الشبكة.",
+  hn_reserved: "الأسرّة المحجوزة: {n}",
 
   // --- Hospinet : الخلاصة والرسوم ---
   ia_source_ai: "صياغة الذكاء الاصطناعي المحلي",
@@ -24,16 +44,31 @@ export const SANTE_AR: SanteDict = {
   ia_offline_title: "الذكاء الاصطناعي المحلي غير متصل",
   ia_offline_text: "النموذج المحلي لا يستجيب. تُحسب الخلاصة مباشرة من الأرقام المصرَّح بها: القيم دقيقة، والصياغة فقط أبسط.",
   ia_facts: "مؤشرات الشبكة",
-  hn_tense_line: "{t} تحت الضغط · {c} في وضع مريح",
+  ia_sum: {
+    network: "شبكة هوسبينت — المؤسسات الدائمة: {h}؛ المستشفيات الميدانية: {c}.",
+    none: "لم تُصرّح أي مؤسسة بنسبة إشغالها بعد: الأسرّة الشاغرة والتشبع غير مصرَّح بهما.",
+    partial: "أرقام مصرَّح بها من {n} من أصل {total} مؤسسة؛ البقية غير مصرَّح بها.",
+    beds: "الأسرّة: {lits}؛ الأسرّة الشاغرة: {free} ({p})؛ أسرّة الإنعاش الشاغرة: {reaFree} من {rea}.",
+    state: "الحالة العامة: {etat} (نسبة الإشغال {p}).",
+    levels: "المؤسسات المشبّعة (92% فأكثر): {s}؛ المتوترة (من 75 إلى 91%): {t}؛ العادية (أقل من 75%): {r}.",
+    net_mil: "الشبكة العسكرية — المؤسسات: {h}؛ الأسرّة: {lits}؛ الأسرّة الشاغرة: {p}.",
+    net_civ: "الشبكة المدنية — المؤسسات: {h}؛ الأسرّة: {lits}؛ الأسرّة الشاغرة: {p}.",
+    field: "المستشفيات الميدانية المنتشرة: {n}؛ الأسرّة الشاغرة: {free} من {cap} ({p}).",
+    busy: "المصالح الأكثر ضغطًا: {liste}.",
+    busy_item: "{nom} ({p})",
+    sep: "، ",
+    fleet: "الأسطول الصحي — سيارات الإسعاف: {amb}؛ المروحيات الطبية: {heli}. الطاقم الطبي: {staff}.",
+  },
+  hn_tense_line: "متوترة: {t} · عادية: {c}",
   hn_details: "عرض التفاصيل",
   hn_ring_share: "أي {p} من مجموع الأسرّة",
-  hn_comfortable_pl: "في وضع مريح",
-  hn_tense_pl: "تحت الضغط",
+  hn_comfortable_pl: "عادية",
+  hn_tense_pl: "متوترة",
   hn_beds_free_pct: "الأسرّة الشاغرة ({p})",
   hn_icu_total: "أسرّة الإنعاش",
   hn_icu_net: "الإنعاش · {l}",
   hn_occ_of: "نسبة الإشغال {p}",
-  hn_people: "{n} فرد",
+  hn_people: "الأفراد: {n}",
   hn_svc_free: "{f} شاغرة من {t}",
   hn_data_note: "أرقام مجمَّعة من المؤسسات التي صرّحت بنسبة إشغالها.",
   hn_chart_alt_services: "الإشغال حسب المصلحة، من الأكثر ضغطًا إلى الأقل",
@@ -54,7 +89,7 @@ export const SANTE_AR: SanteDict = {
   af_ranks_line: "المراتب من 1 إلى {n} من أصل {total}",
   af_col_rank: "المرتبة",
   af_col_facility: "المؤسسة",
-  af_required_line: "{n} مصلحة مطلوبة",
+  af_required_line: "المصالح المطلوبة: {n}",
   af_open_record: "فتح بطاقة {nom}",
   af_presets: "مدن مرجعية",
   af_setup: "إعدادات الإخلاء",
@@ -62,12 +97,22 @@ export const SANTE_AR: SanteDict = {
   af_svc_present: "متوفر",
   af_svc_absent: "غير متوفر",
 
+  af_just: {
+    empty: "لا توجد مؤسسة مصنَّفة داخل النطاق. وسّع النطاق، أو أدرج المستشفيات الميدانية، أو قلّل المصالح المطلوبة.",
+    empty_radius: "لا توجد مؤسسة مصنَّفة في نطاق {km} كم. وسّع النطاق، أو أدرج المستشفيات الميدانية، أو قلّل المصالح المطلوبة.",
+    name_city: "{nom} ({ville})",
+    head: "ترتيب محسوب — في الصدارة: {nom} (النتيجة: {score} / 100؛ مدة النقل: {min} د؛ المسافة: {km} كم).",
+    row: "· {nom} — النتيجة: {score} · مدة النقل: {min} د · المسافة: {km} كم · الإشغال: {p} · المصالح المطلوبة المتوفرة: {a} من {b} · الأسرّة الشاغرة المقدَّرة: {lits}.",
+    note: "متوسط إشغال المؤسسات المصنَّفة: {p}.",
+    note_saturated: "متوسط إشغال المؤسسات المصنَّفة: {p}؛ المؤسسات المشبّعة (92% فأكثر): {n}.",
+  },
+
   // --- محرّر المصالح ---
   wd_beds_unit: "سرير",
 
   // --- مصلحة حفظ الجثامين ---
   mg_view_label: "عرض المصلحة",
-  mg_sites_open: "منها {n} مفتوحة",
+  mg_sites_open: "المفتوحة: {n}",
   mg_level_filter: "التصفية حسب المستوى",
   mg_status_filter: "التصفية حسب الحالة",
   mg_shown: "{n} من {total}",
@@ -78,7 +123,9 @@ export const SANTE_AR: SanteDict = {
   mg_site_identity: "هوية الموقع",
   mg_identity_block: "الهوية",
   mg_loading: "جارٍ تحميل السجل…",
-  mg_failed: "لم يستجب السجل.",
+  mg_failed: "لم يستجب السجل. تحقق من الاتصال بخادم IRIS ثم أعد المحاولة.",
+  mg_pending_n: "في انتظار الاستلام: {n}",
+  mg_actions: "إجراءات المصلحة",
 
   // --- مسؤوليتي ---
   rs_update: "تحديث",
@@ -92,7 +139,7 @@ export const SANTE_AR: SanteDict = {
   rs_of_total: "من {t}",
   rs_heli_n: "المروحيات: {n}",
   rs_figures: "أرقام يجب تحيينها",
-  rs_figures_hint: "هذه القيم تغذّي Hospinet و OPSnet والخريطة: لا قيمة لها إلا إذا كانت محيَّنة.",
+  rs_figures_hint: "هذه القيم تغذّي هوسبينت و OPSnet والخريطة: لا قيمة لها إلا إذا كانت محيَّنة.",
 
   // --- الإشراف ---
   sv_kind_label: "نوع الكيان",
@@ -102,12 +149,14 @@ export const SANTE_AR: SanteDict = {
   sv_online: "متصلون",
   sv_late_pill: "تقرير متأخر",
   sv_late_by: "متأخر بـ {h} س",
+  sv_show_all: "عرض الكل ({n})",
+  sv_show_less: "طيّ القائمة",
   sv_search: "ابحث عن كيان أو مدينة…",
   sv_none_match: "لا يوجد كيان مطابق لهذا البحث.",
   sv_no_holder: "بدون مسؤول",
-  sv_beds_free: "{f} / {t} سرير شاغر",
-  sv_beds_unreported: "{t} سرير · الإشغال غير مصرَّح به",
-  sv_unit_line: "{e} فرد · الجاهزية {r} %",
-  sv_shelter_line: "{o} / {c} مأوي",
-  sv_morgue_line: "{c} موضع",
+  sv_beds_free: "الأسرّة الشاغرة: {f} من {t}",
+  sv_beds_unreported: "الأسرّة: {t} · الإشغال غير مصرَّح به",
+  sv_unit_line: "التعداد {e} · الجاهزية {r}",
+  sv_shelter_line: "النزلاء: {o} من {c}",
+  sv_morgue_line: "المواضع: {c}",
 };

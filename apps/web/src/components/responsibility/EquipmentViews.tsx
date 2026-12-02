@@ -6,7 +6,8 @@
 // Écriture via /equipment-parks/:unitId/items, cantonnée (@RequireScope("equipment")).
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useArgos, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import { labelValue } from "@/lib/i18n/format";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -30,6 +31,7 @@ const COND_TONES: Record<EquipItem["cond"], Tone> = { ok: "green", repair: "ambe
  */
 export function EquipmentPark({ unitId, children }: { unitId: string; children?: ReactNode }) {
   const m = useModules();
+  const t = useDict();
   const units = useArgos((s) => s.units);
   const showToast = useArgos((s) => s.showToast);
   const [items, setItems] = useState<EquipItem[] | null>(null);
@@ -111,8 +113,8 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
                     </dd>
                   </dl>
                   <div className="flex shrink-0 gap-1">
-                    <IconButton icon={UI_ICONS.edit} label={`${m.resp.edit} : ${it.desig}`} onClick={() => setEditing(it)} />
-                    <IconButton icon={UI_ICONS.trash} label={`${m.resp.delete} : ${it.desig}`} danger onClick={() => setConfirmDel(it)} />
+                    <IconButton icon={UI_ICONS.edit} label={labelValue(t, m.resp.edit, it.desig)} onClick={() => setEditing(it)} />
+                    <IconButton icon={UI_ICONS.trash} label={labelValue(t, m.resp.delete, it.desig)} danger onClick={() => setConfirmDel(it)} />
                   </div>
                 </li>
               );

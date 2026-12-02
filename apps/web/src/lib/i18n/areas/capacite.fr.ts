@@ -1,19 +1,25 @@
 // IRIS — chaînes de l'aire « capacite », français (fr). Référence du type : une
 // clé ajoutée ici doit l'être aussi dans capacite.en.ts et capacite.ar.ts.
+//
+// Typographie : dans les chaînes, une espace insécable (U+00A0, saisie telle
+// quelle) précède « : », « % » et « ; », suit « « », précède « » » et sépare un
+// nombre de son unité.
 
 export const CAPACITE_FR = {
   /** Titre court de l'aire, repris par ses écrans. */
   title: "Capacité",
 
   // --- communs aux écrans des forces et du soutien ---
-  /** État d'une jauge. Toujours écrit : la couleur ne le porte jamais seule. */
+  /** État d'UNE jauge. Toujours écrit : la couleur ne le porte jamais seule. */
   etat: { ok: "Nominal", tendu: "Tendu", critique: "Critique" },
-  /** Disponibilité d'UNE unité ; les légendes, au pluriel, gardent `ops_*`. */
-  unit_state: { ready: "Prête", standby: "En alerte", deployed: "Déployée" },
   loading: "Chargement…",
   /** Compteur d'une liste filtrée, lu par les lecteurs d'écran. */
   shown: "{n} affichés sur {total}",
   open_sheet: "Ouvrir la fiche de {nom}",
+  /** Complément d'un chiffre clé : « 1 305 » puis « sur 3 450 ». */
+  of_total: "sur {t}",
+  /** Légende d'une jauge d'occupation : « 120 sur 300 · 40 % ». */
+  occupancy_line: "{o} sur {c} · {p}",
 
   // --- accueil de la section : ce qu'on peut engager maintenant ---
   overview: {
@@ -22,6 +28,8 @@ export const CAPACITE_FR = {
     units: "Unités prêtes",
     units_empty: "Aucune unité déclarée",
     strength: "Effectif disponible",
+    /** Part de l'EFFECTIF (masculin) ; les unités, elles, sont « Déployées ». */
+    strength_deployed: "Déployé",
     strength_empty: "Aucun effectif déclaré",
     beds: "Lits libres",
     beds_empty: "Aucun établissement déclaré",
@@ -50,22 +58,39 @@ export const CAPACITE_FR = {
     filter: "Filtrer par disponibilité",
     all: "Toutes",
     search: "Rechercher une unité, une ville…",
-    empty: "Aucune unité déclarée pour l'instant.",
+    empty: "Aucune unité déclarée.",
+    /** Pour qui peut créer : `{action}` reprend le libellé du bouton de la barre d'outils. */
+    empty_manage: "Aucune unité déclarée. Utilisez « {action} » pour créer la première.",
     tabs: "Volets de la fiche",
+    equipment_caption: "Équipements de l'unité",
   },
 
   // --- personnel ---
   personnel: {
     filter: "Filtrer par déploiement",
+    caption: "Comptes de la station et leur déploiement",
   },
 
   // --- OPSnet ---
   opsnet: {
     views: "Vues d'OPSnet",
     census_missing: "Recensement par âge non saisi",
-    tents: "{n} tentes × {p}",
+    tents: "Tentes : {n} × {p}",
     need: "Besoin à couvrir",
     result: "Classement",
+    units_ranking: "Classement des unités",
+    shelters_ranking: "Classement des abris",
+    critical: "Abris en rupture d'approvisionnement : {n}.",
+    available_now: "{p} de l'effectif disponible immédiatement",
+    places_left: "Places restantes : {n}",
+    minutes: "{n} min",
+    km: "{n} km",
+    /** Verdict de l'affecteur : `{besoin}` reprend le libellé du champ et sa valeur. */
+    cover_none: "Besoin non couvert par le réseau — {besoin}.",
+    cover_ok: "{verdict} — {besoin}.",
+    excluded_units: "Unités écartées (hors rayon ou déjà déployées) : {n}.",
+    excluded_shelters: "Abris écartés (saturés ou hors rayon) : {n}.",
+    no_position: "Abris classés sans temps de route, leur commune étant absente du référentiel : {n}.",
   },
 
   // --- traceurs ---
@@ -81,14 +106,23 @@ export const CAPACITE_FR = {
     registry: "Registre des traceurs",
     /** Un traceur sans contact depuis trop longtemps. */
     silent: "Muet",
+    speed: "{v} km/h",
+    /** Confirmation d'une suppression définitive : le titre nomme le traceur. */
+    delete_title: "Supprimer le traceur « {nom} » ?",
+    delete_text: "Le traceur quitte le registre, n'est plus admis à écrire sur la carte et sa trace passée est perdue ; l'archivage, lui, la conserve.",
+    deleting: "Suppression…",
+    deleted: "Traceur supprimé.",
+    delete_failed: "Suppression refusée par le serveur. Vérifiez vos droits et la liaison, puis réessayez.",
   },
 
   // --- moyens et équipements ---
   equip: {
     views: "Vues de l'inventaire",
     tab_alerts: "Alertes",
-    alerts_empty: "Aucune référence sous son seuil.",
+    alerts_empty: "Aucun article sous son seuil.",
     search: "Rechercher un article, une unité…",
+    catalog_caption: "Articles du catalogue",
+    movements_caption: "Mouvements de stock",
   },
 
   // --- abris ---
@@ -97,7 +131,9 @@ export const CAPACITE_FR = {
     kpi_free: "Places libres",
     kpi_critical: "En rupture",
     search: "Rechercher un abri, une commune…",
-    empty: "Aucun abri ouvert pour l'instant.",
+    empty: "Aucun abri ouvert.",
+    /** Pour qui peut créer : `{action}` reprend le libellé du bouton de la barre d'outils. */
+    empty_manage: "Aucun abri ouvert. Utilisez « {action} » pour créer le premier.",
   },
 
   // --- modales de création ---
@@ -106,8 +142,11 @@ export const CAPACITE_FR = {
     hospital_name_ph: "Hôpital Militaire de Tanger",
     creating: "Création…",
     failed: "Création refusée par le serveur. Vérifiez vos droits et la liaison, puis réessayez.",
-    /** Sous le champ libre « Ville », que la liste du dessus remplit. */
-    city_help: "Reprise de la liste ci-dessus ; à corriger si la localité n'y figure pas.",
+    /** Champ libre sous la cascade région / province / ville, qui le remplit. */
+    locality: "Localité (saisie libre)",
+    /** L'établissement existe, mais une partie de ses services a été refusée. */
+    wards_partial: "Établissement créé, mais services non enregistrés : {n}. Ils restent à déclarer depuis sa fiche.",
+    city_help: "Reprise de la liste ci-dessus ; à corriger si la localité n'y figure pas.",
   },
 };
 

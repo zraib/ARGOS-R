@@ -27,6 +27,7 @@ import { isSuperAdmin } from "@/lib/roles";
 import type { ResponsibilityKind } from "@/lib/roles";
 import { isOnlineAs, responsibleOf } from "@/lib/responsibles";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { SupervisionProvider } from "@/components/responsibility/Shared";
 import { HospitalDashboard } from "@/components/responsibility/HospitalViews";
 import { UnitDashboard } from "@/components/responsibility/UnitViews";
@@ -52,10 +53,14 @@ const KIND_ICONS: Record<ResponsibilityKind, string> = {
 
 const KINDS: ResponsibilityKind[] = ["hospital", "unit", "shelter", "morgue", "equipment"];
 
+/** Entités muettes montrées d'emblée ; le reste se déplie à la demande. */
+const LATE_SHOWN = 5;
+
 export default function SupervisionPage() {
   const m = useModules();
   const t = useDict();
   const s = m.sante;
+  const { n, pct } = useFormat();
   const role = useArgos((st) => st.role);
   const hospitals = useArgos((st) => st.hospitals);
   const units = useArgos((st) => st.units);
@@ -67,6 +72,7 @@ export default function SupervisionPage() {
   const [kind, setKind] = useState<ResponsibilityKind>("hospital");
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [allLate, setAllLate] = useState(false);
   const [shelters, setShelters] = useState<Shelter[]>([]);
   const [morgues, setMorgues] = useState<MorgueSite[]>([]);
 
@@ -88,15 +94,19 @@ export default function SupervisionPage() {
         .filter((h) => (h.kind ?? "mil") === "mil")
         .map((h) => {
           const libres = freeBeds(h);
-          return { id: h.id, nom: h.nom, sub: `${h.ville} · ${libres === null ? tpl(s.sv_beds_unreported, { t: h.lits }) : tpl(s.sv_beds_free, { f: libres, t: h.lits })}` };
+          return {
+            id: h.id,
+            nom: h.nom,
+            sub: `${h.ville} · ${libres === null ? tpl(s.sv_beds_unreported, { t: n(h.lits) }) : tpl(s.sv_beds_free, { f: n(libres), t: n(h.lits) })}`,
+          };
         }),
-      unit: units.map((u) => ({ id: u.id, nom: u.nom, sub: `${u.ville} · ${tpl(s.sv_unit_line, { e: u.eff, r: u.readiness })}` })),
-      shelter: shelters.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_shelter_line, { o: x.occupants, c: x.capacity })}` })),
-      morgue: morgues.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_morgue_line, { c: x.capacity })}` })),
+      unit: units.map((u) => ({ id: u.id, nom: u.nom, sub: `${u.ville} · ${tpl(s.sv_unit_line, { e: n(u.eff), r: pct(u.readiness) })}` })),
+      shelter: shelters.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_shelter_line, { o: n(x.occupants), c: n(x.capacity) })}` })),
+      morgue: morgues.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_morgue_line, { c: n(x.capacity) })}` })),
       // Un parc par unité détentrice.
       equipment: units.map((u) => ({ id: u.id, nom: `${m.resp.e_park} — ${u.nom}`, sub: u.ville })),
     }),
-    [hospitals, units, shelters, morgues, m, s],
+    [hospitals, units, shelters, morgues, m, s, n, pct],
   );
 
   // Le serveur signale toute entité muette, y compris celles qui n'ont pas de
@@ -163,45 +173,63 @@ export default function SupervisionPage() {
   return (
     <section className="flex animate-fade-in flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={s.sv_entities} value={total} icon={UI_ICONS.shield} tint="gray" />
-        <StatTile label={s.sv_late} value={late.length} sub={tpl(s.rs_of_total, { t: total })} icon={UI_ICONS.alert} tint={late.length > 0 ? "danger" : "green"} />
-        <StatTile label={s.sv_holders} value={holders.length} icon={UI_ICONS.users} tint="gray" />
-        <StatTile label={s.sv_online} value={holdersOnline} sub={tpl(s.rs_of_total, { t: holders.length })} icon={UI_ICONS.activity} tint={holdersOnline > 0 ? "green" : "gray"} />
+        <StatTile label={s.sv_entities} value={n(total)} icon={UI_ICONS.shield} tint="gray" />
+        <StatTile label={s.sv_late} value={n(late.length)} sub={tpl(s.rs_of_total, { t: n(total) })} icon={UI_ICONS.alert} tint={late.length > 0 ? "danger" : "green"} />
+        <StatTile label={s.sv_holders} value={n(holders.length)} icon={UI_ICONS.users} tint="gray" />
+        <StatTile label={s.sv_online} value={n(holdersOnline)} sub={tpl(s.rs_of_total, { t: n(holders.length) })} icon={UI_ICONS.activity} tint={holdersOnline > 0 ? "green" : "gray"} />
       </div>
 
       {/* Les entités muettes, toutes natures confondues : un silence est un
-          signal, et il se traite avant de parcourir les listes. */}
+          signal, et il se traite avant de parcourir les listes. La liste prend
+          sa hauteur dans la page — les premières d'emblée, le reste à la
+          demande — plutôt que de défiler dans un cadre qui défile déjà. */}
       {late.length > 0 && (
-        <Panel title={t.sit_missing_title} actions={<Pill tone="red" label={String(late.length)} />} flush>
-          <ul className="max-h-64 divide-y divide-line overflow-y-auto">
-            {late.map((x) => {
-              const never = x.lastAt === null || x.overdueMin < 0;
-              return (
-                <li key={`${x.entityKind}-${x.entityId}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setKind(x.entityKind);
-                      setSelected(x.entityId);
-                    }}
-                    className="cible-tactile flex w-full items-center gap-3 px-4 py-2.5 text-start transition-colors hover:bg-surface-2"
-                  >
-                    <Icon path={KIND_ICONS[x.entityKind]} size={16} className="shrink-0 text-fg-3" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium text-fg">{x.nom}</span>
-                      <span className="block truncate text-xs text-fg-3">
-                        {m.users.responsibility[x.entityKind]}
-                        {/* Au téléphone, le retard passe sous le nom : à droite, il le tronquait. */}
-                        <span className="font-semibold text-red-700 dark:text-danger-400 sm:hidden"> · {lateness(x.overdueMin, never)}</span>
+        <Panel title={t.sit_missing_title} actions={<Pill tone="red" label={n(late.length)} />} flush>
+          {/* Le bas du panneau est arrondi : le survol d'une ligne n'en déborde pas. */}
+          <div className="overflow-hidden rounded-b-card">
+            <ul id="supervision-retards" className="divide-y divide-line">
+              {(allLate ? late : late.slice(0, LATE_SHOWN)).map((x) => {
+                const never = x.lastAt === null || x.overdueMin < 0;
+                return (
+                  <li key={`${x.entityKind}-${x.entityId}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setKind(x.entityKind);
+                        setSelected(x.entityId);
+                      }}
+                      // Contour de focus vers l'intérieur : le panneau rogne ce qui dépasse.
+                      className="cible-tactile flex w-full items-center gap-3 px-4 py-2.5 text-start transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2"
+                    >
+                      <Icon path={KIND_ICONS[x.entityKind]} size={16} className="shrink-0 text-fg-3" />
+                      <span className="min-w-0 flex-1">
+                        <span dir="auto" className="block truncate text-[13px] font-medium text-fg [text-align:match-parent]">{x.nom}</span>
+                        <span className="block truncate text-xs text-fg-3">
+                          {m.users.responsibility[x.entityKind]}
+                          {/* Au téléphone, le retard passe sous le nom : à droite, il le tronquait. */}
+                          <span className="font-semibold text-red-700 dark:text-danger-400 sm:hidden"> · {lateness(x.overdueMin, never)}</span>
+                        </span>
                       </span>
-                    </span>
-                    <span className="shrink-0 text-xs font-semibold text-red-700 dark:text-danger-400 max-sm:hidden">{lateness(x.overdueMin, never)}</span>
-                    <Icon path={UI_ICONS.chevronRight} size={14} className="shrink-0 text-fg-3 rtl:rotate-180" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      <span className="shrink-0 text-xs font-semibold text-red-700 dark:text-danger-400 max-sm:hidden">{lateness(x.overdueMin, never)}</span>
+                      <Icon path={UI_ICONS.chevronRight} size={14} className="shrink-0 text-fg-3 rtl:rotate-180" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {late.length > LATE_SHOWN && (
+              <button
+                type="button"
+                aria-expanded={allLate}
+                aria-controls="supervision-retards"
+                onClick={() => setAllLate((v) => !v)}
+                className="cible-tactile flex w-full items-center justify-center gap-1.5 border-t border-line px-4 py-2.5 text-[13px] font-medium text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg focus-visible:-outline-offset-2"
+              >
+                {allLate ? s.sv_show_less : tpl(s.sv_show_all, { n: n(late.length) })}
+                <Icon path={UI_ICONS.chevronDown} size={14} className={allLate ? "rotate-180" : ""} />
+              </button>
+            )}
+          </div>
         </Panel>
       )}
 
@@ -219,7 +247,7 @@ export default function SupervisionPage() {
           <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input
             type="search"
-            className="input-champ ps-9 text-base md:text-sm lg:h-9 lg:py-0"
+            className="input-champ ps-9 text-base md:text-sm"
             placeholder={s.sv_search}
             aria-label={s.sv_search}
             value={query}
@@ -249,7 +277,7 @@ export default function SupervisionPage() {
                       onClick={() => setSelected(e.id)}
                       className="text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]"
                     >
-                      {e.nom}
+                      <span dir="auto">{e.nom}</span>
                     </button>
                   </h2>
                   <p className="mt-0.5 truncate text-xs text-fg-2">{e.sub}</p>
@@ -258,7 +286,7 @@ export default function SupervisionPage() {
                       // L'état se lit au point ET au mot : jamais à la couleur seule.
                       <span className="flex min-w-0 items-center gap-1.5 text-fg-2">
                         <span className={`h-2 w-2 shrink-0 rounded-full ${en ? "bg-emerald-500" : "bg-fg-3"}`} aria-hidden="true" />
-                        <span className="truncate">{holder.grade ? `${holder.grade} ${holder.nom}` : holder.nom}</span>
+                        <span dir="auto" className="truncate">{holder.grade ? `${holder.grade} ${holder.nom}` : holder.nom}</span>
                         <span className={`shrink-0 ${en ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-fg-3"}`}>· {en ? t.cm_online : t.cm_offline}</span>
                       </span>
                     ) : (

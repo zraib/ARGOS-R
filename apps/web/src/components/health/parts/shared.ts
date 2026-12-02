@@ -1,15 +1,16 @@
 // Aides partagées par les composants de la synthèse Hospinet.
 
+import { formatNumber, formatPercent } from "@/lib/i18n/format";
 import { loadLevel, type LoadLevel } from "@/components/responsibility/Shared";
 
+/** Entier avec les séparateurs de la langue de l'interface. */
 export function fmtInt(n: number): string {
-  if (n >= 1000) return n.toLocaleString("fr-FR");
-  return String(n);
+  return formatNumber(n);
 }
 
+/** Pourcentage borné à 0–100, écrit dans la langue de l'interface. */
 export function fmtPct(n: number): string {
-  const c = Math.max(0, Math.min(100, Math.round(n)));
-  return `${c} %`;
+  return formatPercent(Math.max(0, Math.min(100, Math.round(n))));
 }
 
 /** Palier d'occupation d'Hospinet : saturé à 92 %, en tension dès 75 %. */

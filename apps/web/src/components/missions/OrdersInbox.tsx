@@ -36,7 +36,7 @@ const MILESTONE_ORDER: MissionMilestoneKey[] = ["en_route", "on_site", "handover
 const STATE_TONE: Record<MissionState, Tone> = {
   issued: "amber",
   accepted: "blue",
-  in_progress: "green",
+  in_progress: "blue",
   declined: "red",
   completed: "gray",
   cancelled: "gray",

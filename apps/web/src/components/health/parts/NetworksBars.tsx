@@ -3,6 +3,7 @@
 import { useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { type HospinetFacts } from "@/lib/ai/llmHospinetSummary";
+import { kindLabel } from "@/lib/hospitals";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
 import { fmtInt, fmtPct, occLabelKey, occLevel } from "@/components/health/parts/shared";
@@ -35,7 +36,7 @@ export function NetworksBars({
           // se lirait comme un réseau à l'aise. On dit « non renseigné ».
           const muet = n.lits === 0;
           return (
-            <li key={n.reseau} title={muet ? undefined : tpl(m.hospinet.free_of_beds, { l: name(n.reseau), f: n.free, b: n.lits, p: fmtPct(n.pct) })}>
+            <li key={n.reseau} title={muet ? undefined : tpl(m.hospinet.free_of_beds, { l: name(n.reseau), f: fmtInt(n.free), b: fmtInt(n.lits), p: fmtPct(n.pct) })}>
               <div className={`mb-1.5 flex items-baseline justify-between gap-3 ${big ? "text-sm" : "text-xs"}`}>
                 <span className="flex min-w-0 items-center gap-1.5 font-medium text-fg">
                   <HealthGlyph kind={n.reseau === "militaire" ? "mil" : "civ_reg"} size={big ? 16 : 14} />
@@ -66,7 +67,7 @@ export function NetworksBars({
               <dt className="truncate text-[11px] font-medium uppercase tracking-wide text-fg-3">{tpl(m.sante.hn_icu_net, { l: name(n.reseau) })}</dt>
               <dd className="text-sm font-semibold tabular-nums text-fg">
                 {fmtInt(n.reaFree)}
-                <span className="font-normal text-fg-3"> / {fmtInt(n.rea)}</span>
+                <span className="font-normal text-fg-3"> {tpl(m.sante.hn_free_of, { t: fmtInt(n.rea) })}</span>
               </dd>
               <dd className={`text-xs tabular-nums ${LOAD_TEXT[occLevel(n.reaPct)]}`}>{tpl(m.sante.hn_occ_of, { p: fmtPct(n.reaPct) })}</dd>
             </div>
@@ -78,8 +79,8 @@ export function NetworksBars({
         {kinds.slice(0, 4).map((k) => (
           <li key={k.kind ?? k.label} className="flex min-w-0 items-center gap-1.5 text-xs text-fg-2">
             {k.kind ? <HealthGlyph kind={k.kind} size={14} /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-fg-3" aria-hidden="true" />}
-            <span className="truncate">{k.label}</span>
-            <span className="shrink-0 tabular-nums text-fg-3">{tpl(m.hospinet.count_fac, { n: k.count }).replace(/^\s*·\s*/, "")}</span>
+            <span className="truncate">{kindLabel(k.kind, m.sante)}</span>
+            <span className="shrink-0 tabular-nums text-fg-3">{fmtInt(k.count)}</span>
           </li>
         ))}
       </ul>

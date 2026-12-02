@@ -3,6 +3,25 @@ import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
 
 export const SANTE_EN: SanteDict = {
   title: "Health and responsibilities",
+  ratio: "{n} of {total}",
+
+  // --- facility categories (filters, legends, records) ---
+  kind_short: {
+    mil: "Military",
+    mil_field: "Military field",
+    civ_univ: "University (CHU)",
+    civ_reg: "Regional (CHR)",
+    civ: "Civilian (CHP)",
+    civ_field: "Civilian field",
+  },
+  kind_long: {
+    mil: "Military hospital",
+    mil_field: "Military field hospital",
+    civ_univ: "Civilian university hospital",
+    civ_reg: "Civilian regional hospital",
+    civ: "Civilian hospital",
+    civ_field: "Civilian field hospital",
+  },
 
   // --- Hospinet: screen ---
   hn_view_label: "Network view",
@@ -17,6 +36,7 @@ export const SANTE_EN: SanteDict = {
   hn_detail_tabs: "Record sections",
   hn_loading: "Loading the network…",
   hn_empty: "No facility is registered in the network.",
+  hn_reserved: "Reserved beds: {n}",
 
   // --- Hospinet: summary and charts ---
   ia_source_ai: "Written by the local AI",
@@ -24,11 +44,26 @@ export const SANTE_EN: SanteDict = {
   ia_offline_title: "Local AI offline",
   ia_offline_text: "The local model is not responding. The summary is computed directly from the reported figures: the values are exact, only the wording is plainer.",
   ia_facts: "Network markers",
-  hn_tense_line: "{t} under strain · {c} comfortable",
+  ia_sum: {
+    network: "Hospinet network — permanent facilities: {h}; field hospitals: {c}.",
+    none: "No facility has reported its occupancy yet: free beds and saturation are not reported.",
+    partial: "Figures reported by {n} of the {total} facilities; the others are not reported.",
+    beds: "Beds: {lits}; free beds: {free} ({p}); free intensive care beds: {reaFree} of {rea}.",
+    state: "Overall state: {etat} ({p} occupancy).",
+    levels: "Saturated facilities (92% and over): {s}; strained (75 to 91%): {t}; nominal (under 75%): {r}.",
+    net_mil: "Military network — facilities: {h}; beds: {lits}; free beds: {p}.",
+    net_civ: "Civilian network — facilities: {h}; beds: {lits}; free beds: {p}.",
+    field: "Field hospitals deployed: {n}; free beds: {free} of {cap} ({p}).",
+    busy: "Busiest wards: {liste}.",
+    busy_item: "{nom} ({p})",
+    sep: ", ",
+    fleet: "Medical fleet — ambulances: {amb}; medical helicopters: {heli}. Medical staff: {staff}.",
+  },
+  hn_tense_line: "Strained: {t} · nominal: {c}",
   hn_details: "View details",
   hn_ring_share: "i.e. {p} of all beds",
-  hn_comfortable_pl: "Comfortable",
-  hn_tense_pl: "Under strain",
+  hn_comfortable_pl: "Nominal",
+  hn_tense_pl: "Strained",
   hn_beds_free_pct: "Free beds ({p})",
   hn_icu_total: "ICU beds",
   hn_icu_net: "ICU · {l}",
@@ -54,7 +89,7 @@ export const SANTE_EN: SanteDict = {
   af_ranks_line: "Ranks 1 to {n} of {total}",
   af_col_rank: "Rank",
   af_col_facility: "Facility",
-  af_required_line: "{n} ward(s) required",
+  af_required_line: "Wards required: {n}",
   af_open_record: "Open the record of {nom}",
   af_presets: "Reference cities",
   af_setup: "Evacuation settings",
@@ -62,12 +97,22 @@ export const SANTE_EN: SanteDict = {
   af_svc_present: "Available",
   af_svc_absent: "Missing",
 
+  af_just: {
+    empty: "No facility ranked within the perimeter. Widen the radius, include field hospitals or reduce the wards required.",
+    empty_radius: "No facility ranked within a radius of {km} km. Widen the radius, include field hospitals or reduce the wards required.",
+    name_city: "{nom} ({ville})",
+    head: "Computed ranking — first: {nom} (score: {score} / 100; travel time: {min} min; distance: {km} km).",
+    row: "· {nom} — score: {score} · travel time: {min} min · distance: {km} km · occupancy: {p} · required wards present: {a} of {b} · estimated free beds: {lits}.",
+    note: "Average occupancy of the ranked facilities: {p}.",
+    note_saturated: "Average occupancy of the ranked facilities: {p}; saturated facilities (92% and over): {n}.",
+  },
+
   // --- wards editor ---
   wd_beds_unit: "beds",
 
   // --- Mortuary service ---
   mg_view_label: "Service view",
-  mg_sites_open: "{n} of them open",
+  mg_sites_open: "Open: {n}",
   mg_level_filter: "Filter by level",
   mg_status_filter: "Filter by status",
   mg_shown: "{n} of {total}",
@@ -78,7 +123,9 @@ export const SANTE_EN: SanteDict = {
   mg_site_identity: "Site identity",
   mg_identity_block: "Identity",
   mg_loading: "Loading the register…",
-  mg_failed: "The register did not respond.",
+  mg_failed: "The register did not respond. Check the link to the IRIS server, then try again.",
+  mg_pending_n: "To receive: {n}",
+  mg_actions: "Service actions",
 
   // --- My responsibility ---
   rs_update: "Update",
@@ -102,12 +149,14 @@ export const SANTE_EN: SanteDict = {
   sv_online: "Online",
   sv_late_pill: "Report overdue",
   sv_late_by: "{h} h overdue",
-  sv_search: "Search an entity, a city…",
+  sv_show_all: "Show all ({n})",
+  sv_show_less: "Collapse the list",
+  sv_search: "Search for an entity or a city…",
   sv_none_match: "No entity matches this search.",
   sv_no_holder: "No manager",
-  sv_beds_free: "{f} / {t} beds free",
-  sv_beds_unreported: "{t} beds · occupancy not reported",
-  sv_unit_line: "{e} personnel · readiness {r}%",
-  sv_shelter_line: "{o} / {c} sheltered",
-  sv_morgue_line: "{c} places",
+  sv_beds_free: "Free beds: {f} of {t}",
+  sv_beds_unreported: "Beds: {t} · occupancy not reported",
+  sv_unit_line: "Strength {e} · operational readiness {r}",
+  sv_shelter_line: "Sheltered: {o} of {c}",
+  sv_morgue_line: "Places: {c}",
 };

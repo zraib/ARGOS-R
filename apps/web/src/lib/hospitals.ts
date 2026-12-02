@@ -9,14 +9,22 @@
 // ============================================================================
 
 import type { FieldHospital, Hospital, HospitalKind } from "@/lib/types";
+import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
 import { MAP_GOLD } from "@/lib/map/palette";
 
 /** Descripteur visuel et textuel d'une catégorie d'établissement. */
 export interface HospitalKindDef {
   kind: HospitalKind;
-  /** Libellé court (légendes, puces de filtre). */
+  /**
+   * Libellé court en français. Valeur de référence (données, invite du modèle
+   * local) : à l'écran, le libellé vient de `kindLabel`, dans la langue de
+   * l'interface.
+   */
   label: string;
-  /** Libellé long (info-bulles, panneau de sélection). */
+  /**
+   * Libellé long en français, enregistré comme `type` d'un établissement à sa
+   * création. À l'écran, le libellé vient de `kindLong` ou `hospitalTypeLabel`.
+   */
   long: string;
   /** Couleur d'accentuation (bordure du marqueur, pastille de filtre). */
   color: string;
@@ -40,6 +48,31 @@ const BY_KIND = new Map(HOSPITAL_KINDS.map((d) => [d.kind, d]));
 /** Descripteur d'une catégorie (retombe sur « civil » si inconnue). */
 export function kindDef(k: HospitalKind | undefined): HospitalKindDef {
   return (k && BY_KIND.get(k)) || BY_KIND.get("civ")!;
+}
+
+/** Libellés traduits des catégories : l'aire « sante » du dictionnaire. */
+export type KindWording = Pick<SanteDict, "kind_short" | "kind_long">;
+
+/** Libellé court d'une catégorie (puces de filtre, légendes), dans la langue de l'interface. */
+export function kindLabel(k: HospitalKind | undefined, d: KindWording): string {
+  return d.kind_short[kindDef(k).kind];
+}
+
+/** Libellé long d'une catégorie (fiches, info-bulles), dans la langue de l'interface. */
+export function kindLong(k: HospitalKind | undefined, d: KindWording): string {
+  return d.kind_long[kindDef(k).kind];
+}
+
+/**
+ * Type affiché d'un établissement fixe. Un `type` saisi librement est une
+ * donnée : il s'affiche tel quel. Un `type` absent, ou égal au libellé français
+ * par défaut d'une catégorie, se lit dans la langue de l'interface.
+ */
+export function hospitalTypeLabel(h: Pick<Hospital, "kind" | "nom" | "type">, d: KindWording): string {
+  const type = h.type?.trim();
+  if (!type) return kindLong(hospKind(h), d);
+  const known = HOSPITAL_KINDS.find((k) => k.long === type);
+  return known ? d.kind_long[known.kind] : type;
 }
 
 /**

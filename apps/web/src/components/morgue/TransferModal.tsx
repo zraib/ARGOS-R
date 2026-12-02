@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
 import { FIELD, FormError, LABEL } from "@/components/responsibility/Shared";
 import { nearestSites } from "@/lib/morgue";
+import { pickOrDefault } from "@/components/responsibility/formState";
 import type { MorgueSite, MortuaryRecord } from "@/lib/types";
 
 /** Le corps part vers un autre site — du plus proche au plus loin, avec ses places libres ; la réception se confirme là-bas. */
@@ -22,7 +23,10 @@ export function TransferModal({
   const showToast = useArgos((s) => s.showToast);
   const origine = sites.find((s) => s.id === record.mid);
   const choix = nearestSites(origine?.ll, sites, records, { region: origine?.region }).filter((x) => x.site.id !== record.mid);
-  const [toMid, setToMid] = useState(choix[0]?.site.id ?? "");
+  // Destination : le site choisi, sinon le mieux placé — la valeur affichée
+  // et la valeur envoyée restent la même si la liste arrive après l'ouverture.
+  const [choisi, setChoisi] = useState("");
+  const toMid = pickOrDefault(choisi, choix.map((x) => x.site.id), choix[0]?.site.id);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -50,7 +54,7 @@ export function TransferModal({
       <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
         <label className="block">
           <span className={LABEL}>{m.morgue.t_to}</span>
-          <select className={FIELD} value={toMid} onChange={(e) => setToMid(e.target.value)}>
+          <select className={FIELD} value={toMid} onChange={(e) => setChoisi(e.target.value)}>
             {choix.map(({ site, km, free }) => (
               <option key={site.id} value={site.id} disabled={free <= 0}>
                 {site.nom} · {km !== null ? `${Math.round(km)} km · ` : ""}{free} {m.morgue.t_free}

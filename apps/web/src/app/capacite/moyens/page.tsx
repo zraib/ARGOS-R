@@ -88,7 +88,7 @@ export default function InventairePage() {
           {/* Tableau : à partir de `md`, la densité redevient lisible. */}
           {rows.length > 0 && (
             <div className="hidden md:block">
-              <Table headers={[m.common.ref, m.equip.col_item, m.common.unit, m.equip.col_stock, m.equip.col_threshold, m.common.status]}>
+              <Table caption={c.equip.catalog_caption} headers={[m.common.ref, m.equip.col_item, m.common.unit, m.equip.col_stock, m.equip.col_threshold, m.common.status]}>
                 {rows.map((e) => {
                   const low = e.stock < e.threshold;
                   const cond = CONDITION[e.cond];
@@ -161,7 +161,7 @@ export default function InventairePage() {
           {/* Tableau : à partir de `md`, la densité redevient lisible. */}
           {moves.length > 0 && (
             <div className="hidden md:block">
-              <Table headers={[m.common.date, m.equip.col_type, m.equip.col_item, t.h_qty, m.equip.col_from, m.equip.col_to, m.common.author]}>
+              <Table caption={c.equip.movements_caption} headers={[m.common.date, m.equip.col_type, m.equip.col_item, t.h_qty, m.equip.col_from, m.equip.col_to, m.common.author]}>
                 {moves.map((mv) => (
                   <tr key={mv.id} className={TR}>
                     <td className={TD_MONO}>{mv.date}</td>

@@ -12,6 +12,8 @@ import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { UI_ICONS } from "@/lib/icons";
 import { incidentHref } from "@/lib/nav";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { isSuperAdmin } from "@/lib/roles";
 import type { Tracker, TrackerSource, TrackerTargetKind } from "@/lib/tracking/tracker";
 import { TRACKER_TARGET_KINDS, contactAge, isStale } from "@/lib/tracking/tracker";
@@ -64,6 +66,7 @@ export default function TraceursPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [declarer, setDeclarer] = useState<false | "device" | "app">(false);
   const [edite, setEdite] = useState<Tracker | null>(null);
+  const [aSupprimer, setASupprimer] = useState<Tracker | null>(null);
   const [mien, setMien] = useState<Tracker | null | undefined>(undefined);
   const [q, setQ] = useState("");
 
@@ -173,7 +176,7 @@ export default function TraceursPage() {
         ) : (
           <ul className={GRILLE_CARTES}>
             {vus.map((x) => (
-              <CarteTraceur key={x.id} tracker={x} onEdit={() => setEdite(x)} canDelete={canDelete} onDeleted={charger} />
+              <CarteTraceur key={x.id} tracker={x} onEdit={() => setEdite(x)} onDelete={canDelete ? () => setASupprimer(x) : undefined} />
             ))}
           </ul>
         )}
@@ -199,7 +202,61 @@ export default function TraceursPage() {
           }}
         />
       )}
+      {aSupprimer && (
+        <SuppressionTraceur
+          tracker={aSupprimer}
+          onClose={() => setASupprimer(null)}
+          onDone={async () => {
+            setASupprimer(null);
+            await Promise.all([charger(), chargerMien()]);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+// --- suppression définitive : demandée, puis confirmée -------------------------
+
+/**
+ * La suppression ne se rattrape pas : elle se confirme, le traceur nommé dans
+ * le titre et la conséquence écrite. Un refus du serveur est dit et laisse la
+ * fenêtre ouverte — le traceur est toujours au registre.
+ */
+function SuppressionTraceur({ tracker, onClose, onDone }: { tracker: Tracker; onClose: () => void; onDone: () => Promise<void> }) {
+  const t = useDict();
+  const c = useModules().capacite;
+  const showToast = useArgos((s) => s.showToast);
+  const [busy, setBusy] = useState(false);
+
+  const supprimer = async () => {
+    if (busy) return;
+    setBusy(true);
+    const { error } = await api.deleteTracker(tracker.id).catch(() => ({ error: true }));
+    if (error) {
+      showToast(c.trackers.delete_failed);
+      setBusy(false);
+      return;
+    }
+    showToast(c.trackers.deleted);
+    await onDone();
+  };
+
+  return (
+    <Modal open title={tpl(c.trackers.delete_title, { nom: tracker.label })} onClose={busy ? () => {} : onClose} size="sm">
+      <div className="flex flex-col gap-4">
+        <p className="text-sm leading-relaxed text-fg-2">{c.trackers.delete_text}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose} disabled={busy}>
+            {t.cancel}
+          </button>
+          <button type="button" className="btn-danger cible-tactile text-sm" onClick={() => void supprimer()} disabled={busy}>
+            <Icon path={UI_ICONS.trash} size={15} />
+            {busy ? c.trackers.deleting : t.act_delete}
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -213,6 +270,7 @@ export default function TraceursPage() {
  */
 function MaPosition({ mien, onDeclare }: { mien: Tracker | null | undefined; onDeclare: () => void }) {
   const t = useDict();
+  const { n, time } = useFormat();
   const share = useShare();
   if (mien === undefined) return null;
   const actif = share.active && share.trackerId === mien?.id;
@@ -251,13 +309,24 @@ function MaPosition({ mien, onDeclare }: { mien: Tracker | null | undefined; onD
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs tabular-nums">
           <Pill tone={actif ? "green" : "gray"} label={actif ? t.trk_share_on : t.trk_share_off} />
           <span className="text-fg-2">
-            {t.trk_share_last} : {share.lastAt ? new Date(share.lastAt).toLocaleTimeString() : "—"}
-            {share.sent > 0 ? ` (${share.sent})` : ""}
+            {labelValue(t, t.trk_share_last, share.lastAt ? time(share.lastAt) : "—")}
+            {share.sent > 0 ? ` (${n(share.sent)})` : ""}
           </span>
-          <span className="min-w-0 break-words font-mono text-fg-3">
-            {mien.label}
-            {mien.target ? ` · ${t[`trk_kind_${mien.target.kind}` as const]} ${mien.target.id}` : ""}
-            {mien.incidentId ? ` · ${mien.incidentId}` : ""}
+          {/* Chasse fixe sur les seuls codes : un libellé peut être écrit en arabe. */}
+          <span className="min-w-0 break-words text-fg-3">
+            <span dir="auto">{mien.label}</span>
+            {mien.target && (
+              <>
+                {" · "}
+                {t[`trk_kind_${mien.target.kind}` as const]} <span className="font-mono">{mien.target.id}</span>
+              </>
+            )}
+            {mien.incidentId && (
+              <>
+                {" · "}
+                <span className="font-mono">{mien.incidentId}</span>
+              </>
+            )}
           </span>
           {share.error && (
             <span role="alert" className={`font-semibold ${ETAT_TEXTE.critique}`}>
@@ -275,25 +344,18 @@ function MaPosition({ mien, onDeclare }: { mien: Tracker | null | undefined; onD
 function CarteTraceur({
   tracker,
   onEdit,
-  canDelete,
-  onDeleted,
+  onDelete,
 }: {
   tracker: Tracker;
   onEdit: () => void;
-  canDelete: boolean;
-  onDeleted: () => Promise<void>;
+  /** Demande de suppression (elle se confirme ensuite) ; absente pour qui n'en a pas le droit. */
+  onDelete?: () => void;
 }) {
   const t = useDict();
   const c = useModules().capacite;
-  const [busy, setBusy] = useState(false);
+  const n = useNombre();
   const muet = isStale(tracker);
   const age = contactAge(tracker);
-
-  const supprimer = async () => {
-    setBusy(true);
-    await api.deleteTracker(tracker.id);
-    await onDeleted();
-  };
 
   return (
     // Un traceur retiré du service reste lisible, mais se voit retiré : contour
@@ -319,8 +381,15 @@ function CarteTraceur({
           <h3 dir="auto" className="truncate text-sm font-semibold text-fg [text-align:match-parent]" title={tracker.label}>
             {tracker.label}
           </h3>
-          <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-fg-2">
-            {tracker.source === "app" ? `${t.trk_app_badge} · ${tracker.account ?? ""}` : tracker.imei}
+          {/* Chasse fixe sur le matricule ou l'IMEI seulement, pas sur le mot qui les précède. */}
+          <p className="mt-0.5 truncate text-xs text-fg-2">
+            {tracker.source === "app" ? (
+              <>
+                {t.trk_app_badge} · <span className="font-mono">{tracker.account ?? ""}</span>
+              </>
+            ) : (
+              <span className="font-mono tabular-nums">{tracker.imei}</span>
+            )}
           </p>
         </div>
 
@@ -328,13 +397,12 @@ function CarteTraceur({
           <button className={BOUTON_ICONE} title={t.act_edit} aria-label={`${t.act_edit} — ${tracker.label}`} onClick={onEdit}>
             <Icon path={UI_ICONS.edit} size={15} />
           </button>
-          {canDelete && (
+          {onDelete && (
             <button
               className={`${BOUTON_ICONE} hover:!text-red-700 dark:hover:!text-danger-400`}
               title={t.act_delete}
               aria-label={`${t.act_delete} — ${tracker.label}`}
-              disabled={busy}
-              onClick={() => void supprimer()}
+              onClick={onDelete}
             >
               <Icon path={UI_ICONS.trash} size={15} />
             </button>
@@ -350,7 +418,7 @@ function CarteTraceur({
           {tracker.archived && <Pill tone="gray" label={t.tab_archived} />}
           {tracker.target && (
             <span className="rounded-md bg-surface-3 px-1.5 py-0.5 text-[11px] font-medium text-fg-2">
-              {t[`trk_kind_${tracker.target.kind}` as const]} · {tracker.target.id}
+              {t[`trk_kind_${tracker.target.kind}` as const]} · <span dir="auto">{tracker.target.id}</span>
             </span>
           )}
           {tracker.incidentId && (
@@ -371,7 +439,7 @@ function CarteTraceur({
             <span className="font-mono text-fg">
               {tracker.last.ll[1].toFixed(5)}, {tracker.last.ll[0].toFixed(5)}
             </span>
-            <span className="font-semibold">{tracker.last.speedKmh} km/h</span>
+            <span className="font-semibold">{tpl(c.trackers.speed, { v: n(tracker.last.speedKmh) })}</span>
             <span className="text-fg-3">
               {tracker.last.satellites} {t.trk_sats}
             </span>
@@ -561,7 +629,7 @@ function FormulaireTraceur({
               disabled={busy || kind === ""}
               placeholder={t.trk_target_id}
               aria-label={t.trk_target_id}
-              className="input-champ min-w-0 flex-1 font-mono text-base md:text-sm"
+              className="input-champ min-w-0 flex-1 font-mono text-base placeholder:font-sans md:text-sm"
             />
           </div>
         </fieldset>
@@ -594,7 +662,7 @@ function FormulaireTraceur({
         {erreur && <Alerte vif>{erreur}</Alerte>}
 
         <div className="flex justify-end gap-2 pt-1">
-          <button className="btn-secondaire text-sm" onClick={onClose} disabled={busy}>
+          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose} disabled={busy}>
             {t.cancel}
           </button>
           <button className="btn-primaire text-sm" onClick={() => void enregistrer()} disabled={!valide || busy}>

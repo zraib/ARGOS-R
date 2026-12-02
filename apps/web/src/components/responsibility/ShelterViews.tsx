@@ -4,13 +4,14 @@
 // Écriture via PATCH /shelters/:id, route cantonnée (@RequireScope("shelter")).
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useArgos, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Panel } from "@/components/ui/Panel";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { StatTile } from "@/components/ui/StatTile";
 import {
   FIELD, FormError, Gauge, HINT, LABEL, Loading, RespHeader, Section, loadLevel, type LoadLevel,
@@ -56,7 +57,9 @@ function useShelter(sid: string): { shelter: Shelter | null; reload: () => void 
  * chiffres : la page y place ce qui attend un geste (ordres, compte rendu).
  */
 export function ShelterDashboard({ sid, children }: { sid: string; children?: ReactNode }) {
+  const t = useDict();
   const m = useModules();
+  const { n: nf, pct: pourcent } = useFormat();
   const { shelter } = useShelter(sid);
   if (!shelter) return <Loading>{children}</Loading>;
 
@@ -74,7 +77,7 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
         icon={NAV_ICONS.shelters}
         title={shelter.nom}
         subtitle={shelter.ville}
-        badge={<Pill tone={SUPPLY_TONES[shelter.supplies]} label={`${m.resp.s_supplies} : ${m.resp.supply[shelter.supplies]}`} />}
+        badge={<Pill tone={SUPPLY_TONES[shelter.supplies]} label={labelValue(t, m.resp.s_supplies, m.resp.supply[shelter.supplies])} />}
         sitrep={{ kind: "shelter", entityId: sid }}
       />
 
@@ -83,13 +86,13 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           label={m.resp.s_places_free}
-          value={shelter.capacity - shelter.occupants}
-          sub={tpl(m.sante.rs_of_total, { t: shelter.capacity })}
+          value={nf(shelter.capacity - shelter.occupants)}
+          sub={tpl(m.sante.rs_of_total, { t: nf(shelter.capacity) })}
           icon={KPI_ICONS.beds}
           tint={LEVEL_TINT[loadLevel(pct)]}
         />
-        <StatTile label={m.resp.s_occupants} value={shelter.occupants} icon={KPI_ICONS.personnel} tint="gray" />
-        <StatTile label={m.resp.s_staff} value={shelter.staff} icon={UI_ICONS.users} tint="gray" />
+        <StatTile label={m.resp.s_occupants} value={nf(shelter.occupants)} icon={KPI_ICONS.personnel} tint="gray" />
+        <StatTile label={m.resp.s_staff} value={nf(shelter.staff)} icon={UI_ICONS.users} tint="gray" />
         <StatTile label={m.resp.s_supplies} value={<span className="text-lg">{m.resp.supply[shelter.supplies]}</span>} icon={UI_ICONS.package} tint={SUPPLY_TINT[shelter.supplies]} />
       </div>
 
@@ -106,7 +109,7 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
                 <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
                   <span className="font-medium text-fg">{label}</span>
                   <span className="tabular-nums text-fg-2">
-                    {n} · <span className="font-semibold text-fg">{share} %</span>
+                    {nf(n)} · <span className="font-semibold text-fg">{pourcent(share)}</span>
                   </span>
                 </div>
                 {/* Une part de population n'est pas un état : teinte neutre d'information. */}
@@ -120,7 +123,7 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
       <Section title={m.resp.s_needs}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
           <Pill tone={SUPPLY_TONES[shelter.supplies]} label={m.resp.supply[shelter.supplies]} />
-          <p className="min-w-0 flex-1 basis-40 text-[13px] text-fg">{shelter.needs || "—"}</p>
+          <p dir="auto" className="min-w-0 flex-1 basis-40 text-[13px] text-fg [text-align:match-parent]">{shelter.needs || "—"}</p>
         </div>
       </Section>
     </section>

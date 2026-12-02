@@ -6,7 +6,9 @@ import { Panel } from "@/components/ui/Panel";
 import { DISPOS, ETAT_FOND, ETAT_TEXTE, ETAT_TRAIT, etatSaturation, useNombre, type Etat } from "@/components/opsnet/OpsnetParts";
 import type { Shelter } from "@/lib/data/modules";
 import type { Unit } from "@/lib/types";
-import { DISPO_FILL } from "@/lib/helpers";
+import { DISPO_FILL, dispoLabel } from "@/lib/helpers";
+import { labelValue } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 
 // ============================================================================
 // OPSnet — graphes des unités et des abris
@@ -27,6 +29,7 @@ export function satTint(pct: number): string {
 
 /** Ligne d'un classement : nom, barre, pourcentage. */
 function Barre({ nom, pct, etat, chiffre }: { nom: string; pct: number; etat: Etat; chiffre?: string }) {
+  const { pct: pourcent } = useFormat();
   return (
     <li className="flex items-center gap-2.5">
       {/* `dir="auto"` : un nom français affiché en arabe est coupé à sa FIN, pas à
@@ -37,7 +40,7 @@ function Barre({ nom, pct, etat, chiffre }: { nom: string; pct: number; etat: Et
       <span className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-3" aria-hidden>
         <span className={`absolute inset-y-0 start-0 rounded-full ${ETAT_FOND[etat]}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
       </span>
-      <span className={`w-10 shrink-0 text-end text-xs font-semibold tabular-nums ${chiffre ?? "text-fg"}`}>{pct} %</span>
+      <span className={`w-10 shrink-0 text-end text-xs font-semibold tabular-nums ${chiffre ?? "text-fg"}`}>{pourcent(pct)}</span>
     </li>
   );
 }
@@ -63,6 +66,7 @@ export function Anneau({
   taille?: number;
 }) {
   const c = useModules().capacite;
+  const { pct: pourcent } = useFormat();
   const r = taille / 2 - 10;
   const tour = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, pct));
@@ -86,7 +90,7 @@ export function Anneau({
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-            <span className="text-2xl font-semibold leading-none tabular-nums text-fg">{Math.round(v)} %</span>
+            <span className="text-2xl font-semibold leading-none tabular-nums text-fg">{pourcent(Math.round(v))}</span>
             {/* L'état est écrit sous le chiffre : l'anneau seul ne se lit pas
                 pour qui ne distingue pas le vert de l'ambre. */}
             <span className={`text-[11px] font-semibold ${ETAT_TEXTE[etat]}`}>{c.etat[etat]}</span>
@@ -113,7 +117,6 @@ export function DispoUnites({ units }: { units: Unit[] }) {
       }),
     [units],
   );
-  const labels: Record<Unit["dispo"], string> = { ready: t.ops_ready, standby: t.ops_standby, deployed: t.ops_deployed };
   const total = Math.max(1, units.length);
 
   return (
@@ -122,7 +125,7 @@ export function DispoUnites({ units }: { units: Unit[] }) {
         <Rien>{t.ops_no_units}</Rien>
       ) : (
         <>
-          <div className="flex h-2.5 w-full gap-px overflow-hidden rounded-full bg-surface-3" role="img" aria-label={parts.map((p) => `${labels[p.k]} ${p.n}`).join(", ")}>
+          <div className="flex h-2.5 w-full gap-px overflow-hidden rounded-full bg-surface-3" role="img" aria-label={parts.map((p) => labelValue(t, dispoLabel(p.k, t), n(p.n))).join(" · ")}>
             {parts.map((p) => (
               <div
                 key={p.k}
@@ -135,6 +138,7 @@ export function DispoUnites({ units }: { units: Unit[] }) {
               colorée seule ne se compte pas, et dix sections de dix hommes ne
               valent pas une brigade de cent. */}
           <table className="mt-3 w-full text-xs">
+            <caption className="sr-only">{t.ops_availability}</caption>
             <thead>
               <tr className="text-fg-3">
                 <th scope="col" className="pb-1.5 text-start font-medium">{t.ops_status}</th>
@@ -148,7 +152,7 @@ export function DispoUnites({ units }: { units: Unit[] }) {
                   <th scope="row" className="py-1.5 text-start font-normal text-fg-2">
                     <span className="inline-flex items-center gap-2">
                       <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${DISPO_FILL[p.k]}`} aria-hidden="true" />
-                      {labels[p.k]}
+                      {dispoLabel(p.k, t)}
                     </span>
                   </th>
                   <td className="py-1.5 text-end font-semibold tabular-nums text-fg">{n(p.n)}</td>
@@ -225,6 +229,7 @@ export function SaturationAbris({ shelters, max = 8 }: { shelters: Shelter[]; ma
 export function Approvisionnement({ shelters }: { shelters: Shelter[] }) {
   const t = useDict();
   const m = useModules();
+  const nombre = useNombre();
   const n = useMemo(
     () => ({
       ok: shelters.filter((s) => s.supplies === "ok").length,
@@ -250,7 +255,7 @@ export function Approvisionnement({ shelters }: { shelters: Shelter[] }) {
             <li key={p.etat} className="flex items-center gap-2.5 border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
               <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${ETAT_FOND[p.etat]}`} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{p.label}</span>
-              <span className="text-base font-semibold tabular-nums text-fg">{p.n}</span>
+              <span className="text-base font-semibold tabular-nums text-fg">{nombre(p.n)}</span>
             </li>
           ))}
         </ul>
@@ -271,7 +276,7 @@ const PARTS_AGE = ["bg-blue-500", "bg-blue-500/60", "bg-blue-500/30"];
 
 export function Composition({ shelters }: { shelters: Shelter[] }) {
   const t = useDict();
-  const nombre = useNombre();
+  const { n: nombre, pct: pourcent } = useFormat();
   const n = useMemo(
     () =>
       shelters.reduce(
@@ -295,7 +300,7 @@ export function Composition({ shelters }: { shelters: Shelter[] }) {
         <Rien>{t.ops_no_census}</Rien>
       ) : (
         <>
-          <div className="flex h-2.5 w-full gap-px overflow-hidden rounded-full bg-surface-3" role="img" aria-label={parts.map((p) => `${p.label} ${p.n}`).join(", ")}>
+          <div className="flex h-2.5 w-full gap-px overflow-hidden rounded-full bg-surface-3" role="img" aria-label={parts.map((p) => labelValue(t, p.label, nombre(p.n))).join(" · ")}>
             {parts.map((p, i) => (
               <div key={p.label} style={{ width: `${(100 * p.n) / total}%` }} className={`h-full ${PARTS_AGE[i]}`} />
             ))}
@@ -306,7 +311,7 @@ export function Composition({ shelters }: { shelters: Shelter[] }) {
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${PARTS_AGE[i]}`} aria-hidden="true" />
                 {p.label}
                 <span className="font-semibold tabular-nums text-fg">{nombre(p.n)}</span>
-                <span className="tabular-nums text-fg-3">{Math.round((100 * p.n) / total)} %</span>
+                <span className="tabular-nums text-fg-3">{pourcent(Math.round((100 * p.n) / total))}</span>
               </li>
             ))}
           </ul>
