@@ -206,7 +206,7 @@ export function IncidentsPanel({
     <div className="flex h-full min-h-0 w-full flex-col gap-3">
       {/* ==== Répartition par catégorie : anneau, cartes de filtre, statuts ==== */}
       <section className="flex shrink-0 flex-col gap-3 rounded-xl border border-line bg-surface-2 p-3 md:flex-row md:items-start">
-        <div className="mx-auto w-full max-w-[180px] shrink-0 md:mx-0 md:w-[30%]">
+        <div className="mx-auto w-full max-w-[240px] shrink-0 md:mx-0 md:w-[30%] md:max-w-[180px]">
           {donut.length > 0 ? (
             <>
               {/* Enveloppe à hauteur libre : l'anneau s'étire à 100 % de son parent

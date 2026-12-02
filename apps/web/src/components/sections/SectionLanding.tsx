@@ -14,6 +14,12 @@ interface SectionLandingProps {
    * décrit chaque simulateur) : la liste générique ferait doublon.
    */
   screens?: boolean;
+  /**
+   * `false` quand l'accueil de la section est un écran de travail (la mosaïque
+   * des Opérations) : la place va aux incidents, le bandeau de contexte dit
+   * déjà où l'on est.
+   */
+  header?: boolean;
   children?: ReactNode;
 }
 
@@ -24,7 +30,7 @@ interface SectionLandingProps {
  *
  * Ne montre que ce que la session voit.
  */
-export function SectionLanding({ area: areaKey, screens = true, children }: SectionLandingProps) {
+export function SectionLanding({ area: areaKey, screens = true, header = true, children }: SectionLandingProps) {
   const t = useDict();
   const sh = useModules().shell;
   const ctx = useNavContext();
@@ -34,14 +40,16 @@ export function SectionLanding({ area: areaKey, screens = true, children }: Sect
 
   return (
     <div data-section={areaKey} className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-6">
-      <header className="flex items-center gap-4 sm:gap-5">
-        {areaKey !== "admin" && <SectionEmblem section={areaKey} size={72} className="max-sm:hidden" />}
-        <div className="min-w-0">
-          <p className="surtitre text-sec">{copy.tagline}</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">{areaLabel(areaKey, t)}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-fg-2">{copy.desc}</p>
-        </div>
-      </header>
+      {header && (
+        <header className="flex items-center gap-4 sm:gap-5">
+          {areaKey !== "admin" && <SectionEmblem section={areaKey} size={72} className="max-sm:hidden" />}
+          <div className="min-w-0">
+            <p className="surtitre text-sec">{copy.tagline}</p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">{areaLabel(areaKey, t)}</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-fg-2">{copy.desc}</p>
+          </div>
+        </header>
+      )}
 
       {children}
 

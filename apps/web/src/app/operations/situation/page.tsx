@@ -460,7 +460,8 @@ export default function DashboardPage() {
         <Panel
           title={t.dash_ai_title}
           subtitle={kpiSA ? `${kpiSA.label} · ${kpiSA.context}` : undefined}
-          actions={kpiSA ? <Pill tone={kpiSA.tone} label={tpl(si.score, { n: kpiSA.score })} /> : undefined}
+          // Sur téléphone, le score est déjà dans la tuile au-dessus : la place revient au titre.
+          actions={kpiSA ? <span className="max-sm:hidden"><Pill tone={kpiSA.tone} label={tpl(si.score, { n: kpiSA.score })} /></span> : undefined}
         >
           <SituationalAwarenessPanel bare />
         </Panel>
