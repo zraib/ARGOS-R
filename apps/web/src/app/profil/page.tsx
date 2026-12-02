@@ -13,7 +13,8 @@ import { playMessageTone, playNotificationTone } from "@/lib/sound";
 import type { SoundPrefs } from "@/lib/store/shared";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
 import { AuthAlert, PasswordField } from "@/components/shell/LoginScreen";
-import { FIELD, LABEL, SettingRow, Toggle } from "@/app/administration/_parts/AdminUI";
+import { DATA_LINE, DATA_STACK, FIELD, LABEL, SettingRow, Toggle } from "@/app/administration/_parts/AdminUI";
+import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
 
 /** Redimensionne un fichier image en data URL carrée (max 256 px) via canvas. */
 function fileToDataUrl(file: File, max = 256): Promise<string> {
@@ -93,10 +94,13 @@ export default function ProfilPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const [actuel, setActuel] = useState("");
   const [pass, setPass] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [pwError, setPwError] = useState<string | null>(null);
+  /** Erreur du formulaire de mot de passe, et le champ qu'elle désigne (aucun pour un échec d'envoi). */
+  const [pwError, setPwError] = useState<{ champ: "actuel" | "nouveau" | null; texte: string } | null>(null);
   const [busyPw, setBusyPw] = useState(false);
+  const actuelRef = useRef<HTMLInputElement>(null);
   const uid = useId();
 
   // Rafraîchit l'identité depuis l'API au montage (photo non portée par le jeton).
@@ -109,8 +113,7 @@ export default function ProfilPage() {
         setProfile({ nom: d.nom, photo: d.photo ?? null });
       }
     }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [setProfile]);
 
   const nom0 = sessionUser?.nom ?? "";
   const photo0 = sessionUser?.photo;
@@ -121,7 +124,7 @@ export default function ProfilPage() {
       const url = await fileToDataUrl(file);
       setPhoto(url);
     } catch {
-      showToast(t.pr_photo_err);
+      showToast(a.pf_photo_err);
     }
   };
 
@@ -132,9 +135,9 @@ export default function ProfilPage() {
       const patch: { nom?: string; photo?: string | null } = {};
       if (nom.trim() !== nom0) patch.nom = nom.trim();
       if (photo !== photo0) patch.photo = photo ?? null;
-      const res = await api.updateProfile(patch);
-      if (res.error) { showToast(t.lg_api_down); return; }
-      const d = res.data;
+      const issue = await issueDe(() => api.updateProfile(patch));
+      if (!issue.ok) { showToast(messageEchec(a, issue.code)); return; }
+      const d = issue.data;
       setProfile({ nom: d?.nom, photo: d?.photo ?? null });
       showToast(t.pr_profile_saved);
     } finally {
@@ -142,14 +145,27 @@ export default function ProfilPage() {
     }
   };
 
+  /**
+   * Changement de mot de passe. Le mot de passe actuel est exigé à la saisie
+   * et tenu dans l'état du formulaire (`actuel`).
+   */
   const changePassword = async () => {
-    if (pass.length < 8) { setPwError(m.users.cp_weak); return; }
-    if (pass !== confirm) { setPwError(m.users.cp_mismatch); return; }
+    if (!actuel) {
+      setPwError({ champ: "actuel", texte: a.pf_pw_current_need });
+      actuelRef.current?.focus();
+      return;
+    }
+    if (pass.length < 8) { setPwError({ champ: "nouveau", texte: m.users.cp_weak }); return; }
+    if (pass !== confirm) { setPwError({ champ: "nouveau", texte: m.users.cp_mismatch }); return; }
     setBusyPw(true);
     try {
-      const res = await api.changePassword(pass);
-      if (res.error) { setPwError(t.lg_api_down); return; }
-      setPass(""); setConfirm("");
+      // ── Point de passage du mot de passe actuel ───────────────────────────
+      // C'est ici, et nulle part ailleurs, que `actuel` rejoint l'appel : en
+      // argument de `api.changePassword`, quand sa signature le reçoit.
+      // L'appel n'envoie pour l'heure que le nouveau mot de passe.
+      const issue = await issueDe(() => api.changePassword(pass));
+      if (!issue.ok) { setPwError({ champ: null, texte: messageEchec(a, issue.code) }); return; }
+      setActuel(""); setPass(""); setConfirm("");
       showToast(t.pr_saved);
     } finally {
       setBusyPw(false);
@@ -168,7 +184,11 @@ export default function ProfilPage() {
   const roles = sessionUser?.roles ?? [role];
   const pwErrorId = `${uid}-mdp-erreur`;
   const pwHintId = `${uid}-mdp-aide`;
-  const pwDescribed = pwError ? pwErrorId : pwHintId;
+  const actuelFautif = pwError?.champ === "actuel";
+  const nouveauFautif = pwError?.champ === "nouveau";
+  // La règle de longueur décrit les deux saisies du nouveau mot de passe tant
+  // qu'aucune erreur n'a pris sa place à l'écran.
+  const nouveauDecrit = nouveauFautif ? pwErrorId : pwError ? undefined : pwHintId;
   const spinner = <Icon path={UI_ICONS.loading} size={15} className="animate-spin motion-reduce:animate-none" />;
 
   return (
@@ -198,13 +218,15 @@ export default function ProfilPage() {
                 aria-hidden
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickPhoto(f); e.target.value = ""; }}
               />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-fg">{nom0 || "—"}</div>
-                <div className="truncate font-mono text-xs text-fg-3" dir="ltr">
+              <div className={`${DATA_STACK} flex-1`}>
+                <span dir="auto" className={`${DATA_LINE} text-sm font-semibold text-fg`}>
+                  {nom0 || "—"}
+                </span>
+                <span dir="ltr" className={`${DATA_LINE} font-mono text-xs text-fg-3`}>
                   {sessionUser?.matricule}
-                </div>
+                </span>
                 {photo && (
-                  <button type="button" className="mt-1 rounded text-xs font-medium text-fg-2 underline-offset-2 hover:text-red-700 dark:hover:text-danger-400 hover:underline dark:hover:text-danger-400 max-lg:min-h-[44px]" onClick={() => setPhoto(undefined)}>
+                  <button type="button" className="mt-1 rounded text-xs font-medium text-fg-2 underline-offset-2 hover:text-red-700 hover:underline dark:hover:text-danger-400 max-lg:min-h-[44px]" onClick={() => setPhoto(undefined)}>
                     {t.pr_photo_remove}
                   </button>
                 )}
@@ -308,18 +330,35 @@ export default function ProfilPage() {
           </div>
         </Panel>
 
-        {/* Changement de mot de passe */}
+        {/* Changement de mot de passe : action de second rang, l'écran n'a
+            qu'un bouton principal (l'enregistrement du profil). */}
         <Panel title={m.users.cp_title}>
           <form onSubmit={onChangePassword} noValidate className="flex flex-col gap-4">
+            {/* Le mot de passe actuel d'abord, seul sur sa ligne et de la
+                largeur d'une colonne ; les deux saisies du nouveau côte à côte
+                dès `sm`. Un champ ne se dit fautif que si l'erreur le désigne. */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
+                <PasswordField
+                  id={`${uid}-mdp-actuel`}
+                  label={a.pf_pw_current}
+                  inputRef={actuelRef}
+                  value={actuel}
+                  onChange={(e) => { setActuel(e.target.value); setPwError(null); }}
+                  autoComplete="current-password"
+                  required
+                  invalid={actuelFautif}
+                  describedBy={actuelFautif ? pwErrorId : undefined}
+                />
+              </div>
               <PasswordField
                 id={`${uid}-mdp`}
                 label={m.users.cp_new}
                 value={pass}
                 onChange={(e) => { setPass(e.target.value); setPwError(null); }}
                 autoComplete="new-password"
-                invalid={!!pwError}
-                describedBy={pwDescribed}
+                invalid={nouveauFautif}
+                describedBy={nouveauDecrit}
               />
               <PasswordField
                 id={`${uid}-mdp-confirmation`}
@@ -327,18 +366,18 @@ export default function ProfilPage() {
                 value={confirm}
                 onChange={(e) => { setConfirm(e.target.value); setPwError(null); }}
                 autoComplete="new-password"
-                invalid={!!pwError}
-                describedBy={pwDescribed}
+                invalid={nouveauFautif}
+                describedBy={nouveauDecrit}
               />
             </div>
             {pwError ? (
-              <AuthAlert id={pwErrorId}>{pwError}</AuthAlert>
+              <AuthAlert id={pwErrorId}>{pwError.texte}</AuthAlert>
             ) : (
               <p id={pwHintId} className="text-xs leading-snug text-fg-3">
                 {a.pw_rule_len}
               </p>
             )}
-            <button type="submit" className="btn-primaire self-end text-sm max-lg:min-h-[44px] max-sm:w-full" disabled={busyPw || !pass || !confirm} aria-busy={busyPw}>
+            <button type="submit" className="btn-secondaire self-end text-sm max-lg:min-h-[44px] max-sm:w-full" disabled={busyPw || !pass || !confirm} aria-busy={busyPw}>
               {busyPw && spinner}
               {busyPw ? a.saving : t.pr_pw_submit}
             </button>

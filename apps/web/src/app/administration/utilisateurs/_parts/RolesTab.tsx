@@ -8,9 +8,11 @@ import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { UI_ICONS } from "@/lib/icons";
 import { navLabel } from "@/lib/nav";
+import { tpl } from "@/lib/i18n/format";
 import { ROLES, ROLE_ICONS, type Role } from "@/lib/roles";
 import { MODULE_FEATURES, DEFAULT_ROLE_FEATURES } from "@/lib/data/users";
 import { FIELD, LABEL, Notice, Toggle } from "@/app/administration/_parts/AdminUI";
+import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
 
 /** Les deux rôles d'administration gardent tous les modules : leurs lignes ne se règlent pas. */
 const verrouille = (r: Role) => r === "superadmin" || r === "admin";
@@ -31,6 +33,10 @@ function Modifie({ label, className = "" }: { label: string; className?: string 
 // rôles d'un regard, ce qu'une liste par rôle ne permettait pas. En-têtes et
 // première colonne restent en vue pendant le défilement. Sous `lg`, dix-neuf
 // colonnes ne tiennent sur aucun téléphone : on revient à un rôle à la fois.
+//
+// Une case ne change qu'après une écriture confirmée par le serveur, puis
+// relue chez lui. Une écriture refusée laisse la case où elle était et
+// s'annonce.
 // ===========================================================================
 export function RolesTab() {
   const t = useDict();
@@ -38,15 +44,21 @@ export function RolesTab() {
   const a = m.admin;
   const roleFeatures = useArgos((s) => s.roleFeatures);
   const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
+  const showToast = useArgos((s) => s.showToast);
 
   const [selected, setSelected] = useState<Role>("strategic");
   /** Écriture en cours : « rôle:module », ou « rôle » pour une réinitialisation. */
   const [busy, setBusy] = useState<string | null>(null);
   const uid = useId();
 
+  /** Relit la matrice au serveur ; s'il ne répond pas, l'écran garde ce qu'il montrait. */
   const refresh = useCallback(async () => {
-    const res = await api.getRoleFeatures();
-    if (res.data) setRoleFeatures(res.data);
+    try {
+      const res = await api.getRoleFeatures();
+      if (res.data) setRoleFeatures(res.data);
+    } catch {
+      /* serveur muet : rien à appliquer */
+    }
   }, [setRoleFeatures]);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -57,24 +69,42 @@ export function RolesTab() {
   const ouverts = (r: Role) => MODULE_FEATURES.filter((k) => estOuvert(r, k)).length;
   const modifies = (r: Role) => MODULE_FEATURES.filter((k) => estModifie(r, k)).length;
 
+  /**
+   * Ouvre ou ferme un module à un rôle. Rien n'est appliqué à l'écran avant la
+   * réponse : sur un refus ou un serveur muet, la case reste à sa valeur et un
+   * message dit ce qui s'est passé. La relecture qui suit vaut dans les deux cas.
+   */
   const toggle = async (role: Role, feature: ModuleFeature, enabled: boolean) => {
     setBusy(`${role}:${feature}`);
     try {
-      await api.setRoleFeature(role, feature, enabled);
+      const issue = await issueDe(() => api.setRoleFeature(role, feature, enabled));
+      if (!issue.ok) showToast(messageEchec(a, issue.code));
       await refresh();
     } finally {
       setBusy(null);
     }
   };
 
+  /**
+   * Remet un rôle au réglage par défaut : une écriture par module qui s'en
+   * écarte, chacune vérifiée. Si une partie seulement est passée, le message
+   * donne le compte exact ; la matrice relue montre lesquels restent modifiés.
+   */
   const reset = async (role: Role) => {
     const def = DEFAULT_ROLE_FEATURES[role];
     const feats = featsOf(role);
+    const ecarts = MODULE_FEATURES.filter((k) => (feats[k] ?? false) !== def[k]);
     setBusy(role);
     try {
-      await Promise.all(
-        MODULE_FEATURES.filter((k) => (feats[k] ?? false) !== def[k]).map((k) => api.setRoleFeature(role, k as ModuleFeature, def[k])),
-      );
+      const issues = await Promise.all(ecarts.map((k) => issueDe(() => api.setRoleFeature(role, k as ModuleFeature, def[k]))));
+      const refus = issues.flatMap((i) => (i.ok ? [] : [i.code]));
+      if (refus.length > 0) {
+        showToast(
+          refus.length === issues.length
+            ? messageEchec(a, refus[0])
+            : tpl(a.mx_reset_partial, { n: issues.length - refus.length, total: issues.length, action: m.users.reset_role }),
+        );
+      }
       await refresh();
     } finally {
       setBusy(null);
@@ -166,9 +196,7 @@ export function RolesTab() {
                           </>
                         ) : (
                           <>
-                            <span className="tabular-nums">
-                              {ouverts(r)} {m.users.modules_count}
-                            </span>
+                            <span className="tabular-nums">{tpl(a.mx_open_n, { n: ouverts(r) })}</span>
                             {nbModifies > 0 && reinitialiser(r)}
                           </>
                         )}
@@ -229,7 +257,7 @@ export function RolesTab() {
               <span className="min-w-0 truncate">{m.roles[selected]}</span>
             </span>
           }
-          subtitle={selVerrouille ? m.users.locked_all : `${ouverts(selected)} ${m.users.modules_count}`}
+          subtitle={selVerrouille ? m.users.locked_all : tpl(a.mx_open_n, { n: ouverts(selected) })}
           actions={!selVerrouille && modifies(selected) > 0 ? <span className="text-xs">{reinitialiser(selected)}</span> : undefined}
           flush
         >

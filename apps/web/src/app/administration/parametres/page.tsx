@@ -1,27 +1,51 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
-import { Table, TD, TD_MONO, TR } from "@/components/ui/Table";
+import { Segmented } from "@/components/ui/Segmented";
+import { Table, TD, TD_MONO, TD_MUTED, TR } from "@/components/ui/Table";
 import { UI_ICONS, NAV_ICONS, INCIDENT_ICON_CHOICES } from "@/lib/icons";
 import { FLAGGABLE_KEYS, navItem, navLabel } from "@/lib/nav";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { AI_PROVIDERS, AI_DEFAULT_SETTINGS, resolveProvider, type LlmProviderId } from "@/lib/ai/config";
 import { probeProvider, listModels } from "@/lib/ai/provider";
 import { api } from "@/lib/api";
 import type { AuditEntry, AuditVerification, AuthorityContact, SeismicNotification } from "@/lib/types";
-import { AccessNotice, FIELD, FieldError, ICON_BTN_BASE, LABEL, Notice, SettingRow, Toggle } from "@/app/administration/_parts/AdminUI";
+import {
+  AccessNotice,
+  DATA_LINE,
+  DATA_STACK,
+  FIELD,
+  FIELD_CODE,
+  FieldError,
+  ICON_BTN_BASE,
+  LABEL,
+  Notice,
+  SettingRow,
+  Toggle,
+} from "@/app/administration/_parts/AdminUI";
+import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
+import { filtrerJournal, type FiltreJournal } from "@/app/administration/_parts/journal";
 
 type DetectStatus = "idle" | "checking" | "online" | "offline";
 type Rubrique = "ai" | "types" | "flags" | "seis" | "audit";
 
-/** Horodatage ISO → « AAAA-MM-JJ HH:MM:SS », sans dépendre de la langue. */
-const fmtInstant = (iso: string, secondes = true) =>
-  iso.length >= 16 ? `${iso.slice(0, 10)} ${iso.slice(11, secondes && iso.length >= 19 ? 19 : 16)}` : iso;
+/** Magnitude : une décimale, toujours (« 5,0 », pas « 5 »). */
+const UNE_DECIMALE = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
+
+/**
+ * Entrées du journal demandées à chaque pas. La route ne sait rendre que les N
+ * plus récentes : lire plus loin, c'est redemander une fenêtre plus grande.
+ */
+const LOT_JOURNAL = 200;
+
+/** Lignes du journal montrées à chaque pas. */
+const PAGE_JOURNAL = 50;
 
 /** Commande d'une ligne de réglage : largeur constante d'une ligne à l'autre. */
 const COMMANDE = "w-full sm:w-72";
@@ -37,6 +61,7 @@ export default function ParametresPage() {
   const m = useModules();
   const a = m.admin;
   const sh = m.shell;
+  const f = useFormat();
   const role = useArgos((s) => s.role);
   const aiSettings = useArgos((s) => s.aiSettings);
   const setAiSettings = useArgos((s) => s.setAiSettings);
@@ -44,11 +69,12 @@ export default function ParametresPage() {
   const setFlag = useArgos((s) => s.setFlag);
   const setFlags = useArgos((s) => s.setFlags);
   const apiConnected = useArgos((s) => s.apiConnected);
+  const showToast = useArgos((s) => s.showToast);
 
   const [status, setStatus] = useState<DetectStatus>("idle");
   const [models, setModels] = useState<string[]>([]);
-  const [audit, setAudit] = useState<AuditEntry[]>([]);
-  const [chain, setChain] = useState<AuditVerification | null>(null);
+  /** Module dont l'écriture attend la réponse du serveur. */
+  const [flagBusy, setFlagBusy] = useState<string | null>(null);
   // Navigation par rubrique (liste à gauche + panneau à droite) plutôt qu'un
   // mur de cartes : on ne voit que la rubrique sélectionnée.
   const [tab, setTab] = useState<Rubrique>("ai");
@@ -59,39 +85,35 @@ export default function ParametresPage() {
     if (window.location.hash === "#audit") setTab("audit");
   }, []);
 
-  // Synchronise les flags et le journal d'audit avec l'API (si session API).
-  const loadAudit = useCallback(async () => {
-    if (!apiConnected) return;
-    try {
-      const res = await api.getAudit(6);
-      if (res.data) setAudit(res.data);
-      const v = await api.verifyAudit();
-      if (v.data) setChain(v.data);
-    } catch {
-      /* API indisponible */
-    }
-  }, [apiConnected]);
-
+  // Avec une session serveur, l'état des modules est celui que tient le serveur.
   useEffect(() => {
     if (!apiConnected) return;
     api.getFlags().then((r) => r.data && setFlags(r.data)).catch(() => {});
-    loadAudit();
-  }, [apiConnected, setFlags, loadAudit]);
+  }, [apiConnected, setFlags]);
 
+  /**
+   * Active ou désactive un module. Avec une session serveur le réglage vaut
+   * pour toute la station : l'interrupteur ne change qu'une fois l'écriture
+   * confirmée, avec l'état que rend le serveur ; sur un refus ou un serveur
+   * muet il reste où il était et un message le dit. Sans session, le réglage
+   * est celui de ce poste (la portée affichée le dit) et s'applique sur place.
+   * Une seule écriture à la fois : chaque réponse porte l'état de tous les
+   * modules, et deux réponses croisées pourraient s'écraser.
+   */
   const toggleFlag = async (key: string, on: boolean) => {
-    if (apiConnected) {
-      try {
-        const res = await api.setFlag(key, !on);
-        if (res.data) {
-          setFlags(res.data);
-          void loadAudit();
-          return;
-        }
-      } catch {
-        /* repli local */
-      }
+    if (!apiConnected) {
+      setFlag(key, !on);
+      return;
     }
-    setFlag(key, !on);
+    if (flagBusy !== null) return;
+    setFlagBusy(key);
+    const issue = await issueDe(() => api.setFlag(key, !on));
+    setFlagBusy(null);
+    if (!issue.ok) {
+      showToast(messageEchec(a, issue.code));
+      return;
+    }
+    if (issue.data) setFlags(issue.data);
   };
 
   const detect = useCallback(async () => {
@@ -169,10 +191,14 @@ export default function ParametresPage() {
                 >
                   <Icon path={s.icon} size={16} className={`shrink-0 ${on ? "text-sec" : "text-fg-3"}`} />
                   <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                  {/* Le nombre seul à l'œil ; nommé au survol et pour un lecteur d'écran. */}
                   {s.id === "flags" && coupes > 0 && (
-                    <span className="rounded-full bg-amber-500/15 px-1.5 text-[11px] tabular-nums text-amber-800 dark:text-amber-400" title={a.ov_modules_off}>
-                      {coupes}
-                      <span className="sr-only"> {a.ov_modules_off}</span>
+                    <span
+                      className="rounded-full bg-amber-500/15 px-1.5 text-[11px] tabular-nums text-amber-800 dark:text-amber-400"
+                      title={labelValue(t, a.ov_modules_off, f.n(coupes))}
+                    >
+                      <span aria-hidden>{f.n(coupes)}</span>
+                      <span className="sr-only">{labelValue(t, a.ov_modules_off, f.n(coupes))}</span>
                     </span>
                   )}
                 </button>
@@ -199,7 +225,7 @@ export default function ParametresPage() {
                 <SettingRow label={m.settings.endpoint} description={a.st_endpoint_desc} htmlFor={fid("acces")}>
                   <input
                     id={fid("acces")}
-                    className={`${FIELD} ${COMMANDE} font-mono`}
+                    className={`${FIELD_CODE} ${COMMANDE}`}
                     dir="ltr"
                     value={aiSettings.endpoint}
                     onChange={(e) => setAiSettings({ endpoint: e.target.value })}
@@ -209,7 +235,7 @@ export default function ParametresPage() {
 
                 <SettingRow
                   label={m.settings.model}
-                  description={models.length > 0 ? `${models.length} ${m.settings.llm_model_list_hint}` : m.settings.llm_model_manual}
+                  description={models.length > 0 ? tpl(a.st_models_n, { n: f.n(models.length) }) : m.settings.llm_model_manual}
                   htmlFor={fid("modele")}
                 >
                   {/* Empilé sur mobile : côte à côte, le champ de modèle descendrait
@@ -229,7 +255,7 @@ export default function ParametresPage() {
                     ) : (
                       <input
                         id={fid("modele")}
-                        className={`${FIELD} min-w-0 font-mono`}
+                        className={`${FIELD_CODE} min-w-0`}
                         dir="ltr"
                         value={aiSettings.model}
                         onChange={(e) => setAiSettings({ model: e.target.value })}
@@ -262,12 +288,15 @@ export default function ParametresPage() {
                   />
                 </SettingRow>
 
-                {/* Prompt système : vide = prompt IRIS par défaut (règles de sécurité). */}
+                {/* Prompt système : vide = prompt IRIS par défaut (règles de sécurité).
+                    Du texte libre, dans la langue de qui l'écrit : police
+                    courante, sens d'écriture lu sur ses lettres. */}
                 <SettingRow label={m.settings.llm_sysprompt} description={m.settings.llm_sysprompt_hint} htmlFor={fid("consigne")} wide>
                   <textarea
                     id={fid("consigne")}
                     rows={5}
-                    className="input-champ resize-y font-mono text-base leading-relaxed md:text-xs"
+                    className="input-champ resize-y text-base leading-relaxed md:text-[13px]"
+                    dir="auto"
                     value={aiSettings.systemPrompt ?? ""}
                     onChange={(e) => setAiSettings({ systemPrompt: e.target.value || undefined })}
                     spellCheck={false}
@@ -307,7 +336,7 @@ export default function ParametresPage() {
 
           {/* Rubrique : interrupteurs de module (§6.15) */}
           {activeTab === "flags" && (
-            <Panel title={m.settings.flags_title} actions={<Portee station={apiConnected} />} flush>
+            <Panel title={a.st_nav_flags} actions={<Portee station={apiConnected} />} flush>
               <div className="p-4 pb-1">
                 <Notice tone="warn" icon={UI_ICONS.alert}>
                   {m.settings.flags_hint}
@@ -324,11 +353,13 @@ export default function ParametresPage() {
                       <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-3 ${on ? "text-fg-2" : "text-fg-3"}`}>
                         <Icon path={icone} size={16} />
                       </span>
+                      {/* Nom et description sur autant de lignes qu'il faut : coupée,
+                          la phrase ne dit plus ce que le module ouvre. */}
                       <div className="min-w-0 flex-1">
-                        <div className={`truncate text-sm font-medium ${on ? "text-fg" : "text-fg-2"}`}>{navLabel(k, t)}</div>
-                        {descriptions[k] && <p className="truncate text-xs text-fg-3">{descriptions[k]}</p>}
+                        <div className={`break-words text-sm font-medium ${on ? "text-fg" : "text-fg-2"}`}>{navLabel(k, t)}</div>
+                        {descriptions[k] && <p className="text-xs leading-snug text-fg-3">{descriptions[k]}</p>}
                       </div>
-                      <Toggle checked={on} label={navLabel(k, t)} onLabel={a.st_on} offLabel={a.st_off} onChange={() => void toggleFlag(k, on)} />
+                      <Toggle checked={on} disabled={flagBusy === k} label={navLabel(k, t)} onLabel={a.st_on} offLabel={a.st_off} onChange={() => void toggleFlag(k, on)} />
                     </li>
                   );
                 })}
@@ -336,10 +367,10 @@ export default function ParametresPage() {
             </Panel>
           )}
 
-          {/* Rubrique : journal d'audit (depuis l'API, chaîné par hash) */}
-          {activeTab === "audit" && apiConnected && (
-            <AuditPanel audit={audit} chain={chain} onRefresh={() => void loadAudit()} />
-          )}
+          {/* Rubrique : journal d'audit (depuis l'API, chaîné par hash). Le
+              panneau lit le journal à son ouverture : un geste fait dans une
+              autre rubrique y figure dès qu'on y revient. */}
+          {activeTab === "audit" && apiConnected && <AuditPanel />}
         </div>
       </div>
     </section>
@@ -348,11 +379,65 @@ export default function ParametresPage() {
 
 /**
  * Journal d'audit : l'état de la chaîne d'abord — c'est la question qu'on
- * vient poser —, puis les dernières écritures.
+ * vient poser —, puis les entrées, des plus récentes aux plus anciennes.
+ *
+ * Les ouvertures de session, de loin les plus nombreuses, sont écartées
+ * d'emblée : l'écran s'ouvre sur les gestes d'administration. Le tri se fait
+ * sur la fenêtre lue (la route n'a pas de filtre). « Afficher plus » montre la
+ * suite de ce qui est lu, puis, tout étant montré, agrandit la fenêtre d'un lot.
  */
-function AuditPanel({ audit, chain, onRefresh }: { audit: AuditEntry[]; chain: AuditVerification | null; onRefresh: () => void }) {
+function AuditPanel() {
   const m = useModules();
   const a = m.admin;
+  const f = useFormat();
+  const [entrees, setEntrees] = useState<AuditEntry[]>([]);
+  const [chain, setChain] = useState<AuditVerification | null>(null);
+  /** Taille de la fenêtre demandée au serveur. */
+  const [demande, setDemande] = useState(LOT_JOURNAL);
+  const [etat, setEtat] = useState<"lecture" | "lu" | "echec">("lecture");
+  const [filtre, setFiltre] = useState<FiltreJournal>("actions");
+  /** Nombre de lignes montrées, parmi celles que le filtre retient. */
+  const [montre, setMontre] = useState(PAGE_JOURNAL);
+
+  /** Lit la fenêtre et fait vérifier la chaîne ; un échec garde à l'écran ce qui avait été lu. */
+  const lire = useCallback(async (nombre: number) => {
+    setEtat("lecture");
+    try {
+      const [res, v] = await Promise.all([api.getAudit(nombre), api.verifyAudit()]);
+      if (!res.data || !v.data) {
+        setEtat("echec");
+        return;
+      }
+      setEntrees(res.data);
+      setChain(v.data);
+      setEtat("lu");
+    } catch {
+      setEtat("echec");
+    }
+  }, []);
+
+  useEffect(() => {
+    void lire(demande);
+  }, [lire, demande]);
+
+  const retenues = useMemo(() => filtrerJournal(entrees, filtre), [entrees, filtre]);
+  const visibles = retenues.slice(0, montre);
+  /** Taille du journal : celle de la chaîne vérifiée (une entrée a pu s'ajouter entre les deux lectures). */
+  const total = Math.max(chain?.count ?? 0, entrees.length);
+  /** Le serveur tient des entrées plus anciennes que la fenêtre lue. */
+  const aLire = entrees.length >= demande && entrees.length < total;
+  const suite = retenues.length > montre || aLire;
+  const enLecture = etat === "lecture";
+
+  /** La suite de ce qui est lu d'abord ; quand tout est montré, une fenêtre plus grande. */
+  const afficherPlus = () => {
+    if (retenues.length <= montre) setDemande((d) => d + LOT_JOURNAL);
+    setMontre((n) => n + PAGE_JOURNAL);
+  };
+  const changerFiltre = (v: FiltreJournal) => {
+    setFiltre(v);
+    setMontre(PAGE_JOURNAL);
+  };
   /** Rôle de l'auteur. Une écriture sans session (connexion) n'en porte pas : « - » côté API. */
   const roleLabel = (r: string) => (r && r !== "-" ? ((m.roles as Record<string, string | undefined>)[r] ?? r) : "");
   /** Méthode HTTP : une étiquette neutre, de largeur fixe pour aligner les routes. */
@@ -366,107 +451,179 @@ function AuditPanel({ audit, chain, onRefresh }: { audit: AuditEntry[]; chain: A
     ) : (
       <span className={`font-mono text-xs tabular-nums ${e.status >= 400 ? "font-semibold text-red-700 dark:text-danger-400" : "text-fg-2"}`}>{e.status}</span>
     );
+  /**
+   * Date et heure de l'écriture, à l'heure du poste et dans la langue de
+   * l'écran ; l'instant exact (ISO, à la seconde) reste lisible au survol.
+   */
+  const instant = (e: AuditEntry, className: string) => (
+    <time dateTime={e.ts} title={e.ts} className={`whitespace-nowrap tabular-nums ${className}`}>
+      {f.dateTime(e.ts)}
+    </time>
+  );
 
   return (
     <>
       <Panel
         title={m.settings.audit_title}
         actions={
-          <button type="button" className="btn-discret min-h-[32px] px-2 py-1 text-xs max-lg:min-h-[44px]" onClick={onRefresh}>
-            <Icon path={UI_ICONS.refresh} size={13} />
+          <button type="button" className="btn-discret min-h-[32px] px-2 py-1 text-xs max-lg:min-h-[44px]" onClick={() => void lire(demande)} disabled={enLecture} aria-busy={enLecture}>
+            <Icon path={UI_ICONS.refresh} size={13} className={enLecture ? "animate-spin motion-reduce:animate-none" : ""} />
             {m.settings.audit_refresh}
           </button>
         }
       >
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-3" role="status">
-          <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-              chain === null
-                ? "bg-surface-3 text-fg-3"
-                : chain.valid
-                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                  : "bg-danger-500/10 text-red-700 dark:text-danger-400"
-            }`}
-          >
-            <Icon path={chain === null ? UI_ICONS.loading : chain.valid ? UI_ICONS.shield : UI_ICONS.alert} size={19} className={chain === null ? "animate-spin motion-reduce:animate-none" : ""} />
-          </span>
-          <div className="min-w-0 flex-1 basis-56">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-fg first-letter:uppercase">
-                {chain === null ? m.settings.status_checking : chain.valid ? m.settings.audit_intact : m.settings.audit_broken}
-              </span>
-              {chain && <span className="text-xs tabular-nums text-fg-2">{tpl(a.st_audit_count, { n: chain.count })}</span>}
-              {chain && !chain.valid && chain.brokenAt !== undefined && <Pill tone="red" label={tpl(a.st_audit_broken_at, { n: chain.brokenAt })} />}
+        {chain === null && etat === "echec" ? (
+          // Lecture manquée sans rien de lu : l'état de la chaîne n'est pas
+          // connu, on ne l'invente pas. L'encart d'échec suit.
+          <p className="max-w-2xl text-[13px] leading-snug text-fg-2">{a.st_audit_desc}</p>
+        ) : (
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-3" role="status">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                chain === null
+                  ? "bg-surface-3 text-fg-3"
+                  : chain.valid
+                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : "bg-danger-500/10 text-red-700 dark:text-danger-400"
+              }`}
+            >
+              <Icon path={chain === null ? UI_ICONS.loading : chain.valid ? UI_ICONS.shield : UI_ICONS.alert} size={19} className={chain === null ? "animate-spin motion-reduce:animate-none" : ""} />
+            </span>
+            <div className="min-w-0 flex-1 basis-56">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-fg first-letter:uppercase">
+                  {chain === null ? m.settings.status_checking : chain.valid ? m.settings.audit_intact : m.settings.audit_broken}
+                </span>
+                {chain && <span className="text-xs tabular-nums text-fg-2">{tpl(a.st_audit_count, { n: f.n(chain.count) })}</span>}
+                {chain && !chain.valid && chain.brokenAt !== undefined && <Pill tone="red" label={tpl(a.st_audit_broken_at, { n: chain.brokenAt })} />}
+              </div>
+              <p className="mt-1 max-w-2xl text-[13px] leading-snug text-fg-2">{a.st_audit_desc}</p>
             </div>
-            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-fg-2">{a.st_audit_desc}</p>
           </div>
-        </div>
+        )}
       </Panel>
 
-      {audit.length === 0 ? (
+      {etat === "echec" && (
+        <Notice
+          tone="danger"
+          role="alert"
+          action={
+            <button type="button" className="btn-secondaire min-h-[36px] px-3 py-1 text-xs max-lg:min-h-[44px]" onClick={() => void lire(demande)}>
+              <Icon path={UI_ICONS.refresh} size={13} />
+              {a.retry}
+            </button>
+          }
+        >
+          {a.st_audit_error}
+        </Notice>
+      )}
+
+      {/* Journal vide : dit seulement une fois la lecture faite. */}
+      {entrees.length === 0 && etat === "lu" && (
         <div className="carte px-4 py-8 text-center text-[13px] text-fg-2" role="status">
           {m.settings.audit_empty}
         </div>
-      ) : (
+      )}
+
+      {entrees.length > 0 && (
         <>
-          {/* ≥ md : le tableau. */}
-          <div className="hidden md:block">
-            <Table headers={[a.st_audit_col_seq, a.st_audit_col_time, a.st_audit_col_actor, a.st_audit_col_action, a.st_audit_col_status, a.st_audit_col_hash]}>
-              {audit.map((e) => (
-                <tr key={e.seq} className={TR}>
-                  <td className={`${TD_MONO} tabular-nums`}>{e.seq}</td>
-                  <td className={`${TD_MONO} whitespace-nowrap tabular-nums`}>{fmtInstant(e.ts)}</td>
-                  <td className={TD}>
-                    <div className="max-w-[200px] truncate text-[13px] font-medium text-fg">{e.actor}</div>
-                    {roleLabel(e.role) && <div className="max-w-[200px] truncate text-[11px] text-fg-3">{roleLabel(e.role)}</div>}
-                  </td>
-                  <td className={TD}>
-                    {/* Seule la route est forcée de gauche à droite : la cellule,
-                        elle, suit le sens de lecture et reste sous son en-tête. */}
-                    <div className="flex items-center gap-2">
+          <Segmented
+            label={a.st_audit_filter}
+            value={filtre}
+            onChange={changerFiltre}
+            className="self-start"
+            options={[
+              { value: "actions", label: a.st_audit_f_actions },
+              { value: "connexions", label: a.st_audit_f_logins },
+              { value: "tout", label: a.st_audit_f_all },
+            ]}
+          />
+
+          {visibles.length === 0 ? (
+            <div className="carte px-4 py-8 text-center text-[13px] text-fg-2" role="status">
+              {a.st_audit_none}
+            </div>
+          ) : (
+            <>
+              {/* ≥ md : le tableau. */}
+              <div className="hidden md:block">
+                <Table
+                  caption={m.settings.audit_title}
+                  headers={[a.st_audit_col_seq, a.st_audit_col_time, a.st_audit_col_actor, a.st_audit_col_action, a.st_audit_col_status, a.st_audit_col_hash]}
+                >
+                  {visibles.map((e) => (
+                    <tr key={e.seq} className={TR}>
+                      <td className={`${TD_MONO} tabular-nums`}>{e.seq}</td>
+                      <td className={TD_MUTED}>{instant(e, "")}</td>
+                      <td className={TD}>
+                        <div className={`${DATA_STACK} max-w-[200px]`}>
+                          <span dir="auto" className={`${DATA_LINE} text-[13px] font-medium text-fg`}>
+                            {e.actor}
+                          </span>
+                          {roleLabel(e.role) && <span className={`${DATA_LINE} text-[11px] text-fg-3`}>{roleLabel(e.role)}</span>}
+                        </div>
+                      </td>
+                      <td className={TD}>
+                        {/* Seule la route est forcée de gauche à droite : la cellule,
+                            elle, suit le sens de lecture et reste sous son en-tête. */}
+                        <div className="flex items-center gap-2">
+                          {methode(e)}
+                          <span className="max-w-[340px] truncate font-mono text-xs text-fg" title={e.path} dir="ltr">
+                            {e.path}
+                          </span>
+                        </div>
+                      </td>
+                      <td className={TD}>{reponse(e)}</td>
+                      <td className={TD_MONO} title={e.hash}>
+                        <span dir="ltr">{e.hash.slice(0, 12)}…</span>
+                      </td>
+                    </tr>
+                  ))}
+                </Table>
+              </div>
+
+              {/* < md : une fiche par entrée. L'empreinte reste visible — la
+                  trace doit pouvoir se vérifier au téléphone. */}
+              <ul className="flex flex-col gap-2 md:hidden">
+                {visibles.map((e) => (
+                  <li key={e.seq} className="carte flex flex-col gap-1.5 p-3">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="whitespace-nowrap text-xs tabular-nums text-fg-3">{tpl(a.st_audit_seq, { n: e.seq })}</span>
                       {methode(e)}
-                      <span className="max-w-[340px] truncate font-mono text-xs text-fg" title={e.path} dir="ltr">
-                        {e.path}
+                      {reponse(e)}
+                      {instant(e, "ms-auto text-[11px] text-fg-3")}
+                    </div>
+                    <div className="break-all font-mono text-xs text-fg" dir="ltr">
+                      {e.path}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs">
+                      <span className="min-w-0 truncate text-fg-2">
+                        <span dir="auto">{e.actor}</span>
+                        {roleLabel(e.role) && ` · ${roleLabel(e.role)}`}
+                      </span>
+                      <span className="font-mono text-[11px] text-fg-3" dir="ltr">
+                        {e.hash.slice(0, 12)}…
                       </span>
                     </div>
-                  </td>
-                  <td className={TD}>{reponse(e)}</td>
-                  <td className={TD_MONO} title={e.hash}>
-                    <span dir="ltr">{e.hash.slice(0, 12)}…</span>
-                  </td>
-                </tr>
-              ))}
-            </Table>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {/* Ce que l'écran montre, ce qui a été lu du journal, et de quoi lire plus loin. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs tabular-nums text-fg-2" role="status">
+              <span>{tpl(a.st_audit_shown_n, { n: f.n(visibles.length) })}</span>
+              <span>{tpl(a.st_audit_read_n, { n: f.n(entrees.length), total: f.n(total) })}</span>
+            </p>
+            {suite && (
+              <button type="button" className="btn-secondaire cible-tactile text-xs" onClick={afficherPlus} disabled={enLecture} aria-busy={enLecture}>
+                {enLecture && <Icon path={UI_ICONS.loading} size={13} className="animate-spin motion-reduce:animate-none" />}
+                {a.st_audit_more}
+              </button>
+            )}
           </div>
-
-          {/* < md : une fiche par écriture. L'empreinte reste visible — la
-              trace doit pouvoir se vérifier au téléphone. */}
-          <ul className="flex flex-col gap-2 md:hidden">
-            {audit.map((e) => (
-              <li key={e.seq} className="carte flex flex-col gap-1.5 p-3">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs tabular-nums text-fg-3">#{e.seq}</span>
-                  {methode(e)}
-                  {reponse(e)}
-                  <span className="ms-auto whitespace-nowrap font-mono text-[11px] tabular-nums text-fg-3">{fmtInstant(e.ts)}</span>
-                </div>
-                <div className="break-all font-mono text-xs text-fg" dir="ltr">
-                  {e.path}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs">
-                  <span className="min-w-0 truncate text-fg-2">
-                    {e.actor}
-                    {roleLabel(e.role) && ` · ${roleLabel(e.role)}`}
-                  </span>
-                  <span className="font-mono text-[11px] text-fg-3" dir="ltr">
-                    {e.hash.slice(0, 12)}…
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <p className="text-xs text-fg-3">{tpl(a.st_audit_last_n, { n: audit.length })}</p>
         </>
       )}
     </>
@@ -482,6 +639,7 @@ function AuditPanel({ audit, chain, onRefresh }: { audit: AuditEntry[]; chain: A
 function SeismicAlertsPanel() {
   const m = useModules();
   const a = m.admin;
+  const f = useFormat();
   const showToast = useArgos((s) => s.showToast);
   const setSeisConfig = useArgos((s) => s.setSeisConfig);
   const [maMin, setMaMin] = useState("4.0");
@@ -489,27 +647,41 @@ function SeismicAlertsPanel() {
   const [contacts, setContacts] = useState<AuthorityContact[]>([]);
   const [notifs, setNotifs] = useState<SeismicNotification[]>([]);
   const [busy, setBusy] = useState(false);
+  /**
+   * Lecture de la configuration du serveur. Tant qu'elle n'est pas lue, le
+   * formulaire ne montre que des valeurs d'attente : les enregistrer
+   * écraserait les seuils et la liste des autorités tenus par le serveur.
+   */
+  const [lecture, setLecture] = useState<"cours" | "faite" | "echec">("cours");
   const uid = useId();
 
+  const lire = useCallback(async () => {
+    setLecture("cours");
+    const issue = await issueDe(() => api.getSeismicAlertConfig());
+    const cfg = issue.ok ? issue.data : undefined;
+    if (!cfg) {
+      setLecture("echec");
+      return;
+    }
+    setMaMin(String(cfg.maMinMag));
+    setGlMin(String(cfg.globalMinMag));
+    setContacts(cfg.contacts);
+    setLecture("faite");
+  }, []);
+
   useEffect(() => {
-    void api.getSeismicAlertConfig().then((r) => {
-      const cfg = r.data;
-      if (!cfg) return;
-      setMaMin(String(cfg.maMinMag));
-      setGlMin(String(cfg.globalMinMag));
-      setContacts(cfg.contacts);
-    }).catch(() => {});
+    void lire();
     void api.getSeismicNotifications()
       .then((r) => setNotifs((r.data ?? []).slice(0, 5)))
       .catch(() => {});
-  }, []);
+  }, [lire]);
 
   const setC = (i: number, k: keyof AuthorityContact, v: string) =>
     setContacts((liste) => liste.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
 
   const save = async () => {
     const ma = parseFloat(maMin), gl = parseFloat(glMin);
-    if (!Number.isFinite(ma) || !Number.isFinite(gl) || busy) return;
+    if (!Number.isFinite(ma) || !Number.isFinite(gl) || busy || lecture !== "faite") return;
     setBusy(true);
     try {
       // Lignes vides ignorées ; le serveur valide le reste (DTO).
@@ -518,13 +690,20 @@ function SeismicAlertsPanel() {
         globalMinMag: gl,
         contacts: contacts.filter((c) => c.name.trim() && c.phone.trim() && c.email.trim()),
       };
-      const res = await api.updateSeismicAlertConfig(body);
-      const saved = res.data;
-      if (saved) {
-        setSeisConfig(saved); // les seuils s'appliquent aussitôt aux alertes de l'app
-        setContacts(saved.contacts);
-        showToast(m.settings.seis_saved);
+      // Les seuils ne s'appliquent aux alertes de l'app qu'une fois
+      // l'enregistrement confirmé ; sur un échec, la saisie reste en place
+      // pour être renvoyée.
+      const issue = await issueDe(() => api.updateSeismicAlertConfig(body));
+      if (!issue.ok) {
+        showToast(messageEchec(a, issue.code));
+        return;
       }
+      const saved = issue.data;
+      if (saved) {
+        setSeisConfig(saved);
+        setContacts(saved.contacts);
+      }
+      showToast(m.settings.seis_saved);
     } finally {
       setBusy(false);
     }
@@ -533,10 +712,24 @@ function SeismicAlertsPanel() {
   return (
     <>
       <Panel title={m.settings.seis_title} actions={<Portee station />} flush>
-        <div className="p-4 pb-1">
+        <div className="flex flex-col gap-2 p-4 pb-1">
           <Notice tone="warn" icon={UI_ICONS.alert}>
             {m.settings.seis_hint}
           </Notice>
+          {lecture === "echec" && (
+            <Notice
+              tone="danger"
+              role="alert"
+              action={
+                <button type="button" className="btn-secondaire min-h-[36px] px-3 py-1 text-xs max-lg:min-h-[44px]" onClick={() => void lire()}>
+                  <Icon path={UI_ICONS.refresh} size={13} />
+                  {a.retry}
+                </button>
+              }
+            >
+              {a.st_seis_error}
+            </Notice>
+          )}
         </div>
 
         {/* Seuils : national (déclenche les envois) / mondial (notification dans l'app) */}
@@ -552,7 +745,7 @@ function SeismicAlertsPanel() {
           <div role="group" aria-labelledby={`${uid}-autorites`} className="min-w-0 px-4 py-3.5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 id={`${uid}-autorites`} className="text-sm font-medium text-fg">
-                {m.settings.seis_contacts} <span className="font-mono text-xs tabular-nums text-fg-3">({contacts.length})</span>
+                {m.settings.seis_contacts} <span className="text-xs tabular-nums text-fg-3">({f.n(contacts.length)})</span>
               </h3>
               <button
                 type="button"
@@ -568,8 +761,8 @@ function SeismicAlertsPanel() {
               {contacts.map((c, i) => (
                 <li key={i} className="flex flex-col gap-2 rounded-lg border border-line p-2 md:flex-row md:items-center md:rounded-none md:border-0 md:p-0">
                   <input className={`${FIELD} min-w-0 md:flex-1`} placeholder={m.settings.seis_c_name} aria-label={`${m.settings.seis_c_name} — ${i + 1}`} value={c.name} onChange={(e) => setC(i, "name", e.target.value)} />
-                  <input className={`${FIELD} min-w-0 font-mono md:flex-1`} placeholder={m.settings.seis_c_phone} aria-label={`${m.settings.seis_c_phone} — ${i + 1}`} value={c.phone} onChange={(e) => setC(i, "phone", e.target.value)} dir="ltr" inputMode="tel" />
-                  <input className={`${FIELD} min-w-0 font-mono md:flex-1`} placeholder={m.settings.seis_c_email} aria-label={`${m.settings.seis_c_email} — ${i + 1}`} value={c.email} onChange={(e) => setC(i, "email", e.target.value)} dir="ltr" inputMode="email" />
+                  <input className={`${FIELD_CODE} min-w-0 md:flex-1`} placeholder={m.settings.seis_c_phone} aria-label={`${m.settings.seis_c_phone} — ${i + 1}`} value={c.phone} onChange={(e) => setC(i, "phone", e.target.value)} dir="ltr" inputMode="tel" />
+                  <input className={`${FIELD_CODE} min-w-0 md:flex-1`} placeholder={m.settings.seis_c_email} aria-label={`${m.settings.seis_c_email} — ${i + 1}`} value={c.email} onChange={(e) => setC(i, "email", e.target.value)} dir="ltr" inputMode="email" />
                   <button
                     type="button"
                     className={`${ICON_BTN_BASE} self-end text-fg-3 hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400 md:self-auto`}
@@ -585,7 +778,7 @@ function SeismicAlertsPanel() {
           </div>
 
           <div className="flex justify-end p-4">
-            <button type="button" className="btn-primaire cible-tactile w-full text-sm sm:w-auto" onClick={() => void save()} disabled={busy} aria-busy={busy}>
+            <button type="button" className="btn-primaire cible-tactile w-full text-sm sm:w-auto" onClick={() => void save()} disabled={busy || lecture !== "faite"} aria-busy={busy}>
               {busy && <Icon path={UI_ICONS.loading} size={15} className="animate-spin motion-reduce:animate-none" />}
               {m.settings.seis_save}
             </button>
@@ -603,14 +796,21 @@ function SeismicAlertsPanel() {
           <ul className="divide-y divide-line/60">
             {notifs.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-[13px]">
-                <span className="shrink-0 rounded-md border border-danger-500/30 bg-danger-500/10 px-1.5 py-px font-mono text-xs font-semibold tabular-nums text-red-700 dark:text-danger-400">
-                  M{n.mag.toFixed(1)}
+                <span dir="ltr" className="shrink-0 rounded-md border border-danger-500/30 bg-danger-500/10 px-1.5 py-px text-xs font-semibold tabular-nums text-red-700 dark:text-danger-400">
+                  M {f.n(n.mag, UNE_DECIMALE)}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-fg">{n.region}</span>
-                <span className="shrink-0 font-mono text-xs tabular-nums text-fg-3">{fmtInstant(n.sentAt, false)}</span>
-                <span className="shrink-0 text-xs text-fg-2">
-                  {n.contacts} {m.settings.seis_sent_to}
+                {/* Le lieu vient du catalogue sismique, dans sa langue. `basis-40`
+                    lui garde sa place : ce sont la date et les destinataires
+                    qui passent à la ligne. */}
+                <span className={`${DATA_STACK} flex-1 basis-40 text-fg`}>
+                  <span dir="auto" className={DATA_LINE}>
+                    {n.region}
+                  </span>
                 </span>
+                <time dateTime={n.sentAt} className="shrink-0 whitespace-nowrap text-xs tabular-nums text-fg-3">
+                  {f.dateTime(n.sentAt)}
+                </time>
+                <span className="shrink-0 text-xs tabular-nums text-fg-2">{tpl(a.st_seis_recipients, { n: f.n(n.contacts) })}</span>
               </li>
             ))}
           </ul>
@@ -623,6 +823,8 @@ function SeismicAlertsPanel() {
 /** Panneau de gestion des types d'incident : liste + ajout avec sélecteur d'icône. */
 function IncidentTypesPanel() {
   const m = useModules();
+  const a = m.admin;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -650,14 +852,20 @@ function IncidentTypesPanel() {
   const canAdd = !!slug && !!fr.trim() && !!en.trim() && !exists && !busy;
 
   const reset = () => { setId(""); setFr(""); setAr(""); setEn(""); setIcon(INCIDENT_ICON_CHOICES[0].path); setErr(null); };
+  /** Nom d'un pictogramme dans la langue de l'écran ; sa clé, s'il n'en a pas encore. */
+  const nomIcone = (key: string) => (a.st_icons as Record<string, string | undefined>)[key] ?? key;
 
   const submit = async () => {
     if (!canAdd) return;
     setBusy(true);
     setErr(null);
     try {
-      const res = await api.registerIncidentType({ id: slug, labels: { fr: fr.trim(), ar: ar.trim() || fr.trim(), en: en.trim() }, icon });
-      if (res.error) { setErr(m.settings.type_exists); return; }
+      const issue = await issueDe(() => api.registerIncidentType({ id: slug, labels: { fr: fr.trim(), ar: ar.trim() || fr.trim(), en: en.trim() }, icon }));
+      if (!issue.ok) {
+        // 409 : l'identifiant est pris. Tout autre échec n'est pas un doublon.
+        setErr(issue.code === 409 ? m.settings.type_exists : messageEchec(a, issue.code));
+        return;
+      }
       await loadDomain(); // rafraîchit le catalogue → visible aussitôt dans l'assistant
       showToast(m.settings.type_added);
       reset();
@@ -672,7 +880,7 @@ function IncidentTypesPanel() {
       title={
         <span className="flex items-center gap-2">
           <span className="min-w-0 truncate">{m.settings.types_title}</span>
-          <span className="rounded-full bg-surface-3 px-1.5 font-mono text-[11px] font-medium tabular-nums text-fg-2">{incidentTypes.length}</span>
+          <span className="rounded-full bg-surface-3 px-1.5 text-[11px] font-medium tabular-nums text-fg-2">{f.n(incidentTypes.length)}</span>
         </span>
       }
       actions={
@@ -704,10 +912,16 @@ function IncidentTypesPanel() {
                     <Icon path={def.icon} size={17} strokeWidth={1.6} />
                   </span>
                   {/* Sous `sm`, l'identifiant passe sous le libellé au lieu d'être
-                      masqué : aucune donnée ne disparaît sur téléphone. */}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-fg">{def.labels[lang]}</span>
-                    <span className="block truncate font-mono text-[11px] text-fg-3 sm:hidden">{def.id}</span>
+                      masqué : aucune donnée ne disparaît sur téléphone. Un
+                      libellé saisi dans une autre langue garde son sens
+                      d'écriture. */}
+                  <span className={`${DATA_STACK} flex-1`}>
+                    <span dir="auto" className={`${DATA_LINE} text-sm font-medium text-fg`}>
+                      {def.labels[lang]}
+                    </span>
+                    <span dir="ltr" className={`${DATA_LINE} font-mono text-[11px] text-fg-3 sm:hidden`}>
+                      {def.id}
+                    </span>
                   </span>
                   <span className="hidden shrink-0 font-mono text-xs text-fg-3 sm:block">{def.id}</span>
                   {def.builtin && <Pill tone="gray" label={m.settings.type_builtin} size="sm" />}
@@ -728,7 +942,7 @@ function IncidentTypesPanel() {
               <label className={LABEL} htmlFor={`${uid}-id`}>{m.settings.type_id}</label>
               <input
                 id={`${uid}-id`}
-                className={`${FIELD} font-mono`}
+                className={FIELD_CODE}
                 dir="ltr"
                 value={id}
                 onChange={(e) => setId(e.target.value)}
@@ -762,8 +976,8 @@ function IncidentTypesPanel() {
                   key={c.key}
                   type="button"
                   onClick={() => setIcon(c.path)}
-                  aria-label={c.key}
-                  title={c.key}
+                  aria-label={nomIcone(c.key)}
+                  title={nomIcone(c.key)}
                   aria-pressed={icon === c.path}
                   className={`flex aspect-square items-center justify-center rounded-lg border transition-colors ${
                     icon === c.path ? "border-accent bg-accent-fill/15 text-fg" : "border-transparent text-fg-2 hover:border-line-strong hover:bg-surface-3 hover:text-fg"
@@ -789,11 +1003,11 @@ function IncidentTypesPanel() {
               <Icon path={icon} size={20} strokeWidth={1.6} className="shrink-0 text-fg-2" />
               <span className="min-w-0 truncate text-xs font-semibold text-fg">{fr.trim() || m.settings.label_fr}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <button type="button" className="btn-discret cible-tactile flex-1 text-xs sm:flex-none" onClick={() => { reset(); setOpen(false); }}>
+            <div className="flex gap-2">
+              <button type="button" className="btn-discret flex-1 text-sm max-lg:min-h-[44px] sm:flex-none" onClick={() => { reset(); setOpen(false); }}>
                 {m.users.cancel}
               </button>
-              <button type="button" className="btn-primaire cible-tactile flex-1 text-xs sm:flex-none" onClick={submit} disabled={!canAdd} aria-busy={busy}>
+              <button type="button" className="btn-primaire flex-1 text-sm sm:flex-none" onClick={submit} disabled={!canAdd} aria-busy={busy}>
                 {m.settings.type_add}
               </button>
             </div>

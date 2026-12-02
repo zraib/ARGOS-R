@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
-import { noticeTime } from "@/lib/notices";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { initials } from "@/lib/data/users";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
@@ -18,15 +18,15 @@ import { useNavContext } from "@/lib/useNavContext";
 import { ROLES, ROLE_ICONS } from "@/lib/roles";
 import type { AuditVerification } from "@/lib/types";
 import { type ApiUser, fullName } from "@/app/administration/utilisateurs/_parts/shared";
-import { AccountDisc, Notice, Skeleton } from "@/app/administration/_parts/AdminUI";
+import { AccountDisc, DATA_LINE, DATA_STACK, Notice, Skeleton } from "@/app/administration/_parts/AdminUI";
 
 /** Nombre de comptes « à traiter » montrés avant le renvoi vers la liste. */
 const A_TRAITER_MAX = 5;
 
 /**
  * Vue d'ensemble de l'administration : combien de comptes, dans quel état, qui
- * attend une action — et, pour qui règle la station, les modules coupés et
- * l'intégrité du journal d'audit.
+ * attend une action — et, pour qui règle la station, les modules désactivés
+ * et l'intégrité du journal d'audit.
  *
  * Les comptes viennent du même appel que l'écran des utilisateurs ; ce bloc ne
  * fait que les compter.
@@ -35,6 +35,7 @@ export function AdminOverview() {
   const t = useDict();
   const m = useModules();
   const a = m.admin;
+  const f = useFormat();
   const ctx = useNavContext();
   const flags = useArgos((s) => s.flags);
   const apiConnected = useArgos((s) => s.apiConnected);
@@ -123,21 +124,21 @@ export function AdminOverview() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label={a.ov_accounts} value={chiffres.total} icon={UI_ICONS.users} tint="gray" />
+          <StatTile label={a.ov_accounts} value={f.n(chiffres.total)} icon={UI_ICONS.users} tint="gray" />
           <StatTile
             label={a.ov_active}
-            value={chiffres.actifs}
+            value={f.n(chiffres.actifs)}
             icon={UI_ICONS.check}
             tint="green"
-            sub={chiffres.inactifs > 0 ? tpl(a.ov_inactive_n, { n: chiffres.inactifs }) : undefined}
+            sub={chiffres.inactifs > 0 ? tpl(a.ov_inactive_n, { n: f.n(chiffres.inactifs) }) : undefined}
           />
-          <StatTile label={a.ov_online} value={chiffres.connectes} icon={UI_ICONS.activity} tint="gray" />
+          <StatTile label={a.ov_online} value={f.n(chiffres.connectes)} icon={UI_ICONS.activity} tint="gray" />
           <StatTile
             label={a.ov_todo}
-            value={chiffres.aTraiter.length}
+            value={f.n(chiffres.aTraiter.length)}
             icon={UI_ICONS.key}
             tint={chiffres.demandes > 0 ? "amber" : "gray"}
-            sub={chiffres.demandes > 0 ? tpl(a.ov_requests_n, { n: chiffres.demandes }) : undefined}
+            sub={chiffres.demandes > 0 ? tpl(a.ov_requests_n, { n: f.n(chiffres.demandes) }) : undefined}
           />
         </div>
       )}
@@ -145,7 +146,7 @@ export function AdminOverview() {
       <div className={`grid gap-4 ${voitStation ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-2"}`}>
         <Panel
           title={a.ov_by_role}
-          subtitle={!charge && chiffres.rolesVides > 0 ? tpl(a.ov_roles_empty_n, { n: chiffres.rolesVides }) : undefined}
+          subtitle={!charge && chiffres.rolesVides > 0 ? tpl(a.ov_roles_empty_n, { n: f.n(chiffres.rolesVides) }) : undefined}
         >
           {charge ? (
             <div className="flex flex-col gap-3">
@@ -162,7 +163,7 @@ export function AdminOverview() {
                   <div className="flex items-center gap-2 text-[13px]">
                     <Icon path={ROLE_ICONS[role]} size={14} className="shrink-0 text-fg-3" />
                     <span className="min-w-0 flex-1 truncate text-fg">{m.roles[role]}</span>
-                    <span className="shrink-0 font-mono text-xs tabular-nums text-fg-2">{n}</span>
+                    <span className="shrink-0 text-xs font-medium tabular-nums text-fg-2">{f.n(n)}</span>
                   </div>
                   <ProgressBar value={(n / maxRole) * 100} fill="bg-sec" height="h-1" />
                 </li>
@@ -197,14 +198,18 @@ export function AdminOverview() {
               {chiffres.aTraiter.slice(0, A_TRAITER_MAX).map((u) => (
                 <li key={u.id} className="flex items-center gap-3 px-4 py-2.5">
                   <AccountDisc text={initials(fullName(u))} size={32} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium text-fg">{fullName(u)}</div>
-                    <div className="truncate font-mono text-[11px] text-fg-3">{u.matricule}</div>
+                  <div className={`${DATA_STACK} flex-1`}>
+                    <span dir="auto" className={`${DATA_LINE} text-[13px] font-medium text-fg`}>
+                      {fullName(u)}
+                    </span>
+                    <span dir="ltr" className={`${DATA_LINE} font-mono text-[11px] text-fg-3`}>
+                      {u.matricule}
+                    </span>
                   </div>
                   {u.resetRequestedAt ? (
                     <span className="flex shrink-0 flex-col items-end gap-0.5">
                       <Pill tone="amber" label={a.ov_todo_reset} size="sm" />
-                      <span className="font-mono text-[11px] text-fg-3">{noticeTime(u.resetRequestedAt)}</span>
+                      <span className="whitespace-nowrap text-[11px] tabular-nums text-fg-3">{f.dayTime(u.resetRequestedAt)}</span>
                     </span>
                   ) : (
                     <Pill tone="gray" label={a.ov_todo_code} size="sm" />
@@ -212,7 +217,7 @@ export function AdminOverview() {
                 </li>
               ))}
               {chiffres.aTraiter.length > A_TRAITER_MAX && (
-                <li className="px-4 py-2.5 text-xs text-fg-3">{tpl(a.ov_todo_more, { n: chiffres.aTraiter.length - A_TRAITER_MAX })}</li>
+                <li className="px-4 py-2.5 text-xs text-fg-3">{tpl(a.ov_todo_more, { n: f.n(chiffres.aTraiter.length - A_TRAITER_MAX) })}</li>
               )}
             </ul>
           )}
@@ -224,8 +229,8 @@ export function AdminOverview() {
               <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-[13px] font-medium text-fg">{a.ov_modules_off}</h3>
-                  <span className="font-mono text-xs tabular-nums text-fg-2">
-                    {coupes.length} / {FLAGGABLE_KEYS.length}
+                  <span className="whitespace-nowrap text-xs tabular-nums text-fg-2">
+                    {tpl(a.ov_n_of_total, { n: f.n(coupes.length), total: f.n(FLAGGABLE_KEYS.length) })}
                   </span>
                 </div>
                 {coupes.length === 0 ? (
@@ -249,13 +254,9 @@ export function AdminOverview() {
                     <Icon path={NAV_ICONS.reports} size={14} className="shrink-0 text-fg-3" />
                     {m.settings.audit_title}
                   </h3>
-                  {chain && (
-                    <Pill
-                      tone={chain.valid ? "green" : "red"}
-                      label={chain.valid ? `${m.settings.audit_intact} · ${chain.count}` : m.settings.audit_broken}
-                    />
-                  )}
+                  {chain && <Pill tone={chain.valid ? "green" : "red"} label={chain.valid ? m.settings.audit_intact : m.settings.audit_broken} />}
                 </div>
+                {chain && <p className="text-xs tabular-nums text-fg-2">{tpl(a.st_audit_count, { n: f.n(chain.count) })}</p>}
                 <p className="text-[13px] leading-snug text-fg-2">{a.ov_audit_desc}</p>
                 <Link href={`${HREF.settings}#audit`} className="btn-discret -ms-2 min-h-[32px] self-start px-2 py-1 text-xs max-lg:min-h-[44px]">
                   {a.ov_audit_open}

@@ -1,8 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { HOME_HREF } from "@/lib/nav";
 
 // ============================================================================
 // Pièces communes aux écrans d'administration et au profil : libellés de
@@ -14,6 +17,21 @@ import { UI_ICONS } from "@/lib/icons";
 export const LABEL = "mb-1.5 block text-[13px] font-medium text-fg-2";
 /** Champ : 16 px sous `md` — en dessous, iOS zoome à la prise de focus. */
 export const FIELD = "input-champ text-base md:text-sm";
+/**
+ * Champ dont la valeur est un code (identifiant, adresse, numéro) : chasse fixe
+ * pour ce qu'on saisit, police courante pour l'invite — la chasse fixe n'a pas
+ * de lettres arabes, une invite traduite s'y afficherait lettre à lettre.
+ */
+export const FIELD_CODE = `${FIELD} font-mono placeholder:font-sans`;
+/**
+ * Pile de lignes venues des données (nom, identifiant, région) : chaque ligne
+ * porte son propre sens d'écriture, et la pile reste calée du côté où commence
+ * la lecture de l'écran. Une ligne trop longue perd alors sa FIN, jamais son
+ * début, quelle que soit la langue de l'interface.
+ */
+export const DATA_STACK = "flex min-w-0 flex-col items-start";
+/** Une ligne de cette pile, coupée d'une ellipse si elle dépasse. */
+export const DATA_LINE = "max-w-full truncate";
 /** Aide sous un champ. */
 export const HINT = "mt-1.5 text-xs leading-snug text-fg-3";
 /** Erreur sous un champ. */
@@ -36,7 +54,7 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
 
 const NOTICE_TONES = {
   info: "border-line bg-surface-2 text-fg-2",
-  warn: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300",
+  warn: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400",
   danger: "border-danger-500/30 bg-danger-500/10 text-red-700 dark:text-danger-400",
 } as const;
 
@@ -66,8 +84,12 @@ export function Notice({
   );
 }
 
-/** Écran réservé : ce que c'est, et à qui il s'adresse — sans dramatiser. */
+/**
+ * Écran réservé : ce que c'est, à qui il s'adresse, et par où repartir — sans
+ * dramatiser.
+ */
 export function AccessNotice({ title, text }: { title: string; text: string }) {
+  const sh = useModules().shell;
   return (
     <section className="flex min-h-[50dvh] animate-fade-in items-center justify-center motion-reduce:animate-none">
       <div className="carte flex w-full max-w-[420px] flex-col items-center gap-3 p-6 text-center sm:p-8">
@@ -76,6 +98,9 @@ export function AccessNotice({ title, text }: { title: string; text: string }) {
         </span>
         <h2 className="text-base font-semibold text-fg">{title}</h2>
         <p className="text-sm leading-relaxed text-fg-2">{text}</p>
+        <Link href={HOME_HREF} className="btn-secondaire mt-1 text-sm">
+          {sh.locked_back}
+        </Link>
       </div>
     </section>
   );

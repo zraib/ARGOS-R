@@ -5,7 +5,11 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { ICON_BTN, ICON_BTN_BASE } from "@/app/administration/_parts/AdminUI";
 
-/** Actions d'un compte : (dés)activation, réinitialisation du mot de passe, édition, suppression. */
+/**
+ * Actions d'un compte : (dés)activation, réinitialisation du mot de passe,
+ * édition, suppression. Une commande qui ouvre une boîte porte le titre de
+ * cette boîte.
+ */
 export function RowActions({
   name, active, showPower, canManage, canReset, resetPending, canDelete, onToggleActive, onReset, onEdit, onDelete,
 }: {
@@ -55,13 +59,13 @@ export function RowActions({
           <Icon path={UI_ICONS.key} size={15} />
         </button>
       )}
-      <button type="button" title={m.users.edit} aria-label={nomme(m.users.edit)} disabled={!canManage} onClick={onEdit} className={ICON_BTN}>
+      <button type="button" title={m.users.edit_user} aria-label={nomme(m.users.edit_user)} disabled={!canManage} onClick={onEdit} className={ICON_BTN}>
         <Icon path={UI_ICONS.edit} size={15} />
       </button>
       <button
         type="button"
-        title={m.users.delete}
-        aria-label={nomme(m.users.delete)}
+        title={m.users.delete_title}
+        aria-label={nomme(m.users.delete_title)}
         disabled={!canDelete}
         onClick={onDelete}
         className={`${ICON_BTN_BASE} text-fg-3 hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400`}

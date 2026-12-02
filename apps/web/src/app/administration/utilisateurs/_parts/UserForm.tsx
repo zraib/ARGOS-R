@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type FormEvent } from "react";
-import { useArgos, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
@@ -23,7 +23,8 @@ import { GRADES } from "@/lib/data/grades";
 import { AddHospitalModal, AddShelterModal, AddUnitModal } from "@/components/org/AddEntityModals";
 import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import type { ApiUser } from "@/app/administration/utilisateurs/_parts/shared";
-import { FIELD, FieldError, HINT, LABEL, Notice } from "@/app/administration/_parts/AdminUI";
+import { FIELD, FIELD_CODE, FieldError, HINT, LABEL, Notice } from "@/app/administration/_parts/AdminUI";
+import { messageEchec } from "@/app/administration/_parts/appels";
 
 // ===========================================================================
 // Formulaire création / édition d'un compte (via l'API)
@@ -35,15 +36,15 @@ import { FIELD, FieldError, HINT, LABEL, Notice } from "@/app/administration/_pa
 //    la modale de création s'ouvre d'ici, sans quitter le formulaire.
 // ===========================================================================
 
-/** Message d'une réponse d'erreur de l'API (chaîne, ou liste de class-validator). */
+/**
+ * Message d'une réponse d'erreur de l'API (chaîne, ou liste de
+ * class-validator) ; à défaut, la phrase reçue en repli.
+ */
 function apiMessage(err: unknown, fallback: string): string {
   const m = (err as { message?: string | string[] } | undefined)?.message;
   if (Array.isArray(m)) return m.join(" ");
   return typeof m === "string" && m.trim() ? m : fallback;
 }
-
-/** Natures d'entité qu'on sait créer depuis le formulaire. */
-const CREATABLE: readonly ResponsibilityKind[] = ["hospital", "unit", "shelter", "morgue"];
 
 /**
  * Affectations telles que le CONTRAT les attend : la région y est l'union des
@@ -70,10 +71,19 @@ export function UserForm({
   onDone: () => void;
   onCreated: (user: ApiUser, code: string) => void;
 }) {
+  const t = useDict();
   const m = useModules();
   const a = m.admin;
   const showToast = useArgos((s) => s.showToast);
   const uid = useId();
+  // Natures d'entité qu'on sait créer depuis le formulaire, avec le titre de
+  // la boîte de création : le bouton qui l'ouvre porte ce même titre.
+  const creations: Partial<Record<ResponsibilityKind, string>> = {
+    hospital: t.add_hosp,
+    unit: t.add_unit,
+    shelter: t.ops_add_shelter,
+    morgue: m.morgue.add_title,
+  };
 
   const editing = !!user;
   const superAdmin = isSuperAdmin(creatorRole);
@@ -144,6 +154,12 @@ export function UserForm({
     corrige("assignments");
   };
 
+  /**
+   * Phrase d'un refus que le serveur n'explique pas lui-même : un identifiant
+   * déjà pris (409) se nomme, tout autre refus donne son code.
+   */
+  const refus = (status: number | undefined) => (status === 409 ? m.users.dup_matricule : messageEchec(a, status ?? 0));
+
   const submit = async () => {
     // Un rôle « responsable » sans entité, un wali sans région : refusés par
     // l'API ; on le signale ici pour éviter un aller-retour, sans que ce soit
@@ -187,7 +203,7 @@ export function UserForm({
         });
         const status = res.response?.status;
         if (res.error || (status !== undefined && status >= 400)) {
-          setError(apiMessage(res.error, status === 409 ? m.users.dup_matricule : m.users.need_role));
+          setError(apiMessage(res.error, refus(status)));
           return;
         }
         showToast(m.users.saved_toast);
@@ -206,13 +222,16 @@ export function UserForm({
       // Lus avant tout test : la réponse typée n'a pas de branche d'erreur décrite.
       const { data, error, response } = res;
       if (!data) {
-        setError(apiMessage(error, response?.status === 409 ? m.users.dup_matricule : m.users.need_role));
+        setError(apiMessage(error, refus(response?.status)));
         return;
       }
       // Le code provisoire n'est PAS répété dans le toast : il s'affiche dans le
       // récapitulatif qui suit, que l'administrateur ferme lui-même.
       showToast(m.users.created_title);
       onCreated(data.user, data.tempPassword);
+    } catch {
+      // Le serveur n'a pas répondu : le formulaire reste ouvert, saisie intacte.
+      setError(a.save_unreachable);
     } finally {
       setBusy(false);
     }
@@ -242,7 +261,7 @@ export function UserForm({
               </label>
               <input
                 id={fid("matricule")}
-                className={`${FIELD} font-mono`}
+                className={FIELD_CODE}
                 placeholder={m.users.matricule_ph}
                 value={matricule}
                 disabled={usernameLocked}
@@ -268,8 +287,9 @@ export function UserForm({
               </label>
               {civil ? (
                 // Le champ ne disparaît pas sans un mot : l'administrateur doit
-                // savoir POURQUOI il n'a pas de grade à saisir.
-                <p className="flex min-h-[42px] items-center rounded-lg border border-dashed border-line-strong px-4 text-sm text-fg-2 max-md:min-h-[46px]">
+                // savoir POURQUOI il n'a pas de grade à saisir. Même hauteur
+                // que le champ qu'il remplace.
+                <p className="flex min-h-10 items-center rounded-lg border border-dashed border-line-strong px-4 text-sm text-fg-2 max-lg:min-h-11">
                   {m.users.civil_no_grade}
                 </p>
               ) : (
@@ -312,7 +332,7 @@ export function UserForm({
               </label>
               <input
                 id={fid("tel")}
-                className={`${FIELD} font-mono`}
+                className={FIELD_CODE}
                 placeholder={m.users.phone_ph}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -418,7 +438,7 @@ export function UserForm({
               {neededKinds.map((kind, i) => {
                 const opts = entityOptions(kind);
                 const value = assignments[kind] ?? "";
-                const creatable = CREATABLE.includes(kind);
+                const creation = creations[kind];
                 // Le premier champ porte l'identifiant visé par le renvoi d'erreur.
                 const id = i === 0 ? fid("assignments") : fid(`affectation-${kind}`);
                 const vide = !!errors.assignments && !value.trim();
@@ -427,9 +447,11 @@ export function UserForm({
                     <label className={LABEL} htmlFor={id}>
                       {m.users.responsibility[kind]}
                     </label>
-                    <div className="flex gap-2">
+                    {/* Le bouton passe sous le champ quand la colonne est trop
+                        étroite pour les deux. */}
+                    <div className="flex flex-wrap gap-2">
                       {opts.length > 0 ? (
-                        <select id={id} className={`${FIELD} min-w-0 flex-1`} value={value} onChange={(e) => setAssignment(kind, e.target.value)} aria-invalid={vide}>
+                        <select id={id} className={`${FIELD} min-w-[12rem] flex-1`} value={value} onChange={(e) => setAssignment(kind, e.target.value)} aria-invalid={vide}>
                           <option value="">{m.users.assignment_none}</option>
                           {opts.map((o) => (
                             <option key={o.id} value={o.id}>
@@ -442,7 +464,7 @@ export function UserForm({
                         // ou l'entité se crée à côté.
                         <input
                           id={id}
-                          className={`${FIELD} min-w-0 flex-1 font-mono`}
+                          className={`${FIELD_CODE} min-w-[12rem] flex-1`}
                           placeholder={m.users.assignment_id_ph}
                           value={value}
                           onChange={(e) => setAssignment(kind, e.target.value)}
@@ -450,22 +472,21 @@ export function UserForm({
                           aria-invalid={vide}
                         />
                       )}
-                      {creatable && (
+                      {creation && (
                         // L'entité n'existe pas encore : sa modale s'ouvre ICI, et
                         // l'identifiant créé est affecté au retour.
                         <button
                           type="button"
                           className="btn-secondaire cible-tactile shrink-0 gap-1 px-2.5 text-xs"
-                          title={m.users.entity_missing}
                           aria-describedby={fid(`creer-${kind}`)}
                           onClick={() => setCreating(kind)}
                         >
                           <Icon path={UI_ICONS.plus} size={13} />
-                          {m.users.create_entity}
+                          {creation}
                         </button>
                       )}
                     </div>
-                    {creatable && (
+                    {creation && (
                       <p id={fid(`creer-${kind}`)} className={HINT}>
                         {m.users.entity_missing}
                       </p>
@@ -480,7 +501,9 @@ export function UserForm({
 
         {error && (
           <Notice tone="danger" icon={UI_ICONS.alert} role="alert">
-            {error}
+            {/* Le refus peut venir du serveur, dans sa langue : il garde son
+                sens d'écriture. */}
+            <p dir="auto">{error}</p>
           </Notice>
         )}
 

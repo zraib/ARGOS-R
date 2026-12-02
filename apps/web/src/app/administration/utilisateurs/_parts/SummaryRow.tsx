@@ -18,7 +18,8 @@ export function SummaryRow({
     <div className="min-w-0">
       <dt className="surtitre mb-0.5">{label}</dt>
       <dd className="flex min-h-[32px] items-center gap-1.5">
-        <span className={`min-w-0 break-all text-sm text-fg ${mono ? "font-mono" : ""}`} dir={mono ? "ltr" : undefined}>
+        {/* Un code se lit de gauche à droite ; un nom suit le sens de ses lettres. */}
+        <span className={`min-w-0 break-all text-sm text-fg ${mono ? "font-mono" : ""}`} dir={mono ? "ltr" : "auto"}>
           {value}
         </span>
         {onCopy && (

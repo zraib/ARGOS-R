@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
-import { noticeTime } from "@/lib/notices";
+import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { Modal } from "@/components/ui/Modal";
@@ -19,7 +19,8 @@ import { CodeCell } from "@/app/administration/utilisateurs/_parts/CodeCell";
 import { RowActions } from "@/app/administration/utilisateurs/_parts/RowActions";
 import { SummaryRow } from "@/app/administration/utilisateurs/_parts/SummaryRow";
 import { UserForm } from "@/app/administration/utilisateurs/_parts/UserForm";
-import { AccountDisc, FIELD, Notice, PresenceDot, Skeleton } from "@/app/administration/_parts/AdminUI";
+import { AccountDisc, DATA_LINE, DATA_STACK, FIELD, Notice, PresenceDot, Skeleton } from "@/app/administration/_parts/AdminUI";
+import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
 
 /** Filtre de statut de la barre d'outils. */
 type Statut = "all" | "active" | "inactive" | "pending";
@@ -33,7 +34,7 @@ const OUTIL = "h-10 max-lg:h-11";
 export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; currentMatricule: string | null }) {
   const m = useModules();
   const a = m.admin;
-  const t = useDict();
+  const f = useFormat();
   const showToast = useArgos((s) => s.showToast);
   // Une demande « mot de passe oublié » arrive par la cloche : la liste se
   // relit pour la montrer, sans attendre un rafraîchissement.
@@ -112,10 +113,26 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
     };
   }, [users]);
   const filtre = query.trim() !== "" || statut !== "all" || roleFiltre !== "all";
+  // Lecture manquée sans rien à montrer : l'encart d'échec parle seul. Des
+  // tuiles à zéro et « aucun compte » diraient ce qu'on ne sait pas.
+  const illisible = failed && !loading && users.length === 0;
   const effacerFiltres = () => {
     setQuery("");
     setStatut("all");
     setRoleFiltre("all");
+  };
+
+  /**
+   * Demande au serveur le code provisoire d'un compte. Rend `null` s'il n'en a
+   * plus ; si la lecture échoue, un message le dit.
+   */
+  const lireCode = async (u: ApiUser): Promise<string | null> => {
+    const issue = await issueDe(() => api.revealUserCode(u.id));
+    if (!issue.ok) {
+      showToast(a.us_code_error);
+      return null;
+    }
+    return (issue.data as { tempPassword?: string | null } | undefined)?.tempPassword || null;
   };
 
   const reveal = async (u: ApiUser) => {
@@ -123,8 +140,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
       setCodes((s) => { const n = { ...s }; delete n[u.id]; return n; });
       return;
     }
-    const res = await api.revealUserCode(u.id);
-    const code = (res.data as { tempPassword?: string | null } | undefined)?.tempPassword;
+    const code = await lireCode(u);
     if (code) setCodes((s) => ({ ...s, [u.id]: code }));
   };
 
@@ -143,25 +159,24 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
    * encore été révélé, il est demandé à l'API à la volée.
    */
   const copyUserCode = async (u: ApiUser) => {
-    let code = codes[u.id];
-    if (!code) {
-      const res = await api.revealUserCode(u.id);
-      code = (res.data as { tempPassword?: string | null } | undefined)?.tempPassword ?? "";
-      if (!code) return;
-    }
+    const code = codes[u.id] || (await lireCode(u));
+    if (!code) return;
     await copyText(code);
   };
 
+  // Activer, désactiver, supprimer : le message de réussite n'est donné que
+  // si le serveur a confirmé ; sinon la phrase d'échec dit quoi faire. La
+  // liste est relue dans les deux cas : elle montre l'état réel du compte.
   const toggleActive = async (u: ApiUser, active: boolean) => {
-    await api.setUserActive(u.id, active);
-    showToast(m.users.activated_toast);
+    const issue = await issueDe(() => api.setUserActive(u.id, active));
+    showToast(issue.ok ? m.users.activated_toast : messageEchec(a, issue.code));
     void load();
   };
 
   const doDelete = async (u: ApiUser) => {
-    await api.deleteUser(u.id);
-    showToast(m.users.deleted_toast);
+    const issue = await issueDe(() => api.deleteUser(u.id));
     setConfirmDel(null);
+    showToast(issue.ok ? m.users.deleted_toast : messageEchec(a, issue.code));
     void load();
   };
 
@@ -171,11 +186,19 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
    * fois, à remettre par un canal sûr — comme à la création.
    */
   const doReset = async (u: ApiUser) => {
-    const res = await api.resetUserCode(u.id);
-    const code = res.data?.tempPassword;
+    const issue = await issueDe(() => api.resetUserCode(u.id));
     setConfirmReset(null);
+    if (!issue.ok) {
+      // Rien n'a été régénéré : l'ancien mot de passe vaut toujours.
+      showToast(messageEchec(a, issue.code));
+      return;
+    }
+    const code = issue.data?.tempPassword;
     if (!code) {
-      showToast(t.toast_fail);
+      // Régénéré, mais la réponse ne porte pas le code : la liste relue
+      // permet de le révéler depuis la ligne du compte.
+      showToast(a.us_code_error);
+      void load();
       return;
     }
     setCodes((s) => ({ ...s, [u.id]: code }));
@@ -183,12 +206,12 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
     void load();
   };
 
-  /** Pastille « réinitialisation demandée », avec l'heure de la demande. */
+  /** Pastille « réinitialisation demandée », avec le jour et l'heure de la demande. */
   const demande = (u: ApiUser) =>
     u.resetRequestedAt ? (
-      <span className="flex items-center gap-1.5" title={m.users.reset_requested_hint}>
+      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5" title={m.users.reset_requested_hint}>
         <Pill tone="amber" label={m.users.reset_requested} size="sm" />
-        <span className="font-mono text-[11px] text-fg-3">{noticeTime(u.resetRequestedAt)}</span>
+        <span className="whitespace-nowrap text-[11px] tabular-nums text-fg-3">{f.dayTime(u.resetRequestedAt)}</span>
       </span>
     ) : null;
 
@@ -200,12 +223,18 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
       </AccountDisc>
       <div className="min-w-0 flex-1">
         <div className={`flex items-center gap-1.5 font-medium text-fg ${enLigne ? "" : "flex-wrap text-sm"}`}>
-          <span className={enLigne ? "truncate" : "break-words"}>{fullName(u)}</span>
+          <span dir="auto" className={enLigne ? "truncate" : "min-w-0 break-words"}>
+            {fullName(u)}
+          </span>
           {isSelf && <span className="shrink-0 text-[11px] font-normal text-fg-3">({m.users.you})</span>}
         </div>
-        <div className={`font-mono text-[11px] text-fg-3 ${enLigne ? "truncate" : "break-all"}`}>
-          {u.matricule}
-          {u.grade ? ` · ${u.grade}` : ""}
+        {/* Identifiant et grade : une suite latine, lue de gauche à droite et
+            calée au début de la ligne. Seul l'identifiant est en chasse fixe. */}
+        <div className="flex text-[11px] text-fg-3">
+          <span dir="ltr" className={enLigne ? "truncate" : "min-w-0 break-all"}>
+            <span className="font-mono">{u.matricule}</span>
+            {u.grade ? ` · ${u.grade}` : ""}
+          </span>
         </div>
       </div>
     </>
@@ -238,9 +267,13 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
   const cible = (u: ApiUser) => (
     <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
       <AccountDisc text={initials(fullName(u))} />
-      <div className="min-w-0">
-        <div className="break-words text-sm font-medium text-fg">{fullName(u)}</div>
-        <div className="break-all font-mono text-[11px] text-fg-3">{u.matricule}</div>
+      <div className={DATA_STACK}>
+        <span dir="auto" className="max-w-full break-words text-sm font-medium text-fg">
+          {fullName(u)}
+        </span>
+        <span dir="ltr" className="max-w-full break-all font-mono text-[11px] text-fg-3">
+          {u.matricule}
+        </span>
       </div>
     </div>
   );
@@ -250,7 +283,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-3 text-fg-3">
         <Icon path={UI_ICONS.users} size={18} />
       </span>
-      <p className="text-sm text-fg-2">{filtre ? a.us_none_match : m.users.empty}</p>
+      <p className="text-sm text-fg-2">{filtre ? a.us_none_match : tpl(a.us_empty, { action: m.users.new_user })}</p>
       {filtre && (
         <button type="button" className="btn-discret min-h-[36px] text-xs max-lg:min-h-[44px]" onClick={effacerFiltres}>
           {a.us_clear_filters}
@@ -262,30 +295,32 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {/* Repères : combien de comptes, dans quel état. */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy={loading}>
-        {loading && users.length === 0 ? (
-          [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[74px] rounded-card" />)
-        ) : (
-          <>
-            <StatTile label={a.ov_accounts} value={users.length} icon={UI_ICONS.users} tint="gray" />
-            <StatTile
-              label={a.ov_active}
-              value={chiffres.actifs}
-              icon={UI_ICONS.check}
-              tint="green"
-              sub={chiffres.inactifs > 0 ? tpl(a.ov_inactive_n, { n: chiffres.inactifs }) : undefined}
-            />
-            <StatTile label={a.ov_online} value={chiffres.connectes} icon={UI_ICONS.activity} tint="gray" />
-            <StatTile
-              label={a.us_codes}
-              value={chiffres.codes}
-              icon={UI_ICONS.key}
-              tint={enAttente > 0 ? "amber" : "gray"}
-              sub={enAttente > 0 ? tpl(a.ov_requests_n, { n: enAttente }) : undefined}
-            />
-          </>
-        )}
-      </div>
+      {!illisible && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy={loading}>
+          {loading && users.length === 0 ? (
+            [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[74px] rounded-card" />)
+          ) : (
+            <>
+              <StatTile label={a.ov_accounts} value={f.n(users.length)} icon={UI_ICONS.users} tint="gray" />
+              <StatTile
+                label={a.ov_active}
+                value={f.n(chiffres.actifs)}
+                icon={UI_ICONS.check}
+                tint="green"
+                sub={chiffres.inactifs > 0 ? tpl(a.ov_inactive_n, { n: f.n(chiffres.inactifs) }) : undefined}
+              />
+              <StatTile label={a.ov_online} value={f.n(chiffres.connectes)} icon={UI_ICONS.activity} tint="gray" />
+              <StatTile
+                label={a.us_codes}
+                value={f.n(chiffres.codes)}
+                icon={UI_ICONS.key}
+                tint={enAttente > 0 ? "amber" : "gray"}
+                sub={enAttente > 0 ? tpl(a.ov_requests_n, { n: f.n(enAttente) }) : undefined}
+              />
+            </>
+          )}
+        </div>
+      )}
 
       {/* Barre d'outils : recherche, filtres, puis l'action principale au bout.
           Sous `sm` chaque commande prend la largeur — côte à côte elles se
@@ -334,7 +369,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
         </select>
         <button type="button" className={`btn-primaire ${OUTIL} w-full py-0 text-sm sm:ms-auto sm:w-auto`} onClick={() => setForm({ mode: "create" })}>
           <Icon path={UI_ICONS.plus} size={15} />
-          {a.us_create}
+          {m.users.new_user}
         </button>
       </div>
 
@@ -351,9 +386,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
             ) : undefined
           }
         >
-          <span className="font-medium">
-            {enAttente} {enAttente > 1 ? m.users.reset_pending_many : m.users.reset_pending_one}
-          </span>
+          <span className="font-medium">{tpl(a.us_pending_n, { n: f.n(enAttente) })}</span>
         </Notice>
       )}
 
@@ -362,7 +395,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
           tone="danger"
           role="alert"
           action={
-            <button type="button" className="btn-discret min-h-[32px] px-2 py-1 text-xs max-lg:min-h-[44px]" onClick={() => void load()}>
+            <button type="button" className="btn-secondaire min-h-[36px] px-3 py-1 text-xs max-lg:min-h-[44px]" onClick={() => void load()}>
               <Icon path={UI_ICONS.refresh} size={13} />
               {a.retry}
             </button>
@@ -374,7 +407,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
 
       {!loading && filtre && filtered.length > 0 && (
         <p className="-mb-2 text-xs text-fg-3" role="status">
-          {tpl(a.us_shown, { n: filtered.length, total: users.length })}
+          {tpl(a.us_shown, { n: f.n(filtered.length), total: f.n(users.length) })}
         </p>
       )}
 
@@ -386,10 +419,11 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
               <Skeleton key={i} className="h-10" />
             ))}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : illisible ? null : filtered.length === 0 ? (
           <div className="carte">{vide}</div>
         ) : (
           <Table
+            caption={a.ov_accounts}
             headers={[
               m.users.col_user,
               m.users.col_phone,
@@ -445,7 +479,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
       <div className="flex flex-col gap-2 md:hidden">
         {loading && users.length === 0 ? (
           [0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-card" />)
-        ) : filtered.length === 0 ? (
+        ) : illisible ? null : filtered.length === 0 ? (
           <div className="carte">{vide}</div>
         ) : (
           filtered.map((u) => {
@@ -531,9 +565,13 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
                 le nom du compte à quelques caractères. */}
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
               <AccountDisc text={initials(fullName(recap.user))} size={44} />
-              <div className="min-w-0 flex-1">
-                <div className="break-words text-sm font-semibold text-fg">{fullName(recap.user)}</div>
-                <div className="truncate text-xs text-fg-3">{recap.user.grade ?? "—"}</div>
+              <div className={`${DATA_STACK} flex-1`}>
+                <span dir="auto" className="max-w-full break-words text-sm font-semibold text-fg">
+                  {fullName(recap.user)}
+                </span>
+                <span dir="auto" className={`${DATA_LINE} text-xs text-fg-3`}>
+                  {recap.user.grade ?? "—"}
+                </span>
               </div>
               <div className="w-full sm:ms-auto sm:w-auto">
                 <RoleChips roles={recap.user.roles} />
@@ -588,7 +626,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
             {confirmReset.resetRequestedAt && (
               <p className="flex items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-400">
                 <Icon path={UI_ICONS.key} size={14} className="shrink-0" />
-                {m.users.reset_requested} · {noticeTime(confirmReset.resetRequestedAt)}
+                {m.users.reset_requested} · {f.dayTime(confirmReset.resetRequestedAt)}
               </p>
             )}
             <p className="text-sm leading-relaxed text-fg-2">{m.users.reset_pw_body}</p>

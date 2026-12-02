@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { Segmented } from "@/components/ui/Segmented";
 import { canManageUsers, isSuperAdmin } from "@/lib/roles";
@@ -21,6 +21,8 @@ export default function UtilisateursPage() {
   const sessionUser = useArgos((s) => s.sessionUser);
 
   const [tab, setTab] = useState<Tab>("users");
+  // Identifiant de la région que les onglets commutent.
+  const panneau = `${useId()}-vue`;
 
   // Accès refusé (défense en profondeur — l'API refuse aussi sans la permission).
   if (!canManageUsers(role)) return <AccessNotice title={m.users.title} text={a.ov_access} />;
@@ -29,6 +31,7 @@ export default function UtilisateursPage() {
   // elle, un sélecteur à un seul onglet n'aurait rien à sélectionner.
   const matrice = isSuperAdmin(role);
   const vue: Tab = matrice ? tab : "users";
+  const contenu = vue === "users" ? <UsersTab creatorRole={role} currentMatricule={sessionUser?.matricule ?? null} /> : <RolesTab />;
 
   return (
     // Marge basse : la dernière ligne et ses actions doivent pouvoir défiler
@@ -40,6 +43,7 @@ export default function UtilisateursPage() {
           value={vue}
           onChange={setTab}
           className="self-start"
+          controls={panneau}
           options={[
             { value: "users", label: m.users.tab_users },
             { value: "roles", label: m.users.tab_roles },
@@ -47,7 +51,15 @@ export default function UtilisateursPage() {
         />
       )}
 
-      {vue === "users" ? <UsersTab creatorRole={role} currentMatricule={sessionUser?.matricule ?? null} /> : <RolesTab />}
+      {/* Avec les onglets, le contenu est leur panneau ; seul, il n'a pas à
+          se réclamer d'un onglet qui n'existe pas. */}
+      {matrice ? (
+        <div id={panneau} role="tabpanel" aria-labelledby={`${panneau}-${vue}`} className="min-w-0">
+          {contenu}
+        </div>
+      ) : (
+        contenu
+      )}
     </section>
   );
 }
