@@ -26,7 +26,7 @@ export function Panel({
       <header className="flex min-h-[48px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2.5">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold text-fg">{title}</h2>
-          {subtitle && <p className="truncate text-xs text-fg-3">{subtitle}</p>}
+          {subtitle && <p className="text-xs leading-snug text-fg-3">{subtitle}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </header>

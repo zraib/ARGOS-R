@@ -24,18 +24,26 @@ function fade(start: boolean, end: boolean, rtl: boolean): string | undefined {
  * bord signale ce qui dépasse, et l'onglet actif est ramené dans le champ.
  *
  * `label` nomme le groupe pour les lecteurs d'écran.
+ *
+ * Sans `controls`, la rangée est un choix exclusif (`radiogroup`) : elle ne
+ * prétend pas commander un panneau qu'elle ne désigne pas. Avec `controls`
+ * (l'identifiant de la région commutée), ce sont de vrais onglets : chaque
+ * onglet porte `aria-controls` et l'identifiant `<controls>-<valeur>`, que la
+ * région reprend dans `role="tabpanel" aria-labelledby`.
  */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
   label,
+  controls,
   className = "",
 }: {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
   label: string;
+  controls?: string;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -62,7 +70,7 @@ export function Segmented<T extends string>({
 
   useEffect(() => {
     const el = ref.current;
-    const tab = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+    const tab = el?.querySelector<HTMLElement>('[data-actif="true"]');
     if (!el || !tab) return;
     // Défilement du conteneur seul : `scrollIntoView` ferait aussi bouger la page.
     const [a, b] = [tab.offsetLeft, tab.offsetLeft + tab.offsetWidth];
@@ -78,14 +86,14 @@ export function Segmented<T extends string>({
     const next =
       e.key === "Home" ? 0 : e.key === "End" ? options.length - 1 : (options.findIndex((o) => o.value === value) + step + options.length) % options.length;
     onChange(options[next].value);
-    e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+    e.currentTarget.querySelectorAll<HTMLElement>("button")[next]?.focus();
   };
 
   return (
     <div className={`inline-flex max-w-full rounded-xl border border-line bg-surface-2 p-0.5 ${className}`}>
       <div
         ref={ref}
-        role="tablist"
+        role={controls ? "tablist" : "radiogroup"}
         aria-label={label}
         onKeyDown={onKeyDown}
         className="relative flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -97,8 +105,10 @@ export function Segmented<T extends string>({
             <button
               key={o.value}
               type="button"
-              role="tab"
-              aria-selected={active}
+              {...(controls
+                ? { role: "tab", id: `${controls}-${o.value}`, "aria-selected": active, "aria-controls": controls }
+                : { role: "radio", "aria-checked": active })}
+              data-actif={active}
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(o.value)}
               // L'anneau de focus se trace À L'INTÉRIEUR de l'onglet : le

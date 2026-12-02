@@ -55,14 +55,37 @@ le pose pour l'écran courant ; une carte d'accueil le pose pour elle-même.
 
 | État | Texte | Fond de pastille |
 | --- | --- | --- |
-| Critique, danger | `text-danger-500` (sombre : `dark:text-danger-400` si petit corps) ; sur un aplat rouge (pastille, bandeau d'erreur) : `text-red-700 dark:text-danger-400` | `bg-danger-500/15` |
-| Tendu, attention | `text-amber-700 dark:text-amber-400` | `bg-amber-500/15` |
+| Critique, danger | `text-red-700 dark:text-danger-400` | `bg-danger-500/15` |
+| Élevé (échelle à quatre niveaux) | `text-orange-800 dark:text-orange-400` | `bg-orange-500/15` |
+| Tendu, attention | `text-amber-800 dark:text-amber-400` | `bg-amber-500/15` |
 | Nominal, disponible | `text-emerald-700 dark:text-emerald-400` | `bg-emerald-500/10` |
-| Information | `text-blue-700 dark:text-blue-400` | `bg-blue-500/10` |
+| Information, en cours | `text-blue-700 dark:text-blue-400` | `bg-blue-500/10` |
 | Neutre, clôturé | `text-fg-2` | `bg-surface-3` |
 
-Un état n'est **jamais porté par la couleur seule** : toujours un libellé, un
-chiffre ou une icône avec.
+Ces paires tiennent 4,5:1 sur blanc comme sur leur propre fond teinté. Les
+nuances plus claires (`danger-500/600`, `amber-700`, `orange-700`) n'y
+arrivent pas en thème clair : elles ne servent pas au texte. Un compteur blanc
+sur aplat rouge prend `bg-danger-600`.
+
+Règles d'emploi :
+
+- Un état n'est **jamais porté par la couleur seule** : toujours un libellé, un
+  chiffre ou une icône avec.
+- **L'or n'est jamais un état.** Le ton `gold` de `Pill` signale une mise en
+  avant (« Meilleure option »), pas une gravité ni un statut. Une gravité
+  moyenne est ambre ; « en cours » est bleu (`Badge` de type `info`).
+- **Une échelle, un ordre** : vert, ambre, orange, rouge. Trois niveaux
+  sautent l'orange.
+- **La disponibilité d'une unité** a un seul vocabulaire et une seule table de
+  couleurs, dans `lib/helpers.ts` (`DISPO_TONE`, `DISPO_FILL`, `dispoLabel`,
+  `dispoBadge`) : Prête en vert, En alerte en ambre, Déployée en bleu. Aucun
+  écran ne garde sa propre table.
+- **Graphiques** : les couleurs de série viennent de `components/charts/palette.ts`
+  (`SERIE.critique`, `tendu`, `nominal`, `info`, `accent`), qui lit les
+  variables `--serie-*` du thème : un trait reste à 3:1 au moins sur blanc
+  comme sur fond sombre.
+- **Le bouton principal** est or en thème sombre et vert insigne en thème
+  clair : un aplat or sur blanc ne détache pas assez son contour.
 
 ### Palettes historiques
 
@@ -89,8 +112,11 @@ regroupées dans un fichier de constantes, pas semées dans le JSX.
 
 ## 3. Typographie, espacements, formes
 
-- **Police** : Inter (`font-sans`) ; Amiri en arabe (`font-arabe`, posée par la
-  coquille) ; `font-mono` pour les heures, coordonnées, matricules, codes.
+- **Police** : une seule pile, `font-sans` — Inter pour le latin et les
+  chiffres, Amiri pour l'arabe (Inter n'en a pas les glyphes ; le fichier
+  Amiri n'est téléchargé que si la page contient de l'arabe). `font-mono`
+  pour les heures, coordonnées, matricules, codes : elle n'a pas de glyphes
+  arabes, on la pose sur le nombre ou le code seul, jamais sur une phrase.
 - **Échelle** : surtitre 11 px capitales (`.surtitre`) · méta 12 px · corps
   dense 13 px · corps 14 px · titre de panneau 14 px `font-semibold` · titre de
   section 20–24 px `font-semibold tracking-tight` · chiffre clé 24–28 px
@@ -115,24 +141,27 @@ Classes de `globals.css` :
 | `.carte` | surface de base : bord, fond, ombre |
 | `.btn-primaire` | l'action principale d'un écran — **une seule par vue** |
 | `.btn-secondaire` | action de second rang, contour or |
-| `.btn-discret` | action tertiaire, sans contour |
+| `.btn-discret` | action tertiaire, sans contour ; « Annuler » dans une boîte de dialogue |
 | `.btn-danger` | supprimer, clôturer — jamais l'action par défaut |
 | `.input-champ` | champ de saisie et `select` |
 | `.surtitre` | petite ligne en capitales au-dessus d'un bloc |
 | `.cible-tactile` | garantit 44 px au doigt sur une commande d'icône |
+
+Boutons, champs et onglets partagent **40 px de haut** : une barre d'outils
+s'aligne sans réglage local.
 
 Composants de `components/ui/` :
 
 | Composant | Rôle |
 | --- | --- |
 | `Panel` | panneau titré (titre, sous-titre, actions, corps ; `flush` pour une table bord à bord) |
-| `Segmented` | onglets en ligne : le sélecteur de vue d'un écran |
+| `Segmented` | sélecteur de vue en ligne. Sans `controls` : un choix exclusif (`radiogroup`) ; avec `controls="id-du-panneau"` : de vrais onglets liés à ce panneau (`role="tabpanel"`) |
 | `StatTile` | chiffre clé avec icône teintée |
 | `ScreenCard` | carte d'accès à un écran (accueils de section) |
-| `Table` + `TR`, `TD`, `TD_MUTED`, `TD_MONO`, `TD_STRONG` | table dans une carte |
-| `Modal` | boîte de dialogue (piège à focus, Échap, feuille basse sur téléphone) |
+| `Table` + `TR`, `TD`, `TD_MUTED`, `TD_MONO`, `TD_STRONG` | table dans une carte ; `caption` la nomme pour les lecteurs d'écran |
+| `Modal` | boîte de dialogue (piège à focus, focus rendu au déclencheur, Échap, feuille basse sur téléphone) |
 | `Badge`, `Pill`, `Dot` | gravité, statut, étiquette |
-| `ProgressBar` | jauge fine |
+| `ProgressBar` | jauge fine ; avec `label` elle porte sa valeur (`role="progressbar"`), sans `label` elle est décorative |
 | `EmptyState` | « rien encore » — jamais de donnée d'exemple à la place |
 | `SearchBox`, `Avatar`, `Icon`, `HazardIcon` | recherche avec suggestions, portrait, pictogrammes |
 
@@ -215,7 +244,12 @@ export default function MonEcranPage() {
   décorative `aria-hidden`.
 - **Cibles** : 44 px au doigt sous `lg` (`.cible-tactile`, `max-lg:min-h-[44px]`).
 - **Structure** : un seul `h1` (le bandeau), des `h2`/`h3` dans l'ordre, des
-  listes en `ul`/`ol`, des tables avec `th`.
+  listes en `ul`/`ol`, des tables avec `th` et un `caption`.
+- **Menus et panneaux déroulants** : `components/shell/usePopover.ts` donne
+  la fermeture au clic extérieur, à Échap (focus rendu au bouton) et à la
+  sortie du focus, et les flèches dans un menu.
+- **Texte venu des données** (noms, saisie libre) : `dir="auto"`, pour qu'un
+  libellé français reste lisible dans l'interface arabe.
 - **Droite à gauche** : propriétés logiques seulement — `ms-`/`me-`,
   `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, `border-s`/`border-e` ;
   un chevron directionnel porte `rtl:rotate-180`.
@@ -235,7 +269,20 @@ export default function MonEcranPage() {
   incident », pas « Nouveau »), pas de jargon technique, pas de point
   d'exclamation. Un message d'erreur dit ce qui s'est passé et quoi faire.
 - **Variables** : `{n}`, `{nom}` remplacés à l'affichage ; jamais de phrase
-  assemblée par concaténation.
+  assemblée par concaténation. « Libellé : valeur » passe par
+  `labelValue(t, libellé, valeur)`.
+- **Un compte s'écrit libellé d'abord** : « Événements : 3 », pas
+  « 3 événement(s) » — juste à 1 comme à 12, et en arabe aussi.
+- **Nombres, pourcentages, dates** : jamais de `toLocaleString` ni de `%`
+  écrits à la main. Dans un composant, `useFormat()`
+  (`lib/i18n/useFormat.ts`) donne `n`, `pct`, `date`, `dateLong`, `time`,
+  `dateTime`, `dayTime` dans la langue de l'écran ; hors React, les fonctions
+  `format*` de `lib/i18n/format.ts`.
+- **Typographie française** : espace insécable avant `:`, `;`, `?`, `!`, `%`,
+  `»`, après `«`, et entre un nombre et son unité.
+- **Un bouton et la boîte qu'il ouvre portent le même libellé.** Une chose,
+  un mot : « déclarer » un incident, incident « actif », état « Nominal /
+  Tendu / Critique », module « désactivé ».
 
 ## 8. Navigation
 

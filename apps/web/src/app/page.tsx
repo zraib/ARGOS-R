@@ -29,6 +29,7 @@ import {
   type SectionKey,
 } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { useFormat } from "@/lib/i18n/useFormat";
 
 interface Figure {
   value: string;
@@ -41,12 +42,11 @@ interface Figure {
 function useFigures(): Record<SectionKey, Figure[]> {
   const sh = useModules().shell;
   const ctx = useNavContext();
-  const lang = useArgos((s) => s.lang);
+  const { n } = useFormat();
   const incidents = useArgos((s) => s.incidents);
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
   const quakes = useArgos((s) => s.quakes);
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
 
   const active = incidents.filter(isActiveIncident);
   const critical = active.filter((i) => i.sev === "high").length;
@@ -142,6 +142,9 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
                 <li key={it.key}>
                   <Link
                     href={it.href}
+                    // Seules les quatre entrées de section sont préchargées :
+                    // vingt-cinq écrans d'avance doubleraient le poids de l'accueil.
+                    prefetch={false}
                     className="flex min-h-[28px] items-center rounded-full border border-line px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-sec/50 hover:bg-sec/10 hover:text-fg max-lg:min-h-[36px]"
                   >
                     {navLabel(it.key, t)}

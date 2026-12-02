@@ -17,7 +17,8 @@
 // ne porte jamais l'information seule.
 // ============================================================================
 
-import { useModules } from "@/lib/store";
+import { useDict, useModules } from "@/lib/store";
+import { labelValue } from "@/lib/i18n/format";
 import { Panel } from "@/components/ui/Panel";
 
 export interface ChartDatum {
@@ -97,6 +98,7 @@ const TETE = 18;
 
 /** Colonnes à plat, ancrées sur la ligne de base, sommet arrondi. */
 function Columns({ data, titre, unite, max: plafond }: { data: ChartDatum[]; titre: string } & Echelle) {
+  const t = useDict();
   const max = plafond && plafond > 0 ? plafond : Math.max(1, ...data.map((d) => d.value));
   return (
     <div className="flex h-full min-h-[180px] flex-col" role="img" aria-label={resume(titre, data, unite)}>
@@ -105,7 +107,7 @@ function Columns({ data, titre, unite, max: plafond }: { data: ChartDatum[]; tit
           const part = Math.max(0, Math.min(1, d.value / max));
           const hauteur = `calc((100% - ${TETE}px) * ${part})`;
           return (
-            <div key={`${d.label}-${i}`} className="relative min-w-0 flex-1" title={`${d.label} : ${ecrit(d.value, unite)}`}>
+            <div key={`${d.label}-${i}`} className="relative min-w-0 flex-1" title={labelValue(t, d.label, ecrit(d.value, unite))}>
               <span
                 className={`absolute inset-x-0 text-center text-[11px] font-semibold leading-none tabular-nums ${d.value > 0 ? "text-fg" : "text-fg-3"}`}
                 style={{ bottom: `calc(${hauteur} + 5px)` }}

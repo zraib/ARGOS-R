@@ -5,7 +5,8 @@
 // Couleurs de série fournies par l'appelant (`ChartDatum.couleur`, voir
 // `palette.ts`) ; la piste et les textes prennent les tokens du thème.
 
-import { useModules } from "@/lib/store";
+import { useDict, useModules } from "@/lib/store";
+import { labelValue } from "@/lib/i18n/format";
 import { Panel } from "@/components/ui/Panel";
 import type { ChartDatum } from "@/components/charts/ChartCard";
 
@@ -17,6 +18,7 @@ const ECART = 2.5;
 
 export function DonutChart({ titre, data, bare = false, compact = false }: { titre: string; data: ChartDatum[]; bare?: boolean; compact?: boolean }) {
   const m = useModules();
+  const t = useDict();
   const somme = data.reduce((a, d) => a + Math.max(0, d.value), 0);
   const total = Math.max(1, somme);
   const parts = data.filter((d) => d.value > 0).length;
@@ -57,7 +59,7 @@ export function DonutChart({ titre, data, bare = false, compact = false }: { tit
                     strokeDasharray={`${trace} ${C - trace}`}
                     strokeDashoffset={-offset}
                   >
-                    <title>{`${d.label} : ${d.value}`}</title>
+                    <title>{labelValue(t, d.label, d.value)}</title>
                   </circle>
                 ) : null;
               offset += len;

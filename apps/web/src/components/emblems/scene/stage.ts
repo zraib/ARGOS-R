@@ -208,7 +208,10 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
     rim.intensity = Math.PI * (p.dark ? 0.55 : 0.8);
   };
   applyTheme();
-  const themeObserver = new MutationObserver(applyTheme);
+  const themeObserver = new MutationObserver(() => {
+    applyTheme();
+    redraw();
+  });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   // --- taille : le carré suit la racine, quelle que soit la prop `size` ---
@@ -221,7 +224,10 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
     renderer.setSize(side, side, false);
   };
   fit();
-  const sizeObserver = new ResizeObserver(fit);
+  const sizeObserver = new ResizeObserver(() => {
+    fit();
+    redraw();
+  });
   sizeObserver.observe(root);
 
   // --- survol : la maquette se tourne vers le pointeur, l'animation s'anime ---
@@ -233,6 +239,7 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   const onPointerMove = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
     hovered = true;
+    rouse();
     const box = canvas.getBoundingClientRect();
     const area = host.getBoundingClientRect();
     yawTarget = clamp((e.clientX - (box.left + box.width / 2)) / (area.width / 2), -1, 1) * MAX_YAW;
@@ -246,6 +253,7 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   };
   const onFocusIn = () => {
     focused = true;
+    rouse();
   };
   const onFocusOut = () => {
     focused = false;
@@ -261,6 +269,10 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   let onScreen = false;
   let compiled = false;
   let shown = false;
+  // Rendu logiciel (pas de carte graphique) : quatre scènes animées en continu
+  // occupent le processeur et retardent l'interface. La scène dessine alors
+  // son image, se met au repos, et ne s'anime que survolée ou focalisée.
+  let resting = false;
   let unsubscribe: (() => void) | null = null;
   let previous = 0;
   let clock = 0;
@@ -288,10 +300,14 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
       shown = true;
       onShow();
     }
+    if (frugal && !hovered && !focused && energy < 0.01) {
+      resting = true;
+      sync();
+    }
   };
 
   const sync = () => {
-    const run = !disposed && !lost && onScreen && compiled;
+    const run = !disposed && !lost && onScreen && compiled && !resting;
     if (run && !unsubscribe) {
       previous = 0;
       unsubscribe = subscribe(tick);
@@ -299,6 +315,17 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
       unsubscribe();
       unsubscribe = null;
     }
+  };
+
+  /** Sort la scène du repos (survol, focus). */
+  const rouse = () => {
+    if (!resting) return;
+    resting = false;
+    sync();
+  };
+  /** Au repos, la boucle ne tourne plus : un changement de thème ou de taille redessine l'image. */
+  const redraw = () => {
+    if (resting && shown && !lost && !disposed) renderer.render(scene, camera);
   };
 
   // Hors de l'écran, la scène ne coûte plus rien.
@@ -318,6 +345,7 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   };
   const onContextRestored = () => {
     lost = false;
+    resting = false;
     sync();
   };
   canvas.addEventListener("webglcontextlost", onContextLost);

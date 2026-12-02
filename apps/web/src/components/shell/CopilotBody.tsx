@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
 import {
   AI_ENABLED,
   AI_REFUS_RESPONSE,
@@ -375,7 +375,7 @@ export default function CopilotBody() {
               : issue.reason === "http"
                 ? issue.error ?? a.cp_err_empty
                 : a.cp_err_empty;
-          repli(`${cfg.label} : ${detail}`);
+          repli(labelValue(t, cfg.label, detail));
           return;
         }
         // ✅ Modèle OK — texte du modèle, blocs si l'intention est reconnue.

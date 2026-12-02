@@ -23,6 +23,15 @@ interface SectionLandingProps {
   children?: ReactNode;
 }
 
+// Sur grand écran, chaque groupe d'écrans est une colonne : un groupe d'un
+// seul écran ne laisse pas une carte isolée sur sa ligne. Un groupe unique
+// garde toute la largeur.
+const COLONNES: Record<number, string> = {
+  2: "lg:grid-cols-2",
+  3: "lg:grid-cols-2 xl:grid-cols-3",
+  4: "lg:grid-cols-2 xl:grid-cols-4",
+};
+
 /**
  * Page d'accueil d'une section : son en-tête (emblème, ce qu'on y fait), le
  * contenu propre à la section (`children` : chiffres, vue d'ensemble), puis
@@ -42,7 +51,7 @@ export function SectionLanding({ area: areaKey, screens = true, header = true, c
     <div data-section={areaKey} className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-6">
       {header && (
         <header className="flex items-center gap-4 sm:gap-5">
-          {areaKey !== "admin" && <SectionEmblem section={areaKey} size={72} className="max-sm:hidden" />}
+          {areaKey !== "admin" && <SectionEmblem section={areaKey} size={72} className="max-sm:!h-12 max-sm:!w-12" />}
           <div className="min-w-0">
             <p className="surtitre text-sec">{copy.tagline}</p>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">{areaLabel(areaKey, t)}</h2>
@@ -54,13 +63,13 @@ export function SectionLanding({ area: areaKey, screens = true, header = true, c
       {children}
 
       {screens && (
-        <nav aria-label={sh.landing_screens} className="flex flex-col gap-5">
+        <nav aria-label={sh.landing_screens} className={`grid gap-x-5 gap-y-6 ${COLONNES[Math.min(groups.length, 4)] ?? ""}`}>
           {groups.map((g) => (
             <section key={g.key} aria-labelledby={`groupe-${g.key}`}>
               <h3 id={`groupe-${g.key}`} className="surtitre mb-2.5">
                 {groupLabel(g.key, t)}
               </h3>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className={`grid gap-3 sm:grid-cols-2 ${groups.length > 1 ? "lg:grid-cols-1" : "xl:grid-cols-3"}`}>
                 {g.items.map((it) => (
                   <ScreenCard key={it.key} href={it.href} icon={it.icon} label={navLabel(it.key, t)} desc={sh.desc[it.key]} />
                 ))}

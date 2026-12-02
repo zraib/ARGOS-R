@@ -6,6 +6,7 @@ import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { Pill } from "@/components/ui/Pill";
 import { useDict, type AiMessage, useModules, useArgos } from "@/lib/store";
 import type { Incident } from "@/lib/types";
+import { labelValue } from "@/lib/i18n/format";
 import { StatsGrid } from "./blocks/StatsGrid";
 import { IncidentsBlock } from "./blocks/IncidentsBlock";
 import { UnitsBlock } from "./blocks/UnitsBlock";
@@ -84,7 +85,7 @@ export function CopilotMessage({
       showToast(t.cp_pdf_download);
     } catch (err) {
       const detail = err instanceof Error ? err.message : m.admin.cp_err_unknown;
-      showToast(`${t.cp_pdf_failed} : ${detail}`);
+      showToast(labelValue(t, t.cp_pdf_failed, detail));
     }
   }, [canExport, msg, t, m, showToast, sessionUser]);
 

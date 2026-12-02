@@ -730,8 +730,8 @@ body:has(.nav-drawer.est-ouvert) {
    Hauteur minimale des commandes au doigt
    -------------------------------------------------------------------------- */
 
-/* Les boutons du design system sont dimensionnés par leur rembourrage (py-2 →
-   36 px). Au doigt c'est sous le minimum de 44 px : on relève le plancher sur
+/* Les boutons du design system sont dimensionnés par leur rembourrage (40 px
+   de haut). Au doigt c'est sous le minimum de 44 px : on relève le plancher sur
    petit écran, sans toucher au rembourrage — l'aspect ne change pas, seule la
    zone de contact grandit. Au-dessus de lg, la densité d'origine revient.
    Le sélecteur porte sur les classes de composants, pas sur `button`, pour ne
@@ -739,7 +739,6 @@ body:has(.nav-drawer.est-ouvert) {
 @media (max-width: 1023px) {
   .btn-primaire,
   .btn-secondaire,
-  .btn-affecteur,
   .input-champ {
     min-height: 44px;
   }

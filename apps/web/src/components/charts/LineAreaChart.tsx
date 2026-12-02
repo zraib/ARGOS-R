@@ -15,6 +15,8 @@
 // ============================================================================
 
 import { useEffect, useRef, useState } from "react";
+import { useDict } from "@/lib/store";
+import { labelValue } from "@/lib/i18n/format";
 import { Panel } from "@/components/ui/Panel";
 import { SERIE } from "@/components/charts/palette";
 
@@ -40,6 +42,7 @@ const PAD = { top: 14, right: 12, bottom: 26, left: 30 };
 const PAS_ETIQUETTE = 54;
 
 export function LineAreaChart({ titre, data, labelOpened, labelClosed, bare = false }: Props) {
+  const t = useDict();
   const zone = useRef<HTMLDivElement>(null);
   const [{ w: W, h: H }, setTaille] = useState(DEFAUT);
   useEffect(() => {
@@ -104,7 +107,7 @@ export function LineAreaChart({ titre, data, labelOpened, labelClosed, bare = fa
         <path d={line((p) => p.closed)} fill="none" stroke={SERIE.nominal} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round" />
         {/* point du dernier jour, cerné de la surface pour se détacher de la courbe */}
         <circle cx={xAt(data.length - 1)} cy={yAt(data[data.length - 1].opened)} r={4} fill={SERIE.accent} strokeWidth={2} className="stroke-surface">
-          <title>{`${data[data.length - 1].d} — ${labelOpened} : ${data[data.length - 1].opened}`}</title>
+          <title>{`${data[data.length - 1].d} — ${labelValue(t, labelOpened, data[data.length - 1].opened)}`}</title>
         </circle>
         {/* étiquettes X clairsemées ; la dernière s'aligne sur le bord pour ne pas être rognée */}
         {data.map((p, i) =>

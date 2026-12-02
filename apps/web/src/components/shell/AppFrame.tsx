@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { warmModel } from "@/lib/ai/provider";
 import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules, type Role } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
@@ -23,8 +24,14 @@ import { Toast } from "@/components/shell/Toast";
 import { Copilot } from "@/components/shell/Copilot";
 import { ChatDock } from "@/components/shell/chat/ChatDock";
 import { primeAudio } from "@/lib/sound";
-import { IncidentWizard } from "@/components/incidents/IncidentWizard";
 import { QuakeAlert } from "@/components/flux/QuakeAlert";
+
+// L'assistant de déclaration (formulaire en quatre étapes, brouillon rédigé par
+// l'IA) n'est téléchargé qu'à sa première ouverture, puis monté le temps de
+// la saisie : il n'alourdit pas chaque écran.
+const IncidentWizard = dynamic(() => import("@/components/incidents/IncidentWizard").then((mod) => mod.IncidentWizard), {
+  ssr: false,
+});
 
 /** Écran de blocage quand un module est coupé (interrupteur) ou fermé au rôle actif. */
 function DisabledNotice() {
@@ -72,6 +79,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const simTick = useArgos((s) => s.simTick);
   const toggleCopilot = useArgos((s) => s.toggleCopilot);
   const navOpen = useArgos((s) => s.navOpen);
+  const wizOpen = useArgos((s) => s.wizOpen);
   const closeNav = useArgos((s) => s.closeNav);
   const m = useModules();
   const t = useDict();
@@ -184,6 +192,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, aiVisible, toggleCopilot]);
 
+  // Le tiroir n'existe que sous 1024 px. Revenu en grand écran, il se referme :
+  // l'écran ne reste pas inerte derrière un tiroir qui n'est plus là.
+  useEffect(() => {
+    const large = window.matchMedia("(min-width: 1024px)");
+    const refermer = () => {
+      if (large.matches) closeNav();
+    };
+    large.addEventListener("change", refermer);
+    return () => large.removeEventListener("change", refermer);
+  }, [closeNav]);
+
   const dir = lang === "ar" ? "rtl" : "ltr";
 
   // Langue et sens d'écriture se posent AUSSI sur <html> : une boîte de
@@ -255,10 +274,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
       data-section={areaKey ?? undefined}
       className="flex h-dvh w-full flex-col overflow-hidden bg-app font-sans text-fg"
     >
-      <a href="#contenu" className="lien-evitement">
+      {/* Tiroir de navigation ouvert (sous 1024 px) : tout le reste est inerte,
+          la tabulation et le lecteur d'écran restent dans le tiroir. */}
+      <a href="#contenu" className="lien-evitement" inert={navOpen}>
         {m.shell.top_skip}
       </a>
-      <TopBar />
+      <div className="contents" inert={navOpen}>
+        <TopBar />
+      </div>
       <div className="flex min-h-0 flex-1">
         <SectionRail />
         {/* Voile du tiroir mobile : assombrit le contenu et le referme au toucher.
@@ -273,7 +296,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
             className="fixed inset-0 z-[46] bg-black/60 backdrop-blur-[1px] lg:hidden"
           />
         )}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col" inert={navOpen}>
           <ContextBar />
           {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
               375 px amputerait le contenu de 13 %. La marge basse laisse le
@@ -292,7 +315,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-      <IncidentWizard />
+      {wizOpen && <IncidentWizard />}
       <QuakeAlert />
       <Toast />
       {commsVisible && <ChatDock besideCopilot={aiVisible} />}

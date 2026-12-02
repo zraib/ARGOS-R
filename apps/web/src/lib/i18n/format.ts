@@ -6,6 +6,11 @@ export function tpl(s: string, vars: Record<string, string | number>): string {
   return Object.entries(vars).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(String(v)), s);
 }
 
+/** « Libellé : valeur » avec la ponctuation de la langue du dictionnaire reçu. */
+export function labelValue(t: { label_value: string }, label: string, value: string | number): string {
+  return tpl(t.label_value, { l: label, v: value });
+}
+
 // ── Nombres, pourcentages, dates : une seule convention par langue ──────────
 // Le magasin tient ce module au courant de la langue de l'interface
 // (lib/store.ts) : le code hors React — libellés de carte, dérivations —

@@ -6,7 +6,6 @@ export const metadata: Metadata = {
   title: "IRIS — Poste de commandement",
   description:
     "IRIS — Système Intégré de Gestion et de Coordination des Opérations de Secours. Plateforme de commandement pour la gestion de crise (vue nationale).",
-  icons: { icon: "/iris-logo.png" },
 };
 
 export const viewport: Viewport = {
