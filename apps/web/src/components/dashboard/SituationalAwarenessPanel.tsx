@@ -34,20 +34,19 @@ export default function SituationalAwarenessPanel({ className, bare }: Props) {
     .map((e) => `${e.d}_${e.opened ?? 0}_${e.closed ?? 0}`)
     .join("|");
 
+  // Au montage : un premier calcul s'il n'y en a pas encore en mémoire.
+  // `recompute` est une action du magasin, de référence stable.
   useEffect(() => {
-    if (sa) return;
+    if (useArgos.getState().situationalAwareness) return;
     void recompute();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [recompute]);
 
+  // À chaque évolution des entrées (incidents, hôpitaux, unités, tendance) :
+  // un recalcul, différé de 750 ms pour regrouper les changements rapprochés.
   useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const run = () => void recompute();
-    const schedule = () => { clearTimeout(t); t = setTimeout(run, 750); };
-    schedule();
-    return () => { if (t) clearTimeout(t); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incidents.length, hospitals.length, units.length, evoHash]);
+    const t = setTimeout(() => void recompute(), 750);
+    return () => clearTimeout(t);
+  }, [recompute, incidents.length, hospitals.length, units.length, evoHash]);
 
   // « Actualiser » force le calcul, même à entrées inchangées. Il ne reste
   // sans effet que si un calcul est déjà en cours : sans un mot, le bouton

@@ -3,16 +3,18 @@
 import { useMemo } from "react";
 import { useArgos, useModules, useDict } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { StatTile } from "@/components/ui/StatTile";
 import { StatTile as FluxStatTile } from "@/components/flux/FluxUI";
-import { Pill, type Tone } from "@/components/ui/Pill";
+import { Pill } from "@/components/ui/Pill";
 import { Avatar } from "@/components/ui/Avatar";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { buildOrsecBoard } from "@/lib/orsec";
+import { loadState } from "@/app/anticipation/_parts/load";
 
 /**
  * Le niveau du plan est un ÉTAT : il garde les couleurs que lui donne la barre
@@ -24,13 +26,6 @@ const LEVEL_STYLE: Record<1 | 2 | 3 | 4, { chip: string; text: string; fill: str
   3: { chip: "bg-orange-500/15 text-orange-800 dark:text-orange-400", text: "text-orange-800 dark:text-orange-400", fill: "bg-orange-500" },
   4: { chip: "bg-danger-500/15 text-red-700 dark:text-danger-400", text: "text-red-700 dark:text-danger-400", fill: "bg-danger-500" },
 };
-
-/** Charge hospitalière → état : les paliers d'Hospinet (tendu à 75 %, saturé à 92 %). */
-function loadState(load: number): { tone: Tone; fill: string; key: "ch_sat_crit" | "note_tension" | "note_ok" } {
-  if (load >= 92) return { tone: "red", fill: "bg-danger-500", key: "ch_sat_crit" };
-  if (load >= 75) return { tone: "amber", fill: "bg-amber-500", key: "note_tension" };
-  return { tone: "green", fill: "bg-emerald-500", key: "note_ok" };
-}
 
 /** Bascule le plein écran du navigateur (mode « grand écran » de la salle de crise). */
 function toggleFullscreen() {
@@ -48,6 +43,7 @@ export default function OrsecPage() {
   const m = useModules();
   const t = useDict();
   const a = m.anticipation;
+  const fmt = useFormat();
   const alertLevel = useArgos((s) => s.alertLevel);
   const dashStats = useArgos((s) => s.dashStats);
   const incidents = useArgos((s) => s.incidents);
@@ -64,7 +60,7 @@ export default function OrsecPage() {
   const levelName = levelLabel.includes("·") ? levelLabel.slice(levelLabel.indexOf("·") + 1).trim() : levelLabel;
   const ls = LEVEL_STYLE[b.planLevel];
   const activation = catalog.orsec.activatedAt && catalog.orsec.activatedAt !== "—" ? catalog.orsec.activatedAt : null;
-  const dash = (v: number | null) => (v === null ? "—" : v);
+  const dash = (v: number | null) => (v === null ? "—" : fmt.n(v));
   const load = b.hospitalLoad;
   const etat = load === null ? null : loadState(load);
 
@@ -97,7 +93,7 @@ export default function OrsecPage() {
         {activation && (
           <dl className="min-w-0">
             <dt className="surtitre">{m.orsec.activated}</dt>
-            <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-fg">{activation}</dd>
+            <dd dir="auto" className="mt-1 font-mono text-sm font-semibold tabular-nums text-fg">{activation}</dd>
           </dl>
         )}
         <button
@@ -115,9 +111,9 @@ export default function OrsecPage() {
       <section aria-labelledby="orsec-bilan" className="flex flex-col gap-2.5">
         <h2 id="orsec-bilan" className="surtitre">{m.orsec.casualties}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label={m.orsec.n_dead} value={b.casualties.dead} icon={KPI_ICONS.incidents} tint="danger" />
-          <StatTile label={m.orsec.n_injured} value={b.casualties.injured} icon={UI_ICONS.ambulance} tint="amber" />
-          <StatTile label={m.orsec.n_missing} value={b.casualties.missing} icon={UI_ICONS.search} tint="gray" />
+          <StatTile label={m.orsec.n_dead} value={fmt.n(b.casualties.dead)} icon={KPI_ICONS.incidents} tint="danger" />
+          <StatTile label={m.orsec.n_injured} value={fmt.n(b.casualties.injured)} icon={UI_ICONS.ambulance} tint="amber" />
+          <StatTile label={m.orsec.n_missing} value={fmt.n(b.casualties.missing)} icon={UI_ICONS.search} tint="gray" />
           <FluxStatTile
             label={m.orsec.n_rescued}
             value={dash(b.casualties.rescued)}
@@ -145,8 +141,8 @@ export default function OrsecPage() {
                       <span className="text-[13px] text-fg-3">{m.orsec.not_provided}</span>
                     ) : (
                       <span className="text-[13px] tabular-nums text-fg-2">
-                        <strong className="font-semibold text-fg">{tpl(a.orsec.engaged_n, { n: r.e })}</strong>
-                        {r.a !== null && <> · {tpl(a.orsec.available_n, { n: r.a })}</>}
+                        <strong className="font-semibold text-fg">{tpl(a.orsec.engaged_n, { n: fmt.n(r.e) })}</strong>
+                        {r.a !== null && <> · {tpl(a.orsec.available_n, { n: fmt.n(r.a) })}</>}
                       </span>
                     )}
                   </div>
@@ -161,11 +157,11 @@ export default function OrsecPage() {
           </ul>
         </Panel>
 
-        <Panel title={m.orsec.hospitals} actions={etat ? <Pill tone={etat.tone} label={m.analytics[etat.key]} size="sm" /> : undefined}>
+        <Panel title={m.orsec.hospitals} actions={etat ? <Pill tone={etat.tone} label={m.capacite.etat[etat.key]} size="sm" /> : undefined}>
           <div className="flex h-full flex-col justify-center gap-3">
             <div className="flex items-baseline gap-2">
               <span className={`text-4xl font-semibold leading-none tracking-tight tabular-nums ${load === null ? "text-fg-3" : "text-fg"}`}>
-                {load === null ? "—" : `${load} %`}
+                {load === null ? "—" : fmt.pct(load)}
               </span>
               <span className="text-xs text-fg-2">{m.orsec.load}</span>
             </div>
@@ -180,7 +176,7 @@ export default function OrsecPage() {
               <Icon path={NAV_ICONS.shelters} size={22} />
             </span>
             <div>
-              <div className="text-4xl font-semibold leading-none tracking-tight tabular-nums text-fg">{b.sheltersActive}</div>
+              <div className="text-4xl font-semibold leading-none tracking-tight tabular-nums text-fg">{fmt.n(b.sheltersActive)}</div>
               <div className="mt-1.5 text-xs text-fg-2">{a.orsec.shelters_active}</div>
             </div>
           </div>
@@ -198,8 +194,8 @@ export default function OrsecPage() {
                 <li key={i} className="flex items-center gap-3 border-b border-line/60 py-2.5 first:pt-0 last:border-b-0 last:pb-0">
                   <Avatar nom={o.name} size={32} />
                   <div className="min-w-0">
-                    <div className="break-words text-[13px] font-semibold leading-snug text-fg">{o.name}</div>
-                    <div className="break-words text-xs leading-snug text-fg-2">{o.role}</div>
+                    <div dir="auto" className="break-words text-[13px] font-semibold leading-snug text-fg">{o.name}</div>
+                    <div dir="auto" className="break-words text-xs leading-snug text-fg-2">{o.role}</div>
                   </div>
                 </li>
               ))}
@@ -216,8 +212,8 @@ export default function OrsecPage() {
                 <li key={i} className="flex gap-3 border-b border-line/60 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:gap-4">
                   <span className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-fg-3 sm:w-14">{d.time}</span>
                   <div className="min-w-0">
-                    <p className="break-words text-sm leading-snug text-fg">{d.decision}</p>
-                    <p className="mt-1 text-xs font-medium text-fg-2">{d.author}</p>
+                    <p dir="auto" className="break-words text-sm leading-snug text-fg rtl:text-right">{d.decision}</p>
+                    <p dir="auto" className="mt-1 text-xs font-medium text-fg-2 rtl:text-right">{d.author}</p>
                   </div>
                 </li>
               ))}
@@ -236,8 +232,8 @@ export default function OrsecPage() {
               <li key={i} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 p-3">
                 <Avatar nom={d.name} size={32} />
                 <div className="min-w-0">
-                  <div className="break-words text-[13px] font-semibold leading-snug text-fg">{d.name}</div>
-                  <div className="break-words text-xs leading-snug text-fg-2">{d.role}</div>
+                  <div dir="auto" className="break-words text-[13px] font-semibold leading-snug text-fg">{d.name}</div>
+                  <div dir="auto" className="break-words text-xs leading-snug text-fg-2">{d.role}</div>
                 </div>
               </li>
             ))}

@@ -23,6 +23,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
 import { casualtyKind, formatIncidentTime } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, Lang, SubIncident } from "@/lib/types";
 import { HREF, incidentHref } from "@/lib/nav";
 
@@ -44,6 +45,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
   const t = useDict();
   const m = useModules();
   const bl = m.operations.blocks;
+  const { n } = useFormat();
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes) ?? [];
   const subCatalog = useArgos((s) => s.subCatalog);
@@ -121,7 +123,6 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
   // passent sur une ligne de complément.
   const finalKpis = kpis.slice(0, 4);
   const totalValue = dead + semanticVictim + missing;
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
   const sev = sevBadge(incident.sev, t);
   const st = stBadge(incident.st, t);
 
@@ -154,7 +155,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-2">
               <span className="inline-flex items-center gap-1">
                 <IcoUI path={UI_ICONS.map} size={12} className="text-fg-3" />
-                {incident.region}
+                <bdi>{incident.region}</bdi>
               </span>
               <span className="inline-flex items-center gap-1">
                 <IcoUI path={UI_ICONS.clock} size={12} className="text-fg-3" />
@@ -213,8 +214,9 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
             <dl>
               <Row label={t.col_region} value={incident.region} />
               <Row label={bl.address} value={incident.adresse || bl.address_none} />
-              <Row label={t.f_coords} value={tpl(bl.lnglat, { lng: incident.ll[0].toFixed(4), lat: incident.ll[1].toFixed(4) })} mono />
-              <Row label={bl.schema_pos} value={tpl(bl.xy, { x: incident.x.toFixed(1), y: incident.y.toFixed(1) })} mono />
+              {/* Coordonnées : des chiffres tabulaires, sans chasse fixe — leurs libellés s'écrivent en lettres arabes dans cette langue. */}
+              <Row label={t.f_coords} value={tpl(bl.lnglat, { lng: incident.ll[0].toFixed(4), lat: incident.ll[1].toFixed(4) })} />
+              <Row label={bl.schema_pos} value={tpl(bl.xy, { x: incident.x.toFixed(1), y: incident.y.toFixed(1) })} />
             </dl>
           </Bloc>
           <Bloc title={bl.responders}>
@@ -224,7 +226,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
             {attachedUnits.length > 0 && (
               <ul className="flex flex-wrap gap-1.5">
                 {attachedUnits.map((u) => (
-                  <li key={u.id} className={CHIP}>
+                  <li key={u.id} dir="auto" className={CHIP}>
                     {u.nom} <span className="text-fg-2">· {u.ville}</span>
                   </li>
                 ))}
@@ -236,7 +238,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
             {attachedHosps.length > 0 && (
               <ul className="flex flex-wrap gap-1.5">
                 {attachedHosps.map((h) => (
-                  <li key={hospId(h)} className={CHIP}>
+                  <li key={hospId(h)} dir="auto" className={CHIP}>
                     {h.nom}
                     {"ville" in h && h.ville ? <span className="text-fg-2"> · {h.ville}</span> : null}
                   </li>
@@ -285,7 +287,8 @@ function Row({
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 last:border-b-0">
       <dt className="shrink-0 text-xs text-fg-2">{label}</dt>
-      <dd className={cn("min-w-0 break-words text-end text-[13px] font-medium text-fg", mono && "font-mono tabular-nums")}>{value}</dd>
+      {/* Une valeur saisie (région, adresse) se pose dans son propre sens d'écriture, calée du côté de fin de ligne. */}
+      <dd dir="auto" className={cn("min-w-0 break-words text-[13px] font-medium tabular-nums text-fg text-right rtl:text-left", mono && "font-mono")}>{value}</dd>
     </div>
   );
 }
@@ -319,8 +322,8 @@ function SubIncidentRow({ sub, name }: { sub: SubIncident; name: string }) {
             <IcoUI path={UI_ICONS.clock} size={11} className="text-fg-3" />
             {formatIncidentTime(sub)}
           </span>
-          {sub.note && <span className="min-w-0 break-words">{sub.note}</span>}
-          {sub.ll && <span className="font-mono tabular-nums text-fg-3">{tpl(bl.lnglat, { lng: sub.ll[0].toFixed(3), lat: sub.ll[1].toFixed(3) })}</span>}
+          {sub.note && <span dir="auto" className="min-w-0 break-words">{sub.note}</span>}
+          {sub.ll && <span className="tabular-nums text-fg-3">{tpl(bl.lnglat, { lng: sub.ll[0].toFixed(3), lat: sub.ll[1].toFixed(3) })}</span>}
           {sub.casualties && (
             <span className="tabular-nums">
               {tpl(bl.sub_toll, { dead: sub.casualties.dead, injured: sub.casualties.injured, missing: sub.casualties.missing })}

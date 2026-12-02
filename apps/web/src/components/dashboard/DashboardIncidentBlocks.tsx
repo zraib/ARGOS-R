@@ -24,6 +24,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { sevBadge, stBadge, typeLabel } from "@/lib/helpers";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useModules } from "@/lib/store";
 import { compareIncidentDate, formatIncidentHour, incidentColor } from "@/lib/derive";
 
@@ -36,8 +37,12 @@ const SUBHEAD = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 const ROW_BTN = "flex w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 py-2 text-start transition-colors hover:border-line-strong hover:bg-surface-3";
 /** Pastille de gravité : toujours doublée d'un libellé écrit. */
 const SEV_DOT: Record<Incident["sev"], string> = { high: "bg-danger-500", medium: "bg-amber-500", low: "bg-line-strong" };
-/** Pastille de statut, aux teintes des pastilles `Badge` correspondantes. */
-const ST_DOT: Record<Incident["st"], string> = { open: "bg-amber-500", prog: "bg-emerald-500", closed: "bg-line-strong" };
+/**
+ * Pastille de statut, aux teintes des pastilles `Badge` correspondantes
+ * (`stBadge`) : à traiter en ambre, en cours en bleu — une information, pas un
+ * état nominal —, clos en neutre.
+ */
+const ST_DOT: Record<Incident["st"], string> = { open: "bg-amber-500", prog: "bg-blue-500", closed: "bg-line-strong" };
 
 function EmptyNote({ label }: { label: string }) {
   return (
@@ -81,7 +86,8 @@ export function IncidentRows({
             <button type="button" onClick={() => onOpen(i)} className={cn(ROW_BTN, "group items-center gap-2.5")}>
               <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", SEV_DOT[i.sev])} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-medium text-fg">{i.titre}</span>
+                {/* Titre et région sont saisis : `dir="auto"` les tronque par la fin dans leur propre sens d'écriture. */}
+                <span dir="auto" className="block truncate text-[13px] font-medium text-fg rtl:text-right">{i.titre}</span>
                 <span className="block truncate text-xs text-fg-2">
                   {sev.label} · {typeLabel(i.type, types, lang)} · {i.region} · <span className="font-mono tabular-nums">{formatIncidentHour(i)}</span>
                 </span>
@@ -113,6 +119,7 @@ export function IncidentsPanel({
   onFilterChange?: (type: string | null) => void;
 }) {
   const bl = useModules().operations.blocks;
+  const fmt = useFormat();
   const [localFilter, setLocalFilter] = useState<string | null>(null);
   const filter = filterType !== undefined ? filterType : localFilter;
   const setFilter = (v: string | null) => {
@@ -193,7 +200,7 @@ export function IncidentsPanel({
                 filter === null ? "border-accent bg-accent-fill/15 text-fg" : "border-line-strong text-fg-2 hover:border-accent/60 hover:text-fg",
               )}
             >
-              {tpl(bl.all, { n: total })}
+              {tpl(bl.all, { n: fmt.n(total) })}
             </button>
           </div>
 
@@ -214,11 +221,11 @@ export function IncidentsPanel({
                       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.hex }} />
                       <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{r.label}</span>
                       {active && <Icon path={UI_ICONS.check} size={12} strokeWidth={3} className="shrink-0 text-accent" />}
-                      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{r.n}</span>
+                      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{fmt.n(r.n)}</span>
                     </span>
                     <span className="flex w-full items-center gap-2">
                       <ProgressBar value={pct} fill="bg-fg-3" height="h-1" />
-                      <span className="w-9 shrink-0 text-end text-[11px] tabular-nums text-fg-2">{tpl(bl.pct, { n: pct })}</span>
+                      <span className="w-9 shrink-0 text-end text-[11px] tabular-nums text-fg-2">{fmt.pct(pct)}</span>
                     </span>
                   </button>
                 </li>
@@ -236,8 +243,8 @@ export function IncidentsPanel({
                   <span className="truncate">{stBadge(s.k, t).label}</span>
                 </dt>
                 <dd className="flex items-baseline gap-1.5">
-                  <span className="text-lg font-semibold leading-tight tabular-nums text-fg">{s.n}</span>
-                  <span className="text-[11px] tabular-nums text-fg-3">{tpl(bl.pct, { n: share(s.n) })}</span>
+                  <span className="text-lg font-semibold leading-tight tabular-nums text-fg">{fmt.n(s.n)}</span>
+                  <span className="text-[11px] tabular-nums text-fg-3">{fmt.pct(share(s.n))}</span>
                 </dd>
               </div>
             ))}
@@ -249,10 +256,14 @@ export function IncidentsPanel({
       <section className="flex min-h-[180px] flex-1 flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className={SUBHEAD} aria-live="polite">
-            {tpl(bl.list_title, { name: filter ? typeLabel(filter, types, lang) : t.dash_incidents, n: filtered.length })}
+            {tpl(bl.list_title, { name: filter ? typeLabel(filter, types, lang) : t.dash_incidents, n: fmt.n(filtered.length) })}
           </h3>
           {filter && (
-            <button type="button" onClick={() => setFilter(null)} className="text-xs font-medium text-accent underline-offset-2 hover:underline">
+            <button
+              type="button"
+              onClick={() => setFilter(null)}
+              className="inline-flex items-center rounded-md px-1 text-xs font-medium text-accent underline-offset-2 hover:underline max-lg:min-h-11"
+            >
               {bl.reset_filter}
             </button>
           )}

@@ -10,6 +10,8 @@ import { SERIE } from "@/components/charts/palette";
 import { LivePill, StatTile } from "@/components/flux/FluxUI";
 import { KPI_ICONS, NAV_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { loadState } from "@/app/anticipation/_parts/load";
 
 // ============================================================================
 // Analytique — la synthèse chiffrée de la station
@@ -63,6 +65,7 @@ export default function AnalytiquePage() {
   const incidents = useArgos((s) => s.incidents);
   const ma = m.analytics;
   const an = m.anticipation.analytics;
+  const fmt = useFormat();
 
   const severityDist: ChartDatum[] = useMemo(
     () => [
@@ -89,12 +92,12 @@ export default function AnalytiquePage() {
   const lastTrend = a.incidentTrend?.[a.incidentTrend.length - 1]?.value ?? 0;
   const prevTrend = a.incidentTrend?.[a.incidentTrend.length - 2]?.value ?? lastTrend;
   const trendDelta = prevTrend === 0 ? 0 : Math.round(((lastTrend - prevTrend) / prevTrend) * 100);
-  const saturation = hospitalSat.some((h) => h.value >= 90);
+  /** État du réseau au pic d'occupation, aux paliers et aux mots d'Hospinet. */
+  const etatPic = loadState(peakSat);
   /** Un indicateur sans source vaut `null` : on écrit « — », jamais un chiffre. */
-  const num = (v: number | null | undefined) => (v === null || v === undefined ? "—" : v);
+  const num = (v: number | null | undefined) => (v === null || v === undefined ? "—" : fmt.n(v));
 
-  const d = new Date();
-  const date = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  const date = fmt.date(new Date());
   const posture: { tone: Tone; label: string; texte: string } =
     peakSat >= 90 || highCount > 0
       ? {
@@ -106,8 +109,8 @@ export default function AnalytiquePage() {
 
   // Délais d'intervention et utilisation globale : ARGOS ne les mesure pas
   // encore (l'API rend `null`). La tuile le dit au lieu d'afficher un chiffre.
-  const minutes = (v: number | null) => (v === null ? "—" : `${v}\u00a0${ma.minutes}`);
-  const pourcent = (v: number | null) => (v === null ? "—" : `${v}\u00a0%`);
+  const minutes = (v: number | null) => (v === null ? "—" : `${fmt.n(v)}\u00a0${ma.minutes}`);
+  const pourcent = (v: number | null) => (v === null ? "—" : fmt.pct(v));
   // La sous-ligne se pose SOUS la valeur (tuile de `FluxUI`) : à côté du
   // chiffre, « Non suivi pour l'instant » se brisait en trois lignes au téléphone.
   const kpis: { label: string; value: string; icon: string; teinte: string; sub: string }[] = [
@@ -143,7 +146,7 @@ export default function AnalytiquePage() {
       node: <ChartCard titre={ma.resource_util} type="bars" data={a.resourceUtil} unite="%" max={100} bare />,
     }] : []),
     ...(hasSat ? [{
-      titre: ma.hospital_sat, eyebrow: tpl(ma.ch_peak, { p: peakSat, n: hospitalSat.length }), pill: saturation ? ma.ch_sat_crit : ma.ch_sat_ok, tone: (saturation ? "red" : "green") as Tone,
+      titre: ma.hospital_sat, eyebrow: tpl(ma.ch_peak, { p: peakSat, n: hospitalSat.length }), pill: m.capacite.etat[etatPic.key], tone: etatPic.tone,
       node: (
         <ChartCard
           titre={ma.hospital_sat}
@@ -191,13 +194,13 @@ export default function AnalytiquePage() {
             <LivePill label={ma.live} />
           </div>
           <dl aria-label={an.figures} className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
-            <Chiffre label={ma.hero_incidents} value={incidents.length} />
-            <Chiffre label={ma.hero_ongoing} value={progCount} />
-            <Chiffre label={ma.hero_closed} value={closedCount} />
-            <Chiffre label={ma.hero_high} value={highCount} alert={highCount > 0} />
+            <Chiffre label={ma.hero_incidents} value={fmt.n(incidents.length)} />
+            <Chiffre label={ma.hero_ongoing} value={fmt.n(progCount)} />
+            <Chiffre label={ma.hero_closed} value={fmt.n(closedCount)} />
+            <Chiffre label={ma.hero_high} value={fmt.n(highCount)} alert={highCount > 0} />
             <Chiffre label={ma.lbl_response} value={num(a.kpis.avgResponse)} unit={a.kpis.avgResponse === null ? undefined : ma.minutes} />
-            <Chiffre label={ma.lbl_closure} value={num(a.kpis.closedRate)} unit={a.kpis.closedRate === null ? undefined : "%"} />
-            <Chiffre label={ma.lbl_means} value={num(a.kpis.util)} unit={a.kpis.util === null ? undefined : "%"} />
+            <Chiffre label={ma.lbl_closure} value={pourcent(a.kpis.closedRate)} />
+            <Chiffre label={ma.lbl_means} value={pourcent(a.kpis.util)} />
           </dl>
         </div>
       </Panel>
@@ -224,7 +227,7 @@ export default function AnalytiquePage() {
         <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
           <Panel
             title={ma.note_hosp}
-            actions={hasSat ? <Pill tone={peakSat >= 85 ? "red" : "green"} label={peakSat >= 85 ? ma.note_tension : ma.note_ok} size="sm" /> : undefined}
+            actions={hasSat ? <Pill tone={etatPic.tone} label={m.capacite.etat[etatPic.key]} size="sm" /> : undefined}
           >
             <div className="flex h-full flex-col gap-4">
               {!hasSat ? (
@@ -239,7 +242,8 @@ export default function AnalytiquePage() {
                       return (
                         <li key={`${name}-${k}`} className="flex items-start gap-2.5">
                           <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-                          <span className="min-w-0 break-words">
+                          {/* Noms d'établissements : des données, posées dans leur propre sens d'écriture. */}
+                          <span dir="auto" className="min-w-0 break-words">
                             <span className="font-medium">{nom}</span>
                             {ville && <span className="text-fg-3"> · {ville}</span>}
                           </span>
@@ -252,8 +256,8 @@ export default function AnalytiquePage() {
                 <p className="text-sm leading-relaxed text-fg">{tpl(ma.note_none, { p: peakSat })}</p>
               )}
               <dl className="mt-auto grid grid-cols-2 gap-3">
-                <Chiffre label={ma.note_peak} value={hasSat ? peakSat : "—"} unit={hasSat ? "%" : undefined} alert={peakSat >= 85} />
-                <Chiffre label={ma.note_sites} value={hasSat ? hotHosps.length : "—"} />
+                <Chiffre label={ma.note_peak} value={hasSat ? fmt.pct(peakSat) : "—"} alert={peakSat >= 85} />
+                <Chiffre label={ma.note_sites} value={hasSat ? fmt.n(hotHosps.length) : "—"} />
               </dl>
             </div>
           </Panel>
@@ -266,9 +270,9 @@ export default function AnalytiquePage() {
                   : tpl(ma.note_posture_ok, { p: progCount, c: closedCount, r: num(a.kpis.closedRate) })}
               </p>
               <dl className="mt-auto grid grid-cols-3 gap-3">
-                <Chiffre label={ma.lbl_open} value={openCount} />
-                <Chiffre label={ma.lbl_ongoing} value={progCount} />
-                <Chiffre label={ma.lbl_closed} value={closedCount} />
+                <Chiffre label={ma.lbl_open} value={fmt.n(openCount)} />
+                <Chiffre label={ma.lbl_ongoing} value={fmt.n(progCount)} />
+                <Chiffre label={ma.lbl_closed} value={fmt.n(closedCount)} />
               </dl>
             </div>
           </Panel>

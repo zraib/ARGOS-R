@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -82,6 +83,7 @@ export function WatchOverview() {
   const t = useDict();
   const m = useModules();
   const a = m.anticipation;
+  const fmt = useFormat();
   const lang = useArgos((s) => s.lang);
   const f = FLUX[lang];
   const ctx = useNavContext();
@@ -187,7 +189,8 @@ export function WatchOverview() {
             </div>
             <div className="min-w-0">
               <dt className="surtitre">{a.watch.orsec_activated}</dt>
-              <dd className={`mt-1 text-sm ${activation ? "font-mono font-semibold tabular-nums text-fg" : "text-fg-2"}`}>
+              {/* L'activation est une donnée du serveur ; la police à chasse fixe ne sert qu'à elle. */}
+              <dd dir={activation ? "auto" : undefined} className={`mt-1 text-sm ${activation ? "font-mono font-semibold tabular-nums text-fg" : "text-fg-2"}`}>
                 {activation ?? a.watch.orsec_unknown}
               </dd>
             </div>
@@ -210,8 +213,8 @@ export function WatchOverview() {
         ) : (
           <div className="flex flex-col gap-3">
             <dl className="grid grid-cols-3 gap-2">
-              <Chiffre label={a.watch.quakes_count} value={quakes.length} />
-              <Chiffre label={a.watch.quakes_24h} value={last24} />
+              <Chiffre label={a.watch.quakes_count} value={fmt.n(quakes.length)} />
+              <Chiffre label={a.watch.quakes_24h} value={fmt.n(last24)} />
               <Chiffre label={a.watch.quakes_strongest} value={strongest ? `M ${strongest.mag.toFixed(1)}` : "—"} />
             </dl>
             <ul className="flex flex-col">
@@ -248,7 +251,8 @@ export function WatchOverview() {
                 <span className="w-11 shrink-0 pt-px font-mono text-xs tabular-nums text-fg-3">{e.time}</span>
                 {/* La teinte du point vient du serveur avec la ligne : un repère, le texte dit tout. */}
                 <span aria-hidden className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${e.c}`} />
-                <span className="min-w-0 flex-1 break-words text-[13px] leading-snug text-fg">{e.txt}</span>
+                {/* Le texte vient du serveur, dans sa langue : il se pose dans son propre sens d'écriture. */}
+                <span dir="auto" className="min-w-0 flex-1 break-words text-[13px] leading-snug text-fg rtl:text-right">{e.txt}</span>
               </li>
             ))}
           </ol>

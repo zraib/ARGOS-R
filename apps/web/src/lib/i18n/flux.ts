@@ -21,7 +21,7 @@ export interface FluxDict {
   seis_col_depth: string;
   seis_col_time: string;
   seis_on_map: string;
-  seis_empty: string;
+  
   seis_updated: string;
   seis_count: string;
   seis_km: string;
@@ -50,7 +50,7 @@ export interface FluxDict {
   wx_forecast: string;
   wx_today: string;
   wx_updated: string;
-  wx_unavailable: string;
+  
   wx_source: string;
   wx_high: string;
   wx_low: string;
@@ -95,18 +95,18 @@ const fr: FluxDict = {
   seis_col_depth: "Profondeur",
   seis_col_time: "Heure (UTC)",
   seis_on_map: "Voir sur la carte",
-  seis_empty: "Aucun séisme pour ce périmètre.",
+  
   seis_updated: "Mis à jour",
   seis_count: "événements",
   seis_km: "km",
   seis_strongest: "Le plus fort",
   seis_last24: "Dernières 24 h",
-  seis_source: "Source : CSEM/EMSC (proxy souverain IRIS)",
+  seis_source: "Source : CSEM/EMSC (proxy souverain IRIS)",
   alert_title: "Nouveau séisme détecté",
   alert_body: "Un séisme vient d'être enregistré par le CSEM/EMSC.",
   alert_ma_title: "ALERTE SISMIQUE NATIONALE",
   alert_ma_body: "Séisme enregistré sur le territoire national.",
-  alert_ma_sent: "Autorités notifiées par SMS et e-mail :",
+  alert_ma_sent: "Autorités notifiées par SMS et e-mail :",
   alert_ma_none: "Aucune autorité configurée — voir Paramètres.",
   alert_view: "Afficher sur la carte",
   alert_dismiss: "Ignorer",
@@ -122,7 +122,7 @@ const fr: FluxDict = {
   wx_forecast: "Prévisions 7 jours",
   wx_today: "Aujourd'hui",
   wx_updated: "Mis à jour",
-  wx_unavailable: "Prévisions indisponibles.",
+  
   wx_source: "Source : Open-Meteo",
   wx_high: "Max",
   wx_low: "Min",
@@ -163,7 +163,7 @@ const en: FluxDict = {
   seis_col_depth: "Depth",
   seis_col_time: "Time (UTC)",
   seis_on_map: "View on map",
-  seis_empty: "No earthquake for this scope.",
+  
   seis_updated: "Updated",
   seis_count: "events",
   seis_km: "km",
@@ -190,7 +190,7 @@ const en: FluxDict = {
   wx_forecast: "7-day forecast",
   wx_today: "Today",
   wx_updated: "Updated",
-  wx_unavailable: "Forecast unavailable.",
+  
   wx_source: "Source: Open-Meteo",
   wx_high: "High",
   wx_low: "Low",
@@ -231,7 +231,7 @@ const ar: FluxDict = {
   seis_col_depth: "العمق",
   seis_col_time: "الوقت (UTC)",
   seis_on_map: "عرض على الخريطة",
-  seis_empty: "لا زلازل في هذا النطاق.",
+  
   seis_updated: "آخر تحديث",
   seis_count: "أحداث",
   seis_km: "كم",
@@ -258,7 +258,7 @@ const ar: FluxDict = {
   wx_forecast: "توقعات 7 أيام",
   wx_today: "اليوم",
   wx_updated: "آخر تحديث",
-  wx_unavailable: "التوقعات غير متاحة.",
+  
   wx_source: "المصدر: Open-Meteo",
   wx_high: "العظمى",
   wx_low: "الصغرى",

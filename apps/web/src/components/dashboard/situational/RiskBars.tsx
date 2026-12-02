@@ -1,7 +1,9 @@
 "use client";
 
 import { useModules } from "@/lib/store";
+import { useFormat } from "@/lib/i18n/useFormat";
 import type { NextRisk } from "@/lib/ai/situational/types";
+import { saText } from "@/lib/ai/situational/text";
 import { BADGE, NIV_KEY, NIV_TONE, TONE_CLS, TUILE } from "@/components/dashboard/situational/shared";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
@@ -16,6 +18,7 @@ const HORIZON_KEY = { "2h": "h2", "6h": "h6", "24h": "h24" } as const;
 export function RiskBars({ risks }: { risks: NextRisk[] }) {
   const m = useModules();
   const a = m.anticipation;
+  const fmt = useFormat();
   const byHorizon = new Map(risks.map((r) => [r.horizon, r]));
   return (
     <ol className="flex flex-col gap-2">
@@ -40,12 +43,12 @@ export function RiskBars({ risks }: { risks: NextRisk[] }) {
             <div className="flex w-full min-w-0 items-start gap-3">
               {horizon}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="break-words text-[13px] font-semibold leading-snug text-fg">{r.type}</span>
-                <span className="break-words text-xs leading-snug text-fg-2">{r.zone}</span>
+                <span dir="auto" className="break-words text-[13px] font-semibold leading-snug text-fg">{saText(r.type, a.pred.sa, fmt)}</span>
+                <span dir="auto" className="break-words text-xs leading-snug text-fg-2">{saText(r.zone, a.pred.sa, fmt)}</span>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className={`${BADGE} ${c.badge}`}>{m.situational[NIV_KEY[r.niveau]]}</span>
-                <span className="text-[13px] font-semibold tabular-nums text-fg">{r.probabilitePct} %</span>
+                <span className="text-[13px] font-semibold tabular-nums text-fg">{fmt.pct(r.probabilitePct)}</span>
               </div>
             </div>
             <ProgressBar value={r.probabilitePct} fill={c.fill} />

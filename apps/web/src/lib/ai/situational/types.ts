@@ -7,9 +7,82 @@ export type GlobalAlertLevel =
   | "vigilance"      // 🟠 vigilance renforcée
   | "alerte_rouge";  // 🔴 alerte maximale
 
+// ---------- textes montrés à l'opérateur ----------
+/**
+ * Phrases que le moteur de règles sait désigner. Chacune a son gabarit dans
+ * les trois dictionnaires (`anticipation.pred.sa`) : le moteur ne rédige rien,
+ * l'écran écrit la phrase dans la langue de l'interface.
+ */
+export const SA_TEXT_KEYS = [
+  // synthèse, une phrase par niveau global
+  "syn_red",
+  "syn_red_no_hospital",
+  "syn_red_no_zone",
+  "syn_red_bare",
+  "syn_vigilance",
+  "syn_surveillance",
+  "syn_calm",
+  // état d'un article en rupture
+  "stock_oos",
+  "stock_repair",
+  // facteurs critiques
+  "fac_hospital_load",
+  "fac_hospital_load_no_city",
+  "fac_hospital_load_high",
+  "fac_hospital_tension",
+  "fac_critical_many",
+  "fac_critical_one",
+  "fac_readiness_low",
+  "fac_worsening",
+  "fac_improving",
+  "fac_none",
+  // risques imminents
+  "risk_hospital_sat",
+  "risk_aftershocks",
+  "risk_hot_zone",
+  "risk_stable",
+  "risk_generic",
+  // zones sans nom propre
+  "zone_hospital_network",
+  "zone_epicentre",
+  "zone_national",
+  "zone_unknown",
+] as const;
+
+export type SaTextKey = (typeof SA_TEXT_KEYS)[number];
+
+/**
+ * Variables d'une phrase. Un nombre reste un nombre : l'écran le met en forme
+ * dans la langue de l'interface. Un nom (établissement, ville, région) est une
+ * donnée : il s'écrit tel quel.
+ */
+export type SaVars = {
+  /** Compte principal de la phrase (incidents critiques). */
+  n?: number;
+  /** Nombre d'incidents actifs. */
+  total?: number;
+  /** Pourcentage, en points : 93 s'écrit « 93 % ». */
+  p?: number;
+  nom?: string;
+  ville?: string;
+  /** Région ou zone. */
+  lieu?: string;
+};
+
+/** Phrase du dictionnaire, désignée par sa clé, avec ses variables. */
+export type SaPhrase = { key: SaTextKey; vars?: SaVars };
+
+/**
+ * Texte montré à l'opérateur : une phrase du dictionnaire (moteur de règles)
+ * ou un texte libre — rédigé par le modèle, ou repris d'une donnée.
+ */
+export type SaText = string | SaPhrase;
+
 export type Hotspot = {
   id: string;
+  /** Libellé libre du modèle ; le moteur de règles y reporte la région. */
   label: string;
+  /** Nom de la région, tel que saisi sur les incidents ; vide quand ils n'en portent pas. */
   region: string;
   typeInc: string;
   sev: "high" | "medium" | "low";
@@ -20,10 +93,16 @@ export type Hotspot = {
 
 export type CriticalFactor = {
   id: string;
-  label: string;
+  label: SaText;
   type: "capacite" | "saturation" | "blocage" | "evenement" | "materiel";
   impact: "haut" | "moyen" | "faible";
+  /** Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte. */
   value?: number | string;
+  /**
+   * Nature d'une valeur numérique : pourcentage en points (`pct`) ou variation
+   * en points, signée (`delta_pct`). Sans elle, un nombre est un compte.
+   */
+  unit?: "pct" | "delta_pct";
   linkedIncidentIds?: string[];
   linkedHospitalIds?: string[];
 };
@@ -41,10 +120,11 @@ export type ResourceCapacity = {
 
 export type NextRisk = {
   horizon: "2h" | "6h" | "24h";
-  type: string; // "Saturation hospitalière / Inondation / Aggravation séisme..."
+  /** Nature du risque : saturation hospitalière, répliques, dégradation d'une zone… */
+  type: SaText;
   niveau: "faible" | "modere" | "eleve" | "critique";
   probabilitePct: number; // 0..100
-  zone: string;
+  zone: SaText;
 };
 
 // ---------- 6 INDICATEURS PRÉDICTIFS EXCLUSIFS À LA CS (redondance ZÉRO avec KPI dashboard) ----------
@@ -82,7 +162,8 @@ export type SituationalForecasts = {
   /** 📦 Stock critique (issues de catalog.equipment : stock<threshold ou cond=oos). */
   stockCritique: {
     niveau: "ok" | "attention" | "alerte";
-    ruptures: string[]; // ex: ["Station de pompage mobile · HS", "Citerne souple 5000 L · HS", ...]
+    /** Articles en rupture : la désignation seule, ou suivie de son état (hors service, en réparation). */
+    ruptures: SaText[];
     meta?: {
       nRuptures: number;
       nHorsService: number;
@@ -96,8 +177,8 @@ export type SituationalAwareness = {
   niveauGlobal: GlobalAlertLevel;
   /** Score 0..100 — 0 = calme, 100 = crise majeure. */
   scoreGlobal: number;
-  /** Synthèse 1 phrase COURTE (≤ 180 caractères), exploitable direct. */
-  synthese: string;
+  /** Synthèse en une phrase courte : celle du niveau (moteur de règles) ou celle du modèle (≤ 200 caractères). */
+  synthese: SaText;
   /** Nombre RÉEL d'incidents actifs (toutes régions, sans le tronquage des cinq points chauds). */
   totalIncidents: number;
   /** 3-5 points chauds géographiques les plus critiques. */

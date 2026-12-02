@@ -8,7 +8,8 @@
 //     les autorités sont notifiées par SMS + e-mail CÔTÉ SERVEUR (indépendant
 //     du navigateur) — le bandeau rappelle le nombre d'autorités configurées ;
 //   - séisme MONDIAL ≥ seuil : notification neutre, discrète + double bip.
-// Monté dans la coquille (visible sur tout écran).
+// Monté dans la coquille (visible sur tout écran) : il ne dépend d'aucun
+// module de la carte, pour que les écrans sans carte ne la chargent pas.
 //
 // Les deux niveaux ne se distinguent pas que par la couleur : le titre, le
 // rôle annoncé aux lecteurs d'écran (`alert` / `status`) et la ligne sur les
@@ -23,9 +24,9 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { pointInMorocco } from "@/lib/map/morocco";
 import { playGlobalAlert, playNationalAlert } from "@/lib/sound";
-import { qLocalTime } from "@/lib/map/canvas/quakes";
 import { HREF } from "@/lib/nav";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 
 const POLL_MS = 60_000; // 1 min
 
@@ -33,6 +34,7 @@ export function QuakeAlert() {
   const lang = useArgos((s) => s.lang);
   const f = FLUX[lang];
   const a = useModules().anticipation;
+  const fmt = useFormat();
   const router = useRouter();
   const quakesOn = useArgos((s) => s.quakesOn);
   const loadQuakes = useArgos((s) => s.loadQuakes);
@@ -95,7 +97,7 @@ export function QuakeAlert() {
           <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
             {/* Halo pulsant : uniquement pour l'alerte nationale. */}
             {isMa && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-danger-400 opacity-70 motion-reduce:hidden" />}
-            <Icon path={NAV_ICONS.seismic} size={17} strokeWidth={2.2} className={`relative ${isMa ? "" : "text-accent"}`} />
+            <Icon path={NAV_ICONS.seismic} size={17} strokeWidth={2.2} className={`relative ${isMa ? "" : "text-fg-2"}`} />
           </span>
           <p className={`min-w-0 flex-1 text-[13px] leading-tight ${isMa ? "font-bold uppercase tracking-wide" : "font-semibold"}`}>{titre}</p>
           <button
@@ -112,23 +114,26 @@ export function QuakeAlert() {
 
         <div className="flex flex-col gap-3 p-4">
           <div className="flex items-start gap-3.5">
-            {/* La magnitude : le premier chiffre que l'opérateur cherche. */}
+            {/* La magnitude : le premier chiffre que l'opérateur cherche. Rouge
+                pour l'alerte nationale (un état), neutre sinon : l'or de
+                l'accent ne dit pas un niveau d'alerte. */}
             <div
               role="img"
               aria-label={tpl(a.seis.magnitude, { m: alert.mag.toFixed(1) })}
               className={`flex h-[60px] w-[60px] shrink-0 flex-col items-center justify-center rounded-xl ${
-                isMa ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-accent-fill/15 text-accent"
+                isMa ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-surface-3 text-fg"
               }`}
             >
               <span aria-hidden className="text-[11px] font-semibold leading-none">M</span>
               <span aria-hidden className="mt-1 text-2xl font-semibold leading-none tabular-nums">{alert.mag.toFixed(1)}</span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm font-semibold leading-snug text-fg">{alert.region}</p>
+              {/* Le nom de région vient du flux, en lettres latines. */}
+              <p dir="auto" className="line-clamp-2 text-sm font-semibold leading-snug text-fg rtl:text-right">{alert.region}</p>
               {/* L'heure du séisme, en heure locale : une alerte sans heure ne se situe pas. */}
               <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs">
                 <span className="text-fg-3">{f.seis_local}</span>
-                <time dateTime={alert.time} className="font-mono tabular-nums text-fg-2">{qLocalTime(alert.time, lang)}</time>
+                <time dateTime={alert.time} className="tabular-nums text-fg-2">{fmt.dateTime(alert.time)}</time>
               </p>
               <p className="mt-1 text-[13px] leading-snug text-fg-2">{isMa ? f.alert_ma_body : f.alert_body}</p>
             </div>

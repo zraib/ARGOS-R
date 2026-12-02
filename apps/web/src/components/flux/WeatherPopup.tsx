@@ -10,24 +10,28 @@ import { useEffect, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { FLUX, wmoText } from "@/lib/i18n/flux";
+import { localeOf } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
-import type { WeatherForecast } from "@/lib/types";
+import type { Lang, WeatherForecast } from "@/lib/types";
 
-/** Jour court localisé (mer. 6). */
-function fmtDay(dateISO: string, lang: string): string {
+/** Jour court dans la langue de l'interface (mer. 6). */
+function fmtDay(dateISO: string, lang: Lang): string {
   const d = new Date(dateISO);
   if (Number.isNaN(d.getTime())) return dateISO;
-  const locale = lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR";
-  return d.toLocaleDateString(locale, { weekday: "short", day: "numeric" });
+  return d.toLocaleDateString(localeOf(lang), { weekday: "short", day: "numeric" });
 }
 const hm = (iso: string) => (iso && iso.length >= 16 ? iso.slice(11, 16) : "—");
+/** Nombre suivi de son unité (symbole international), séparés d'une espace insécable. */
+const unite = (v: number | string, u: string) => `${v}\u00a0${u}`;
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="surtitre truncate">{label}</dt>
-      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-fg">{value}</dd>
+      {/* Isolé du sens d'écriture : en arabe, « 12 km/h » garde le nombre devant son unité. */}
+      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-fg"><bdi>{value}</bdi></dd>
     </div>
   );
 }
@@ -41,8 +45,11 @@ export function WeatherPopup({ ll, place, onClose }: { ll: [number, number]; pla
   const lang = useArgos((s) => s.lang);
   const f = FLUX[lang];
   const a = useModules().anticipation;
+  const fmt = useFormat();
   const [fc, setFc] = useState<WeatherForecast | null>(null);
   const [loading, setLoading] = useState(true);
+  // « Réessayer » relance la lecture sans fermer la fiche.
+  const [essai, setEssai] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -53,7 +60,7 @@ export function WeatherPopup({ ll, place, onClose }: { ll: [number, number]; pla
       setLoading(false);
     });
     return () => { alive = false; };
-  }, [ll]);
+  }, [ll, essai]);
 
   const now = fc?.current;
   const w = now ? wmoText(now.code, lang) : null;
@@ -64,7 +71,13 @@ export function WeatherPopup({ ll, place, onClose }: { ll: [number, number]; pla
       {loading ? (
         <div role="status" className="py-16 text-center text-sm text-fg-3">{a.loading}</div>
       ) : !fc || !now || !w ? (
-        <EmptyState label={f.wx_unavailable} />
+        <EmptyState label={a.weather.unavailable}>
+          <div className="mt-3">
+            <button type="button" className="btn-discret cible-tactile text-[13px]" onClick={() => setEssai((n) => n + 1)}>
+              {a.retry}
+            </button>
+          </div>
+        </EmptyState>
       ) : (
         <div className="flex flex-col gap-5">
           {/* Conditions actuelles */}
@@ -72,17 +85,17 @@ export function WeatherPopup({ ll, place, onClose }: { ll: [number, number]; pla
             <div className="flex items-center gap-4">
               <span aria-hidden className="text-6xl leading-none">{w.icon}</span>
               <div>
-                <div className="text-4xl font-semibold tabular-nums tracking-tight text-fg">{now.temp}°C</div>
+                <div className="text-4xl font-semibold tabular-nums tracking-tight text-fg">{unite(now.temp, "°C")}</div>
                 <div className="mt-1 text-sm text-fg-2">{w.label} · {f.wx_feels_short} {now.feels}°</div>
               </div>
             </div>
             <dl className="grid flex-1 grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3">
-              <Metric label={f.wx_humidity} value={`${now.humidity} %`} />
-              <Metric label={f.wx_wind} value={`${now.wind} km/h`} />
-              <Metric label={f.wx_gust} value={`${now.gust} km/h`} />
-              <Metric label={f.wx_pressure} value={`${now.pressure} hPa`} />
-              <Metric label={f.wx_cloud} value={`${now.cloud} %`} />
-              <Metric label={f.wx_precip} value={`${now.precip} mm`} />
+              <Metric label={f.wx_humidity} value={fmt.pct(now.humidity)} />
+              <Metric label={f.wx_wind} value={unite(fmt.n(now.wind), "km/h")} />
+              <Metric label={f.wx_gust} value={unite(fmt.n(now.gust), "km/h")} />
+              <Metric label={f.wx_pressure} value={unite(fmt.n(now.pressure), "hPa")} />
+              <Metric label={f.wx_cloud} value={fmt.pct(now.cloud)} />
+              <Metric label={f.wx_precip} value={unite(fmt.n(now.precip), "mm")} />
             </dl>
           </div>
 
@@ -106,7 +119,7 @@ export function WeatherPopup({ ll, place, onClose }: { ll: [number, number]; pla
                       <span className="text-sm font-semibold text-fg">{d.tmax}°</span>
                       <span className="text-xs text-fg-3">{d.tmin}°</span>
                     </div>
-                    <div className="min-h-[14px] text-[11px] font-medium tabular-nums text-blue-700 dark:text-blue-400">{d.precip > 0 ? `${d.precip} mm` : ""}</div>
+                    <div className="min-h-[14px] text-[11px] font-medium tabular-nums text-blue-700 dark:text-blue-400">{d.precip > 0 ? unite(fmt.n(d.precip), "mm") : ""}</div>
                   </li>
                 );
               })}

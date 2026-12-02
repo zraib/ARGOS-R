@@ -70,7 +70,7 @@ export function ToggleChip({ on, onClick, label }: { on: boolean; onClick: () =>
       role="switch"
       aria-checked={on}
       onClick={onClick}
-      className="flex min-h-[36px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg max-lg:min-h-[44px]"
+      className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg max-lg:min-h-11"
     >
       <span
         aria-hidden

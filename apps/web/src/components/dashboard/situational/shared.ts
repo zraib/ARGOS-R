@@ -5,13 +5,15 @@
 // (critique, tendu, nominal, neutre) donne la pastille, l'encre du chiffre, le
 // remplissage de la jauge et le badge. Aucune couleur écrite en dur : les états
 // prennent le rouge, l'ambre et le vert de la plateforme ; le neutre prend les
-// tokens du thème. L'or reste l'accent — il ne dit plus « attention ».
+// tokens du thème. L'or reste l'accent : il ne dit jamais un état.
 //
 // Un état n'est jamais porté par la couleur seule : chaque tuile écrit aussi
 // son niveau (badge, libellé, chiffre).
 // ============================================================================
 
 import type { ModulesDict } from "@/lib/i18n/modules";
+import type { AnticipationDict } from "@/lib/i18n/areas/anticipation.fr";
+import { tpl } from "@/lib/i18n/format";
 import { UI_ICONS, KPI_ICONS, FLUX_ICONS, TYPE_ICONS } from "@/lib/icons";
 import type { GlobalAlertLevel } from "@/lib/ai/situational/types";
 
@@ -32,8 +34,9 @@ export type ToneFill = "critique" | "tendu" | "nominal" | "neutre";
  * Habillage d'un ton : pastille d'icône ou de rang (`chip`), encre d'un chiffre
  * (`text`), remplissage d'une jauge (`fill`), badge de niveau (`badge`).
  *
- * Les encres sont un cran plus sombres en thème clair (`-600`, `-700`) : le
- * rouge et l'ambre vifs ne passent pas 4,5:1 sur blanc en petit corps.
+ * Les encres sont plus sombres en thème clair (`red-700`, `amber-800`,
+ * `emerald-700`) : le rouge et l'ambre vifs ne passent pas 4,5:1 sur blanc en
+ * petit corps.
  */
 export const TONE_CLS: Record<ToneFill, { chip: string; text: string; fill: string; badge: string }> = {
   critique: {
@@ -132,19 +135,23 @@ export const SEV_TONE: Record<"high" | "medium" | "low", ToneFill> = {
   high: "critique", medium: "tendu", low: "neutre",
 };
 
-// ---------- durées et heures ----------
-export function fmtDur(min: number): string {
-  if (!Number.isFinite(min) || min <= 0) return "0 min";
-  if (min >= 60 * 48) return "> 48 h";
+// ---------- durées ----------
+/** Gabarits de durée du dictionnaire de l'aire (`anticipation.pred`). */
+export type DurLabels = Pick<AnticipationDict["pred"], "dur_min" | "dur_h" | "dur_h_min" | "dur_over_48h">;
+
+/**
+ * Durée lisible à partir de minutes : « 45 min », « 2 h », « 2 h 30 min »,
+ * « plus de 48 h » au-delà de deux jours. Les unités viennent du dictionnaire :
+ * elles suivent la langue de l'interface.
+ */
+export function fmtDur(min: number, d: DurLabels): string {
+  if (!Number.isFinite(min) || min <= 0) return tpl(d.dur_min, { m: 0 });
+  if (min >= 60 * 48) return d.dur_over_48h;
   const h = Math.floor(min / 60);
   const m = Math.round(min % 60);
-  if (h === 0) return `${m} min`;
-  if (m === 0) return `${h} h`;
-  return `${h} h ${m}`;
-}
-
-export function fmtTimeHhMm(tsMs: number): string {
-  return new Date(tsMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (h === 0) return tpl(d.dur_min, { m });
+  if (m === 0) return tpl(d.dur_h, { h });
+  return tpl(d.dur_h_min, { h, m });
 }
 
 export type BarRow = {

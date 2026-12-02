@@ -33,7 +33,8 @@ export function MetricBar({
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-sm font-semibold leading-snug text-fg">{title}</span>
-          <span className="break-words text-xs leading-snug text-fg-2">{subtitle}</span>
+          {/* Le sous-titre peut citer des désignations d'articles : des données, posées dans leur propre sens d'écriture. */}
+          <span dir="auto" className="break-words text-xs leading-snug text-fg-2 rtl:text-right">{subtitle}</span>
         </div>
         <div className="flex shrink-0 flex-col items-end">
           <bdi className="text-2xl font-semibold leading-none tabular-nums text-fg">{big}</bdi>

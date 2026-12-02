@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useArgos, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
@@ -25,37 +26,21 @@ import { pointInMorocco } from "@/lib/map/morocco";
 import type { SeismicEvent } from "@/lib/types";
 import { HREF } from "@/lib/nav";
 
-/** Date/heure locale complète (fuseau du poste), localisée. */
-function fmtLocal(iso: string, lang: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const locale = lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR";
-  return d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
-}
-
-/** Champ libellé / valeur d'une zone de détail (dépliée). */
-function Detail({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+/**
+ * Champ libellé / valeur d'une zone de détail (dépliée).
+ *
+ * `isole` : coordonnées, dates et références sont isolées du sens d'écriture,
+ * sinon l'arabe renvoie le signe « − » derrière le nombre et inverse la paire.
+ * `mono` (chasse fixe) ne sert qu'aux valeurs en chiffres et lettres latines :
+ * cette police n'a pas de glyphes arabes.
+ */
+function Detail({ label, value, mono, isole }: { label: string; value: string; mono?: boolean; isole?: boolean }) {
   return (
     <div className="min-w-0">
       <dt className="surtitre">{label}</dt>
-      {/* Coordonnées et dates : isolées du sens d'écriture, sinon l'arabe
-          renvoie le signe « − » derrière le nombre et inverse la paire. */}
-      <dd className={`mt-0.5 break-words text-[13px] text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{mono ? <bdi>{value}</bdi> : value}</dd>
+      <dd className={`mt-0.5 break-words text-[13px] tabular-nums text-fg ${mono ? "font-mono" : ""}`}>{mono || isole ? <bdi>{value}</bdi> : value}</dd>
     </div>
   );
-}
-
-// Codes de type d'événement EMSC → libellé lisible (trilingue), repli sur le code.
-const EVTYPE: Record<string, { fr: string; en: string; ar: string }> = {
-  ke: { fr: "Séisme", en: "Earthquake", ar: "زلزال" },
-  se: { fr: "Séisme suspecté", en: "Suspected earthquake", ar: "زلزال مشتبه" },
-  qb: { fr: "Tir de carrière", en: "Quarry blast", ar: "تفجير محجر" },
-  ex: { fr: "Explosion", en: "Explosion", ar: "انفجار" },
-  ls: { fr: "Glissement de terrain", en: "Landslide", ar: "انزلاق أرضي" },
-};
-function evLabel(code: string, lang: "fr" | "ar" | "en"): string {
-  const e = EVTYPE[(code || "").toLowerCase()];
-  return e ? e[lang] : code || "—";
 }
 
 const MINMAGS = ["2.5", "3", "4", "5"] as const;
@@ -66,6 +51,7 @@ export default function SeismologiePage() {
   const lang = useArgos((s) => s.lang);
   const f = FLUX[lang];
   const a = useModules().anticipation;
+  const fmt = useFormat();
   const router = useRouter();
   const quakes = useArgos((s) => s.quakes);
   const quakesOn = useArgos((s) => s.quakesOn);
@@ -99,14 +85,21 @@ export default function SeismologiePage() {
   const seeOnMap = (ev: SeismicEvent) => { focusQuake(ev); router.push(HREF.map); };
   const refresh = () => { setLoading(true); void loadQuakes().finally(() => setLoading(false)); };
 
+  /** Code de type d'événement du flux → libellé du dictionnaire ; un code inconnu s'affiche tel quel. */
+  const evLabel = (code: string) => {
+    const k = (code || "").toLowerCase();
+    return k in a.seis.evtype ? a.seis.evtype[k as keyof typeof a.seis.evtype] : code || "—";
+  };
+  const profondeur = (q: SeismicEvent) => tpl(a.watch.quakes_depth, { n: fmt.n(Math.round(Math.abs(q.depth))) });
+
   const details = (q: SeismicEvent) => (
     <>
-      <Detail label={f.seis_evtype} value={evLabel(q.evtype, lang)} />
-      <Detail label={f.seis_magtype} value={q.magType || "—"} />
-      <Detail label={f.seis_agency} value={q.agency} />
+      <Detail label={f.seis_evtype} value={evLabel(q.evtype)} />
+      <Detail label={f.seis_magtype} value={q.magType || "—"} isole />
+      <Detail label={f.seis_agency} value={q.agency} isole />
       <Detail label={f.seis_coords} value={`${q.lat.toFixed(3)}, ${q.lon.toFixed(3)}`} mono />
-      <Detail label={f.seis_local} value={fmtLocal(q.time, lang)} mono />
-      <Detail label={f.seis_update} value={fmtLocal(q.lastUpdate, lang)} mono />
+      <Detail label={f.seis_local} value={fmt.dateTime(q.time)} isole />
+      <Detail label={f.seis_update} value={fmt.dateTime(q.lastUpdate)} isole />
       {q.sourceId && <Detail label={f.seis_ref} value={q.sourceId} mono />}
     </>
   );
@@ -116,23 +109,23 @@ export default function SeismologiePage() {
     loading ? (
       <p role="status" className="px-4 py-10 text-center text-sm text-fg-3">{a.seis.loading}</p>
     ) : (
-      <div className="p-4"><EmptyState label={f.seis_empty} /></div>
+      <div className="p-4"><EmptyState label={a.seis.empty} /></div>
     );
 
   return (
     <div className="flex animate-fade-in flex-col gap-4">
       {/* 1. Chiffres clés */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={FLUX_ICONS.activity} tint="blue" label={a.watch.quakes_count} value={quakes.length} />
-        <StatTile icon={FLUX_ICONS.clock} tint="gray" label={f.seis_last24} value={last24} />
+        <StatTile icon={FLUX_ICONS.activity} tint="blue" label={a.watch.quakes_count} value={fmt.n(quakes.length)} />
+        <StatTile icon={FLUX_ICONS.clock} tint="gray" label={f.seis_last24} value={fmt.n(last24)} />
         <FluxStatTile
           icon={FLUX_ICONS.alert}
           iconWrap={strongest && strongest.mag >= 5 ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-amber-500/15 text-amber-800 dark:text-amber-400"}
           label={f.seis_strongest}
           value={strongest ? `M ${strongest.mag.toFixed(1)}` : "—"}
-          sub={strongest ? strongest.region : undefined}
+          sub={strongest ? <span dir="auto">{strongest.region}</span> : undefined}
         />
-        <StatTile icon={FLUX_ICONS.depth} tint="gray" label={a.seis.depth_avg} value={avgDepth != null ? avgDepth : "—"} sub={avgDepth != null ? f.seis_km : undefined} />
+        <StatTile icon={FLUX_ICONS.depth} tint="gray" label={a.seis.depth_avg} value={avgDepth != null ? fmt.n(avgDepth) : "—"} sub={avgDepth != null ? f.seis_km : undefined} />
       </div>
 
       {/* 2. Barre d'outils : le périmètre à gauche, le temps réel à droite. Tout
@@ -168,12 +161,13 @@ export default function SeismologiePage() {
         flush
         title={a.seis.list_title}
         subtitle={f.seis_sub}
-        actions={<span className="text-xs tabular-nums text-fg-3">{tpl(a.seis.list_count, { n: quakes.length })}</span>}
+        actions={<span className="text-xs tabular-nums text-fg-3">{tpl(a.seis.list_count, { n: fmt.n(quakes.length) })}</span>}
       >
         {/* Tableau : à partir de `md`, la densité redevient lisible. */}
         <div className="hidden overflow-x-auto md:block">
           {quakes.length === 0 ? empty : (
           <table className="w-full text-sm">
+            <caption className="sr-only">{a.seis.list_title}</caption>
             <thead>
               <tr className="border-b border-line">
                 <th scope="col" className={TH}>{f.seis_col_mag}</th>
@@ -196,11 +190,13 @@ export default function SeismologiePage() {
                       </td>
                       <td className={`${TD} text-fg`}>
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-medium">{q.region}</span>
+                          {/* Le nom de région vient du flux, en lettres latines. */}
+                          <span dir="auto" className="font-medium">{q.region}</span>
                           {pointInMorocco(q.lon, q.lat) && <Pill tone="blue" size="sm" label={a.seis.national} />}
                         </span>
                       </td>
-                      <td className={`${TD} whitespace-nowrap font-mono text-xs tabular-nums text-fg-2`}>{Math.round(Math.abs(q.depth))} {f.seis_km}</td>
+                      {/* Pas de chasse fixe ici : l'unité s'écrit en lettres arabes dans cette langue. */}
+                      <td className={`${TD} whitespace-nowrap text-xs tabular-nums text-fg-2`}>{profondeur(q)}</td>
                       <td className={`${TD} whitespace-nowrap font-mono text-xs tabular-nums text-fg-2`}><bdi>{fmtUTC(q.time)}</bdi></td>
                       <td className={TD}>
                         <div className="flex items-center justify-end gap-1.5">
@@ -258,7 +254,7 @@ export default function SeismologiePage() {
                     >
                       <span className={`${MAG_CHIP} ${magClass(q.mag)}`}>{q.mag.toFixed(1)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words text-sm font-medium leading-snug text-fg">{q.region}</span>
+                        <span dir="auto" className="block break-words text-sm font-medium leading-snug text-fg rtl:text-right">{q.region}</span>
                         {pointInMorocco(q.lon, q.lat) && <span className="mt-1 block"><Pill tone="blue" size="sm" label={a.seis.national} /></span>}
                       </span>
                       <Icon path={UI_ICONS.caretDown} size={16} className={`shrink-0 text-fg-3 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
@@ -266,7 +262,7 @@ export default function SeismologiePage() {
 
                     <div className="flex flex-col gap-3 border-t border-line p-3">
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                        <Detail label={f.seis_col_depth} value={`${Math.round(Math.abs(q.depth))} ${f.seis_km}`} mono />
+                        <Detail label={f.seis_col_depth} value={profondeur(q)} />
                         <Detail label={f.seis_col_time} value={fmtUTC(q.time)} mono />
                         {open && details(q)}
                       </dl>

@@ -213,7 +213,7 @@ export interface ModulesDict {
     st_expired: string;
     activate: string;
     checklist: string;
-    empty: string;
+    
   };
   ics: {
     col_code: string;
@@ -275,9 +275,9 @@ export interface ModulesDict {
     kpi_sla_ok: string; kpi_sla_over: string; kpi_care: string; kpi_remaining: string; kpi_high_load: string; kpi_margin: string;
     section_charts: string; section_notes: string;
     ch_segments: string; ch_under_sla: string; ch_over_sla: string; ch_today: string; ch_window: string; ch_vs_prev_up: string; ch_vs_prev_down: string; ch_stable: string;
-    ch_triage_zones: string; ch_priority: string; ch_standard: string; ch_weighted: string; ch_global: string; ch_peak: string; ch_sat_crit: string; ch_sat_ok: string;
+    ch_triage_zones: string; ch_priority: string; ch_standard: string; ch_weighted: string; ch_global: string; ch_peak: string; 
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
-    note_hosp: string; note_tension: string; note_ok: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
+    note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
     note_posture: string; note_fop: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
     /** Indicateur sans source réelle dans ARGOS (délais d'intervention, utilisation globale). */
     not_tracked: string;

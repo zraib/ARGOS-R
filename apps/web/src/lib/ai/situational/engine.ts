@@ -11,6 +11,7 @@ import type {
   GlobalAlertLevel,
   Hotspot,
   NextRisk,
+  SaText,
   SituationalAwareness,
   SituationalForecasts,
 } from "./types";
@@ -25,6 +26,11 @@ function pickLL<T extends string>(v: unknown, list: readonly T[]): T | null {
 
 // ============================================================
 // 1) FALLBACK DÉTERMINISTE (100% réel, zéro invention)
+//
+// Le moteur de règles ne rédige aucun texte : chaque libellé qu'il produit est
+// une phrase du dictionnaire désignée par sa clé (`SaPhrase`), avec ses
+// variables. L'écran l'écrit dans la langue de l'interface — et la réécrit
+// quand l'opérateur change de langue, sans nouveau calcul.
 // ============================================================
 export function computeSituationalAwarenessFallback(input: {
   incidents: Incident[];
@@ -169,12 +175,12 @@ export function computeSituationalAwarenessFallback(input: {
       return a.delta - b.delta;
     })
     .slice(0, 4);
-  const stockRuptures: string[] = stockBySeverity.length
-    ? stockBySeverity.map((r) => {
-        const suffix = r.cond === "oos" ? " · HS" : r.cond === "repair" ? " · réparation" : "";
-        return `${r.desig}${suffix}`;
-      })
-    : [];
+  // La désignation est une donnée ; l'état qui la suit est une phrase du dictionnaire.
+  const stockRuptures: SaText[] = stockBySeverity.map((r) =>
+    r.cond === "oos" ? { key: "stock_oos", vars: { nom: r.desig } }
+    : r.cond === "repair" ? { key: "stock_repair", vars: { nom: r.desig } }
+    : r.desig,
+  );
   const stockCtxFlag = (nextSat?.alreadySat || (nextSat?.minutesUntilSat ?? 9999) < 30 || openHigh >= 2);
   const stockNiveau: SituationalForecasts["stockCritique"]["niveau"] =
     stockNiveauBase === "alerte" ? "alerte" :
@@ -202,7 +208,8 @@ export function computeSituationalAwarenessFallback(input: {
   // Points chauds (régions × concentration)
   const byRegion = new Map<string, Incident[]>();
   for (const i of openInc) {
-    const r = i.region?.trim() || "Région inconnue";
+    // Un incident sans région range sous la clé vide : l'écran écrit « non précisée ».
+    const r = i.region?.trim() ?? "";
     if (!byRegion.has(r)) byRegion.set(r, []);
     byRegion.get(r)!.push(i);
   }
@@ -218,7 +225,7 @@ export function computeSituationalAwarenessFallback(input: {
       const sev: "high" | "medium" | "low" = nHigh > 0 ? "high" : nMed > 0 ? "medium" : "low";
       return {
         id: `hs-${encodeURIComponent(region)}-${time}`,
-        label: `${region} · ${list.length} incident(s)`,
+        label: region,
         region,
         typeInc: top1.type,
         sev,
@@ -240,33 +247,39 @@ export function computeSituationalAwarenessFallback(input: {
     }, null);
     facteursCritiques.push({
       id: `fc-hs-sat-${time}`,
-      label: worstH ? `Saturation hôpital ${worstH.nom} (${worstH.ville})` : "Saturation hospitalière critique",
+      label: !worstH
+        ? { key: "fac_hospital_load_high" }
+        : worstH.ville?.trim()
+          ? { key: "fac_hospital_load", vars: { nom: worstH.nom, ville: worstH.ville.trim() } }
+          : { key: "fac_hospital_load_no_city", vars: { nom: worstH.nom } },
       type: "saturation",
       impact: "haut",
-      value: `${Math.round(worstOccPct * 100)}%`,
+      value: Math.round(worstOccPct * 100),
+      unit: "pct",
       linkedHospitalIds: worstH ? [worstH.id] : undefined,
     });
   } else if (worstOccPct >= 0.65) {
     facteursCritiques.push({
       id: `fc-hs-ten-${time}`,
-      label: "Tension sur le réseau hospitalier",
+      label: { key: "fac_hospital_tension" },
       type: "saturation",
       impact: "moyen",
-      value: `${Math.round(worstOccPct * 100)}%`,
+      value: Math.round(worstOccPct * 100),
+      unit: "pct",
     });
   }
   if (openHigh >= 2) {
     facteursCritiques.push({
       id: `fc-inc-h-${time}`,
-      label: `${openHigh} incidents critiques simultanés`,
+      label: { key: "fac_critical_many" },
       type: "evenement",
       impact: "haut",
-      value: `${openHigh}`,
+      value: openHigh,
     });
   } else if (openHigh === 1) {
     facteursCritiques.push({
       id: `fc-inc-h-${time}`,
-      label: "1 incident critique en cours",
+      label: { key: "fac_critical_one" },
       type: "evenement",
       impact: "moyen",
     });
@@ -274,10 +287,11 @@ export function computeSituationalAwarenessFallback(input: {
   if (readinessAvg < 0.5 && units.length > 0) {
     facteursCritiques.push({
       id: `fc-read-${time}`,
-      label: "Readiness des unités insuffisante",
+      label: { key: "fac_readiness_low" },
       type: "capacite",
       impact: readinessAvg < 0.3 ? "haut" : "moyen",
-      value: `${Math.round(readinessAvg * 100)}%`,
+      value: Math.round(readinessAvg * 100),
+      unit: "pct",
     });
   }
   const evo = dashStats?.evolution ?? [];
@@ -287,22 +301,23 @@ export function computeSituationalAwarenessFallback(input: {
     if (s1 / s2 > 1.2) {
       facteursCritiques.push({
         id: `fc-evo-${time}`,
-        label: "Aggravation rapide (48h)",
+        label: { key: "fac_worsening" },
         type: "evenement",
         impact: "haut",
-        value: `+${Math.round((s1 / s2 - 1) * 100)}%`,
+        value: Math.round((s1 / s2 - 1) * 100),
+        unit: "delta_pct",
       });
     } else if (s1 / s2 < 0.85) {
       facteursCritiques.push({
         id: `fc-evo-${time}`,
-        label: "Amélioration notable",
+        label: { key: "fac_improving" },
         type: "evenement",
         impact: "faible",
       });
     }
   }
   if (facteursCritiques.length === 0) {
-    facteursCritiques.push({ id: `fc-neutre-${time}`, label: "Situation maîtrisée (aucun facteur critique détecté)", type: "evenement", impact: "faible" });
+    facteursCritiques.push({ id: `fc-neutre-${time}`, label: { key: "fac_none" }, type: "evenement", impact: "faible" });
   }
 
   // Risques prochaines
@@ -315,46 +330,56 @@ export function computeSituationalAwarenessFallback(input: {
   if (worstOccPct >= 0.65 && worstHosp) {
     risquesProchaines.push({
       horizon: "2h",
-      type: "Saturation hospitalière",
+      type: { key: "risk_hospital_sat" },
       niveau: worstOccPct >= 0.85 ? "critique" : "eleve",
       probabilitePct: Math.round(45 + worstOccPct * 40),
-      zone: `${worstHosp.ville || "Réseau hospitalier"}`,
+      zone: worstHosp.ville || { key: "zone_hospital_network" },
     });
   }
   const earth = openInc.find((i) => i.type === "earthquake" && i.sev === "high");
   if (earth) {
     risquesProchaines.push({
       horizon: "6h",
-      type: "Répliques sismiques & aggravation bilan",
+      type: { key: "risk_aftershocks" },
       niveau: openHigh >= 2 ? "critique" : "eleve",
       probabilitePct: 68,
-      zone: earth.region || "Zone épicentrale",
+      zone: earth.region || { key: "zone_epicentre" },
     });
   }
   if (pointsChauds[0] && pointsChauds[0].poids >= 0.55) {
     risquesProchaines.push({
       horizon: "24h",
-      type: "Dégradation zone critique",
+      type: { key: "risk_hot_zone" },
       niveau: pointsChauds[0].sev === "high" ? "eleve" : "modere",
       probabilitePct: Math.round(50 + pointsChauds[0].poids * 35),
-      zone: pointsChauds[0].region,
+      zone: pointsChauds[0].region || { key: "zone_unknown" },
     });
   }
   for (const h of ["2h", "6h", "24h"] as const) {
     if (risquesProchaines.find((r) => r.horizon === h)) continue;
-    risquesProchaines.push({ horizon: h, type: "Situation stable", niveau: "faible", probabilitePct: 20, zone: "National" });
+    risquesProchaines.push({ horizon: h, type: { key: "risk_stable" }, niveau: "faible", probabilitePct: 20, zone: { key: "zone_national" } });
   }
 
-  // Synthèse courte
-  const syntheseRaw =
+  // Synthèse courte : la phrase du niveau. Le niveau lui-même est écrit
+  // au-dessus par l'écran, la phrase ne le répète pas. En alerte rouge elle ne
+  // cite que ce qui est connu : pas de taux d'occupation sans établissement
+  // déclaré, pas de zone prioritaire sans région saisie.
+  const pireOccupationPct = Math.round(worstOccPct * 100);
+  const zonePrioritaire = pointsChauds[0]?.region || null;
+  const synthese: SaText =
     niveauGlobal === "alerte_rouge"
-      ? `ALERTE ROUGE — ${openHigh} incident(s) critique(s) · hopitaux ${Math.round(worstOccPct * 100)}% sat. · focus ${pointsChauds[0]?.region ?? "régional"}.`
+      ? hospitals.length && zonePrioritaire
+        ? { key: "syn_red", vars: { n: openHigh, p: pireOccupationPct, lieu: zonePrioritaire } }
+        : zonePrioritaire
+          ? { key: "syn_red_no_hospital", vars: { n: openHigh, lieu: zonePrioritaire } }
+          : hospitals.length
+            ? { key: "syn_red_no_zone", vars: { n: openHigh, p: pireOccupationPct } }
+            : { key: "syn_red_bare", vars: { n: openHigh } }
       : niveauGlobal === "vigilance"
-      ? `Vigilance renforcée — ${openInc.length} incident(s) ouvert(s) · ${openHigh} critique(s) · tension capacités.`
-      : niveauGlobal === "surveillance"
-      ? `Surveillance — ${openInc.length} incident(s) ouvert(s) · capacités suffisantes · évolution standard.`
-      : `Calme — situation maîtrisée · ${openInc.length} incident(s) ouvert(s).`;
-  const synthese = syntheseRaw.slice(0, 200);
+        ? { key: "syn_vigilance", vars: { total: openInc.length, n: openHigh } }
+        : niveauGlobal === "surveillance"
+          ? { key: "syn_surveillance", vars: { total: openInc.length } }
+          : { key: "syn_calm", vars: { total: openInc.length } };
 
   return {
     niveauGlobal,
@@ -436,8 +461,8 @@ function sanitizeSA(raw: unknown, fallback: SituationalAwareness): SituationalAw
   const r = raw as Record<string, unknown>;
   const niveauGlobal = pickLL(r.niveauGlobal, ["calme", "surveillance", "vigilance", "alerte_rouge"] as const) ?? fallback.niveauGlobal;
   const scoreGlobal = Math.max(0, Math.min(100, Math.round(numOr(r.scoreGlobal, fallback.scoreGlobal))));
-  const syntheseRaw = typeof r.synthese === "string" ? r.synthese : fallback.synthese;
-  const synthese = syntheseRaw.slice(0, 200) || fallback.synthese;
+  // Une synthèse rédigée par le modèle est un texte libre, borné ; sinon la phrase du moteur de règles.
+  const synthese: SaText = (typeof r.synthese === "string" ? r.synthese.slice(0, 200) : "") || fallback.synthese;
 
   const pointsChauds: Hotspot[] = Array.isArray(r.pointsChauds)
     ? (r.pointsChauds as unknown[])
@@ -446,7 +471,7 @@ function sanitizeSA(raw: unknown, fallback: SituationalAwareness): SituationalAw
           if (!o || typeof o !== "object") return null;
           const region = typeof o.region === "string" ? o.region.slice(0, 60) : null;
           if (!region) return null;
-          const label = typeof o.label === "string" ? o.label.slice(0, 100) : `${region} · incidents`;
+          const label = typeof o.label === "string" ? o.label.slice(0, 100) : region;
           const typeInc = typeof o.typeInc === "string" ? o.typeInc.slice(0, 40) : "incident";
           const sev = pickLL(o.sev, ["high", "medium", "low"] as const) ?? "medium";
           const poids = clamp01(numOr(o.poids, 0.5));
@@ -553,10 +578,10 @@ function sanitizeSA(raw: unknown, fallback: SituationalAwareness): SituationalAw
           if (!o || typeof o !== "object") return null;
           const horizonArr = ["2h", "6h", "24h"] as const;
           const horizon = pickLL(o.horizon, horizonArr) ?? horizonArr[i % 3];
-          const type = typeof o.type === "string" ? o.type.slice(0, 80) : "Risque opérationnel";
+          const type: SaText = typeof o.type === "string" ? o.type.slice(0, 80) : { key: "risk_generic" };
           const niveau = pickLL(o.niveau, ["faible", "modere", "eleve", "critique"] as const) ?? "modere";
           const probabilitePct = Math.max(0, Math.min(100, Math.round(numOr(o.probabilitePct, 40))));
-          const zone = typeof o.zone === "string" ? o.zone.slice(0, 80) : "National";
+          const zone: SaText = typeof o.zone === "string" ? o.zone.slice(0, 80) : { key: "zone_national" };
           return { horizon, type, niveau, probabilitePct, zone } as NextRisk;
         })
         .filter(Boolean) as NextRisk[]

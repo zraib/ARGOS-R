@@ -37,7 +37,8 @@ export function ScoreGauge({ value, stroke }: { value: number; stroke: string })
       </svg>
       <div aria-hidden className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-[34px] font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</span>
-        <span className="mt-1.5 text-[11px] font-medium text-fg-3">{a.pred.score_max}</span>
+        {/* « / 100 » : isolé du sens d'écriture, la barre reste devant le nombre en arabe. */}
+        <bdi className="mt-1.5 text-[11px] font-medium tabular-nums text-fg-3">{a.pred.score_max}</bdi>
       </div>
     </div>
   );

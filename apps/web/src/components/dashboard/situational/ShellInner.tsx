@@ -2,8 +2,10 @@
 
 import { type ReactNode } from "react";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useModules } from "@/lib/store";
 import type { SituationalAwareness } from "@/lib/ai/situational/types";
+import { saText } from "@/lib/ai/situational/text";
 import { BADGE, cn, LEVEL_META, TONE_CLS, fmtDur, type ToneFill } from "@/components/dashboard/situational/shared";
 import { Icon } from "@/components/dashboard/situational/Icon";
 import { Panel } from "@/components/ui/Panel";
@@ -27,6 +29,10 @@ function Meta({ children }: { children: ReactNode }) {
  * Quand le moteur IA ne répond pas, le calcul retombe sur le moteur de règles :
  * les indicateurs restent justes, seule la synthèse rédigée manque. L'écran le
  * DIT, d'un bandeau calme — ce n'est pas une panne.
+ *
+ * Les textes du moteur de règles sont des phrases du dictionnaire : ils
+ * s'écrivent ici, dans la langue de l'interface. Ceux du modèle sont du texte
+ * libre, posé avec `dir="auto"` — sa langue n'est pas forcément celle de l'écran.
  */
 export function ShellInner({
   sa, loading, model, unchanged, onRefresh, shell,
@@ -41,6 +47,7 @@ export function ShellInner({
 }) {
   const m = useModules();
   const a = m.anticipation;
+  const fmt = useFormat();
   const lm = LEVEL_META[sa.niveauGlobal];
   const score = Math.max(0, Math.min(100, Math.round(sa.scoreGlobal)));
   const flux = sa.predictions.flux6h;
@@ -48,13 +55,16 @@ export function ShellInner({
   const tendance = a.pred.trend[flux.tendance === "↗ en hausse" ? "up" : flux.tendance === "↘ en baisse" ? "down" : "stable"];
   const tonStock: ToneFill = stock.niveau === "alerte" ? "critique" : stock.niveau === "attention" ? "tendu" : "nominal";
   // Jour et heure : une analyse gardée de la veille ne doit pas se lire comme celle du moment.
-  const heure = new Date(sa.generatedAt).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const heure = fmt.dayTime(sa.generatedAt);
+  /** Patients attendus : toujours signé, « +42 ». */
+  const fluxAttendu = `+${fmt.n(flux.total)}`;
+  const ruptures = stock.ruptures.map((r) => saText(r, a.pred.sa, fmt));
 
   const chiffres: { label: string; value: string }[] = [
-    { label: a.pred.kpi_incidents, value: String(sa.totalIncidents) },
-    { label: a.pred.kpi_hotspots, value: String(sa.pointsChauds.length) },
-    { label: a.pred.kpi_factors, value: String(sa.facteursCritiques.length) },
-    { label: a.pred.kpi_flow, value: `+${flux.total}` },
+    { label: a.pred.kpi_incidents, value: fmt.n(sa.totalIncidents) },
+    { label: a.pred.kpi_hotspots, value: fmt.n(sa.pointsChauds.length) },
+    { label: a.pred.kpi_factors, value: fmt.n(sa.facteursCritiques.length) },
+    { label: a.pred.kpi_flow, value: fluxAttendu },
   ];
 
   return shell(
@@ -119,7 +129,7 @@ export function ShellInner({
             {m.situational[lm.labelKey]}
           </h2>
           <p className="surtitre mt-4">{m.situational.synthesis_label}</p>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-fg">{sa.synthese}</p>
+          <p dir="auto" className="mt-1 max-w-3xl text-sm leading-relaxed text-fg rtl:text-right">{saText(sa.synthese, a.pred.sa, fmt)}</p>
         </div>
 
         <dl className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-4 xl:col-span-1 xl:grid-cols-2">
@@ -138,15 +148,15 @@ export function ShellInner({
       {/* ==== Points chauds ==== */}
       <Panel
         title={m.situational.hotspots}
-        subtitle={sa.pointsChauds.length ? tpl(m.situational.hb_summary, { z: sa.pointsChauds.length, n: sa.totalIncidents }) : undefined}
-        actions={<Meta>{tpl(a.pred.zones, { n: sa.pointsChauds.length })}</Meta>}
+        subtitle={sa.pointsChauds.length ? tpl(m.situational.hb_summary, { z: fmt.n(sa.pointsChauds.length), n: fmt.n(sa.totalIncidents) }) : undefined}
+        actions={<Meta>{tpl(a.pred.zones, { n: fmt.n(sa.pointsChauds.length) })}</Meta>}
       >
         <HotspotsBars data={sa.pointsChauds} totalIncidents={sa.totalIncidents} />
       </Panel>
 
       {/* ==== Ce qui pèse : facteurs critiques, risques imminents ==== */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel title={m.situational.critical_factors} actions={<Meta>{tpl(a.pred.detected, { n: sa.facteursCritiques.length })}</Meta>}>
+        <Panel title={m.situational.critical_factors} actions={<Meta>{tpl(a.pred.detected, { n: fmt.n(sa.facteursCritiques.length) })}</Meta>}>
           <FactorBars data={sa.facteursCritiques} />
         </Panel>
         <Panel title={m.situational.imminent_risks} actions={<Meta>{a.pred.horizons}</Meta>}>
@@ -156,7 +166,7 @@ export function ShellInner({
 
       {/* ==== Ce qui vient : anticipations, flux, stocks ==== */}
       <Panel title={m.situational.anticipations} actions={<Meta>{a.pred.forecast_window}</Meta>}>
-        <ForeBars forecasts={sa.predictions} generatedAt={sa.generatedAt} debug={sa as unknown as { _debugLitsTot?: number; _debugLitsOcc?: number }} />
+        <ForeBars forecasts={sa.predictions} generatedAt={sa.generatedAt} debug={sa} />
       </Panel>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -164,9 +174,9 @@ export function ShellInner({
           <MetricBar
             icon="activity"
             title={tendance}
-            subtitle={tpl(a.pred.peak_in, { d: fmtDur(flux.picDansMinutes) })}
-            big={`+${flux.total}`}
-            bigUnit={a.pred.patients}
+            subtitle={tpl(a.pred.peak_in, { d: fmtDur(flux.picDansMinutes, a.pred) })}
+            big={fluxAttendu}
+            bigUnit={flux.total === 1 ? a.pred.patient_one : a.pred.patients}
             pct={Math.max(0, Math.min(100, (flux.total / 300) * 100))}
             ton={flux.tendance === "↗ en hausse" ? "tendu" : "neutre"}
           />
@@ -175,9 +185,9 @@ export function ShellInner({
           <MetricBar
             icon="package"
             title={stock.niveau === "alerte" ? m.situational.stock_critical : stock.niveau === "attention" ? m.situational.stock_moderate : m.situational.stock_nominal}
-            subtitle={stock.ruptures.length ? stock.ruptures.slice(0, 3).join(" · ") : m.situational.stock_nominal}
-            big={String(stock.ruptures.length)}
-            bigUnit={stock.ruptures.length > 1 ? a.pred.break_many : stock.ruptures.length === 1 ? a.pred.break_one : undefined}
+            subtitle={ruptures.length ? ruptures.slice(0, 3).join(" · ") : m.situational.stock_nominal}
+            big={fmt.n(ruptures.length)}
+            bigUnit={ruptures.length > 1 ? a.pred.break_many : ruptures.length === 1 ? a.pred.break_one : undefined}
             pct={stock.niveau === "alerte" ? 95 : stock.niveau === "attention" ? 65 : 15}
             ton={tonStock}
           />
