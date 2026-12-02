@@ -100,8 +100,6 @@ export interface ModulesDict {
     sla_ph: string;
     unit_ph: string;
     assignee_ph: string;
-    create: string;
-    created: string;
     updated: string;
     move_to: string;
     assign: string;
@@ -385,8 +383,8 @@ export interface ModulesDict {
     /** Réglages LLM avancés (température, prompt système, liste de modèles). */
     llm_temp: string; llm_temp_hint: string;
     llm_sysprompt: string; llm_sysprompt_hint: string; llm_sysprompt_reset: string;
-    llm_model_list_hint: string; llm_model_manual: string;
-    flags_title: string;
+    llm_model_manual: string;
+    
     flags_hint: string;
     types_title: string;
     types_hint: string;
@@ -422,7 +420,7 @@ export interface ModulesDict {
     seis_saved: string;
     seis_log: string;
     seis_log_empty: string;
-    seis_sent_to: string;
+    
   };
   sup: { title: string; subtitle: string; viewing: string; back: string; empty: string };
   resp: {
@@ -463,13 +461,13 @@ export interface ModulesDict {
     dvi_status: Record<"unidentified" | "in_progress" | "identified" | "released", string>;
     dvi_sample: Record<"dna" | "dental" | "fingerprint", string>;
     dvi_sex: Record<"m" | "f" | "unknown", string>;
-    unit_dispo: Record<"ready" | "deployed" | "standby", string>;
+    
     supply: Record<"ok" | "low" | "critical", string>;
     ward_status: Record<"open" | "saturated" | "closed", string>;
   };
   morgue: {
     title: string; refresh: string;
-    sites: string; site_fixed: string; site_mobile: string; places_free: string; present: string; pending: string; pending_short: string; unidentified: string;
+    sites: string; site_fixed: string; site_mobile: string; places_free: string; present: string; pending: string; unidentified: string;
     deploy: string; deploy_btn: string; deploy_hint: string; d_name: string; d_name_ph: string; d_capacity: string; d_staff: string; d_site: string; d_site_ph: string;
     d_incident: string; d_incident_none: string; d_city: string; d_position_incident: string; d_err: string; deployed: string;
     recall: string; recalled: string; recall_confirm: string;
@@ -580,7 +578,7 @@ export interface ModulesDict {
     region_none: string;
     region_hint: string;
     civil_no_grade: string;
-    create_entity: string;
+    
     entity_missing: string;
     responsibility: Record<"hospital" | "unit" | "shelter" | "morgue" | "equipment", string>;
     need_fields: string;
@@ -592,7 +590,7 @@ export interface ModulesDict {
     reset_role: string;
     locked_all: string;
     select_role: string;
-    modules_count: string;
+    
     empty: string;
     cp_title: string;
     cp_hint: string;
@@ -618,8 +616,8 @@ export interface ModulesDict {
     reset_pw_done_hint: string;
     reset_requested: string;
     reset_requested_hint: string;
-    reset_pending_one: string;
-    reset_pending_many: string;
+    
+    
   };
   copilot: {
     model: string;
@@ -822,7 +820,7 @@ export interface ModulesDict {
     permanent_field_line: string;
     free_of_beds: string;
     pct_beds: string;
-    count_fac: string;
+    
     beds_occ_line: string;
     occ_saturated: string;
     occ_tight: string;

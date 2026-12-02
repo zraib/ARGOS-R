@@ -13,7 +13,7 @@ describe("bilan des victimes — lectures d'écran", () => {
     expect(personName({})).toBeNull();
     expect(isAnonymous({ cni: "AB1" })).toBe(false);
     expect(isAnonymous({ sex: "m", age: 40 })).toBe(true);
-    expect(whenShort("2026-09-15T06:30:00Z")).toMatch(/^15\/09 \d{2}:\d{2}$/);
+    expect(whenShort("2026-09-15T06:30:00Z")).toMatch(/^15 sept\.\D+\d{2}:\d{2}$/);
     expect(whenShort(undefined)).toBeNull();
     expect(whenShort("n'importe quoi")).toBeNull();
   });

@@ -65,7 +65,7 @@ export interface Dict {
   kpi_inc: string;
   kpi_pers: string;
   kpi_beds: string;
-  kpi_units: string;
+  
   layoutA: string;
   layoutB: string;
   overview: string;
@@ -160,9 +160,9 @@ export interface Dict {
   pick_map: string;
   prev: string;
   next: string;
-  submit: string;
+  
   cancel: string;
-  toast_ok: string;
+  
   toast_field: string;
   not_provided: string;
   roster_not_provided: string;
@@ -299,7 +299,7 @@ export interface Dict {
   pr_name: string;
   pr_photo: string;
   pr_photo_remove: string;
-  pr_photo_err: string;
+  
   pr_profile_saved: string;
   pr_pw_submit: string;
   pr_saved: string;
@@ -332,7 +332,7 @@ export interface Dict {
   save: string;
   det_responders: string;
   flt_clear: string;
-  tab_active: string;
+  
   tab_archived: string;
   act_unarchive: string;
   st_change_title: string;
@@ -559,7 +559,7 @@ export interface Dict {
   idash_beds_free: string;
   idash_saturation: string;
   idash_reserved: string;
-  idash_denied: string;
+  
   idash_units: string;
   idash_hospitals: string;
   idash_loading: string;
@@ -589,33 +589,33 @@ export interface Dict {
   // OPSnet — réseau opérationnel (lot OPSnet)
   nav_opsnet: string; nav_morgue: string; lg_morgues: string; ops_title: string; ops_tab_overview: string; ops_tab_units: string;
   ops_tab_shelters: string; ops_kpi_units: string; ops_kpi_available: string;
-  ops_kpi_shelters: string; ops_kpi_sheltered: string; ops_engagement_rate: string; ops_available_now: string;
-  ops_shelter_saturation: string; ops_places_left: string; ops_availability: string; ops_readiness_low: string;
+  ops_kpi_shelters: string; ops_engagement_rate: string; 
+  ops_shelter_saturation: string; ops_availability: string; ops_readiness_low: string;
   ops_saturation: string; ops_supplies_state: string; ops_composition: string; ops_no_census: string;
-  ops_ready: string; ops_standby: string; ops_deployed: string; ops_unit: string;
+  ops_ready: string; ops_deployed: string; ops_unit: string;
   ops_shelter: string; ops_commander: string; ops_strength: string; ops_status: string;
   ops_readiness: string; ops_capacity: string; ops_occupants: string; ops_occupancy: string;
   ops_staff: string; ops_supplies: string; ops_needs: string; ops_needs_ph: string;
   ops_adults: string; ops_children: string; ops_elderly: string; ops_no_units: string;
-  ops_no_shelters: string; ops_add_unit: string;
+  ops_no_shelters: string; 
   ops_search: string;
   ops_add_shelter: string; ops_open_shelter: string; ops_shelter_name: string; ops_shelter_city: string;
   ops_shelter_created: string; ops_city_help: string; ops_city_known: string; ops_city_unknown: string;
   ops_position: string; ops_pos_from_city: string; ops_pos_unresolved: string; ops_pos_unknown: string;
-  ops_critical_one: string; ops_critical_many: string; ops_affect_title: string; ops_mode_engage: string;
+  ops_affect_title: string; ops_mode_engage: string;
   ops_mode_shelter: string; ops_affect_engage_help: string; ops_affect_shelter_help: string; ops_need_strength: string;
   ops_need_people: string; ops_radius: string; ops_from_incident: string; ops_include_deployed: string;
-  ops_need_point: string; ops_no_candidate: string; ops_not_covered: string;
+  ops_need_point: string; ops_no_candidate: string; 
   /** « Libellé : valeur » avec la ponctuation de la langue ({l}, {v}). */
   label_value: string;
-  nav_admin_home: string; ops_rank: string; ops_ranks: string; ops_rank_shelter: string; ops_ranks_shelter: string; ops_personnel: string; ops_people: string;
+  nav_admin_home: string; ops_rank: string; ops_ranks: string; ops_rank_shelter: string; ops_ranks_shelter: string; 
   ops_eta: string; ops_distance: string; ops_free: string; ops_cumulative: string;
   ops_score: string; ops_part_travel: string; ops_part_strength: string; ops_part_readiness: string;
-  ops_part_capacity: string; ops_part_supplies: string; ops_excluded: string; ops_excluded_why: string;
-  ops_excluded_shelter_why: string; ops_no_position_note: string;
+  ops_part_capacity: string; ops_part_supplies: string; 
+  
   // Formes du singulier — « 1 écarté », pas « 1 écartés »
-  ops_excluded_one: string; ops_excluded_why_one: string;
-  ops_excluded_shelter_why_one: string; ops_no_position_note_one: string;
+  
+  
   // Centre de communication temps réel (lot COMMS)
   notif_title: string; notif_none: string;
   notif_incident_declared: string;
@@ -623,7 +623,7 @@ export interface Dict {
   notif_alert_many: string;
   notif_open_map: string; notif_unread_one: string; notif_unread_many: string;
   notif_live: string; notif_connecting: string; notif_offline: string; cm_online_real: string;
-  cm_offline_real: string; cm_sessions: string; cm_since: string; cm_admin: string;
+  cm_offline_real: string; cm_since: string; cm_admin: string;
   cm_rename: string; cm_delete: string; cm_new_channel: string; cm_channel_name: string;
   cm_chan_members: string; cm_chan_members_count: string; cm_chan_open: string;
   cm_chan_members_search: string; cm_chan_members_none: string; cm_chan_members_hint: string;

@@ -21,7 +21,7 @@ export function StatTile({
     green: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
     blue: "bg-blue-500/10 text-blue-500",
     rdia: "bg-surface-3 text-fg-2",
-    amber: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+    amber: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
     gray: "bg-surface-3 text-fg-2",
     // Couleur de la section courante : un chiffre de contexte, pas un état.
     sec: "bg-sec/10 text-sec",

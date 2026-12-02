@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROLES, canDeployPosts, canEditIncident, canManageSubIncidents, canReportIncident, isSuperAdmin, type Role } from "@/lib/roles";
+import { ROLES, canArchiveIncident, canDeployPosts, canEditIncident, canManageSubIncidents, canRemoveSubIncident, canReportIncident, isSuperAdmin, type Role } from "@/lib/roles";
 
 // Miroirs côté écran de permissions serveur : on épingle la table de vérité
 // pour qu'un élargissement passe par une décision, pas par un oubli.
@@ -16,6 +16,12 @@ describe("rôles — tables de vérité", () => {
   });
   it("modifier un incident (incidents:update) : superadmin, admin, opcom, tacom", () => {
     expect(tous.filter(canEditIncident).sort()).toEqual(["admin", "opcom", "superadmin", "tacom"]);
+  });
+  it("archiver un incident (incidents:archive) : superadmin, admin, opcom", () => {
+    expect(tous.filter(canArchiveIncident).sort()).toEqual(["admin", "opcom", "superadmin"]);
+  });
+  it("retirer un sous-incident (subincidents:archive) : superadmin, admin, opcom, tacom", () => {
+    expect(tous.filter(canRemoveSubIncident).sort()).toEqual(["admin", "opcom", "superadmin", "tacom"]);
   });
   it("gérer les sous-incidents : superadmin, admin, opcom, tacom, bluecell", () => {
     expect(tous.filter(canManageSubIncidents).sort()).toEqual(["admin", "bluecell", "opcom", "superadmin", "tacom"]);

@@ -227,17 +227,17 @@ body {
 
   /* Bouton secondaire — bordure or */
   .btn-secondaire {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500/70 px-4 py-2.5 font-semibold text-or-500 transition-colors duration-150 hover:border-or-500 hover:bg-or-500/10 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500/70 px-4 py-[9px] font-semibold text-or-500 transition-colors duration-150 hover:border-or-500 hover:bg-or-500/10 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   /* Bouton discret — une action de second rang, sans bordure. */
   .btn-discret {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 font-medium text-fg-2 transition-colors duration-150 hover:bg-surface-3 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 font-medium text-fg-2 transition-colors duration-150 hover:bg-surface-3 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   /* Bouton de danger — supprimer, clôturer : jamais l'action par défaut. */
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-danger-500/50 px-4 py-2.5 font-semibold text-red-700 transition-colors duration-150 hover:bg-danger-500/10 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-danger-500/50 px-4 py-[9px] font-semibold text-red-700 transition-colors duration-150 hover:bg-danger-500/10 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .dark .btn-danger {
     @apply text-danger-400;

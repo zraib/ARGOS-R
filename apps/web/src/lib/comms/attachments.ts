@@ -13,6 +13,7 @@
 // ============================================================================
 
 import { API_BASE, getStoredToken } from "@/lib/api";
+import { formatNumber } from "@/lib/i18n/format";
 import type { UploadedAttachment } from "@/lib/types";
 
 export const ATTACHMENT_MAX_BYTES = 40 * 1024 * 1024;
@@ -54,7 +55,12 @@ export async function fetchAttachmentBlob(id: string): Promise<Blob | null> {
   }
 }
 
-/** « 12 Ko », « 3,4 Mo » — au moins 1 Ko, pour qu'un fichier ne pèse jamais « 0 ». */
+/**
+ * Poids d'un fichier dans la langue de l'interface (« 12 ko », « 3,4 Mo ») —
+ * au moins 1 ko, pour qu'un fichier ne pèse jamais « 0 ».
+ */
 export function formatBytes(bytes: number): string {
-  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} Ko` : `${(bytes / 1048576).toFixed(1)} Mo`;
+  return bytes < 1024 * 1024
+    ? formatNumber(Math.max(1, Math.round(bytes / 1024)), { style: "unit", unit: "kilobyte", unitDisplay: "short", maximumFractionDigits: 0 })
+    : formatNumber(bytes / 1048576, { style: "unit", unit: "megabyte", unitDisplay: "short", minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }

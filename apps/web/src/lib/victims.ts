@@ -8,6 +8,7 @@
 // ============================================================================
 
 import type { IdMethod, IncidentVictim, MortuaryRecord, PersonIdentity, Sex, VictimKind } from "@/lib/types";
+import { formatDayTime } from "@/lib/i18n/format";
 
 /** « Nom Prénom » quand l'un ou l'autre est connu, sinon `null`. */
 export function personName(p: PersonIdentity): string | null {
@@ -20,12 +21,12 @@ export function isAnonymous(p: PersonIdentity): boolean {
   return !personName(p) && !p.cni?.trim();
 }
 
-/** « 15/09 06:30 » d'un instant ISO, ou `null` s'il est absent ou illisible. */
+/** Jour et heure d'un instant ISO dans la langue de l'interface (« 15 sept., 06:30 »), ou `null` s'il est absent ou illisible. */
 export function whenShort(iso: string | undefined | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return formatDayTime(d);
 }
 
 /** La valeur d'un champ `datetime-local` (heure locale, à la minute) pour un instant ISO ; « » s'il est absent. */

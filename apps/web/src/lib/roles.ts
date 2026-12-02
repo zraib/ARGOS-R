@@ -108,9 +108,19 @@ export function canEditIncident(role: Role): boolean {
   return canReportIncident(role) || role === "tacom";
 }
 
+/** Rôles autorisés à ARCHIVER ou désarchiver un incident — miroir de `incidents:archive`. */
+export function canArchiveIncident(role: Role): boolean {
+  return role === "superadmin" || role === "admin" || role === "opcom";
+}
+
 /** Rôles autorisés à créer et modifier les SOUS-INCIDENTS — miroir de `subincidents:create` et `subincidents:update`. */
 export function canManageSubIncidents(role: Role): boolean {
   return canEditIncident(role) || role === "bluecell";
+}
+
+/** Rôles autorisés à RETIRER un sous-incident — miroir de `subincidents:archive` : la cellule bleue en ajoute, elle n'en retire pas. */
+export function canRemoveSubIncident(role: Role): boolean {
+  return role === "superadmin" || role === "admin" || role === "opcom" || role === "tacom";
 }
 
 /**

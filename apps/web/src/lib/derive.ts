@@ -9,7 +9,7 @@ import type { Dict } from "@/lib/i18n/translations";
 import type { BadgeType } from "@/components/ui/Badge";
 import type { DashStats, FieldHospital, Hospital, HospitalKind, Incident, IncidentType } from "@/lib/types";
 import { occBarClass, sharePct } from "@/lib/helpers";
-import { formatDate, formatDateTime, formatTime } from "@/lib/i18n/format";
+import { formatDate, formatDateTime, formatPercent, formatTime } from "@/lib/i18n/format";
 import { fieldKind } from "@/lib/hospitals";
 import { hospitalServices, type WardLike } from "@/lib/wards";
 
@@ -169,7 +169,7 @@ export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], wards: 
     name: r.key === "rea" ? t.icu : r.name,
     total: String(r.total),
     occ: String(r.occ),
-    pct: `${r.pct} %`,
+    pct: formatPercent(r.pct),
     pctNum: r.pct,
     barCls: occBarClass(r.pct),
   }));
@@ -183,7 +183,7 @@ export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], wards: 
         kind: fieldKind(f),
         cap: String(f.cap),
         depuis: f.depuis,
-        pct: `${pct} %`,
+        pct: formatPercent(pct),
         pctNum: pct,
         barCls: occBarClass(pct),
         badgeType: f.statut === "op" ? "active" : "on_hold",
