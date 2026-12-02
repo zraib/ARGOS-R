@@ -8,7 +8,7 @@ import { Public } from "@/common/decorators/public.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
 import { ChangePasswordDto, DevTokenDto, LoginDto, PasswordResetRequestDto, SelectRoleDto, UpdateProfileDto } from "@/modules/iam/dto";
-import { displayName, UsersService } from "@/modules/iam/users.service";
+import { displayName, PasswordChangeRefused, UsersService } from "@/modules/iam/users.service";
 import { RateWindow } from "@/modules/iam/rate-window";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import type { AuthUser } from "@/common/types/auth-user";
@@ -65,6 +65,13 @@ export class AuthController {
    */
   private readonly loginByAccount = new RateWindow(10, 15 * 60_000);
   private readonly loginByAddress = new RateWindow(300, 15 * 60_000);
+  /**
+   * Mots de passe actuels FAUX au changement de mot de passe : dix par compte
+   * et par quart d'heure, comme les échecs de connexion. Sans borne, une
+   * session restée ouverte sur un poste servirait à deviner le mot de passe à
+   * la vitesse du réseau.
+   */
+  private readonly passwordByAccount = new RateWindow(10, 15 * 60_000);
 
   constructor(
     private readonly config: ConfigService<AppConfig, true>,
@@ -232,14 +239,48 @@ export class AuthController {
     // La garde JWT globale a déjà tout vérifié ; rien à rendre.
   }
 
-  /** 1er login : l'utilisateur pose son mot de passe → compte activé. */
+  /**
+   * Changer son mot de passe. Au 1er login, l'utilisateur remplace le code
+   * provisoire avec lequel il vient de se connecter → compte activé. Ensuite
+   * (page profil), le mot de passe actuel est exigé. Dans les deux cas le
+   * nouveau doit différer du secret en cours. Un refus porte un `code` :
+   * `current_password_invalid` ou `password_unchanged`.
+   */
   @Post("change-password")
   @ApiReturns("Ok", { status: 201 })
   @SelfService()
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Changer son mot de passe (1er login) — active le compte" })
+  @ApiOperation({ summary: "Changer son mot de passe — au 1er login (active le compte), puis avec le mot de passe actuel" })
+  @ApiResponse({ status: 400, description: "Mot de passe actuel incorrect (`code: current_password_invalid`), nouveau mot de passe identique au secret en cours (`code: password_unchanged`), ou trop court." })
+  @ApiResponse({ status: 429, description: "Trop de mots de passe actuels incorrects pour ce compte — réessayer plus tard." })
   changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto) {
-    this.users.changePassword(user.username, dto.newPassword);
+    const key = user.username.trim().toLowerCase();
+    if (this.passwordByAccount.exhausted(key)) {
+      throw new HttpException("Trop de tentatives — réessayez dans quelques minutes.", HttpStatus.TOO_MANY_REQUESTS);
+    }
+    try {
+      this.users.changePassword(user.username, dto.newPassword, dto.currentPassword);
+    } catch (e) {
+      if (e instanceof PasswordChangeRefused && e.code === "current_password_invalid") this.passwordByAccount.allow(key);
+      throw e;
+    }
+    return { ok: true as const };
+  }
+
+  /**
+   * Fin de session : le compte sort de la présence (liste des comptes,
+   * postes déployés). Le jeton n'est pas révoqué — il expire de lui-même, et
+   * c'est le poste qui l'oublie. Idempotent : se déconnecter deux fois, ou
+   * avec un compte que ce registre ne connaît pas, ne fait rien de plus.
+   */
+  @Post("logout")
+  @HttpCode(200)
+  @ApiReturns("Ok")
+  @SelfService()
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Fermer sa session : le compte passe hors ligne (audité)" })
+  logout(@CurrentUser() user: AuthUser) {
+    this.users.markOffline(user.username);
     return { ok: true as const };
   }
 }

@@ -10,7 +10,7 @@ import type { ArgosState } from "@/lib/store";
 import type {
   Lang,
   } from "@/lib/types";
-import { api, loadSessionContext } from "@/lib/api";
+import { api, getStoredToken, loadSessionContext } from "@/lib/api";
 import { AI_DEFAULT_SETTINGS } from "@/lib/ai/config";
 import { DEFAULT_FLAGS } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
@@ -65,8 +65,16 @@ export interface SessionSlice {
   setSession: (token: string, role: Role) => void;
   setFlags: (flags: Record<string, boolean>) => void;
   setRoleFeatures: (rf: Record<Role, Record<string, boolean>>) => void;
+  /**
+   * Relit au serveur les interrupteurs de module et la matrice rôle →
+   * fonctionnalités, et les applique. Lancée d'office à chaque ouverture de
+   * session, restauration d'onglet et changement de rôle actif ; une lecture
+   * qui échoue est retentée tant que la session reste ouverte.
+   */
+  refreshAccess: () => Promise<void>;
   /** Met à jour l'identité de session après édition du profil (nom, photo). */
   setProfile: (patch: { nom?: string; photo?: string | null }) => void;
+  /** Ferme la session : le serveur est prévenu (le compte sort de la présence), puis le jeton est effacé. */
   logout: () => void;
   /** 1er login finalisé (mot de passe posé côté API) → compte actif. */
   completePasswordChange: () => void;
@@ -77,6 +85,43 @@ export interface SessionSlice {
   switchRole: (role: Role) => Promise<boolean>;
   hydratePrefs: () => void;
   setFlag: (key: string, enabled: boolean) => void;
+}
+
+/**
+ * Attente avant de relire ce que règle le serveur quand une lecture a échoué
+ * (ms). Le dernier délai se répète : tant que la session est ouverte, les
+ * valeurs par défaut du poste ne tiennent lieu de réponse que provisoirement.
+ */
+const ACCESS_RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
+let accessRetry: ReturnType<typeof setTimeout> | null = null;
+/** Jeton de la dernière relecture lancée. */
+let accessToken: string | null = null;
+
+/**
+ * Lit les interrupteurs de module et la matrice rôle → fonctionnalités pour le
+ * jeton courant et les applique. Ce qui n'a pas pu être lu garde sa valeur et
+ * une nouvelle lecture est programmée.
+ */
+async function syncAccess(apply: (patch: Partial<Pick<SessionSlice, "flags" | "roleFeatures">>) => void, attempt = 0): Promise<void> {
+  if (accessRetry) clearTimeout(accessRetry);
+  accessRetry = null;
+  const token = getStoredToken();
+  accessToken = token;
+  if (!token) return;
+  const ctx = await loadSessionContext();
+  // Session fermée ou rôle changé pendant la lecture : la réponse appartient à
+  // un jeton qui n'est plus celui de l'onglet, la lecture du nouveau fait foi.
+  if (getStoredToken() !== token) return;
+  apply({
+    ...(ctx.flags ? { flags: ctx.flags } : {}),
+    ...(ctx.roleFeatures ? { roleFeatures: ctx.roleFeatures } : {}),
+  });
+  if (ctx.flags && ctx.roleFeatures) return;
+  if (accessRetry) clearTimeout(accessRetry);
+  accessRetry = setTimeout(
+    () => void syncAccess(apply, attempt + 1),
+    ACCESS_RETRY_MS[Math.min(attempt, ACCESS_RETRY_MS.length - 1)],
+  );
 }
 
 export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> = (set, get) => ({
@@ -114,6 +159,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       // le Copilot → [], c'est un chat NEUF, pas l'historique du précédent.
       aiLog: loadAiLogFor(init.sessionUser?.matricule),
     });
+    void get().refreshAccess();
   },
   setSession: (token, role) => {
     if (typeof window !== "undefined") {
@@ -132,9 +178,12 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       mustChooseRole: false,
       aiLog: loadAiLogFor(get().sessionUser?.matricule),
     });
+    // Onglet restauré : la relecture de ce jeton est déjà partie (`hydratePrefs`).
+    if (accessToken !== token) void get().refreshAccess();
   },
   setFlags: (flags) => set({ flags }),
   setRoleFeatures: (rf) => set({ roleFeatures: rf }),
+  refreshAccess: () => syncAccess(set),
   setProfile: (patch) =>
     set((s) => {
       if (!s.sessionUser) return {};
@@ -147,6 +196,10 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       return { sessionUser };
     }),
   logout: () => {
+    // Le serveur est prévenu tant que le jeton existe : l'appel le lit en
+    // partant, avant l'effacement qui suit. Il n'est pas attendu — un serveur
+    // muet ou un jeton expiré ne retiennent pas la fermeture de l'onglet.
+    if (getStoredToken()) void api.logout().catch(() => {});
     if (typeof window !== "undefined") {
       sessionStorage.removeItem(AUTH_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
@@ -175,6 +228,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       sessionStorage.setItem(SESSION_ROLE_KEY, role);
     }
     set({ token, role, mustChooseRole: false });
+    void get().refreshAccess();
   },
   // Rôle actif choisi (compte multi-rôles) : l'API a émis un nouveau jeton.
   // Changement de rôle À CHAUD : l'API ré-émet un jeton portant le rôle choisi
@@ -186,9 +240,9 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       const token = res.data?.access_token;
       if (!token) return false;
       get().chooseRole(token, role);
-      const ctx = await loadSessionContext();
-      if (ctx.flags) get().setFlags(ctx.flags);
-      if (ctx.roleFeatures) get().setRoleFeatures(ctx.roleFeatures as Record<Role, Record<string, boolean>>);
+      // `chooseRole` a lancé la relecture ; celle-ci partage la même lecture et
+      // rend la main une fois les réglages du nouveau rôle appliqués.
+      await get().refreshAccess();
       return true;
     } catch {
       return false;
@@ -213,12 +267,17 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     } catch {
       /* réglages illisibles → défauts */
     }
+    // Interrupteurs réglés sur ce poste : ils ne valent que sans session
+    // serveur. Avec un jeton, le serveur fait foi — les valeurs par défaut
+    // tiennent jusqu'à sa réponse (relecture lancée en fin de fonction).
     let flags = DEFAULT_FLAGS;
-    try {
-      const raw = localStorage.getItem(FLAGS_KEY);
-      if (raw) flags = { ...DEFAULT_FLAGS, ...JSON.parse(raw) };
-    } catch {
-      /* flags illisibles → défauts */
+    if (!getStoredToken()) {
+      try {
+        const raw = localStorage.getItem(FLAGS_KEY);
+        if (raw) flags = { ...DEFAULT_FLAGS, ...JSON.parse(raw) };
+      } catch {
+        /* flags illisibles → défauts */
+      }
     }
     // Préférences sonores du poste : tout activé tant que rien n'a été coupé.
     let sounds: SoundPrefs = DEFAULT_SOUNDS;
@@ -230,8 +289,8 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     }
     document.documentElement.classList.toggle("dark", dark);
     // Restaure l'identité de session depuis sessionStorage (jeton + profil).
-    // Les fonctionnalités par rôle et les flags sont rechargés depuis l'API par
-    // AppFrame ; ici on ne fait que réhydrater l'identité pour l'affichage.
+    // Les fonctionnalités par rôle et les flags sont relus à l'API en fin de
+    // fonction, si l'onglet porte un jeton.
     const storedRole = sessionStorage.getItem(SESSION_ROLE_KEY) as Role | null;
     let sessionUser: SessionUser | null = null;
     try {
@@ -261,6 +320,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
         .catch(() => {})
         .finally(() => set({ prefsReady: true }));
     }
+    void get().refreshAccess();
   },
   setFlag: (key, enabled) =>
     set((s) => {

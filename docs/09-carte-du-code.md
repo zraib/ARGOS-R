@@ -48,8 +48,8 @@ src/
 | Module | Entrées HTTP (`http/` ou `*.controller.ts`) | Cœur | Tests |
 | --- | --- | --- | --- |
 | `health` | `GET /health` (publique) | — | — |
-| `iam` | `auth.controller` (login, dev-token, profil, rôle actif, mot de passe) · `iam.controller` (me, rôles, permissions, matrice rôle→fonctionnalités) · `users.controller` (comptes) | `iam.service`, `users.service` | authz, authz-coverage, scope, users |
-| `flags` | `flags.controller` | port + mémoire/Drizzle | — |
+| `iam` | `auth.controller` (login, déconnexion, dev-token, profil, rôle actif, mot de passe) · `iam.controller` (me, rôles, permissions, matrice rôle→fonctionnalités) · `users.controller` (comptes) | `iam.service`, `users.service` | authz, authz-coverage, scope, users, role-features-read, password-change, presence, domain-reads |
+| `flags` | `flags.controller` | port + mémoire/Drizzle | flags |
 | `audit` | `audit.controller` | journal chaîné | (couvert par authz) |
 | `domain` | `http/incidents` · `http/comms` · `http/resources` · `http/hospitals` · `http/dashboard` · `http/environment` | `domain.service` (état), `domain.types` (contrat), `domain.analytics` (calculs purs), `catalog`, `deployment`, `visibility`, `risk.*`, `incident-types`, `dvi.rules` | visibility, deployment, governance, sitrep, dvi, seed, risk.engine |
 | `incident-dashboard` | `GET /incidents/{id}/dashboard` | agrégation par opération | incident-dashboard |

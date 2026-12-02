@@ -1,7 +1,7 @@
 import { NotFoundException } from "@nestjs/common";
 import type { Db } from "@/db/client";
 import { featureFlags } from "@/db/schema";
-import { DEFAULT_FLAGS, type FlagsRepository } from "@/modules/flags/flags.repository";
+import { DEFAULT_FLAGS, isFlagKey, withDefaults, type FlagsRepository } from "@/modules/flags/flags.repository";
 
 /** Dépôt de feature flags Drizzle/Postgres (table `feature_flags`). */
 export class FlagsDrizzleRepository implements FlagsRepository {
@@ -17,14 +17,19 @@ export class FlagsDrizzleRepository implements FlagsRepository {
       .onConflictDoNothing();
   }
 
+  /**
+   * Les lignes de la table, complétées des modules qu'elle ne connaît pas
+   * encore : la table n'est semée qu'une fois, un module ajouté depuis n'y a
+   * pas de ligne tant que personne ne l'a basculé.
+   */
   async all(): Promise<Record<string, boolean>> {
     await this.ensureSeeded();
     const rows = await this.db.select().from(featureFlags);
-    return Object.fromEntries(rows.map((r) => [r.key, r.enabled]));
+    return withDefaults(Object.fromEntries(rows.map((r) => [r.key, r.enabled])));
   }
 
   async set(key: string, enabled: boolean): Promise<Record<string, boolean>> {
-    if (!(key in DEFAULT_FLAGS)) throw new NotFoundException(`Flag inconnu : ${key}`);
+    if (!isFlagKey(key)) throw new NotFoundException(`Flag inconnu : ${key}`);
     await this.ensureSeeded();
     await this.db
       .insert(featureFlags)

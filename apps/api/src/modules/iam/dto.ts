@@ -84,12 +84,21 @@ export class PasswordResetRequestDto {
   matricule!: string;
 }
 
-/** Changement du mot de passe (1er login). */
+/** Changement du mot de passe : au 1er login (code provisoire), puis depuis le profil. */
 export class ChangePasswordDto {
-  @ApiProperty({ minLength: 8 })
+  @ApiProperty({ minLength: 8, description: "Nouveau mot de passe — différent du code provisoire ou du mot de passe actuel" })
   @IsString()
   @MinLength(8)
   newPassword!: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: "Mot de passe actuel — exigé dès que le compte a déjà posé le sien ; inutile au 1er login, fait avec le code provisoire",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  currentPassword?: string;
 }
 
 /** Mise à jour du profil par l'utilisateur (nom affiché, photo). */

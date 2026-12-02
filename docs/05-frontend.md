@@ -276,7 +276,9 @@ Variable d'environnement : `NEXT_PUBLIC_API_URL` (défaut
    `nav_*`, sa phrase de présentation (`areas/shell.*`, clé `desc`), ses
    textes dans le fichier de son aire (`areas/<aire>.*`).
 4. Si l'écran est pilotable par rôle, ajouter la fonctionnalité à
-   `MODULE_FEATURES` côté API et à la matrice rôle→fonctionnalités.
+   `MODULE_FEATURES` côté API et à la matrice rôle→fonctionnalités ; côté
+   poste, à `API_FEATURE_OF` (clé de l'écran → nom d'API), `MODULE_FEATURES`
+   et `DEFAULT_ROLE_FEATURES` de `lib/data/users.ts`.
 5. Consommer les données via le store, jamais par un `fetch` direct.
 6. Vérifier dans le navigateur — le typecheck ne suffit pas.
 

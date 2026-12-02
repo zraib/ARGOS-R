@@ -5,13 +5,16 @@ import { UsersService } from "@/modules/iam/users.service";
 import { CreateUserDto, SetActiveDto, ToggleRoleFeatureDto, UpdateUserDto } from "@/modules/iam/dto";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
+import { SelfService } from "@/common/decorators/self-service.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { isRole, type Role } from "@/shared/permissions";
 
 /**
- * Gestion des utilisateurs (Phase 2). Toutes les routes sont protégées par le
- * RBAC (default-deny) ; les règles d'attribution de rôles et de gestion des
- * comptes privilégiés sont appliquées côté serveur (frontière de sécurité).
+ * Gestion des utilisateurs (Phase 2). Les routes sont protégées par le RBAC
+ * (default-deny), hormis la LECTURE de la matrice rôle → fonctionnalités,
+ * servie à tout compte connecté ; les règles d'attribution de rôles et de
+ * gestion des comptes privilégiés sont appliquées côté serveur (frontière de
+ * sécurité).
  * Les mutations sont automatiquement journalisées (audit chaîné).
  */
 @ApiTags("iam")
@@ -78,10 +81,15 @@ export class UsersController {
     return this.users.revealCode(actor.role, id);
   }
 
+  /**
+   * Lecture ouverte à tout compte connecté : c'est cette matrice qui dit à
+   * chaque poste quels modules son rôle voit. Elle ne porte aucun compte, et
+   * seule son écriture relève de la gestion des utilisateurs.
+   */
   @Get("role-features")
   @ApiReturns("RoleFeatures")
-  @RequirePermission("users:view")
-  @ApiOperation({ summary: "Matrice rôle → fonctionnalités" })
+  @SelfService()
+  @ApiOperation({ summary: "Matrice rôle → fonctionnalités (tout compte connecté)" })
   roleFeatures() {
     return this.users.getRoleFeatures();
   }

@@ -25,10 +25,17 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   `/auth/login`, `/auth/dev-token`. Cette dernière répond 403 dès que
   `NODE_ENV=production`, même en `AUTH_MODE=dev` (la station déployée) : elle
   émettait un jeton pour n'importe quel rôle sans mot de passe.
-- `@SelfService()` marque les six routes qui n'agissent que sur la **session
-  appelante** (`GET reference`, `GET iam/me`, `GET/PATCH auth/profile`,
-  `POST auth/select-role`, `POST auth/change-password`) : authentification
-  exigée, aucune permission de la matrice.
+- `@SelfService()` marque les routes ouvertes à **tout compte connecté** :
+  authentification exigée, aucune permission de la matrice. Les unes
+  n'agissent que sur la **session appelante** (`GET iam/me`,
+  `GET/PATCH auth/profile`, `POST auth/select-role`,
+  `POST auth/change-password`, `POST auth/logout`, `GET auth/llm-access`,
+  `GET tracking/trackers/mine`, `POST tracking/trackers/:id/position`) ; les
+  autres servent ce dont chaque poste a besoin pour s'afficher juste
+  (`GET reference`, `GET flags`, `GET iam/role-features`) — un module coupé,
+  ou fermé à un rôle, ne l'est vraiment que si la session concernée peut lire
+  le réglage. Leur écriture reste gardée (`settings:update`, `users:update`).
+  La liste fermée de ces routes est tenue par `authz-coverage.spec.ts`.
 - Tout le reste est **refusé par défaut** — et **chaque route doit le dire** :
   `modules/iam/authz-coverage.spec.ts` parcourt tous les contrôleurs et échoue
   si une route ne porte ni `@RequirePermission`, ni `@SelfService`, ni
@@ -50,6 +57,35 @@ mot de passe) est livré dans `infra/keycloak/argos-realm.json`.
 **Cycle de vie d'un compte** : créé inactif avec un code temporaire → première
 connexion → changement de mot de passe obligatoire → actif. Le Super
 Administrateur peut forcer l'activation ou régénérer le code.
+
+**Changement de mot de passe** (`POST /auth/change-password`) — deux règles,
+appliquées par le serveur :
+
+- le nouveau mot de passe **diffère du secret en cours** : le code provisoire
+  au premier login, le mot de passe actuel ensuite (`400`,
+  `code: password_unchanged`) ;
+- hors premier login, le **mot de passe actuel est exigé** (`currentPassword`) :
+  une session laissée ouverte sur un poste ne suffit pas à s'approprier le
+  compte. Absent ou faux, la réponse est la même (`400`,
+  `code: current_password_invalid`, « Mot de passe actuel incorrect. »). Le
+  premier login ne redemande rien : la session vient d'être ouverte avec le
+  code provisoire.
+
+Dix mots de passe actuels faux par compte et par quart d'heure, puis `429`.
+Changer son mot de passe ne lève pas une suspension : seul un administrateur
+réactive un compte. Verrouillé par `modules/iam/password-change.spec.ts`.
+
+**Présence** (« en ligne » dans la gestion des utilisateurs) : un compte est en
+ligne s'il a ouvert une session (`POST /auth/login`), ne l'a pas fermée
+(`POST /auth/logout`, journalisé au nom du compte), n'est pas suspendu, et si
+l'API a servi une requête authentifiée pour lui dans les cinq dernières
+minutes (`PRESENCE_WINDOW_MS`). Un navigateur simplement fermé sort donc de la
+présence au bout de cinq minutes sans requête ; suspendre ou supprimer un
+compte l'en retire aussitôt, et le réactiver ne le reconnecte pas. La
+déconnexion ne révoque pas le jeton, qui vaut jusqu'à son expiration : une
+requête tardive est servie, sans remettre le compte en ligne. La présence
+vit en mémoire : après un redémarrage de l'API, un compte reparaît en ligne à
+sa prochaine connexion. Verrouillé par `modules/iam/presence.spec.ts`.
 
 **Borne des échecs de connexion** (`POST /auth/login`, `RateWindow`) : dix
 échecs par compte et par quart d'heure, trois cents par adresse ; seuls les
@@ -241,9 +277,34 @@ Implémentation : `shared/responsibilities.ts`, `common/guards/scope.guard.ts`,
 Second niveau, distinct du RBAC : quels **modules** (écrans) un rôle voit.
 Pilotable par le Super Administrateur, il filtre la navigation du frontend.
 
-22 fonctionnalités : `dashboard`, `incidents`, `map`, `dispatch`, `triage`,
-`equip`, `units`, `personnel`, `workorders`, `hospitals`, `ics`, `damage`,
-`shelters`, `orsec`, `plans`, `comms`, `reports`, `analytics`, `assistant`.
+L'API tient la matrice sur ses 38 fonctionnalités (`MODULE_FEATURES`, celles
+du RBAC) ; par défaut un rôle voit un module s'il détient le droit `view`
+correspondant. L'écran « Rôles & fonctionnalités » en pilote dix-neuf, que le
+poste nomme par la clé de l'écran : `dashboard`, `incidents`, `map`,
+`dispatch`, `triage`, `equip`, `units`, `personnel`, `workorders`,
+`hospitals`, `ics`, `damage`, `shelters`, `orsec`, `plans`, `comms`,
+`reports`, `analytics`, `assistant`. Deux noms diffèrent côté API —
+`equip` ↔ `equipment`, `hospitals` ↔ `hospinet` — et la traduction se fait en
+un seul endroit, à la frontière du client web (`apps/web/src/lib/api.ts`,
+table `API_FEATURE_OF` de `lib/data/users.ts`) : l'API refuse un nom d'écran
+(`400`).
+
+- Lecture : `GET /api/iam/role-features`, ouverte à **tout compte connecté** —
+  un réglage ne vaut que s'il parvient à la session qu'il concerne.
+- Écriture : `PATCH /api/iam/role-features/:role` (`users:update`).
+
+Il en va de même des **interrupteurs de module**, qui coupent un module pour
+tous les rôles : `GET /api/flags` pour tout compte connecté,
+`PATCH /api/flags/:key` sous `settings:update`. Les clés admises sont celles
+de `DEFAULT_FLAGS` (les vingt interrupteurs de l'écran Paramètres › Modules) ;
+une clé inconnue est refusée (`404`), et un module absent du stockage est
+servi à sa valeur par défaut.
+
+Le poste relit interrupteurs et matrice à chaque ouverture de session,
+restauration d'onglet et changement de rôle actif, et reprend une lecture qui
+a échoué. Ses valeurs par défaut — égales à celles de l'API, la même table
+étant figée par un test de chaque côté — ne valent qu'avant la première
+réponse.
 
 C'est un **confort d'ergonomie, pas une barrière** : masquer un écran ne
 protège rien. La protection reste l'`@RequirePermission` côté API.
@@ -342,6 +403,10 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `iam/keycloak.spec.ts` | **le mode production** : RS256 vérifié contre un JWKS (joué par un serveur local avec une clé générée), émetteur et audience contrôlés, expiration, autre clé et HS256 refusés, rôle ARGOS résolu depuis `realm_access.roles` ; hors mode dev l'API ne fabrique aucun jeton |
 | `iam/scope.spec.ts` | **cantonnement ABAC** : un responsable agit sur son entité, est refusé sur toute autre, un compte sans affectation est refusé |
 | `iam/users.spec.ts` | cycle de vie des comptes, règles d'attribution des rôles |
+| `flags/flags.spec.ts` · `iam/role-features-read.spec.ts` | un réglage d'accès que la session concernée ne peut pas lire ; une écriture sans `settings:update` / `users:update` ; une clé de module ou un nom d'écran inconnus du serveur |
+| `iam/password-change.spec.ts` | un nouveau mot de passe identique au secret en cours ; un changement sans le mot de passe actuel hors premier login ; des essais sans borne |
+| `iam/presence.spec.ts` | un compte déconnecté, suspendu, supprimé ou muet depuis cinq minutes encore compté « en ligne » |
+| `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |
 | `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali → sa région, place d'armes → sa zone, opcom/tacom/cellules → leur incident |
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |

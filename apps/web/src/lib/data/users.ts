@@ -4,6 +4,7 @@
 // (`/iam/users`) ; l'application réelle du RBAC reste côté serveur.
 // ============================================================================
 
+import type { ModuleFeature } from "@/lib/api-client";
 import type { Role } from "@/lib/roles";
 import { ROLES } from "@/lib/roles";
 import type { NavKey } from "@/lib/nav";
@@ -28,47 +29,119 @@ export function initials(nom: string): string {
 // --- Matrice rôle → fonctionnalités ----------------------------------------
 
 /**
- * Fonctionnalités (modules) dont l'accès est pilotable par rôle. Le Super
- * Administrateur peut activer/désactiver ces cases par rôle ; chaque rôle a un
- * jeu autorisé par défaut (ci-dessous). superadmin/admin ont tout (verrouillé).
+ * Nom que l'API donne à chaque module de la matrice. Le poste nomme un module
+ * par la clé de son écran ; le serveur, par la fonctionnalité de sa matrice des
+ * permissions. Deux noms diffèrent (`equip` ↔ `equipment`, `hospitals` ↔
+ * `hospinet`). Cette table est la seule correspondance : le client d'API
+ * (`lib/api.ts`) s'en sert dans les deux sens, les écrans ne voient que les
+ * clés du poste.
  */
-export const MODULE_FEATURES: NavKey[] = [
+export const API_FEATURE_OF = {
+  dashboard: "dashboard",
+  incidents: "incidents",
+  map: "map",
+  dispatch: "dispatch",
+  triage: "triage",
+  equip: "equipment",
+  units: "units",
+  personnel: "personnel",
+  workorders: "workorders",
+  hospitals: "hospinet",
+  ics: "ics",
+  damage: "damage",
+  shelters: "shelters",
+  orsec: "orsec",
+  plans: "plans",
+  comms: "comms",
+  reports: "reports",
+  analytics: "analytics",
+  assistant: "assistant",
+} as const satisfies Partial<Record<NavKey, ModuleFeature>>;
+
+/** Un module de la matrice, nommé par la clé de son écran. */
+export type WebFeature = keyof typeof API_FEATURE_OF;
+
+function isWebFeature(feature: string): feature is WebFeature {
+  return Object.prototype.hasOwnProperty.call(API_FEATURE_OF, feature);
+}
+
+/**
+ * Fonctionnalités (modules) dont l'accès est pilotable par rôle, dans l'ordre
+ * des colonnes de l'écran « Rôles & fonctionnalités ». Le Super Administrateur
+ * ouvre ou ferme ces cases par rôle ; superadmin et admin ont tout (verrouillé).
+ */
+export const MODULE_FEATURES: WebFeature[] = [
   "dashboard", "incidents", "map", "dispatch", "triage",
   "equip", "units", "personnel", "workorders",
   "hospitals", "ics", "damage", "shelters",
   "orsec", "plans", "comms", "reports", "analytics", "assistant",
 ];
 
+/**
+ * Nom d'API d'une fonctionnalité. Une clé du poste est traduite ; un nom que
+ * le serveur emploie déjà passe tel quel.
+ */
+export function toApiFeature(feature: WebFeature | ModuleFeature): ModuleFeature {
+  return isWebFeature(feature) ? API_FEATURE_OF[feature] : feature;
+}
+
 const ALL_ON = (): Record<string, boolean> => Object.fromEntries(MODULE_FEATURES.map((k) => [k, true]));
 
 /** Construit un jeu de fonctionnalités à partir de la liste des modules autorisés. */
-function featuresFrom(allowed: NavKey[]): Record<string, boolean> {
+function featuresFrom(allowed: WebFeature[]): Record<string, boolean> {
   return Object.fromEntries(MODULE_FEATURES.map((k) => [k, allowed.includes(k)]));
 }
 
-/** Fonctionnalités autorisées par défaut pour chaque rôle. */
+/**
+ * Fonctionnalités ouvertes par défaut à chaque rôle : le réglage par défaut du
+ * serveur — un rôle voit un module s'il a le droit de le consulter — écrit
+ * avec les clés du poste. C'est l'état du poste avant la première réponse de
+ * l'API, et la référence de l'écran « Rôles & fonctionnalités » (écarts,
+ * réinitialisation). Les deux paquets ne s'importent pas : la même table est
+ * figée par un test de chaque côté (`role-features.test.ts` ici,
+ * `role-features-read.spec.ts` dans l'API).
+ */
 export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = {
   superadmin: ALL_ON(),
   admin: ALL_ON(),
-  strategic: featuresFrom(["dashboard", "incidents", "map", "orsec", "plans", "reports", "analytics"]),
-  // Rôles issus de la matrice : lecture large de la situation nationale.
-  place_arme: featuresFrom(["dashboard", "incidents", "map", "comms", "reports", "analytics"]),
-  wali: featuresFrom(["dashboard", "incidents", "map", "comms", "reports", "analytics"]),
-  opcom: featuresFrom(["dashboard", "incidents", "map", "dispatch", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics"]),
-  tacom: featuresFrom(["dashboard", "incidents", "map", "dispatch", "hospitals", "orsec", "plans", "comms", "reports"]),
-  bluecell: featuresFrom(["dashboard", "incidents", "map", "dispatch", "triage", "ics", "comms"]),
-  greencell: featuresFrom(["dashboard", "incidents", "map", "equip", "units", "personnel", "workorders", "comms"]),
-  orangecell: featuresFrom(["dashboard", "incidents", "map", "comms", "reports"]),
-  resp_hospital: featuresFrom(["dashboard", "incidents", "map", "hospitals", "comms"]),
-  resp_shelter: featuresFrom(["dashboard", "incidents", "map", "shelters", "comms"]),
-  resp_morgue: featuresFrom(["dashboard", "incidents", "map", "triage", "comms"]),
-  resp_unit: featuresFrom(["dashboard", "incidents", "map", "units", "personnel", "comms"]),
-  resp_equipment: featuresFrom(["dashboard", "incidents", "map", "equip", "workorders", "comms"]),
+  strategic: featuresFrom(["dashboard", "incidents", "map", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
+  place_arme: featuresFrom(["incidents", "map", "equip", "units", "hospitals", "comms", "reports", "analytics", "assistant"]),
+  wali: featuresFrom(["incidents", "map", "units", "hospitals", "comms", "reports", "analytics", "assistant"]),
+  opcom: featuresFrom(["incidents", "map", "dispatch", "equip", "units", "hospitals", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
+  tacom: featuresFrom(["incidents", "map", "dispatch", "triage", "equip", "units", "hospitals", "ics", "damage", "shelters", "orsec", "plans", "comms", "reports", "analytics", "assistant"]),
+  bluecell: featuresFrom(["incidents", "map", "dispatch", "triage", "equip", "units", "hospitals", "ics", "damage", "comms", "reports", "analytics", "assistant"]),
+  greencell: featuresFrom(["incidents", "map", "equip", "units", "personnel", "workorders", "hospitals", "comms", "reports", "analytics", "assistant"]),
+  orangecell: featuresFrom(["incidents", "map", "equip", "units", "hospitals", "comms", "reports", "analytics", "assistant"]),
+  resp_hospital: featuresFrom(["incidents", "map", "hospitals", "comms", "assistant"]),
+  resp_shelter: featuresFrom(["map", "shelters", "comms", "assistant"]),
+  resp_morgue: featuresFrom(["triage", "comms", "assistant"]),
+  resp_unit: featuresFrom(["map", "equip", "units", "personnel", "comms", "analytics", "assistant"]),
+  resp_equipment: featuresFrom(["equip", "workorders"]),
 };
 
 /** Copie profonde des défauts (état initial modifiable dans le store). */
 export function defaultRoleFeatures(): Record<Role, Record<string, boolean>> {
   return Object.fromEntries(
     ROLES.map((r) => [r, { ...DEFAULT_ROLE_FEATURES[r] }]),
+  ) as Record<Role, Record<string, boolean>>;
+}
+
+/**
+ * La ligne d'un rôle telle que le serveur la tient, écrite avec les clés du
+ * poste. Une case que le serveur ne donne pas prend sa valeur par défaut ; les
+ * fonctionnalités du serveur sans module ici ne sont pas reprises.
+ */
+export function toWebFeatureSet(role: Role, row: Readonly<Record<string, boolean>> | undefined): Record<string, boolean> {
+  return Object.fromEntries(
+    MODULE_FEATURES.map((k) => [k, row?.[API_FEATURE_OF[k]] ?? DEFAULT_ROLE_FEATURES[role][k]]),
+  );
+}
+
+/** La matrice du serveur, rôle par rôle, écrite avec les clés du poste. */
+export function toWebRoleFeatures(
+  matrix: Readonly<Partial<Record<Role, Readonly<Record<string, boolean>>>>>,
+): Record<Role, Record<string, boolean>> {
+  return Object.fromEntries(
+    ROLES.map((r) => [r, toWebFeatureSet(r, matrix[r])]),
   ) as Record<Role, Record<string, boolean>>;
 }

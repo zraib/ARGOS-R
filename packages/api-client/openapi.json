@@ -334,6 +334,12 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Mot de passe actuel incorrect (`code: current_password_invalid`), nouveau mot de passe identique au secret en cours (`code: password_unchanged`), ou trop court."
+          },
+          "429": {
+            "description": "Trop de mots de passe actuels incorrects pour ce compte — réessayer plus tard."
           }
         },
         "security": [
@@ -341,7 +347,34 @@
             "bearer": []
           }
         ],
-        "summary": "Changer son mot de passe (1er login) — active le compte",
+        "summary": "Changer son mot de passe — au 1er login (active le compte), puis avec le mot de passe actuel",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fermer sa session : le compte passe hors ligne (audité)",
         "tags": [
           "auth"
         ]
@@ -718,7 +751,7 @@
             "bearer": []
           }
         ],
-        "summary": "Matrice rôle → fonctionnalités",
+        "summary": "Matrice rôle → fonctionnalités (tout compte connecté)",
         "tags": [
           "iam"
         ]
@@ -791,7 +824,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lire la matrice des feature flags",
+        "summary": "Lire la matrice des feature flags (tout compte connecté)",
         "tags": [
           "flags"
         ]
@@ -830,6 +863,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Clé inconnue : ce n'est pas un module pilotable."
           }
         },
         "security": [
@@ -6148,7 +6184,12 @@
         "properties": {
           "newPassword": {
             "type": "string",
-            "minLength": 8
+            "minLength": 8,
+            "description": "Nouveau mot de passe — différent du code provisoire ou du mot de passe actuel"
+          },
+          "currentPassword": {
+            "type": "string",
+            "description": "Mot de passe actuel — exigé dès que le compte a déjà posé le sien ; inutile au 1er login, fait avec le code provisoire"
           }
         },
         "required": [
@@ -11510,7 +11551,8 @@
             "type": "boolean"
           },
           "online": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Session ouverte ET compte actif dans les dernières minutes (voir `PRESENCE_WINDOW_MS`)."
           },
           "photo": {
             "type": "string"
