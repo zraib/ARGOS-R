@@ -8,11 +8,10 @@ import type { Config } from "tailwindcss";
  * 1. Les tokens SÉMANTIQUES (`bg-surface`, `text-fg`, `border-line`, `text-sec`…) :
  *    des variables CSS déclarées dans `globals.css`, qui changent seules avec le
  *    thème. Un écran écrit avec eux n'a pas besoin de variante `dark:`.
- * 2. Les palettes historiques `rdia` (encres et surfaces) et `or` (or de
- *    l'insigne), conservées sous leurs noms pour les écrans existants. Leurs
- *    valeurs ont été retravaillées : des surfaces sombres presque neutres, à
- *    peine teintées de vert, sur lesquelles les couleurs d'état (rouge, ambre,
- *    vert) se détachent — l'ancien « vert sur vert » les noyait.
+ * 2. Les palettes `rdia` (encres et surfaces) et `or` (or de l'insigne), que
+ *    les tokens sémantiques reprennent : des surfaces sombres presque neutres,
+ *    à peine teintées de vert, sur lesquelles les couleurs d'état (rouge,
+ *    ambre, vert) se détachent.
  *
  * Les contrastes texte/fond de ces valeurs sont vérifiés par
  * `src/lib/__tests__/design-tokens.test.ts` (WCAG AA).

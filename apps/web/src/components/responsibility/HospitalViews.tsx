@@ -63,7 +63,7 @@ export function HospitalDashboard({ hid, children }: { hid: string; children?: R
   }, [load]);
 
   // L'établissement peut ne pas être encore chargé dans le store.
-  if (!hosp) return <Loading />;
+  if (!hosp) return <Loading>{children}</Loading>;
 
   // Tant que l'établissement n'a rien déclaré (`reportedAt`), ses chiffres
   // valent zéro et ne disent rien : « non renseigné », pas des lits libres.

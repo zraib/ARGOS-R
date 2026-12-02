@@ -144,7 +144,7 @@ body {
 
 /* Un lien nu prend l'accent. `:where()` ramène la spécificité à zéro : la
    moindre classe de couleur (`text-fg`, `.btn-primaire`…) l'emporte, au repos
-   comme au survol — un bouton-lien ne vire plus à l'or sous le pointeur. */
+   comme au survol — un bouton-lien ne vire pas à l'or sous le pointeur. */
 :where(a) {
   color: rgb(var(--accent));
   text-decoration: none;
@@ -544,11 +544,11 @@ body {
 
 
 /* ==========================================================================
-   ARGOS — navigation adaptative
-   Sur grand écran (≥ lg) la barre latérale reste en flux, repliable. En dessous
-   il n'y a pas la place : elle devient un tiroir hors-champ posé par-dessus le
-   contenu. Le décalage utilise `translateX`, donc composé sur le GPU, et il est
-   inversé en RTL — un tiroir arabe sort par la droite.
+   Navigation adaptative
+   Sur grand écran (≥ lg) le menu de section reste en flux, repliable. En
+   dessous il n'y a pas la place : il devient un tiroir hors-champ posé
+   par-dessus le contenu. Le décalage utilise `translateX`, donc composé sur le
+   GPU, et il est inversé en RTL — un tiroir arabe sort par la droite.
    ========================================================================== */
 .nav-drawer {
   width: var(--sb-w, 256px);
@@ -565,6 +565,11 @@ body {
        quelque chose derrière, sinon on croit avoir changé de page. */
     width: min(288px, 85vw);
     transform: translateX(-100%);
+    /* Fermé, le tiroir est hors champ mais ses liens resteraient atteignables
+       au clavier : `visibility` les retire de la tabulation et de la lecture
+       d'écran, une fois le glissement de sortie terminé. */
+    visibility: hidden;
+    transition: transform 0.2s ease-out, visibility 0s linear 0.2s, background-color 0.2s ease;
   }
   [dir="rtl"] .nav-drawer {
     transform: translateX(100%);
@@ -572,6 +577,8 @@ body {
   .nav-drawer.est-ouvert,
   [dir="rtl"] .nav-drawer.est-ouvert {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.2s ease-out, visibility 0s, background-color 0.2s ease;
   }
 }
 

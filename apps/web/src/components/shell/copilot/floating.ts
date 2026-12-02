@@ -7,9 +7,6 @@
 // pictogramme les distingue — or pour l'assistant, neutre pour les messages.
 // ============================================================================
 
-/** Diamètre d'un bouton flottant (px). */
-export const FAB_SIZE = 48;
-
 /** Le disque. Le survol passe par le `group` du bouton qui le porte. */
 export const FAB_DISC =
   "relative flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface shadow-raised transition-[border-color,color,transform] duration-150 group-hover:-translate-y-0.5 group-active:translate-y-0 motion-reduce:group-hover:translate-y-0 dark:bg-surface-3";

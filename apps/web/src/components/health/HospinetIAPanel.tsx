@@ -209,21 +209,21 @@ export function HospinetIAPanel() {
               </dl>
               <div className="rounded-xl border border-line bg-surface-2 p-3">
                 <h3 className="surtitre mb-1">{m.hospinet.occ_global_split}</h3>
-                <dl className="divide-y divide-line">
-                  <div>
+                <div className="divide-y divide-line">
+                  <dl>
                     <Row label={m.hospinet.beds_total} val={fmtInt(facts.lits)} />
                     <Row label={tpl(m.hospinet.beds_occupied_pct, { p: fmtPct(facts.pct) })} val={fmtInt(facts.occ)} tint={LOAD_TEXT[occLevel(facts.pct)]} />
                     <Row label={tpl(s.hn_beds_free_pct, { p: fmtPct(100 - facts.pct) })} val={fmtInt(facts.free)} />
-                  </div>
-                  <div>
+                  </dl>
+                  <dl>
                     <Row label={s.hn_icu_total} val={fmtInt(facts.rea)} />
                     <Row label={tpl(m.hospinet.icu_occupied_pct, { p: fmtPct(facts.reaPct) })} val={fmtInt(facts.reaOcc)} tint={LOAD_TEXT[occLevel(facts.reaPct)]} />
                     <Row label={s.hn_icu_free} val={fmtInt(facts.reaFree)} />
-                  </div>
-                  <div>
+                  </dl>
+                  <dl>
                     <Row label={m.hospinet.field_hospitals} val={tpl(m.hospinet.field_stats, { n: fmtInt(facts.fieldHosps.count), f: fmtInt(facts.fieldHosps.free) })} />
-                  </div>
-                </dl>
+                  </dl>
+                </div>
               </div>
             </div>
           </div>
@@ -292,25 +292,25 @@ export function HospinetIAPanel() {
                         <h3 className="truncate text-base font-semibold text-fg">{netName(n.reseau)}</h3>
                       </div>
                     </div>
-                    <Pill tone={LOAD_TONE[level]} label={m.hospinet[occLabelKey(n.pct)]} />
+                    {n.lits > 0 ? <Pill tone={LOAD_TONE[level]} label={m.hospinet[occLabelKey(n.pct)]} /> : <Pill tone="gray" label={t.hosp_not_reported} />}
                   </div>
-                  <dl className="mt-3 divide-y divide-line">
-                    <div>
+                  <div className="mt-3 divide-y divide-line">
+                    <dl>
                       <Row label={m.hospinet.facilities} val={fmtInt(n.hospitals)} />
                       <Row label={m.hospinet.beds_total} val={fmtInt(n.lits)} />
                       <Row label={m.hospinet.beds_occupied} val={fmtInt(n.occ)} />
                       <Row label={m.hospinet.occ_rate} val={fmtPct(n.pct)} tint={LOAD_TEXT[level]} />
-                    </div>
-                    <div>
+                    </dl>
+                    <dl>
                       <Row label={m.hospinet.icu_free} val={`${fmtInt(n.reaFree)} / ${fmtInt(n.rea)}`} />
                       <Row label={m.hospinet.icu_occ} val={fmtPct(n.reaPct)} tint={LOAD_TEXT[occLevel(n.reaPct)]} />
-                    </div>
-                    <div>
+                    </dl>
+                    <dl>
                       <Row label={m.hospinet.ambulances} val={fmtInt(n.amb)} />
                       <Row label={m.hospinet.helicopters} val={fmtInt(n.heli)} />
                       <Row label={m.hospinet.medical_staff} val={tpl(s.hn_people, { n: fmtInt(n.staff) })} />
-                    </div>
-                  </dl>
+                    </dl>
+                  </div>
                 </section>
               );
             })}

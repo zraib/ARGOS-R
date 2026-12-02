@@ -44,7 +44,7 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
   const m = useModules();
   const unit = useMyUnit(uid);
   const incidents = useArgos((s) => s.incidents);
-  if (!unit) return <Loading />;
+  if (!unit) return <Loading>{children}</Loading>;
 
   const myIncidents = incidents.filter((i) => !i.archived && i.responders?.units?.includes(uid));
   const level = readinessLevel(unit.readiness);

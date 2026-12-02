@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
@@ -14,6 +14,7 @@ import {
   areaDef,
   areaForPath,
   areaLabel,
+  areaEntryHref,
   areaVisible,
   groupLabel,
   itemVisible,
@@ -60,6 +61,21 @@ export function SectionRail() {
     return () => window.removeEventListener("keydown", onKey);
   }, [navOpen, closeNav]);
 
+  // Le focus suit le tiroir : il y entre à l'ouverture (sinon le clavier reste
+  // sur la page masquée par le voile) et revient au bouton du menu à la
+  // fermeture, s'il était encore dans le tiroir.
+  const tiroirRef = useRef<HTMLElement>(null);
+  const fermerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (navOpen) {
+      fermerRef.current?.focus();
+      return;
+    }
+    if (tiroirRef.current?.contains(document.activeElement)) {
+      document.querySelector<HTMLElement>('[aria-controls="iris-nav"]')?.focus();
+    }
+  }, [navOpen]);
+
   const areaKey = areaForPath(pathname);
   const area = areaKey ? areaDef(areaKey) : null;
   const currentKey = keyForPath(pathname);
@@ -99,6 +115,7 @@ export function SectionRail() {
 
   return (
     <aside
+      ref={tiroirRef}
       id="iris-nav"
       data-section={areaKey ?? undefined}
       aria-label={area ? `${sh.rail_label} — ${areaLabel(area.key, t)}` : sh.top_sections}
@@ -110,6 +127,7 @@ export function SectionRail() {
         <Image src="/iris-logo.png" alt="" width={34} height={34} className="h-[34px] w-[34px]" style={{ objectFit: "contain" }} />
         <span className="flex-1 text-[15px] font-bold tracking-[0.2em] text-fg">{t.app}</span>
         <button
+          ref={fermerRef}
           onClick={closeNav}
           aria-label={sh.top_close_menu}
           className="cible-tactile flex items-center justify-center rounded-lg text-fg-2 hover:bg-surface-3 hover:text-fg"
@@ -138,7 +156,7 @@ export function SectionRail() {
               return (
                 <li key={s.key} data-section={s.key}>
                   <Link
-                    href={s.href}
+                    href={areaEntryHref(s, ctx)}
                     aria-current={active ? "true" : undefined}
                     className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium ${
                       active ? "border-sec/40 bg-sec/10 text-fg" : "border-line text-fg-2 hover:bg-surface-3 hover:text-fg"

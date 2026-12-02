@@ -30,8 +30,8 @@ import { SECTIONS, areaLabel, type SectionKey } from "@/lib/nav";
 // ============================================================================
 
 /** Libellé et champ des écrans d'accès. 16 px sous `md` : en deçà, iOS zoome à la prise de focus. */
-export const AUTH_LABEL = "mb-1.5 block text-[13px] font-medium text-fg-2";
-export const AUTH_INPUT = "input-champ h-11 text-base md:text-sm";
+const AUTH_LABEL = "mb-1.5 block text-[13px] font-medium text-fg-2";
+const AUTH_INPUT = "input-champ h-11 text-base md:text-sm";
 
 /** Trame et halo de la scène : tirés des tokens, ils suivent le thème. */
 const TRAME = {

@@ -58,7 +58,7 @@ function useShelter(sid: string): { shelter: Shelter | null; reload: () => void 
 export function ShelterDashboard({ sid, children }: { sid: string; children?: ReactNode }) {
   const m = useModules();
   const { shelter } = useShelter(sid);
-  if (!shelter) return <Loading />;
+  if (!shelter) return <Loading>{children}</Loading>;
 
   const pct = shelter.capacity > 0 ? Math.round((shelter.occupants / shelter.capacity) * 100) : 0;
   const demo: [string, number][] = [

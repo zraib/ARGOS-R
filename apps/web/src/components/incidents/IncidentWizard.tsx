@@ -172,7 +172,7 @@ export function IncidentWizard() {
       showToast(t.toast_ok);
       onClose();
     } catch (err: unknown) {
-      // Un refus de l'API (validation, droits) se lisait seulement en console.
+      // Un refus de l'API (validation, droits) est dit à l'opérateur, avec son motif.
       showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);

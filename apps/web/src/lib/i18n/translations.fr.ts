@@ -257,7 +257,7 @@ export const FR_DICT: Dict = {
     ops_need_point: "Saisissez un point d'intervention pour lancer le classement.",
     ops_no_candidate: "Aucun moyen ne correspond au besoin dans ce rayon.",
     ops_not_covered: "Besoin NON couvert par le réseau :",
-    ops_rank: "Besoin couvert par la première unité du classement", ops_ranks: "Besoin couvert par les {n} premières unités du classement", ops_personnel: "personnels", ops_people: "personnes",
+    ops_rank: "Besoin couvert par la première unité du classement", ops_ranks: "Besoin couvert par les {n} premières unités du classement", ops_rank_shelter: "Besoin couvert par le premier abri du classement", ops_ranks_shelter: "Besoin couvert par les {n} premiers abris du classement", ops_personnel: "personnels", ops_people: "personnes",
     ops_eta: "Route", ops_distance: "Distance", ops_free: "Places libres", ops_cumulative: "Cumul", ops_score: "Score",
     ops_part_travel: "Trajet", ops_part_strength: "Effectif", ops_part_readiness: "Préparation",
     ops_part_capacity: "Places", ops_part_supplies: "Appro.",

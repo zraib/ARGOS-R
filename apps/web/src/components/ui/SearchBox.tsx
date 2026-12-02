@@ -88,7 +88,9 @@ export function SearchBox({
           ) : (
             suggestions.map((s, i) => (
               <button
-                key={s.id}
+                // Deux suggestions peuvent porter la même référence (un même code
+                // de formulaire sur deux incidents) : le rang les départage.
+                key={`${s.id}-${i}`}
                 id={`${id}-opt-${i}`}
                 type="button"
                 role="option"

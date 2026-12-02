@@ -7,6 +7,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { ChartCard, type ChartDatum } from "@/components/charts/ChartCard";
+import { SERIE_GRADES } from "@/components/charts/palette";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchBox } from "@/components/ui/SearchBox";
 import { Segmented } from "@/components/ui/Segmented";
@@ -16,10 +17,6 @@ type Filtre = "all" | Habitability;
 
 const GRADE_TONE: Record<number, Tone> = { 1: "green", 2: "blue", 3: "amber", 4: "red", 5: "red" };
 const GRADE_KEY = ["g1", "g2", "g3", "g4", "g5"] as const;
-// Série du graphique par grade EMS-98 : le composant de graphique attend une
-// couleur par barre. Ce sont les teintes des pastilles de grade (vert, bleu,
-// ambre, rouge, rouge profond), réunies ici plutôt que semées dans le rendu.
-const GRADE_COLOR = ["#10B981", "#3B82F6", "#F59E0B", "#EF4444", "#B91C1C"];
 const HAB: Record<Habitability, { tone: Tone; key: "hab_ok" | "hab_restricted" | "hab_no" }> = {
   ok: { tone: "green", key: "hab_ok" },
   restricted: { tone: "amber", key: "hab_restricted" },
@@ -58,7 +55,7 @@ export default function DommagesPage() {
   const byGrade: ChartDatum[] = [1, 2, 3, 4, 5].map((g) => ({
     label: m.damage[GRADE_KEY[g - 1]].split("·")[0].trim(),
     value: matched.filter((d) => d.grade === g).length,
-    couleur: GRADE_COLOR[g - 1],
+    couleur: SERIE_GRADES[g - 1],
   }));
 
   return (
@@ -112,7 +109,7 @@ export default function DommagesPage() {
           ) : (
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:items-start">
               <div className="min-w-0">
-                <ChartCard titre={m.damage.by_grade} type="column3d" data={byGrade} />
+                <ChartCard titre={m.damage.by_grade} type="columns" data={byGrade} />
               </div>
               <section aria-label={c.list_title} className="min-w-0">
                 {/* Tableau : à partir de `md`, la densité redevient lisible. */}

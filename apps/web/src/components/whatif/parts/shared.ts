@@ -6,10 +6,6 @@ import {
   type WhatIfDeltas,
   } from "@/lib/ai/whatif/types";
 
-export function cn(...parts: unknown[]): string {
-  return parts.filter(Boolean).join(" ");
-}
-
 export const haversineKm = (a: [number, number], b: [number, number]): number => {
   const R = 6371;
   const dLat = ((b[1] - a[1]) * Math.PI) / 180;

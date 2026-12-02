@@ -196,7 +196,7 @@ export function AdminOverview() {
             <ul className="divide-y divide-line/60">
               {chiffres.aTraiter.slice(0, A_TRAITER_MAX).map((u) => (
                 <li key={u.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <AccountDisc text={initials(u.nom)} size={32} />
+                  <AccountDisc text={initials(fullName(u))} size={32} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[13px] font-medium text-fg">{fullName(u)}</div>
                     <div className="truncate font-mono text-[11px] text-fg-3">{u.matricule}</div>

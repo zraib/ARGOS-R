@@ -4,9 +4,9 @@
 // IRIS — graphiques en barres du produit
 //
 // Deux formes : barres horizontales (« bars », un classement) et colonnes
-// (« column3d », une série courte dans le temps ou par catégorie). Le nom
-// `column3d` est gardé pour les appelants ; le relief en fausse 3D a disparu :
-// une face de côté s'ajoute à la hauteur lue et fausse la comparaison.
+// (« columns », une série courte dans le temps ou par catégorie). Des aplats
+// sans relief : une face de côté s'ajouterait à la hauteur lue et fausserait
+// la comparaison.
 //
 // HTML et flex purs — aucune librairie de graphes, le bundle reste
 // auto-hébergé, et le texte garde sa taille réelle quelle que soit celle de la
@@ -140,7 +140,7 @@ export function ChartCard({
   max,
 }: {
   titre: string;
-  type: "bars" | "column3d";
+  type: "bars" | "columns";
   data: ChartDatum[];
   /** Rend uniquement le corps (sans carte ni titre) — pour une tuile parente. */
   bare?: boolean;

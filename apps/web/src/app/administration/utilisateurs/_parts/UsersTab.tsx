@@ -195,7 +195,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
   /** Le compte : initiales, présence, nom, identifiant et grade. */
   const identite = (u: ApiUser, isSelf: boolean, enLigne: boolean) => (
     <>
-      <AccountDisc text={initials(u.nom)}>
+      <AccountDisc text={initials(fullName(u))}>
         <PresenceDot online={u.online} label={u.online ? m.users.online : m.users.offline} />
       </AccountDisc>
       <div className="min-w-0 flex-1">

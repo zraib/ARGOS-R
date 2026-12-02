@@ -11,12 +11,13 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { SectionEmblem } from "@/components/emblems/SectionEmblem";
-import { isActiveIncident, isHazmatType } from "@/lib/derive";
+import { isActiveIncident, isPlumeCandidate } from "@/lib/derive";
 import { isResponsibleRole } from "@/lib/responsibility";
 import {
   HREF,
   SECTIONS,
   areaDef,
+  areaEntryHref,
   areaItems,
   areaLabel,
   areaVisible,
@@ -68,7 +69,7 @@ function useFigures(): Record<SectionKey, Figure[]> {
     ],
     simulation: [
       { value: n(simulators), label: sh.m_simulators },
-      { value: n(active.filter((i) => isHazmatType(i.type)).length), label: sh.m_chem_incidents },
+      { value: n(active.filter(isPlumeCandidate).length), label: sh.m_chem_incidents },
     ],
   };
 }
@@ -115,7 +116,7 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
             {open ? (
               // Le lien du titre couvre toute la carte ; les liens d'écran, plus
               // bas, repassent au-dessus de lui.
-              <Link href={area.href} className="text-fg outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]">
+              <Link href={areaEntryHref(area, ctx)} className="text-fg outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]">
                 {name}
               </Link>
             ) : (
@@ -184,7 +185,7 @@ export default function Home() {
   const shortcut = "flex min-h-[36px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg max-lg:min-h-[44px]";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-6 pb-16 lg:gap-8 lg:pt-2">
+    <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-6 lg:gap-8 lg:pt-2">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <p className="surtitre text-accent">{sh.hub_eyebrow}</p>

@@ -386,8 +386,15 @@ export function areaVisible(area: NavArea, ctx: NavContext): boolean {
   return visibleGroups(area, ctx).length > 0;
 }
 
-/** Écrans encore rendus en « module en préparation » (aucun restant). */
-export const STUB_KEYS: NavKey[] = [];
+/**
+ * Où mène l'entrée d'une aire : sa page d'accueil, ou son premier écran ouvert
+ * quand le module de l'accueil est coupé pour la session (Opérations sans le
+ * module Incidents garde sa messagerie et ses rapports).
+ */
+export function areaEntryHref(area: NavArea, ctx: NavContext): string {
+  if (itemVisible(area.home, ctx)) return area.href;
+  return visibleGroups(area, ctx)[0]?.items[0]?.href ?? area.href;
+}
 
 /**
  * Modules pilotables par feature flag (§6.15). La situation nationale et les
@@ -474,9 +481,36 @@ export function groupLabel(key: GroupKey, t: Dict): string {
   return t[GROUP_LABEL_KEYS[key]];
 }
 
+/**
+ * Une fiche vit SOUS son écran (un incident sous le registre) : l'adresse donne
+ * alors l'écran parent et la référence de la fiche, lue telle quelle si elle
+ * est mal encodée. Nul hors fiche.
+ */
+export function detailOf(pathname: string): { parent: string; ref: string } | null {
+  const key = keyForPath(pathname);
+  if (!key || !pathname.startsWith(HREF[key] + "/")) return null;
+  const segment = pathname.slice(HREF[key].length + 1).split("/")[0];
+  try {
+    return { parent: HREF[key], ref: decodeURIComponent(segment) };
+  } catch {
+    return { parent: HREF[key], ref: segment };
+  }
+}
+
 /** Résout un chemin vers le libellé de l'écran courant (titre de page, onglet). */
 export function screenTitle(pathname: string, t: Dict): string {
   if (pathname === PROFILE_HREF || pathname.startsWith(PROFILE_HREF + "/")) return t.pr_title;
   const key = keyForPath(pathname);
   return key ? navLabel(key, t) : t.nav_home;
+}
+
+/**
+ * Titre de l'onglet du navigateur : la fiche ou l'écran, puis sa section quand
+ * le libellé seul ne dit pas où l'on est (« Vue d'ensemble · Capacité »).
+ */
+export function documentTitle(pathname: string, t: Dict): string {
+  const ecran = detailOf(pathname)?.ref ?? screenTitle(pathname, t);
+  const aire = areaForPath(pathname);
+  const section = aire ? areaLabel(aire, t) : null;
+  return section && section !== ecran ? `${ecran} · ${section}` : ecran;
 }

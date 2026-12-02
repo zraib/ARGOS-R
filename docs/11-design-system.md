@@ -55,7 +55,7 @@ le pose pour l'écran courant ; une carte d'accueil le pose pour elle-même.
 
 | État | Texte | Fond de pastille |
 | --- | --- | --- |
-| Critique, danger | `text-danger-500` (sombre : `dark:text-danger-400` si petit corps) | `bg-danger-500/15` |
+| Critique, danger | `text-danger-500` (sombre : `dark:text-danger-400` si petit corps) ; sur un aplat rouge (pastille, bandeau d'erreur) : `text-red-700 dark:text-danger-400` | `bg-danger-500/15` |
 | Tendu, attention | `text-amber-700 dark:text-amber-400` | `bg-amber-500/15` |
 | Nominal, disponible | `text-emerald-700 dark:text-emerald-400` | `bg-emerald-500/10` |
 | Information | `text-blue-700 dark:text-blue-400` | `bg-blue-500/10` |
@@ -227,7 +227,8 @@ export default function MonEcranPage() {
   le dictionnaire commun (`translations.*`), les modules (`modules.*`) et,
   pour chaque aire de la plateforme, un jeu de trois fichiers dans
   `i18n/areas/` (`shell`, `anticipation`, `capacite`, `sante`, `operations`,
-  `conduite`, `carte`, `simulation`, `admin`), lus par `useModules().<aire>`.
+  `conduite`, `carte`, `simulation`, `admin`), lus par `useModules().<aire>`
+  (`useModules().simu` pour la simulation).
   Le type vient du français : une clé absente en anglais ou en arabe est une
   erreur de compilation.
 - **Ton** : phrases courtes, verbe d'action sur les boutons (« Déclarer un

@@ -27,9 +27,6 @@ import {
   type SpreadPlayback,
 } from "@/components/map/layers/spread";
 
-// Une couleur par gravité — la même dans le panneau ; le libellé la double toujours.
-export { FLOOD_SEVERITY_COLOR };
-
 const VIDE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export function setupFloodLayers(map: maplibregl.Map): void {

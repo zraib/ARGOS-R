@@ -96,6 +96,8 @@ export const CONDUITE_FR = {
     views: "Vue des bons de travail",
     view_board: "Tableau",
     view_list: "Liste",
+    board_only_cancelled: "Aucun bon en cours. Bons annulés : {n}, visibles dans la liste.",
+    board_see_list: "Voir la liste",
     open_order: "Ouvrir un bon",
     kpi_verified: "Vérifiés",
     unassigned: "Sans exécutant",

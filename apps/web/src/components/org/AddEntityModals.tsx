@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -103,6 +103,10 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
   const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
+  // La modale reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
+  useEffect(() => {
+    if (open) setRefus(false);
+  }, [open]);
 
   // Choisir une ville dans la cascade remplit le champ ville ; il reste
   // modifiable pour une localité absente du référentiel.
@@ -199,6 +203,10 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
   const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
+  // La modale reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
+  useEffect(() => {
+    if (open) setRefus(false);
+  }, [open]);
   const onLoc = (next: LocationValue) => {
     setLoc(next);
     if (next.city) setVille(next.city);
@@ -362,6 +370,10 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   const [needs, setNeeds] = useState("");
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
+  // La modale reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
+  useEffect(() => {
+    if (open) setRefus(false);
+  }, [open]);
 
   const connue = useMemo(
     () => cities.some((c) => c.v.trim().toLocaleLowerCase("fr") === ville.trim().toLocaleLowerCase("fr")),

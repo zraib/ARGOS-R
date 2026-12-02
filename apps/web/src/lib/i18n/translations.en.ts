@@ -257,7 +257,7 @@ export const EN_DICT: Dict = {
     ops_need_point: "Enter an intervention point to run the ranking.",
     ops_no_candidate: "No asset matches the need within this radius.",
     ops_not_covered: "Need NOT covered by the network:",
-    ops_rank: "Need covered by the top-ranked unit", ops_ranks: "Need covered by the top {n} ranked units", ops_personnel: "personnel", ops_people: "people",
+    ops_rank: "Need covered by the top-ranked unit", ops_ranks: "Need covered by the top {n} ranked units", ops_rank_shelter: "Need covered by the top-ranked shelter", ops_ranks_shelter: "Need covered by the top {n} ranked shelters", ops_personnel: "personnel", ops_people: "people",
     ops_eta: "Travel", ops_distance: "Distance", ops_free: "Free places", ops_cumulative: "Cumulative", ops_score: "Score",
     ops_part_travel: "Travel", ops_part_strength: "Strength", ops_part_readiness: "Readiness",
     ops_part_capacity: "Places", ops_part_supplies: "Supplies",

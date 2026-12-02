@@ -7,10 +7,13 @@ import {
   SECTIONS,
   SECTION_KEYS,
   areaDef,
+  areaEntryHref,
   areaForPath,
   areaLabel,
   areaOf,
   areaVisible,
+  detailOf,
+  documentTitle,
   gateForPath,
   groupLabel,
   incidentHref,
@@ -217,5 +220,35 @@ describe("anciennes adresses", () => {
     // Une règle pour le chemin, une pour ses sous-chemins.
     expect(regles).toHaveLength(1 + 2 * Object.keys(LEGACY_ROUTES).length);
     expect(regles.every((r) => r.permanent === false)).toBe(true);
+  });
+});
+
+describe("entrée d'une section", () => {
+  const operations = areaDef("operations");
+
+  it("mène à la page d'accueil de la section quand elle est ouverte", () => {
+    for (const section of SECTIONS) expect(areaEntryHref(section, ctx("superadmin")), section.key).toBe(section.href);
+  });
+
+  it("mène au premier écran ouvert quand le module de l'accueil est coupé", () => {
+    const sansIncidents = ctx("superadmin", { incidents: false });
+    const entree = areaEntryHref(operations, sansIncidents);
+    expect(entree).not.toBe(operations.href);
+    expect(visibleGroups(operations, sansIncidents).flatMap((g) => g.items.map((it) => it.href))).toContain(entree);
+  });
+});
+
+describe("titre de l'onglet", () => {
+  it("nomme l'écran et sa section", () => {
+    expect(documentTitle(HREF.hospitals, FR_DICT)).toBe(`${navLabel("hospitals", FR_DICT)} · ${areaLabel("capacite", FR_DICT)}`);
+    expect(documentTitle("/capacite", FR_DICT)).toBe(`${navLabel("capacity", FR_DICT)} · ${areaLabel("capacite", FR_DICT)}`);
+  });
+
+  it("nomme la fiche par sa référence", () => {
+    expect(detailOf(incidentHref("INC-2612"))).toEqual({ parent: HREF.incidents, ref: "INC-2612" });
+    expect(detailOf(HREF.incidents)).toBeNull();
+    expect(documentTitle(incidentHref("INC-2612"), FR_DICT)).toBe(`INC-2612 · ${areaLabel("operations", FR_DICT)}`);
+    // Une référence mal encodée est rendue telle quelle, sans erreur.
+    expect(detailOf(`${HREF.incidents}/%E0%A4%A`)?.ref).toBe("%E0%A4%A");
   });
 });

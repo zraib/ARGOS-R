@@ -132,7 +132,7 @@ export default function AnalytiquePage() {
       titre: ma.incident_trend, eyebrow: lastTrend ? tpl(ma.ch_today, { n: lastTrend }) : ma.ch_window,
       pill: trendDelta > 0 ? tpl(ma.ch_vs_prev_up, { d: trendDelta }) : trendDelta < 0 ? tpl(ma.ch_vs_prev_down, { d: trendDelta }) : ma.ch_stable,
       tone: trendDelta > 0 ? "amber" : trendDelta < 0 ? "green" : "gray",
-      node: <ChartCard titre={ma.incident_trend} type="column3d" data={a.incidentTrend} bare />,
+      node: <ChartCard titre={ma.incident_trend} type="columns" data={a.incidentTrend} bare />,
     },
     ...(a.triageOutcomes ? [{
       titre: ma.triage_outcomes, eyebrow: ma.ch_triage_zones, tone: "gray" as Tone,

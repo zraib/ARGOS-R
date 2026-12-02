@@ -33,7 +33,7 @@ export default function UtilisateursPage() {
   return (
     // Marge basse : la dernière ligne et ses actions doivent pouvoir défiler
     // au-dessus des boutons flottants.
-    <section className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4 pb-16 motion-reduce:animate-none">
+    <section className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4 motion-reduce:animate-none">
       {matrice && (
         <Segmented
           label={a.us_views}

@@ -38,12 +38,13 @@ export function StatTile({
             rien. La césure sert au libellé d'un seul mot plus large que la tuile
             (« Approvisionnement » dans une grille à deux colonnes à 390 px). */}
         <div className="line-clamp-2 break-words text-xs leading-tight text-fg-2">{label}</div>
-        {/* La valeur et son complément sont chacun insécables et se replient l'un
-            SOUS l'autre : « 77 % » ou « sur 30 287 » ne se coupent jamais au
-            milieu du nombre. */}
+        {/* La valeur est insécable (« 77 % ») et son complément se replie SOUS
+            elle quand la place manque. Un complément long (« sur 27 957 · 7
+            établissements non renseignés ») passe à la ligne entre ses mots,
+            sans déborder de la tuile. */}
         <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="whitespace-nowrap text-2xl font-semibold leading-none tabular-nums text-fg">{value}</span>
-          {sub && <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-fg-3">{sub}</span>}
+          {sub && <span className="min-w-0 text-[11px] font-medium leading-tight text-fg-3">{sub}</span>}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
@@ -76,6 +77,9 @@ export function ScreenSearch() {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+      // Une boîte de dialogue ou l'assistant tient déjà le clavier : ouvrir la
+      // palette par-dessus enverrait le focus dans un champ qu'on ne voit pas.
+      if (document.querySelector('[aria-modal="true"]:not([inert])')) return;
       e.preventDefault();
       setOpen(true);
     };
@@ -144,67 +148,72 @@ export function ScreenSearch() {
         <kbd className="hidden rounded border border-line px-1.5 font-mono text-[11px] leading-5 text-fg-3 2xl:block">/</kbd>
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-[80] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKeyDown}>
-          <div aria-hidden className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={close} />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={sh.top_search}
-            className="relative flex max-h-[70vh] w-full max-w-xl animate-fade-in-up flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-overlay"
-          >
-            <div className="flex items-center gap-3 border-b border-line px-4">
-              <Icon path={UI_ICONS.search} size={18} className="shrink-0 text-fg-3" />
-              <input
-                ref={inputRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={sh.top_search_placeholder}
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="iris-ecrans"
-                aria-activedescendant={results[cursor] ? `iris-ecran-${results[cursor].item.key}` : undefined}
-                aria-autocomplete="list"
-                autoComplete="off"
-                spellCheck={false}
-                className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
-              />
-              <button onClick={close} className="rounded-md border border-line px-1.5 font-mono text-[11px] leading-5 text-fg-3 hover:text-fg" aria-label={t.cp_close}>
-                Esc
-              </button>
+      {/* Rendue dans <body> : dans la barre du haut (z-30), son `z-[80]` ne
+          vaudrait que 30 et les boutons flottants resteraient cliquables
+          par-dessus son voile. */}
+      {open &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKeyDown}>
+            <div aria-hidden className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={close} />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={sh.top_search}
+              className="relative flex max-h-[70vh] w-full max-w-xl animate-fade-in-up flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-overlay"
+            >
+              <div className="flex items-center gap-3 border-b border-line px-4">
+                <Icon path={UI_ICONS.search} size={18} className="shrink-0 text-fg-3" />
+                <input
+                  ref={inputRef}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={sh.top_search_placeholder}
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls="iris-ecrans"
+                  aria-activedescendant={results[cursor] ? `iris-ecran-${results[cursor].item.key}` : undefined}
+                  aria-autocomplete="list"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
+                />
+                <button onClick={close} className="rounded-md border border-line px-1.5 font-mono text-[11px] leading-5 text-fg-3 hover:text-fg" aria-label={t.cp_close}>
+                  {sh.top_search_esc}
+                </button>
+              </div>
+              <ul ref={listRef} id="iris-ecrans" role="listbox" aria-label={sh.top_search} className="min-h-0 flex-1 overflow-y-auto p-2">
+                {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-fg-3">{sh.top_search_empty}</li>}
+                {results.map((r, i) => {
+                  const active = i === cursor;
+                  return (
+                    <li
+                      key={r.item.key}
+                      id={`iris-ecran-${r.item.key}`}
+                      data-index={i}
+                      data-section={r.area}
+                      role="option"
+                      aria-selected={active}
+                      onMouseMove={() => setCursor(i)}
+                      onClick={() => go(r)}
+                      className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${active ? "bg-surface-3" : ""}`}
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sec/10 text-sec">
+                        <Icon path={r.item.icon} size={16} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium text-fg">{r.label}</span>
+                        <span className="block truncate text-xs text-fg-3">{r.desc}</span>
+                      </span>
+                      <span className="shrink-0 text-[11px] font-medium text-sec">{r.areaName}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden border-t border-line px-4 py-2 text-[11px] text-fg-3 sm:block">{sh.top_search_hint}</div>
             </div>
-            <ul ref={listRef} id="iris-ecrans" role="listbox" aria-label={sh.top_search} className="min-h-0 flex-1 overflow-y-auto p-2">
-              {results.length === 0 && <li className="px-3 py-8 text-center text-sm text-fg-3">{sh.top_search_empty}</li>}
-              {results.map((r, i) => {
-                const active = i === cursor;
-                return (
-                  <li
-                    key={r.item.key}
-                    id={`iris-ecran-${r.item.key}`}
-                    data-index={i}
-                    data-section={r.area}
-                    role="option"
-                    aria-selected={active}
-                    onMouseMove={() => setCursor(i)}
-                    onClick={() => go(r)}
-                    className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${active ? "bg-surface-3" : ""}`}
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sec/10 text-sec">
-                      <Icon path={r.item.icon} size={16} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium text-fg">{r.label}</span>
-                      <span className="block truncate text-xs text-fg-3">{r.desc}</span>
-                    </span>
-                    <span className="shrink-0 text-[11px] font-medium text-sec">{r.areaName}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="hidden border-t border-line px-4 py-2 text-[11px] text-fg-3 sm:block">{sh.top_search_hint}</div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

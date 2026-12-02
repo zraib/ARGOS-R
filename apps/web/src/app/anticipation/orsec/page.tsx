@@ -25,9 +25,9 @@ const LEVEL_STYLE: Record<1 | 2 | 3 | 4, { chip: string; text: string; fill: str
   4: { chip: "bg-danger-500/15 text-danger-600 dark:text-danger-400", text: "text-danger-600 dark:text-danger-400", fill: "bg-danger-500" },
 };
 
-/** Charge hospitalière → état : mêmes seuils que partout (75 % tendu, 90 % critique). */
+/** Charge hospitalière → état : les paliers d'Hospinet (tendu à 75 %, saturé à 92 %). */
 function loadState(load: number): { tone: Tone; fill: string; key: "ch_sat_crit" | "note_tension" | "note_ok" } {
-  if (load >= 90) return { tone: "red", fill: "bg-danger-500", key: "ch_sat_crit" };
+  if (load >= 92) return { tone: "red", fill: "bg-danger-500", key: "ch_sat_crit" };
   if (load >= 75) return { tone: "amber", fill: "bg-amber-500", key: "note_tension" };
   return { tone: "green", fill: "bg-emerald-500", key: "note_ok" };
 }

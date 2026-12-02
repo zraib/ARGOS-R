@@ -47,7 +47,8 @@ export function ShellInner({
   const stock = sa.predictions.stockCritique;
   const tendance = a.pred.trend[flux.tendance === "↗ en hausse" ? "up" : flux.tendance === "↘ en baisse" ? "down" : "stable"];
   const tonStock: ToneFill = stock.niveau === "alerte" ? "critique" : stock.niveau === "attention" ? "tendu" : "nominal";
-  const heure = new Date(sa.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  // Jour et heure : une analyse gardée de la veille ne doit pas se lire comme celle du moment.
+  const heure = new Date(sa.generatedAt).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
   const chiffres: { label: string; value: string }[] = [
     { label: a.pred.kpi_incidents, value: String(sa.totalIncidents) },

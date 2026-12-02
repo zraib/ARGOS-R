@@ -87,6 +87,8 @@ export const CONDUITE_EN: ConduiteDict = {
     views: "Work order view",
     view_board: "Board",
     view_list: "List",
+    board_only_cancelled: "No work order in progress. Cancelled orders: {n}, shown in the list.",
+    board_see_list: "See the list",
     open_order: "Open a work order",
     kpi_verified: "Verified",
     unassigned: "Unassigned",

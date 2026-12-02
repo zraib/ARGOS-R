@@ -46,7 +46,7 @@ const KINDS: EntityKind[] = ["hospital", "unit", "shelter", "morgue"];
  * de consultation. Un rôle sans droit de lecture voit l'état vide.
  *
  * Deux vues : ce qui a été rendu, et ce qui manque — les entités en retard sur
- * la cadence attendue, que la tuile ne faisait que compter.
+ * la cadence attendue, nommées une à une.
  */
 export default function RapportsPage() {
   const m = useModules();

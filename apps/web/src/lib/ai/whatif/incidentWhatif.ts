@@ -214,7 +214,9 @@ export function simulateWhatIf(ctx: WhatIfContext, rawDeltas: WhatIfDeltas): Wha
   const simSubMetrics: WhatIfSubMetric[] = _rawEntries.map(([key, simValue, baseValue]) => {
     const floor = METRIC_FLOOR[key] ?? -Infinity;
     const ceil = METRIC_CEIL[key] ?? 100;
-    const sim = clampRange(simValue, Math.max(0, floor), 100);
+    // Le plancher ne remonte jamais la simulation au-dessus d'une situation de
+    // base qui est déjà dessous (aucun hôpital proche : saturation 0).
+    const sim = clampRange(simValue, Math.min(Math.max(0, floor), baseValue), 100);
     let rawDelta = sim - baseValue;
     if (baseValue <= floor + 0.01 && rawDelta < 0) rawDelta = 0;
     if (baseValue >= ceil - 0.01 && rawDelta > 0) rawDelta = 0;

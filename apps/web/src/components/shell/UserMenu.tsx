@@ -15,7 +15,8 @@ const ITEM =
 
 /**
  * Bloc compte de la barre du haut : avatar, nom et rôle, puis un menu —
- * bascule de rôle (comptes multi-rôles), administration, profil, déconnexion.
+ * bascule de rôle (comptes multi-rôles), administration, profil, thème (sur
+ * téléphone), déconnexion.
  * Fermé au clic extérieur et à Échap.
  */
 export function UserMenu() {
@@ -28,6 +29,8 @@ export function UserMenu() {
   const logout = useArgos((s) => s.logout);
   const switchRole = useArgos((s) => s.switchRole);
   const showToast = useArgos((s) => s.showToast);
+  const dark = useArgos((s) => s.dark);
+  const toggleTheme = useArgos((s) => s.toggleTheme);
   const [switching, setSwitching] = useState(false);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -140,6 +143,11 @@ export function UserMenu() {
             <Icon path={UI_ICONS.users} size={15} className="text-fg-3" />
             {t.pr_settings}
           </Link>
+          {/* Sur téléphone la barre n'a plus la place du bouton de thème : il vit ici. */}
+          <button role="menuitem" className={`${ITEM} sm:hidden`} onClick={toggleTheme}>
+            <Icon path={dark ? UI_ICONS.sun : UI_ICONS.moon} size={15} className="text-fg-3" />
+            {dark ? sh.top_theme_light : sh.top_theme_dark}
+          </button>
           <button
             role="menuitem"
             className={`${ITEM} hover:!bg-danger-500/10 hover:!text-danger-500`}

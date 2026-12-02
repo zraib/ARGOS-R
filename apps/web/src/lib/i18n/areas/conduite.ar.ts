@@ -87,6 +87,8 @@ export const CONDUITE_AR: ConduiteDict = {
     views: "عرض أوامر العمل",
     view_board: "اللوحة",
     view_list: "القائمة",
+    board_only_cancelled: "لا يوجد أمر عمل جارٍ. الأوامر الملغاة: {n}، تظهر في القائمة.",
+    board_see_list: "عرض القائمة",
     open_order: "فتح أمر عمل",
     kpi_verified: "تم التحقق منها",
     unassigned: "بدون منفِّذ",

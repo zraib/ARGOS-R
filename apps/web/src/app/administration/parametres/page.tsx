@@ -148,7 +148,7 @@ export default function ParametresPage() {
   return (
     // Marge basse : les boutons d'enregistrement, en fin de panneau, doivent
     // pouvoir défiler au-dessus des boutons flottants.
-    <section className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4 pb-16 motion-reduce:animate-none">
+    <section className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4 motion-reduce:animate-none">
       {/* Disposition « réglages » : liste des rubriques à gauche, contenu à
           droite. Sous `lg`, la liste devient une barre horizontale défilante. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[232px_minmax(0,1fr)]">

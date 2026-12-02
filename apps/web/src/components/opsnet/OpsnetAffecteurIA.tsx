@@ -191,7 +191,8 @@ export function OpsnetAffecteurIA() {
 
 // --- rendu du classement -----------------------------------------------------
 
-function Couverture({ rang, besoin, unite }: { rang: number | null; besoin: number; unite: string }) {
+/** Verdict de couverture. `abris` : le classement est celui des abris, pas des unités. */
+function Couverture({ rang, besoin, unite, abris = false }: { rang: number | null; besoin: number; unite: string; abris?: boolean }) {
   const t = useDict();
   const n = useNombre();
   return (
@@ -207,7 +208,7 @@ function Couverture({ rang, besoin, unite }: { rang: number | null; besoin: numb
       <span>
         {rang === null
           ? `${t.ops_not_covered} ${n(besoin)} ${unite}.`
-          : `${rang > 1 ? tpl(t.ops_ranks, { n: n(rang) }) : t.ops_rank} — ${n(besoin)} ${unite}.`}
+          : `${rang > 1 ? tpl(abris ? t.ops_ranks_shelter : t.ops_ranks, { n: n(rang) }) : abris ? t.ops_rank_shelter : t.ops_rank} — ${n(besoin)} ${unite}.`}
       </span>
     </p>
   );
@@ -374,7 +375,7 @@ function ResultatAbris({ r, besoin }: { r: ReturnType<typeof rankShelters>; beso
     row.etaMin === null ? <span className={`text-xs font-semibold ${ETAT_TEXTE.tendu}`}>{t.ops_pos_unknown}</span> : `${row.etaMin} min`;
   return (
     <>
-      <Couverture rang={r.couvertAuRang} besoin={besoin} unite={t.ops_people} />
+      <Couverture rang={r.couvertAuRang} besoin={besoin} unite={t.ops_people} abris />
       {r.rows.length === 0 ? (
         <p className={`${BLOC} text-[13px] text-fg-2`}>{t.ops_no_candidate}</p>
       ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -70,9 +70,7 @@ export default function IncidentDashboardPage() {
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
   const incidentTypes = useArgos((s) => s.incidentTypes);
-  // Les SOUS-types ont leur propre catalogue. Les libeller avec celui des
-  // incidents ne rendait un intitulé que pour les rares clés présentes dans les
-  // deux — les autres s'affichaient en identifiant brut (« road_cut »).
+  // Les SOUS-types ont leur propre catalogue, distinct de celui des incidents.
   const subCatalog = useArgos((s) => s.subCatalog);
   // La fiche du magasin sert aux gestes (modifier) ; les chiffres, eux, ne
   // viennent que de l'agrégat gardé par l'API.
@@ -85,20 +83,39 @@ export default function IncidentDashboardPage() {
   const [dash, setDash] = useState<Dash | null>(null);
   const [denied, setDenied] = useState(false);
 
+  // L'assistant de modification se referme une fois la fiche enregistrée :
+  // l'agrégat est relu à ce moment, pour que titre, bilan et gravité suivent.
+  const wizOpen = useArgos((s) => s.wizOpen);
+  const [relecture, setRelecture] = useState(0);
+  const assistantVu = useRef(false);
+  useEffect(() => {
+    if (wizOpen) assistantVu.current = true;
+    else if (assistantVu.current) {
+      assistantVu.current = false;
+      setRelecture((n) => n + 1);
+    }
+  }, [wizOpen]);
+
+  const lu = useRef<string | null>(null);
   useEffect(() => {
     let alive = true;
     void (async () => {
       const { data, error } = await api.getIncidentDashboard(id);
       if (!alive) return;
-      // L'API renvoie 404 aussi bien pour « inconnu » que pour « hors portée » —
-      // délibérément : distinguer les deux apprendrait qu'une opération existe.
-      if (error || !data) setDenied(true);
-      else setDash(data);
+      if (data && !error) {
+        lu.current = id;
+        setDash(data);
+      } else if (lu.current !== id) {
+        // L'API renvoie 404 aussi bien pour « inconnu » que pour « hors portée » —
+        // délibérément : distinguer les deux apprendrait qu'une opération existe.
+        // Une relecture qui échoue garde ce qui est affiché.
+        setDenied(true);
+      }
     })();
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, relecture]);
 
   const backLinks = (
     <nav aria-label={d.nav_label} className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">

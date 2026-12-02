@@ -31,7 +31,7 @@ export type { MorgueSite, MortuaryRecord, DviStatus, DviSample };
 export { DVI_SAMPLES, DVI_STATUSES };
 
 /** Teinte de pastille par étape du dossier (définie avec les briques partagées). */
-export const STATUS_TONES: Record<DviStatus, Tone> = DVI_TONES;
+const STATUS_TONES: Record<DviStatus, Tone> = DVI_TONES;
 
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
@@ -67,7 +67,7 @@ function useMorgue(mid: string) {
 export function MorgueDashboard({ mid, children }: { mid: string; children?: ReactNode }) {
   const m = useModules();
   const { site, records } = useMorgue(mid);
-  if (!site) return <Loading />;
+  if (!site) return <Loading>{children}</Loading>;
 
   const open = records.filter((r) => r.status !== "released");
   const byStatus = (s: DviStatus) => records.filter((r) => r.status === s).length;

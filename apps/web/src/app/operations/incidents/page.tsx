@@ -189,6 +189,7 @@ export default function IncidentsPage() {
       selected={f.selected}
       open={openFilter === f.key}
       onToggleOpen={toggleFilter(f.key)}
+      onClose={() => setOpenFilter((cur) => (cur === f.key ? null : cur))}
       onToggle={f.onToggle}
       onClear={f.onClear}
       clearLabel={t.flt_clear}

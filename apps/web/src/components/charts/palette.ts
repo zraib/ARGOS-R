@@ -32,3 +32,9 @@ export const SERIE = {
 } as const;
 
 export type SerieKey = keyof typeof SERIE;
+
+/**
+ * Grades de dommage EMS-98, du plus léger (1) au plus lourd (5) : les teintes
+ * des pastilles de grade — vert, bleu, ambre, rouge, rouge profond (`red-700`).
+ */
+export const SERIE_GRADES = [SERIE.nominal, SERIE.info, SERIE.tendu, SERIE.critique, "rgb(185 28 28)"] as const;

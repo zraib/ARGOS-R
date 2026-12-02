@@ -57,6 +57,7 @@ export const SHELL_AR: ShellDict = {
   top_search_placeholder: "اسم الشاشة: المستشفيات، الخريطة، الفرز…",
   top_search_empty: "لا توجد شاشة مطابقة.",
   top_search_hint: "↑ ↓ للاختيار · Enter للفتح · Esc للإغلاق",
+  top_search_esc: "Esc",
   top_theme_light: "التحويل إلى المظهر الفاتح",
   top_theme_dark: "التحويل إلى المظهر الداكن",
   top_skip: "الانتقال إلى المحتوى",

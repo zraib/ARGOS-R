@@ -1,6 +1,6 @@
 "use client";
 
-import { useModules } from "@/lib/store";
+import { useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { type HospinetFacts } from "@/lib/ai/llmHospinetSummary";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
@@ -22,6 +22,7 @@ export function NetworksBars({
   big?: boolean;
 }) {
   const m = useModules();
+  const t = useDict();
   const name = (r: "militaire" | "civil") => (r === "militaire" ? m.hospinet.network_mil : m.hospinet.network_civ);
 
   return (
@@ -30,20 +31,27 @@ export function NetworksBars({
         {networks.map((n) => {
           const level = occLevel(n.pct);
           const clamped = Math.max(0, Math.min(100, n.pct));
+          // Aucun établissement du réseau n'a déclaré : « 0 lit, 0 % » en vert
+          // se lirait comme un réseau à l'aise. On dit « non renseigné ».
+          const muet = n.lits === 0;
           return (
-            <li key={n.reseau} title={tpl(m.hospinet.free_of_beds, { l: name(n.reseau), f: n.free, b: n.lits, p: fmtPct(n.pct) })}>
+            <li key={n.reseau} title={muet ? undefined : tpl(m.hospinet.free_of_beds, { l: name(n.reseau), f: n.free, b: n.lits, p: fmtPct(n.pct) })}>
               <div className={`mb-1.5 flex items-baseline justify-between gap-3 ${big ? "text-sm" : "text-xs"}`}>
                 <span className="flex min-w-0 items-center gap-1.5 font-medium text-fg">
                   <HealthGlyph kind={n.reseau === "militaire" ? "mil" : "civ_reg"} size={big ? 16 : 14} />
                   <span className="truncate">{name(n.reseau)}</span>
                 </span>
-                <span className="shrink-0 tabular-nums text-fg-2">
-                  {tpl(m.hospinet.beds_n, { n: fmtInt(n.lits) })} · <span className={`font-semibold ${LOAD_TEXT[level]}`}>{fmtPct(n.pct)}</span>
-                  <span className="sr-only">{m.hospinet[occLabelKey(n.pct)]}</span>
-                </span>
+                {muet ? (
+                  <span className="shrink-0 text-fg-2">{t.hosp_not_reported}</span>
+                ) : (
+                  <span className="shrink-0 tabular-nums text-fg-2">
+                    {tpl(m.hospinet.beds_n, { n: fmtInt(n.lits) })} · <span className={`font-semibold ${LOAD_TEXT[level]}`}>{fmtPct(n.pct)}</span>
+                    <span className="sr-only">{m.hospinet[occLabelKey(n.pct)]}</span>
+                  </span>
+                )}
               </div>
               <span className={`block overflow-hidden rounded-full bg-surface-3 ${big ? "h-2.5" : "h-2"}`} aria-hidden="true">
-                <span className={`block h-full rounded-full ${LOAD_FILL[level]}`} style={{ width: `${Math.max(2, clamped)}%` }} />
+                {!muet && <span className={`block h-full rounded-full ${LOAD_FILL[level]}`} style={{ width: `${Math.max(2, clamped)}%` }} />}
               </span>
             </li>
           );

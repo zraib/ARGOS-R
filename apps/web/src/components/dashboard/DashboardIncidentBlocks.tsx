@@ -3,8 +3,6 @@
 // =========================================================================
 // Blocs incidents de la situation nationale
 // -------------------------------------------------------------------------
-//  - IncidentTypeBars : répartition par catégorie (barres horizontales,
-//    cliquable → sélectionne la catégorie)
 //  - IncidentRows    : liste cliquable d'incidents triés, ouvre la fiche
 //  - IncidentsPanel  : bloc unique — anneau par catégorie, cartes de
 //    catégorie (filtre), compteurs par statut, puis la liste filtrée
@@ -45,48 +43,6 @@ function EmptyNote({ label }: { label: string }) {
   return (
     <div role="status" className="flex h-full min-h-[72px] items-center justify-center text-center text-xs text-fg-3">
       {label}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// IncidentTypeBars — répartition par catégorie, jusqu'à 8 lignes, cliquable
-// ---------------------------------------------------------------------------
-export function IncidentTypeBars({
-  incidents, types, lang, onSelectType,
-}: {
-  incidents: Incident[];
-  types: IncidentTypeDef[];
-  lang: Lang;
-  onSelectType: (type: string) => void;
-}) {
-  const bl = useModules().operations.blocks;
-  const rows = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const i of incidents) counts.set(i.type, (counts.get(i.type) ?? 0) + 1);
-    return [...counts.entries()]
-      .map(([k, n]) => ({ type: k, label: typeLabel(k, types, lang), n }))
-      .sort((a, b) => b.n - a.n);
-  }, [incidents, types, lang]);
-
-  if (!rows.length) return <EmptyNote label={bl.none} />;
-  const max = Math.max(...rows.map((r) => r.n), 1);
-  const show = rows.slice(0, 8);
-  return (
-    <div className="flex h-full w-full min-w-0 flex-col gap-1.5 overflow-y-auto p-0.5 pe-1">
-      {show.map((r) => (
-        <button key={r.type} type="button" onClick={() => onSelectType(r.type)} className={cn(ROW_BTN, "flex-col gap-1.5")}>
-          <span className="flex w-full min-w-0 items-center gap-2">
-            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: incidentColor(r.type) }} />
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{r.label}</span>
-            <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{r.n}</span>
-          </span>
-          <ProgressBar value={(r.n / max) * 100} fill="bg-fg-3" />
-        </button>
-      ))}
-      {rows.length > show.length && (
-        <p className="shrink-0 text-end text-xs text-fg-3">{tpl(bl.more_categories, { n: rows.length - show.length })}</p>
-      )}
     </div>
   );
 }

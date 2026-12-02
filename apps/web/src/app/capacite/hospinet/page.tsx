@@ -118,6 +118,10 @@ export default function HospinetPage() {
   const reaPct = reaTot > 0 ? Math.round((100 * (reaTot - reaLibres)) / reaTot) : null;
   const nonDeclares = hospitals.length - declares.length;
   const sousTitre = nonDeclares > 0 ? tpl(t.kpi_beds_unreported, { n: nonDeclares }) : undefined;
+  // « sur N », suivi du nombre d'établissements qui n'ont rien déclaré : le
+  // total ne couvre alors qu'une partie du réseau, et la tuile le dit.
+  const sousTuile = (total: number) =>
+    [declares.length ? tpl(s.hn_free_of, { t: nf(total) }) : null, sousTitre].filter(Boolean).join(" · ") || undefined;
   const filtered = kindFilter !== "all" || query.trim() !== "";
 
   const open = (id: string) => {
@@ -135,14 +139,14 @@ export default function HospinetPage() {
           value={declares.length ? nf(litsLibres) : "—"}
           icon={UI_ICONS.beds}
           tint={occPct === null ? "gray" : LEVEL_TINT[occLevel(occPct)]}
-          sub={declares.length ? tpl(s.hn_free_of, { t: nf(litsTot) }) : sousTitre}
+          sub={sousTuile(litsTot)}
         />
         <StatTile
           label={t.icu}
           value={declares.length ? nf(reaLibres) : "—"}
           icon={UI_ICONS.heart}
           tint={reaPct === null ? "gray" : LEVEL_TINT[occLevel(reaPct)]}
-          sub={declares.length ? tpl(s.hn_free_of, { t: nf(reaTot) }) : sousTitre}
+          sub={sousTuile(reaTot)}
         />
         <StatTile
           label={t.occupancy}

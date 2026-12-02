@@ -3,7 +3,7 @@
 //
 // Une seule surface, tirée des tokens du thème : elle change donc seule entre
 // sombre et clair. Presque opaque et floutée — sur de l'imagerie satellite, un
-// panneau translucide laissait le relief passer sous le texte.
+// panneau translucide laisserait le relief passer sous le texte.
 export const MAP_SURFACE = "border border-line-strong bg-surface/95 shadow-raised backdrop-blur-md";
 
 /** Tuile en retrait à l'intérieur d'un panneau (résultat, relevé, encart). */

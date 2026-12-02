@@ -66,6 +66,7 @@ export const SHELL_FR = {
   top_search_placeholder: "Nom d'un écran : hospinet, carte, triage…",
   top_search_empty: "Aucun écran ne correspond.",
   top_search_hint: "↑ ↓ pour choisir · Entrée pour ouvrir · Échap pour fermer",
+  top_search_esc: "Échap",
   top_theme_light: "Passer au thème clair",
   top_theme_dark: "Passer au thème sombre",
   top_skip: "Aller au contenu",

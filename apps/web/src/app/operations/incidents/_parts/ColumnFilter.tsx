@@ -12,18 +12,23 @@ const PANEL_W = 208;
  * Filtre de colonne façon tableur : chevron → cases à cocher.
  *
  * Le panneau est posé en `fixed`, à la position du chevron : dans la carte du
- * tableau (qui défile horizontalement) un panneau `absolute` était rogné dès
- * que le filtrage ne laissait que deux ou trois lignes. Il se referme si la
+ * tableau, qui défile horizontalement, un panneau `absolute` serait rogné dès
+ * que le filtrage ne laisse que deux ou trois lignes. Il se referme si la
  * page défile ou change de taille — sa position ne suivrait plus le chevron.
+ *
+ * `onClose` ne fait que fermer : le registre monte chaque filtre deux fois
+ * (grille du téléphone, en-tête du tableau) et les deux écoutent la fenêtre —
+ * deux bascules s'annuleraient.
  */
 export function ColumnFilter({
-  label, options, selected, open, onToggleOpen, onToggle, onClear, clearLabel,
+  label, options, selected, open, onToggleOpen, onClose, onToggle, onClear, clearLabel,
 }: {
   label: string;
   options: { value: string; label: string }[];
   selected: string[];
   open: boolean;
   onToggleOpen: () => void;
+  onClose: () => void;
   onToggle: (v: string) => void;
   onClear: () => void;
   clearLabel: string;
@@ -33,8 +38,8 @@ export function ColumnFilter({
   const panel = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<CSSProperties | null>(null);
   // La fermeture est lue par référence : le parent en recrée une à chaque rendu.
-  const close = useRef(onToggleOpen);
-  close.current = onToggleOpen;
+  const close = useRef(onClose);
+  close.current = onClose;
   const activeF = selected.length > 0;
 
   useLayoutEffect(() => {
@@ -93,7 +98,7 @@ export function ColumnFilter({
       </button>
       {open && place && (
         <>
-          <div className="fixed inset-0 z-40" onClick={onToggleOpen} aria-hidden="true" />
+          <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
           <div
             ref={panel}
             role="group"

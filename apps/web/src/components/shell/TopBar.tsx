@@ -12,7 +12,7 @@ import { NotificationBell } from "@/components/shell/NotificationBell";
 import { LanguageMenu } from "@/components/shell/LanguageMenu";
 import { UserMenu } from "@/components/shell/UserMenu";
 import { ScreenSearch } from "@/components/shell/ScreenSearch";
-import { HOME_HREF, SECTIONS, areaForPath, areaLabel, areaVisible } from "@/lib/nav";
+import { HOME_HREF, SECTIONS, areaEntryHref, areaForPath, areaLabel, areaVisible, moduleEnabled } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import type { Dict } from "@/lib/i18n/translations";
 
@@ -102,14 +102,14 @@ export function TopBar() {
           return (
             <Link
               key={s.key}
-              href={s.href}
+              href={areaEntryHref(s, ctx)}
               data-section={s.key}
               aria-current={active ? "page" : undefined}
               className={`group relative flex items-center gap-2 px-3 text-[13px] font-medium transition-colors xl:px-4 ${active ? "text-fg" : "text-fg-2 hover:text-fg"}`}
             >
               <Icon path={s.icon} size={16} className={`transition-colors ${active ? "text-sec" : "text-fg-3 group-hover:text-sec"}`} />
               <span>{areaLabel(s.key, t)}</span>
-              {s.key === "operations" && activeIncidents > 0 && (
+              {s.key === "operations" && activeIncidents > 0 && moduleEnabled("incidents", ctx) && (
                 <span
                   className="rounded-full bg-danger-500 px-1.5 text-[10px] font-bold leading-[18px] text-white"
                   aria-label={sh.top_active_incidents.replace("{n}", String(activeIncidents))}

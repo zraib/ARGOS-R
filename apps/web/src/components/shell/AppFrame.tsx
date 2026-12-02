@@ -4,11 +4,11 @@ import { useEffect, type ReactNode } from "react";
 import { warmModel } from "@/lib/ai/provider";
 import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
 import { usePathname } from "next/navigation";
-import { useArgos, useModules, type Role } from "@/lib/store";
+import { useArgos, useDict, useModules, type Role } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
 import Image from "next/image";
 import Link from "next/link";
-import { HOME_HREF, areaForPath, gateForPath, moduleEnabled } from "@/lib/nav";
+import { HOME_HREF, areaForPath, documentTitle, gateForPath, moduleEnabled } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { api, getStoredToken, loadSessionContext } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -74,6 +74,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const navOpen = useArgos((s) => s.navOpen);
   const closeNav = useArgos((s) => s.closeNav);
   const m = useModules();
+  const t = useDict();
   const navCtx = useNavContext();
   const aiVisible = flags["assistant"] !== false;
   // Le dock des conversations suit le module de communication : coupé
@@ -191,11 +192,22 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // gauche à droite, en police latine, quand l'interface est en arabe ; un
   // lecteur d'écran choisit sa voix d'après `lang` à la racine.
   useEffect(() => {
+    // Avant que la langue du poste soit relue, `lang` vaut encore le français
+    // par défaut : on laisse ce que le script d'amorçage a posé.
+    if (!prefsReady) return;
     const racine = document.documentElement;
     racine.lang = lang;
     racine.dir = dir;
     racine.classList.toggle("font-arabe", lang === "ar");
-  }, [lang, dir]);
+  }, [prefsReady, lang, dir]);
+
+  // L'onglet du navigateur porte le nom de l'écran : plusieurs onglets IRIS
+  // ouverts se distinguent, et un lecteur d'écran annonce où l'on arrive.
+  const marque = `${t.app} — ${m.shell.hub_eyebrow}`;
+  const titreOnglet = ready && pathname !== HOME_HREF ? `${documentTitle(pathname, t)} — ${t.app}` : marque;
+  useEffect(() => {
+    if (prefsReady) document.title = titreOnglet;
+  }, [prefsReady, titreOnglet]);
 
   // Tant que la session de l'onglet n'est pas relue, on ne sait pas qui est
   // là : montrer l'écran de connexion à quelqu'un de déjà connecté (à chaque

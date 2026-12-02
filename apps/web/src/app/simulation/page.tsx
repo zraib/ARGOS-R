@@ -18,7 +18,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ScreenCard } from "@/components/ui/ScreenCard";
 import { SectionLanding } from "@/components/sections/SectionLanding";
 import { UI_ICONS } from "@/lib/icons";
-import { isActiveIncident, isHazmatType } from "@/lib/derive";
+import { isActiveIncident, isPlumeCandidate } from "@/lib/derive";
 import { HREF, itemVisible, navItem, navLabel, type NavContext, type NavItem, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 
@@ -307,7 +307,7 @@ export default function SimulationPage() {
     v === null ? null : v === 0 ? c.live_none : v === 1 ? c.live_one : tpl(c.live_many, { n: n(v) });
   const fromIncidents = (v: number) => (domainLoaded ? v : null);
   const live: Record<SimKey, string | null> = {
-    nrbc: count(fromIncidents(active.filter((i) => isHazmatType(i.type)).length), s.nrbc),
+    nrbc: count(fromIncidents(active.filter(isPlumeCandidate).length), s.nrbc),
     fire: count(fromIncidents(active.filter((i) => estFeu(i.type)).length), s.fire),
     flood: count(fromIncidents(active.filter((i) => estCrue(i.type)).length), s.flood),
     air: count(aircraft, s.air),

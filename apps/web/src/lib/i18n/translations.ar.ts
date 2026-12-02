@@ -257,7 +257,7 @@ export const AR_DICT: Dict = {
     ops_need_point: "أدخل نقطة تدخّل لإجراء الترتيب.",
     ops_no_candidate: "لا توجد وسيلة تطابق الحاجة ضمن هذا النطاق.",
     ops_not_covered: "الحاجة غير مغطّاة من الشبكة:",
-    ops_rank: "الحاجة مغطّاة بالوحدة الأولى في الترتيب", ops_ranks: "الحاجة مغطّاة بأول {n} وحدات في الترتيب", ops_personnel: "من الأفراد", ops_people: "شخصًا",
+    ops_rank: "الحاجة مغطّاة بالوحدة الأولى في الترتيب", ops_ranks: "الحاجة مغطّاة بأول {n} وحدات في الترتيب", ops_rank_shelter: "الحاجة مغطّاة بمركز الإيواء الأول في الترتيب", ops_ranks_shelter: "الحاجة مغطّاة بأول {n} مراكز إيواء في الترتيب", ops_personnel: "من الأفراد", ops_people: "شخصًا",
     ops_eta: "الطريق", ops_distance: "المسافة", ops_free: "أماكن شاغرة", ops_cumulative: "التراكم", ops_score: "النتيجة",
     ops_part_travel: "الطريق", ops_part_strength: "القوة", ops_part_readiness: "الاستعداد",
     ops_part_capacity: "الأماكن", ops_part_supplies: "التموين",

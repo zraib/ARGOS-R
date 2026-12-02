@@ -46,7 +46,7 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
     void load();
   }, [load]);
 
-  if (!items) return <Loading />;
+  if (!items) return <Loading>{children}</Loading>;
 
   const unit = units.find((u) => u.id === unitId);
   const belowThreshold = items.filter((i) => i.stock < i.threshold);

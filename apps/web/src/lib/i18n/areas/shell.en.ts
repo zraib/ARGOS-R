@@ -57,6 +57,7 @@ export const SHELL_EN: ShellDict = {
   top_search_placeholder: "Screen name: hospinet, map, triage…",
   top_search_empty: "No screen matches.",
   top_search_hint: "↑ ↓ to choose · Enter to open · Esc to close",
+  top_search_esc: "Esc",
   top_theme_light: "Switch to light theme",
   top_theme_dark: "Switch to dark theme",
   top_skip: "Skip to content",

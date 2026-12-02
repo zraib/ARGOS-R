@@ -15,6 +15,7 @@ import { AI_DEFAULT_SETTINGS } from "@/lib/ai/config";
 import { DEFAULT_FLAGS } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
 import { defaultRoleFeatures } from "@/lib/data/users";
+import { loadLangResources } from "@/lib/i18n/loader";
 import {
   THEME_KEY,
   LANG_KEY,
@@ -198,7 +199,10 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     const theme = localStorage.getItem(THEME_KEY);
     const dark = (theme || "dark") !== "light";
     const storedLang = localStorage.getItem(LANG_KEY) as Lang | null;
-    if (storedLang && storedLang !== "fr") get().setLang(storedLang);
+    // Le français est dans le paquet ; l'anglais et l'arabe se chargent à la
+    // demande. L'interface n'apparaît qu'une fois la langue du poste arrivée :
+    // sinon elle s'afficherait d'abord en français, de gauche à droite.
+    const langueACharger = storedLang === "en" || storedLang === "ar" ? storedLang : null;
     // La session survit au rafraîchissement/navigation dans l'onglet (porte de démo ; pas un jeton).
     const authed = sessionStorage.getItem(AUTH_KEY) === "1";
     // Réglages LLM persistés (page Paramètres, Super Admin).
@@ -242,7 +246,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     set((s) => ({
       dark,
       authed,
-      prefsReady: true,
+      prefsReady: langueACharger === null,
       aiSettings,
       flags,
       sounds,
@@ -250,6 +254,13 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       role: storedRole ?? s.role,
       aiLog,
     }));
+    if (langueACharger) {
+      void loadLangResources(langueACharger)
+        .then((res) => set({ lang: langueACharger, dict: res.dict, modulesDict: res.modules }))
+        // Dictionnaire injoignable : on ouvre quand même, en français.
+        .catch(() => {})
+        .finally(() => set({ prefsReady: true }));
+    }
   },
   setFlag: (key, enabled) =>
     set((s) => {

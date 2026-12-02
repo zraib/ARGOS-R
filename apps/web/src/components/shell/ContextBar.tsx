@@ -5,16 +5,8 @@ import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { HREF, PROFILE_HREF, areaDef, areaForPath, areaLabel, groupLabel, keyForPath, navLabel, screenTitle } from "@/lib/nav";
-
-/** Référence lue dans l'adresse ; laissée telle quelle si elle est mal encodée. */
-function safeDecode(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
-}
+import { PROFILE_HREF, areaDef, areaEntryHref, areaForPath, areaLabel, detailOf, groupLabel, keyForPath, navLabel, screenTitle } from "@/lib/nav";
+import { useNavContext } from "@/lib/useNavContext";
 
 /**
  * Bandeau de contexte, sous la barre du haut : où l'on est (section › groupe ›
@@ -28,6 +20,7 @@ export function ContextBar() {
   const sh = useModules().shell;
   const pathname = usePathname();
   const ticker = useArgos((s) => s.feed[0]);
+  const ctx = useNavContext();
   const areaKey = areaForPath(pathname);
   const key = keyForPath(pathname);
   const onProfile = pathname === PROFILE_HREF || pathname.startsWith(PROFILE_HREF + "/");
@@ -38,9 +31,9 @@ export function ContextBar() {
   // Une fiche (un incident) vit SOUS son écran : l'écran devient un maillon
   // cliquable et le titre de la page est la référence de la fiche — sans cela,
   // la fiche d'un incident s'intitulait « Registre des incidents ».
-  const parent = key && pathname.startsWith(HREF[key] + "/") ? HREF[key] : null;
-  const detail = parent ? safeDecode(pathname.slice(parent.length + 1).split("/")[0]) : null;
-  const title = detail ?? (key ? navLabel(key, t) : screenTitle(pathname, t));
+  const fiche = detailOf(pathname);
+  const parent = fiche?.parent ?? null;
+  const title = fiche?.ref ?? (key ? navLabel(key, t) : screenTitle(pathname, t));
   const separator = <Icon path={UI_ICONS.chevronRight} size={11} strokeWidth={2.4} className="shrink-0 text-fg-3 rtl:rotate-180" aria-hidden />;
 
   return (
@@ -49,7 +42,7 @@ export function ContextBar() {
         <ol className="flex min-w-0 items-center gap-2 text-[13px]">
           {area && (
             <li className="flex shrink-0 items-center gap-2">
-              <Link href={area.href} className="font-medium text-sec hover:underline">
+              <Link href={areaEntryHref(area, ctx)} className="font-medium text-sec hover:underline">
                 {areaLabel(area.key, t)}
               </Link>
               {separator}

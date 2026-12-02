@@ -606,7 +606,7 @@ export interface Dict {
   ops_mode_shelter: string; ops_affect_engage_help: string; ops_affect_shelter_help: string; ops_need_strength: string;
   ops_need_people: string; ops_radius: string; ops_from_incident: string; ops_include_deployed: string;
   ops_need_point: string; ops_no_candidate: string; ops_not_covered: string;
-  ops_rank: string; ops_ranks: string; ops_personnel: string; ops_people: string;
+  ops_rank: string; ops_ranks: string; ops_rank_shelter: string; ops_ranks_shelter: string; ops_personnel: string; ops_people: string;
   ops_eta: string; ops_distance: string; ops_free: string; ops_cumulative: string;
   ops_score: string; ops_part_travel: string; ops_part_strength: string; ops_part_readiness: string;
   ops_part_capacity: string; ops_part_supplies: string; ops_excluded: string; ops_excluded_why: string;

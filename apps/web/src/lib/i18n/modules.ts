@@ -428,7 +428,7 @@ export interface ModulesDict {
   sup: { title: string; subtitle: string; viewing: string; back: string; empty: string };
   resp: {
     my_responsibility: string; manage: string; manage_title: string; loading: string;
-    beds_free: string; icu_free: string; icu: string; staff: string; vehicles: string; amb_heli: string;
+    beds_free: string; icu_free: string; icu: string; staff: string;
     load: string; beds_overall: string; wards: string; field_hosp: string; incidents: string;
     no_field: string; no_ward: string; no_incident: string;
     capacities: string; add_ward: string; edit_ward: string; edit: string; delete: string; cancel: string;
@@ -438,7 +438,7 @@ export interface ModulesDict {
     f_beds: string; f_occ: string; f_icu: string; f_icu_occ: string; f_staff: string; f_amb: string; f_heli: string;
     f_ward_name: string; f_ward_name_ph: string; f_status: string; f_chief: string; f_chief_ph: string;
     err_occ: string; err_rea: string; err_name: string; err_denied: string;
-    none_title: string; none_text: string; unassigned_title: string; unassigned_text: string; pending_text: string;
+    none_title: string; none_text: string; unassigned_title: string; unassigned_text: string;
     manage_unit: string; manage_shelter: string;
     u_effectif: string; u_readiness: string; u_posture: string; u_posture_block: string; u_missions: string; u_engaged: string; u_cmdt: string;
     s_places_free: string; s_occupants: string; s_staff: string; s_supplies: string; s_occupancy: string; s_demography: string;
@@ -469,8 +469,8 @@ export interface ModulesDict {
     ward_status: Record<"open" | "saturated" | "closed", string>;
   };
   morgue: {
-    title: string; subtitle: string; refresh: string;
-    sites: string; sites_sub: string; site_fixed: string; site_mobile: string; places_free: string; present: string; pending: string; pending_short: string; unidentified: string;
+    title: string; refresh: string;
+    sites: string; site_fixed: string; site_mobile: string; places_free: string; present: string; pending: string; pending_short: string; unidentified: string;
     deploy: string; deploy_btn: string; deploy_hint: string; d_name: string; d_name_ph: string; d_capacity: string; d_staff: string; d_site: string; d_site_ph: string;
     d_incident: string; d_incident_none: string; d_city: string; d_position_incident: string; d_err: string; deployed: string;
     recall: string; recalled: string; recall_confirm: string;
@@ -722,7 +722,6 @@ export interface ModulesDict {
     level_global: string;
     realtime: string;
     analyzing: string;
-    banner: string;
     incidents: string;
     factors: string;
     h24: string;
@@ -840,8 +839,6 @@ export interface ModulesDict {
     field_hospital: string;
     facilities_camps: string;
     medical_people: string;
-    close_fullscreen: string;
-    expand: string;
     summary_det: string;
     summary_ai: string;
     saturated_pl: string;

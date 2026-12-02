@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { UI_ICONS, TYPE_ICONS } from "@/lib/icons";
 import { canEditMap } from "@/lib/roles";
+import { isPlumeCandidate } from "@/lib/derive";
 import { AircraftPanel } from "@/components/map/AircraftPanel";
 import { PlacePostModal } from "@/components/map/PlacePostModal";
 import { PostToolbox } from "@/components/map/PostToolbox";
@@ -105,7 +106,7 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
   }, [armement]);
 
   /** Incidents chimiques actifs : rendent le bouton NRBC découvrable depuis la carte. */
-  const nrbcIncidents = useMemo(() => incidents.filter((i) => !i.archived && i.nrbc?.family === "C"), [incidents]);
+  const nrbcIncidents = useMemo(() => incidents.filter(isPlumeCandidate), [incidents]);
 
   // L'opérateur arrive depuis « Voir le panache » : le panneau s'ouvre seul
   // (et se referme si la couche est éteinte pendant qu'il est affiché).
@@ -115,13 +116,20 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
   useEffect(() => {
     ouvert.current = openPanel;
   }, [openPanel]);
+  // Un simulateur ouvert sur son propre panneau (feux, crues, trafic aérien) le
+  // garde : un panache resté affiché d'une visite précédente ne le remplace
+  // pas. Seul un panache demandé une fois l'écran ouvert amène le panneau NRBC.
+  const panacheConnu = useRef(initialPanel && initialPanel !== "nrbc" ? plumeIncidentId : null);
   useEffect(() => {
     if (plumeIncidentId) {
+      if (panacheConnu.current === plumeIncidentId) return;
+      panacheConnu.current = plumeIncidentId;
       // Panache demandé depuis une fiche d'incident : au doigt, on vient VOIR
       // la carte — la feuille reste repliée, la pastille du panache y mène.
       if (ouvert.current !== "nrbc") setPliee(true);
       setOpenPanel("nrbc");
     } else {
+      panacheConnu.current = null;
       setOpenPanel((o) => (o === "nrbc" && initialPanel !== "nrbc" ? null : o));
     }
   }, [plumeIncidentId, initialPanel]);

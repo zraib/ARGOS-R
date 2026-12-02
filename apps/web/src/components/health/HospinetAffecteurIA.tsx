@@ -559,7 +559,7 @@ function TopRankCard({ row, where, type, onOpen }: { row: AffecteurRow; where: s
             <li
               key={String(d.key)}
               className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
-                d.present ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-surface-3 text-fg-3"
+                d.present ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-surface-3 text-fg-2"
               }`}
             >
               <Icon path={d.present ? UI_ICONS.check : UI_ICONS.close} size={11} strokeWidth={2.5} />

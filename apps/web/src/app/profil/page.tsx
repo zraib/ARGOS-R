@@ -174,7 +174,7 @@ export default function ProfilPage() {
   return (
     // Marge basse : le dernier bouton doit pouvoir défiler au-dessus des
     // boutons flottants.
-    <section className="mx-auto grid w-full max-w-5xl animate-fade-in grid-cols-1 items-start gap-4 pb-16 motion-reduce:animate-none lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section className="mx-auto grid w-full max-w-5xl animate-fade-in grid-cols-1 items-start gap-4 motion-reduce:animate-none lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-4">
         {/* Identité éditable : photo + nom affiché */}
         <Panel title={m.users.identity}>

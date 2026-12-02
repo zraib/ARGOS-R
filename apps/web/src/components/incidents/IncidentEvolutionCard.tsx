@@ -15,7 +15,7 @@ import type { RiskLevel } from "@/lib/ai/risk/types";
 const LEVEL: Record<RiskLevel, { badge: BadgeType; text: string; bar: string }> = {
   critique: { badge: "high", text: "text-danger-500 dark:text-danger-400", bar: "bg-danger-500" },
   eleve: { badge: "on_hold", text: "text-amber-700 dark:text-amber-400", bar: "bg-amber-500" },
-  modere: { badge: "medium", text: "text-or-500", bar: "bg-or-500" },
+  modere: { badge: "medium", text: "text-accent", bar: "bg-accent-fill" },
   faible: { badge: "active", text: "text-emerald-700 dark:text-emerald-400", bar: "bg-emerald-500" },
 };
 
@@ -26,7 +26,7 @@ const TREND_ICON: Record<EvolutionTrend, string> = {
 };
 
 /** Teinte d'un signal selon son poids dans le score (mêmes seuils que les niveaux). */
-const factorBar = (pct: number) => (pct >= 75 ? "bg-danger-500" : pct >= 50 ? "bg-amber-500" : pct >= 25 ? "bg-or-500" : "bg-emerald-500");
+const factorBar = (pct: number) => (pct >= 75 ? "bg-danger-500" : pct >= 50 ? "bg-amber-500" : pct >= 25 ? "bg-accent-fill" : "bg-emerald-500");
 
 const SUBHEAD = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 

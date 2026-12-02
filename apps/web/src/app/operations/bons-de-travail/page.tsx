@@ -185,7 +185,16 @@ export default function WorkOrdersPage() {
           </button>
         </div>
       )}
-      {orders !== null && !failed && shown.length === 0 && (
+      {orders !== null && !failed && shown.length === 0 && matched.length > 0 && (
+        // Le tableau ne montre pas les bons annulés : s'il ne reste qu'eux, on
+        // le dit et on mène à la liste, où ils sont.
+        <EmptyState carte label={tpl(c.board_only_cancelled, { n: matched.length })}>
+          <button className="btn-discret mx-auto mt-2 text-xs max-lg:min-h-[44px]" onClick={() => setView("list")}>
+            {c.board_see_list}
+          </button>
+        </EmptyState>
+      )}
+      {orders !== null && !failed && matched.length === 0 && (
         <EmptyState carte label={query.trim() ? m.conduite.no_match : m.workorders.empty}>
           {query.trim() && (
             <button className="btn-discret mx-auto mt-2 text-xs max-lg:min-h-[44px]" onClick={() => setQuery("")}>

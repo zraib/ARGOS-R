@@ -29,7 +29,7 @@ import { HREF } from "@/lib/nav";
 // réceptionner, identifier, transférer, voir la chaîne de garde.
 // ============================================================================
 
-export const MORGUE_STATUS_TONE: Record<MorgueStatus, Tone> = MORGUE_SITE_TONES;
+const MORGUE_STATUS_TONE: Record<MorgueStatus, Tone> = MORGUE_SITE_TONES;
 
 /** Action d'une ligne : compacte au bureau, 44 px au doigt. */
 const ROW_BTN = "cible-tactile px-2.5 py-1 text-xs";

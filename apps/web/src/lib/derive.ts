@@ -124,6 +124,15 @@ export function filterActiveIncidents<T extends { st?: string; archived?: boolea
   return list.filter(isActiveIncident);
 }
 
+/**
+ * Incident dont on peut simuler le panache : non archivé, avec une fiche NRBC
+ * de famille chimique. C'est la liste du simulateur ; les compteurs qui
+ * l'annoncent (accueil, page Simulation) en retiennent les incidents actifs.
+ */
+export function isPlumeCandidate(i: { archived?: boolean; nrbc?: { family?: string } | null } | null | undefined): boolean {
+  return i != null && !i.archived && i.nrbc?.family === "C";
+}
+
 // ============================================================================
 // Détail d'un établissement : lits par service et hôpitaux de campagne
 // ----------------------------------------------------------------------------

@@ -164,12 +164,24 @@ export function Gauge({
 }
 
 /** Entité pas encore chargée (premier rendu / requête en vol). */
-export function Loading() {
+/**
+ * Fiche en cours de chargement. `children` — ce qui attend un geste (ordres
+ * reçus, demande de moyen, compte rendu) — ne dépend pas d'elle : il reste
+ * affiché au-dessus, y compris si la fiche ne se résout jamais.
+ */
+export function Loading({ children }: { children?: ReactNode }) {
   const m = useModules();
-  return (
+  const note = (
     <div className="carte animate-fade-in p-6 text-sm text-fg-2" role="status" aria-live="polite">
       {m.resp.loading}
     </div>
+  );
+  if (!children) return note;
+  return (
+    <section className="flex flex-col gap-4">
+      {children}
+      {note}
+    </section>
   );
 }
 
@@ -355,14 +367,3 @@ export function NoResponsibility({ unassigned = false }: { unassigned?: boolean 
   );
 }
 
-/** Nature de responsabilité dont le module n'est pas encore livré. */
-export function PendingModule({ kind, entityId }: { kind: ResponsibilityKind; entityId: string }) {
-  const m = useModules();
-  return (
-    <Notice
-      icon={UI_ICONS.shield}
-      title={m.users.responsibility[kind]}
-      text={`${m.resp.pending_text} (${entityId})`}
-    />
-  );
-}

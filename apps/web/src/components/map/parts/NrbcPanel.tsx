@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
 import { UI_ICONS } from "@/lib/icons";
 import { hazardLabel } from "@/lib/helpers";
+import { isPlumeCandidate } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import { NRBC_LEVEL_COLOR } from "@/lib/map/palette";
 import { MAP_WELL } from "@/lib/map/overlay";
@@ -58,7 +59,7 @@ export function NrbcPanel() {
   const hidePlume = useArgos((s) => s.hidePlume);
 
   /** Incidents chimiques actifs : ceux dont un panache peut se calculer. */
-  const candidats = useMemo(() => incidents.filter((i) => !i.archived && i.nrbc?.family === "C"), [incidents]);
+  const candidats = useMemo(() => incidents.filter(isPlumeCandidate), [incidents]);
   const incident = incidents.find((i) => i.id === plumeIncidentId);
 
   // Aucun panache affiché : le panneau liste les incidents à simuler.

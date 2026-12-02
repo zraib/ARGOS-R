@@ -11,9 +11,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 
-/** Micro-libellé (majuscules espacées) — le surtitre du design system. */
-export const MICRO = "surtitre";
-
 /**
  * Tuile d'indicateur : carré d'icône teinté + libellé + valeur (chiffres
  * tabulaires) + sous-ligne. Même gabarit que `ui/StatTile` ; elle s'en
@@ -46,26 +43,6 @@ export function StatTile({
         {sub != null && <div className={`mt-1 line-clamp-2 break-words text-[11px] font-medium leading-snug ${subColor}`}>{sub}</div>}
       </div>
     </div>
-  );
-}
-
-/** Groupe de boutons segmentés — même présentation que `ui/Segmented`. */
-export function Seg({ children }: { children: ReactNode }) {
-  return <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-line bg-surface-2 p-0.5">{children}</div>;
-}
-
-export function SegBtn({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`flex min-h-[32px] items-center whitespace-nowrap rounded-[10px] px-3 text-[13px] font-medium transition-colors max-lg:min-h-[40px] ${
-        on ? "bg-surface text-fg shadow-card dark:bg-surface-3" : "text-fg-2 hover:text-fg"
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 

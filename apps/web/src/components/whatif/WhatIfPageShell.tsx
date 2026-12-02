@@ -67,8 +67,7 @@ export function WhatIfPageShell() {
   const [qPicker, setQPicker] = useState("");
 
   // À l'ouverture directe de la page, les incidents arrivent APRÈS le premier
-  // rendu : le choix initial trouvait alors une liste vide et l'écran restait
-  // sans incident. On le refait dès qu'ils sont là.
+  // rendu : l'incident est choisi dès qu'ils sont là.
   useEffect(() => {
     if (selectedId && incidents.some((i) => i.id === selectedId)) return;
     const first = incidents.find((i) => !i.archived);
