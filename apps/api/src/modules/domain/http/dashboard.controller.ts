@@ -15,6 +15,8 @@ import { RiskService } from "@/modules/domain/risk.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { CurrentUser } from "@/common/decorators/current-user.decorator";
+import type { AuthUser } from "@/common/types/auth-user";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -26,12 +28,15 @@ export class DashboardController {
     private readonly catalog: CatalogService,
   ) {}
 
+  // Ouvert à tout compte connecté : c'est le contenu qui suit le rôle, section
+  // par section (`CatalogService.forReader`). Un seul verrou sur la route
+  // vidait les écrans de neuf modules pour les rôles qui y ont pourtant droit.
   @Get("catalog")
   @ApiReturns("Catalog")
-  @RequirePermission("dashboard:view")
-  @ApiOperation({ summary: "Catalogue des modules opérationnels (inventaire, triage, ORSEC, …)" })
-  catalogAll() {
-    return this.catalog.all();
+  @SelfService()
+  @ApiOperation({ summary: "Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide" })
+  catalogAll(@CurrentUser() user: AuthUser) {
+    return this.catalog.forReader((p) => user.permissions === "*" || user.permissions.includes(p));
   }
 
   @Get("dashboard/stats")

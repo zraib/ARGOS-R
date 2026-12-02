@@ -103,7 +103,7 @@ export const ADMIN_EN: AdminDict = {
   st_audit_error: "The log could not be read. Check the connection to the IRIS server, then try again.",
   st_audit_filter: "Entries to show",
   st_audit_f_actions: "Actions",
-  st_audit_f_logins: "Sign-ins",
+  st_audit_f_logins: "Sessions",
   st_audit_f_all: "All",
   st_audit_none: "No entry of this kind in the part of the log read so far.",
   st_audit_shown_n: "Entries shown: {n}",
@@ -179,6 +179,9 @@ export const ADMIN_EN: AdminDict = {
   pf_photo_err: "This image could not be read. Choose another one.",
   pf_pw_current: "Current password",
   pf_pw_current_need: "Enter your current password.",
+  pf_pw_current_wrong: "The current password is incorrect.",
+  pf_pw_same: "The new password must differ from the current one.",
+  pf_pw_too_many: "Too many attempts. Wait fifteen minutes before trying again.",
 
   // --- Copilot ---
   cp_quick: "Quick questions",

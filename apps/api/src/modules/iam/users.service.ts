@@ -1080,6 +1080,16 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return u?.assignments;
   }
 
+  /**
+   * Le compte est-il suspendu (implémente `ScopeResolver`) ? Relu par la garde
+   * JWT à chaque requête : une suspension coupe les sessions ouvertes sans
+   * attendre l'expiration de leur jeton. Un compte absent du registre (jeton de
+   * développement, compte du fournisseur d'identité) n'est pas suspendu.
+   */
+  isSuspended(username: string): boolean {
+    return this.users.some((x) => x.matricule.toLowerCase() === username.toLowerCase() && x.disabled);
+  }
+
   /** Entité affectée pour une nature donnée, ou `undefined`. */
   assignedEntity(username: string, kind: ResponsibilityKind): string | undefined {
     return this.resolveScope(username)?.[kind];

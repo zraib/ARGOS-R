@@ -160,7 +160,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     select_role: "Choisir un rôle", empty: "Aucun utilisateur.",
     cp_title: "Changer le mot de passe", cp_hint: "Premier login : définissez votre mot de passe personnel pour activer le compte.",
     cp_new: "Nouveau mot de passe", cp_confirm: "Confirmer le mot de passe", cp_submit: "Définir et continuer", cp_skip: "Ignorer pour l'instant",
-    cp_mismatch: "Les mots de passe ne correspondent pas.", cp_weak: "8 caractères minimum.", cp_done: "Mot de passe défini — compte activé",
+    cp_mismatch: "Les mots de passe ne correspondent pas.", cp_weak: "8 caractères minimum.", cp_same: "Choisissez un mot de passe différent du code provisoire.", cp_failed: "Le mot de passe n'a pas pu être enregistré. Réessayez.", cp_done: "Mot de passe défini — compte activé",
     rc_title: "Sélection du rôle", switch_role: "Changer de rôle", role_switched: "Rôle actif : ", copy_code: "Copier le code", copied_toast: "Code copié dans le presse-papiers", rc_hint: "Vous disposez de plusieurs rôles. Choisissez celui à activer pour cette session.", rc_enter: "Accéder à la plateforme",
     reset_pw: "Réinitialiser le mot de passe",
     reset_pw_body: "Un nouveau code provisoire sera généré : l'ancien mot de passe cessera de fonctionner et l'utilisateur devra en définir un nouveau à sa prochaine connexion.",

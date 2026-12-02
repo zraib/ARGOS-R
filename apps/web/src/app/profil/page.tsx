@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
+import { api, passwordRefusal } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
@@ -146,8 +146,9 @@ export default function ProfilPage() {
   };
 
   /**
-   * Changement de mot de passe. Le mot de passe actuel est exigé à la saisie
-   * et tenu dans l'état du formulaire (`actuel`).
+   * Changement de mot de passe. Le serveur exige le mot de passe actuel ; un
+   * refus dit sur quel champ il porte (actuel faux, nouveau identique à
+   * l'actuel) ou pourquoi il faut attendre (trop d'essais).
    */
   const changePassword = async () => {
     if (!actuel) {
@@ -159,12 +160,27 @@ export default function ProfilPage() {
     if (pass !== confirm) { setPwError({ champ: "nouveau", texte: m.users.cp_mismatch }); return; }
     setBusyPw(true);
     try {
-      // ── Point de passage du mot de passe actuel ───────────────────────────
-      // C'est ici, et nulle part ailleurs, que `actuel` rejoint l'appel : en
-      // argument de `api.changePassword`, quand sa signature le reçoit.
-      // L'appel n'envoie pour l'heure que le nouveau mot de passe.
-      const issue = await issueDe(() => api.changePassword(pass));
-      if (!issue.ok) { setPwError({ champ: null, texte: messageEchec(a, issue.code) }); return; }
+      let res: Awaited<ReturnType<typeof api.changePassword>>;
+      try {
+        res = await api.changePassword(pass, actuel);
+      } catch {
+        setPwError({ champ: null, texte: messageEchec(a, 0) });
+        return;
+      }
+      if (!res.response.ok) {
+        const motif = passwordRefusal(res.error);
+        if (motif === "current_password_invalid") {
+          setPwError({ champ: "actuel", texte: a.pf_pw_current_wrong });
+          actuelRef.current?.focus();
+        } else if (motif === "password_unchanged") {
+          setPwError({ champ: "nouveau", texte: a.pf_pw_same });
+        } else if (res.response.status === 429) {
+          setPwError({ champ: null, texte: a.pf_pw_too_many });
+        } else {
+          setPwError({ champ: null, texte: messageEchec(a, res.response.status) });
+        }
+        return;
+      }
       setActuel(""); setPass(""); setConfirm("");
       showToast(t.pr_saved);
     } finally {

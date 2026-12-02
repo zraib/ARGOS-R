@@ -165,13 +165,40 @@ describe("visibilité", () => {
     for (const role of ROLES) expect(itemVisible(navItem("myresp")!, ctx(role)), role).toBe(RESPONSABLES.includes(role));
   });
 
-  it("chaque rôle garde les quatre sections, et aucune n'est vide", () => {
+  it("chaque rôle garde ses sections, aucune n'est vide ; la Simulation se ferme aux deux rôles sans carte ni conduite", () => {
+    // Responsables de morgue et de moyens : ni carte, ni rôle de conduite — aucun
+    // simulateur ne leur est ouvert, l'accueil montre la section verrouillée.
+    const sansSimulation: Role[] = ["resp_morgue", "resp_equipment"];
     for (const role of ROLES) {
       for (const section of SECTIONS) {
-        expect(areaVisible(section, ctx(role)), `${role} / ${section.key}`).toBe(true);
+        const attendue = !(section.key === "simulation" && sansSimulation.includes(role));
+        expect(areaVisible(section, ctx(role)), `${role} / ${section.key}`).toBe(attendue);
         expect(visibleGroups(section, ctx(role)).every((g) => g.items.length > 0)).toBe(true);
       }
     }
+  });
+
+  it("un rôle sans les incidents entre dans les Opérations par son premier écran ouvert", () => {
+    // Le responsable d'abri n'a pas la mosaïque : la section s'ouvre sur la carte.
+    const operations = areaDef("operations");
+    expect(itemVisible(operations.home, ctx("resp_shelter"))).toBe(false);
+    expect(areaEntryHref(operations, ctx("resp_shelter"))).toBe(HREF.map);
+    expect(areaEntryHref(operations, ctx("opcom"))).toBe(HREF.mosaic);
+  });
+
+  it("un écran qui exige une permission de lecture suit celles du rôle, une fois connues", () => {
+    const avec = (role: Role, permissions: NavContext["permissions"]): NavContext => ({ ...ctx(role), permissions });
+    const sismo = navItem("seismic")!;
+    const air = navItem("simAir")!;
+    // Inconnues (pas encore lues) : l'écran reste, le serveur tranchera.
+    expect(itemVisible(sismo, ctx("greencell"))).toBe(true);
+    expect(itemVisible(sismo, avec("greencell", null))).toBe(true);
+    // Connues : sans la permission, l'écran sort du menu.
+    expect(itemVisible(sismo, avec("greencell", ["incidents:view", "map:view"]))).toBe(false);
+    expect(itemVisible(sismo, avec("opcom", ["seismic:view"]))).toBe(true);
+    expect(itemVisible(sismo, avec("superadmin", "*"))).toBe(true);
+    expect(itemVisible(air, avec("resp_unit", ["map:view"]))).toBe(false);
+    expect(itemVisible(air, avec("opcom", ["map:view", "aviation:view"]))).toBe(true);
   });
 
   it("un module coupé disparaît du menu, avec les écrans qui en dépendent", () => {
@@ -185,10 +212,11 @@ describe("visibilité", () => {
   });
 
   it("la matrice rôle → fonctionnalités ferme un écran à un rôle sans le fermer aux autres", () => {
-    // Par défaut, la cellule orange n'a ni Hospinet ni la répartition.
-    expect(itemVisible(navItem("hospitals")!, ctx("orangecell"))).toBe(false);
+    // Par défaut, la cellule orange n'a ni la répartition ni le triage.
     expect(itemVisible(navItem("dispatch")!, ctx("orangecell"))).toBe(false);
-    expect(itemVisible(navItem("hospitals")!, ctx("opcom"))).toBe(true);
+    expect(itemVisible(navItem("triage")!, ctx("orangecell"))).toBe(false);
+    expect(itemVisible(navItem("dispatch")!, ctx("opcom"))).toBe(true);
+    expect(itemVisible(navItem("hospitals")!, ctx("orangecell"))).toBe(true);
   });
 
   it("gateForPath rend l'écran qui garde un chemin", () => {

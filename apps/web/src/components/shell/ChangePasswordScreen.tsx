@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { api } from "@/lib/api";
+import { api, passwordRefusal } from "@/lib/api";
 import { AuthAccount, AuthAlert, AuthStage, AuthSubmit, PasswordField } from "@/components/shell/LoginScreen";
 
 /**
@@ -39,12 +39,16 @@ export function ChangePasswordScreen() {
     setBusy(true);
     try {
       const res = await api.changePassword(pass);
-      if (res.error) {
-        setError(m.users.cp_weak);
+      if (!res.response.ok) {
+        // Le nouveau mot de passe ne peut pas être le code provisoire lui-même.
+        setError(passwordRefusal(res.error) === "password_unchanged" ? m.users.cp_same : m.users.cp_failed);
         return;
       }
       completePasswordChange();
       showToast(m.users.cp_done);
+    } catch {
+      // Liaison coupée : rien n'a été enregistré.
+      setError(m.users.cp_failed);
     } finally {
       setBusy(false);
     }

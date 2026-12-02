@@ -50,11 +50,11 @@ describe("messageEchec — la phrase d'une écriture échouée", () => {
   });
 });
 
-describe("journal d'audit — ouvertures de session et gestes", () => {
+describe("journal d'audit — mouvements de session et gestes", () => {
   const entree = (seq: number, path: string) => ({ seq, path });
 
-  it("connexion, jeton de développement et choix du rôle sont des ouvertures de session", () => {
-    for (const path of ["/api/auth/login", "/api/auth/login?next=1", "/api/auth/login/", "/api/auth/dev-token", "/api/auth/select-role", "/auth/login"]) {
+  it("connexion, jeton de développement, choix du rôle et déconnexion sont des mouvements de session", () => {
+    for (const path of ["/api/auth/login", "/api/auth/login?next=1", "/api/auth/login/", "/api/auth/dev-token", "/api/auth/select-role", "/api/auth/logout", "/auth/login"]) {
       expect(estConnexion({ path }), path).toBe(true);
     }
   });

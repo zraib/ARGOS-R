@@ -22,6 +22,7 @@ import type { Dict } from "@/lib/i18n/translations";
 import { NAV_ICONS, UI_ICONS, TYPE_ICONS, KPI_ICONS } from "@/lib/icons";
 import { AI_ENABLED } from "@/lib/ai/config";
 import type { Role } from "@/lib/roles";
+import { mayRead, type Permissions } from "@/lib/permissions";
 
 export type SectionKey = "anticipation" | "capacite" | "operations" | "simulation";
 /** Une aire de navigation : l'une des quatre sections, ou l'administration. */
@@ -74,6 +75,12 @@ export interface NavItem {
    * n'est pas l'écran lui-même : un simulateur posé sur la carte suit la carte.
    */
   gate?: NavKey;
+  /**
+   * Permission de lecture sans laquelle le serveur ne sert pas les données de
+   * l'écran (`"seismic:view"`). Un rôle qui ne la détient pas ne voit pas
+   * l'écran ; tant que les permissions de la session sont inconnues, il reste.
+   */
+  needs?: string;
   /** L'écran occupe toute la surface utile (carte) : ni marge ni en-tête de page. */
   bleed?: boolean;
 }
@@ -222,7 +229,7 @@ export const AREAS: NavArea[] = [
     icon: AREA_ICONS.anticipation,
     home: item("watch"),
     groups: [
-      { key: "veille", items: [item("seismic")] },
+      { key: "veille", items: [item("seismic", { needs: "seismic:view" })] },
       // La prédiction lit la situation nationale : elle suit son module.
       { key: "prevision", items: [item("prediction", { gate: "dashboard" }), item("analytics")] },
       { key: "planification", items: [item("orsec"), item("plans")] },
@@ -294,7 +301,7 @@ export const AREAS: NavArea[] = [
           item("simNrbc", { gate: "map", roles: CONDUITE, bleed: true }),
           item("simFire", { gate: "map", bleed: true }),
           item("simFlood", { gate: "map", bleed: true }),
-          item("simAir", { gate: "map", bleed: true }),
+          item("simAir", { gate: "map", needs: "aviation:view", bleed: true }),
           item("simulation", { roles: ["superadmin", "admin", "strategic", "tacom"] }),
         ],
       },
@@ -352,6 +359,8 @@ export interface NavContext {
   flags: Record<string, boolean>;
   /** Matrice rôle → fonctionnalités servie par l'API. */
   roleFeatures: Partial<Record<Role, Record<string, boolean>>>;
+  /** Permissions effectives du rôle actif (`/iam/me`) ; absentes ou `null` tant qu'elles ne sont pas lues. */
+  permissions?: Permissions;
 }
 
 /** Le module est-il ouvert à ce rôle (interrupteur global + matrice) ? */
@@ -360,13 +369,15 @@ export function moduleEnabled(key: NavKey, ctx: NavContext): boolean {
 }
 
 /**
- * Un écran est visible s'il n'est pas réservé à d'autres rôles et si son module
- * (ou celui dont il dépend) est ouvert. Le masquage n'est pas une sécurité —
+ * Un écran est visible s'il n'est pas réservé à d'autres rôles, si le rôle
+ * détient la permission de lecture qu'il exige (`needs`) et si son module (ou
+ * celui dont il dépend) est ouvert. Le masquage n'est pas une sécurité —
  * l'API refuse de toute façon — mais un menu qui montre un cul-de-sac est un
  * défaut d'ergonomie.
  */
 export function itemVisible(it: NavItem, ctx: NavContext): boolean {
   if (it.roles && !it.roles.includes(ctx.role)) return false;
+  if (it.needs && !mayRead(ctx.permissions ?? null, it.needs)) return false;
   return moduleEnabled(it.gate ?? it.key, ctx);
 }
 

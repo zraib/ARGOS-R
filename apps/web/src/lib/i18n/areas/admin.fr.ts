@@ -116,7 +116,7 @@ export const ADMIN_FR = {
   /** Tri des entrées : gestes d'administration, ouvertures de session, ou tout. */
   st_audit_filter: "Entrées à afficher",
   st_audit_f_actions: "Actions",
-  st_audit_f_logins: "Connexions",
+  st_audit_f_logins: "Sessions",
   st_audit_f_all: "Tout",
   st_audit_none: "Aucune entrée de ce type dans la partie lue du journal.",
   st_audit_shown_n: "Entrées affichées : {n}",
@@ -194,6 +194,9 @@ export const ADMIN_FR = {
   pf_photo_err: "Cette image n'a pas pu être lue. Choisissez-en une autre.",
   pf_pw_current: "Mot de passe actuel",
   pf_pw_current_need: "Saisissez votre mot de passe actuel.",
+  pf_pw_current_wrong: "Le mot de passe actuel est incorrect.",
+  pf_pw_same: "Le nouveau mot de passe doit être différent de l'actuel.",
+  pf_pw_too_many: "Trop d'essais. Patientez quinze minutes avant de réessayer.",
 
   // --- Copilot ---
   cp_quick: "Questions rapides",

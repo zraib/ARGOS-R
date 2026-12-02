@@ -121,7 +121,9 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
       if (edit) {
         mk.on("dragend", () => {
           const { lng, lat } = mk.getLngLat();
-          void useArgos.getState().movePost(p.id, [lng, lat]);
+          void useArgos.getState().movePost(p.id, [lng, lat]).then((ecrit) => {
+            if (!ecrit) useArgos.getState().showToast(useArgos.getState().dict.toast_fail);
+          });
         });
       }
       rt.markers.push(mk);

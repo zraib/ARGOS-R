@@ -1,17 +1,18 @@
 // Journal d'audit : tri de ses entrées pour la lecture. Le serveur y inscrit
-// chaque écriture réussie, ouvertures de session comprises ; celles-ci sont de
-// loin les plus nombreuses et noient les gestes d'administration.
+// chaque écriture réussie, ouvertures et fermetures de session comprises ;
+// celles-ci sont de loin les plus nombreuses et noient les gestes
+// d'administration.
 
-/** Ce que l'écran montre : les gestes, les ouvertures de session, ou tout. */
+/** Ce que l'écran montre : les gestes, les mouvements de session, ou tout. */
 export type FiltreJournal = "actions" | "connexions" | "tout";
 
-/** Routes d'ouverture de session : connexion, jeton de développement, choix du rôle. */
-const OUVERTURES = ["/auth/login", "/auth/dev-token", "/auth/select-role"];
+/** Routes de session : connexion, jeton de développement, choix du rôle, déconnexion. */
+const SESSIONS = ["/auth/login", "/auth/dev-token", "/auth/select-role", "/auth/logout"];
 
-/** Vrai pour une entrée d'ouverture de session (la route est lue sans ses paramètres). */
+/** Vrai pour une entrée de session, ouverture ou fermeture (la route est lue sans ses paramètres). */
 export function estConnexion(entree: { path: string }): boolean {
   const route = entree.path.split("?")[0].replace(/\/+$/, "");
-  return OUVERTURES.some((o) => route.endsWith(o));
+  return SESSIONS.some((o) => route.endsWith(o));
 }
 
 /** Les entrées retenues par un filtre, dans l'ordre reçu. */

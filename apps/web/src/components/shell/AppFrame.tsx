@@ -5,13 +5,15 @@ import { warmModel } from "@/lib/ai/provider";
 import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useArgos, useDict, useModules, type Role } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
 import Image from "next/image";
 import Link from "next/link";
-import { HOME_HREF, areaForPath, documentTitle, gateForPath, itemVisible } from "@/lib/nav";
+import { HOME_HREF, areaForPath, documentTitle, gateForPath, itemVisible, moduleEnabled } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
-import { api, getStoredToken, loadSessionContext } from "@/lib/api";
+import { api, getStoredToken } from "@/lib/api";
+import { hasPermission } from "@/lib/permissions";
+import { useMyPermissions } from "@/lib/usePermissions";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { LoginScreen } from "@/components/shell/LoginScreen";
@@ -70,12 +72,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const mustChooseRole = useArgos((s) => s.mustChooseRole);
   const lang = useArgos((s) => s.lang);
   const flags = useArgos((s) => s.flags);
-  const role = useArgos((s) => s.role);
-  const roleFeatures = useArgos((s) => s.roleFeatures);
   const hydratePrefs = useArgos((s) => s.hydratePrefs);
   const setSession = useArgos((s) => s.setSession);
-  const setFlags = useArgos((s) => s.setFlags);
-  const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
   const loadDomain = useArgos((s) => s.loadDomain);
   const rtConnect = useArgos((s) => s.rtConnect);
   const rtDisconnect = useArgos((s) => s.rtDisconnect);
@@ -87,10 +85,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const m = useModules();
   const t = useDict();
   const navCtx = useNavContext();
-  const aiVisible = flags["assistant"] !== false;
-  // Le dock des conversations suit le module de communication : coupé
-  // globalement ou pour le rôle, il disparaît avec lui.
-  const commsVisible = flags["comms"] !== false && roleFeatures[role]?.["comms"] !== false;
+  const permissions = useMyPermissions();
+  // L'assistant et le dock des conversations suivent leur module : coupé
+  // globalement ou fermé au rôle actif, ils disparaissent avec lui.
+  const aiVisible = moduleEnabled("assistant", navCtx);
+  const commsVisible = moduleEnabled("comms", navCtx);
   const ready = authed && !mustChangePassword && !mustChooseRole;
   const pathname = usePathname();
   const areaKey = areaForPath(pathname);
@@ -115,13 +114,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         if (resolved) setSession(token, resolved);
       })
       .catch(() => {});
-    loadSessionContext()
-      .then((ctx) => {
-        if (ctx.flags) setFlags(ctx.flags);
-        if (ctx.roleFeatures) setRoleFeatures(ctx.roleFeatures as Record<Role, Record<string, boolean>>);
-      })
-      .catch(() => {});
-  }, [hydratePrefs, setSession, setFlags, setRoleFeatures]);
+  }, [hydratePrefs, setSession]);
 
   // Charge le domaine (incidents, unités, hôpitaux, fil) dès que la session est
   // prête — après le login comme après une restauration de session.
@@ -147,16 +140,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
     if (ready) primeAudio();
   }, [ready]);
 
-  // Flux temps réel : ouvert avec la session, fermé avec elle. C'est CE FLUX
-  // qui fait la présence — un compte est en ligne tant qu'il est ouvert. Le
-  // brancher ici plutôt que sur l'écran de communication est délibéré : la
-  // cloche doit compter les messages même quand on regarde la carte, et un
-  // officier reste joignable où qu'il soit dans l'application.
+  // Flux temps réel : ouvert avec la session, fermé avec elle. Le brancher ici
+  // plutôt que sur l'écran de communication est délibéré : la cloche doit
+  // compter les messages même quand on regarde la carte, et un officier reste
+  // joignable où qu'il soit dans l'application. Il appartient au centre de
+  // communication : un rôle qui n'y a pas accès ne l'ouvre pas.
+  const canConverse = hasPermission(permissions, "comms:view");
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !canConverse) return;
     rtConnect();
     return () => rtDisconnect();
-  }, [ready, rtConnect, rtDisconnect]);
+  }, [ready, canConverse, rtConnect, rtDisconnect]);
 
   // Boucles ouvertes : effet PROPRE, lié à la session et non à la simulation.
   // Les greffer sur le tick de simulation les aurait éteintes avec elle —

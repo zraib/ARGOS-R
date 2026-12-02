@@ -12,12 +12,12 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { useArgos, useDict, useModules, type Role } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
-import { api, loadSessionContext } from "@/lib/api";
+import { api } from "@/lib/api";
 import { SECTIONS, areaLabel, type SectionKey } from "@/lib/nav";
 
 // ============================================================================
@@ -268,8 +268,7 @@ export function LoginScreen() {
   const t = useDict();
   const a = useModules().admin;
   const beginSession = useArgos((s) => s.beginSession);
-  const setFlags = useArgos((s) => s.setFlags);
-  const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
+  const refreshAccess = useArgos((s) => s.refreshAccess);
   const showToast = useArgos((s) => s.showToast);
   const [user, setUser] = useState("m.zraib");
   const [pass, setPass] = useState("");
@@ -320,7 +319,8 @@ export function LoginScreen() {
         return;
       }
       const d = res.data;
-      // Pose le jeton avant de charger le contexte (flags + fonctionnalités).
+      // La session posée, le store lit ce que le serveur règle pour elle
+      // (modules, fonctionnalités du rôle) ; on attend cette lecture.
       beginSession({
         token: d.access_token,
         role: d.role,
@@ -328,9 +328,7 @@ export function LoginScreen() {
         mustChangePassword: d.mustChangePassword,
         mustChooseRole: d.mustChooseRole,
       });
-      const ctx = await loadSessionContext();
-      if (ctx.flags) setFlags(ctx.flags);
-      if (ctx.roleFeatures) setRoleFeatures(ctx.roleFeatures as Record<Role, Record<string, boolean>>);
+      await refreshAccess();
       showToast(t.lg_toast);
     } catch (e) {
       // Trace développeur : sans elle, toute exception (réseau, code, URL) se

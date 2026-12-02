@@ -114,7 +114,7 @@ describe("IAM — changement de mot de passe", () => {
   });
 
   describe("compte suspendu", () => {
-    it("changer son mot de passe depuis un jeton encore valide ne lève pas la suspension", async () => {
+    it("un jeton encore valide ne permet plus de changer le mot de passe, et la suspension tient", async () => {
       const su = (await base().post("/api/auth/dev-token").send({ username: "su.test", role: "superadmin" }).expect(201)).body.access_token as string;
       const cree = await base().post("/api/iam/users").set(auth(su)).send({ matricule: "a.suspendre", nom: "À Suspendre", roles: ["strategic"] }).expect(201);
       const id = cree.body.user.id as string;
@@ -123,16 +123,17 @@ describe("IAM — changement de mot de passe", () => {
       const jeton = (await connecter("a.suspendre", "motdepasse1").expect(201)).body.access_token as string;
 
       await base().post(`/api/iam/users/${id}/active`).set(auth(su)).send({ active: false }).expect(201);
-      await changer(jeton, { newPassword: "motdepasse2", currentPassword: "motdepasse1" }).expect(201);
+      // Le jeton du compte suspendu est refusé : le mot de passe ne change pas.
+      await changer(jeton, { newPassword: "motdepasse2", currentPassword: "motdepasse1" }).expect(401);
 
       const registre = (await base().get("/api/iam/users").set(auth(su)).expect(200)).body as { id: string; status: string }[];
       expect(registre.find((u) => u.id === id)?.status).toBe("inactive");
-      // Suspendu, le compte ne se reconnecte avec aucun de ses mots de passe.
-      await connecter("a.suspendre", "motdepasse2").expect(401);
+      // Suspendu, le compte ne se reconnecte pas.
       await connecter("a.suspendre", "motdepasse1").expect(401);
-      // Réactivé par un administrateur, il retrouve l'accès avec le dernier posé.
+      // Réactivé par un administrateur, il retrouve l'accès avec son mot de passe, inchangé.
       await base().post(`/api/iam/users/${id}/active`).set(auth(su)).send({ active: true }).expect(201);
-      await connecter("a.suspendre", "motdepasse2").expect(201);
+      await connecter("a.suspendre", "motdepasse2").expect(401);
+      await connecter("a.suspendre", "motdepasse1").expect(201);
     });
   });
 

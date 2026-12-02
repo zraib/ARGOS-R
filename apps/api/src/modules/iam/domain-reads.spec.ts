@@ -25,7 +25,7 @@ const LECTURES: [string, Permission | null][] = [
   ["/api/feed", "dashboard:view"],
   ["/api/dispatch/queue", "dispatch:view"],
   ["/api/dispatch/movements", "dispatch:view"],
-  ["/api/catalog", "dashboard:view"],
+  ["/api/catalog", null],
   ["/api/comms", "comms:view"],
   ["/api/reference", null],
   ["/api/incident-types", "incidents:view"],

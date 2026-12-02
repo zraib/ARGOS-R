@@ -50,6 +50,9 @@ export class JwtAuthGuard implements CanActivate {
     if (!role) throw new UnauthorizedException("Aucun rôle IRIS dans le jeton");
 
     const username = claims.preferred_username ?? String(claims.sub ?? "inconnu");
+    // Un compte suspendu perd l'accès dès la requête suivante : son jeton, encore
+    // valide, ne suffit plus.
+    if (this.scopes?.isSuspended(username)) throw new UnauthorizedException("Compte suspendu");
     req.user = {
       sub: String(claims.sub ?? ""),
       username,

@@ -600,6 +600,8 @@ export interface ModulesDict {
     cp_skip: string;
     cp_mismatch: string;
     cp_weak: string;
+    cp_same: string;
+    cp_failed: string;
     cp_done: string;
     rc_title: string;
     switch_role: string;

@@ -116,6 +116,8 @@ comptes multi-rôles.
 2. Le déclarer dans `lib/nav.ts` (`HREF`, icône, groupe d'une section)
 3. Ajouter les chaînes dans les trois langues (`lib/i18n/`, dont `areas/`)
 4. Si l'écran est pilotable par rôle : ajouter la fonctionnalité à
-   `MODULE_FEATURES` côté API et à la matrice rôle→fonctionnalités
+   `MODULE_FEATURES` côté API, puis côté poste dans `lib/data/users.ts`
+   (`API_FEATURE_OF`, `MODULE_FEATURES`, `DEFAULT_ROLE_FEATURES`) ; les deux
+   tables par défaut sont figées par un test de chaque côté
 5. Consommer les données via le store, jamais par un `fetch` direct
 6. **Vérifier dans le navigateur** — le typecheck ne suffit pas

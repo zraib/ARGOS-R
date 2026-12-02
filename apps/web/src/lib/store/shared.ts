@@ -9,7 +9,8 @@
 import { type StreamHandle } from "@/lib/realtime/stream";
 import type { components } from "@/lib/api-client/openapi";
 import type { AiIncidentRow, AiHospitalRow, AiTopEquip, AiAnswerStats, AiCrossBlock, AiSuggestion } from "@/lib/ai/assistant";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import type { AiUnitResult } from "@/lib/ai/assistant";
 import type { Assignments, Role } from "@/lib/roles";
 import type { RiskPrediction } from "@/lib/ai/risk/types";
@@ -107,6 +108,8 @@ export function clearAiLogFor(userId: string | null | undefined): void {
  * `origin` reste posée ici, à l'identique de l'ancien comportement.
  */
 export async function fetchRiskPredictions(): Promise<RiskPrediction[]> {
+  // Réservé au tableau de bord général : un rôle qui ne l'a pas n'envoie rien.
+  if (!mayRead(await loadMyPermissions(), "dashboard:view")) return [];
   const res = await api.getDashboardRisk();
   return (res.data?.predictions ?? []).map((p) => ({ ...p, origin: "deterministic" as const }));
 }

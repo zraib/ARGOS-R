@@ -10,7 +10,8 @@ import type { ArgosState } from "@/lib/store";
 import type {
   Lang,
   } from "@/lib/types";
-import { api, getStoredToken, loadSessionContext } from "@/lib/api";
+import { api, getStoredToken, loadMyPermissions, loadSessionContext } from "@/lib/api";
+import type { Permissions } from "@/lib/permissions";
 import { AI_DEFAULT_SETTINGS } from "@/lib/ai/config";
 import { DEFAULT_FLAGS } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
@@ -59,6 +60,12 @@ export interface SessionSlice {
   // --- IAM : matrice rôle→fonctionnalités (chargée depuis l'API, pilote la nav) ---
   /** fonctionnalités (modules) autorisées par rôle — source de vérité : API */
   roleFeatures: Record<Role, Record<string, boolean>>;
+  /**
+   * Permissions effectives du rôle actif, telles que le serveur les résout
+   * (`/iam/me`) ; `null` tant qu'elles ne sont pas lues. Le menu s'en sert pour
+   * ne pas proposer un écran dont le serveur refuserait les données.
+   */
+  permissions: Permissions;
   // --- actions ---
   /** Ouvre la session depuis la réponse de l'API (/auth/login). */
   beginSession: (init: SessionInit) => void;
@@ -66,8 +73,8 @@ export interface SessionSlice {
   setFlags: (flags: Record<string, boolean>) => void;
   setRoleFeatures: (rf: Record<Role, Record<string, boolean>>) => void;
   /**
-   * Relit au serveur les interrupteurs de module et la matrice rôle →
-   * fonctionnalités, et les applique. Lancée d'office à chaque ouverture de
+   * Relit au serveur les interrupteurs de module, la matrice rôle →
+   * fonctionnalités et les permissions du rôle actif, et les applique. Lancée d'office à chaque ouverture de
    * session, restauration d'onglet et changement de rôle actif ; une lecture
    * qui échoue est retentée tant que la session reste ouverte.
    */
@@ -98,25 +105,26 @@ let accessRetry: ReturnType<typeof setTimeout> | null = null;
 let accessToken: string | null = null;
 
 /**
- * Lit les interrupteurs de module et la matrice rôle → fonctionnalités pour le
- * jeton courant et les applique. Ce qui n'a pas pu être lu garde sa valeur et
+ * Lit les interrupteurs de module, la matrice rôle → fonctionnalités et les
+ * permissions du rôle actif pour le jeton courant, et les applique. Ce qui n'a pas pu être lu garde sa valeur et
  * une nouvelle lecture est programmée.
  */
-async function syncAccess(apply: (patch: Partial<Pick<SessionSlice, "flags" | "roleFeatures">>) => void, attempt = 0): Promise<void> {
+async function syncAccess(apply: (patch: Partial<Pick<SessionSlice, "flags" | "roleFeatures" | "permissions">>) => void, attempt = 0): Promise<void> {
   if (accessRetry) clearTimeout(accessRetry);
   accessRetry = null;
   const token = getStoredToken();
   accessToken = token;
   if (!token) return;
-  const ctx = await loadSessionContext();
+  const [ctx, permissions] = await Promise.all([loadSessionContext(), loadMyPermissions()]);
   // Session fermée ou rôle changé pendant la lecture : la réponse appartient à
   // un jeton qui n'est plus celui de l'onglet, la lecture du nouveau fait foi.
   if (getStoredToken() !== token) return;
   apply({
     ...(ctx.flags ? { flags: ctx.flags } : {}),
     ...(ctx.roleFeatures ? { roleFeatures: ctx.roleFeatures } : {}),
+    ...(permissions ? { permissions } : {}),
   });
-  if (ctx.flags && ctx.roleFeatures) return;
+  if (ctx.flags && ctx.roleFeatures && permissions) return;
   if (accessRetry) clearTimeout(accessRetry);
   accessRetry = setTimeout(
     () => void syncAccess(apply, attempt + 1),
@@ -137,6 +145,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
   apiConnected: false,
   flags: DEFAULT_FLAGS,
   roleFeatures: defaultRoleFeatures(),
+  permissions: null,
   // Ouvre la session à partir de la réponse de l'API (/auth/login). La persistance
   // se limite au jeton + à l'identité de session (aucune donnée de domaine locale).
   beginSession: (init) => {
@@ -150,6 +159,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       authed: true,
       apiConnected: true,
       token: init.token,
+      permissions: null,
       role: init.role,
       sessionUser: init.sessionUser,
       mustChangePassword: init.mustChangePassword,
@@ -177,6 +187,8 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       mustChangePassword: false,
       mustChooseRole: false,
       aiLog: loadAiLogFor(get().sessionUser?.matricule),
+      // Un autre jeton porte peut-être un autre rôle : ses permissions sont à relire.
+      ...(get().token !== token ? { permissions: null } : {}),
     });
     // Onglet restauré : la relecture de ce jeton est déjà partie (`hydratePrefs`).
     if (accessToken !== token) void get().refreshAccess();
@@ -213,6 +225,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       authed: false,
       apiConnected: false,
       token: null,
+      permissions: null,
       sessionUser: null,
       mustChangePassword: false,
       mustChooseRole: false,
@@ -227,7 +240,9 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       sessionStorage.setItem(TOKEN_KEY, token);
       sessionStorage.setItem(SESSION_ROLE_KEY, role);
     }
-    set({ token, role, mustChooseRole: false });
+    // Les permissions du rôle quitté ne valent pas pour le nouveau : inconnues
+    // jusqu'à leur relecture.
+    set({ token, role, mustChooseRole: false, permissions: null });
     void get().refreshAccess();
   },
   // Rôle actif choisi (compte multi-rôles) : l'API a émis un nouveau jeton.

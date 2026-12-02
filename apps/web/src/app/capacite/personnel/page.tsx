@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import { Icon } from "@/components/ui/Icon";
 import { StatTile } from "@/components/ui/StatTile";
 import { Pill } from "@/components/ui/Pill";
@@ -50,8 +51,8 @@ export default function PersonnelPage() {
   useEffect(() => {
     let vivant = true;
     void (async () => {
-      // L'API décide : un refus de `/iam/users` fait passer à l'annuaire.
-      const users = await api.listUsers().catch(() => null);
+      // Le registre des comptes pour qui peut le lire, l'annuaire pour les autres.
+      const users = mayRead(await loadMyPermissions(), "users:view") ? await api.listUsers().catch(() => null) : null;
       if (!vivant) return;
       if (users?.data && Array.isArray(users.data)) {
         setSource({ kind: "users", users: users.data });

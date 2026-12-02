@@ -21,6 +21,9 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
 - Le **rôle** est lu dans le jeton.
 - Les **permissions sont résolues côté serveur** depuis le rôle
   (`permissionsForRole`). Une permission portée par le client est ignorée.
+- Un **compte suspendu est refusé** (`401`) à chaque requête, même porteur
+  d'un jeton encore valide : la suspension est relue dans le registre, jamais
+  dans le jeton. Réactivé, le compte retrouve l'accès avec le même jeton.
 - `@Public()` ouvre explicitement une route. Trois seulement : `/health`,
   `/auth/login`, `/auth/dev-token`. Cette dernière répond 403 dès que
   `NODE_ENV=production`, même en `AUTH_MODE=dev` (la station déployée) : elle
@@ -32,10 +35,21 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   `POST auth/change-password`, `POST auth/logout`, `GET auth/llm-access`,
   `GET tracking/trackers/mine`, `POST tracking/trackers/:id/position`) ; les
   autres servent ce dont chaque poste a besoin pour s'afficher juste
-  (`GET reference`, `GET flags`, `GET iam/role-features`) — un module coupé,
-  ou fermé à un rôle, ne l'est vraiment que si la session concernée peut lire
-  le réglage. Leur écriture reste gardée (`settings:update`, `users:update`).
-  La liste fermée de ces routes est tenue par `authz-coverage.spec.ts`.
+  (`GET reference`, `GET flags`, `GET iam/role-features`, `GET catalog`) — un
+  module coupé, ou fermé à un rôle, ne l'est vraiment que si la session
+  concernée peut lire le réglage. Leur écriture reste gardée
+  (`settings:update`, `users:update`). La liste fermée de ces routes est tenue
+  par `authz-coverage.spec.ts`.
+- `GET catalog` est ouverte, **son contenu ne l'est pas** : chaque section
+  n'est servie qu'au rôle qui tient la permission de lecture de son module
+  (`CATALOG_SECTION_PERMISSION` — parc et mouvements sous `equipment:view`,
+  effectifs sous `personnel:view`, triage et victimes sous `triage:view`,
+  abris, dégâts, ORSEC, plans, ICS, rapports et analyses sous leur `:view`) ;
+  `dashboard:view` les ouvre toutes. Une section fermée garde sa forme, vide.
+  Verrouillé par `modules/domain/catalog-reader.spec.ts`.
+- **Archiver un incident** (`PATCH /incidents/:id` avec `archived`) exige
+  `incidents:archive` en plus de `incidents:update` : modifier une fiche ne
+  donne pas le droit de la retirer de la mosaïque.
 - Tout le reste est **refusé par défaut** — et **chaque route doit le dire** :
   `modules/iam/authz-coverage.spec.ts` parcourt tous les contrôleurs et échoue
   si une route ne porte ni `@RequirePermission`, ni `@SelfService`, ni
@@ -72,8 +86,9 @@ appliquées par le serveur :
   code provisoire.
 
 Dix mots de passe actuels faux par compte et par quart d'heure, puis `429`.
-Changer son mot de passe ne lève pas une suspension : seul un administrateur
-réactive un compte. Verrouillé par `modules/iam/password-change.spec.ts`.
+Un compte suspendu ne change pas son mot de passe — son jeton est refusé —
+et seul un administrateur le réactive. Verrouillé par
+`modules/iam/password-change.spec.ts`.
 
 **Présence** (« en ligne » dans la gestion des utilisateurs) : un compte est en
 ligne s'il a ouvert une session (`POST /auth/login`), ne l'a pas fermée
@@ -392,7 +407,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**340 tests, 31 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**652 tests, 70 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -405,7 +420,8 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `iam/users.spec.ts` | cycle de vie des comptes, règles d'attribution des rôles |
 | `flags/flags.spec.ts` · `iam/role-features-read.spec.ts` | un réglage d'accès que la session concernée ne peut pas lire ; une écriture sans `settings:update` / `users:update` ; une clé de module ou un nom d'écran inconnus du serveur |
 | `iam/password-change.spec.ts` | un nouveau mot de passe identique au secret en cours ; un changement sans le mot de passe actuel hors premier login ; des essais sans borne |
-| `iam/presence.spec.ts` | un compte déconnecté, suspendu, supprimé ou muet depuis cinq minutes encore compté « en ligne » |
+| `iam/presence.spec.ts` | un compte déconnecté, suspendu, supprimé ou muet depuis cinq minutes encore compté « en ligne » ; un compte suspendu servi sur la foi de son jeton |
+| `domain/catalog-reader.spec.ts` | une section du catalogue servie à un rôle qui n'a pas la lecture de son module |
 | `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |
 | `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali → sa région, place d'armes → sa zone, opcom/tacom/cellules → leur incident |

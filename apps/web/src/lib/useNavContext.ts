@@ -5,13 +5,14 @@ import { useArgos } from "@/lib/store";
 import type { NavContext } from "@/lib/nav";
 
 /**
- * Ce que la session voit : rôle actif, interrupteurs de module et matrice
- * rôle → fonctionnalités. À passer tel quel à `itemVisible`, `visibleGroups`
+ * Ce que la session voit : rôle actif, interrupteurs de module, matrice
+ * rôle → fonctionnalités et permissions du rôle. À passer tel quel à `itemVisible`, `visibleGroups`
  * et `areaVisible` (lib/nav.ts).
  */
 export function useNavContext(): NavContext {
   const role = useArgos((s) => s.role);
   const flags = useArgos((s) => s.flags);
   const roleFeatures = useArgos((s) => s.roleFeatures);
-  return useMemo(() => ({ role, flags, roleFeatures }), [role, flags, roleFeatures]);
+  const permissions = useArgos((s) => s.permissions);
+  return useMemo(() => ({ role, flags, roleFeatures, permissions }), [role, flags, roleFeatures, permissions]);
 }

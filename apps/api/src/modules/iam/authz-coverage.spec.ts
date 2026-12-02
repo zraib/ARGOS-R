@@ -66,6 +66,10 @@ describe("couverture des gardes", () => {
       // Relais /llm (forwardAuth Traefik) : vérifie la session de l'appelant, ne rend rien.
       "iam/auth.controller.ts : GET llm-access → llmAccess",
       "domain/http/dashboard.controller.ts : GET reference → reference",
+      // Catalogue : la route est ouverte, son contenu ne l'est pas — chaque section
+      // est filtrée par la permission de son module (`CatalogService.forReader`,
+      // prouvé par `catalog-reader.spec.ts`).
+      "domain/http/dashboard.controller.ts : GET catalog → catalogAll",
       // Partage de position par l'application (ADR 0008, révision) : un compte ne
       // lit et ne verse que SON partage — la propriété est vérifiée par le service.
       "tracking/http/tracking.controller.ts : GET trackers/mine → mine",

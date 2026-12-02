@@ -536,7 +536,9 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
 
   it("la table des lectures couvre les dix-huit routes du chargement", () => {
     expect(Object.keys(DOMAIN_READS).sort()).toEqual(Object.keys(ROUTES_DOMAINE).sort());
-    expect(Object.entries(DOMAIN_READS).filter(([, p]) => p === null).map(([k]) => k)).toEqual(["reference"]);
+    // Ouvertes à tout compte connecté : le référentiel, et le catalogue — dont le
+    // serveur ne sert à chaque rôle que les sections qu'il peut lire.
+    expect(Object.entries(DOMAIN_READS).filter(([, p]) => p === null).map(([k]) => k)).toEqual(["catalog", "reference"]);
   });
 
   it("le Super Administrateur (joker) lit les dix-huit routes", async () => {
@@ -561,8 +563,8 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
       [
         "/api/incidents", "/api/incident-types", "/api/hospitals", "/api/field-hospitals",
         "/api/comms", "/api/comms/responsables", "/api/comms/notices", "/api/posts", "/api/morgues",
-        // Ouverte à tout compte connecté.
-        "/api/reference",
+        // Ouvertes à tout compte connecté.
+        "/api/reference", "/api/catalog",
       ].sort(),
     );
     const s = useArgos.getState();
@@ -584,12 +586,14 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     useArgos.getState().chooseRole(etroit, "resp_hospital");
     serveur.appels.length = 0;
     await useArgos.getState().loadDomain({ ai: false });
-    expect(routesLues()).toEqual(["/api/incident-types", "/api/incidents", "/api/reference"]);
+    expect(routesLues()).toEqual(["/api/catalog", "/api/incident-types", "/api/incidents", "/api/reference"]);
     const s = useArgos.getState();
     // Lectures ouvertes : relues.
     expect(s.incidents).toHaveLength(1);
     expect(s.incidentTypes).toHaveLength(1);
     expect(s.provinces).toHaveLength(1);
+    // Le catalogue est relu lui aussi : le serveur en filtre les sections selon le rôle.
+    expect(s.catalog).toMatchObject({ marque: "catalogue du serveur" });
     // Lectures fermées : vidées, pas gardées de l'ancien rôle.
     expect(s.units).toEqual([]);
     expect(s.hospitals).toEqual([]);
@@ -604,7 +608,6 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.rtNotices).toEqual([]);
     expect(s.dashStats).toBeNull();
     expect(s.subCatalog).toEqual({ types: [], byParent: {} });
-    expect(s.catalog).toBe(EMPTY_CATALOG);
     expect(s.comCats).toEqual([]);
     expect(s.comMsgs).toEqual({});
     expect(s.comMembers).toEqual({ online: [], offline: [], voice: [] });

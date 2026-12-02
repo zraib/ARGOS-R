@@ -107,7 +107,7 @@ export const ADMIN_AR: AdminDict = {
   st_audit_error: "تعذّرت قراءة السجل. تحقّق من الاتصال بخادم IRIS ثم أعد المحاولة.",
   st_audit_filter: "القيود المراد عرضها",
   st_audit_f_actions: "الإجراءات",
-  st_audit_f_logins: "تسجيلات الدخول",
+  st_audit_f_logins: "الجلسات",
   st_audit_f_all: "الكل",
   st_audit_none: "لا يوجد قيد من هذا النوع في الجزء المقروء من السجل.",
   st_audit_shown_n: "القيود المعروضة: {n}",
@@ -183,6 +183,9 @@ export const ADMIN_AR: AdminDict = {
   pf_photo_err: "تعذّرت قراءة هذه الصورة. اختر صورة أخرى.",
   pf_pw_current: "كلمة السر الحالية",
   pf_pw_current_need: "أدخل كلمة سرك الحالية.",
+  pf_pw_current_wrong: "كلمة السر الحالية غير صحيحة.",
+  pf_pw_same: "يجب أن تختلف كلمة السر الجديدة عن الحالية.",
+  pf_pw_too_many: "محاولات كثيرة. انتظر خمس عشرة دقيقة قبل إعادة المحاولة.",
 
   // --- المساعد Copilot ---
   cp_quick: "أسئلة سريعة",

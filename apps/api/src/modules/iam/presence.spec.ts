@@ -100,14 +100,17 @@ describe("Présence — connexion, déconnexion, suspension, suppression", () =>
     expect(reactive.body).toMatchObject({ status: "active", online: false });
   });
 
-  it("un compte suspendu dont le poste appelle encore l'API reste hors ligne", async () => {
+  it("un compte suspendu est refusé (401) malgré un jeton encore valide, et reste hors ligne ; réactivé, son jeton sert de nouveau", async () => {
     const t = await connecter("y.tazi", "argos");
     const tazi = await compte("y.tazi");
     const su = await token("su.test", "superadmin");
-    await base().post(`/api/iam/users/${tazi!.id}/active`).set(auth(su)).send({ active: false }).expect(201);
     await base().get("/api/iam/me").set(auth(t)).expect(200);
+    await base().post(`/api/iam/users/${tazi!.id}/active`).set(auth(su)).send({ active: false }).expect(201);
+    await base().get("/api/iam/me").set(auth(t)).expect(401);
+    await base().get("/api/incidents").set(auth(t)).expect(401);
     expect((await compte("y.tazi"))?.online).toBe(false);
     await base().post(`/api/iam/users/${tazi!.id}/active`).set(auth(su)).send({ active: true }).expect(201);
+    await base().get("/api/iam/me").set(auth(t)).expect(200);
   });
 
   it("supprimer un compte connecté le retire du registre, donc de la présence", async () => {

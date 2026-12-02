@@ -5,7 +5,7 @@ import { useArgos, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
-import { api, loadSessionContext } from "@/lib/api";
+import { api } from "@/lib/api";
 import { AuthAccount, AuthAlert, AuthStage, AuthSubmit } from "@/components/shell/LoginScreen";
 
 /**
@@ -18,8 +18,7 @@ export function RoleChooserScreen() {
   const a = m.admin;
   const sessionUser = useArgos((s) => s.sessionUser);
   const chooseRole = useArgos((s) => s.chooseRole);
-  const setFlags = useArgos((s) => s.setFlags);
-  const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
+  const refreshAccess = useArgos((s) => s.refreshAccess);
 
   const roles = sessionUser?.roles ?? [];
   const [picked, setPicked] = useState<Role | null>(roles[0] ?? null);
@@ -40,10 +39,8 @@ export function RoleChooserScreen() {
         return;
       }
       chooseRole(token, role);
-      // Recharge le contexte avec le rôle actif (flags + fonctionnalités).
-      const ctx = await loadSessionContext();
-      if (ctx.flags) setFlags(ctx.flags);
-      if (ctx.roleFeatures) setRoleFeatures(ctx.roleFeatures as Record<Role, Record<string, boolean>>);
+      // Les réglages du rôle actif (modules, fonctionnalités) sont relus par le store.
+      await refreshAccess();
     } catch {
       setError(true);
     } finally {

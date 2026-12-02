@@ -1374,7 +1374,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) */
+        /** Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide */
         get: operations["DashboardController_catalogAll"];
         put?: never;
         post?: never;

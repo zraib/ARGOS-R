@@ -12,7 +12,8 @@
 import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
@@ -279,9 +280,12 @@ export default function SimulationPage() {
   useEffect(() => {
     if (!airOpen || feed) return;
     let vivant = true;
-    void api.getAircraft().then(({ data }) => {
+    void (async () => {
+      // Le suivi aérien a sa propre permission : sans elle, la carte garde son tiret.
+      if (!mayRead(await loadMyPermissions(), "aviation:view")) return;
+      const { data } = await api.getAircraft();
       if (vivant && data) setRegistered(data.filter((a) => !a.archived).length);
-    });
+    })();
     return () => {
       vivant = false;
     };

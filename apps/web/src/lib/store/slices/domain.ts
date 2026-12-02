@@ -93,7 +93,8 @@ export interface DomainSlice {
   loadDeployable: () => Promise<void>;
   loadPosts: () => Promise<void>;
   createPost: (incidentId: string, body: { kind: PostKind; ll: [number, number]; label?: string; entityId?: string; matricule?: string }) => Promise<void>;
-  movePost: (id: string, ll: [number, number]) => Promise<void>;
+  /** Déplace un poste ; rend faux si le serveur a refusé — le poste est alors relu à sa place. */
+  movePost: (id: string, ll: [number, number]) => Promise<boolean>;
   deletePost: (id: string) => Promise<void>;
   comCollapsed: Record<string, boolean>;
   // --- données de référence (depuis l'API) ---
@@ -177,7 +178,7 @@ export const DOMAIN_READS = {
   feed: "dashboard:view",
   queue: "dispatch:view",
   movements: "dispatch:view",
-  catalog: "dashboard:view",
+  catalog: null,
   comms: "comms:view",
   reference: null,
   incidentTypes: "incidents:view",
@@ -369,10 +370,11 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   // réel qui suit l'écriture relit la liste et confirme.
   movePost: async (id, ll) => {
     const post = get().posts.find((p) => p.id === id);
-    if (!post) return;
+    if (!post) return false;
     set({ posts: get().posts.map((p) => (p.id === id ? { ...p, ll } : p)) });
-    const res = await api.updatePost(post.incidentId, id, { ll });
-    if (res.error) await get().loadPosts();
+    const ecrit = await api.updatePost(post.incidentId, id, { ll }).then((res) => !res.error, () => false);
+    if (!ecrit) await get().loadPosts();
+    return ecrit;
   },
   deletePost: async (id) => {
     const post = get().posts.find((p) => p.id === id);
