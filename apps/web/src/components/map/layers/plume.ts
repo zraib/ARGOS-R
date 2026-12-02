@@ -12,6 +12,7 @@ import { useArgos } from "@/lib/store";
 import { SmokeLayer } from "@/lib/map/smoke";
 import { interpolatePlume, PLUME_LEVEL_COLOR } from "@/lib/map/canvas/plume";
 import type { NrbcPlume } from "@/lib/types";
+import { NRBC_LEVEL_COLOR, NRBC_SMOKE_COLOR } from "@/lib/map/palette";
 
 export class PlumeRuntime {
   smoke: SmokeLayer | null = null;
@@ -57,8 +58,8 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
           [Math.min(...lons), Math.min(...lats)],
           [Math.max(...lons), Math.max(...lats)],
         ],
-        // Marge à gauche : le panneau NRBC (300 px) recouvre la carte au-delà de `lg`.
-        { padding: { top: 80, bottom: 80, left: map.getContainer().clientWidth >= 1024 ? 380 : 60, right: 60 }, duration: 900, maxZoom: 13 },
+        // Marge à gauche : le rail d'outils et le panneau NRBC (400 px) recouvrent la carte au-delà de `lg`.
+        { padding: { top: 80, bottom: 80, left: map.getContainer().clientWidth >= 1024 ? 420 : 60, right: 60 }, duration: 900, maxZoom: 13 },
       );
       rt.fitFor = plumeIncidentId;
     }
@@ -94,8 +95,8 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
   if (plumeEnvelope) {
     // Enveloppe prudente : directive de STYLE, pas d'union géométrique —
     // toutes les zones remplies de la même teinte, plus de hiérarchie.
-    map.setPaintProperty("nrbc-plume-fill", "fill-color", "#EF4444");
-    map.setPaintProperty("nrbc-plume-line", "line-color", "#EF4444");
+    map.setPaintProperty("nrbc-plume-fill", "fill-color", NRBC_LEVEL_COLOR.danger);
+    map.setPaintProperty("nrbc-plume-line", "line-color", NRBC_LEVEL_COLOR.danger);
     map.setFilter("nrbc-plume-fill", withVigilance(null));
     map.setFilter("nrbc-plume-line", withVigilance(null));
     map.setFilter("nrbc-plume-line-2", ["==", ["get", "model"], "__none__"]);
@@ -134,8 +135,7 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
     // traîne dit la dilution — même information que le gabarit, rendue
     // continue par le nuanceur.
     const level = diffusion?.properties?.level === "vigilance" ? "vigilance" : "protection";
-    const core = plumeEnvelope ? "#DC2626" : level === "vigilance" ? "#EAB308" : "#F97316";
-    const tail = plumeEnvelope ? "#FCA5A5" : level === "vigilance" ? "#FEF3C7" : "#FED7AA";
+    const { core, tail } = NRBC_SMOKE_COLOR[plumeEnvelope ? "envelope" : level];
     rt.smoke.set({
       ring: smokeOn ? (ring ?? null) : null,
       source: (inc?.ll as [number, number] | undefined) ?? null,
@@ -161,7 +161,7 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
     const tilted = map.getPitch() > 30;
     map.setLayoutProperty("nrbc-plume-3d", "visibility", plume3d && tilted && plumeIncidentId ? "visible" : "none");
     map.setFilter("nrbc-plume-3d", withVigilance(plumeEnvelope ? null : ["==", ["get", "model"], primary]));
-    map.setPaintProperty("nrbc-plume-3d", "fill-extrusion-color", plumeEnvelope ? "#EF4444" : PLUME_LEVEL_COLOR);
+    map.setPaintProperty("nrbc-plume-3d", "fill-extrusion-color", plumeEnvelope ? NRBC_LEVEL_COLOR.danger : PLUME_LEVEL_COLOR);
     // Les deux se complètent : la nappe volumique donne la HAUTEUR du nuage —
     // un gaz dense rampe, un gaz léger monte — que des bouffées à plat ne
     // peuvent pas rendre. Elle est seulement retenue sous la fumée pour ne pas

@@ -2,20 +2,17 @@
 
 import { useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import {
-  type HospinetFacts,
-} from "@/lib/ai/llmHospinetSummary";
-import {
-  fmtInt,
-  fmtPct,
-  } from "@/components/health/parts/shared";
+import { type HospinetFacts } from "@/lib/ai/llmHospinetSummary";
+import { HealthGlyph } from "@/components/health/HealthGlyph";
+import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
+import { fmtInt, fmtPct, occLevel } from "@/components/health/parts/shared";
 
-
-// ===========================================================================
-// 3 · Barres horizontales · Réseaux militaire / civil + catégories
-// ===========================================================================
-export 
-function NetworksBars({
+/**
+ * Les deux réseaux, militaire et civil : occupation des lits, puis de la
+ * réanimation, puis le compte des établissements par catégorie. Le symbole de
+ * chaque catégorie est celui de la carte (hexagone militaire, cercle civil).
+ */
+export function NetworksBars({
   networks,
   kinds,
   big = false,
@@ -25,189 +22,58 @@ function NetworksBars({
   big?: boolean;
 }) {
   const m = useModules();
-  const W = big ? 560 : 340;
-  const H = big ? 80 : 150;
-  const padL = big ? 80 : 60;
-  const padR = big ? 18 : 8;
-  const padT = big ? 14 : 8;
-  const innerW = W - padL - padR;
-  const barH = big ? 18 : 12;
-  const gap = big ? 12 : 10;
-  const startY = padT;
-
-  const labelFs = big ? 12 : 9.5;
-  const valueFs = big ? 11 : 8.5;
-  const kindFs = big ? 11 : 8.5;
+  const name = (r: "militaire" | "civil") => (r === "militaire" ? m.hospinet.network_mil : m.hospinet.network_civ);
 
   return (
-    <div className={`flex w-full flex-col ${big ? "gap-3" : "gap-2"}`}>
-      <svg
-        width="100%"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="xMidYMid meet"
-        aria-hidden
-      >
-        {networks.map((n, i) => {
-          const y = startY + i * (barH + gap);
+    <div className={`flex w-full flex-col ${big ? "gap-5" : "gap-4"}`}>
+      <ul aria-label={m.sante.hn_chart_alt_networks} className="flex flex-col gap-3">
+        {networks.map((n) => {
+          const level = occLevel(n.pct);
           const clamped = Math.max(0, Math.min(100, n.pct));
-          const w = Math.max(2, (clamped / 100) * innerW);
-          const color = n.reseau === "militaire" ? "#C9A84C" : "#3B82F6";
-          const label = n.reseau === "militaire" ? m.hospinet.network_mil : m.hospinet.network_civ;
-          const labelInside = w > (big ? 130 : 62);
           return (
-            <g key={n.reseau}>
-              <text
-                x={padL - (big ? 12 : 6)}
-                y={y + barH / 2 + (big ? 5 : 3.5)}
-                textAnchor="end"
-                className="fill-gray-700 dark:fill-rdia-200"
-                style={{ fontSize: labelFs, fontWeight: big ? 800 : 600 }}
-              >
-                {label}
-              </text>
-              <rect
-                x={padL}
-                y={y}
-                width={innerW}
-                height={barH}
-                rx={big ? 5 : 2.5}
-                fill="#E5E7EB"
-                opacity="0.45"
-              />
-              <rect
-                x={padL}
-                y={y}
-                width={w}
-                height={barH}
-                rx={big ? 5 : 2.5}
-                fill={color}
-              >
-                <title>
-                  {tpl(m.hospinet.free_of_beds, { l: label, f: n.free, b: n.lits, p: fmtPct(n.pct) })}
-                </title>
-              </rect>
-              {labelInside ? (
-                <text
-                  x={padL + (big ? 10 : 4)}
-                  y={y + barH / 2 + (big ? 4.5 : 3)}
-                  style={{ fontSize: valueFs, fontWeight: 800 }}
-                  fill="#fff"
-                >
-                  {tpl(m.hospinet.pct_beds, { p: fmtPct(n.pct), n: fmtInt(n.lits) })}
-                </text>
-              ) : (
-                <text
-                  x={padL + w + (big ? 8 : 3)}
-                  y={y + barH / 2 + (big ? 4.5 : 3)}
-                  style={{ fontSize: valueFs, fontWeight: 800 }}
-                  className="fill-gray-800 dark:fill-white"
-                >
-                  {fmtPct(n.pct)} · {fmtInt(n.lits)}
-                </text>
-              )}
-            </g>
+            <li key={n.reseau} title={tpl(m.hospinet.free_of_beds, { l: name(n.reseau), f: n.free, b: n.lits, p: fmtPct(n.pct) })}>
+              <div className={`mb-1.5 flex items-baseline justify-between gap-3 ${big ? "text-sm" : "text-xs"}`}>
+                <span className="flex min-w-0 items-center gap-1.5 font-medium text-fg">
+                  <HealthGlyph kind={n.reseau === "militaire" ? "mil" : "civ_reg"} size={big ? 16 : 14} />
+                  <span className="truncate">{name(n.reseau)}</span>
+                </span>
+                <span className="shrink-0 tabular-nums text-fg-2">
+                  {tpl(m.hospinet.beds_n, { n: fmtInt(n.lits) })} · <span className={`font-semibold ${LOAD_TEXT[level]}`}>{fmtPct(n.pct)}</span>
+                </span>
+              </div>
+              <span className={`block overflow-hidden rounded-full bg-surface-3 ${big ? "h-2.5" : "h-2"}`} aria-hidden="true">
+                <span className={`block h-full rounded-full ${LOAD_FILL[level]}`} style={{ width: `${Math.max(2, clamped)}%` }} />
+              </span>
+            </li>
           );
         })}
-        {/* Légende catégories (mode compact seulement) */}
-        {!big && (
-          <g transform={`translate(${padL - 2}, ${startY + 2 * (barH + gap) + 6})`}>
-            {kinds.slice(0, 4).map((k, i) => {
-              const col = i % 2;
-              const row = Math.floor(i / 2);
-              const cx_ = col * 132;
-              const cy_ = row * 15;
-              return (
-                <g key={k.kind ?? i} transform={`translate(${cx_}, ${cy_})`}>
-                  <rect
-                    x={0}
-                    y={2}
-                    width={8}
-                    height={8}
-                    rx={1.5}
-                    fill={k.color}
-                  />
-                  <text
-                    x={12}
-                    y={9}
-                    className="fill-gray-700 dark:fill-rdia-200"
-                    style={{ fontSize: kindFs, fontWeight: 600 }}
-                  >
-                    {k.label}
-                    <tspan className="opacity-60" style={{ fontWeight: 500 }}>
-                      {" "}
-                      {tpl(m.hospinet.count_fac, { n: k.count })}
-                    </tspan>
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-        )}
-      </svg>
+      </ul>
 
-      {/* Légende catégories (mode big) — HTML centré */}
-      {big && (
-        <div className="mx-auto grid w-full max-w-[520px] grid-cols-2 gap-y-2 gap-x-6">
-          {kinds.slice(0, 4).map((k) => (
-            <div key={k.kind ?? k.label} className="flex items-center gap-2.5">
-              <div
-                className="h-3 w-3 shrink-0 rounded-[2.5px] shadow-inner"
-                style={{ background: k.color }}
-              />
-              <span className="text-[11.5px] font-medium text-gray-700 dark:text-rdia-200">
-                {k.label}
-                <span className="opacity-60">{tpl(m.hospinet.count_fac, { n: k.count })}</span>
-              </span>
+      {/* Réanimation par réseau : le chiffre qui décide d'une évacuation lourde. */}
+      {!big && (
+        <dl className="grid grid-cols-2 gap-2">
+          {networks.map((n) => (
+            <div key={n.reseau} className="rounded-xl border border-line bg-surface-2 px-3 py-2">
+              <dt className="truncate text-[11px] font-medium uppercase tracking-wide text-fg-3">{tpl(m.sante.hn_icu_net, { l: name(n.reseau) })}</dt>
+              <dd className="text-sm font-semibold tabular-nums text-fg">
+                {fmtInt(n.reaFree)}
+                <span className="font-normal text-fg-3"> / {fmtInt(n.rea)}</span>
+              </dd>
+              <dd className={`text-xs tabular-nums ${LOAD_TEXT[occLevel(n.reaPct)]}`}>{tpl(m.sante.hn_occ_of, { p: fmtPct(n.reaPct) })}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       )}
 
-      {!big && (
-        <div
-          className={`grid grid-cols-2 ${big ? "gap-4 max-w-[560px]" : "gap-1.5"}`}
-        >
-          {networks.map((n) => {
-            const reaPct = n.reaPct;
-            const color =
-              reaPct >= 92
-                ? "text-danger-500 dark:text-danger-300"
-                : reaPct >= 75
-                  ? "text-or-500 dark:text-or-400"
-                  : "text-green-600 dark:text-green-400";
-            const header =
-              big
-                ? "text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-300"
-                : "text-[8.5px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
-            const valueCls = big
-              ? `text-[22px] font-extrabold tabular-nums ${color}`
-              : `text-[11px] font-bold tabular-nums ${color}`;
-            return (
-              <div
-                key={n.reseau}
-                className={
-                  big
-                    ? "rounded-xl border border-gray-200 bg-white p-4 text-center dark:border-rdia-500 dark:bg-rdia-700"
-                    : "rounded-md border border-gray-100 bg-gray-50/70 px-1.5 py-1 text-center dark:border-rdia-600 dark:bg-rdia-800/40"
-                }
-              >
-                <div className={header}>
-                  REA {n.reseau === "militaire" ? "militaire" : "civil"}
-                </div>
-                <div className={valueCls}>
-                  {fmtInt(n.reaFree)}
-                  <span className="opacity-60">/{fmtInt(n.rea)}</span>
-                </div>
-                {big && (
-                  <div className="mt-1 text-[12px] font-medium text-gray-500 dark:text-rdia-300">
-                    {fmtPct(reaPct)} d'occupation
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <ul className={`grid gap-x-4 gap-y-1.5 ${big ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2"}`}>
+        {kinds.slice(0, 4).map((k) => (
+          <li key={k.kind ?? k.label} className="flex min-w-0 items-center gap-1.5 text-xs text-fg-2">
+            {k.kind ? <HealthGlyph kind={k.kind} size={14} /> : <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-fg-3" aria-hidden="true" />}
+            <span className="truncate">{k.label}</span>
+            <span className="shrink-0 tabular-nums text-fg-3">{tpl(m.hospinet.count_fac, { n: k.count }).replace(/^\s*·\s*/, "")}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

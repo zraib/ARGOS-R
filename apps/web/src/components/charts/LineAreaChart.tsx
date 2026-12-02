@@ -1,10 +1,17 @@
 "use client";
 
 // ============================================================================
-// ARGOS — graphe d'évolution (SVG pur, sans dépendance externe)
-// Série temporelle à deux courbes : aire dorée (incidents déclarés) + ligne
-// verte (clôturés). Utilisé par le tableau de bord national (évolution 30 j).
+// IRIS — graphe d'évolution (SVG pur, sans dépendance externe)
+// Série temporelle à deux courbes : aire pleine (incidents déclarés) et ligne
+// tiretée (clôturés). Utilisé par le tableau de situation (évolution 30 j).
+//
+// Les deux séries se distinguent par la couleur ET par le trait (plein /
+// tireté) : la légende reprend le même trait, la lecture ne dépend pas de la
+// teinte. Grille et étiquettes prennent les tokens du thème.
 // ============================================================================
+
+import { Panel } from "@/components/ui/Panel";
+import { SERIE } from "@/components/charts/palette";
 
 export interface EvolutionPoint {
   d: string;
@@ -36,62 +43,68 @@ export function LineAreaChart({ titre, data, labelOpened, labelClosed, bare = fa
     data.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(get(p)).toFixed(1)}`).join(" ");
   const area = `${line((p) => p.opened)} L${xAt(data.length - 1).toFixed(1)},${(PAD.top + innerH).toFixed(1)} L${PAD.left},${(PAD.top + innerH).toFixed(1)} Z`;
 
-  // Graduations Y (4 lignes) + étiquettes X clairsemées (1 sur 6).
-  const ticks = [0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f));
+  // Graduations Y (4 lignes, sans doublon quand le maximum est petit) +
+  // étiquettes X clairsemées (1 sur 6).
+  const ticks = [...new Set([0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f)))].filter((v) => v > 0);
 
   const legend = (
-    <div className="flex items-center gap-3 text-[10px] text-gray-500 dark:text-rdia-300">
-      <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-or-500" />{labelOpened}</span>
-      <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-500" />{labelClosed}</span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-2">
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden className="h-0.5 w-4 rounded-full" style={{ backgroundColor: SERIE.accent }} />
+        {labelOpened}
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span aria-hidden className="w-4 border-t-2 border-dashed" style={{ borderColor: SERIE.nominal }} />
+        {labelClosed}
+      </span>
     </div>
   );
 
   const chart =
     data.length === 0 ? (
-      <div className="flex flex-1 items-center justify-center text-xs text-gray-400 dark:text-rdia-400">—</div>
+      <div role="status" className="flex flex-1 items-center justify-center text-xs text-fg-3">—</div>
     ) : (
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" preserveAspectRatio="xMidYMid meet" role="img" aria-label={titre}>
-          {/* grille + graduations */}
-          {ticks.map((v) => (
-            <g key={v}>
-              <line x1={PAD.left} x2={W - PAD.right} y1={yAt(v)} y2={yAt(v)} stroke="currentColor" strokeOpacity={0.08} />
-              <text x={PAD.left - 6} y={yAt(v) + 3} textAnchor="end" fontSize={9} fill="currentColor" fillOpacity={0.45}>{v}</text>
-            </g>
-          ))}
-          {/* aire + ligne « déclarés » */}
-          <path d={area} fill="#C9A84C" fillOpacity={0.18} />
-          <path d={line((p) => p.opened)} fill="none" stroke="#C9A84C" strokeWidth={2} strokeLinejoin="round" />
-          {/* ligne « clôturés » */}
-          <path d={line((p) => p.closed)} fill="none" stroke="#22c55e" strokeWidth={1.8} strokeDasharray="4 3" strokeLinejoin="round" />
-          {/* point du dernier jour */}
-          <circle cx={xAt(data.length - 1)} cy={yAt(data[data.length - 1].opened)} r={3.2} fill="#C9A84C" />
-          {/* étiquettes X clairsemées */}
-          {data.map((p, i) =>
-            i % 6 === 0 || i === data.length - 1 ? (
-              <text key={p.d + i} x={xAt(i)} y={H - 8} textAnchor="middle" fontSize={9} fill="currentColor" fillOpacity={0.45}>
-                {p.d}
-              </text>
-            ) : null,
-          )}
-        </svg>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" preserveAspectRatio="xMidYMid meet" role="img" aria-label={titre}>
+        {/* ligne de base, grille et graduations : en retrait, jamais devant la donnée */}
+        <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + innerH} y2={PAD.top + innerH} className="stroke-line-strong" />
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={PAD.left} x2={W - PAD.right} y1={yAt(v)} y2={yAt(v)} className="stroke-line" />
+            <text x={PAD.left - 6} y={yAt(v) + 3} textAnchor="end" fontSize={10} className="fill-fg-3 tabular-nums">{v}</text>
+          </g>
+        ))}
+        {/* aire + ligne « déclarés » */}
+        <path d={area} fill={SERIE.accent} fillOpacity={0.14} />
+        <path d={line((p) => p.opened)} fill="none" stroke={SERIE.accent} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        {/* ligne « clôturés » */}
+        <path d={line((p) => p.closed)} fill="none" stroke={SERIE.nominal} strokeWidth={2} strokeDasharray="5 4" strokeLinejoin="round" strokeLinecap="round" />
+        {/* point du dernier jour, cerné de la surface pour se détacher de la courbe */}
+        <circle cx={xAt(data.length - 1)} cy={yAt(data[data.length - 1].opened)} r={4} fill={SERIE.accent} strokeWidth={2} className="stroke-surface">
+          <title>{`${data[data.length - 1].d} — ${labelOpened} : ${data[data.length - 1].opened}`}</title>
+        </circle>
+        {/* étiquettes X clairsemées */}
+        {data.map((p, i) =>
+          i % 6 === 0 || i === data.length - 1 ? (
+            <text key={p.d + i} x={xAt(i)} y={H - 8} textAnchor="middle" fontSize={10} className="fill-fg-3 tabular-nums">
+              {p.d}
+            </text>
+          ) : null,
+        )}
+      </svg>
     );
 
   if (bare) {
     return (
-      <div className="flex h-full flex-col gap-1">
+      <div className="flex h-full flex-col gap-1.5">
         <div className="flex justify-end">{legend}</div>
-        <div className="min-h-0 flex-1">{chart}</div>
+        <div className="flex min-h-0 flex-1">{chart}</div>
       </div>
     );
   }
 
   return (
-    <div className="carte flex h-full flex-col gap-3 p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-rdia-600 dark:text-rdia-50">{titre}</h3>
-        {legend}
-      </div>
-      {chart}
-    </div>
+    <Panel title={titre} actions={legend} className="h-full">
+      <div className="flex h-full min-h-[180px]">{chart}</div>
+    </Panel>
   );
 }

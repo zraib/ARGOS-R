@@ -1,58 +1,60 @@
 "use client";
 
-import { useModules } from "@/lib/store";
 import { useMemo } from "react";
+import { tpl } from "@/lib/i18n/format";
+import { useModules } from "@/lib/store";
 import type { CriticalFactor } from "@/lib/ai/situational/types";
-import { IMPACT_TONE, TONE_CLS, TUILE } from "@/components/dashboard/situational/shared";
-import { ProgressBar } from "@/components/ui/ProgressBar";
+import { BADGE, IMPACT_TONE, TONE_CLS, TUILE } from "@/components/dashboard/situational/shared";
+import { EmptyState } from "@/components/ui/EmptyState";
+
+/** Nombre de crans allumés de l'échelle d'impact. */
+const CRANS: Record<CriticalFactor["impact"], number> = { haut: 3, moyen: 2, faible: 1 };
 
 /**
- * Facteurs critiques. Une tuile par facteur, dans la grammaire du produit :
- * rang, badge d'impact, libellé, valeur, barre. Le fond et l'ombre teintés ont
- * disparu — l'impact se lit au badge et à la barre, qui suffisent.
+ * Facteurs critiques, du plus lourd au plus léger : rang, libellé (sur deux
+ * lignes au besoin — un nom d'établissement ne se tronque pas), valeur, badge
+ * d'impact et son échelle à trois crans.
+ *
+ * L'impact est ORDINAL (fort, moyen, faible) : il se montre par trois crans,
+ * pas par une jauge en pourcentage qui laisserait croire à une mesure.
  */
 export function FactorBars({ data }: { data: CriticalFactor[] }) {
   const m = useModules();
-  const sorted = useMemo(
-    () =>
-      [...data].sort((a, b) => {
-        const w = (x: CriticalFactor) => (x.impact === "haut" ? 3 : x.impact === "moyen" ? 2 : 1);
-        return w(b) - w(a);
-      }),
-    [data],
-  );
-  if (!sorted.length) {
-    return (
-      <div className="rounded-lg border border-dashed border-gray-200 p-5 text-center text-xs text-gray-400 dark:border-rdia-600 dark:text-rdia-400">
-        {m.situational.no_factor}
-      </div>
-    );
-  }
+  const a = m.anticipation;
+  const sorted = useMemo(() => [...data].sort((x, y) => CRANS[y.impact] - CRANS[x.impact]), [data]);
+  if (!sorted.length) return <EmptyState label={m.situational.no_factor} />;
+
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2">
+    <ol className="flex w-full min-w-0 flex-col gap-2">
       {sorted.slice(0, 5).map((f, i) => {
         const c = TONE_CLS[IMPACT_TONE[f.impact]];
-        const pct = f.impact === "haut" ? 92 : f.impact === "moyen" ? 62 : 30;
         return (
-          <div key={f.id} className={`flex flex-col gap-2 ${TUILE}`}>
-            <div className="flex w-full min-w-0 items-center gap-2">
-              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold tabular-nums ${c.chip}`}>
-                {i + 1}
-              </span>
-              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${c.badge}`}>{f.impact}</span>
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-gray-800 dark:text-rdia-50">
-                {f.label}
-              </span>
-              {f.value !== undefined && (
-                <span className="shrink-0 font-mono text-[12px] font-bold tabular-nums text-gray-700 dark:text-rdia-100">
-                  {String(f.value)}
+          <li key={f.id} className={`flex min-w-0 items-start gap-3 ${TUILE}`}>
+            <span
+              aria-label={tpl(a.pred.rank, { n: i + 1 })}
+              className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1 text-xs font-semibold tabular-nums ${c.chip}`}
+            >
+              {i + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-3">
+                <span className="min-w-0 break-words text-[13px] font-semibold leading-snug text-fg">{f.label}</span>
+                {f.value !== undefined && (
+                  <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{String(f.value)}</span>
+                )}
+              </div>
+              <div className="mt-2 flex items-center gap-2.5">
+                <span className={`${BADGE} ${c.badge}`}>{a.pred.impact[f.impact]}</span>
+                <span aria-hidden className="flex items-center gap-1">
+                  {[1, 2, 3].map((n) => (
+                    <span key={n} className={`h-1.5 w-5 rounded-full ${n <= CRANS[f.impact] ? c.fill : "bg-surface-3"}`} />
+                  ))}
                 </span>
-              )}
+              </div>
             </div>
-            <ProgressBar value={pct} fill={c.fill} />
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }

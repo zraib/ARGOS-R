@@ -2,26 +2,33 @@
 
 import { useMemo } from "react";
 import { useArgos, useModules, useDict } from "@/lib/store";
+import { tpl } from "@/lib/i18n/format";
+import { Icon } from "@/components/ui/Icon";
+import { Panel } from "@/components/ui/Panel";
+import { StatTile } from "@/components/ui/StatTile";
+import { Pill, type Tone } from "@/components/ui/Pill";
+import { Avatar } from "@/components/ui/Avatar";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { occBarClass } from "@/lib/helpers";
+import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { buildOrsecBoard } from "@/lib/orsec";
 
-/** Teinte du badge par niveau d'alerte — mêmes couleurs que la barre haute. */
-const LEVEL_STYLE: Record<1 | 2 | 3 | 4, string> = {
-  1: "bg-green-500/10 text-green-600",
-  2: "bg-or-500/15 text-or-500",
-  3: "bg-or-500/20 text-or-500",
-  4: "bg-danger-500/15 text-danger-500",
+/**
+ * Le niveau du plan est un ÉTAT : il garde les couleurs que lui donne la barre
+ * du haut (vert, ambre, orange, rouge), hors couleur de section.
+ */
+const LEVEL_STYLE: Record<1 | 2 | 3 | 4, { chip: string; text: string; fill: string }> = {
+  1: { chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", text: "text-emerald-700 dark:text-emerald-400", fill: "bg-emerald-500" },
+  2: { chip: "bg-amber-500/15 text-amber-700 dark:text-amber-400", text: "text-amber-700 dark:text-amber-400", fill: "bg-amber-500" },
+  3: { chip: "bg-orange-500/15 text-orange-700 dark:text-orange-400", text: "text-orange-700 dark:text-orange-400", fill: "bg-orange-500" },
+  4: { chip: "bg-danger-500/15 text-danger-600 dark:text-danger-400", text: "text-danger-600 dark:text-danger-400", fill: "bg-danger-500" },
 };
 
-function BigNumber({ value, label, color }: { value: number | string; label: string; color: string }) {
-  return (
-    <div className="rounded-lg bg-gray-50 p-3 text-center dark:bg-rdia-800/50">
-      <div className={`text-2xl font-bold tabular-nums ${color}`}>{value}</div>
-      <div className="mt-0.5 text-xs uppercase tracking-wide text-gray-400 dark:text-rdia-400 md:text-[10px]">{label}</div>
-    </div>
-  );
+/** Charge hospitalière → état : mêmes seuils que partout (75 % tendu, 90 % critique). */
+function loadState(load: number): { tone: Tone; fill: string; key: "ch_sat_crit" | "note_tension" | "note_ok" } {
+  if (load >= 90) return { tone: "red", fill: "bg-danger-500", key: "ch_sat_crit" };
+  if (load >= 75) return { tone: "amber", fill: "bg-amber-500", key: "note_tension" };
+  return { tone: "green", fill: "bg-emerald-500", key: "note_ok" };
 }
 
 /** Bascule le plein écran du navigateur (mode « grand écran » de la salle de crise). */
@@ -39,6 +46,7 @@ function toggleFullscreen() {
 export default function OrsecPage() {
   const m = useModules();
   const t = useDict();
+  const a = m.anticipation;
   const alertLevel = useArgos((s) => s.alertLevel);
   const dashStats = useArgos((s) => s.dashStats);
   const incidents = useArgos((s) => s.incidents);
@@ -51,130 +59,182 @@ export default function OrsecPage() {
     [alertLevel, dashStats, incidents, units, hospitals, shelters, catalog],
   );
   const levelLabel = { 1: t.lvl1, 2: t.lvl2, 3: t.lvl3, 4: t.lvl4 }[b.planLevel];
+  // « NIVEAU 3 · VIGILANCE RENFORCÉE » : le chiffre est déjà dans la pastille.
+  const levelName = levelLabel.includes("·") ? levelLabel.slice(levelLabel.indexOf("·") + 1).trim() : levelLabel;
+  const ls = LEVEL_STYLE[b.planLevel];
+  const activation = catalog.orsec.activatedAt && catalog.orsec.activatedAt !== "—" ? catalog.orsec.activatedAt : null;
   const dash = (v: number | null) => (v === null ? "—" : v);
   const load = b.hospitalLoad;
+  const etat = load === null ? null : loadState(load);
+
+  const moyens: { label: string; e: number | null; a: number | null; hint?: string }[] = [
+    { label: t.nav_units, e: b.units.engaged, a: b.units.available },
+    { label: t.kpi_pers, e: b.personnel.engaged, a: b.personnel.available, hint: m.orsec.personnel_hint },
+    { label: t.lg_veh, e: b.vehicles.engaged, a: b.vehicles.available },
+  ];
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      {/* Bandeau d'état du plan — le niveau est celui que sert `/alert-level`. */}
-      <div className="carte flex flex-wrap items-center gap-4 p-4">
-        <div className="flex items-center gap-3">
-          <span className={`rounded-md px-3 py-1.5 text-sm font-bold ${LEVEL_STYLE[b.planLevel]}`}>{levelLabel}</span>
-          <div className="text-xs text-gray-500 dark:text-rdia-300">{m.orsec.plan_level}</div>
-        </div>
-        <button className="btn-secondaire cible-tactile ms-auto text-xs" onClick={toggleFullscreen}>{m.orsec.big_screen}</button>
-      </div>
-
-      {/* Chiffres clés */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="carte p-4">
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.orsec.casualties}</h3>
-          <div className="grid grid-cols-2 gap-2">
-            <BigNumber value={b.casualties.dead} label={m.orsec.n_dead} color="text-danger-500" />
-            <BigNumber value={b.casualties.injured} label={m.orsec.n_injured} color="text-or-500" />
-            <BigNumber value={b.casualties.missing} label={m.orsec.n_missing} color="text-gray-500 dark:text-rdia-200" />
-            <BigNumber value={dash(b.casualties.rescued)} label={m.orsec.n_rescued} color="text-green-600" />
+    <div className="flex animate-fade-in flex-col gap-4">
+      {/* État du plan — le niveau est celui que sert `/alert-level`. */}
+      <section aria-label={m.orsec.plan_level} className="carte flex flex-wrap items-center gap-x-6 gap-y-4 p-4">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <div aria-hidden className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-[30px] font-semibold leading-none tabular-nums ${ls.chip}`}>
+            {b.planLevel}
+          </div>
+          <div className="min-w-0">
+            <p className="surtitre">{m.orsec.plan_level}</p>
+            <h2 className={`mt-0.5 text-lg font-semibold leading-snug lowercase first-letter:uppercase ${ls.text}`}>{levelName}</h2>
+            <div role="img" aria-label={tpl(a.orsec.level_scale, { n: b.planLevel })} className="mt-2 flex w-40 max-w-full gap-1">
+              {([1, 2, 3, 4] as const).map((n) => (
+                <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= b.planLevel ? ls.fill : "bg-surface-3"}`} />
+              ))}
+            </div>
           </div>
         </div>
+        {activation && (
+          <dl className="min-w-0">
+            <dt className="surtitre">{m.orsec.activated}</dt>
+            <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-fg">{activation}</dd>
+          </dl>
+        )}
+        <button
+          type="button"
+          className="btn-secondaire min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]"
+          title={a.orsec.fullscreen_hint}
+          onClick={toggleFullscreen}
+        >
+          <Icon path={UI_ICONS.expand} size={15} />
+          {m.orsec.big_screen}
+        </button>
+      </section>
 
-        <div className="carte p-4">
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.orsec.resources}</h3>
-          <div className="flex flex-col gap-2.5 text-sm md:text-xs">
-            {[
-              { label: t.nav_units, e: b.units.engaged, a: b.units.available, hint: undefined },
-              { label: t.kpi_pers, e: b.personnel.engaged, a: b.personnel.available, hint: m.orsec.personnel_hint },
-              { label: t.lg_veh, e: b.vehicles.engaged, a: b.vehicles.available, hint: undefined },
-            ].map((r) => (
-              <div key={r.label} className="flex flex-wrap items-center justify-between gap-x-2" title={r.hint}>
-                <span className="min-w-0 text-gray-500 dark:text-rdia-300">{r.label}</span>
-                {r.e === null ? (
-                  <span className="text-gray-400 dark:text-rdia-400">{m.orsec.not_provided}</span>
-                ) : (
-                  <span className="font-mono tabular-nums">
-                    <span className="font-bold text-or-500">{r.e}</span>
-                    <span className="text-gray-400 dark:text-rdia-400"> / {dash(r.a)} {m.orsec.available.toLowerCase()}</span>
-                  </span>
-                )}
-              </div>
-            ))}
+      {/* Bilan humain : quatre chiffres clés. « Secourus » n'a pas encore de source. */}
+      <section aria-labelledby="orsec-bilan" className="flex flex-col gap-2.5">
+        <h2 id="orsec-bilan" className="surtitre">{m.orsec.casualties}</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile label={m.orsec.n_dead} value={b.casualties.dead} icon={KPI_ICONS.incidents} tint="danger" />
+          <StatTile label={m.orsec.n_injured} value={b.casualties.injured} icon={UI_ICONS.ambulance} tint="amber" />
+          <StatTile label={m.orsec.n_missing} value={b.casualties.missing} icon={UI_ICONS.search} tint="gray" />
+          <StatTile label={m.orsec.n_rescued} value={dash(b.casualties.rescued)} icon={UI_ICONS.shield} tint="green" sub={b.casualties.rescued === null ? m.orsec.not_provided : undefined} />
+        </div>
+      </section>
+
+      {/* Moyens, charge hospitalière, abris */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Panel title={m.orsec.resources}>
+          <ul className="flex flex-col gap-3.5">
+            {moyens.map((r) => {
+              const total = (r.e ?? 0) + (r.a ?? 0);
+              return (
+                <li key={r.label}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <span className="min-w-0 text-[13px] text-fg">
+                      {r.label}
+                      {r.hint && <span className="block text-xs text-fg-3">{r.hint}</span>}
+                    </span>
+                    {r.e === null ? (
+                      <span className="text-[13px] text-fg-3">{m.orsec.not_provided}</span>
+                    ) : (
+                      <span className="text-[13px] tabular-nums text-fg-2">
+                        <strong className="font-semibold text-fg">{tpl(a.orsec.engaged_n, { n: r.e })}</strong>
+                        {r.a !== null && <> · {tpl(a.orsec.available_n, { n: r.a })}</>}
+                      </span>
+                    )}
+                  </div>
+                  {r.e !== null && total > 0 && (
+                    <div className="mt-1.5">
+                      <ProgressBar value={(r.e / total) * 100} fill="bg-accent-fill" />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+
+        <Panel title={m.orsec.hospitals} actions={etat ? <Pill tone={etat.tone} label={m.analytics[etat.key]} size="sm" /> : undefined}>
+          <div className="flex h-full flex-col justify-center gap-3">
+            <div className="flex items-baseline gap-2">
+              <span className={`text-4xl font-semibold leading-none tracking-tight tabular-nums ${load === null ? "text-fg-3" : "text-fg"}`}>
+                {load === null ? "—" : `${load} %`}
+              </span>
+              <span className="text-xs text-fg-2">{m.orsec.load}</span>
+            </div>
+            {load !== null && etat && <ProgressBar value={load} fill={etat.fill} height="h-2" />}
+            {load === null && <p className="text-xs text-fg-3">{m.analytics.note_no_reports}</p>}
           </div>
-        </div>
+        </Panel>
 
-        <div className="carte p-4">
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.orsec.hospitals}</h3>
-          <div className="flex flex-col items-center justify-center gap-2 py-2">
-            {load === null ? (
-              <div className="text-4xl font-bold tabular-nums text-gray-400 dark:text-rdia-400">—</div>
-            ) : (
-              <>
-                <div className={`text-4xl font-bold tabular-nums ${load >= 90 ? "text-danger-500" : load >= 75 ? "text-or-500" : "text-green-600"}`}>{load}%</div>
-                <ProgressBar value={load} fill={occBarClass(load)} height="h-2" />
-              </>
-            )}
-            <div className="text-xs text-gray-400 dark:text-rdia-400 md:text-[10px]">{m.orsec.load}</div>
+        <Panel title={m.orsec.shelters}>
+          <div className="flex h-full items-center gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-400">
+              <Icon path={NAV_ICONS.shelters} size={22} />
+            </span>
+            <div>
+              <div className="text-4xl font-semibold leading-none tracking-tight tabular-nums text-fg">{b.sheltersActive}</div>
+              <div className="mt-1.5 text-xs text-fg-2">{a.orsec.shelters_active}</div>
+            </div>
           </div>
-        </div>
-
-        <div className="carte flex flex-col items-center justify-center p-4">
-          <h3 className="mb-3 self-start text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.orsec.shelters}</h3>
-          <div className="text-4xl font-bold tabular-nums text-blue-500">{b.sheltersActive}</div>
-          <div className="mt-1 text-xs uppercase tracking-wide text-gray-400 dark:text-rdia-400 md:text-[10px]">{m.orsec.shelters}</div>
-        </div>
+        </Panel>
       </div>
 
       {/* Organisation + décisions */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="carte p-4 sm:p-5">
-          <h3 className="mb-3 text-sm font-semibold text-rdia-600 dark:text-rdia-50">{m.orsec.org}</h3>
-          {b.org.length === 0 && <EmptyState label={m.orsec.org_empty} />}
-          <div className="flex flex-col gap-2">
-            {b.org.map((o, i) => (
-              <div key={i} className="flex items-center gap-3 border-b border-gray-100 py-1.5 last:border-0 dark:border-rdia-700/50">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-or-500/15 text-[10px] font-bold text-or-500">
-                  {o.name.split(" ").slice(-1)[0].slice(0, 2).toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <div className="break-words text-sm font-semibold text-gray-800 dark:text-rdia-50 md:truncate md:text-xs">{o.name}</div>
-                  <div className="break-words text-xs text-gray-400 dark:text-rdia-400 md:truncate md:text-[10px]">{o.role}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Panel title={m.orsec.org}>
+          {b.org.length === 0 ? (
+            <EmptyState label={m.orsec.org_empty} />
+          ) : (
+            <ul className="flex flex-col">
+              {b.org.map((o, i) => (
+                <li key={i} className="flex items-center gap-3 border-b border-line/60 py-2.5 first:pt-0 last:border-b-0 last:pb-0">
+                  <Avatar nom={o.name} size={32} />
+                  <div className="min-w-0">
+                    <div className="break-words text-[13px] font-semibold leading-snug text-fg">{o.name}</div>
+                    <div className="break-words text-xs leading-snug text-fg-2">{o.role}</div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-        <div className="carte p-4 sm:p-5 lg:col-span-2">
-          <h3 className="mb-3 text-sm font-semibold text-rdia-600 dark:text-rdia-50">{m.orsec.decisions}</h3>
-          {b.decisions.length === 0 && <EmptyState label={m.orsec.decisions_empty} />}
-          <div className="flex flex-col gap-3">
-            {b.decisions.map((d, i) => (
-              <div key={i} className="flex gap-3 border-b border-gray-100 pb-3 last:border-0 dark:border-rdia-700/50">
-                <span className="w-12 shrink-0 font-mono text-xs text-gray-400 dark:text-rdia-400 sm:w-14 sm:text-[11px]">{d.time}</span>
-                <div className="min-w-0">
-                  <div className="break-words text-sm text-gray-700 dark:text-rdia-100">{d.decision}</div>
-                  <div className="mt-0.5 text-xs font-semibold text-or-500 md:text-[10px]">{d.author}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Panel title={m.orsec.decisions} className="lg:col-span-2">
+          {b.decisions.length === 0 ? (
+            <EmptyState label={m.orsec.decisions_empty} />
+          ) : (
+            <ol className="flex flex-col">
+              {b.decisions.map((d, i) => (
+                <li key={i} className="flex gap-3 border-b border-line/60 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:gap-4">
+                  <span className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-fg-3 sm:w-14">{d.time}</span>
+                  <div className="min-w-0">
+                    <p className="break-words text-sm leading-snug text-fg">{d.decision}</p>
+                    <p className="mt-1 text-xs font-medium text-fg-2">{d.author}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
       </div>
 
       {/* Officiers de permanence */}
-      <div className="carte p-4 sm:p-5">
-        <h3 className="mb-3 text-sm font-semibold text-rdia-600 dark:text-rdia-50">{m.orsec.roster}</h3>
-        {b.duty.length === 0 && <EmptyState label={m.orsec.duty_empty} />}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {b.duty.map((d, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-lg bg-gray-50 p-3 dark:bg-rdia-800/50">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-green-500" />
-              <div className="min-w-0">
-                <div className="break-words text-sm font-semibold text-gray-800 dark:text-rdia-50 md:truncate md:text-xs">{d.name}</div>
-                <div className="break-words text-xs text-gray-400 dark:text-rdia-400 md:truncate md:text-[10px]">{d.role}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+      <Panel title={m.orsec.roster}>
+        {b.duty.length === 0 ? (
+          <EmptyState label={m.orsec.duty_empty} />
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {b.duty.map((d, i) => (
+              <li key={i} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 p-3">
+                <Avatar nom={d.name} size={32} />
+                <div className="min-w-0">
+                  <div className="break-words text-[13px] font-semibold leading-snug text-fg">{d.name}</div>
+                  <div className="break-words text-xs leading-snug text-fg-2">{d.role}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
   );
 }

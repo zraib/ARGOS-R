@@ -3,26 +3,44 @@
 import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { ICON_BTN } from "@/app/administration/_parts/AdminUI";
 
-
-/** Mot de passe provisoire : masqué par défaut, révélable et copiable. */
+/**
+ * Mot de passe provisoire : masqué par défaut, révélable et copiable. Sobre —
+ * un code d'accès ne doit pas être ce que l'écran montre le plus fort.
+ */
 export function CodeCell({
-  hasCode, code, onReveal, onCopy,
+  hasCode, code, name, onReveal, onCopy,
 }: {
   hasCode: boolean;
   code?: string;
+  /** Nom du compte, pour nommer les deux commandes. */
+  name: string;
   onReveal: () => void;
   onCopy: () => void;
 }) {
   const m = useModules();
-  if (!hasCode) return <span className="text-gray-300 dark:text-rdia-500">{m.users.no_code}</span>;
+  const a = m.admin;
+  if (!hasCode) {
+    return (
+      <span className="text-fg-3">
+        <span aria-hidden>{m.users.no_code}</span>
+        <span className="sr-only">{a.us_no_code}</span>
+      </span>
+    );
+  }
+  const revelation = code ? m.users.hide : m.users.reveal;
   return (
-    <div className="flex items-center gap-1">
-      <span className="font-mono text-xs text-or-600 dark:text-or-400">{code ?? "••••-••••"}</span>
-      <button title={code ? m.users.hide : m.users.reveal} aria-label={code ? m.users.hide : m.users.reveal} className="cible-tactile flex items-center justify-center rounded-md p-1.5 text-gray-400 transition-colors hover:text-or-500" onClick={onReveal}>
+    <div className="flex items-center gap-0.5">
+      {/* Sens de lecture forcé : un code latin ne se retourne pas en arabe. */}
+      <span dir="ltr" className={`me-1 whitespace-nowrap font-mono text-xs tabular-nums ${code ? "select-all text-fg" : "text-fg-3"}`}>
+        {code ?? <span aria-hidden>••••-••••</span>}
+        {!code && <span className="sr-only">{a.us_code_hidden}</span>}
+      </span>
+      <button type="button" title={revelation} aria-label={`${revelation} — ${name}`} aria-pressed={!!code} className={ICON_BTN} onClick={onReveal}>
         <Icon path={code ? UI_ICONS.eyeOff : UI_ICONS.eye} size={15} />
       </button>
-      <button title={m.users.copy_code} aria-label={m.users.copy_code} className="cible-tactile flex items-center justify-center rounded-md p-1.5 text-gray-400 transition-colors hover:text-or-500" onClick={onCopy}>
+      <button type="button" title={m.users.copy_code} aria-label={`${m.users.copy_code} — ${name}`} className={ICON_BTN} onClick={onCopy}>
         <Icon path={UI_ICONS.copy} size={14} />
       </button>
     </div>

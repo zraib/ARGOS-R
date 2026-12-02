@@ -7,12 +7,8 @@ import { tpl } from "@/lib/i18n/format";
 export function TypingIndicator({ nom, tone = "light" }: { nom: string; tone?: "light" | "dark" }) {
   const t = useDict();
   return (
-    <div
-      className={`flex items-center gap-2 text-[11px] ${tone === "dark" ? "text-white/70" : "text-gray-500 dark:text-rdia-300"}`}
-      role="status"
-      aria-live="polite"
-    >
-      <span className="anim-frappe inline-flex items-center gap-1 rounded-2xl bg-white px-2.5 py-2 text-or-500 shadow-sm dark:bg-rdia-700" aria-hidden="true">
+    <div className={`flex items-center gap-2 text-xs ${tone === "dark" ? "text-white/70" : "text-fg-2"}`} role="status" aria-live="polite">
+      <span className="anim-frappe inline-flex items-center gap-1 rounded-2xl border border-line bg-surface px-2.5 py-2 text-accent" aria-hidden="true">
         <span />
         <span />
         <span />

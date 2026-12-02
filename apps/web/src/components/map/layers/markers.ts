@@ -12,6 +12,7 @@ import { useArgos } from "@/lib/store";
 import { hospKind } from "@/lib/hospitals";
 import { fieldLL, fieldMarkerHTML, hospMarkerHTML, incMarkerHTML, postMarkerHTML, unitMarkerHTML, vehMarkerHTML, vehPos } from "@/lib/map/markers";
 import { POST_FILL, postCaption, postCode } from "@/lib/posts";
+import { MAP_GOLD } from "@/lib/map/palette";
 import type { MarkerKind } from "@/lib/types";
 
 export interface VehMarker {
@@ -147,7 +148,7 @@ export function setupRoutesLayer(map: maplibregl.Map): void {
         id: "routes-line",
         type: "line",
         source: "routes",
-        paint: { "line-color": "#C9A84C", "line-width": 4.5, "line-dasharray": [2, 2], "line-opacity": 0.95 },
+        paint: { "line-color": MAP_GOLD, "line-width": 4.5, "line-dasharray": [2, 2], "line-opacity": 0.95 },
       });
     }
 }

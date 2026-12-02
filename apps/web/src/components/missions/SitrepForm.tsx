@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useId, useMemo, useState } from "react";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
+import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
+import { tpl } from "@/lib/i18n/format";
 
 // ============================================================================
 // Compte rendu de situation — le BATTEMENT (ADR 0007, lot P3-b)
@@ -31,6 +33,8 @@ export function SitrepForm({
   entityId: string;
 }) {
   const t = useDict();
+  const ms = useModules().operations.missions;
+  const uid = useId();
   const publish = useArgos((s) => s.publishSitrep);
   const missing = useArgos((s) => s.sitrepMissing);
   const cadence = useArgos((s) => s.sitrepCadenceMin);
@@ -67,66 +71,75 @@ export function SitrepForm({
     }
   };
 
-  const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
+  const labelCls = "mb-1 block text-xs font-semibold text-fg-2";
   const fieldCls = "input-champ text-base md:text-sm";
-  const cadenceLabel = cadence >= 1440 ? t.sit_daily : `${Math.round(cadence / 60)} h`;
+  // Au-delà d'une journée, la cadence se dit « 24 h » : c'est le plancher du niveau 1.
+  const cadenceH = cadence >= 1440 ? 24 : Math.round(cadence / 60);
+  // L'état rendu se lit à sa teinte : nominal, tendu, débordé.
+  const stateTone: Record<(typeof STATES)[number], string> = {
+    nominal: "border-emerald-500/60 bg-emerald-500/10",
+    strained: "border-amber-500/60 bg-amber-500/15",
+    overwhelmed: "border-danger-500/60 bg-danger-500/10",
+  };
 
   return (
-    <div className="carte flex flex-col gap-3 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Icon path={UI_ICONS.legend} size={15} className={late ? "text-danger-500" : "text-or-500"} />
-          <h3 className="text-sm font-semibold text-rdia-600 dark:text-rdia-50">{t.sit_title}</h3>
-          <span className="text-[11px] text-gray-400 dark:text-rdia-400">{t.sit_every} {cadenceLabel}</span>
+    <section className="carte flex flex-col gap-3 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <Icon path={UI_ICONS.legend} size={15} className="shrink-0 text-fg-3" />
+          <h3 className="text-sm font-semibold text-fg">{t.sit_title}</h3>
+          <span className="text-xs text-fg-3">{tpl(ms.cadence, { n: cadenceH })}</span>
         </div>
-        {late && (
-          <span className="rounded-md bg-danger-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-danger-500">
-            {late.lastAt === null ? t.sit_never : `${t.sit_late} ${Math.round(late.overdueMin / 60)} h`}
-          </span>
-        )}
+        {late && <Pill tone="red" label={late.lastAt === null ? t.sit_never : tpl(ms.late, { n: Math.round(late.overdueMin / 60) })} />}
         {!open && (
-          <button className="btn-primaire cible-tactile text-xs" onClick={() => setOpen(true)}>
+          <button type="button" className="btn-secondaire cible-tactile text-xs" onClick={() => setOpen(true)}>
             {t.sit_publish}
           </button>
         )}
       </div>
 
       {open && (
-        <div className="flex flex-col gap-3">
-          <div>
-            <label className={labelCls}>{t.sit_state}</label>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <fieldset>
+            <legend className={labelCls}>{t.sit_state}</legend>
             <div className="grid grid-cols-3 gap-2">
               {STATES.map((v) => (
                 <button
                   key={v}
                   type="button"
+                  aria-pressed={state === v}
                   onClick={() => setState(v)}
-                  className={`rounded-lg border-2 px-2 py-2 text-xs font-semibold transition-colors ${
-                    state === v
-                      ? "border-or-500 bg-or-500/10 text-or-500"
-                      : "border-gray-200 text-gray-500 hover:border-or-500/40 dark:border-rdia-600 dark:text-rdia-300"
+                  className={`flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-semibold transition-colors max-lg:min-h-[44px] ${
+                    state === v ? `${stateTone[v]} text-fg` : "border-line-strong text-fg-2 hover:border-accent/60 hover:text-fg"
                   }`}
                 >
+                  {state === v && <Icon path={UI_ICONS.check} size={12} strokeWidth={3} />}
                   {v === "nominal" ? t.sit_nominal : v === "strained" ? t.sit_strained : t.sit_overwhelmed}
                 </button>
               ))}
             </div>
+          </fieldset>
+          <div>
+            <label className={labelCls} htmlFor={`${uid}-needs`}>{t.sit_needs}</label>
+            <input id={`${uid}-needs`} className={fieldCls} value={needs} onChange={(e) => setNeeds(e.target.value)} />
           </div>
           <div>
-            <label className={labelCls} htmlFor="sit-needs">{t.sit_needs}</label>
-            <input id="sit-needs" className={fieldCls} value={needs} onChange={(e) => setNeeds(e.target.value)} placeholder={t.sit_needs} />
+            <label className={labelCls} htmlFor={`${uid}-next`}>{t.sit_next}</label>
+            <input id={`${uid}-next`} className={fieldCls} value={nextPoint} onChange={(e) => setNextPoint(e.target.value)} />
           </div>
-          <div>
-            <label className={labelCls} htmlFor="sit-next">{t.sit_next}</label>
-            <input id="sit-next" className={fieldCls} value={nextPoint} onChange={(e) => setNextPoint(e.target.value)} placeholder={t.sit_next} />
-          </div>
-          <p className="text-[10.5px] text-gray-400 dark:text-rdia-400">{t.sit_immutable}</p>
+          <p className="text-xs text-fg-3">{t.sit_immutable}</p>
           <div className="flex flex-wrap justify-end gap-2">
-            <button className="btn-secondaire cible-tactile text-xs" onClick={() => setOpen(false)}>{t.cancel}</button>
-            <button className="btn-primaire cible-tactile text-xs" disabled={busy} onClick={submit}>{t.sit_send}</button>
+            <button type="button" className="btn-discret cible-tactile text-xs" onClick={() => setOpen(false)}>{t.cancel}</button>
+            <button type="submit" className="btn-primaire cible-tactile text-xs" disabled={busy} aria-busy={busy}>{t.sit_send}</button>
           </div>
-        </div>
+        </form>
       )}
-    </div>
+    </section>
   );
 }

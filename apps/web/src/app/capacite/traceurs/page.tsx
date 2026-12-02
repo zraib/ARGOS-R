@@ -1,15 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { Pill } from "@/components/ui/Pill";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
+import { StatTile } from "@/components/ui/StatTile";
 import { UI_ICONS } from "@/lib/icons";
+import { incidentHref } from "@/lib/nav";
 import { isSuperAdmin } from "@/lib/roles";
 import type { Tracker, TrackerSource, TrackerTargetKind } from "@/lib/tracking/tracker";
 import { TRACKER_TARGET_KINDS, contactAge, isStale } from "@/lib/tracking/tracker";
 import { startSharing, stopSharing, useShare } from "@/lib/tracking/share";
+import { Alerte, Compteur, ETAT_TEXTE, GRILLE_CARTES, Recherche, useNombre } from "@/components/opsnet/OpsnetParts";
 
 // ============================================================================
 // Traceurs GPS FMC920 (lot N-2)
@@ -36,8 +43,19 @@ import { startSharing, stopSharing, useShare } from "@/lib/tracking/share";
 /** Rafraîchissement de la liste. Le FMC920 émet typiquement toutes les 30 s. */
 const REFRESH_MS = 20_000;
 
+/** Périmètre de la liste : les traceurs en service, ou tous, archivés compris. */
+type Perimetre = "actifs" | "tous";
+
+const LABEL = "mb-1 block text-xs font-medium text-fg-2";
+const AIDE = "mt-1 text-xs leading-snug text-fg-3";
+const BOUTON_ICONE =
+  "cible-tactile inline-flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-40";
+
 export default function TraceursPage() {
   const t = useDict();
+  const m = useModules();
+  const c = m.capacite;
+  const n = useNombre();
   const role = useArgos((s) => s.role);
 
   const [list, setList] = useState<Tracker[]>([]);
@@ -47,6 +65,7 @@ export default function TraceursPage() {
   const [declarer, setDeclarer] = useState<false | "device" | "app">(false);
   const [edite, setEdite] = useState<Tracker | null>(null);
   const [mien, setMien] = useState<Tracker | null | undefined>(undefined);
+  const [q, setQ] = useState("");
 
   const canDelete = isSuperAdmin(role);
 
@@ -84,95 +103,81 @@ export default function TraceursPage() {
     }),
     [list],
   );
+  const vus = useMemo(() => {
+    const motif = q.trim().toLocaleLowerCase();
+    if (!motif) return list;
+    return list.filter((x) => `${x.label} ${x.imei} ${x.account ?? ""} ${x.target?.id ?? ""} ${x.incidentId ?? ""}`.toLocaleLowerCase().includes(motif));
+  }, [list, q]);
+
+  const enLecture = chargement && list.length === 0;
+  const chiffre = (v: number) => (enLecture ? "—" : n(v));
+  const perimetres: SegmentedOption<Perimetre>[] = [
+    { value: "actifs", label: c.trackers.scope_active },
+    { value: "tous", label: c.trackers.scope_all },
+  ];
 
   // Le report sur la carte viendra avec la couche de traceurs — un bouton qui
   // n'irait nulle part serait pire que son absence.
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      <header className="carte flex flex-col gap-3 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2 text-lg font-bold text-rdia-600 dark:text-rdia-50">
-            <Icon path={UI_ICONS.tracker} size={18} className="text-or-500" />
-            {t.trk_title}
-          </h1>
-          <div className="flex items-center gap-2">
-            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-gray-500 dark:text-rdia-300">
-              <input
-                type="checkbox"
-                checked={archives}
-                onChange={(e) => setArchives(e.target.checked)}
-                className="h-4 w-4 accent-or-500"
-              />
-              {t.trk_show_archived}
-            </label>
-            <button className="btn-primaire cible-tactile text-sm" onClick={() => setDeclarer("device")}>
-              {t.trk_declare}
-            </button>
-          </div>
+    <div className="flex flex-col gap-4 animate-fade-in">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label={c.trackers.kpi_declared} value={chiffre(compte.total)} icon={UI_ICONS.tracker} tint="gray" />
+        <StatTile label={c.trackers.kpi_located} value={chiffre(compte.localises)} icon={UI_ICONS.target} tint="green" />
+        <StatTile label={c.trackers.kpi_no_fix} value={chiffre(compte.total - compte.localises)} icon={UI_ICONS.eyeOff} tint="gray" />
+        <StatTile label={c.trackers.kpi_silent} value={chiffre(compte.muets)} icon={UI_ICONS.alert} tint={compte.muets > 0 ? "danger" : "gray"} />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented options={perimetres} value={archives ? "tous" : "actifs"} onChange={(v) => setArchives(v === "tous")} label={c.trackers.scope} />
+        <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
+          <Recherche value={q} onChange={setQ} label={c.trackers.search} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+          <Compteur n={vus.length} total={list.length} />
+          <button className="btn-primaire text-sm max-sm:w-full" onClick={() => setDeclarer("device")}>
+            <Icon path={UI_ICONS.plus} size={15} />
+            {t.trk_declare}
+          </button>
         </div>
+      </div>
 
-        {/* Ce que la déclaration ENGAGE, dit à l'endroit où on la fait. Reléguer
-            cet avertissement dans une note laisserait croire à un rangement. */}
-        <p className="flex items-start gap-2 rounded-lg border border-or-500/30 bg-or-500/5 px-3 py-2 text-[11.5px] leading-snug text-gray-600 dark:text-rdia-200">
-          <Icon path={UI_ICONS.shield} size={13} className="mt-0.5 shrink-0 text-or-500" />
-          {t.trk_whitelist_note}
-        </p>
-
-        {list.length > 0 && (
-          <div className="flex flex-wrap gap-x-5 gap-y-1 text-[12px] tabular-nums text-gray-500 dark:text-rdia-300">
-            <span>
-              <span className="font-bold text-gray-800 dark:text-rdia-50">{compte.total}</span> {t.trk_count}
-            </span>
-            <span>
-              <span className="font-bold text-green-600">{compte.localises}</span> {t.trk_located}
-            </span>
-            {compte.muets > 0 && (
-              <span>
-                <span className="font-bold text-danger-500">{compte.muets}</span> {t.trk_silent}
-              </span>
-            )}
-          </div>
-        )}
-      </header>
+      {/* Ce que la déclaration ENGAGE, dit à l'endroit où on la fait. Reléguer
+          cet avertissement dans une note laisserait croire à un rangement. */}
+      <p className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-3 text-[13px] leading-snug text-fg-2">
+        <Icon path={UI_ICONS.shield} size={15} className={`mt-0.5 shrink-0 ${ETAT_TEXTE.tendu}`} />
+        <span className="min-w-0">{t.trk_whitelist_note}</span>
+      </p>
 
       {/* --- ma position : le partage du compte connecté ------------------------ */}
       <MaPosition mien={mien} onDeclare={() => setDeclarer("app")} />
 
-      {erreur && (
-        <p role="alert" className="carte px-4 py-3 text-sm font-semibold text-danger-400">
-          {erreur}
-        </p>
-      )}
+      {erreur && <Alerte vif>{erreur}</Alerte>}
 
-      {chargement && list.length === 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="carte h-[120px] animate-pulse motion-reduce:animate-none" />
-          ))}
-        </div>
-      ) : list.length === 0 ? (
-        <div className="carte flex flex-col items-center gap-3 p-8 text-center">
-          <Icon path={UI_ICONS.tracker} size={28} className="text-gray-300 dark:text-rdia-600" />
-          <p className="text-sm font-semibold text-gray-700 dark:text-rdia-100">{t.trk_none}</p>
-          <p className="max-w-md text-[12.5px] leading-relaxed text-gray-500 dark:text-rdia-300">{t.trk_none_hint}</p>
-          <button className="btn-primaire cible-tactile text-sm" onClick={() => setDeclarer("device")}>
-            {t.trk_declare}
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((x) => (
-            <CarteTraceur
-              key={x.id}
-              tracker={x}
-              onEdit={() => setEdite(x)}
-              canDelete={canDelete}
-              onDeleted={charger}
-            />
-          ))}
-        </div>
-      )}
+      <section aria-labelledby="registre-traceurs">
+        <h2 id="registre-traceurs" className="sr-only">
+          {c.trackers.registry}
+        </h2>
+        {enLecture ? (
+          <div className={GRILLE_CARTES} role="status" aria-busy="true">
+            <span className="sr-only">{c.loading}</span>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="carte h-[132px] animate-pulse motion-reduce:animate-none" aria-hidden />
+            ))}
+          </div>
+        ) : list.length === 0 ? (
+          <EmptyState carte label={t.trk_none}>
+            {/* Pas de second bouton ici : « Déclarer un traceur » est déjà dans la barre, juste au-dessus. */}
+            <span className="mx-auto mt-1.5 block max-w-md leading-relaxed">{t.trk_none_hint}</span>
+          </EmptyState>
+        ) : vus.length === 0 ? (
+          <EmptyState carte label={m.common.none} />
+        ) : (
+          <ul className={GRILLE_CARTES}>
+            {vus.map((x) => (
+              <CarteTraceur key={x.id} tracker={x} onEdit={() => setEdite(x)} canDelete={canDelete} onDeleted={charger} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       {declarer && (
         <FormulaireTraceur
@@ -194,7 +199,7 @@ export default function TraceursPage() {
           }}
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -215,40 +220,50 @@ function MaPosition({ mien, onDeclare }: { mien: Tracker | null | undefined; onD
     unsupported: t.trk_share_unsupported, geo: t.trk_share_err_geo, send: t.trk_share_err_send, archived: t.trk_share_archived,
   };
   return (
-    <section className="carte flex flex-col gap-2 p-4" aria-label={t.trk_share_title}>
+    <section className="carte flex flex-col gap-3 p-4" aria-labelledby="ma-position">
       <div className="flex flex-wrap items-center gap-3">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${actif ? "bg-green-500/15 text-green-600" : "bg-gray-400/15 text-gray-400"}`} aria-hidden="true">
-          <Icon path={UI_ICONS.tracker} size={16} />
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${actif ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-surface-3 text-fg-2"}`}
+          aria-hidden="true"
+        >
+          <Icon path={UI_ICONS.tracker} size={17} />
         </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-gray-800 dark:text-rdia-50">{t.trk_share_title}</h2>
-          <p className="text-[11.5px] leading-snug text-gray-500 dark:text-rdia-300">
-            {mien ? (mien.archived ? t.trk_share_archived : t.trk_share_hint) : t.trk_share_none}
-          </p>
+        <div className="min-w-0 flex-1 basis-48">
+          <h2 id="ma-position" className="text-sm font-semibold text-fg">
+            {t.trk_share_title}
+          </h2>
+          <p className="mt-0.5 text-xs leading-snug text-fg-2">{mien ? (mien.archived ? t.trk_share_archived : t.trk_share_hint) : t.trk_share_none}</p>
         </div>
         {mien ? (
           !mien.archived && (
-            <button
-              className={`cible-tactile text-sm ${actif ? "btn-secondaire" : "btn-primaire"}`}
-              onClick={() => (actif ? stopSharing() : startSharing(mien.id))}
-              aria-pressed={actif}
-            >
+            <button className="btn-secondaire text-sm max-sm:w-full" onClick={() => (actif ? stopSharing() : startSharing(mien.id))} aria-pressed={actif}>
+              <Icon path={actif ? UI_ICONS.pause : UI_ICONS.play} size={14} />
               {actif ? t.trk_share_stop : t.trk_share_start}
             </button>
           )
         ) : (
-          <button className="btn-primaire cible-tactile text-sm" onClick={onDeclare}>{t.trk_share_declare}</button>
+          <button className="btn-secondaire text-sm max-sm:w-full" onClick={onDeclare}>
+            {t.trk_share_declare}
+          </button>
         )}
       </div>
       {mien && !mien.archived && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-2 text-[11px] tabular-nums dark:border-rdia-700/50">
-          <span className={actif ? "font-semibold text-green-600" : "text-gray-400 dark:text-rdia-400"}>{actif ? t.trk_share_on : t.trk_share_off}</span>
-          <span className="text-gray-500 dark:text-rdia-300">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-3 text-xs tabular-nums">
+          <Pill tone={actif ? "green" : "gray"} label={actif ? t.trk_share_on : t.trk_share_off} />
+          <span className="text-fg-2">
             {t.trk_share_last} : {share.lastAt ? new Date(share.lastAt).toLocaleTimeString() : "—"}
             {share.sent > 0 ? ` (${share.sent})` : ""}
           </span>
-          <span className="font-mono text-gray-400 dark:text-rdia-400">{mien.label} · {mien.target ? `${t[`trk_kind_${mien.target.kind}` as const]} ${mien.target.id}` : ""}{mien.incidentId ? ` · ${mien.incidentId}` : ""}</span>
-          {share.error && <span role="alert" className="font-semibold text-danger-500">{erreurs[share.error]}</span>}
+          <span className="min-w-0 break-words font-mono text-fg-3">
+            {mien.label}
+            {mien.target ? ` · ${t[`trk_kind_${mien.target.kind}` as const]} ${mien.target.id}` : ""}
+            {mien.incidentId ? ` · ${mien.incidentId}` : ""}
+          </span>
+          {share.error && (
+            <span role="alert" className={`font-semibold ${ETAT_TEXTE.critique}`}>
+              {erreurs[share.error]}
+            </span>
+          )}
         </div>
       )}
     </section>
@@ -269,6 +284,7 @@ function CarteTraceur({
   onDeleted: () => Promise<void>;
 }) {
   const t = useDict();
+  const c = useModules().capacite;
   const [busy, setBusy] = useState(false);
   const muet = isStale(tracker);
   const age = contactAge(tracker);
@@ -280,14 +296,14 @@ function CarteTraceur({
   };
 
   return (
-    <article className={`carte flex flex-col gap-2 p-3 ${tracker.archived ? "opacity-60" : ""}`}>
-      <div className="flex items-start gap-2.5">
+    // Un traceur retiré du service reste lisible, mais se voit retiré : contour
+    // en pointillé et fond en retrait, sans baisser le contraste du texte.
+    <li className={`carte flex flex-col gap-3 p-4 ${tracker.archived ? "border-dashed bg-surface-2 shadow-none" : ""}`}>
+      <div className="flex items-start gap-3">
         {/* La flèche porte le CAP relevé : sans elle, deux moyens au même point
             se lisent identiques alors qu'ils vont en sens opposés. */}
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-            tracker.last ? "bg-or-500/15 text-or-500" : "bg-gray-400/15 text-gray-400"
-          }`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tracker.last ? "bg-sec/10 text-sec" : "bg-surface-3 text-fg-2"}`}
           aria-hidden="true"
         >
           {tracker.last ? (
@@ -295,81 +311,81 @@ function CarteTraceur({
               <path d="M12 3l7 17-7-4-7 4z" fill="currentColor" />
             </svg>
           ) : (
-            <Icon path={UI_ICONS.tracker} size={16} />
+            <Icon path={UI_ICONS.tracker} size={17} />
           )}
         </span>
 
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-gray-800 dark:text-rdia-50">{tracker.label}</h2>
-          <p className="mt-0.5 truncate font-mono text-[11px] tabular-nums text-gray-500 dark:text-rdia-300">
+          <h3 dir="auto" className="truncate text-sm font-semibold text-fg [text-align:match-parent]" title={tracker.label}>
+            {tracker.label}
+          </h3>
+          <p className="mt-0.5 truncate font-mono text-xs tabular-nums text-fg-2">
             {tracker.source === "app" ? `${t.trk_app_badge} · ${tracker.account ?? ""}` : tracker.imei}
           </p>
         </div>
 
-        <div className="flex shrink-0 gap-0.5">
-          <button
-            className="cible-tactile inline-flex items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600"
-            title={t.act_edit}
-            aria-label={`${t.act_edit} — ${tracker.label}`}
-            onClick={onEdit}
-          >
-            <Icon path={UI_ICONS.edit} size={14} />
+        <div className="-me-1.5 -mt-1 flex shrink-0 gap-0.5">
+          <button className={BOUTON_ICONE} title={t.act_edit} aria-label={`${t.act_edit} — ${tracker.label}`} onClick={onEdit}>
+            <Icon path={UI_ICONS.edit} size={15} />
           </button>
           {canDelete && (
             <button
-              className="cible-tactile inline-flex items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:!text-danger-500 disabled:opacity-30 dark:hover:bg-rdia-600"
+              className={`${BOUTON_ICONE} hover:!text-danger-500`}
               title={t.act_delete}
               aria-label={`${t.act_delete} — ${tracker.label}`}
               disabled={busy}
               onClick={() => void supprimer()}
             >
-              <Icon path={UI_ICONS.trash} size={14} />
+              <Icon path={UI_ICONS.trash} size={15} />
             </button>
           )}
         </div>
       </div>
 
       {/* Rattachement et engagement, quand ils sont connus. */}
-      <div className="flex flex-wrap gap-1.5">
-        {tracker.target && (
-          <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600 dark:text-rdia-200">
-            {t[`trk_kind_${tracker.target.kind}` as const]} · {tracker.target.id}
-          </span>
-        )}
-        {tracker.incidentId && (
-          <span className="rounded-md bg-or-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-or-600 dark:text-or-400">
-            {tracker.incidentId}
-          </span>
-        )}
-        {tracker.archived && (
-          <span className="rounded-md bg-gray-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500 dark:text-rdia-300">
-            {t.tab_archived}
-          </span>
-        )}
-      </div>
+      {(tracker.target || tracker.incidentId || tracker.archived || muet) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* « Muet » est écrit : la couleur de la date ne suffirait pas à le dire. */}
+          {muet && <Pill tone="red" label={c.trackers.silent} />}
+          {tracker.archived && <Pill tone="gray" label={t.tab_archived} />}
+          {tracker.target && (
+            <span className="rounded-md bg-surface-3 px-1.5 py-0.5 text-[11px] font-medium text-fg-2">
+              {t[`trk_kind_${tracker.target.kind}` as const]} · {tracker.target.id}
+            </span>
+          )}
+          {tracker.incidentId && (
+            <Link
+              href={incidentHref(tracker.incidentId)}
+              className="rounded-md bg-accent-fill/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent transition-colors hover:bg-accent-fill/25"
+            >
+              {tracker.incidentId}
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* --- état : les DEUX dates, jamais fondues --------------------------- */}
-      <div className="border-t border-gray-100 pt-2 text-[11px] leading-relaxed dark:border-rdia-700/50">
+      <div className="mt-auto border-t border-line pt-3 text-xs leading-relaxed">
         {tracker.last ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums text-gray-600 dark:text-rdia-200">
-            <span className="font-mono">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums text-fg-2">
+            <span className="font-mono text-fg">
               {tracker.last.ll[1].toFixed(5)}, {tracker.last.ll[0].toFixed(5)}
             </span>
             <span className="font-semibold">{tracker.last.speedKmh} km/h</span>
-            <span className="text-gray-400 dark:text-rdia-400">
+            <span className="text-fg-3">
               {tracker.last.satellites} {t.trk_sats}
             </span>
           </div>
         ) : (
           // L'absence de fix est DITE. Un blanc se lirait comme une donnée
           // manquante, alors que c'est un fait sur le boîtier.
-          <p className="text-gray-500 dark:text-rdia-300">{t.trk_no_fix}</p>
+          <p className="text-fg-2">{t.trk_no_fix}</p>
         )}
-        <p className={`mt-0.5 ${muet ? "font-semibold text-danger-500" : "text-gray-400 dark:text-rdia-400"}`}>
+        <p className={`mt-0.5 ${muet ? `font-semibold ${ETAT_TEXTE.critique}` : "text-fg-3"}`}>
           {tracker.lastSeenAt ? `${t.trk_last_seen} ${age}` : t.trk_never_seen}
         </p>
       </div>
-    </article>
+    </li>
   );
 }
 
@@ -438,19 +454,23 @@ function FormulaireTraceur({
 
   return (
     <Modal open title={modif ? t.trk_edit_title : t.trk_declare_title} onClose={busy ? () => {} : onClose} size="md">
-      <div className="space-y-3.5">
+      <div className="flex flex-col gap-4">
         {/* La source se choisit à la déclaration ; elle ne se change pas ensuite (c'est l'identité du traceur). */}
         {!modif && (
           <fieldset>
-            <legend className="mb-1 text-[12px] font-semibold text-gray-700 dark:text-white/80">{t.trk_source}</legend>
+            <legend className={LABEL}>{t.trk_source}</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {(["device", "app"] as TrackerSource[]).map((k) => (
-                <label key={k} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 transition-colors ${source === k ? "border-or-500 bg-or-500/10" : "border-gray-200 hover:border-or-400 dark:border-rdia-600"}`}>
-                  <input type="radio" name="trk-source" className="mt-0.5 accent-or-500" checked={source === k} onChange={() => { setSource(k); setErreur(null); }} disabled={busy} />
-                  <span className="text-[12px] leading-snug text-gray-700 dark:text-rdia-100">
-                    <span className="font-semibold">{k === "device" ? t.trk_source_device : t.trk_source_app}</span>
-                    <br />
-                    <span className="text-gray-500 dark:text-rdia-300">{k === "device" ? t.trk_source_device_help : t.trk_source_app_help}</span>
+                <label
+                  key={k}
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors ${
+                    source === k ? "border-accent bg-accent-fill/10" : "border-line hover:border-line-strong"
+                  }`}
+                >
+                  <input type="radio" name="trk-source" className="mt-0.5 accent-accent-fill" checked={source === k} onChange={() => { setSource(k); setErreur(null); }} disabled={busy} />
+                  <span className="text-[13px] leading-snug">
+                    <span className="block font-semibold text-fg">{k === "device" ? t.trk_source_device : t.trk_source_app}</span>
+                    <span className="mt-0.5 block text-xs text-fg-2">{k === "device" ? t.trk_source_device_help : t.trk_source_app_help}</span>
                   </span>
                 </label>
               ))}
@@ -460,7 +480,7 @@ function FormulaireTraceur({
 
         {source === "app" ? (
           <div>
-            <label htmlFor="trk-account" className="mb-1 block text-[12px] font-semibold text-gray-700 dark:text-white/80">
+            <label htmlFor="trk-account" className={LABEL}>
               {t.trk_account}
             </label>
             <input
@@ -470,39 +490,41 @@ function FormulaireTraceur({
               onChange={(e) => setAccount(e.target.value.trim().toLowerCase())}
               disabled={modif || busy}
               autoComplete="off"
-              className="input-champ cible-tactile w-full font-mono"
+              aria-describedby="trk-account-aide"
+              className="input-champ w-full font-mono text-base md:text-sm"
             />
-            <p className="mt-1 text-[11px] leading-snug text-gray-500 dark:text-rdia-300">{t.trk_account_help}</p>
+            <p id="trk-account-aide" className={AIDE}>
+              {t.trk_account_help}
+            </p>
           </div>
         ) : (
-        <div>
-          <label htmlFor="trk-imei" className="mb-1 block text-[12px] font-semibold text-gray-700 dark:text-white/80">
-            {t.trk_imei}
-          </label>
-          <input
-            id="trk-imei"
-            value={imei}
-            onChange={(e) => setImei(e.target.value.replace(/\D/g, "").slice(0, 15))}
-            // L'IMEI ne se modifie pas : il EST l'identité présentée par le
-            // boîtier. Le changer reviendrait à créer un autre traceur — et à
-            // laisser l'ancien admis sans que personne l'ait voulu.
-            disabled={modif || busy}
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="356307042441013"
-            aria-describedby="trk-imei-aide"
-            className={`input-champ cible-tactile w-full font-mono tracking-wider ${
-              imei && !imeiOk ? "border-danger-500/70" : ""
-            }`}
-          />
-          <p id="trk-imei-aide" className="mt-1 text-[11px] leading-snug text-gray-500 dark:text-rdia-300">
-            {modif ? t.trk_imei_locked : t.trk_imei_help}
-          </p>
-        </div>
+          <div>
+            <label htmlFor="trk-imei" className={LABEL}>
+              {t.trk_imei}
+            </label>
+            <input
+              id="trk-imei"
+              value={imei}
+              onChange={(e) => setImei(e.target.value.replace(/\D/g, "").slice(0, 15))}
+              // L'IMEI ne se modifie pas : il EST l'identité présentée par le
+              // boîtier. Le changer reviendrait à créer un autre traceur — et à
+              // laisser l'ancien admis sans que personne l'ait voulu.
+              disabled={modif || busy}
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="356307042441013"
+              aria-describedby="trk-imei-aide"
+              aria-invalid={imei !== "" && !imeiOk}
+              className={`input-champ w-full font-mono text-base tracking-wider md:text-sm ${imei && !imeiOk ? "border-danger-500/70" : ""}`}
+            />
+            <p id="trk-imei-aide" className={AIDE}>
+              {modif ? t.trk_imei_locked : t.trk_imei_help}
+            </p>
+          </div>
         )}
 
         <div>
-          <label htmlFor="trk-label" className="mb-1 block text-[12px] font-semibold text-gray-700 dark:text-white/80">
+          <label htmlFor="trk-label" className={LABEL}>
             {t.trk_label}
           </label>
           <input
@@ -512,19 +534,19 @@ function FormulaireTraceur({
             disabled={busy}
             maxLength={60}
             placeholder={t.trk_label_ph}
-            className="input-champ cible-tactile w-full"
+            className="input-champ w-full text-base md:text-sm"
           />
         </div>
 
         <fieldset>
-          <legend className="mb-1 text-[12px] font-semibold text-gray-700 dark:text-white/80">{t.trk_target}</legend>
+          <legend className={LABEL}>{t.trk_target}</legend>
           <div className="flex gap-2">
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as TrackerTargetKind | "")}
               disabled={busy}
               aria-label={t.trk_target_kind}
-              className="input-champ cible-tactile w-[46%]"
+              className="input-champ w-[46%] text-base md:text-sm"
             >
               <option value="">{t.trk_target_none}</option>
               {TRACKER_TARGET_KINDS.map((k) => (
@@ -539,23 +561,17 @@ function FormulaireTraceur({
               disabled={busy || kind === ""}
               placeholder={t.trk_target_id}
               aria-label={t.trk_target_id}
-              className="input-champ cible-tactile min-w-0 flex-1 font-mono"
+              className="input-champ min-w-0 flex-1 font-mono text-base md:text-sm"
             />
           </div>
         </fieldset>
 
         <div>
-          <label htmlFor="trk-inc" className="mb-1 block text-[12px] font-semibold text-gray-700 dark:text-white/80">
+          <label htmlFor="trk-inc" className={LABEL}>
             {t.trk_incident}
           </label>
           {/* L'incident se choisit par son nom : le moyen est déployé SUR une opération, pas sur un identifiant. */}
-          <select
-            id="trk-inc"
-            value={incidentId}
-            onChange={(e) => setIncidentId(e.target.value)}
-            disabled={busy}
-            className="input-champ cible-tactile w-full"
-          >
+          <select id="trk-inc" value={incidentId} onChange={(e) => setIncidentId(e.target.value)} disabled={busy} className="input-champ w-full text-base md:text-sm">
             <option value="">{t.trk_incident_none}</option>
             {choixIncidents.map((i) => (
               <option key={i.id} value={i.id}>
@@ -566,33 +582,22 @@ function FormulaireTraceur({
         </div>
 
         {modif && (
-          <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-white/5 px-3 py-2">
-            <input
-              type="checkbox"
-              checked={archived}
-              onChange={(e) => setArchived(e.target.checked)}
-              disabled={busy}
-              className="mt-0.5 h-4 w-4 accent-or-500"
-            />
-            <span className="text-[12px] leading-snug text-gray-700 dark:text-rdia-100">
-              <span className="font-semibold">{t.trk_archive}</span>
-              <br />
-              <span className="text-gray-500 dark:text-rdia-300">{t.trk_archive_help}</span>
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+            <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} disabled={busy} className="mt-0.5 h-4 w-4 accent-accent-fill" />
+            <span className="text-[13px] leading-snug">
+              <span className="block font-semibold text-fg">{t.trk_archive}</span>
+              <span className="mt-0.5 block text-xs text-fg-2">{t.trk_archive_help}</span>
             </span>
           </label>
         )}
 
-        {erreur && (
-          <p role="alert" className="rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2 text-[12px] font-semibold text-danger-400">
-            {erreur}
-          </p>
-        )}
+        {erreur && <Alerte vif>{erreur}</Alerte>}
 
         <div className="flex justify-end gap-2 pt-1">
-          <button className="btn-secondaire cible-tactile text-sm" onClick={onClose} disabled={busy}>
+          <button className="btn-secondaire text-sm" onClick={onClose} disabled={busy}>
             {t.cancel}
           </button>
-          <button className="btn-primaire cible-tactile text-sm" onClick={() => void enregistrer()} disabled={!valide || busy}>
+          <button className="btn-primaire text-sm" onClick={() => void enregistrer()} disabled={!valide || busy}>
             {busy ? t.trk_saving : modif ? t.save : t.trk_declare}
           </button>
         </div>

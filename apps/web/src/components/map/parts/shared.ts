@@ -1,14 +1,9 @@
 import type { ResponsibleKind } from "@/lib/responsibles";
 import type { Role } from "@/lib/roles";
-// Aides partagées par les composants de page.tsx (extraites, exportées).
+// Types partagés par l'espace de travail de la carte et ses panneaux.
 import { type BadgeType } from "@/components/ui/Badge";
 import type { LayerState } from "@/lib/store";
-import { OVERLAY_STYLE } from "@/lib/map/overlay";
 import type { MarkerKind } from "@/lib/types";
-
-// Surcouches neutres (ardoise sombre) : le vert du thème se confondait avec
-// l'imagerie satellite et rendait les panneaux illisibles.
-export const GLASS = OVERLAY_STYLE;
 
 export interface SelLine { k: string; v: string }
 
@@ -24,20 +19,17 @@ export interface SelInfo {
 // ---------------------------------------------------------------------------
 // Surcouches adaptatives
 //
-// À partir de `lg` les panneaux flottent sur la carte comme auparavant (colonne
-// gauche : couches, suivi aérien, légende ; colonne droite : contrôles et
-// détail de sélection).
+// À partir de `lg`, le rail d'outils est une colonne au bord de départ : le
+// panneau choisi s'ouvre à côté de lui, et la fiche de l'élément sélectionné
+// vit au bord de fin, sous les commandes de vue — les deux se lisent ensemble.
 //
-// En dessous, la carte n'a plus la place de porter 300 px de panneaux : à
-// 375 px ils la recouvraient entièrement et se chevauchaient. Les mêmes
-// contenus — sans rien retirer — passent donc dans une **feuille ancrée en
-// bas**, ouverte par un bouton flottant et organisée en onglets. Par défaut la
-// feuille est fermée : la carte occupe tout l'espace. Les contrôles (2D/3D,
-// fond, plein écran) restent en haut, hors de la feuille, en cibles de 44 px ;
-// les commandes natives de MapLibre (zoom, boussole, recentrage) sont remontées
-// en haut par `globals.css` pour la même raison.
+// En dessous, la carte n'a plus la place de porter 340 px de panneau : à
+// 390 px il la recouvrirait. Le rail devient une rangée en haut de la carte et
+// le MÊME panneau s'ancre en feuille basse ; il n'y a qu'une feuille, qui
+// montre soit l'outil ouvert, soit la sélection. Les commandes natives de
+// MapLibre (zoom, boussole, recentrage) sont remontées sous le rail par
+// `globals.css`, hors de portée de la feuille.
 // ---------------------------------------------------------------------------
-export type SheetTab = "layers" | "aircraft" | "legend" | "edit" | "flood" | "fire" | "selection";
 
 /** Élément réel de la carte, listé sous sa couche. */
 export interface TreeLeaf { id: string; label: string; kind: MarkerKind }

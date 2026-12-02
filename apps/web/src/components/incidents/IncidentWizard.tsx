@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
 import type { DescriptionProposalInput } from "@/lib/ai/draft";
@@ -32,6 +32,7 @@ import { useWizardForm } from "@/components/incidents/wizard/useWizardForm";
  */
 export function IncidentWizard() {
   const t = useDict();
+  const wz = useModules().operations.wizard;
   const lang = useArgos((s) => s.lang);
   const open = useArgos((s) => s.wizOpen);
   const initLL = useArgos((s) => s.wizInitLL);
@@ -146,6 +147,8 @@ export function IncidentWizard() {
 
   const suivant = canNext(step, form);
   const canSubmit = form.pt !== null;
+  // Ce qui manque pour avancer, dit en clair plutôt que laissé à deviner.
+  const blocked = step === 1 && !form.type ? wz.need_type : (step === 2 || step === LAST_STEP) && form.pt === null ? wz.need_point : "";
 
   const submit = async () => {
     if (!canSubmit || busy) return;
@@ -185,27 +188,33 @@ export function IncidentWizard() {
         {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} />}
         {step === 4 && <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />}
 
-        {/* Navigation */}
-        <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-2 dark:border-rdia-700/50">
-          <button className="btn-secondaire text-sm" onClick={onClose}>
+        {/* Navigation. Un « Suivant » éteint dit pourquoi : le motif est écrit à
+            côté, et lu par les lecteurs d'écran quand il change. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-4">
+          <button type="button" className="btn-discret cible-tactile -ms-3 text-sm" onClick={onClose}>
             {t.cancel}
           </button>
-          <div className="flex gap-2">
-            {step > 1 && (
-              <button className="btn-secondaire text-sm" onClick={() => setStep((s) => Math.max(1, s - 1))}>
-                {t.prev}
-              </button>
-            )}
-            {step < LAST_STEP && (
-              <button className="btn-primaire text-sm" onClick={() => suivant && setStep((s) => Math.min(LAST_STEP, s + 1))} disabled={!suivant}>
-                {t.next}
-              </button>
-            )}
-            {step === LAST_STEP && (
-              <button className="btn-primaire text-sm" onClick={() => void submit()} disabled={!canSubmit || busy}>
-                {busy ? "…" : t.submit}
-              </button>
-            )}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            <p role="status" className="min-w-0 text-end text-xs text-fg-2">
+              {blocked}
+            </p>
+            <div className="flex gap-2">
+              {step > 1 && (
+                <button type="button" className="btn-secondaire cible-tactile text-sm" onClick={() => setStep((s) => Math.max(1, s - 1))}>
+                  {t.prev}
+                </button>
+              )}
+              {step < LAST_STEP && (
+                <button type="button" className="btn-primaire cible-tactile text-sm" onClick={() => suivant && setStep((s) => Math.min(LAST_STEP, s + 1))} disabled={!suivant}>
+                  {t.next}
+                </button>
+              )}
+              {step === LAST_STEP && (
+                <button type="button" className="btn-primaire cible-tactile text-sm" onClick={() => void submit()} disabled={!canSubmit || busy} aria-busy={busy}>
+                  {busy ? "…" : t.submit}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

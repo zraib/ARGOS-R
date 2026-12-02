@@ -12,6 +12,7 @@ import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { FIRE_BURNT, FIRE_FLAME_MAX, type FireRun } from "@/lib/fire/run";
 import type { SpreadPalette } from "@/lib/sim/spread";
+import { MAP_PAPER, SEED_COLOR } from "@/lib/map/palette";
 import {
   SpreadRuntime,
   applySpreadSim,
@@ -54,7 +55,7 @@ export function setupFireLayers(map: maplibregl.Map): void {
     id: "fire-seed-circle",
     type: "circle",
     source: "fire-seed",
-    paint: { "circle-radius": 7, "circle-color": "#f97316", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 },
+    paint: { "circle-radius": 7, "circle-color": SEED_COLOR.fire, "circle-stroke-color": MAP_PAPER, "circle-stroke-width": 2 },
   });
 }
 

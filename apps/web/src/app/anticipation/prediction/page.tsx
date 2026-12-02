@@ -2,11 +2,11 @@
 
 import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
 
-/** Prédiction : la conscience situationnelle et les risques calculés. */
+/**
+ * Prédiction : la conscience situationnelle et les risques calculés. Un
+ * tableau de bord — il prend toute la largeur ; ses blocs sont posés à même la
+ * page par le panneau.
+ */
 export default function PredictionPage() {
-  return (
-    <div className="mx-auto w-full max-w-[1400px] animate-fade-in">
-      <SituationalAwarenessPanel />
-    </div>
-  );
+  return <SituationalAwarenessPanel />;
 }

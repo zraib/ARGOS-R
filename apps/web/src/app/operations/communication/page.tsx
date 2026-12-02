@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { api } from "@/lib/api";
 import { isSuperAdmin } from "@/lib/roles";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -15,7 +15,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { ATTACHMENT_ACCEPT, uploadAttachment } from "@/lib/comms/attachments";
 import { receiptState } from "@/lib/comms/receipts";
-import { correspondentOf } from "@/lib/chat";
+import { correspondentOf, isOnline } from "@/lib/chat";
 import type { Channel } from "@/lib/types";
 
 /**
@@ -27,17 +27,41 @@ import type { Channel } from "@/lib/types";
  * d'atteindre le premier message — inutilisable en situation. On garde donc UNE
  * vue à la fois, avec la navigation par exploration des messageries mobiles :
  * liste des canaux → fil (bouton retour) → membres (bouton dédié dans l'en-tête
- * du fil). Rien ne disparaît : les trois vues restent atteignables. À partir de
- * `lg`, les trois colonnes réapparaissent et cet état n'a plus aucun effet.
+ * du fil). Rien ne disparaît : les trois vues restent atteignables.
+ *
+ * À partir de `lg`, canaux et fil sont côte à côte ; la colonne des membres ne
+ * devient permanente qu'à `xl` — entre les deux elle prendrait la place du fil,
+ * et reste donc derrière son bouton.
  */
 type MobileView = "chans" | "chat" | "members";
 
+/**
+ * Portrait à initiales. L'API joint à chaque auteur des noms de classes de
+ * couleur (`av`) ; elles ne sont pas appliquées : une classe qui n'existe que
+ * dans les données n'est pas générée par Tailwind, et le portrait finissait en
+ * initiales blanches sur fond clair. Les tokens, eux, tiennent dans les deux
+ * thèmes ; c'est le nom écrit à côté qui identifie l'auteur.
+ */
+const PORTRAIT = "border border-line bg-surface-3 text-fg-2";
+
+/** Présence d'un compte : pastille pleine en ligne, anneau vide hors ligne — la forme le dit autant que la couleur. */
+function Presence({ online, label, className = "" }: { online: boolean; label: string; className?: string }) {
+  return (
+    <span className={`inline-flex shrink-0 ${className}`}>
+      <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${online ? "bg-emerald-500" : "border-2 border-fg-3"}`} />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 export default function CommunicationPage() {
   const t = useDict();
+  const c = useModules().conduite.comms;
   const comCats = useArgos((s) => s.comCats);
   const comMembers = useArgos((s) => s.comMembers);
   // --- temps réel (lot COMMS) ---
   const rtOnline = useArgos((s) => s.rtOnline);
+  const rtUnread = useArgos((s) => s.rtUnread);
   const openDirect = useArgos((s) => s.openDirect);
   const sessionUser = useArgos((s) => s.sessionUser);
   const isSelf = (m: string) => !!sessionUser && m.toLowerCase() === sessionUser.matricule.toLowerCase();
@@ -60,8 +84,12 @@ export default function CommunicationPage() {
   const showToast = useArgos((s) => s.showToast);
   const rtTyping = useArgos((s) => s.rtTyping);
   const rtSendTyping = useArgos((s) => s.rtSendTyping);
+  // Le bouton flottant de l'assistant occupe le coin bas de fin : sous `xl`,
+  // c'est là que tombe le bouton d'envoi, qu'il faut donc lui dérober.
+  const assistantVisible = useArgos((s) => s.flags["assistant"] !== false);
 
   const [msg, setMsg] = useState("");
+  const [filtre, setFiltre] = useState("");
   const [newCatOpen, setNewCatOpen] = useState(false);
   const [newCat, setNewCat] = useState("");
   // Création d'un canal : le groupe visé, son nom, et LES MEMBRES convoqués.
@@ -88,14 +116,15 @@ export default function CommunicationPage() {
   const canAdmin = isSuperAdmin(role) || role === "admin";
 
   const selChan: Channel | undefined = useMemo(() => {
-    for (const c of comCats) for (const ch of c.chans) if (ch.id === comSel) return ch;
+    for (const cat of comCats) for (const ch of cat.chans) if (ch.id === comSel) return ch;
     return undefined;
   }, [comCats, comSel]);
   const isVoice = selChan?.kind === "voice";
-  const msgs = (comMsgs[comSel] || []).slice().reverse();
+  const msgs = comMsgs[comSel] || [];
   // Dans une conversation directe : les coches de mes messages, et la frappe de l'autre.
   const correspondant = selChan?.direct ? correspondentOf(selChan, sessionUser?.matricule) : undefined;
   const frappe = selChan?.direct ? rtTyping[selChan.id] : undefined;
+  const titreCanal = selChan ? (isVoice || selChan.direct ? selChan.name : `# ${selChan.name}`) : "";
 
   // Le canal ouvert à l'écran ne compte jamais comme non lu : une pastille qui
   // s'allume pour ce qu'on est en train de lire finit par être ignorée, et une
@@ -147,7 +176,7 @@ export default function CommunicationPage() {
     if (!res.error) await loadDomain();
   };
   // Sur téléphone, choisir un canal bascule aussitôt sur son fil ; au-dessus de
-  // `lg` les trois colonnes restent affichées et l'état n'a aucun effet visible.
+  // `lg` les colonnes restent affichées et l'état n'a aucun effet visible.
   const openChannel = (id: string) => {
     selectChannel(id);
     setMobileView("chat");
@@ -197,6 +226,13 @@ export default function CommunicationPage() {
     setMajParticipants(false);
     showToast(ok ? t.cm_participants_saved : t.toast_fail);
   };
+  /** La conversation directe avec ce compte — jamais avec soi-même. */
+  const ouvrirDirect = (matricule: string) => {
+    if (isSelf(matricule)) return;
+    void openDirect(matricule)
+      .then(() => setMobileView("chat"))
+      .catch((err: unknown) => showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`));
+  };
   const basculerMembre = (matricule: string) =>
     setNewChanMembres((l) => (l.includes(matricule) ? l.filter((m) => m !== matricule) : [...l, matricule]));
   // Filtre de l'annuaire : matricule, nom ou grade — ce que l'opérateur a en tête.
@@ -214,358 +250,494 @@ export default function CommunicationPage() {
       .filter((u) => !participants.includes(u.matricule))
       .filter((u) => !q || `${u.matricule} ${u.nom} ${u.grade ?? ""}`.toLowerCase().includes(q));
   }, [comDirectory, participants, rechercheParticipant]);
+  // Filtre de la liste des canaux. Un groupe sans canal correspondant
+  // disparaît, et un groupe replié se déplie le temps de la recherche.
+  const groupes = useMemo(() => {
+    const q = filtre.trim().toLowerCase();
+    if (!q) return comCats;
+    return comCats.map((cat) => ({ ...cat, chans: cat.chans.filter((ch) => ch.name.toLowerCase().includes(q)) })).filter((cat) => cat.chans.length > 0);
+  }, [comCats, filtre]);
 
   // Boutons d'icône seule : 44 px de cible tactile sous `lg` (classe `cible-tactile`).
   const iconBtnCls =
-    "cible-tactile flex shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600";
+    "cible-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-40";
+  const dangerBtnCls = `${iconBtnCls} hover:!bg-danger-500/10 hover:!text-danger-500`;
+  const paneHead = "flex min-h-[56px] shrink-0 items-center gap-2 border-b border-line px-3";
+  const fieldLabel = "mb-1 block text-xs font-medium text-fg-2";
+  const listBox = "overflow-y-auto rounded-lg border border-line";
+  const listRow = "flex min-h-11 items-center gap-2.5 border-b border-line/60 px-3 py-2 last:border-0";
 
   return (
-    // Sous `lg` : une seule colonne qui occupe la hauteur disponible (la coquille
-    // borne déjà la page en `dvh`), pour que la barre de saisie reste ancrée en
-    // bas. À partir de `lg` : la grille à trois colonnes d'origine.
-    <section className="relative flex min-h-0 flex-1 flex-col gap-3 animate-fade-in sm:gap-4 lg:grid lg:min-h-[560px] lg:grid-cols-[minmax(180px,220px)_minmax(320px,1fr)_minmax(0,190px)]">
-      {/* Colonne 1 — canaux */}
-      <div className={`carte min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-3 lg:flex ${mobileView === "chans" ? "flex" : "hidden"}`}>
-        <div className="mb-1 flex items-center justify-between gap-2 px-1">
-          <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{t.nav_comms}</span>
-          <button className={`${iconBtnCls} p-1.5`} title={t.cm_new_cat} aria-label={t.cm_new_cat} onClick={() => { setNewCatOpen(true); setNewCat(""); }}>
-            <Icon path={UI_ICONS.plus} size={14} strokeWidth={2} />
-          </button>
-        </div>
-        {newCatOpen && (
-          // 16 px sur mobile : sous ce seuil, iOS zoome au focus et décale la page.
-          <input className="input-champ mb-2 text-base md:text-xs" placeholder={t.cm_new_cat_ph} value={newCat} onChange={(e) => setNewCat(e.target.value)} onKeyDown={onNewCatKey} autoFocus />
-        )}
-        {comCats.map((cat) => {
-          const open = !comCollapsed[cat.id];
-          return (
-            <div key={cat.id}>
-              <div className="mt-3 flex items-center justify-between gap-1 px-1">
-                <button className="flex min-h-11 min-w-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 transition-colors hover:text-or-500 lg:min-h-0 dark:text-rdia-400" onClick={() => toggleCategory(cat.id)}>
-                  <Icon path={UI_ICONS.chevronRight} size={10} strokeWidth={2.5} className="shrink-0 transition-transform" style={{ transform: open ? "rotate(90deg)" : undefined }} />
-                  <span className="truncate">{cat.name}</span>
-                </button>
-                <button className={`${iconBtnCls} p-1`} title={t.cm_new_channel} aria-label={t.cm_new_channel} onClick={() => ouvrirNouveauCanal(cat.id)}>
-                  <Icon path={UI_ICONS.plus} size={12} strokeWidth={2} />
-                </button>
-              </div>
-              {open && (
-                <div className="mt-1 flex flex-col gap-0.5">
-                  {cat.chans.map((ch) => {
-                    const active = comSel === ch.id;
-                    const autre = ch.direct ? correspondentOf(ch, sessionUser?.matricule) : undefined;
-                    return (
-                      // Le raccourci carte d'un correspondant déployé vit À CÔTÉ du
-                      // bouton du canal, pas dedans : un bouton ne s'imbrique pas.
-                      <div key={ch.id} className="flex items-center gap-0.5">
-                        <button
-                          onClick={() => openChannel(ch.id)}
-                          className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors lg:min-h-0 lg:text-[13px] ${
-                            active ? "bg-or-500/15 font-semibold text-or-500 dark:text-or-400" : "text-gray-500 hover:bg-gray-100 hover:text-or-500 dark:text-rdia-300 dark:hover:bg-rdia-600/40"
-                          }`}
-                        >
-                          <Icon path={ch.direct ? UI_ICONS.users : ch.kind === "voice" ? UI_ICONS.voice : UI_ICONS.hash} size={14} className="shrink-0" />
-                          <span className="min-w-0 truncate">{ch.name}</span>
-                        </button>
-                        {autre && <DeployedShortcut matricule={autre} />}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Colonne 2 — chat / vocal */}
-      <div className={`carte min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-0 lg:flex ${mobileView === "chat" ? "flex" : "hidden"}`}>
-        <div className="flex shrink-0 items-center gap-2 border-b border-gray-200 px-3 py-2 lg:gap-3 lg:px-4 lg:py-3 dark:border-rdia-600">
-          {/* Retour à la liste des canaux — sous `lg` uniquement. */}
-          <button
-            onClick={() => setMobileView("chans")}
-            title={t.back}
-            aria-label={t.back}
-            className={`${iconBtnCls} -ms-1.5 lg:hidden`}
-          >
-            <Icon path={UI_ICONS.arrowLeft} size={18} strokeWidth={2} className="rtl:rotate-180" />
-          </button>
-          {/* Nom du canal et sujet : empilés sur mobile, sur une ligne dès `lg`. */}
-          <div className="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-baseline lg:gap-3">
-            <h2 className="flex min-w-0 items-center gap-1 text-sm font-bold text-rdia-600 lg:whitespace-nowrap dark:text-rdia-50">
-              {correspondant && <DeployedShortcut matricule={correspondant} />}
-              <span className="min-w-0 truncate">{selChan ? (isVoice || selChan.direct ? selChan.name : `# ${selChan.name}`) : ""}</span>
-            </h2>
-            <span className="min-w-0 truncate text-xs text-gray-400 dark:text-rdia-400">{selChan?.topic || (isVoice ? t.cm_voice : "")}</span>
-          </div>
-          {/* ADMINISTRATION DU CANAL — renommer et supprimer.
-              Réservée à l'administration côté SERVEUR (`comms_admin:*`, ligne
-              séparée de `comms`) : ce masquage n'est qu'un confort, l'API
-              refuserait de toute façon. Un canal renommé sous les pieds d'une
-              conduite en cours, ou supprimé avec sa conversation, ne se
-              rattrape pas — d'où la séparation. */}
-          {canAdmin && selChan && !isVoice && (
-            <div className="flex shrink-0 items-center gap-0.5">
-              <button
-                onClick={() => {
-                  setRenomme(selChan.id);
-                  setNouveauNom(selChan.name);
-                }}
-                title={t.cm_rename}
-                aria-label={`${t.cm_rename} — ${selChan.name}`}
-                className={iconBtnCls}
-              >
-                <Icon path={UI_ICONS.edit} size={15} />
-              </button>
-              <button
-                onClick={() => void supprimer(selChan.id)}
-                title={t.cm_delete}
-                aria-label={`${t.cm_delete} — ${selChan.name}`}
-                className={`${iconBtnCls} hover:!text-danger-500`}
-              >
-                <Icon path={UI_ICONS.trash} size={15} />
-              </button>
-            </div>
-          )}
-          {/* PARTICIPANTS du canal — révisable par la conduite, pas seulement par
-              l'administration : convoquer un renfort ou relever une unité fait
-              partie de la conduite, renommer et supprimer n'en font pas partie. */}
-          {selChan && !isVoice && (
-            <button
-              onClick={ouvrirParticipants}
-              title={t.cm_participants}
-              aria-label={`${t.cm_participants} — ${selChan.name}`}
-              className={`${iconBtnCls} shrink-0 gap-1 px-1.5 text-[11px] font-semibold`}
-            >
-              <Icon path={UI_ICONS.users} size={15} />
-              <span className="tabular-nums">{selChan.members ? selChan.members.length : "∞"}</span>
-            </button>
-          )}
-          {/* Accès aux membres — sous `lg` la troisième colonne n'est pas affichée. */}
-          <button
-            onClick={() => setMobileView("members")}
-            title={t.cm_members}
-            aria-label={t.cm_members}
-            className={`${iconBtnCls} -me-1.5 lg:hidden`}
-          >
-            <Icon path={UI_ICONS.users} size={18} strokeWidth={1.8} />
-          </button>
-        </div>
-
-        {selChan && !isVoice && (
-          <>
-            <div className="flex min-h-0 flex-1 flex-col-reverse gap-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
-              {/* En tête du fil (la colonne est inversée) : « X écrit… ». */}
-              {frappe && <TypingIndicator nom={frappe.nom} />}
-              {msgs.map((m) => (
-                <div key={m.id} className="flex items-start gap-2.5">
-                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${m.av}`}>{m.initials}</div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      {!m.mine && m.author && <DeployedShortcut matricule={m.author} />}
-                      <span className={`text-xs font-bold ${m.mine ? "text-or-500" : "text-rdia-600 dark:text-rdia-100"}`}>{m.who}</span>
-                      <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{m.time}</span>
-                      {/* Les coches : sur MES messages d'une conversation directe. */}
-                      {m.mine && correspondant && <Receipt state={receiptState(m, correspondant)} tone="list" />}
-                    </div>
-                    {m.txt && (
-                      <div className="break-words text-sm leading-snug text-gray-700 dark:text-rdia-100">{m.txt}</div>
-                    )}
-                    {m.attachment && <Attachment att={m.attachment} />}
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* Barre de saisie ancrée : seule la liste défile, la barre reste au
-                bas du panneau — dont la hauteur est bornée par le `h-dvh` de la
-                coquille (et non `100vh`), donc elle reste atteignable clavier
-                ouvert. */}
-            <div className="flex shrink-0 items-center gap-2 border-t border-gray-200 p-2 sm:p-3 dark:border-rdia-600">
-              {/* Le fichier part dès qu'il est choisi, avec le texte tapé pour
-                  légende : demander un second clic sur « envoyer » ferait perdre
-                  la pièce à qui presse Entrée par réflexe. */}
-              <input
-                ref={fichierRef}
-                type="file"
-                className="sr-only"
-                accept={ATTACHMENT_ACCEPT}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void joindre(f);
-                }}
-              />
-              <button
-                onClick={() => fichierRef.current?.click()}
-                disabled={envoiPJ}
-                title={t.cm_attach}
-                aria-label={t.cm_attach}
-                className="cible-tactile flex shrink-0 items-center justify-center rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 disabled:opacity-40 dark:hover:bg-rdia-600"
-              >
-                <Icon path={UI_ICONS.paperclip} size={17} />
-              </button>
-              <input
-                className="input-champ min-w-0 flex-1 text-base md:text-sm"
-                placeholder={t.cm_msg_ph}
-                value={msg}
-                onChange={(e) => {
-                  setMsg(e.target.value);
-                  // Le correspondant d'une conversation directe voit qu'on écrit.
-                  if (selChan?.direct && e.target.value) rtSendTyping(selChan.id);
-                }}
-                onKeyDown={onMsgKey}
-              />
-              <button className="btn-primaire cible-tactile shrink-0 px-3 text-sm" onClick={send} aria-label={t.send} disabled={envoiPJ}>
-                <Icon path={UI_ICONS.send} size={16} strokeWidth={2} />
-              </button>
-            </div>
-            {(envoiPJ || erreurPJ) && (
-              <p
-                role={erreurPJ ? "alert" : undefined}
-                className={`px-3 pb-2 text-[11.5px] font-semibold ${erreurPJ ? "text-danger-400" : "text-gray-500 dark:text-rdia-300"}`}
-              >
-                {erreurPJ ?? t.cm_attach_sending}
-              </p>
-            )}
-          </>
-        )}
-
-        {/* Salon vocal : la présence vient de l'API (`/comms`). L'audio n'est
-            pas raccordé — « Rejoindre » reste inactif et le dit, au lieu
-            d'annoncer une connexion qui n'a pas lieu. */}
-        {isVoice && (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6">
-            {comMembers.voice.length === 0 ? (
-              <EmptyState label={t.cm_voice_empty} />
-            ) : (
-              <>
-                <div className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{t.cm_connected}</div>
-                <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
-                  {comMembers.voice.map((vp) => (
-                    <div key={vp.n} className="flex flex-col items-center gap-2">
-                      <div className="relative">
-                        <div className={`flex h-14 w-14 items-center justify-center rounded-full text-sm font-bold ${vp.av}`}>{vp.initials}</div>
-                        {vp.speaking && <span className="absolute rounded-full" style={{ inset: -3, border: "2px solid #10B981" }} />}
-                      </div>
-                      <span className="text-xs text-gray-600 dark:text-rdia-200">{vp.n}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-            <button className="btn-primaire cible-tactile text-sm disabled:cursor-not-allowed disabled:opacity-50" disabled aria-describedby="salon-vocal-indispo">{t.cm_join}</button>
-            <p id="salon-vocal-indispo" className="max-w-sm text-center text-[11px] text-gray-400 dark:text-rdia-400">{t.cm_voice_unavailable}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Colonne 3 — membres */}
-      <div className={`carte min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-3 lg:flex ${mobileView === "members" ? "flex" : "hidden"}`}>
-        {/* Retour au fil — sous `lg` seulement : au-dessus, la colonne est permanente. */}
-        <button
-          onClick={() => setMobileView("chat")}
-          className="mb-2 flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-xs font-semibold text-gray-500 transition-colors hover:text-or-500 lg:hidden dark:text-rdia-300"
-        >
-          <Icon path={UI_ICONS.arrowLeft} size={14} strokeWidth={2} className="shrink-0 rtl:rotate-180" />
-          <span className="truncate">{t.back}</span>
-        </button>
-        {/* PRÉSENCE RÉELLE. L'ancienne liste était figée dans le code : deux
-            tableaux « en ligne » et « hors ligne » écrits à la main, qui
-            disaient la même chose quoi qu'il arrive. Ce qui s'affiche ici vient
-            désormais des flux temps réel ouverts — un compte est en ligne tant
-            que sa connexion l'est, et fermer l'onglet suffit à l'en retirer. */}
-        <div className="mb-2 flex items-center gap-1.5 px-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">
-            {t.cm_online_real}
-          </span>
-          <span className="font-mono text-[11px] font-bold tabular-nums text-green-600">{rtOnline.length}</span>
-        </div>
-
-        {rtOnline.length === 0 ? (
-          <p className="px-1 text-[11.5px] leading-snug text-gray-500 dark:text-rdia-300">{t.cm_offline_real}</p>
-        ) : (
-          rtOnline.map((u) => (
-            // Double-clic : la conversation directe avec ce compte — jamais avec soi-même.
-            <div
-              key={u.matricule}
-              className={`flex items-center gap-2 rounded-lg px-1 py-1.5 ${isSelf(u.matricule) ? "" : "cursor-pointer select-none hover:bg-gray-100 dark:hover:bg-rdia-600/40"}`}
-              title={isSelf(u.matricule) ? undefined : t.cm_dm_hint}
-              onDoubleClick={() => {
-                if (isSelf(u.matricule)) return;
-                void openDirect(u.matricule)
-                  .then(() => setMobileView("chat"))
-                  .catch((err: unknown) => showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`));
-              }}
-            >
-              <div className="relative shrink-0">
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-or-500 text-[9px] font-bold text-rdia-600">
-                  {u.matricule.slice(0, 2).toUpperCase()}
-                </div>
-                {/* Propriété logique : la pastille reste du bon côté en RTL. */}
-                <span
-                  className="absolute h-2 w-2 rounded-full bg-green-500"
-                  style={{ bottom: 0, insetInlineEnd: 0, border: "1.5px solid #fff" }}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1">
-                  {/* Déployé sur une opération : le raccourci mène à sa position sur la carte. */}
-                  <DeployedShortcut matricule={u.matricule} />
-                  <span className="min-w-0 truncate text-xs font-semibold text-gray-700 dark:text-rdia-100">{u.matricule}</span>
-                </div>
-                <div className="truncate text-[10px] text-gray-400 dark:text-rdia-400">
-                  {u.role}
-                  {/* Deux onglets d'un même officier font UN présent : on le dit
-                      plutôt que de le compter deux fois. */}
-                  {u.sessions > 1 && ` · ${u.sessions} ${t.cm_sessions}`}
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
+    // Un seul panneau qui prend la hauteur disponible (la coquille borne déjà la
+    // page en `dvh`) : chaque colonne défile pour elle-même et la barre de
+    // saisie reste ancrée en bas, clavier ouvert compris.
+    <div className="carte flex min-h-0 flex-1 animate-fade-in flex-col overflow-hidden lg:min-h-[480px]">
       {/* Liaison temps réel rompue : DIT, jamais tu. Un écran de commandement
           qui a cessé de recevoir est pire qu'un écran vide — il continue
           d'avoir l'air à jour. */}
       {rtStatus !== "open" && (
-        <p
-          role="status"
-          className="pointer-events-none absolute inset-x-3 top-2 z-30 rounded-lg bg-danger-500/15 px-3 py-1.5 text-center text-[11.5px] font-semibold text-danger-400"
-        >
+        <p role="status" className="flex shrink-0 items-center justify-center gap-2 border-b border-danger-500/30 bg-danger-500/10 px-3 py-1.5 text-center text-xs font-medium text-danger-600 dark:text-danger-400">
+          <Icon path={UI_ICONS.alert} size={14} className="shrink-0" />
           {rtStatus === "connecting" ? t.notif_connecting : t.cm_stream_down}
         </p>
       )}
+
+      <div className="flex min-h-0 flex-1">
+        {/* Colonne 1 — canaux */}
+        <nav
+          aria-label={c.channels}
+          className={`min-h-0 w-full shrink-0 flex-col border-line bg-surface-2 lg:flex lg:w-64 lg:border-e ${mobileView === "chans" ? "flex" : "hidden"}`}
+        >
+          <div className={paneHead}>
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{c.channels}</h2>
+            <button className={iconBtnCls} title={t.cm_new_cat} aria-label={t.cm_new_cat} onClick={() => { setNewCatOpen(true); setNewCat(""); }}>
+              <Icon path={UI_ICONS.plus} size={15} strokeWidth={2} />
+            </button>
+          </div>
+          <div className="shrink-0 px-3 pt-3">
+            <div className="relative">
+              <Icon path={UI_ICONS.search} size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
+              {/* 16 px sur mobile : sous ce seuil, iOS zoome au focus et décale la page. */}
+              <input
+                type="search"
+                className="input-champ !py-1.5 ps-8 text-base md:text-[13px]"
+                placeholder={c.filter_ph}
+                aria-label={c.filter_ph}
+                value={filtre}
+                onChange={(e) => setFiltre(e.target.value)}
+              />
+            </div>
+            {newCatOpen && (
+              <input
+                className="input-champ mt-2 !py-1.5 text-base md:text-[13px]"
+                placeholder={t.cm_new_cat_ph}
+                aria-label={t.cm_new_cat}
+                value={newCat}
+                onChange={(e) => setNewCat(e.target.value)}
+                onKeyDown={onNewCatKey}
+                autoFocus
+              />
+            )}
+          </div>
+
+          {/* La liste défile seule ; sa marge basse laisse le dernier canal sortir de sous le bouton de l'assistant. */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-20 pt-1 lg:pb-3">
+            {comCats.length === 0 && <p className="px-2 py-6 text-center text-xs text-fg-3">{c.no_channel}</p>}
+            {comCats.length > 0 && groupes.length === 0 && <p className="px-2 py-6 text-center text-xs text-fg-3">{c.no_match}</p>}
+            {groupes.map((cat) => {
+              const open = !!filtre.trim() || !comCollapsed[cat.id];
+              return (
+                <section key={cat.id} aria-label={cat.name} className="mt-3">
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      className="surtitre flex min-h-[28px] min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 text-start transition-colors hover:text-fg max-lg:min-h-[44px]"
+                      aria-expanded={open}
+                      onClick={() => toggleCategory(cat.id)}
+                    >
+                      <Icon path={UI_ICONS.chevronRight} size={11} strokeWidth={2.5} className={`shrink-0 transition-transform ${open ? "rotate-90" : "rtl:rotate-180"}`} />
+                      <span className="truncate">{cat.name}</span>
+                    </button>
+                    <button className={iconBtnCls} title={t.cm_new_channel} aria-label={tpl(c.new_channel_in, { nom: cat.name })} onClick={() => ouvrirNouveauCanal(cat.id)}>
+                      <Icon path={UI_ICONS.plus} size={13} strokeWidth={2} />
+                    </button>
+                  </div>
+                  {open && cat.chans.length === 0 && <p className="px-2 py-1.5 text-xs text-fg-3">{c.group_empty}</p>}
+                  {open && cat.chans.length > 0 && (
+                    <ul className="mt-0.5 flex flex-col gap-0.5">
+                      {cat.chans.map((ch) => {
+                        const active = comSel === ch.id;
+                        const autre = ch.direct ? correspondentOf(ch, sessionUser?.matricule) : undefined;
+                        const nonLus = active ? 0 : (rtUnread[ch.id] ?? 0);
+                        const enLigne = isOnline(autre, rtOnline);
+                        return (
+                          // Le raccourci carte d'un correspondant déployé vit À CÔTÉ du
+                          // bouton du canal, pas dedans : un bouton ne s'imbrique pas.
+                          <li key={ch.id} className="flex items-center gap-0.5">
+                            <button
+                              onClick={() => openChannel(ch.id)}
+                              aria-current={active ? "true" : undefined}
+                              className={`relative flex min-h-[34px] min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 text-start text-[13px] transition-colors max-lg:min-h-[44px] max-lg:text-sm ${
+                                active
+                                  ? "bg-surface font-semibold text-fg shadow-card before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:bg-accent-fill"
+                                  : nonLus > 0
+                                    ? "font-semibold text-fg hover:bg-surface-3"
+                                    : "text-fg-2 hover:bg-surface-3 hover:text-fg"
+                              }`}
+                            >
+                              {ch.direct ? (
+                                <Presence online={enLigne} label={enLigne ? t.ch_online : t.ch_offline} className="w-3.5 justify-center" />
+                              ) : (
+                                <Icon path={ch.kind === "voice" ? UI_ICONS.voice : UI_ICONS.hash} size={14} className="shrink-0 text-fg-3" />
+                              )}
+                              <span className="min-w-0 flex-1 truncate">{ch.name}</span>
+                              {ch.members && !ch.direct && (
+                                <span className="inline-flex shrink-0 text-fg-3" title={c.restricted}>
+                                  <Icon path={UI_ICONS.key} size={12} />
+                                  <span className="sr-only">{c.restricted}</span>
+                                </span>
+                              )}
+                              {nonLus > 0 && (
+                                <span className="flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-danger-600 px-1.5 font-mono text-[11px] font-bold tabular-nums text-white">
+                                  <span aria-hidden="true">{nonLus > 99 ? "99+" : nonLus}</span>
+                                  <span className="sr-only">{tpl(c.unread, { n: nonLus })}</span>
+                                </span>
+                              )}
+                            </button>
+                            {autre && <DeployedShortcut matricule={autre} />}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Colonne 2 — fil / vocal */}
+        <section
+          aria-label={titreCanal || c.pick_channel}
+          className={`min-h-0 min-w-0 flex-1 flex-col xl:flex ${mobileView === "chat" ? "flex" : "hidden"} ${mobileView === "members" ? "" : "lg:flex"}`}
+        >
+          <header className={paneHead}>
+            {/* Retour à la liste des canaux — sous `lg` uniquement. */}
+            <button onClick={() => setMobileView("chans")} title={t.back} aria-label={t.back} className={`${iconBtnCls} -ms-1.5 lg:hidden`}>
+              <Icon path={UI_ICONS.arrowLeft} size={18} strokeWidth={2} className="rtl:rotate-180" />
+            </button>
+            {selChan && (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-3 text-fg-2 max-sm:hidden">
+                <Icon path={selChan.direct ? UI_ICONS.users : isVoice ? UI_ICONS.voice : UI_ICONS.hash} size={16} />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2 className="flex min-w-0 items-center gap-1 text-sm font-semibold text-fg">
+                {correspondant && <DeployedShortcut matricule={correspondant} />}
+                {/* Sous `sm` la vignette du canal n'est pas affichée : le « # » la remplace dans le titre. */}
+                <span className="min-w-0 truncate">
+                  {selChan && !isVoice && !selChan.direct && <span aria-hidden="true" className="text-fg-3 sm:hidden"># </span>}
+                  {selChan?.name}
+                </span>
+              </h2>
+              {selChan?.direct ? (
+                <p className="flex items-center gap-1.5 text-xs text-fg-2">
+                  <Presence online={isOnline(correspondant, rtOnline)} label="" />
+                  {isOnline(correspondant, rtOnline) ? t.ch_online : t.ch_offline}
+                </p>
+              ) : (
+                (selChan?.topic || isVoice) && <p className="truncate text-xs text-fg-2">{selChan?.topic || t.cm_voice}</p>
+              )}
+            </div>
+            {/* PARTICIPANTS du canal — révisable par la conduite, pas seulement par
+                l'administration : convoquer un renfort ou relever une unité fait
+                partie de la conduite, renommer et supprimer n'en font pas partie. */}
+            {selChan && !isVoice && (
+              <button
+                onClick={ouvrirParticipants}
+                title={t.cm_participants}
+                aria-label={`${t.cm_participants} — ${selChan.name}`}
+                className="cible-tactile flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+              >
+                <Icon path={UI_ICONS.users} size={14} />
+                <span className="tabular-nums">{selChan.members ? selChan.members.length : "∞"}</span>
+              </button>
+            )}
+            {/* ADMINISTRATION DU CANAL — renommer et supprimer.
+                Réservée à l'administration côté SERVEUR (`comms_admin:*`, ligne
+                séparée de `comms`) : ce masquage n'est qu'un confort, l'API
+                refuserait de toute façon. Un canal renommé sous les pieds d'une
+                conduite en cours, ou supprimé avec sa conversation, ne se
+                rattrape pas — d'où la séparation. */}
+            {canAdmin && selChan && !isVoice && (
+              <div className="flex shrink-0 items-center">
+                <button
+                  onClick={() => {
+                    setRenomme(selChan.id);
+                    setNouveauNom(selChan.name);
+                  }}
+                  title={t.cm_rename}
+                  aria-label={`${t.cm_rename} — ${selChan.name}`}
+                  className={iconBtnCls}
+                >
+                  <Icon path={UI_ICONS.edit} size={15} />
+                </button>
+                <button onClick={() => void supprimer(selChan.id)} title={t.cm_delete} aria-label={`${t.cm_delete} — ${selChan.name}`} className={dangerBtnCls}>
+                  <Icon path={UI_ICONS.trash} size={15} />
+                </button>
+              </div>
+            )}
+            {/* Accès aux membres — sous `xl` leur colonne n'est pas affichée. */}
+            <button onClick={() => setMobileView("members")} title={t.cm_members} aria-label={t.cm_members} className={`${iconBtnCls} -me-1.5 xl:hidden`}>
+              <Icon path={UI_ICONS.sidebar} size={17} className="-scale-x-100 rtl:scale-x-100" />
+            </button>
+          </header>
+
+          {!selChan && (
+            <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+              <EmptyState label={comCats.length === 0 ? c.no_channel : c.pick_channel} />
+            </div>
+          )}
+
+          {selChan && !isVoice && (
+            <>
+              {/* Le défilant est en colonne inversée autour d'UN seul enfant : il
+                  s'ouvre et reste calé sur le dernier message, images tardives
+                  comprises, alors que les messages gardent leur ordre de lecture
+                  dans le document. */}
+              <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
+                <div role="log" aria-label={tpl(c.thread_label, { canal: selChan.name })} className="flex flex-col gap-4 p-3 sm:p-4">
+                  {msgs.length === 0 && !frappe && (
+                    <p className="px-4 py-10 text-center text-[13px] text-fg-3">
+                      {selChan.direct ? tpl(t.ch_start, { nom: selChan.name }) : c.thread_empty}
+                    </p>
+                  )}
+                  <ol className="flex flex-col gap-4">
+                    {msgs.map((m) => (
+                      // Mes messages : en fin de ligne, sans portrait, signés « Vous ».
+                      // Ceux des autres : en début de ligne, portrait et nom. La
+                      // place et le libellé les distinguent ; la teinte ne fait qu'appuyer.
+                      <li key={m.id} className={`flex items-start gap-2.5 ${m.mine ? "flex-row-reverse" : ""}`}>
+                        {!m.mine && (
+                          <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${PORTRAIT}`}>
+                            {m.initials}
+                          </span>
+                        )}
+                        <div className={`flex min-w-0 max-w-[85%] flex-col lg:max-w-[72%] ${m.mine ? "items-end" : "items-start"}`}>
+                          <div className="flex flex-wrap items-center gap-x-2 text-xs">
+                            {!m.mine && m.author && <DeployedShortcut matricule={m.author} />}
+                            <span className="font-semibold text-fg">{m.mine ? c.you : m.who}</span>
+                            <span className="font-mono text-[11px] tabular-nums text-fg-3">{m.time}</span>
+                            {/* Les coches : sur MES messages d'une conversation directe. */}
+                            {m.mine && correspondant && <Receipt state={receiptState(m, correspondant)} tone="list" />}
+                          </div>
+                          <div
+                            className={`mt-1 min-w-0 max-w-full rounded-2xl border px-3 py-2 text-sm leading-relaxed text-fg ${
+                              m.mine ? "rounded-se-md border-accent/35 bg-accent/10" : "rounded-ss-md border-line bg-surface-2"
+                            }`}
+                          >
+                            {/* `dir="auto"` : un message en français reste lisible dans l'interface arabe, et l'inverse. */}
+                            {m.txt && <p dir="auto" className="whitespace-pre-wrap break-words">{m.txt}</p>}
+                            {m.attachment && <Attachment att={m.attachment} />}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  {frappe && <TypingIndicator nom={frappe.nom} />}
+                </div>
+              </div>
+
+              {/* Barre de saisie ancrée : seule la liste défile, la barre reste au
+                  bas du panneau — dont la hauteur est bornée par le `h-dvh` de la
+                  coquille (et non `100vh`), donc elle reste atteignable clavier
+                  ouvert. */}
+              <div className={`shrink-0 border-t border-line py-2 ps-2 sm:py-3 sm:ps-3 ${assistantVisible ? "pe-[4.75rem] xl:pe-3" : "pe-2 sm:pe-3"}`}>
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  {/* Le fichier part dès qu'il est choisi, avec le texte tapé pour
+                      légende : demander un second clic sur « envoyer » ferait perdre
+                      la pièce à qui presse Entrée par réflexe. */}
+                  <input
+                    ref={fichierRef}
+                    type="file"
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    accept={ATTACHMENT_ACCEPT}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void joindre(f);
+                    }}
+                  />
+                  <button onClick={() => fichierRef.current?.click()} disabled={envoiPJ} title={t.cm_attach} aria-label={t.cm_attach} className={`${iconBtnCls} !h-10 !w-10`}>
+                    <Icon path={UI_ICONS.paperclip} size={17} />
+                  </button>
+                  <input
+                    className="input-champ min-w-0 flex-1 text-base md:text-sm"
+                    dir="auto"
+                    placeholder={t.cm_msg_ph}
+                    aria-label={tpl(c.message_label, { canal: selChan.name })}
+                    value={msg}
+                    onChange={(e) => {
+                      setMsg(e.target.value);
+                      // Le correspondant d'une conversation directe voit qu'on écrit.
+                      if (selChan?.direct && e.target.value) rtSendTyping(selChan.id);
+                    }}
+                    onKeyDown={onMsgKey}
+                  />
+                  <button className="btn-primaire h-[42px] shrink-0 px-3.5 max-lg:h-11" onClick={send} title={t.send} aria-label={t.send} disabled={envoiPJ || !msg.trim()}>
+                    <Icon path={UI_ICONS.send} size={16} strokeWidth={2} />
+                  </button>
+                </div>
+                {(envoiPJ || erreurPJ) && (
+                  <p role={erreurPJ ? "alert" : "status"} className={`px-1 pt-1.5 text-xs font-medium ${erreurPJ ? "text-danger-600 dark:text-danger-400" : "text-fg-2"}`}>
+                    {erreurPJ ?? t.cm_attach_sending}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* Salon vocal : la présence vient de l'API (`/comms`). L'audio n'est
+              pas raccordé — « Rejoindre » reste inactif et le dit, au lieu
+              d'annoncer une connexion qui n'a pas lieu. */}
+          {isVoice && (
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6">
+              {comMembers.voice.length === 0 ? (
+                <EmptyState label={t.cm_voice_empty} />
+              ) : (
+                <>
+                  <h3 className="surtitre">{t.cm_connected}</h3>
+                  <ul className="flex flex-wrap justify-center gap-4 sm:gap-6">
+                    {comMembers.voice.map((vp) => (
+                      <li key={vp.n} className="flex w-24 flex-col items-center gap-1.5 text-center">
+                        <span className={`flex h-14 w-14 items-center justify-center rounded-full text-sm font-semibold ${PORTRAIT} ${vp.speaking ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-surface" : ""}`}>
+                          {vp.initials}
+                        </span>
+                        <span className="max-w-full truncate text-xs text-fg">{vp.n}</span>
+                        {/* Qui parle : écrit sous le nom, pas seulement cerclé de vert. */}
+                        {vp.speaking && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            <Icon path={UI_ICONS.voice} size={11} />
+                            {c.speaking}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <button className="btn-primaire text-sm" disabled aria-describedby="salon-vocal-indispo">{t.cm_join}</button>
+              <p id="salon-vocal-indispo" className="max-w-sm text-center text-xs text-fg-3">{t.cm_voice_unavailable}</p>
+            </div>
+          )}
+        </section>
+
+        {/* Colonne 3 — membres */}
+        <aside
+          aria-label={t.cm_members}
+          className={`min-h-0 w-full min-w-0 flex-col border-line lg:flex-1 xl:flex xl:w-60 xl:flex-none xl:border-s ${mobileView === "members" ? "flex" : "hidden"}`}
+        >
+          <div className={paneHead}>
+            {/* Retour au fil — sous `xl` seulement : au-dessus, la colonne est permanente. */}
+            <button onClick={() => setMobileView("chat")} title={t.back} aria-label={t.back} className={`${iconBtnCls} -ms-1.5 xl:hidden`}>
+              <Icon path={UI_ICONS.arrowLeft} size={18} strokeWidth={2} className="rtl:rotate-180" />
+            </button>
+            <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{t.cm_members}</h2>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 pb-20">
+            {/* Présence réelle : elle vient des flux temps réel ouverts — un compte
+                est en ligne tant que sa connexion l'est, et fermer l'onglet suffit
+                à l'en retirer. */}
+            <section aria-labelledby="membres-en-ligne">
+              <h3 id="membres-en-ligne" className="surtitre flex items-center gap-1.5 px-1">
+                {t.cm_online_real}
+                <span className="rounded-full bg-surface-3 px-1.5 font-mono tabular-nums text-fg-2">{rtOnline.length}</span>
+              </h3>
+              {rtOnline.length === 0 ? (
+                <p className="mt-2 px-1 text-xs leading-snug text-fg-2">{t.cm_offline_real}</p>
+              ) : (
+                <ul className="mt-1.5 flex flex-col gap-0.5">
+                  {rtOnline.map((u) => (
+                    // Double-clic sur la ligne ou bouton en bout de ligne : la
+                    // conversation directe avec ce compte — jamais avec soi-même.
+                    <li
+                      key={u.matricule}
+                      className={`flex items-center gap-2 rounded-lg px-1.5 py-1.5 ${isSelf(u.matricule) ? "" : "select-none transition-colors hover:bg-surface-2"}`}
+                      title={isSelf(u.matricule) ? undefined : t.cm_dm_hint}
+                      onDoubleClick={() => ouvrirDirect(u.matricule)}
+                    >
+                      <span className="relative shrink-0">
+                        <span aria-hidden="true" className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-semibold ${isSelf(u.matricule) ? "bg-accent-fill text-accent-on" : PORTRAIT}`}>
+                          {u.matricule.slice(0, 2).toUpperCase()}
+                        </span>
+                        {/* Propriété logique : la pastille reste du bon côté en RTL. */}
+                        <span aria-hidden="true" className="absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-surface bg-emerald-500" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1">
+                          {/* Déployé sur une opération : le raccourci mène à sa position sur la carte. */}
+                          <DeployedShortcut matricule={u.matricule} />
+                          <span className="min-w-0 truncate text-[13px] font-medium text-fg">{u.matricule}</span>
+                          {isSelf(u.matricule) && <span className="shrink-0 text-xs text-fg-3">· {c.you}</span>}
+                        </span>
+                        <span className="block truncate text-xs text-fg-3">
+                          {u.role}
+                          {/* Deux onglets d'un même officier font UN présent : on le dit
+                              plutôt que de le compter deux fois. */}
+                          {u.sessions > 1 && ` · ${u.sessions} ${t.cm_sessions}`}
+                        </span>
+                      </span>
+                      {!isSelf(u.matricule) && (
+                        <button onClick={() => ouvrirDirect(u.matricule)} title={tpl(c.dm, { nom: u.matricule })} aria-label={tpl(c.dm, { nom: u.matricule })} className={iconBtnCls}>
+                          <Icon path={UI_ICONS.send} size={14} />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* Qui reçoit ce canal : ses participants s'il est restreint, sinon tout le monde. */}
+            {selChan && !isVoice && !selChan.direct && (
+              <section aria-labelledby="membres-canal" className="mt-5">
+                <div className="flex items-center gap-1.5 px-1">
+                  <h3 id="membres-canal" className="surtitre flex min-w-0 flex-1 items-center gap-1.5">
+                    <span className="truncate">{c.channel_members}</span>
+                    {selChan.members && <span className="rounded-full bg-surface-3 px-1.5 font-mono tabular-nums text-fg-2">{selChan.members.length}</span>}
+                  </h3>
+                  <button onClick={ouvrirParticipants} className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent transition-colors hover:bg-accent/10 max-lg:min-h-[44px]">
+                    {c.manage}
+                  </button>
+                </div>
+                {!selChan.members ? (
+                  <p className="mt-2 px-1 text-xs leading-snug text-fg-2">{t.cm_chan_open}</p>
+                ) : (
+                  <ul className="mt-1.5 flex flex-col">
+                    {selChan.members.map((mat) => {
+                      const enLigne = isOnline(mat, rtOnline);
+                      return (
+                        <li key={mat} className="flex min-w-0 items-center gap-2 px-1.5 py-1">
+                          <Presence online={enLigne} label={enLigne ? t.ch_online : t.ch_offline} />
+                          <span className={`min-w-0 flex-1 truncate text-[13px] ${enLigne ? "text-fg" : "text-fg-2"}`}>{nomDe(mat)}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
+          </div>
+        </aside>
+      </div>
 
       {participantsOuvert && selChan && (
         <Modal open title={`${t.cm_participants} — ${selChan.name}`} onClose={() => setParticipantsOuvert(false)} size="md">
           <div className="space-y-4">
             {!selChan.members && (
-              <p className="rounded-lg bg-or-500/10 px-3 py-2 text-[11.5px] leading-snug text-or-700 dark:text-or-300">
-                {t.cm_participants_open}
-              </p>
+              <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs leading-relaxed text-fg-2">{t.cm_participants_open}</p>
             )}
 
             {participants.length > 0 && (
               <div>
                 <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-gray-700 dark:text-white/80">{t.cm_participants}</span>
-                  <span className="text-[11px] tabular-nums text-gray-400 dark:text-rdia-400">
-                    {tpl(t.cm_participants_count, { n: participants.length })}
-                  </span>
+                  <span className={`${fieldLabel} mb-0`}>{t.cm_participants}</span>
+                  <span className="text-xs tabular-nums text-fg-3">{tpl(t.cm_participants_count, { n: participants.length })}</span>
                 </div>
-                <ul className="max-h-44 overflow-y-auto rounded-lg border border-gray-200 dark:border-rdia-600">
+                <ul className={`${listBox} max-h-44`}>
                   {participants.map((m) => (
-                    <li key={m} className="flex min-h-11 items-center gap-2.5 border-b border-gray-100 px-3 py-2 last:border-0 dark:border-rdia-700/60">
+                    <li key={m} className={listRow}>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-gray-800 dark:text-rdia-50">{nomDe(m)}</span>
-                        <span className="block truncate font-mono text-[11px] text-gray-400 dark:text-rdia-400">{m}</span>
+                        <span className="block truncate text-[13px] font-medium text-fg">{nomDe(m)}</span>
+                        <span className="block truncate font-mono text-[11px] text-fg-3">{m}</span>
                       </span>
                       <button
                         onClick={() => void retirer(m)}
                         disabled={majParticipants}
                         title={t.cm_participants_remove}
                         aria-label={`${t.cm_participants_remove} — ${nomDe(m)}`}
-                        className={`${iconBtnCls} shrink-0 hover:!text-danger-500 disabled:opacity-40`}
+                        className={dangerBtnCls}
                       >
                         <Icon path={UI_ICONS.close} size={14} strokeWidth={2.5} />
                       </button>
@@ -576,30 +748,29 @@ export default function CommunicationPage() {
             )}
 
             <div>
-              <span className="mb-1 block text-[12px] font-semibold text-gray-700 dark:text-white/80">{t.cm_participants_add}</span>
+              <label htmlFor="cm-convoquer" className={fieldLabel}>{t.cm_participants_add}</label>
               <input
-                className="input-champ cible-tactile mb-2 w-full text-base md:text-sm"
+                id="cm-convoquer"
+                className="input-champ mb-2 w-full text-base md:text-sm"
                 placeholder={t.cm_chan_members_search}
                 value={rechercheParticipant}
                 onChange={(e) => setRechercheParticipant(e.target.value)}
               />
-              <div className="max-h-44 overflow-y-auto rounded-lg border border-gray-200 dark:border-rdia-600">
+              <div className={`${listBox} max-h-44`}>
                 {aConvoquer.length === 0 ? (
-                  <p className="px-3 py-4 text-center text-[12px] text-gray-400 dark:text-rdia-400">{t.cm_chan_members_none}</p>
+                  <p className="px-3 py-4 text-center text-xs text-fg-3">{t.cm_chan_members_none}</p>
                 ) : (
                   aConvoquer.map((u) => (
                     <button
                       key={u.matricule}
                       onClick={() => void convoquer(u.matricule)}
                       disabled={majParticipants}
-                      className="flex min-h-11 w-full items-center gap-2.5 border-b border-gray-100 px-3 py-2 text-start transition-colors last:border-0 hover:bg-gray-50 disabled:opacity-40 dark:border-rdia-700/60 dark:hover:bg-rdia-600/30"
+                      className={`${listRow} w-full text-start transition-colors hover:bg-surface-2 disabled:opacity-40`}
                     >
-                      <Icon path={UI_ICONS.plus} size={14} className="shrink-0 text-or-500" />
+                      <Icon path={UI_ICONS.plus} size={14} strokeWidth={2.2} className="shrink-0 text-accent" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-gray-800 dark:text-rdia-50">
-                          {u.grade ? `${u.grade} ${u.nom}` : u.nom}
-                        </span>
-                        <span className="block truncate font-mono text-[11px] text-gray-400 dark:text-rdia-400">{u.matricule}</span>
+                        <span className="block truncate text-[13px] font-medium text-fg">{u.grade ? `${u.grade} ${u.nom}` : u.nom}</span>
+                        <span className="block truncate font-mono text-[11px] text-fg-3">{u.matricule}</span>
                       </span>
                     </button>
                   ))
@@ -608,7 +779,7 @@ export default function CommunicationPage() {
             </div>
 
             <div className="flex justify-end">
-              <button className="btn-secondaire cible-tactile text-sm" onClick={() => setParticipantsOuvert(false)}>
+              <button className="btn-secondaire text-sm" onClick={() => setParticipantsOuvert(false)}>
                 {t.cp_close}
               </button>
             </div>
@@ -620,12 +791,12 @@ export default function CommunicationPage() {
         <Modal open title={t.cm_new_channel} onClose={fermerNouveauCanal} size="md">
           <div className="space-y-4">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-gray-700 dark:text-white/80" htmlFor="cm-nouveau-canal">
+              <label className={fieldLabel} htmlFor="cm-nouveau-canal">
                 {t.cm_channel_name}
               </label>
               <input
                 id="cm-nouveau-canal"
-                className="input-champ cible-tactile w-full"
+                className="input-champ w-full text-base md:text-sm"
                 placeholder={t.cm_new_chan}
                 value={newChan}
                 onChange={(e) => setNewChan(e.target.value)}
@@ -637,55 +808,44 @@ export default function CommunicationPage() {
 
             <div>
               <div className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="text-[12px] font-semibold text-gray-700 dark:text-white/80">{t.cm_chan_members}</span>
-                <span className="text-[11px] tabular-nums text-gray-400 dark:text-rdia-400">
+                <label htmlFor="cm-membres" className={`${fieldLabel} mb-0`}>{t.cm_chan_members}</label>
+                <span className="text-xs tabular-nums text-fg-3">
                   {newChanMembres.length > 0 ? tpl(t.cm_chan_members_count, { n: newChanMembres.length }) : t.cm_chan_open}
                 </span>
               </div>
               <input
-                className="input-champ cible-tactile mb-2 w-full text-base md:text-sm"
+                id="cm-membres"
+                className="input-champ mb-2 w-full text-base md:text-sm"
                 placeholder={t.cm_chan_members_search}
                 value={rechercheMembre}
                 onChange={(e) => setRechercheMembre(e.target.value)}
               />
-              <div className="max-h-56 overflow-y-auto rounded-lg border border-gray-200 dark:border-rdia-600">
+              <div className={`${listBox} max-h-56`}>
                 {annuaireFiltre.length === 0 ? (
-                  <p className="px-3 py-4 text-center text-[12px] text-gray-400 dark:text-rdia-400">{t.cm_chan_members_none}</p>
+                  <p className="px-3 py-4 text-center text-xs text-fg-3">{t.cm_chan_members_none}</p>
                 ) : (
                   annuaireFiltre.map((u) => {
                     const choisi = newChanMembres.includes(u.matricule);
                     return (
-                      <label
-                        key={u.matricule}
-                        className={`flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-gray-100 px-3 py-2 last:border-0 transition-colors dark:border-rdia-700/60 ${
-                          choisi ? "bg-or-500/10" : "hover:bg-gray-50 dark:hover:bg-rdia-600/30"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="size-4 shrink-0 accent-or-500"
-                          checked={choisi}
-                          onChange={() => basculerMembre(u.matricule)}
-                        />
+                      <label key={u.matricule} className={`${listRow} cursor-pointer transition-colors ${choisi ? "bg-accent/10" : "hover:bg-surface-2"}`}>
+                        <input type="checkbox" className="size-4 shrink-0 accent-accent-fill" checked={choisi} onChange={() => basculerMembre(u.matricule)} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium text-gray-800 dark:text-rdia-50">
-                            {u.grade ? `${u.grade} ${u.nom}` : u.nom}
-                          </span>
-                          <span className="block truncate font-mono text-[11px] text-gray-400 dark:text-rdia-400">{u.matricule}</span>
+                          <span className="block truncate text-[13px] font-medium text-fg">{u.grade ? `${u.grade} ${u.nom}` : u.nom}</span>
+                          <span className="block truncate font-mono text-[11px] text-fg-3">{u.matricule}</span>
                         </span>
                       </label>
                     );
                   })
                 )}
               </div>
-              <p className="mt-1.5 text-[11.5px] leading-snug text-gray-500 dark:text-rdia-300">{t.cm_chan_members_hint}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{t.cm_chan_members_hint}</p>
             </div>
 
-            <div className="flex justify-end gap-2">
-              <button className="btn-secondaire cible-tactile text-sm" onClick={fermerNouveauCanal}>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermerNouveauCanal}>
                 {t.cancel}
               </button>
-              <button className="btn-primaire cible-tactile text-sm" onClick={creerCanal} disabled={!newChan.trim()}>
+              <button className="btn-primaire text-sm" onClick={creerCanal} disabled={!newChan.trim()}>
                 {t.lbl_create}
               </button>
             </div>
@@ -696,33 +856,24 @@ export default function CommunicationPage() {
       {renomme && (
         <Modal open title={t.cm_rename} onClose={() => setRenomme(null)} size="sm">
           <div className="space-y-3">
-            <label className="block text-[12px] font-semibold text-gray-700 dark:text-white/80" htmlFor="cm-nom">
-              {t.cm_channel_name}
-            </label>
-            <input
-              id="cm-nom"
-              className="input-champ cible-tactile w-full"
-              value={nouveauNom}
-              onChange={(e) => setNouveauNom(e.target.value)}
-              maxLength={60}
-              autoFocus
-            />
-            <p className="text-[11.5px] leading-snug text-gray-500 dark:text-rdia-300">{t.cm_admin_only}</p>
-            <div className="flex justify-end gap-2">
-              <button className="btn-secondaire cible-tactile text-sm" onClick={() => setRenomme(null)}>
+            <div>
+              <label className={fieldLabel} htmlFor="cm-nom">
+                {t.cm_channel_name}
+              </label>
+              <input id="cm-nom" className="input-champ w-full text-base md:text-sm" value={nouveauNom} onChange={(e) => setNouveauNom(e.target.value)} maxLength={60} autoFocus />
+            </div>
+            <p className="text-xs leading-relaxed text-fg-3">{t.cm_admin_only}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => setRenomme(null)}>
                 {t.cancel}
               </button>
-              <button
-                className="btn-primaire cible-tactile text-sm"
-                onClick={() => void renommer()}
-                disabled={!nouveauNom.trim()}
-              >
+              <button className="btn-primaire text-sm" onClick={() => void renommer()} disabled={!nouveauNom.trim()}>
                 {t.save}
               </button>
             </div>
           </div>
         </Modal>
       )}
-    </section>
+    </div>
   );
 }

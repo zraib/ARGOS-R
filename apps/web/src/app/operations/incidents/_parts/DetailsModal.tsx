@@ -1,23 +1,24 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { Pill } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { sevBadge, stBadge, typeLabel, hazardLabel} from "@/lib/helpers";
+import { sevBadge, stBadge, typeLabel, hazardLabel } from "@/lib/helpers";
+import { tpl } from "@/lib/i18n/format";
 import type { Incident, WeatherForecast } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
 import { DeployedPosts } from "@/components/incidents/DeployedPosts";
+import { TollFigures } from "@/components/incidents/TollFigures";
 import { HazardIcon } from "@/components/ui/HazardIcon";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
-import {
-  llTxt,
-  } from "@/app/operations/incidents/_parts/shared";
+import { MICRO, llTxt } from "@/app/operations/incidents/_parts/shared";
 import { Detail } from "@/app/operations/incidents/_parts/Detail";
 import { SubIncidentSection } from "@/app/operations/incidents/_parts/SubIncidentSection";
 import { formatIncidentTime } from "@/lib/derive";
@@ -25,9 +26,9 @@ import { incidentHref } from "@/lib/nav";
 
 /** Modale de détails enrichie (bilan humain, moyens, personnel, véhicules, sous-incidents + IA évolution). */
 export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddSub, onVictims }: { incident: Incident; onClose: () => void; onMap: (id: string) => void; onEdit: (inc: Incident) => void; onAddSub: (inc: Incident) => void; onVictims?: (inc: Incident) => void }) {
-  const router = useRouter();
   const t = useDict();
   const m = useModules();
+  const dt = m.operations.detail;
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const units = useArgos((s) => s.units);
@@ -90,61 +91,87 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
     }
   }, [incident, allIncidents, hospitals, units, dashStats, quakes, weather]);
 
+  const sev = sevBadge(incident.sev, t);
+  const st = stBadge(incident.st, t);
+  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const famille = incident.nrbc
+    ? incident.nrbc.family === "N" ? t.nrbc_fam_n : incident.nrbc.family === "R" ? t.nrbc_fam_r : incident.nrbc.family === "B" ? t.nrbc_fam_b : t.nrbc_fam_c
+    : "";
+  // Une seule action principale dans la boîte : ouvrir le tableau de bord.
+  const second = "btn-secondaire cible-tactile text-xs";
+  const chip = "rounded-md bg-surface-3 px-2 py-1 text-xs font-medium text-fg";
+
   return (
     <Modal open title={`${incident.id} — ${incident.titre}`} onClose={onClose} size="xl">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3 dark:border-rdia-700/50">
-          <button className="btn-primaire cible-tactile flex items-center gap-1.5 text-xs" onClick={() => router.push(incidentHref(incident.id))}><Icon path={NAV_ICONS.dashboard} size={14} /> {t.idash_open}</button>
-          <button className="btn-secondaire cible-tactile flex items-center gap-1.5 text-xs" onClick={() => onMap(incident.id)}><Icon path={UI_ICONS.map} size={14} /> {t.to_map}</button>
-          {onVictims && (
-            <button className="btn-secondaire cible-tactile flex items-center gap-1.5 text-xs" onClick={() => onVictims(incident)}><Icon path={UI_ICONS.users} size={14} /> {m.victims.refine}</button>
-          )}
-          <button className="btn-secondaire cible-tactile flex items-center gap-1.5 text-xs" onClick={() => onEdit(incident)}><Icon path={UI_ICONS.edit} size={14} /> {t.act_edit}</button>
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line pb-3">
+          <Badge type={sev.type} label={sev.label} />
+          <Badge type={st.type} label={st.label} />
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            <button type="button" className={second} onClick={() => onMap(incident.id)}><Icon path={UI_ICONS.map} size={14} /> {t.to_map}</button>
+            {onVictims && (
+              <button type="button" className={second} onClick={() => onVictims(incident)}><Icon path={UI_ICONS.users} size={14} /> {m.victims.refine}</button>
+            )}
+            <button type="button" className={second} onClick={() => onEdit(incident)}><Icon path={UI_ICONS.edit} size={14} /> {t.act_edit}</button>
+            <Link href={incidentHref(incident.id)} className="btn-primaire cible-tactile text-xs"><Icon path={NAV_ICONS.dashboard} size={14} /> {t.idash_open}</Link>
+          </div>
         </div>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <Detail label={t.h_typev} value={typeLabel(incident.type, incidentTypes, lang)} />
           <Detail label={t.col_region} value={incident.region} />
-          <Detail label={t.col_sev} value={<Badge type={sevBadge(incident.sev, t).type} label={sevBadge(incident.sev, t).label} />} />
-          <Detail label={t.col_status} value={<Badge type={stBadge(incident.st, t).type} label={stBadge(incident.st, t).label} />} />
           <Detail label={t.col_time} value={formatIncidentTime(incident)} />
-          <Detail label={t.f_coords} value={<span className="font-mono text-xs">{llTxt(incident.ll)}</span>} />
           {incident.adresse && <Detail label={t.f_addr} value={incident.adresse} />}
-          {incident.casualties && (
-            <Detail label={t.wz_casualties} value={`${incident.casualties.dead} ${t.wz_dead.toLowerCase()} · ${incident.casualties.injured} ${t.wz_injured.toLowerCase()} · ${incident.casualties.missing} ${t.wz_missing.toLowerCase()}`} />
-          )}
-          {hasResp && <Detail label={t.det_personnel} value={`${personnel}`} />}
-          {hasResp && <Detail label={t.det_vehicles} value={`${amb} amb. · ${heli} héli.`} />}
-        </div>
+          <Detail label={t.f_coords} value={<span className="font-mono text-xs">{llTxt(incident.ll)}</span>} />
+        </dl>
+
+        {incident.casualties && (
+          <section>
+            <h3 className={`mb-1.5 ${MICRO}`}>{t.wz_casualties}</h3>
+            <TollFigures incident={incident} />
+          </section>
+        )}
+
         {hasResp && (
-          <div>
-            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{t.det_responders}</div>
-            <div className="flex flex-wrap gap-1.5">
+          <section>
+            <h3 className={`mb-1.5 ${MICRO}`}>{t.det_responders}</h3>
+            <dl className="mb-2.5 grid grid-cols-3 gap-x-6 gap-y-3 text-sm">
+              <Detail label={t.det_personnel} value={<span className="tabular-nums">{n(personnel)}</span>} />
+              <Detail label={t.lbl_amb} value={<span className="tabular-nums">{n(amb)}</span>} />
+              <Detail label={t.lbl_heli} value={<span className="tabular-nums">{n(heli)}</span>} />
+            </dl>
+            <ul className="flex flex-wrap gap-1.5">
               {engUnits.map((u) => (
-                <span key={u.id} className="rounded-md bg-or-500/15 px-2 py-1 text-[11px] font-semibold text-or-600 dark:text-or-400">{u.nom} · {u.eff}</span>
+                <li key={u.id} className={chip}>
+                  <Icon path={NAV_ICONS.units} size={12} className="me-1 inline-block align-[-2px] text-fg-3" />
+                  {u.nom} <span className="tabular-nums text-fg-2" title={t.det_personnel}>· {n(u.eff)}</span>
+                </li>
               ))}
               {engHosps.map((h) => (
-                <span key={h.id} className="rounded-md bg-blue-500/15 px-2 py-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">{h.nom}</span>
+                <li key={h.id} className={chip}>
+                  <Icon path={UI_ICONS.hospitals} size={12} className="me-1 inline-block align-[-2px] text-fg-3" />
+                  {h.nom}
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          </section>
         )}
 
         {/* === VOLET NRBC : substance, distances ERG, accès au panache === */}
         {incident.nrbc && (
-          <div className="rounded-xl border-2 border-or-500/30 bg-or-500/5 p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-rdia-300/80">
+          <section className="rounded-xl border border-line bg-surface-2 p-3">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
                 {/* Le pictogramme RÉGLEMENTAIRE plutôt qu'un glyphe maison :
                     c'est le symbole que porte le fût sur le terrain. */}
-                <HazardIcon kind={FAMILY_PICTOGRAM[incident.nrbc.family]} size={18} label={hazardLabel(FAMILY_PICTOGRAM[incident.nrbc.family], t)} />
+                <HazardIcon kind={FAMILY_PICTOGRAM[incident.nrbc.family]} size={20} label={hazardLabel(FAMILY_PICTOGRAM[incident.nrbc.family], t)} />
                 {t.nrbc_title}
-                <span className="rounded-md bg-or-500/15 px-1.5 py-0.5 text-[10px] font-bold text-or-500">
-                  {incident.nrbc.family} — {incident.nrbc.family === "N" ? t.nrbc_fam_n : incident.nrbc.family === "R" ? t.nrbc_fam_r : incident.nrbc.family === "B" ? t.nrbc_fam_b : t.nrbc_fam_c}
-                </span>
-              </div>
+                <Pill tone="gray" label={tpl(dt.nrbc_family, { code: incident.nrbc.family, name: famille })} />
+              </h3>
               {incident.nrbc.family === "C" && (
                 <button
-                  className="btn-primaire cible-tactile flex items-center gap-1.5 text-xs"
+                  type="button"
+                  className={second}
                   onClick={() => {
                     showPlume(incident.id);
                     onMap(incident.id);
@@ -155,14 +182,14 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
               )}
             </div>
             {nrbcSub && nrbcDist ? (
-              <div className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                 <Detail
                   label={t.nrbc_substance}
                   value={
                     <span>
                       {nrbcSub.labels[lang]}{" "}
-                      <span className="font-mono text-xs text-gray-500 dark:text-rdia-300">
-                        UN {nrbcSub.un} · {t.nrbc_guide} {nrbcSub.ergGuide}
+                      <span className="font-mono text-xs text-fg-2">
+                        {tpl(dt.nrbc_codes, { un: nrbcSub.un ?? "—", guide: nrbcSub.ergGuide ?? "—" })}
                       </span>
                     </span>
                   }
@@ -171,44 +198,43 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
                   label={t.nrbc_spill}
                   value={incident.nrbc.spill === "small" ? t.nrbc_spill_small : t.nrbc_spill_large}
                 />
-                <Detail label={t.nrbc_iso} value={`${nrbcDist.isolationM} m`} />
-                <Detail
-                  label={`${t.nrbc_protect_day} / ${t.nrbc_protect_night}`}
-                  value={`${nrbcDist.protectDayKm} km / ${nrbcDist.protectNightKm} km`}
-                />
+                <Detail label={t.nrbc_iso} value={<span className="tabular-nums">{tpl(dt.meters, { n: nrbcDist.isolationM })}</span>} />
+                <Detail label={t.nrbc_protect_day} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectDayKm })}</span>} />
+                <Detail label={t.nrbc_protect_night} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectNightKm })}</span>} />
                 {!nrbcSub.ergVerified && (
-                  <div className="text-[10px] font-semibold text-or-500 sm:col-span-2">{t.nrbc_unverified}</div>
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 sm:col-span-2">
+                    <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
+                    {t.nrbc_unverified}
+                  </p>
                 )}
-              </div>
+              </dl>
             ) : (
               incident.nrbc.family === "C" && (
-                <div className="text-xs text-gray-500 dark:text-rdia-300">{t.nrbc_substance_none}</div>
+                <p className="text-xs text-fg-2">{t.nrbc_substance_none}</p>
               )
             )}
-          </div>
+          </section>
         )}
 
         {/* === SECTION IA · PRÉDICTION D'ÉVOLUTION === */}
-        <div className="mt-2">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-rdia-300/80">
-              <Icon path={UI_ICONS.sparkles} size={13} className="text-or-500" />
-              Prédictions IA · Évolution incident
-              {wxLoading && <span className="text-[10.5px] font-normal text-gray-400 dark:text-rdia-400">(chargement météo en cours…)</span>}
-            </div>
-            <div className="flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-rdia-400">
-              {weather ? <span className="inline-flex items-center gap-1"><Icon path={UI_ICONS.refresh} size={11} /> météo chargée ({weather.current.code})</span> : wxLoading ? null : <span>prédiction sans météo</span>}
-              <span>· sismicité {quakes.length} évént. 72h</span>
-            </div>
+        <section>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h3 className={`flex items-center gap-1.5 ${MICRO}`}>
+              <Icon path={UI_ICONS.sparkles} size={13} className="text-accent" />
+              {dt.ai_title}
+            </h3>
+            <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-fg-3" aria-live="polite">
+              {wxLoading ? <span>{dt.wx_loading}</span> : weather ? <span>{tpl(dt.wx_loaded, { code: weather.current.code })}</span> : <span>{dt.wx_none}</span>}
+              <span aria-hidden>·</span>
+              <span className="tabular-nums">{tpl(dt.quakes, { n: quakes.length })}</span>
+            </p>
           </div>
           {evolution ? (
             <IncidentEvolutionCard ev={evolution} />
           ) : (
-            <div className="rounded-xl border border-gray-200 bg-white/60 p-3 text-xs text-gray-500 dark:border-rdia-700/50 dark:bg-rdia-800/30 dark:text-rdia-300">
-              Calcul de l'évolution IA indisponible sur cet incident.
-            </div>
+            <p className="rounded-xl border border-dashed border-line-strong p-3 text-xs text-fg-2">{dt.ai_unavailable}</p>
           )}
-        </div>
+        </section>
 
         {/* Qui conduit cette opération — et le geste pour l'armer (lot V-2). */}
         <DeployedPosts incidentId={incident.id} />

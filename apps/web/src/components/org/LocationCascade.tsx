@@ -22,8 +22,9 @@ export interface LocationValue {
 
 export const EMPTY_LOCATION: LocationValue = { region: "", province: "", city: "" };
 
-const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
-const inputCls = "input-champ text-sm";
+const labelCls = "mb-1 block text-xs font-medium text-fg-2";
+// 16 px sur téléphone : sous cette taille, iOS zoome à la mise au point.
+const inputCls = "input-champ text-base md:text-sm";
 
 export function LocationCascade({
   value,
@@ -71,36 +72,38 @@ export function LocationCascade({
     onChange({ region: c?.region ?? value.region, province: c?.province ?? value.province, city });
   };
 
+  // Chaque liste est ENGLOBÉE par son libellé : elle est nommée pour un lecteur
+  // d'écran sans identifiant à apparier, et le libellé devient cliquable.
   return (
     <div className={`grid grid-cols-1 gap-3 ${layout === "column" ? "" : withCity ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-      <div>
-        <label className={labelCls}>{t.f_region}</label>
+      <label className="block min-w-0">
+        <span className={labelCls}>{t.f_region}</span>
         <select className={inputCls} value={value.region} onChange={(e) => setRegion(e.target.value)} disabled={disabled}>
           <option value="">—</option>
           {regions.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
         </select>
-      </div>
-      <div>
-        <label className={labelCls}>{t.f_prov}</label>
+      </label>
+      <label className="block min-w-0">
+        <span className={labelCls}>{t.f_prov}</span>
         <select className={inputCls} value={value.province} onChange={(e) => setProvince(e.target.value)} disabled={disabled}>
           <option value="">—</option>
           {provs.map((p) => (
             <option key={p.v} value={p.v}>{p.v}</option>
           ))}
         </select>
-      </div>
+      </label>
       {withCity && (
-        <div>
-          <label className={labelCls}>{t.f_city}</label>
+        <label className="block min-w-0">
+          <span className={labelCls}>{t.f_city}</span>
           <select className={inputCls} value={value.city} onChange={(e) => setCity(e.target.value)} disabled={disabled}>
             <option value="">—</option>
             {villes.map((c) => (
               <option key={c.v} value={c.v}>{c.v}</option>
             ))}
           </select>
-        </div>
+        </label>
       )}
     </div>
   );

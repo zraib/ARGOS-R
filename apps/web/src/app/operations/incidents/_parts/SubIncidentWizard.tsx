@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useId, useMemo, useState } from "react";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
-import { sevBadge, subTypeLabel} from "@/lib/helpers";
+import { sevBadge, subTypeLabel } from "@/lib/helpers";
 import type { Incident, Severity } from "@/lib/types";
-import {
-  SEVS,
-  } from "@/app/operations/incidents/_parts/shared";
+import { SEVS } from "@/app/operations/incidents/_parts/shared";
+import { Stepper } from "@/components/incidents/wizard/Stepper";
+import { choiceCls, fieldCls, hintCls, labelCls, sectionCls } from "@/components/incidents/wizard/styles";
 
 
 /**
@@ -20,6 +20,7 @@ import {
  */
 export function SubIncidentWizard({ incident, onClose }: { incident: Incident; onClose: () => void }) {
   const t = useDict();
+  const wz = useModules().operations.wizard;
   const lang = useArgos((s) => s.lang);
   const subCatalog = useArgos((s) => s.subCatalog);
   const units = useArgos((s) => s.units);
@@ -80,78 +81,57 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
     }
   };
 
-  // 16 px sur mobile : en dessous, iOS zoome au focus et décale toute la modale.
-  const numCls = "input-champ text-base md:text-sm";
-  const lblCls = "mb-1 block text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
+  const uid = useId();
   const chip = (on: boolean) =>
-    `rounded-md px-2 py-2 text-xs font-medium transition-colors lg:py-1 lg:text-[11px] ${
-      on ? "bg-or-500/15 text-or-600 dark:text-or-400" : "bg-gray-100 text-gray-500 hover:text-or-500 dark:bg-rdia-700/50 dark:text-rdia-300"
+    `inline-flex items-center gap-1.5 rounded-md border px-2 py-2 text-xs font-medium transition-colors max-lg:min-h-[44px] lg:py-1 ${
+      on ? "border-accent bg-accent-fill/15 text-fg" : "border-line bg-surface-2 text-fg-2 hover:border-accent/60 hover:text-fg"
     }`;
+  const tick = (on: boolean) => (on ? <Icon path={UI_ICONS.check} size={11} strokeWidth={3} className="text-accent" /> : null);
+  const count = (id: string, label: string, value: string, set: (v: string) => void) => (
+    <div>
+      <label htmlFor={`${uid}-${id}`} className={labelCls}>{label}</label>
+      <input id={`${uid}-${id}`} className={fieldCls} type="number" inputMode="numeric" min="0" placeholder="0" value={value} onChange={(e) => set(e.target.value)} />
+    </div>
+  );
 
   return (
     <Modal open title={`${t.si_add} — ${incident.id}`} onClose={onClose} size="lg">
-      <div className="flex flex-col gap-4">
-        {/* Stepper */}
-        <div className="flex items-center gap-2">
-          {[t.si_type, t.wz3, t.wz4].map((label, i) => {
-            const num = i + 1;
-            const done = step > num;
-            const cur = step === num;
-            return (
-              <div key={label} className="flex flex-1 items-center gap-2">
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${cur ? "bg-or-500 text-rdia-600" : done ? "bg-or-500/20 text-or-500" : "bg-gray-100 text-gray-400 dark:bg-rdia-600 dark:text-rdia-300"}`}>
-                  {done ? <Icon path={UI_ICONS.check} size={12} strokeWidth={3} /> : num}
-                </span>
-                <span className={`hidden truncate text-xs font-medium sm:block ${cur ? "text-gray-800 dark:text-rdia-50" : "text-gray-400 dark:text-rdia-400"}`}>{label}</span>
-                {num < 3 && <span className="h-px flex-1 bg-gray-200 dark:bg-rdia-600" />}
-              </div>
-            );
-          })}
-        </div>
+      <div className="flex flex-col gap-5">
+        <Stepper steps={[t.si_type, t.wz3, t.wz4]} step={step} />
 
         {/* Étape 1 — type & gravité + précision */}
         {step === 1 && (
-          <div className="flex flex-col gap-3">
-            <div>
-              <label className={lblCls}>{t.si_type}</label>
+          <div className="flex flex-col gap-4">
+            <fieldset>
+              <legend className={labelCls}>{t.si_type}</legend>
               {/* Tuiles compactes : deux colonnes tiennent à 375 px, trois dès sm. */}
-              <div className="grid max-h-[36dvh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+              <div className="grid max-h-[36dvh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
                 {options.map((o) => (
                   <button
                     key={o.value}
                     type="button"
+                    aria-pressed={type === o.value}
                     onClick={() => setType(o.value)}
-                    className={`rounded-xl border-2 p-3 text-start text-xs font-semibold leading-tight transition-all ${
-                      type === o.value
-                        ? "border-or-500 bg-or-500/10 text-or-500"
-                        : "border-gray-200 text-gray-600 hover:border-or-500/40 dark:border-rdia-600 dark:text-rdia-200"
-                    }`}
+                    className={`${choiceCls(type === o.value)} px-3 py-3 text-start leading-tight`}
                   >
                     {o.label}
                   </button>
                 ))}
               </div>
-            </div>
-            <div>
-              <label className={lblCls}>{t.col_sev}</label>
-              <div className="flex gap-2">
+            </fieldset>
+            <fieldset>
+              <legend className={labelCls}>{t.col_sev}</legend>
+              <div className="grid grid-cols-3 gap-2">
                 {SEVS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSev(s)}
-                    className={`flex-1 rounded-lg border-2 py-2 text-xs font-semibold transition-colors ${
-                      sev === s ? "border-or-500 bg-or-500/10 text-or-500" : "border-gray-200 text-gray-500 hover:border-or-500/40 dark:border-rdia-600 dark:text-rdia-300"
-                    }`}
-                  >
+                  <button key={s} type="button" aria-pressed={sev === s} onClick={() => setSev(s)} className={choiceCls(sev === s)}>
                     {sevBadge(s, t).label}
                   </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
             <div>
-              <label className={lblCls}>{t.si_note}</label>
-              <input className="input-champ text-base md:text-sm" placeholder={t.si_note} value={note} onChange={(e) => setNote(e.target.value)} />
+              <label htmlFor={`${uid}-note`} className={labelCls}>{t.si_note}</label>
+              <input id={`${uid}-note`} className={fieldCls} value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
           </div>
         )}
@@ -159,72 +139,75 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
         {/* Étape 2 — localisation (pré-remplie depuis l'incident parent) */}
         {step === 2 && (
           <div className="flex flex-col gap-3">
-            <p className="text-[11px] text-gray-400 dark:text-rdia-400">{t.si_loc_hint}</p>
+            <p className={hintCls}>{t.si_loc_hint}</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={lblCls}>{t.wz_lat}</label>
-                <input className={numCls} type="number" step="0.0001" value={lat} onChange={(e) => setLat(e.target.value)} />
+                <label htmlFor={`${uid}-lat`} className={labelCls}>{t.wz_lat}</label>
+                <input id={`${uid}-lat`} className={`${fieldCls} font-mono`} type="number" inputMode="decimal" step="0.0001" value={lat} onChange={(e) => setLat(e.target.value)} />
               </div>
               <div>
-                <label className={lblCls}>{t.wz_lng}</label>
-                <input className={numCls} type="number" step="0.0001" value={lng} onChange={(e) => setLng(e.target.value)} />
+                <label htmlFor={`${uid}-lng`} className={labelCls}>{t.wz_lng}</label>
+                <input id={`${uid}-lng`} className={`${fieldCls} font-mono`} type="number" inputMode="decimal" step="0.0001" value={lng} onChange={(e) => setLng(e.target.value)} />
               </div>
             </div>
-            <div className="rounded-lg bg-gray-50 px-3 py-2 font-mono text-[11px] text-gray-500 dark:bg-rdia-700/40 dark:text-rdia-300">
-              {t.f_coords} : {lat || "—"}, {lng || "—"}
-            </div>
+            <dl className="flex flex-wrap items-baseline gap-x-2 rounded-lg bg-surface-2 px-3 py-2 text-xs">
+              <dt className="text-fg-3">{t.f_coords}</dt>
+              <dd className="font-mono text-fg-2">{lat || "—"}, {lng || "—"}</dd>
+            </dl>
           </div>
         )}
 
         {/* Étape 3 — victimes & moyens */}
         {step === 3 && (
-          <div className="flex flex-col gap-4">
-            <div>
-              <label className={lblCls}>{t.wz_casualties} <span className="normal-case text-gray-300 dark:text-rdia-500">({t.si_optional})</span></label>
+          <div className="flex flex-col gap-5">
+            <fieldset>
+              <legend className={sectionCls}>
+                {t.wz_casualties} <span className="normal-case tracking-normal">({t.si_optional})</span>
+              </legend>
               <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className={lblCls}>{t.wz_dead}</label>
-                  <input className={numCls} type="number" min="0" value={dead} onChange={(e) => setDead(e.target.value)} />
-                </div>
-                <div>
-                  <label className={lblCls}>{t.wz_injured}</label>
-                  <input className={numCls} type="number" min="0" value={injured} onChange={(e) => setInjured(e.target.value)} />
-                </div>
-                <div>
-                  <label className={lblCls}>{t.wz_missing}</label>
-                  <input className={numCls} type="number" min="0" value={missing} onChange={(e) => setMissing(e.target.value)} />
-                </div>
+                {count("dead", t.wz_dead, dead, setDead)}
+                {count("injured", t.wz_injured, injured, setInjured)}
+                {count("missing", t.wz_missing, missing, setMissing)}
               </div>
-            </div>
-            <div>
-              <label className={lblCls}>{t.lg_units}</label>
+            </fieldset>
+            <fieldset>
+              <legend className={sectionCls}>{t.lg_units}</legend>
               <div className="flex flex-wrap gap-1.5">
                 {units.map((u) => (
-                  <button key={u.id} type="button" className={chip(selUnits.includes(u.id))} onClick={() => toggle(setSelUnits, u.id)}>{u.nom}</button>
+                  <button key={u.id} type="button" aria-pressed={selUnits.includes(u.id)} className={chip(selUnits.includes(u.id))} onClick={() => toggle(setSelUnits, u.id)}>
+                    {tick(selUnits.includes(u.id))}
+                    {u.nom}
+                  </button>
                 ))}
               </div>
-            </div>
-            <div>
-              <label className={lblCls}>{t.lg_hosp}</label>
+            </fieldset>
+            <fieldset>
+              <legend className={sectionCls}>{t.lg_hosp}</legend>
               <div className="flex flex-wrap gap-1.5">
                 {hospitals.map((h) => (
-                  <button key={h.id} type="button" className={chip(selHosps.includes(h.id))} onClick={() => toggle(setSelHosps, h.id)}>{h.nom}</button>
+                  <button key={h.id} type="button" aria-pressed={selHosps.includes(h.id)} className={chip(selHosps.includes(h.id))} onClick={() => toggle(setSelHosps, h.id)}>
+                    {tick(selHosps.includes(h.id))}
+                    {h.nom}
+                  </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
           </div>
         )}
 
-        {/* Navigation du wizard */}
-        <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-4 dark:border-rdia-700/50">
-          <button className="btn-secondaire cible-tactile text-sm md:text-xs" onClick={() => (step > 1 ? setStep(step - 1) : onClose())}>
-            {step > 1 ? t.prev : t.no}
+        {/* Navigation de l'assistant : la raison d'un « Suivant » éteint est dite, pas devinée. */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+          <button type="button" className="btn-discret cible-tactile text-sm" onClick={() => (step > 1 ? setStep(step - 1) : onClose())}>
+            {step > 1 ? t.prev : t.cancel}
           </button>
-          {step < 3 ? (
-            <button className="btn-primaire cible-tactile text-sm disabled:opacity-50 md:text-xs" onClick={() => setStep(step + 1)} disabled={step === 1 && !type}>{t.next}</button>
-          ) : (
-            <button className="btn-primaire cible-tactile text-sm disabled:opacity-50 md:text-xs" onClick={submit} disabled={!type || busy}>{t.si_add}</button>
-          )}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {step === 1 && !type && <p className={hintCls}>{wz.need_subtype}</p>}
+            {step < 3 ? (
+              <button type="button" className="btn-primaire cible-tactile text-sm" onClick={() => setStep(step + 1)} disabled={step === 1 && !type}>{t.next}</button>
+            ) : (
+              <button type="button" className="btn-primaire cible-tactile text-sm" onClick={submit} disabled={!type || busy} aria-busy={busy}>{t.si_add}</button>
+            )}
+          </div>
         </div>
       </div>
     </Modal>

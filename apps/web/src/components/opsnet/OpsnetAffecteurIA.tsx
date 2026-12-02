@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useMemo, useState, type ReactNode } from "react";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
+import { Table, TR, TD, TD_STRONG } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
+import { Champ, ETAT_TEXTE, useNombre } from "@/components/opsnet/OpsnetParts";
 import { rankShelters, rankUnits, type ShelterRow, type UnitRow } from "@/lib/ai/opsnetAffecteur";
 
 // ============================================================================
@@ -25,14 +28,24 @@ import { rankShelters, rankUnits, type ShelterRow, type UnitRow } from "@/lib/ai
 // est l'information utile.
 // ============================================================================
 
-const CARTE = "rounded-xl border border-gray-200 bg-white p-3 dark:border-rdia-600 dark:bg-rdia-700";
-const LABEL = "mb-1 block text-[11px] font-semibold text-gray-600 dark:text-rdia-200";
-const CHAMP = "input-champ w-full text-sm";
+const BLOC = "rounded-xl border border-line bg-surface-2 p-3 sm:p-4";
+const LABEL = "mb-1 block text-xs font-medium text-fg-2";
+const CHAMP = "input-champ w-full py-2 text-base md:text-sm";
+const NOTE = "text-xs leading-snug text-fg-2";
+/** Cellule chiffrée, alignée à la fin de ligne comme son en-tête. */
+const TD_NB = `${TD} text-end text-[13px] tabular-nums text-fg-2`;
+const TD_CUMUL = `${TD} text-end text-[13px] font-semibold tabular-nums text-fg`;
 
 type Mode = "engage" | "heberge";
 
+/** En-tête d'une colonne chiffrée. */
+function Fin({ children }: { children: ReactNode }) {
+  return <span className="block text-end">{children}</span>;
+}
+
 export function OpsnetAffecteurIA() {
   const t = useDict();
+  const c = useModules().capacite;
   const units = useArgos((s) => s.units);
   const cities = useArgos((s) => s.cities);
   const shelters = useArgos((s) => s.catalog.shelters);
@@ -66,34 +79,26 @@ export function OpsnetAffecteurIA() {
     setLat(String(inc.ll[1]));
   };
 
+  const modes: SegmentedOption<Mode>[] = [
+    { value: "engage", label: t.ops_mode_engage },
+    { value: "heberge", label: t.ops_mode_shelter },
+  ];
+
   return (
-    <section className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {/* --- saisie du besoin --------------------------------------------- */}
-      <div className={CARTE}>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Icon path={UI_ICONS.sparkles} size={16} className="text-or-500" />
-          <h2 className="text-sm font-bold text-gray-800 dark:text-rdia-50">{t.ops_affect_title}</h2>
-          <div className="ms-auto flex overflow-hidden rounded-lg border border-gray-200 dark:border-rdia-600">
-            {(["engage", "heberge"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                aria-pressed={mode === m}
-                className={`cible-tactile px-3 text-[12px] font-semibold transition-colors lg:min-h-0 lg:py-1.5 ${
-                  mode === m ? "bg-or-500 text-rdia-600" : "text-gray-500 hover:text-or-500 dark:text-rdia-300"
-                }`}
-              >
-                {m === "engage" ? t.ops_mode_engage : t.ops_mode_shelter}
-              </button>
-            ))}
-          </div>
+      <section className={BLOC} aria-labelledby="ops-besoin-titre">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h3 id="ops-besoin-titre" className="flex items-center gap-2 text-sm font-semibold text-fg">
+            <Icon path={UI_ICONS.sparkles} size={16} className="text-accent" />
+            {c.opsnet.need}
+          </h3>
+          <Segmented options={modes} value={mode} onChange={setMode} label={t.ops_affect_title} className="ms-auto" />
         </div>
 
-        <p className="mb-3 text-[11.5px] leading-snug text-gray-500 dark:text-rdia-300">
-          {mode === "engage" ? t.ops_affect_engage_help : t.ops_affect_shelter_help}
-        </p>
+        <p className={`mb-3 max-w-3xl ${NOTE}`}>{mode === "engage" ? t.ops_affect_engage_help : t.ops_affect_shelter_help}</p>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div>
             <label className={LABEL} htmlFor="ops-lng">
               {t.wz_lng}
@@ -138,216 +143,298 @@ export function OpsnetAffecteurIA() {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          {incidents.length > 0 && (
-            <label className="flex items-center gap-2 text-[11.5px] text-gray-600 dark:text-rdia-200">
-              {t.ops_from_incident}
-              <select
-                className="input-champ cible-tactile text-[12px]"
-                defaultValue=""
-                onChange={(e) => depuisIncident(e.target.value)}
-                aria-label={t.ops_from_incident}
-              >
-                <option value="">—</option>
-                {incidents.filter((i) => !i.archived).map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.id} — {i.titre}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {mode === "engage" && (
-            <label className="flex cursor-pointer items-center gap-1.5 text-[11.5px] text-gray-600 dark:text-rdia-200">
-              <input type="checkbox" checked={avecDeployees} onChange={(e) => setAvecDeployees(e.target.checked)} className="h-4 w-4 accent-or-500" />
-              {t.ops_include_deployed}
-            </label>
-          )}
-        </div>
-      </div>
+        {(incidents.length > 0 || mode === "engage") && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            {incidents.length > 0 && (
+              <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-fg-2 max-sm:w-full">
+                {t.ops_from_incident}
+                <select
+                  className="input-champ w-auto min-w-0 max-w-full py-2 text-base max-sm:w-full md:text-sm"
+                  defaultValue=""
+                  onChange={(e) => depuisIncident(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {incidents.filter((i) => !i.archived).map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.id} — {i.titre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {mode === "engage" && (
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-fg-2 lg:min-h-0">
+                <input type="checkbox" checked={avecDeployees} onChange={(e) => setAvecDeployees(e.target.checked)} className="h-4 w-4 accent-accent-fill" />
+                {t.ops_include_deployed}
+              </label>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* --- résultat ------------------------------------------------------ */}
-      {!valide ? (
-        <p className={`${CARTE} text-[12.5px] text-gray-500 dark:text-rdia-300`}>{t.ops_need_point}</p>
-      ) : mode === "engage" ? (
-        <ResultatUnites r={rUnits!} besoin={effectif} />
-      ) : (
-        <ResultatAbris r={rShelters!} besoin={personnes} />
-      )}
-    </section>
+      <section className="flex flex-col gap-3" aria-label={c.opsnet.result}>
+        {!valide ? (
+          <p className={`${BLOC} text-[13px] text-fg-2`} role="status">
+            {t.ops_need_point}
+          </p>
+        ) : mode === "engage" ? (
+          <ResultatUnites r={rUnits!} besoin={effectif} />
+        ) : (
+          <ResultatAbris r={rShelters!} besoin={personnes} />
+        )}
+      </section>
+    </div>
   );
 }
 
-// --- rendu du classement d'unités -------------------------------------------
+// --- rendu du classement -----------------------------------------------------
 
 function Couverture({ rang, besoin, unite }: { rang: number | null; besoin: number; unite: string }) {
   const t = useDict();
+  const n = useNombre();
   return (
     <p
-      className={`rounded-lg px-3 py-2 text-[12.5px] font-semibold ${
-        rang === null ? "bg-danger-500/10 text-danger-400" : "bg-green-500/10 text-green-600"
+      className={`flex items-start gap-2 rounded-xl border px-3 py-2.5 text-[13px] font-semibold leading-snug ${
+        rang === null ? `border-danger-500/30 bg-danger-500/10 ${ETAT_TEXTE.critique}` : `border-emerald-500/30 bg-emerald-500/10 ${ETAT_TEXTE.ok}`
       }`}
       // `role="status"` : le verdict change à chaque réglage, et c'est LUI que
       // l'on cherche — il doit être annoncé sans voler le focus.
       role="status"
     >
-      {rang === null
-        ? `${t.ops_not_covered} ${besoin.toLocaleString("fr-FR")} ${unite}.`
-        : `${t.ops_covered_at} ${rang} ${rang > 1 ? t.ops_ranks : t.ops_rank} — ${besoin.toLocaleString("fr-FR")} ${unite}.`}
+      <Icon path={rang === null ? UI_ICONS.alert : UI_ICONS.check} size={15} strokeWidth={2.2} className="mt-0.5 shrink-0" />
+      <span>
+        {rang === null
+          ? `${t.ops_not_covered} ${n(besoin)} ${unite}.`
+          : `${t.ops_covered_at} ${rang} ${rang > 1 ? t.ops_ranks : t.ops_rank} — ${n(besoin)} ${unite}.`}
+      </span>
     </p>
   );
 }
 
+/** Les trois sous-scores, dans l'ordre des libellés : un seul ton, c'est leur longueur qui se compare. */
 function BarreScore({ parts, labels }: { parts: number[]; labels: string[] }) {
-  const couleurs = ["#e0b243", "#16a34a", "#3b82f6"];
   return (
     <span className="flex gap-0.5" role="img" aria-label={parts.map((p, i) => `${labels[i]} ${p}`).join(", ")}>
       {parts.map((p, i) => (
-        <span key={labels[i]} className="relative h-1.5 w-8 overflow-hidden rounded-sm bg-gray-200 dark:bg-rdia-600" title={`${labels[i]} : ${p}`}>
-          <span className="absolute inset-y-0 start-0 rounded-sm" style={{ width: `${Math.min(100, p)}%`, background: couleurs[i] }} />
+        <span key={labels[i]} className="relative h-1.5 w-8 overflow-hidden rounded-full bg-surface-3" title={`${labels[i]} : ${p}`}>
+          <span className="absolute inset-y-0 start-0 rounded-full bg-accent-fill" style={{ width: `${Math.min(100, p)}%` }} />
         </span>
       ))}
     </span>
   );
 }
 
+function Score({ score, parts, labels }: { score: number; parts: number[]; labels: string[] }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="font-mono text-[13px] font-semibold tabular-nums text-fg">{score}</span>
+      <BarreScore parts={parts} labels={labels} />
+    </span>
+  );
+}
+
+/** Une ligne qui contribue à couvrir le besoin est surlignée ; le bandeau au-dessus dit jusqu'à quel rang. */
+const ligne = (couvre: boolean) => `${TR} ${couvre ? "bg-accent-fill/10" : ""}`;
+
+function Legende({ labels }: { labels: string[] }) {
+  const t = useDict();
+  return (
+    <p className={NOTE}>
+      {t.ops_score} : {labels.join(" · ")}
+    </p>
+  );
+}
+
+/** Un candidat du classement, tel que le téléphone le montre. */
+interface Candidat {
+  id: string;
+  nom: string;
+  ville: string;
+  couvre: boolean;
+  score: ReactNode;
+  champs: { label: string; value: ReactNode }[];
+}
+
+/**
+ * Sous `md`, le classement en cartes : sept colonnes ne tiennent pas sur un
+ * téléphone, et un tableau qu'on fait défiler de côté cache le cumul — la
+ * colonne qu'on est venu lire.
+ */
+function CartesClassement({ candidats }: { candidats: Candidat[] }) {
+  return (
+    <ol className="flex flex-col gap-2 md:hidden">
+      {candidats.map((k, i) => (
+        <li key={k.id} className={`flex flex-col gap-2.5 rounded-xl border p-3 ${k.couvre ? "border-accent/40 bg-accent-fill/10" : "border-line bg-surface"}`}>
+          <div className="flex items-start gap-2.5">
+            <span className="mt-px w-5 shrink-0 font-mono text-[13px] font-semibold tabular-nums text-fg-2">{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <div className="break-words text-sm font-semibold leading-snug text-fg">{k.nom}</div>
+              <div className="mt-0.5 text-xs text-fg-2">{k.ville}</div>
+            </div>
+            <span className="mt-0.5 shrink-0">{k.score}</span>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2 ps-[30px]">
+            {k.champs.map((ch) => (
+              <Champ key={ch.label} label={ch.label}>
+                {ch.value}
+              </Champ>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function ResultatUnites({ r, besoin }: { r: ReturnType<typeof rankUnits>; besoin: number }) {
   const t = useDict();
+  const n = useNombre();
   const labels = [t.ops_part_travel, t.ops_part_strength, t.ops_part_readiness];
+  const couvre = (i: number) => r.couvertAuRang !== null && i < r.couvertAuRang;
   return (
-    <div className={CARTE}>
+    <>
       <Couverture rang={r.couvertAuRang} besoin={besoin} unite={t.ops_personnel} />
       {r.rows.length === 0 ? (
-        <p className="mt-3 text-[12.5px] text-gray-500 dark:text-rdia-300">{t.ops_no_candidate}</p>
+        <p className={`${BLOC} text-[13px] text-fg-2`}>{t.ops_no_candidate}</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[620px] text-[12px]">
-            <thead className="text-gray-400 dark:text-rdia-400">
-              <tr>
-                <th className="py-1.5 text-start font-semibold">#</th>
-                <th className="py-1.5 text-start font-semibold">{t.ops_unit}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_eta}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_distance}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_strength}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_cumulative}</th>
-                <th className="py-1.5 text-start font-semibold ps-3">{t.ops_score}</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums text-gray-700 dark:text-rdia-100">
+        <>
+          <div className="hidden md:block">
+            <Table
+              headers={[
+                "#",
+                t.ops_unit,
+                <Fin key="eta">{t.ops_eta}</Fin>,
+                <Fin key="km">{t.ops_distance}</Fin>,
+                <Fin key="eff">{t.ops_strength}</Fin>,
+                <Fin key="cumul">{t.ops_cumulative}</Fin>,
+                t.ops_score,
+              ]}
+            >
               {r.rows.map((row: UnitRow, i) => (
-                <tr
-                  key={row.unit.id}
-                  className={`border-t border-gray-100 dark:border-rdia-600 ${
-                    r.couvertAuRang !== null && i < r.couvertAuRang ? "bg-or-500/5" : ""
-                  }`}
-                >
-                  <td className="py-1.5 font-bold">{i + 1}</td>
-                  <td className="py-1.5">
-                    <span className="font-semibold">{row.unit.nom}</span>
-                    <span className="ms-1.5 text-[11px] text-gray-500 dark:text-rdia-300">{row.unit.ville}</span>
+                <tr key={row.unit.id} className={ligne(couvre(i))}>
+                  <td className={`${TD} font-mono text-[13px] font-semibold tabular-nums text-fg`}>{i + 1}</td>
+                  <td className={`${TD_STRONG} min-w-[180px]`}>
+                    {row.unit.nom}
+                    <span className="ms-2 text-xs font-normal text-fg-2">{row.unit.ville}</span>
                   </td>
-                  <td className="py-1.5 text-end">{row.etaMin} min</td>
-                  <td className="py-1.5 text-end">{row.km} km</td>
-                  <td className="py-1.5 text-end">{row.unit.eff}</td>
-                  <td className="py-1.5 text-end font-semibold">{r.cumul[i]}</td>
-                  <td className="py-1.5 ps-3">
-                    <span className="flex items-center gap-2">
-                      <span className="font-mono font-bold">{row.score}</span>
-                      <BarreScore parts={[row.parts.travel, row.parts.strength, row.parts.readiness]} labels={labels} />
-                    </span>
+                  <td className={TD_NB}>{row.etaMin} min</td>
+                  <td className={TD_NB}>{row.km} km</td>
+                  <td className={TD_NB}>{n(row.unit.eff)}</td>
+                  <td className={TD_CUMUL}>{n(r.cumul[i])}</td>
+                  <td className={TD}>
+                    <Score score={row.score} parts={[row.parts.travel, row.parts.strength, row.parts.readiness]} labels={labels} />
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table>
+          </div>
+          <CartesClassement
+            candidats={r.rows.map((row: UnitRow, i) => ({
+              id: row.unit.id,
+              nom: row.unit.nom,
+              ville: row.unit.ville,
+              couvre: couvre(i),
+              score: <Score score={row.score} parts={[row.parts.travel, row.parts.strength, row.parts.readiness]} labels={labels} />,
+              champs: [
+                { label: t.ops_eta, value: `${row.etaMin} min` },
+                { label: t.ops_distance, value: `${row.km} km` },
+                { label: t.ops_strength, value: n(row.unit.eff) },
+                { label: t.ops_cumulative, value: <span className="font-semibold">{n(r.cumul[i])}</span> },
+              ],
+            }))}
+          />
+        </>
       )}
+      {r.rows.length > 0 && <Legende labels={labels} />}
       {/* Les écartées sont DITES, avec leur motif : une unité absente du
           classement sans explication passe pour une unité oubliée. */}
       {r.ecartes.length > 0 && (
-        <p className="mt-2 text-[11px] leading-snug text-gray-500 dark:text-rdia-300">
+        <p className={NOTE}>
           {/* Accord au singulier : « 1 écarté », pas « 1 écartés ». */}
           {r.ecartes.length} {r.ecartes.length === 1 ? t.ops_excluded_one : t.ops_excluded} —{" "}
           {r.ecartes.length === 1 ? t.ops_excluded_why_one : t.ops_excluded_why}
         </p>
       )}
-    </div>
+    </>
   );
 }
 
 function ResultatAbris({ r, besoin }: { r: ReturnType<typeof rankShelters>; besoin: number }) {
   const t = useDict();
+  const n = useNombre();
   const labels = [t.ops_part_travel, t.ops_part_capacity, t.ops_part_supplies];
+  const couvre = (i: number) => r.couvertAuRang !== null && i < r.couvertAuRang;
+  // Une position inconnue est DITE, jamais convertie en tiret muet : l'abri est
+  // classé sans trajet, et le chef doit le savoir avant d'y envoyer une colonne.
+  const trajet = (row: ShelterRow): ReactNode =>
+    row.etaMin === null ? <span className={`text-xs font-semibold ${ETAT_TEXTE.tendu}`}>{t.ops_pos_unknown}</span> : `${row.etaMin} min`;
   return (
-    <div className={CARTE}>
+    <>
       <Couverture rang={r.couvertAuRang} besoin={besoin} unite={t.ops_people} />
       {r.rows.length === 0 ? (
-        <p className="mt-3 text-[12.5px] text-gray-500 dark:text-rdia-300">{t.ops_no_candidate}</p>
+        <p className={`${BLOC} text-[13px] text-fg-2`}>{t.ops_no_candidate}</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[620px] text-[12px]">
-            <thead className="text-gray-400 dark:text-rdia-400">
-              <tr>
-                <th className="py-1.5 text-start font-semibold">#</th>
-                <th className="py-1.5 text-start font-semibold">{t.ops_shelter}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_eta}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_free}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_occupancy}</th>
-                <th className="py-1.5 text-end font-semibold">{t.ops_cumulative}</th>
-                <th className="py-1.5 text-start font-semibold ps-3">{t.ops_score}</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums text-gray-700 dark:text-rdia-100">
+        <>
+          <div className="hidden md:block">
+            <Table
+              headers={[
+                "#",
+                t.ops_shelter,
+                <Fin key="eta">{t.ops_eta}</Fin>,
+                <Fin key="libres">{t.ops_free}</Fin>,
+                <Fin key="occ">{t.ops_occupancy}</Fin>,
+                <Fin key="cumul">{t.ops_cumulative}</Fin>,
+                t.ops_score,
+              ]}
+            >
               {r.rows.map((row: ShelterRow, i) => (
-                <tr
-                  key={row.shelter.id}
-                  className={`border-t border-gray-100 dark:border-rdia-600 ${
-                    r.couvertAuRang !== null && i < r.couvertAuRang ? "bg-or-500/5" : ""
-                  }`}
-                >
-                  <td className="py-1.5 font-bold">{i + 1}</td>
-                  <td className="py-1.5">
-                    <span className="font-semibold">{row.shelter.nom}</span>
-                    <span className="ms-1.5 text-[11px] text-gray-500 dark:text-rdia-300">{row.shelter.ville}</span>
+                <tr key={row.shelter.id} className={ligne(couvre(i))}>
+                  <td className={`${TD} font-mono text-[13px] font-semibold tabular-nums text-fg`}>{i + 1}</td>
+                  <td className={`${TD_STRONG} min-w-[180px]`}>
+                    {row.shelter.nom}
+                    <span className="ms-2 text-xs font-normal text-fg-2">{row.shelter.ville}</span>
                   </td>
-                  {/* Une position inconnue est DITE, jamais convertie en tiret
-                      muet : l'abri est classé sans trajet, et le chef doit le
-                      savoir avant d'y envoyer une colonne. */}
-                  <td className="py-1.5 text-end">
-                    {row.etaMin === null ? (
-                      <span className="text-[11px] font-semibold text-or-500">{t.ops_pos_unknown}</span>
-                    ) : (
-                      `${row.etaMin} min`
-                    )}
-                  </td>
-                  <td className="py-1.5 text-end">{row.libres}</td>
-                  <td className="py-1.5 text-end">{row.occPct}%</td>
-                  <td className="py-1.5 text-end font-semibold">{r.cumul[i]}</td>
-                  <td className="py-1.5 ps-3">
-                    <span className="flex items-center gap-2">
-                      <span className="font-mono font-bold">{row.score}</span>
-                      <BarreScore parts={[row.parts.travel, row.parts.capacity, row.parts.supplies]} labels={labels} />
-                    </span>
+                  <td className={TD_NB}>{trajet(row)}</td>
+                  <td className={TD_NB}>{n(row.libres)}</td>
+                  <td className={TD_NB}>{row.occPct} %</td>
+                  <td className={TD_CUMUL}>{n(r.cumul[i])}</td>
+                  <td className={TD}>
+                    <Score score={row.score} parts={[row.parts.travel, row.parts.capacity, row.parts.supplies]} labels={labels} />
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table>
+          </div>
+          <CartesClassement
+            candidats={r.rows.map((row: ShelterRow, i) => ({
+              id: row.shelter.id,
+              nom: row.shelter.nom,
+              ville: row.shelter.ville,
+              couvre: couvre(i),
+              score: <Score score={row.score} parts={[row.parts.travel, row.parts.capacity, row.parts.supplies]} labels={labels} />,
+              champs: [
+                { label: t.ops_eta, value: trajet(row) },
+                { label: t.ops_free, value: n(row.libres) },
+                { label: t.ops_occupancy, value: `${row.occPct} %` },
+                { label: t.ops_cumulative, value: <span className="font-semibold">{n(r.cumul[i])}</span> },
+              ],
+            }))}
+          />
+        </>
       )}
-      <div className="mt-2 flex flex-col gap-0.5 text-[11px] leading-snug text-gray-500 dark:text-rdia-300">
-        {r.sansPosition > 0 && (
-          <p>
-            {r.sansPosition} {r.sansPosition === 1 ? t.ops_no_position_note_one : t.ops_no_position_note}
-          </p>
-        )}
-        {r.ecartes.length > 0 && (
-          <p>
-            {r.ecartes.length} {r.ecartes.length === 1 ? t.ops_excluded_one : t.ops_excluded} —{" "}
-            {r.ecartes.length === 1 ? t.ops_excluded_shelter_why_one : t.ops_excluded_shelter_why}
-          </p>
-        )}
-      </div>
-    </div>
+      {r.rows.length > 0 && <Legende labels={labels} />}
+      {r.sansPosition > 0 && (
+        <p className={NOTE}>
+          {r.sansPosition} {r.sansPosition === 1 ? t.ops_no_position_note_one : t.ops_no_position_note}
+        </p>
+      )}
+      {r.ecartes.length > 0 && (
+        <p className={NOTE}>
+          {r.ecartes.length} {r.ecartes.length === 1 ? t.ops_excluded_one : t.ops_excluded} —{" "}
+          {r.ecartes.length === 1 ? t.ops_excluded_shelter_why_one : t.ops_excluded_shelter_why}
+        </p>
+      )}
+    </>
   );
 }

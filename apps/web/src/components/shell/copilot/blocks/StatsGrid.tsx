@@ -7,13 +7,15 @@ import { toneForLevel } from "../format";
 export function StatsGrid({ stats }: { stats: AiAnswerStats }) {
   if (!stats.items) return null;
   return (
-    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
       {stats.items.map((k) => (
-        <div key={k.label} className="rounded-lg border border-gray-100 bg-white p-2 text-center dark:border-rdia-700 dark:bg-rdia-700/50">
-          <div className={`text-lg font-bold tabular-nums ${toneForLevel(k.level)}`}>{k.value}</div>
-          <div className="truncate text-[10px] text-gray-500 dark:text-rdia-300">{k.label}</div>
+        <div key={k.label} className="flex flex-col-reverse rounded-lg border border-line bg-surface-2 px-2 py-2 text-center">
+          <dt className="mt-0.5 truncate text-[11px] text-fg-2" title={k.label}>
+            {k.label}
+          </dt>
+          <dd className={`text-lg font-semibold leading-tight tabular-nums ${toneForLevel(k.level)}`}>{k.value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

@@ -1,24 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
+import { Pill } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Segmented } from "@/components/ui/Segmented";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { StatTile } from "@/components/ui/StatTile";
-import { occBarClass } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { hospitalDetail } from "@/lib/derive";
 import { useHospitalWards } from "@/lib/useHospitalWards";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { AddHospitalModal } from "@/components/org/AddEntityModals";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
+import { DT, Gauge, LOAD_FILL, LOAD_TEXT, LOAD_TONE, choiceCls, type LoadLevel } from "@/components/responsibility/Shared";
 import { Modal } from "@/components/ui/Modal";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { HospinetIAPanel } from "@/components/health/HospinetIAPanel";
 import { HospinetAffecteurIA } from "@/components/health/HospinetAffecteurIA";
+import { occLabelKey, occLevel } from "@/components/health/parts/shared";
 import { HOSPITAL_KINDS, hospKind, isReported, kindDef, occupancyPct } from "@/lib/hospitals";
 import { HospitalDeathModal } from "@/components/morgue/HospitalDeathModal";
 import { freePlaces, nearestSites, sitesOfHospital } from "@/lib/morgue";
@@ -26,27 +29,33 @@ import { api } from "@/lib/api";
 import type { HospitalKind, MortuaryRecord } from "@/lib/types";
 import { HREF } from "@/lib/nav";
 
+type Tab = "staff" | "beds" | "veh" | "field";
+type Vue = "apercu" | "etabs";
+
+/** Teinte de tuile au palier de charge. */
+const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
 export default function HospinetPage() {
   const t = useDict();
-  const hospitals = useArgos((s) => s.hospitals);
-  const role = useArgos((s) => s.role);
-  const selHosp = useArgos((s) => s.selHosp);
-  const setSelHosp = useArgos((s) => s.setSelHosp);
-  const fieldHosps = useArgos((s) => s.fieldHosps);
+  const m = useModules();
+  const s = m.sante;
+  const hospitals = useArgos((st) => st.hospitals);
+  const domainLoaded = useArgos((st) => st.domainLoaded);
+  const role = useArgos((st) => st.role);
+  const selHosp = useArgos((st) => st.selHosp);
+  const setSelHosp = useArgos((st) => st.setSelHosp);
+  const fieldHosps = useArgos((st) => st.fieldHosps);
   // Lits par service : services déclarés de chaque établissement (`/hospitals/:id/wards`).
   const wardsByHosp = useHospitalWards();
-  const [tab, setTab] = useState<"staff" | "beds" | "veh" | "field">("staff");
-  // Onglets de la vue LISTE, repris de la disposition d'OPSnet : un bandeau
-  // de commandement toujours visible, puis une seule barre qui porte le titre,
-  // les onglets et les actions. Auparavant la synthèse et la liste
-  // s'empilaient, et il fallait dérouler tout le panneau IA pour atteindre
-  // les établissements.
-  const [vue, setVue] = useState<"apercu" | "etabs">("apercu");
+  const [tab, setTab] = useState<Tab>("staff");
+  // Deux vues : la synthèse du réseau, et la liste des établissements. La
+  // synthèse et la liste ne s'empilent pas — il fallait dérouler tout le
+  // panneau de synthèse pour atteindre les établissements.
+  const [vue, setVue] = useState<Vue>("apercu");
   const [adding, setAdding] = useState(false);
   const [affecteurOpen, setAffecteurOpen] = useState(false);
-  // Filtres de la vue liste : le référentiel compte plus de cent
-  // établissements — catégorie et recherche libre les rendent exploitables.
+  // Filtres de la liste : le référentiel compte plus de cent établissements —
+  // catégorie et recherche libre les rendent exploitables.
   const [kindFilter, setKindFilter] = useState<HospitalKind | "all">("all");
   const [query, setQuery] = useState("");
 
@@ -55,8 +64,7 @@ export default function HospinetPage() {
   // Décès en établissement → site mortuaire : qui peut écrire sur Hospinet
   // le déclare ; les transferts annoncés par cet établissement s'affichent
   // jusqu'à leur réception (registre du service morgue).
-  const m = useModules();
-  const morgues = useArgos((s) => s.morgues);
+  const morgues = useArgos((st) => st.morgues);
   const [deathOpen, setDeathOpen] = useState(false);
   const [registry, setRegistry] = useState<MortuaryRecord[]>([]);
   const canDeclare = role === "superadmin" || role === "admin" || role === "greencell" || role === "resp_hospital";
@@ -96,82 +104,72 @@ export default function HospinetPage() {
     });
   }, [hospitals, kindFilter, query]);
 
-  // ---- vue liste ----
-  if (!hosp) {
-    const chip = (active: boolean) =>
-      `flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors lg:min-h-0 ${
-        active
-          ? "border-or-500 bg-or-500/15 text-or-600 dark:text-or-400"
-          : "border-gray-200 bg-white text-gray-600 hover:border-or-400 dark:border-rdia-600 dark:bg-rdia-700 dark:text-rdia-200"
-      }`;
+  const nf = (n: number) => n.toLocaleString("fr-FR");
 
-    // Lits libres et occupation : seulement sur les établissements qui ont
-    // DÉCLARÉ leur occupation. Les autres n'ont pas « tous leurs lits libres ».
-    const declares = hospitals.filter(isReported);
-    const litsTot = declares.reduce((n, h) => n + h.lits, 0);
-    const litsOcc = declares.reduce((n, h) => n + h.occ, 0);
-    const litsLibres = declares.reduce((n, h) => n + Math.max(0, h.lits - h.occ - (h.reserved ?? 0)), 0);
-    const reaTot = declares.reduce((n, h) => n + h.rea, 0);
-    const reaLibres = declares.reduce((n, h) => n + Math.max(0, h.rea - h.reaOcc), 0);
-    const occPct = litsTot > 0 ? Math.round((100 * litsOcc) / litsTot) : null;
-    const nonDeclares = hospitals.length - declares.length;
-    const sousTitre = nonDeclares > 0 ? tpl(t.kpi_beds_unreported, { n: nonDeclares }) : undefined;
+  // Lits libres et occupation : seulement sur les établissements qui ont
+  // DÉCLARÉ leur occupation. Les autres n'ont pas « tous leurs lits libres ».
+  const declares = hospitals.filter(isReported);
+  const litsTot = declares.reduce((n, h) => n + h.lits, 0);
+  const litsOcc = declares.reduce((n, h) => n + h.occ, 0);
+  const litsLibres = declares.reduce((n, h) => n + Math.max(0, h.lits - h.occ - (h.reserved ?? 0)), 0);
+  const reaTot = declares.reduce((n, h) => n + h.rea, 0);
+  const reaLibres = declares.reduce((n, h) => n + Math.max(0, h.rea - h.reaOcc), 0);
+  const occPct = litsTot > 0 ? Math.round((100 * litsOcc) / litsTot) : null;
+  const reaPct = reaTot > 0 ? Math.round((100 * (reaTot - reaLibres)) / reaTot) : null;
+  const nonDeclares = hospitals.length - declares.length;
+  const sousTitre = nonDeclares > 0 ? tpl(t.kpi_beds_unreported, { n: nonDeclares }) : undefined;
+  const filtered = kindFilter !== "all" || query.trim() !== "";
 
-    const onglets: { k: typeof vue; label: string }[] = [
-      { k: "apercu", label: t.hn_tab_overview },
-      { k: "etabs", label: `${t.hn_facilities} (${hospitals.length})` },
-    ];
+  const open = (id: string) => {
+    setTab("staff");
+    setSelHosp(id);
+  };
 
-    return (
-      <section className="flex flex-col gap-4 animate-fade-in">
-        {/* --- bandeau de commandement -------------------------------------- */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label={t.hn_facilities} value={hospitals.length} icon={NAV_ICONS.hospitals} tint="or" />
-          <StatTile
-            label={t.beds_free}
-            value={declares.length ? `${litsLibres.toLocaleString("fr-FR")} / ${litsTot.toLocaleString("fr-FR")}` : "—"}
-            icon={UI_ICONS.beds}
-            tint="green"
-            sub={sousTitre}
-          />
-          <StatTile label={t.icu} value={declares.length ? `${reaLibres} / ${reaTot}` : "—"} icon={UI_ICONS.alert} tint="danger" sub={sousTitre} />
-          <StatTile
-            label={t.occupancy}
-            value={occPct === null ? "—" : `${occPct} %`}
-            icon={UI_ICONS.activity}
-            tint={occPct === null ? "green" : occPct >= 92 ? "danger" : occPct >= 75 ? "or" : "green"}
-            sub={occPct === null ? t.hosp_not_reported : undefined}
-          />
-        </div>
+  return (
+    <div className="flex animate-fade-in flex-col gap-4">
+      {/* --- chiffres clés du réseau ---------------------------------------- */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label={t.hn_facilities} value={nf(hospitals.length)} icon={NAV_ICONS.hospitals} tint="gray" />
+        <StatTile
+          label={t.beds_free}
+          value={declares.length ? nf(litsLibres) : "—"}
+          icon={UI_ICONS.beds}
+          tint={occPct === null ? "gray" : LEVEL_TINT[occLevel(occPct)]}
+          sub={declares.length ? tpl(s.hn_free_of, { t: nf(litsTot) }) : sousTitre}
+        />
+        <StatTile
+          label={t.icu}
+          value={declares.length ? nf(reaLibres) : "—"}
+          icon={UI_ICONS.heart}
+          tint={reaPct === null ? "gray" : LEVEL_TINT[occLevel(reaPct)]}
+          sub={declares.length ? tpl(s.hn_free_of, { t: nf(reaTot) }) : sousTitre}
+        />
+        <StatTile
+          label={t.occupancy}
+          value={occPct === null ? "—" : `${occPct} %`}
+          icon={UI_ICONS.activity}
+          tint={occPct === null ? "gray" : LEVEL_TINT[occLevel(occPct)]}
+          sub={occPct === null ? t.hosp_not_reported : m.hospinet[occLabelKey(occPct)]}
+        />
+      </div>
 
-        {/* --- onglets + actions -------------------------------------------- */}
-        <div className="carte flex flex-wrap items-center gap-2 p-2.5">
-          <h1 className="flex items-center gap-2 pe-2 text-sm font-bold text-rdia-600 dark:text-rdia-50">
-            <Icon path={NAV_ICONS.hospitals} size={17} className="text-or-500" />
-            {t.hn_title}
-          </h1>
-          <div className="flex flex-wrap gap-1">
-            {onglets.map((o) => (
-              <button
-                key={o.k}
-                onClick={() => setVue(o.k)}
-                aria-pressed={vue === o.k}
-                className={`cible-tactile shrink-0 whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold transition-colors lg:min-h-0 lg:py-1.5 ${
-                  vue === o.k
-                    ? "bg-or-500 text-rdia-600"
-                    : "bg-gray-100 text-gray-500 hover:text-or-500 dark:bg-rdia-600 dark:text-rdia-300"
-                }`}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <div className="ms-auto flex flex-wrap items-center gap-2">
-            {/* Toujours visible : la recherche n'apparaissait que sur l'onglet
-                des établissements, donc jamais à l'arrivée sur l'écran. Taper
-                y conduit. */}
+      {/* --- barre d'outils : vue à gauche, recherche et actions à droite ----- */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented<Vue>
+          label={s.hn_view_label}
+          value={vue}
+          onChange={setVue}
+          options={[
+            { value: "apercu", label: t.hn_tab_overview },
+            { value: "etabs", label: t.hn_facilities, count: hospitals.length },
+          ]}
+        />
+        <div className="ms-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+          {/* Toujours visible : taper conduit à la liste, d'où que l'on parte. */}
+          <div className="relative max-sm:w-full sm:w-[280px]">
+            <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
             <input
-              className="input-champ cible-tactile w-[220px] text-sm"
+              className="input-champ ps-9 text-base md:text-sm lg:h-9 lg:py-0"
               placeholder={t.hn_search}
               aria-label={t.hn_search}
               type="search"
@@ -181,279 +179,332 @@ export default function HospinetPage() {
                 if (e.target.value.trim()) setVue("etabs");
               }}
             />
-            {vue === "etabs" && (
-              <span className="text-xs font-semibold tabular-nums text-gray-500 dark:text-rdia-300">
-                {shown.length} / {hospitals.length} {t.hn_count}
-              </span>
-            )}
-            {canManage && (
-              <button className="btn-primaire cible-tactile flex items-center gap-1.5 text-sm" onClick={() => setAdding(true)}>
-                <Icon path={UI_ICONS.plus} size={15} />
-                {t.add_hosp}
-              </button>
-            )}
-            <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-affecteur cible-tactile">
-              <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
-              <span className="tracking-wide">{t.af_launcher}</span>
-            </button>
           </div>
+          {canManage && (
+            <button type="button" className="btn-primaire text-sm max-sm:flex-1" onClick={() => setAdding(true)}>
+              <Icon path={UI_ICONS.plus} size={15} />
+              {t.add_hosp}
+            </button>
+          )}
+          <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-affecteur justify-center max-sm:flex-1">
+            <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
+            <span className="tracking-wide">{t.af_launcher}</span>
+          </button>
         </div>
+      </div>
 
-        {/* --- vue d'ensemble : la synthèse IA du réseau --------------------- */}
-        {vue === "apercu" && <HospinetIAPanel />}
+      {/* --- vue d'ensemble : synthèse et occupation du réseau ----------------- */}
+      {vue === "apercu" && <HospinetIAPanel />}
 
-        {/* --- établissements : filtres de catégorie puis cartes ------------- */}
-        {vue === "etabs" && (
-          <>
-            {/* Sept puces de catégorie : bandeau défilable sous `sm` plutôt que
-                quatre lignes de repli qui repoussent la liste hors de l'écran. */}
-            <div className="carte -mx-0 flex items-center gap-2 overflow-x-auto p-2.5 sm:flex-wrap sm:overflow-x-visible">
-              <button className={chip(kindFilter === "all")} onClick={() => setKindFilter("all")}>
+      {/* --- établissements : filtres de catégorie puis cartes ----------------- */}
+      {vue === "etabs" && (
+        <>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            {/* Les puces défilent sur une ligne au téléphone plutôt que de se
+                replier sur quatre et de repousser la liste hors de l'écran. */}
+            <div role="group" aria-label={s.hn_filters_label} className="-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+              <button type="button" className={choiceCls(kindFilter === "all")} aria-pressed={kindFilter === "all"} onClick={() => setKindFilter("all")}>
                 {t.flt_all}
-                <span className="tabular-nums opacity-60">{hospitals.length}</span>
+                <span className="tabular-nums opacity-70">{hospitals.length}</span>
               </button>
               {HOSPITAL_KINDS.filter((k) => (counts[k.kind] ?? 0) > 0).map((k) => (
-                <button key={k.kind} className={chip(kindFilter === k.kind)} onClick={() => setKindFilter(k.kind)}>
+                <button key={k.kind} type="button" className={choiceCls(kindFilter === k.kind)} aria-pressed={kindFilter === k.kind} onClick={() => setKindFilter(k.kind)}>
                   <HealthGlyph kind={k.kind} size={16} />
                   {k.label}
-                  <span className="tabular-nums opacity-60">{counts[k.kind]}</span>
+                  <span className="tabular-nums opacity-70">{counts[k.kind]}</span>
                 </button>
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <p className="ms-auto flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
+              {tpl(s.hn_shown, { n: shown.length, total: hospitals.length })}
+              {filtered && (
+                <button type="button" className="font-medium text-accent hover:underline" onClick={() => { setKindFilter("all"); setQuery(""); }}>
+                  {s.hn_reset_filters}
+                </button>
+              )}
+            </p>
+          </div>
+
+          {hospitals.length === 0 ? (
+            <EmptyState carte label={domainLoaded ? s.hn_empty : s.hn_loading} />
+          ) : shown.length === 0 ? (
+            <EmptyState carte label={s.hn_none_match} />
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {shown.map((h) => {
                 const pct = occupancyPct(h);
                 const kd = kindDef(hospKind(h));
+                const level = pct === null ? null : occLevel(pct);
+                const libres = Math.max(0, h.lits - h.occ - (h.reserved ?? 0));
                 return (
-                  <div key={h.id} className="carte flex flex-col gap-3 p-4 sm:p-5">
-                    <div className="flex items-start gap-2.5">
-                      <HealthGlyph kind={hospKind(h)} size={22} />
+                  <li
+                    key={h.id}
+                    className="carte group relative flex flex-col gap-3 p-4 transition-[border-color,box-shadow] duration-150 focus-within:border-sec/50 hover:border-sec/50 hover:shadow-raised"
+                  >
+                    <div className="flex items-start gap-3">
+                      <HealthGlyph kind={hospKind(h)} size={26} />
                       <div className="min-w-0 flex-1">
-                        <h3 className="break-words text-sm font-bold leading-snug text-rdia-600 dark:text-rdia-50">{h.nom}</h3>
-                        <div className="mt-0.5 text-xs text-gray-500 dark:text-rdia-300">
+                        <h3 className="break-words text-sm font-semibold leading-snug text-fg">
+                          {/* Le bouton du titre couvre toute la carte : un seul geste, une seule cible. */}
+                          <button type="button" className="text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]" onClick={() => open(h.id)}>
+                            {h.nom}
+                          </button>
+                        </h3>
+                        <p className="mt-0.5 truncate text-xs text-fg-2">
                           {h.ville}
                           {h.region ? ` · ${h.region}` : ""}
-                        </div>
-                        <div className="mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold" style={{ color: kd.color, background: `${kd.color}1f` }}>
-                          {h.type ?? kd.long}
-                        </div>
+                        </p>
+                        <p className="truncate text-xs text-fg-3">{h.type ?? kd.long}</p>
                       </div>
-                    </div>
-                    <div>
-                      <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400 dark:text-rdia-400">
-                        <span>{t.occupancy}</span>
-                        <span className={pct === null ? "italic" : "font-mono"}>{pct === null ? t.hosp_not_reported : `${pct} %`}</span>
-                      </div>
-                      {pct !== null && <ProgressBar value={pct} fill={occBarClass(pct)} />}
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500 dark:text-rdia-300">{t.beds_free}</span>
-                      {/* Libres = armés − occupés − RÉSERVÉS : une EVASAN acceptée
-                          mais pas encore arrivée tient déjà son lit (P2-b).
-                          Sans déclaration : « non renseigné ». */}
-                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">
-                        {pct === null ? <span className="font-normal italic text-gray-400 dark:text-rdia-400">{t.hosp_not_reported}</span> : Math.max(0, h.lits - h.occ - (h.reserved ?? 0))}
-                        {(h.reserved ?? 0) > 0 && (
-                          <span className="ms-1.5 rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400">
-                            {h.reserved} {t.beds_reserved}
-                          </span>
-                        )}
+                      <span className="shrink-0">
+                        {level === null ? <Pill tone="gray" label={s.hn_state_unknown} /> : <Pill tone={LOAD_TONE[level]} label={m.hospinet[occLabelKey(pct!)]} />}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500 dark:text-rdia-300">{t.icu}</span>
-                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{pct === null ? "—" : `${h.rea - h.reaOcc} / ${h.rea}`}</span>
+
+                    <div>
+                      <div className="mb-1.5 flex items-baseline justify-between text-xs">
+                        <span className="text-fg-2">{t.occupancy}</span>
+                        <span className={`text-base font-semibold tabular-nums ${level === null ? "text-fg-3" : LOAD_TEXT[level]}`}>{pct === null ? "—" : `${pct} %`}</span>
+                      </div>
+                      <ProgressBar value={pct ?? 0} fill={level === null ? "bg-surface-3" : LOAD_FILL[level]} height="h-2" />
                     </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-500 dark:text-rdia-300">{t.staff}</span>
-                      <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{pct === null ? "—" : h.staff}</span>
-                    </div>
-                    <button className="btn-secondaire min-h-[44px] w-full text-xs lg:min-h-0" onClick={() => { setTab("staff"); setSelHosp(h.id); }}>{t.view}</button>
-                  </div>
+
+                    <dl className="grid grid-cols-3 gap-2 border-t border-line pt-3">
+                      <div className="min-w-0">
+                        <dt className="truncate text-xs text-fg-3">{s.hn_free_beds}</dt>
+                        {/* Libres = armés − occupés − RÉSERVÉS : une EVASAN acceptée
+                            mais pas encore arrivée tient déjà son lit (P2-b). */}
+                        <dd className="text-sm font-semibold tabular-nums text-fg">
+                          {pct === null ? "—" : libres}
+                          {pct !== null && <span className="font-normal text-fg-3"> / {h.lits}</span>}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="truncate text-xs text-fg-3">{t.icu}</dt>
+                        <dd className="text-sm font-semibold tabular-nums text-fg">
+                          {pct === null ? "—" : h.rea - h.reaOcc}
+                          {pct !== null && <span className="font-normal text-fg-3"> / {h.rea}</span>}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="truncate text-xs text-fg-3">{t.staff}</dt>
+                        <dd className="text-sm font-semibold tabular-nums text-fg">{pct === null ? "—" : nf(h.staff)}</dd>
+                      </div>
+                    </dl>
+                    {(h.reserved ?? 0) > 0 && (
+                      <p className="-mt-1 text-xs font-medium text-blue-700 dark:text-blue-400">
+                        {h.reserved} {t.beds_reserved}
+                      </p>
+                    )}
+                  </li>
                 );
               })}
-            </div>
-          </>
-        )}
+            </ul>
+          )}
+        </>
+      )}
 
-        <AddHospitalModal open={adding} onClose={() => setAdding(false)} />
-        <Modal open={affecteurOpen} onClose={() => setAffecteurOpen(false)} size="2xl" title={`${t.af_launcher} · ${t.nav_hosp}`}>
-          <HospinetAffecteurIA />
-        </Modal>
-      </section>
-    );
-  }
+      <AddHospitalModal open={adding} onClose={() => setAdding(false)} />
+      <Modal open={affecteurOpen} onClose={() => setAffecteurOpen(false)} size="2xl" title={`${t.af_launcher} · ${t.nav_hosp}`}>
+        <HospinetAffecteurIA />
+      </Modal>
 
-  // ---- vue détail ----
-  const { beds, fields } = hospitalDetail(hosp, fieldHosps, wardsByHosp[hosp.id], t);
-  const tabs: [typeof tab, string][] = [["staff", t.med_staff], ["beds", t.beds], ["veh", t.vehicles], ["field", t.field]];
-
-  const tabCls = (k: string) =>
-    `min-h-[44px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors lg:min-h-0 ${
-      tab === k ? "bg-or-500 text-rdia-600" : "bg-gray-100 text-gray-500 hover:text-or-500 dark:bg-rdia-600 dark:text-rdia-300"
-    }`;
-  const stat = (label: string, value: string | number, color: string) => (
-    <div className="rounded-lg bg-gray-50 p-3 dark:bg-rdia-800/50">
-      <div className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{label}</div>
-      <div className={`text-xl font-bold tabular-nums ${color}`}>{value}</div>
+      {/* La fiche s'ouvre PAR-DESSUS la liste (ou le classement de l'affecteur) :
+          on la referme et l'on retrouve sa recherche là où on l'avait laissée. */}
+      <Modal open={!!hosp} onClose={() => setSelHosp(null)} size="xl" title={hosp?.nom ?? ""}>
+        {hosp && renderRecord()}
+      </Modal>
+      {hosp && deathOpen && (
+        <HospitalDeathModal hospital={hosp} sites={morgues} records={registry} onClose={() => setDeathOpen(false)} onDone={() => setDeathOpen(false)} />
+      )}
     </div>
   );
 
-  return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      <div className="carte flex flex-col gap-4 p-4 sm:p-5">
-        {/* Les quatre onglets passent sous le titre tant qu'il n'y a pas la
-            place : côte à côte, ils réduisaient le nom à deux caractères. */}
+  /**
+   * Fiche d'un établissement : état, chiffres déclarés, rubriques, morgue de
+   * rattachement. Simple fonction de rendu, pas un composant : déclarée dans la
+   * page, elle serait recréée à chaque rendu et remonterait toute la fiche.
+   */
+  function renderRecord() {
+    if (!hosp) return null;
+    const { beds, fields } = hospitalDetail(hosp, fieldHosps, wardsByHosp[hosp.id], t);
+    const declare = isReported(hosp);
+    const pct = occupancyPct(hosp);
+    const level = pct === null ? null : occLevel(pct);
+    const nr = <span className="text-sm font-medium text-fg-3">{t.hosp_not_reported}</span>;
+    const stat = (label: string, value: ReactNode, sub?: string) => (
+      <div className="rounded-xl border border-line bg-surface-2 p-3">
+        <dt className={DT}>{label}</dt>
+        <dd className="mt-1 text-xl font-semibold leading-tight tabular-nums text-fg">
+          {value}
+          {sub && <span className="text-sm font-normal text-fg-3"> {sub}</span>}
+        </dd>
+      </div>
+    );
+
+    return (
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <button aria-label={t.back} title={t.back} className="cible-tactile flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600" onClick={() => setSelHosp(null)}>
-            <Icon path={UI_ICONS.arrowLeft} size={16} strokeWidth={2} />
-          </button>
-          <HealthGlyph kind={hospKind(hosp)} size={26} />
-          <div className="min-w-0 flex-1">
-            <h2 className="break-words text-base font-bold leading-tight text-rdia-600 dark:text-rdia-50">{hosp.nom}</h2>
-            <div className="text-xs text-gray-500 dark:text-rdia-300">
-              {hosp.type ?? kindDef(hospKind(hosp)).long} · {hosp.ville}
-              {hosp.region ? ` · ${hosp.region}` : ""}
-            </div>
-          </div>
-          <div className="-mx-4 flex w-[calc(100%_+_2rem)] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-x-visible sm:px-0 sm:pb-0">
-            {tabs.map(([k, label]) => (
-              <button key={k} className={tabCls(k)} onClick={() => setTab(k)}>{label}</button>
-            ))}
-          </div>
+          <HealthGlyph kind={hospKind(hosp)} size={30} />
+          <p className="min-w-0 flex-1 basis-48 text-[13px] text-fg-2">
+            {hosp.type ?? kindDef(hospKind(hosp)).long} · {hosp.ville}
+            {hosp.region ? ` · ${hosp.region}` : ""}
+          </p>
+          {level === null ? <Pill tone="gray" label={s.hn_state_unknown} /> : <Pill tone={LOAD_TONE[level]} label={m.hospinet[occLabelKey(pct!)]} />}
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {stat(t.beds_total, hosp.lits, "text-rdia-600 dark:text-rdia-50")}
+
+        <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {stat(t.beds_total, nf(hosp.lits))}
           {/* Sans déclaration, l'occupation n'est pas connue : « non renseigné ». */}
-          {stat(t.beds_occ, isReported(hosp) ? hosp.occ : t.hosp_not_reported, "text-or-500")}
-          {stat(t.beds_free, isReported(hosp) ? Math.max(0, hosp.lits - hosp.occ) : t.hosp_not_reported, "text-green-600")}
-          {stat(t.icu, isReported(hosp) ? `${hosp.rea - hosp.reaOcc} / ${hosp.rea}` : t.hosp_not_reported, "text-danger-500")}
-        </div>
+          {stat(t.beds_occ, declare ? nf(hosp.occ) : nr)}
+          {stat(t.beds_free, declare ? nf(Math.max(0, hosp.lits - hosp.occ)) : nr)}
+          {stat(t.icu, declare ? hosp.rea - hosp.reaOcc : nr, declare ? `/ ${hosp.rea}` : undefined)}
+        </dl>
+        {declare && pct !== null && <Gauge label={t.occupancy} value={hosp.occ} total={hosp.lits} pct={pct} level={occLevel(pct)} height="h-2.5" />}
+
         {/* Le directeur et son état de connexion — seuls les établissements
             militaires ont un responsable désigné ; sans lui, rien n'est dit. */}
-        <ResponsibleCard kind="hospital" entityId={hosp.id} hideIfNone />
+        <ResponsibleCard kind="hospital" entityId={hosp.id} hideIfNone afterContact={() => setSelHosp(null)} />
+
+        <Segmented<Tab>
+          label={s.hn_detail_tabs}
+          value={tab}
+          onChange={setTab}
+          className="self-start"
+          options={[
+            { value: "staff", label: t.med_staff },
+            { value: "beds", label: t.beds, count: beds.length },
+            { value: "veh", label: t.vehicles },
+            { value: "field", label: t.field, count: fields.length },
+          ]}
+        />
+
+        {/* Personnel : seul l'effectif déclaré sur la fiche est connu — aucune
+            route ne sert encore la liste nominative des soignants. */}
+        {tab === "staff" && (
+          <div className="flex flex-col gap-3">
+            <dl className="grid grid-cols-2 gap-2 sm:max-w-md">{stat(t.staff_declared, nf(hosp.staff))}</dl>
+            <EmptyState label={t.roster_not_provided} />
+          </div>
+        )}
+
+        {tab === "beds" &&
+          (beds.length === 0 ? (
+            <EmptyState label={t.wards_none} />
+          ) : (
+            <ul className="flex flex-col gap-3.5 rounded-xl border border-line bg-surface-2 p-4">
+              {beds.map((b, i) => (
+                <li key={i}>
+                  <Gauge label={b.name} value={b.occ} total={b.total} pct={Math.round(b.pctNum)} level={occLevel(b.pctNum)} />
+                </li>
+              ))}
+            </ul>
+          ))}
+
+        {/* Véhicules : les nombres déclarés sur la fiche ; ni immatriculations,
+            ni état, ni affectation — aucune route ne les sert encore. */}
+        {tab === "veh" && (
+          <div className="flex flex-col gap-3">
+            <h3 className="surtitre">{t.fleet_declared}</h3>
+            <dl className="grid grid-cols-2 gap-2 sm:max-w-md">
+              {stat(t.lbl_amb, hosp.amb)}
+              {stat(t.lbl_heli, hosp.heli)}
+            </dl>
+            <EmptyState label={t.vehicles_not_provided} />
+          </div>
+        )}
+
+        {/* Hôpitaux de campagne : ceux que sert `/field-hospitals`. Le bouton
+            « Déployer un hôpital de campagne » est retiré : il n'ajoutait qu'une
+            entrée locale, perdue au rechargement et invisible des autres postes.
+            Il reviendra avec une route serveur (POST /field-hospitals). */}
+        {tab === "field" &&
+          (fields.length === 0 ? (
+            <EmptyState label={m.resp.no_field} />
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {fields.map((f, i) => (
+                <li key={i} className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-start gap-2">
+                      <HealthGlyph kind={f.kind} size={20} />
+                      <h3 className="min-w-0 break-words text-sm font-semibold leading-snug text-fg">{f.nom}</h3>
+                    </div>
+                    <span className="shrink-0">
+                      <Badge type={f.badgeType} label={f.badgeLabel} />
+                    </span>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-2 text-[13px]">
+                    <div>
+                      <dt className="text-xs text-fg-3">{t.capacity}</dt>
+                      <dd className="font-semibold tabular-nums text-fg">
+                        {f.cap} {t.beds.toLowerCase()}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-fg-3">{t.since}</dt>
+                      <dd className="font-semibold text-fg">{f.depuis}</dd>
+                    </div>
+                  </dl>
+                  <div>
+                    <div className="mb-1.5 flex items-baseline justify-between text-xs">
+                      <span className="text-fg-2">{t.occupancy}</span>
+                      <span className={`font-semibold tabular-nums ${LOAD_TEXT[occLevel(f.pctNum)]}`}>{f.pct}</span>
+                    </div>
+                    <ProgressBar value={f.pctNum} fill={LOAD_FILL[occLevel(f.pctNum)]} height="h-2" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ))}
+
         {/* Décès en établissement : le corps part vers un site mortuaire,
             réception à confirmer là-bas — la traçabilité commence ici. */}
         {morgues.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-gray-100 pt-3 dark:border-rdia-700/60">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-gray-600 dark:text-rdia-200">
-              <span className="flex items-center gap-1 font-semibold text-rdia-600 dark:text-rdia-50">
-                <Icon path={NAV_ICONS.morgue} size={13} className="text-or-500" />
+          <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-[13px] font-semibold text-fg">
+                <Icon path={NAV_ICONS.morgue} size={15} className="text-fg-3" />
                 {m.morgue.hosp_block}
-              </span>
-              {morguesRattachees.length > 0
-                ? morguesRattachees.map((s) => (
-                    <span key={s.id}>
-                      {s.nom} · {s.level === "regional" ? m.morgue.level_regional : m.morgue.level_city} · {Math.max(0, freePlaces(s, registry))} / {s.capacity} {m.morgue.t_free}
-                    </span>
-                  ))
-                : morgueIndiquee
-                  ? <span>{m.morgue.hosp_none} — {m.morgue.hosp_nearest} {morgueIndiquee.nom} ({morgueIndiquee.ville})</span>
-                  : <span>{m.morgue.hosp_none}</span>}
-              <Link href={HREF.morgue} className="text-[11px] font-semibold text-or-500 hover:underline">{m.morgue.open_service}</Link>
+              </h3>
+              <Link href={HREF.morgue} className="text-xs font-medium text-accent hover:underline">
+                {m.morgue.open_service}
+              </Link>
             </div>
-          </div>
-        )}
-        {morgues.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 dark:border-rdia-700/60">
-            {canDeclare && (
-              <button type="button" onClick={() => setDeathOpen(true)} className="cible-tactile btn-secondaire flex items-center gap-1.5 text-sm">
-                <Icon path={NAV_ICONS.morgue} size={14} />
-                {m.morgue.h_death}
-              </button>
-            )}
-            <span className="text-[11.5px] text-gray-500 dark:text-rdia-300">
-              {transfertsEnCours.length === 0
-                ? m.morgue.h_none
-                : transfertsEnCours.map((r) => `${r.reference} — ${m.morgue.h_pending} ${morgues.find((s) => s.id === r.mid)?.nom ?? r.mid}`).join(" · ")}
-            </span>
-          </div>
-        )}
-        {deathOpen && (
-          <HospitalDeathModal hospital={hosp} sites={morgues} records={registry} onClose={() => setDeathOpen(false)} onDone={() => setDeathOpen(false)} />
+            <ul className="flex flex-col gap-1 text-[13px] text-fg-2">
+              {morguesRattachees.length > 0 ? (
+                morguesRattachees.map((site) => (
+                  <li key={site.id}>
+                    <span className="text-fg">{site.nom}</span> · {site.level === "regional" ? m.morgue.level_regional : m.morgue.level_city} ·{" "}
+                    <span className="tabular-nums">
+                      {Math.max(0, freePlaces(site, registry))} / {site.capacity}
+                    </span>{" "}
+                    {m.morgue.t_free}
+                  </li>
+                ))
+              ) : morgueIndiquee ? (
+                <li>
+                  {m.morgue.hosp_none} — {m.morgue.hosp_nearest} <span className="text-fg">{morgueIndiquee.nom}</span> ({morgueIndiquee.ville})
+                </li>
+              ) : (
+                <li>{m.morgue.hosp_none}</li>
+              )}
+            </ul>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
+              {canDeclare && (
+                <button type="button" onClick={() => setDeathOpen(true)} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
+                  {m.morgue.h_death}
+                </button>
+              )}
+              <p className="min-w-0 flex-1 basis-48 text-xs text-fg-2">
+                {transfertsEnCours.length === 0
+                  ? m.morgue.h_none
+                  : transfertsEnCours.map((r) => `${r.reference} — ${m.morgue.h_pending} ${morgues.find((x) => x.id === r.mid)?.nom ?? r.mid}`).join(" · ")}
+              </p>
+            </div>
+          </section>
         )}
       </div>
-
-      {/* Personnel : seul l'effectif déclaré sur la fiche est connu — aucune
-          route ne sert encore la liste nominative des soignants. */}
-      {tab === "staff" && (
-        <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
-            {stat(t.staff_declared, hosp.staff, "text-rdia-600 dark:text-rdia-50")}
-          </div>
-          <EmptyState label={t.roster_not_provided} />
-        </div>
-      )}
-
-      {tab === "beds" && (
-        beds.length === 0 ? (
-          <EmptyState label={t.wards_none} />
-        ) : (
-          <div className="carte flex flex-col gap-4 p-4 sm:p-5">
-            {beds.map((b, i) => (
-              <div key={i}>
-                <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                  <span className="min-w-0 break-words font-medium text-gray-700 dark:text-rdia-100">{b.name}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-gray-400 dark:text-rdia-400">{b.occ} / {b.total} · {b.pct}</span>
-                </div>
-                <ProgressBar value={b.pctNum} fill={b.barCls} height="h-2" />
-              </div>
-            ))}
-          </div>
-        )
-      )}
-
-      {/* Véhicules : les nombres déclarés sur la fiche ; ni immatriculations,
-          ni état, ni affectation — aucune route ne les sert encore. */}
-      {tab === "veh" && (
-        <div className="flex flex-col gap-3">
-          <div className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{t.fleet_declared}</div>
-          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
-            {stat(t.lbl_amb, hosp.amb, "text-rdia-600 dark:text-rdia-50")}
-            {stat(t.lbl_heli, hosp.heli, "text-rdia-600 dark:text-rdia-50")}
-          </div>
-          <EmptyState label={t.vehicles_not_provided} />
-        </div>
-      )}
-
-      {/* Hôpitaux de campagne : ceux que sert `/field-hospitals`. Le bouton
-          « Déployer un hôpital de campagne » est retiré : il n'ajoutait qu'une
-          entrée locale, perdue au rechargement et invisible des autres postes.
-          Il reviendra avec une route serveur (POST /field-hospitals). */}
-      {tab === "field" && (
-        fields.length === 0 ? (
-          <EmptyState label={m.resp.no_field} />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {fields.map((f, i) => (
-              <div key={i} className="carte flex flex-col gap-3 p-4 sm:p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-start gap-2">
-                    <HealthGlyph kind={f.kind} size={20} />
-                    <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-rdia-600 dark:text-rdia-50">{f.nom}</h3>
-                  </div>
-                  <span className="shrink-0"><Badge type={f.badgeType} label={f.badgeLabel} /></span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-500 dark:text-rdia-300">{t.capacity}</span>
-                  <span className="font-semibold tabular-nums text-gray-800 dark:text-rdia-50">{f.cap} {t.beds.toLowerCase()}</span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-500 dark:text-rdia-300">{t.since}</span>
-                  <span className="font-semibold text-gray-800 dark:text-rdia-50">{f.depuis}</span>
-                </div>
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400 dark:text-rdia-400">
-                    <span>{t.occupancy}</span>
-                    <span className="font-mono">{f.pct}</span>
-                  </div>
-                  <ProgressBar value={f.pctNum} fill={f.barCls} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )
-      )}
-    </section>
-  );
+    );
+  }
 }

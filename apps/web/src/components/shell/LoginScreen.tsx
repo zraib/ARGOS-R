@@ -1,12 +1,262 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type KeyboardEvent } from "react";
-import { useArgos, useDict, type Role } from "@/lib/store";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
+import { useArgos, useDict, useModules, type Role } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
+import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
 import { api, loadSessionContext } from "@/lib/api";
+import { SECTIONS, areaLabel, type SectionKey } from "@/lib/nav";
+
+// ============================================================================
+// Écrans d'accès : la scène commune et ses pièces de formulaire
+//
+// La connexion, le premier mot de passe et le choix du rôle se suivent ; ils
+// partagent donc la même scène (`AuthStage`) et les mêmes pièces — champ de mot
+// de passe, message d'erreur, bouton d'envoi — pour que l'utilisateur ne change
+// pas de décor entre deux étapes d'un même geste.
+// ============================================================================
+
+/** Libellé et champ des écrans d'accès. 16 px sous `md` : en deçà, iOS zoome à la prise de focus. */
+export const AUTH_LABEL = "mb-1.5 block text-[13px] font-medium text-fg-2";
+export const AUTH_INPUT = "input-champ h-11 text-base md:text-sm";
+
+/** Trame et halo de la scène : tirés des tokens, ils suivent le thème. */
+const TRAME = {
+  backgroundImage:
+    "linear-gradient(rgb(var(--line) / 0.6) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line) / 0.6) 1px, transparent 1px)",
+  backgroundSize: "56px 56px",
+  maskImage: "radial-gradient(110% 85% at 30% 42%, rgb(var(--fg)) 15%, transparent 78%)",
+  WebkitMaskImage: "radial-gradient(110% 85% at 30% 42%, rgb(var(--fg)) 15%, transparent 78%)",
+} as const;
+const HALO = {
+  background: "radial-gradient(48% 42% at 26% 36%, rgb(var(--accent-fill) / 0.11), transparent 72%)",
+} as const;
+
+/**
+ * Scène des écrans d'accès : l'identité de la plateforme d'un côté, le geste
+ * demandé de l'autre. Sur téléphone, l'identité se réduit à une ligne et le
+ * geste prend la place.
+ *
+ * La langue et le thème se règlent AVANT la session : un opérateur arabophone
+ * doit pouvoir lire l'écran de connexion lui-même.
+ */
+export function AuthStage({ children }: { children: ReactNode }) {
+  const t = useDict();
+  const m = useModules();
+  const dark = useArgos((s) => s.dark);
+  const toggleTheme = useArgos((s) => s.toggleTheme);
+  const themeLabel = dark ? m.shell.top_theme_light : m.shell.top_theme_dark;
+
+  return (
+    // `min-h-dvh` et non `h-screen` : sur mobile la barre d'adresse se rétracte
+    // et `100vh` déborde alors de l'écran. La page défile si le contenu dépasse
+    // (quinze rôles sur un téléphone).
+    <div className="relative flex min-h-dvh w-full flex-col bg-app font-sans text-fg lg:flex-row">
+      <div className="absolute end-3 top-3 z-10 flex items-center gap-1.5 sm:end-5 sm:top-5">
+        <LanguageSwitch variant="login" />
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={themeLabel}
+          title={themeLabel}
+          className="cible-tactile flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg"
+        >
+          <Icon path={dark ? UI_ICONS.sun : UI_ICONS.moon} size={18} />
+        </button>
+      </div>
+
+      <header className="relative isolate flex shrink-0 flex-col overflow-hidden px-5 pb-6 pt-[4.5rem] sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:flex-1 lg:justify-between lg:p-12 xl:p-16">
+        <div aria-hidden className="absolute inset-0 -z-10" style={TRAME} />
+        <div aria-hidden className="absolute inset-0 -z-10" style={HALO} />
+
+        {/* Garde la colonne centrée en hauteur : le pied occupe le bas. */}
+        <span aria-hidden className="hidden lg:block" />
+
+        <div className="w-full lg:max-w-xl">
+          <div className="flex items-center gap-4 lg:block">
+            <Image
+              src="/iris-logo.png"
+              alt=""
+              width={144}
+              height={144}
+              priority
+              className="h-14 w-14 shrink-0 object-contain lg:h-[132px] lg:w-[132px]"
+            />
+            <div className="min-w-0 lg:mt-9">
+              <p className="text-2xl font-semibold leading-none tracking-[0.3em] text-fg lg:text-[44px]">{t.app}</p>
+              <p className="mt-2 text-[13px] leading-snug text-fg-2 lg:mt-5 lg:max-w-md lg:text-base lg:leading-relaxed">{t.appSub}</p>
+            </div>
+          </div>
+
+          {/* Ce que couvre la plateforme : ses quatre sections, à leur couleur. */}
+          <ul aria-label={m.admin.stage_sections} className="mt-10 hidden grid-cols-2 gap-x-8 gap-y-6 border-t border-line pt-9 lg:grid">
+            {SECTIONS.map((s) => (
+              <li key={s.key} data-section={s.key} className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sec/10 text-sec">
+                  <Icon path={s.icon} size={17} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-fg">{areaLabel(s.key, t)}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-fg-2">{m.shell.sections[s.key as SectionKey].tagline}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="surtitre hidden lg:block">{t.lg_footer}</p>
+      </header>
+
+      <main className="relative flex flex-1 flex-col rounded-t-2xl border-t border-line bg-surface px-5 pb-5 pt-7 sm:px-10 lg:w-[480px] lg:flex-none lg:rounded-none lg:border-s lg:border-t-0 lg:px-12 lg:pb-8 lg:pt-24 xl:w-[540px] xl:px-16">
+        <div className="mx-auto w-full max-w-[400px] animate-fade-in-up motion-reduce:animate-none lg:my-auto">{children}</div>
+        <footer className="mx-auto mt-10 flex w-full max-w-[400px] flex-col gap-1.5 text-xs leading-snug text-fg-3">
+          <p className="flex items-start gap-2">
+            <Icon path={UI_ICONS.shield} size={14} className="mt-px shrink-0" />
+            <span>{t.lg_restricted}</span>
+          </p>
+          <p className="lg:hidden">{t.lg_footer}</p>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * Champ de mot de passe : libellé lié, bouton afficher/masquer, et rappel si
+ * le verrouillage des majuscules est actif — la première cause d'un mot de
+ * passe « incorrect » qui ne l'est pas.
+ */
+export function PasswordField({
+  id,
+  label,
+  inputRef,
+  invalid,
+  describedBy,
+  className = "",
+  ...input
+}: {
+  id: string;
+  label: string;
+  inputRef?: Ref<HTMLInputElement>;
+  invalid?: boolean;
+  /** Identifiant du message (erreur, règle) qui décrit ce champ. */
+  describedBy?: string;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "type" | "onKeyUp" | "onBlur">) {
+  const a = useModules().admin;
+  const [visible, setVisible] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const capsId = `${id}-maj`;
+  const toggleLabel = visible ? a.pw_hide : a.pw_show;
+  const described = [describedBy, caps ? capsId : null].filter(Boolean).join(" ") || undefined;
+
+  return (
+    <div>
+      <label htmlFor={id} className={AUTH_LABEL}>
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          {...input}
+          id={id}
+          ref={inputRef}
+          type={visible ? "text" : "password"}
+          className={`${AUTH_INPUT} pe-12 ${className}`}
+          aria-invalid={invalid || undefined}
+          aria-describedby={described}
+          onKeyUp={(e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState("CapsLock"))}
+          onBlur={() => setCaps(false)}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={toggleLabel}
+          aria-pressed={visible}
+          title={toggleLabel}
+          className="absolute inset-y-0 end-0 flex w-11 items-center justify-center rounded-e-lg text-fg-3 transition-colors hover:text-fg"
+        >
+          <Icon path={visible ? UI_ICONS.eyeOff : UI_ICONS.eye} size={17} />
+        </button>
+      </div>
+      {caps && (
+        <p id={capsId} className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+          <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
+          {a.caps_on}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Message d'erreur d'un formulaire d'accès : annoncé dès qu'il paraît. */
+export function AuthAlert({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="flex items-start gap-2 rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2.5 text-[13px] font-medium leading-snug text-danger-600 dark:text-danger-400"
+    >
+      <Icon path={UI_ICONS.alert} size={15} className="mt-px shrink-0" />
+      <span className="min-w-0">{children}</span>
+    </p>
+  );
+}
+
+/** Bouton d'envoi : pendant l'appel il le DIT (libellé + indicateur), il ne se contente pas de se griser. */
+export function AuthSubmit({
+  busy,
+  busyLabel,
+  disabled,
+  children,
+}: {
+  busy: boolean;
+  busyLabel: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button type="submit" className="btn-primaire h-11 w-full text-sm" disabled={busy || disabled} aria-busy={busy || undefined}>
+      {busy && <Icon path={UI_ICONS.loading} size={16} strokeWidth={2.4} className="animate-spin motion-reduce:animate-none" />}
+      {busy ? busyLabel : children}
+    </button>
+  );
+}
+
+/**
+ * Le compte en cours d'ouverture, rappelé aux étapes qui suivent la connexion,
+ * avec la sortie : sans elle, qui s'est trompé de compte restait enfermé sur
+ * l'étape.
+ */
+export function AuthAccount() {
+  const t = useDict();
+  const sessionUser = useArgos((s) => s.sessionUser);
+  const logout = useArgos((s) => s.logout);
+  if (!sessionUser) return null;
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 py-2 pe-2 ps-3">
+      <Avatar nom={sessionUser.nom} photo={sessionUser.photo} size={34} />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[13px] font-semibold text-fg">{sessionUser.nom}</div>
+        <div className="truncate font-mono text-xs text-fg-3">{sessionUser.matricule}</div>
+      </div>
+      <button type="button" onClick={logout} className="btn-discret shrink-0 px-2.5 text-xs">
+        {t.logout}
+      </button>
+    </div>
+  );
+}
 
 /**
  * Porte d'authentification plein écran. La connexion passe EXCLUSIVEMENT par
@@ -16,8 +266,7 @@ import { api, loadSessionContext } from "@/lib/api";
  */
 export function LoginScreen() {
   const t = useDict();
-  const dark = useArgos((s) => s.dark);
-  const toggleTheme = useArgos((s) => s.toggleTheme);
+  const a = useModules().admin;
   const beginSession = useArgos((s) => s.beginSession);
   const setFlags = useArgos((s) => s.setFlags);
   const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
@@ -29,6 +278,10 @@ export function LoginScreen() {
   // « Mot de passe oublié » : fermé, ouvert (explication + envoi), ou envoyé.
   const [forgot, setForgot] = useState<"closed" | "open" | "sent">("closed");
   const [busyForgot, setBusyForgot] = useState(false);
+  const uid = useId();
+  const userId = `${uid}-matricule`;
+  const passId = `${uid}-secret`;
+  const errorId = `${uid}-erreur`;
 
   // Les gestionnaires de mots de passe remplissent le DOM SANS déclencher
   // onChange : l'état React restait vide et le bouton restait verrouillé alors
@@ -36,7 +289,14 @@ export function LoginScreen() {
   // contenu ; la validation lit les valeurs réelles du DOM à la soumission.
   const userRef = useRef<HTMLInputElement>(null);
   const passRef = useRef<HTMLInputElement>(null);
-  const disabled = busy;
+
+  // Au pointeur, le curseur attend dans le premier champ à remplir. Au doigt on
+  // s'en abstient : le clavier surgirait sur la moitié de l'écran avant même
+  // qu'on ait lu où l'on est.
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    (userRef.current?.value ? passRef.current : userRef.current)?.focus();
+  }, []);
 
   const submit = async () => {
     if (busy) return;
@@ -44,6 +304,7 @@ export function LoginScreen() {
     const p = passRef.current?.value ?? pass;
     if (!u || !p) {
       setError(t.lg_fill);
+      (u ? passRef.current : userRef.current)?.focus();
       return;
     }
     // Resynchronise l'état avec ce que l'opérateur voit réellement.
@@ -81,8 +342,9 @@ export function LoginScreen() {
     }
   };
 
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") void submit();
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void submit();
   };
 
   /**
@@ -95,6 +357,7 @@ export function LoginScreen() {
     const u = (userRef.current?.value ?? user).trim();
     if (!u) {
       setError(t.lg_fill);
+      userRef.current?.focus();
       return;
     }
     setError(null);
@@ -114,122 +377,102 @@ export function LoginScreen() {
     }
   };
 
-  // Champ de saisie : 16 px sur mobile (sous 16 px, iOS zoome au focus et décale
-  // toute la page), densité d'origine à partir de md. Hauteur ≥ 44 px au doigt.
-  const champCls = "input-champ text-base md:text-sm";
-  const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
+  const lien = "min-h-[44px] rounded-md px-1 text-[13px] font-medium text-fg-2 underline-offset-4 transition-colors hover:text-accent hover:underline lg:min-h-[28px]";
 
   return (
-    <section
-      // `min-h-dvh` et non `h-screen` : sur mobile la barre d'adresse se rétracte,
-      // `100vh` déborde alors de l'écran et coupe le bas de la carte. Le centrage
-      // vertical se fait par `my-auto` sur l'enfant (et non `items-center`) :
-      // ainsi, sur un écran court, le haut de la carte reste atteignable.
-      className="relative flex min-h-dvh w-full flex-col items-center p-3 sm:p-6"
-      style={{
-        // Fond thème-conscient : voile vert militaire sur sombre OU clair.
-        background: dark
-          ? "radial-gradient(ellipse at 32% 45%, rgb(27 77 46 / 0.6), transparent 60%), rgb(15 31 20)"
-          : "radial-gradient(ellipse at 32% 45%, rgb(27 77 46 / 0.14), transparent 60%), rgb(243 244 246)",
-      }}
-    >
-      {/* Bascule clair/sombre, disponible avant connexion */}
-      <button
-        onClick={toggleTheme}
-        title="Mode"
-        className="cible-tactile absolute end-2 top-2 flex items-center justify-center rounded-lg p-2 text-gray-500 transition-colors hover:text-or-600 sm:end-4 sm:top-4 dark:text-rdia-200 dark:hover:text-or-400"
-      >
-        <Icon path={dark ? UI_ICONS.sun : UI_ICONS.moon} size={18} />
-      </button>
+    <AuthStage>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-[22px]">{t.lg_welcome}</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-fg-2">{a.login_sub}</p>
+        </div>
 
-      {/* Mobile : une seule colonne (identité au-dessus, formulaire dessous).
-          À partir de lg seulement il y a la place pour les deux côte à côte. */}
-      <div className="my-auto grid w-full max-w-[880px] animate-fade-in-up items-center justify-items-center gap-6 lg:grid-cols-2 lg:gap-4">
-        <div className="flex w-full min-w-0 max-w-sm flex-col items-center gap-4 sm:gap-6">
-          <Image
-            src="/iris-logo.png"
-            alt="IRIS — Forces Armées Royales"
-            width={320}
-            height={320}
-            priority
-            // Le logo se réduit avec l'écran plutôt que d'imposer 320 px de large.
-            className="h-auto w-32 max-w-full object-contain sm:w-44 lg:w-full lg:max-w-[320px]"
-            style={{
-              filter: dark ? "drop-shadow(0 24px 48px rgba(0,0,0,0.55))" : "drop-shadow(0 16px 32px rgba(15,45,26,0.25))",
+        <div className="flex flex-col gap-4">
+          <div>
+            <label htmlFor={userId} className={AUTH_LABEL}>
+              {t.lg_user}
+            </label>
+            <input
+              id={userId}
+              ref={userRef}
+              name="username"
+              className={`${AUTH_INPUT} font-mono`}
+              value={user}
+              onChange={(e) => {
+                setUser(e.target.value);
+                setError(null);
+              }}
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+            />
+          </div>
+          <PasswordField
+            id={passId}
+            label={t.lg_pass}
+            inputRef={passRef}
+            name="password"
+            value={pass}
+            onChange={(e) => {
+              setPass(e.target.value);
+              setError(null);
             }}
+            autoComplete="current-password"
+            invalid={!!error}
+            describedBy={error ? errorId : undefined}
           />
-          <div className="text-center">
-            <div className="text-2xl font-bold tracking-wide text-rdia-600 sm:text-3xl dark:text-rdia-50">{t.app}</div>
-            <div className="mt-2 text-xs uppercase tracking-wider text-or-600 dark:text-or-500">{t.appSub}</div>
-          </div>
         </div>
 
-        <div className="carte flex w-full max-w-sm flex-col items-center gap-4 p-5 sm:gap-5 sm:p-8">
-          <div className="text-center">
-            <div className="text-lg font-bold text-rdia-600 dark:text-rdia-50">{t.lg_welcome}</div>
-          </div>
-          <div className="flex w-full items-center gap-2 rounded-lg bg-or-500/10 px-3 py-2">
-            <Icon path={UI_ICONS.shield} size={14} className="shrink-0 text-or-500" />
-            <span className="min-w-0 text-[11px] font-semibold text-or-500">{t.lg_restricted}</span>
-          </div>
-          <div className="flex w-full flex-col gap-3">
-            <div>
-              <label className={labelCls}>{t.lg_user}</label>
-              <input ref={userRef} className={champCls} value={user} onChange={(e) => { setUser(e.target.value); setError(null); }} onKeyDown={onKey} autoComplete="username" />
-            </div>
-            <div>
-              <label className={labelCls}>{t.lg_pass}</label>
-              <input ref={passRef} type="password" className={champCls} value={pass} onChange={(e) => { setPass(e.target.value); setError(null); }} onKeyDown={onKey} autoComplete="current-password" />
-            </div>
-            {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
-            <button className="btn-primaire mt-2 min-h-[44px] w-full text-sm" onClick={() => void submit()} disabled={disabled}>
-              {busy ? "…" : t.lg_btn}
-            </button>
-            {/* Mot de passe oublié : pas d'e-mail ni de lien secret sur un réseau
-                isolé — la demande part à l'administration, qui remet un code
-                provisoire par la voie hiérarchique. Le nom d'utilisateur est
-                celui du champ ci-dessus. */}
-            {forgot === "closed" ? (
-              <button
-                type="button"
-                className="min-h-[44px] self-center text-[11.5px] font-semibold text-gray-500 underline-offset-2 hover:text-or-500 hover:underline lg:min-h-0 dark:text-rdia-300"
-                onClick={() => { setForgot("open"); setError(null); }}
-              >
-                {t.lg_forgot}
+        {error && <AuthAlert id={errorId}>{error}</AuthAlert>}
+
+        <AuthSubmit busy={busy} busyLabel={a.login_busy}>
+          {t.lg_btn}
+        </AuthSubmit>
+
+        {/* Mot de passe oublié : pas d'e-mail ni de lien secret sur un réseau
+            isolé — la demande part à l'administration, qui remet un code
+            provisoire par la voie hiérarchique. Le nom d'utilisateur est
+            celui du champ ci-dessus. */}
+        {forgot === "closed" ? (
+          <button
+            type="button"
+            className={`${lien} -mt-2 self-center`}
+            onClick={() => {
+              setForgot("open");
+              setError(null);
+            }}
+          >
+            {t.lg_forgot}
+          </button>
+        ) : (
+          <div
+            className="flex animate-fade-in flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4 motion-reduce:animate-none"
+            role={forgot === "sent" ? "status" : undefined}
+          >
+            <p className="flex items-start gap-2.5 text-[13px] leading-relaxed text-fg-2">
+              <Icon
+                path={forgot === "sent" ? UI_ICONS.check : UI_ICONS.key}
+                size={15}
+                strokeWidth={forgot === "sent" ? 2.6 : 1.8}
+                className={`mt-0.5 shrink-0 ${forgot === "sent" ? "text-emerald-700 dark:text-emerald-400" : "text-accent"}`}
+              />
+              <span>{forgot === "sent" ? t.lg_forgot_sent : t.lg_forgot_hint}</span>
+            </p>
+            {forgot === "open" && (
+              <button type="button" className="btn-secondaire h-11 w-full text-sm" onClick={() => void askReset()} disabled={busyForgot} aria-busy={busyForgot || undefined}>
+                {busyForgot && <Icon path={UI_ICONS.loading} size={15} strokeWidth={2.4} className="animate-spin motion-reduce:animate-none" />}
+                {t.lg_forgot_send}
               </button>
-            ) : (
-              <div
-                className="flex flex-col gap-2 rounded-lg border border-or-500/40 bg-or-500/10 p-3 animate-fade-in"
-                role={forgot === "sent" ? "status" : undefined}
-              >
-                <p className="flex items-start gap-2 text-[11.5px] leading-snug text-gray-600 dark:text-rdia-200">
-                  <Icon path={forgot === "sent" ? UI_ICONS.check : UI_ICONS.key} size={14} className="mt-0.5 shrink-0 text-or-500" />
-                  <span>{forgot === "sent" ? t.lg_forgot_sent : t.lg_forgot_hint}</span>
-                </p>
-                {forgot === "open" && (
-                  <button className="btn-secondaire min-h-[44px] w-full text-sm" onClick={() => void askReset()} disabled={busyForgot}>
-                    {busyForgot ? "…" : t.lg_forgot_send}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="min-h-[44px] self-center text-[11.5px] font-semibold text-gray-500 hover:text-or-500 lg:min-h-0 dark:text-rdia-300"
-                  onClick={() => setForgot("closed")}
-                >
-                  {t.lg_forgot_back}
-                </button>
-              </div>
             )}
+            <button type="button" className={`${lien} self-center`} onClick={() => setForgot("closed")}>
+              {t.lg_forgot_back}
+            </button>
           </div>
-          {/* Les trois boutons de langue sont des cibles tactiles : on impose la
-              hauteur depuis le parent, le composant restant partagé avec la
-              barre latérale (densité d'origine à partir de lg). */}
-          <div className="w-full [&_button]:min-h-[44px] lg:[&_button]:min-h-0">
-            <LanguageSwitch variant="login" />
-          </div>
-          <div className="text-center text-[10px] text-gray-400 dark:text-rdia-400">{t.lg_footer}</div>
-        </div>
-      </div>
-    </section>
+        )}
+      </form>
+    </AuthStage>
   );
 }

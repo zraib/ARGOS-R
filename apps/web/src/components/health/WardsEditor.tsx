@@ -3,16 +3,21 @@
 import { useModules } from "@/lib/store";
 import { useMemo, useState } from "react";
 import { ARGOS_WARD_REFERENCE, type HospitalStoredService, type HospitalServiceKey } from "@/lib/types";
+import { UI_ICONS } from "@/lib/icons";
+import { FIELD, IconButton, LOAD_TEXT, loadLevel } from "@/components/responsibility/Shared";
 
 export interface WardsEditorValue extends HospitalStoredService {}
 
 const num = (v: string, min = 0) => Math.max(min, Number(v) || 0);
 
+/** Pistes de la grille au bureau : service, lits, occupés, taux, retrait. */
+const COLS = "gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_3.5rem_2.5rem]";
+
 /**
- * Éditeur dynamique de services / wards hospitaliers.
- *  - Dropdown du référentiel ARGOS (~20 services)
- *  - Possibilité d'ajouter / supprimer des lignes
- *  - Validation occ ≤ total + autosomme des totaux
+ * Éditeur des services d'un établissement.
+ *  - ajout depuis le référentiel ARGOS (une vingtaine de services) ou libre
+ *  - retrait d'une ligne
+ *  - occupés bornés au total du service, totaux recalculés
  */
 export function WardsEditor({
   value,
@@ -22,7 +27,7 @@ export function WardsEditor({
   onChange: (v: WardsEditorValue[]) => void;
 }) {
   const m = useModules();
-  // Clé libre (custom) · 1 seul champ texte à la fois
+  // Intitulé du service libre en cours de saisie.
   const [pendingCustom, setPendingCustom] = useState<string>("");
 
   const usedKeys = useMemo(() => new Set(value.map((s) => s.key)), [value]);
@@ -69,89 +74,63 @@ export function WardsEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-gray-500 dark:text-rdia-300">
-          {m.hospinet.wards_capacities}
-        </div>
-        <div className="text-[11px] font-semibold text-gray-500 dark:text-rdia-300">
-          {m.hospinet.total_colon} <span className="tabular-nums font-bold text-gray-900 dark:text-white">{totals.total}</span> lits ·{" "}
-          <span className="tabular-nums font-bold text-or-600 dark:text-or-400">{totals.occ}</span> {m.hospinet.occ_abbr}
-        </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="surtitre">{m.hospinet.wards_capacities}</h3>
+        <p className="text-xs text-fg-2">
+          {m.hospinet.total_colon} <span className="font-semibold tabular-nums text-fg">{totals.total}</span> {m.sante.wd_beds_unit} ·{" "}
+          <span className="font-semibold tabular-nums text-fg">{totals.occ}</span> {m.hospinet.occ_abbr}
+        </p>
       </div>
 
-      {/* Liste des services */}
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-gray-50/70 dark:border-rdia-600 dark:bg-rdia-800/40">
-        <div className="grid grid-cols-6 gap-3 border-b border-gray-200 bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:border-rdia-600 dark:bg-rdia-700 dark:text-rdia-300">
-          <div className="col-span-2">{m.hospinet.col_service}</div>
-          <div className="text-right">{m.hospinet.col_beds}</div>
-          <div className="text-right">{m.hospinet.col_occupied}</div>
-          <div className="text-right">{m.hospinet.col_occ_rate}</div>
-          <div />
+      {/* Liste des services. Au bureau, une grille à colonnes titrées ; au
+          téléphone, chaque service tient sur deux lignes (nom et taux, puis
+          les deux saisies) — cinq colonnes n'y laissaient pas la place du nom. */}
+      <div className="overflow-hidden rounded-xl border border-line bg-surface-2">
+        <div className={`${COLS} hidden border-b border-line px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-fg-3 sm:grid`} aria-hidden="true">
+          <span>{m.hospinet.col_service}</span>
+          <span>{m.hospinet.col_beds}</span>
+          <span>{m.hospinet.col_occupied}</span>
+          <span className="text-end">{m.hospinet.col_occ_rate}</span>
+          <span />
         </div>
-        <div className="divide-y divide-gray-200 dark:divide-rdia-600">
-          {value.length === 0 && (
-            <div className="px-4 py-6 text-center text-[12px] text-gray-400 dark:text-rdia-400">
-              {m.hospinet.no_ward_hint}
-            </div>
-          )}
-          {value.map((s) => {
-            const pct = s.total > 0 ? Math.round((s.occ / s.total) * 100) : 0;
-            const cls =
-              s.total === 0
-                ? "text-gray-400"
-                : pct >= 92
-                  ? "text-danger-600 dark:text-danger-300"
-                  : pct >= 75
-                    ? "text-or-600 dark:text-or-400"
-                    : "text-green-700 dark:text-green-400";
-            return (
-              <div key={s.key} className="grid grid-cols-6 items-center gap-3 px-4 py-2.5">
-                <div className="col-span-2 min-w-0">
-                  <div className={`truncate text-[12px] font-bold ${s.key === "rea" ? "text-danger-700 dark:text-danger-300" : "text-gray-900 dark:text-white"}`}>
-                    {s.name}
+        {value.length === 0 ? (
+          <p className="px-4 py-6 text-center text-xs text-fg-3" role="status">
+            {m.hospinet.no_ward_hint}
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {value.map((s) => {
+              const pct = s.total > 0 ? Math.round((s.occ / s.total) * 100) : 0;
+              return (
+                <li key={s.key} className={`${COLS} grid grid-cols-2 items-center px-3 py-2.5`}>
+                  <div className="col-span-2 flex min-w-0 items-center gap-2 sm:contents">
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg sm:order-1">{s.name}</span>
+                    <span className={`shrink-0 text-end text-[13px] font-semibold tabular-nums sm:order-4 ${s.total === 0 ? "text-fg-3" : LOAD_TEXT[loadLevel(pct, 92)]}`}>
+                      {s.total > 0 ? `${pct} %` : "—"}
+                    </span>
+                    <span className="flex shrink-0 justify-end sm:order-5">
+                      <IconButton icon={UI_ICONS.trash} label={`${m.hospinet.remove_ward} : ${s.name}`} onClick={() => removeWard(s.key)} danger />
+                    </span>
                   </div>
-                </div>
-                <div>
-                  <input
-                    type="number"
-                    min={0}
-                    className="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm tabular-nums outline-none transition-colors focus:border-or-500 dark:border-rdia-600 dark:bg-rdia-700"
-                    value={s.total}
-                    onChange={(e) => updateField(s.key, "total", num(e.target.value))}
-                  />
-                </div>
-                <div>
-                  <input
-                    type="number"
-                    min={0}
-                    max={s.total}
-                    className="w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm tabular-nums outline-none transition-colors focus:border-or-500 dark:border-rdia-600 dark:bg-rdia-700"
-                    value={s.occ}
-                    onChange={(e) => updateField(s.key, "occ", num(e.target.value))}
-                  />
-                </div>
-                <div className={`text-right text-[13px] font-extrabold tabular-nums ${cls}`}>
-                  {s.total > 0 ? `${pct} %` : "—"}
-                </div>
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    aria-label={m.hospinet.remove_ward}
-                    title={m.hospinet.remove_ward}
-                    onClick={() => removeWard(s.key)}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-300"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  <label className="block min-w-0 sm:order-2">
+                    <span className="mb-1 block text-xs text-fg-2 sm:sr-only">
+                      {m.hospinet.col_beds}
+                      <span className="sr-only"> — {s.name}</span>
+                    </span>
+                    <input type="number" min={0} inputMode="numeric" className={`${FIELD} tabular-nums`} value={s.total} onChange={(e) => updateField(s.key, "total", num(e.target.value))} />
+                  </label>
+                  <label className="block min-w-0 sm:order-3">
+                    <span className="mb-1 block text-xs text-fg-2 sm:sr-only">
+                      {m.hospinet.col_occupied}
+                      <span className="sr-only"> — {s.name}</span>
+                    </span>
+                    <input type="number" min={0} max={s.total} inputMode="numeric" className={`${FIELD} tabular-nums`} value={s.occ} onChange={(e) => updateField(s.key, "occ", num(e.target.value))} />
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       {/* Ajout d'un service.
@@ -161,7 +140,8 @@ export function WardsEditor({
           laissait déborder — d'où le défilement horizontal de la modale. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <select
-          className="min-w-0 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-or-500 disabled:opacity-50 dark:border-rdia-600 dark:bg-rdia-700"
+          className={`${FIELD} min-w-0`}
+          aria-label={m.hospinet.add_from_ref}
           disabled={availableOptions.length === 0}
           value=""
           onChange={(e) => {
@@ -180,17 +160,20 @@ export function WardsEditor({
         <div className="flex min-w-0 gap-2">
           <input
             type="text"
-            className="min-w-0 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-gray-400 focus:border-or-500 dark:border-rdia-600 dark:bg-rdia-700 sm:w-44"
+            className={`${FIELD} min-w-0 sm:w-44`}
             placeholder={m.hospinet.custom_ward}
+            aria-label={m.hospinet.custom_ward}
             value={pendingCustom}
             onChange={(e) => setPendingCustom(e.target.value)}
+            onKeyDown={(e) => {
+              // Entrée ajoute le service : sans cela elle soumettrait la fiche entière.
+              if (e.key === "Enter") {
+                e.preventDefault();
+                submitCustom();
+              }
+            }}
           />
-          <button
-            type="button"
-            onClick={submitCustom}
-            disabled={!pendingCustom.trim()}
-            className="btn-secondaire text-sm disabled:opacity-50"
-          >
+          <button type="button" onClick={submitCustom} disabled={!pendingCustom.trim()} className="btn-secondaire shrink-0 text-sm">
             {m.hospinet.add}
           </button>
         </div>

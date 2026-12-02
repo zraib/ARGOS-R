@@ -1,76 +1,37 @@
 // ============================================================================
-// Modale détaillée d'1 incident ARGOS (tableau de bord SA)
-// ----------------------------------------------------------------------------
-// Uniquement déclenchée par clic sur une ligne d'incident (SA panel) ou une
-// barre du graphique « Répartition par type ». Affiche :
-//   · En-tête (type · sévérité · statut · région · date · coordonnées)
-//   · Titre + description si disponible
-//   · Bilan humain (décès · blessés · disparus)
-//   · Localisation (region · ville · adresse · lng/lat)
-//   · Intervenants rattachés (unités · hôpitaux)
-//   · Sous-incidents (aléas secondaires)
-//   · Boutons action : « Voir sur la carte » (setIncidentFocus) + « Fermer »
+// Fiche d'un incident, ouverte depuis la situation nationale (une ligne de la
+// liste, un des bilans les plus lourds). Elle montre :
+//   · l'en-tête : type, gravité, statut, région, heure
+//   · le bilan humain, lu selon la nature de l'incident
+//   · la localisation et les intervenants rattachés
+//   · les sous-incidents (aléas secondaires)
+// et mène à la carte (centrée sur l'incident) ou au tableau de bord de
+// l'opération.
 // ============================================================================
 
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { hospId } from "@/lib/hospitals";
 import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
 import { Icon as IcoUI } from "@/components/ui/Icon";
-import { UI_ICONS } from "@/lib/icons";
-import { useArgos, useDict } from "@/lib/store";
-import { sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import { sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
 import { casualtyKind, formatIncidentTime } from "@/lib/derive";
-import type { Incident, Lang, Severity, IncidentStatus, SubIncident, SubIncidentTypeDef } from "@/lib/types";
-import { HREF } from "@/lib/nav";
+import { tpl } from "@/lib/i18n/format";
+import type { Incident, Lang, SubIncident } from "@/lib/types";
+import { HREF, incidentHref } from "@/lib/nav";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
-function sevPill(sev: Severity, t: ReturnType<typeof useDict>) {
-  const s = sevBadge(sev, t);
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide",
-        s.type === "high"
-          ? "bg-danger-500/[0.10] text-danger-600 dark:text-danger-400"
-          : s.type === "medium"
-          ? "bg-or-500/[0.10] text-or-600 dark:text-or-400"
-          : "bg-green-500/[0.10] text-green-700 dark:text-green-400",
-      )}
-    >
-      <span
-        className={cn(
-          "h-1.5 w-1.5 rounded-full",
-          s.type === "high" ? "bg-danger-500" : s.type === "medium" ? "bg-or-500" : "bg-green-500",
-        )}
-      />
-      {s.label}
-    </span>
-  );
-}
-
-function stPill(st: IncidentStatus, t: ReturnType<typeof useDict>) {
-  const s = stBadge(st, t);
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide",
-        s.type === "completed"
-          ? "border-green-500/20 bg-green-500/[0.06] text-green-700 dark:text-green-400"
-          : s.type === "active"
-          ? "border-rdia-500/20 bg-rdia-500/[0.08] text-rdia-600 dark:text-rdia-300"
-          : "border-or-500/20 bg-or-500/[0.06] text-or-600 dark:text-or-400",
-      )}
-    >
-      {s.label}
-    </span>
-  );
-}
+const SUBHEAD = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
+const CHIP = "rounded-md bg-surface-3 px-2 py-0.5 text-xs font-medium text-fg";
 
 interface Props {
   open: boolean;
@@ -81,9 +42,11 @@ interface Props {
 export function IncidentDetailModal({ open, incident, onClose }: Props) {
   const router = useRouter();
   const t = useDict();
+  const m = useModules();
+  const bl = m.operations.blocks;
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes) ?? [];
-  const subCatalog = useArgos((s) => s.subCatalog) ?? [];
+  const subCatalog = useArgos((s) => s.subCatalog);
   const units = useArgos((s) => s.units) ?? [];
   const hospitals = useArgos((s) => s.hospitals) ?? [];
   const fieldHosps = useArgos((s) => s.fieldHosps) ?? [];
@@ -135,32 +98,34 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
           : exposed
         : injuredRaw;
 
-  // — Build liste KPI humain (ordre Décès → primaire → autres >0 puis Disparus)
-  type KpiLine = { label: string; value: number; tint: "danger" | "or" | "rdia" | "purple" | "pink" | "indigo" | "green" | "blue" | "slate" };
+  // — Liste des chiffres du bilan (ordre Décès → primaire → autres > 0 puis Disparus)
+  type KpiLine = { label: string; value: number; dead?: boolean };
   const kpis: KpiLine[] = [];
-  const pushKpi = (label: string, value: number, tint: KpiLine["tint"]) => kpis.push({ label, value, tint });
-  pushKpi("Décès", dead, "danger");
+  const pushKpi = (label: string, value: number, dead = false) => kpis.push({ label, value, dead });
+  pushKpi(m.wizard.dead, dead, true);
 
   if (kind === "epidemic") {
-    if (infected > 0) pushKpi("Infectés", infected, "pink");
-    if (injuredRaw > 0 && injuredRaw !== infected) pushKpi("Blessés", injuredRaw, "or");
+    if (infected > 0) pushKpi(m.wizard.infected, infected);
+    if (injuredRaw > 0 && injuredRaw !== infected) pushKpi(m.wizard.injured, injuredRaw);
   } else if (kind === "hazmat") {
-    if (contaminated > 0) pushKpi("Contaminés", contaminated, "purple");
-    if (exposed > 0 && exposed !== contaminated) pushKpi("Exposés", exposed, "indigo");
-    if (injuredRaw > 0 && injuredRaw !== contaminated && injuredRaw !== exposed) pushKpi("Blessés", injuredRaw, "or");
+    if (contaminated > 0) pushKpi(m.wizard.contaminated, contaminated);
+    if (exposed > 0 && exposed !== contaminated) pushKpi(m.operations.toll.exposed, exposed);
+    if (injuredRaw > 0 && injuredRaw !== contaminated && injuredRaw !== exposed) pushKpi(m.wizard.injured, injuredRaw);
   } else {
-    if (injuredRaw > 0) pushKpi("Blessés", injuredRaw, "or");
+    if (injuredRaw > 0) pushKpi(m.wizard.injured, injuredRaw);
   }
 
-  if (missing > 0) pushKpi("Disparus", missing, "slate");
-  if (kpis.length < 4) pushKpi("Total", dead + semanticVictim + missing, "rdia");
-  // Limiter 4 KPIs (grille md:grid-cols-4)
+  if (missing > 0) pushKpi(m.wizard.missing, missing);
+  if (kpis.length < 4) pushKpi(m.operations.toll.total, dead + semanticVictim + missing);
+  // Quatre chiffres au plus dans la grille ; au-delà, le total et le reste
+  // passent sur une ligne de complément.
   const finalKpis = kpis.slice(0, 4);
-  // Si le Total n'est pas le 4e slot on l'ajoute en 5 (on le force 5 ? Non — max 4 → on le remplace le 4 si le Total est dedans)
-  // On préfère : si length>4 garder 4 indicateurs distincts, et on ajoute une ligne chips si besoin :
-  // Total = dead + semanticVictim + missing (valeur affichée en grand (même si pas dans les 4)
   const totalValue = dead + semanticVictim + missing;
+  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const sev = sevBadge(incident.sev, t);
+  const st = stBadge(incident.st, t);
 
+  const subs = incident.subIncidents ?? [];
   const attachedUnits = (incident.responders?.units ?? [])
     .map((id) => (units ?? []).find((u) => u.id === id))
     .filter(Boolean) as NonNullable<(typeof units)[number]>[];
@@ -173,159 +138,126 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
     .filter(Boolean) as Array<NonNullable<(typeof hospitals)[number]> | NonNullable<(typeof fieldHosps)[number]>>;
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      size="xl"
-      title={`Incident · ${typeName}`}
-    >
-      <div className="flex flex-col gap-3 text-[12px] text-gray-800 dark:text-rdia-100">
-        {/* ==== HEADER ==== */}
-        <div className="flex flex-wrap items-start gap-2.5 rounded-xl border border-gray-200 bg-white/70 p-3 dark:border-rdia-600 dark:bg-rdia-700/70">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-rdia-600 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-200">
-            <IcoUI path={typeIconPath} size={18} strokeWidth={2} />
-          </div>
-          <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-md border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-gray-700 dark:border-rdia-600 dark:bg-rdia-800 dark:text-rdia-200">
-                {typeName}
-              </span>
-              {sevPill(incident.sev, t)}
-              {stPill(incident.st, t)}
+    <Modal open={open} onClose={onClose} size="xl" title={`${incident.id} — ${incident.titre}`}>
+      <div className="flex flex-col gap-4 text-sm text-fg">
+        {/* ==== En-tête : nature, gravité, statut, lieu — et où aller ensuite ==== */}
+        <div className="flex flex-wrap items-start gap-3 border-b border-line pb-4">
+          <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", incident.sev === "high" ? "bg-danger-500/15 text-danger-500 dark:text-danger-400" : "bg-surface-3 text-fg-2")}>
+            <IcoUI path={typeIconPath} size={20} />
+          </span>
+          <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-fg-2">{typeName}</span>
+              <Badge type={sev.type} label={sev.label} />
+              <Badge type={st.type} label={st.label} />
             </div>
-            <h2 className="truncate text-[14px] font-extrabold leading-tight text-gray-900 dark:text-white">
-              {incident.titre}
-            </h2>
-            <div className="flex flex-wrap items-center gap-3 text-[11px] text-gray-500 dark:text-rdia-300/90">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-2">
               <span className="inline-flex items-center gap-1">
-                <IcoUI path={UI_ICONS.map} size={11} />
+                <IcoUI path={UI_ICONS.map} size={12} className="text-fg-3" />
                 {incident.region}
               </span>
               <span className="inline-flex items-center gap-1">
-                <IcoUI path={UI_ICONS.clock} size={11} />
+                <IcoUI path={UI_ICONS.clock} size={12} className="text-fg-3" />
                 {formatIncidentTime(incident)}
-              </span>
-              <span className="inline-flex items-center gap-1 tabular-nums">
-                [ {incident.ll[0].toFixed(4)} , {incident.ll[1].toFixed(4)} ]
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setIncidentFocus({ ...incident });
-              onClose();
-              router.push(HREF.map);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rdia-500/20 bg-rdia-50/80 px-2.5 py-1.5 text-[11px] font-bold text-rdia-700 transition hover:border-rdia-500/40 hover:bg-rdia-50 dark:bg-rdia-800 dark:text-rdia-200 dark:hover:bg-rdia-700"
-          >
-            <IcoUI path={UI_ICONS.map} size={12} />
-            Voir sur la carte
-          </button>
-        </div>
-
-        {/* ==== GRILLE 4 KPIs ==== */}
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          {finalKpis.map((k, idx) => (
-            <Kpi
-              key={`${k.label}-${idx}`}
-              label={k.label}
-              value={String(k.value)}
-              tint={k.tint}
-            />
-          ))}
-          {finalKpis.length === 0 && (
-            <Kpi label="Bilan" value="0" tint="rdia" />
-          )}
-        </div>
-        {/* Complément si plus de 4 dimensions : Total affiché en ligne chips */}
-        {kpis.length > 4 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white/60 p-2.5 dark:border-rdia-600 dark:bg-rdia-700/60">
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-gray-500 dark:text-rdia-400">Total bilan humain</span>
-            <span className="tabular-nums text-[13px] font-extrabold text-gray-900 dark:text-white">{totalValue}</span>
-            {kpis.slice(4).map((k, idx) => (
-              <span
-                key={`${k.label}-extra-${idx}`}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
-                  k.tint === "pink" && "border-pink-500/30 bg-pink-500/10 text-pink-700 dark:text-pink-300",
-                  k.tint === "purple" && "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
-                  k.tint === "indigo" && "border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300",
-                  k.tint === "green" && "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300",
-                  k.tint === "slate" && "border-gray-500/30 bg-gray-500/10 text-gray-700 dark:text-gray-300",
-                  k.tint === "or" && "border-or-500/30 bg-or-500/10 text-or-600 dark:text-or-300",
-                )}
-              >
-                {k.label} · {k.value}
-              </span>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setIncidentFocus({ ...incident });
+                onClose();
+                router.push(HREF.map);
+              }}
+              className="btn-secondaire cible-tactile text-xs"
+            >
+              <IcoUI path={UI_ICONS.map} size={14} />
+              {m.operations.incident.open_map}
+            </button>
+            <Link href={incidentHref(incident.id)} className="btn-primaire cible-tactile text-xs">
+              <IcoUI path={NAV_ICONS.dashboard} size={14} />
+              {t.idash_open}
+            </Link>
           </div>
-        )}
+        </div>
 
-        {/* ==== GRILLE 2 colonnes : Localisation | Intervenants ==== */}
+        {/* ==== Bilan humain : quatre chiffres au plus ==== */}
+        <section>
+          <h3 className={cn(SUBHEAD, "mb-1.5")}>{t.wz_casualties}</h3>
+          <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            {finalKpis.map((k, idx) => (
+              <Kpi key={`${k.label}-${idx}`} label={k.label} value={n(k.value)} strong={k.dead && k.value > 0} />
+            ))}
+          </dl>
+          {/* Complément si plus de quatre dimensions : le total, puis le reste. */}
+          {kpis.length > 4 && (
+            <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface-2 px-3 py-2 text-xs">
+              <div className="flex items-baseline gap-1.5">
+                <dt className="text-fg-2">{bl.toll_total}</dt>
+                <dd className="text-sm font-semibold tabular-nums text-fg">{n(totalValue)}</dd>
+              </div>
+              {kpis.slice(4).map((k, idx) => (
+                <div key={`${k.label}-extra-${idx}`} className="flex items-baseline gap-1.5">
+                  <dt className="text-fg-2">{k.label}</dt>
+                  <dd className="font-semibold tabular-nums text-fg">{n(k.value)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+
+        {/* ==== Deux colonnes : localisation | intervenants ==== */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Bloc title="Localisation">
-            <Row label="Région" value={incident.region} />
-            <Row label="Adresse" value={incident.adresse || "Non renseignée"} />
-            <Row label="Coordonnées" value={`lng ${incident.ll[0].toFixed(4)} · lat ${incident.ll[1].toFixed(4)}`} mono />
-            <Row label="Carte SVG" value={`x ${incident.x.toFixed(1)} · y ${incident.y.toFixed(1)}`} mono />
+          <Bloc title={t.wz2}>
+            <dl>
+              <Row label={t.col_region} value={incident.region} />
+              <Row label={bl.address} value={incident.adresse || bl.address_none} />
+              <Row label={t.f_coords} value={tpl(bl.lnglat, { lng: incident.ll[0].toFixed(4), lat: incident.ll[1].toFixed(4) })} mono />
+              <Row label={bl.schema_pos} value={tpl(bl.xy, { x: incident.x.toFixed(1), y: incident.y.toFixed(1) })} mono />
+            </dl>
           </Bloc>
-          <Bloc title="Intervenants rattachés">
-            <Row label="Unités" value={`${attachedUnits.length} unité(s)`} />
+          <Bloc title={bl.responders}>
+            <dl>
+              <Row label={t.idash_units} value={n(attachedUnits.length)} mono />
+            </dl>
             {attachedUnits.length > 0 && (
-              <div className="flex flex-wrap gap-1 pl-2">
+              <ul className="flex flex-wrap gap-1.5">
                 {attachedUnits.map((u) => (
-                  <span
-                    key={u.id}
-                    className="rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-gray-700 dark:border-rdia-600 dark:bg-rdia-800 dark:text-rdia-200"
-                  >
-                    {u.nom} · {u.ville}
-                  </span>
+                  <li key={u.id} className={CHIP}>
+                    {u.nom} <span className="text-fg-2">· {u.ville}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-            <Row label="Hôpitaux" value={`${attachedHosps.length} établissement(s)`} />
+            <dl>
+              <Row label={t.idash_hospitals} value={n(attachedHosps.length)} mono />
+            </dl>
             {attachedHosps.length > 0 && (
-              <div className="flex flex-wrap gap-1 pl-2">
+              <ul className="flex flex-wrap gap-1.5">
                 {attachedHosps.map((h) => (
-                  <span
-                    key={hospId(h)}
-                    className="rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-gray-700 dark:border-rdia-600 dark:bg-rdia-800 dark:text-rdia-200"
-                  >
+                  <li key={hospId(h)} className={CHIP}>
                     {h.nom}
-                    {"ville" in h && h.ville ? ` · ${h.ville}` : ""}
-                  </span>
+                    {"ville" in h && h.ville ? <span className="text-fg-2"> · {h.ville}</span> : null}
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </Bloc>
         </div>
 
         {/* ==== Sous-incidents ==== */}
-        {(incident.subIncidents?.length ?? 0) > 0 && (
-          <Bloc
-            title={`Sous-incidents · ${incident.subIncidents!.length}`}
-            subtitle="aléas secondaires rattachés"
-          >
-            <div className="flex flex-col gap-1.5">
-              {incident.subIncidents!.map((s) => (
-                <SubIncidentRow
-                  key={s.id}
-                  sub={s}
-                  types={(subCatalog as any)?.types ?? []}
-                  lang={lang as Lang}
-                  t={t}
-                />
+        <Bloc title={subs.length > 0 ? tpl(m.operations.mosaic.subs, { n: subs.length }) : t.si_title} subtitle={bl.sub_hint}>
+          {subs.length > 0 ? (
+            <ul className="flex flex-col gap-1.5">
+              {subs.map((s) => (
+                <SubIncidentRow key={s.id} sub={s} name={subTypeLabel(s.type, subCatalog.types, lang as Lang)} />
               ))}
-            </div>
-          </Bloc>
-        )}
-
-        {(incident.subIncidents?.length ?? 0) === 0 && (
-          <Bloc title="Sous-incidents" subtitle="aléas secondaires rattachés">
-            <Row label="État" value="Aucun sous-incident rattaché" />
-          </Bloc>
-        )}
+            </ul>
+          ) : (
+            <p className="text-xs text-fg-3">{t.si_none}</p>
+          )}
+        </Bloc>
       </div>
     </Modal>
   );
@@ -337,19 +269,13 @@ function Bloc({
   title: string; subtitle?: string; children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-gray-200 bg-white/60 p-3 dark:border-rdia-600 dark:bg-rdia-700/60">
-      <div className="flex items-end justify-between">
-        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-gray-500 dark:text-rdia-400 leading-none">
-          {title}
-        </h3>
-        {subtitle && (
-          <span className="text-[9.5px] text-gray-400 dark:text-rdia-400 leading-none">
-            {subtitle}
-          </span>
-        )}
+    <section className="flex flex-col gap-2 rounded-xl border border-line p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className={SUBHEAD}>{title}</h3>
+        {subtitle && <span className="text-xs text-fg-3">{subtitle}</span>}
       </div>
-      <div className="flex flex-col gap-1.5">{children}</div>
-    </div>
+      <div className="flex flex-col gap-2">{children}</div>
+    </section>
   );
 }
 
@@ -357,113 +283,51 @@ function Row({
   label, value, mono,
 }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-gray-100 py-1 last:border-none dark:border-rdia-600/60">
-      <span className="text-[10.5px] font-semibold uppercase tracking-wide text-gray-500 dark:text-rdia-400 shrink-0">
-        {label}
-      </span>
-      <span
-        className={cn(
-          "text-right text-[11.5px] font-semibold text-gray-800 dark:text-rdia-100 min-w-0 truncate",
-          mono && "font-mono tabular-nums",
-        )}
-      >
-        {value}
-      </span>
+    <div className="flex items-baseline justify-between gap-3 border-b border-line py-1.5 last:border-b-0">
+      <dt className="shrink-0 text-xs text-fg-2">{label}</dt>
+      <dd className={cn("min-w-0 break-words text-end text-[13px] font-medium text-fg", mono && "font-mono tabular-nums")}>{value}</dd>
     </div>
   );
 }
 
-function Kpi({
-  label, value, tint,
-}: {
-  label: string; value: string; tint: "rdia" | "or" | "danger" | "purple" | "pink" | "indigo" | "green" | "blue" | "slate";
-}) {
-  const palette: Record<string, { txt: string; bg: string }> = {
-    rdia: {
-      txt: "text-rdia-700 dark:text-rdia-300",
-      bg: "bg-rdia-50/60 border-rdia-500/[0.14] dark:bg-rdia-500/5",
-    },
-    or: {
-      txt: "text-or-600 dark:text-or-400",
-      bg: "bg-or-50/60 border-or-500/[0.14] dark:bg-or-500/5",
-    },
-    danger: {
-      txt: "text-danger-600 dark:text-danger-400",
-      bg: "bg-danger-50/60 border-danger-500/[0.14] dark:bg-danger-500/5",
-    },
-    pink: {
-      txt: "text-pink-700 dark:text-pink-300",
-      bg: "bg-pink-50/60 border-pink-500/[0.14] dark:bg-pink-500/5",
-    },
-    purple: {
-      txt: "text-purple-700 dark:text-purple-300",
-      bg: "bg-purple-50/60 border-purple-500/[0.14] dark:bg-purple-500/5",
-    },
-    indigo: {
-      txt: "text-indigo-700 dark:text-indigo-300",
-      bg: "bg-indigo-50/60 border-indigo-500/[0.14] dark:bg-indigo-500/5",
-    },
-    green: {
-      txt: "text-green-700 dark:text-green-400",
-      bg: "bg-green-50/60 border-green-500/[0.14] dark:bg-green-500/5",
-    },
-    blue: {
-      txt: "text-blue-700 dark:text-blue-300",
-      bg: "bg-blue-50/60 border-blue-500/[0.14] dark:bg-blue-500/5",
-    },
-    slate: {
-      txt: "text-slate-700 dark:text-slate-300",
-      bg: "bg-slate-50/60 border-slate-500/[0.14] dark:bg-slate-500/5",
-    },
-  };
-  const colors = palette[tint] ?? palette.rdia;
+/** Un chiffre du bilan. Seuls les décès portent le rouge : c'est le seul état de la rangée. */
+function Kpi({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={cn("flex flex-col rounded-lg border px-2.5 py-2", colors.bg)}>
-      <span className="text-[9.5px] font-bold uppercase tracking-wide text-gray-400 dark:text-rdia-400 leading-none">
-        {label}
-      </span>
-      <div className={cn("mt-0.5 text-[17px] font-black tabular-nums leading-none", colors.txt)}>
-        {value}
-      </div>
+    <div className="flex min-w-0 flex-col-reverse rounded-lg bg-surface-2 px-3 py-2">
+      <dt className="truncate text-xs text-fg-2">{label}</dt>
+      <dd className={cn("text-xl font-semibold leading-tight tabular-nums", strong ? "text-danger-600 dark:text-danger-400" : "text-fg")}>{value}</dd>
     </div>
   );
 }
 
-function SubIncidentRow({
-  sub, types, lang, t,
-}: {
-  sub: SubIncident; types: SubIncidentTypeDef[]; lang: Lang; t: ReturnType<typeof useDict>;
-}) {
-  const name =
-    types.find((x) => x.id === sub.type)?.labels[lang] ??
-    types.find((x) => x.id === sub.type)?.labels.fr ??
-    sub.type;
+function SubIncidentRow({ sub, name }: { sub: SubIncident; name: string }) {
+  const t = useDict();
+  const bl = useModules().operations.blocks;
+  const sev = sevBadge(sub.sev, t);
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white/70 px-2 py-1.5 dark:border-rdia-600 dark:bg-rdia-800/60">
-      <div className="flex h-6 w-6 items-center justify-center rounded-md border border-gray-200 bg-white text-rdia-600 dark:border-rdia-500 dark:bg-rdia-700 dark:text-rdia-200">
+    <li className="flex items-start gap-2.5 rounded-lg bg-surface-2 px-2.5 py-2">
+      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-3 text-fg-2">
         <IcoUI path={UI_ICONS.branch} size={12} strokeWidth={2} />
-      </div>
-      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11.5px] font-bold text-gray-800 dark:text-rdia-100">{name}</span>
-          {sevPill(sub.sev, t)}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] font-medium text-fg">{name}</span>
+          <Badge type={sev.type} label={sev.label} />
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[10px] text-gray-500 dark:text-rdia-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-2">
           <span className="inline-flex items-center gap-1">
-            <IcoUI path={UI_ICONS.clock} size={9.5} />
+            <IcoUI path={UI_ICONS.clock} size={11} className="text-fg-3" />
             {formatIncidentTime(sub)}
           </span>
-          {sub.note && <span className="min-w-0 truncate">· {sub.note}</span>}
-          {sub.ll && (
-            <span className="tabular-nums">[ {sub.ll[0].toFixed(3)} , {sub.ll[1].toFixed(3)} ]</span>
-          )}
+          {sub.note && <span className="min-w-0 break-words">{sub.note}</span>}
+          {sub.ll && <span className="font-mono tabular-nums text-fg-3">{tpl(bl.lnglat, { lng: sub.ll[0].toFixed(3), lat: sub.ll[1].toFixed(3) })}</span>}
           {sub.casualties && (
-            <span>
-              · bilan : D{sub.casualties.dead} · B{sub.casualties.injured} · Ds{sub.casualties.missing}
+            <span className="tabular-nums">
+              {tpl(bl.sub_toll, { dead: sub.casualties.dead, injured: sub.casualties.injured, missing: sub.casualties.missing })}
             </span>
           )}
         </div>
       </div>
-    </div>
+    </li>
   );
 }

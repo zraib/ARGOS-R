@@ -1,19 +1,23 @@
 "use client";
 
 // ============================================================================
-// ARGOS — surveillance sismique + pop-up d'alerte à deux niveaux
+// IRIS — surveillance sismique + bandeau d'alerte à deux niveaux
 // Sonde périodiquement le flux EMSC (via le store) tant que la couche séismes
 // est active. Deux alertes distinctes (seuils réglés dans les Paramètres) :
-//   - séisme NATIONAL ≥ seuil : alerte ROUGE pulsante + sirène bitonale ; les
-//     autorités sont notifiées par SMS + e-mail CÔTÉ SERVEUR (indépendant du
-//     navigateur) — la pop-up rappelle le nombre d'autorités configurées ;
-//   - séisme MONDIAL ≥ seuil : notification dorée discrète + double bip.
+//   - séisme NATIONAL ≥ seuil : bandeau ROUGE à halo pulsant + sirène bitonale ;
+//     les autorités sont notifiées par SMS + e-mail CÔTÉ SERVEUR (indépendant
+//     du navigateur) — le bandeau rappelle le nombre d'autorités configurées ;
+//   - séisme MONDIAL ≥ seuil : notification neutre, discrète + double bip.
 // Monté dans la coquille (visible sur tout écran).
+//
+// Les deux niveaux ne se distinguent pas que par la couleur : le titre, le
+// rôle annoncé aux lecteurs d'écran (`alert` / `status`) et la ligne sur les
+// autorités diffèrent aussi.
 // ============================================================================
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useArgos } from "@/lib/store";
+import { useArgos, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
@@ -21,12 +25,14 @@ import { pointInMorocco } from "@/lib/map/morocco";
 import { playGlobalAlert, playNationalAlert } from "@/lib/sound";
 import { qLocalTime } from "@/lib/map/canvas/quakes";
 import { HREF } from "@/lib/nav";
+import { tpl } from "@/lib/i18n/format";
 
 const POLL_MS = 60_000; // 1 min
 
 export function QuakeAlert() {
   const lang = useArgos((s) => s.lang);
   const f = FLUX[lang];
+  const a = useModules().anticipation;
   const router = useRouter();
   const quakesOn = useArgos((s) => s.quakesOn);
   const loadQuakes = useArgos((s) => s.loadQuakes);
@@ -62,61 +68,103 @@ export function QuakeAlert() {
   if (!alert) return null;
   const view = () => { focusQuake(alert); dismiss(); router.push(HREF.map); };
   const nContacts = seisConfig?.contacts.length ?? 0;
+  const titre = isMa ? f.alert_ma_title : f.alert_title;
 
   return (
-    // EN HAUT, centrée, sous l'en-tête : le bas de l'écran appartient aux
-    // boutons flottants et aux conversations. Sous sm elle prend la largeur
-    // (moins les marges) : figée à 320 px, elle ne laissait plus la place aux
-    // deux boutons d'action à 375 px.
-    <div className="fixed left-1/2 top-[4.25rem] z-[60] w-[min(92vw,22rem)] -translate-x-1/2 animate-fade-in lg:top-[4.75rem]">
-      <div
-        className={`rounded-2xl border bg-white shadow-2xl dark:bg-rdia-800 ${
-          isMa ? "border-danger-500 ring-2 ring-danger-500/50 animate-pulse-ring" : "border-or-500/40"
+    // EN HAUT, centré, sous l'en-tête : le bas de l'écran appartient aux
+    // boutons flottants et aux conversations. Centrage par flex et non par
+    // translation : l'animation d'entrée garde ainsi la main sur `transform`.
+    // Le conteneur laisse passer les clics autour du bandeau.
+    <div className="pointer-events-none fixed inset-x-0 top-[4.25rem] z-[60] flex animate-fade-in-up justify-center px-3 motion-reduce:animate-none lg:top-[4.75rem]">
+      {/* L'ombre portée vit sur l'enveloppe : le halo pulsant anime `box-shadow`
+          sur la carte et l'aurait remplacée. */}
+      <div className="pointer-events-auto w-full max-w-[26rem] rounded-card shadow-overlay">
+      <section
+        role={isMa ? "alert" : "status"}
+        aria-label={isMa ? a.seis.alert_national : a.seis.alert_world}
+        className={`overflow-hidden rounded-card border bg-surface ${
+          isMa ? "animate-pulse-ring border-danger-500 motion-reduce:animate-none" : "border-line-strong"
         }`}
       >
-        <div className="flex items-start gap-3 p-4">
-          <span
-            className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-              isMa ? "bg-danger-500 text-white" : "bg-or-500/15 text-or-500"
+        {/* En-tête : aplat rouge pour l'alerte nationale, bandeau neutre sinon. */}
+        <header
+          className={`flex items-center gap-2.5 py-1.5 pe-1.5 ps-4 ${
+            isMa ? "bg-danger-600 text-white" : "border-b border-line bg-surface-2 text-fg"
+          }`}
+        >
+          <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+            {/* Halo pulsant : uniquement pour l'alerte nationale. */}
+            {isMa && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-danger-400 opacity-70 motion-reduce:hidden" />}
+            <Icon path={NAV_ICONS.seismic} size={17} strokeWidth={2.2} className={`relative ${isMa ? "" : "text-accent"}`} />
+          </span>
+          <p className={`min-w-0 flex-1 text-[13px] leading-tight ${isMa ? "font-bold uppercase tracking-wide" : "font-semibold"}`}>{titre}</p>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label={f.alert_dismiss}
+            className={`cible-tactile flex shrink-0 items-center justify-center rounded-lg transition-colors lg:min-h-[32px] lg:min-w-[32px] ${
+              isMa ? "hover:bg-danger-500" : "text-fg-3 hover:bg-surface-3 hover:text-fg"
             }`}
           >
-            {/* Halo pulsant : uniquement pour l'alerte nationale */}
-            {isMa && <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-danger-500/50" />}
-            <Icon path={NAV_ICONS.seismic} size={20} className="relative" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className={`rounded-md px-1.5 py-0.5 text-xs font-bold text-white ${isMa ? "bg-danger-500" : "bg-or-500"}`}>
-                M{alert.mag.toFixed(1)}
-              </span>
-              <span className={`text-sm font-bold ${isMa ? "text-danger-500" : "text-gray-800 dark:text-rdia-50"}`}>
-                {isMa ? f.alert_ma_title : f.alert_title}
-              </span>
+            <Icon path={UI_ICONS.close} size={15} strokeWidth={2.2} />
+          </button>
+        </header>
+
+        <div className="flex flex-col gap-3 p-4">
+          <div className="flex items-start gap-3.5">
+            {/* La magnitude : le premier chiffre que l'opérateur cherche. */}
+            <div
+              aria-label={tpl(a.seis.magnitude, { m: alert.mag.toFixed(1) })}
+              className={`flex h-[60px] w-[60px] shrink-0 flex-col items-center justify-center rounded-xl ${
+                isMa ? "bg-danger-500/15 text-danger-600 dark:text-danger-400" : "bg-accent-fill/15 text-accent"
+              }`}
+            >
+              <span aria-hidden className="text-[11px] font-semibold leading-none">M</span>
+              <span aria-hidden className="mt-1 text-2xl font-semibold leading-none tabular-nums">{alert.mag.toFixed(1)}</span>
             </div>
-            <p className="mt-1 truncate text-xs text-gray-600 dark:text-rdia-200">{alert.region}</p>
-            {/* L'heure du séisme, en heure locale : une alerte sans heure ne se situe pas. */}
-            <p className="font-mono text-[11px] tabular-nums text-gray-500 dark:text-rdia-300">
-              {f.seis_local}: {qLocalTime(alert.time, lang)}
-            </p>
-            <p className="text-[12px] text-gray-400 dark:text-rdia-400">{isMa ? f.alert_ma_body : f.alert_body}</p>
-            {/* Rappel de la notification serveur des autorités (SMS + e-mail) */}
-            {isMa && (
-              <p className={`mt-1 text-[12px] font-semibold ${nContacts > 0 ? "text-danger-500" : "text-or-500"}`}>
-                {nContacts > 0 ? `${f.alert_ma_sent} ${nContacts}` : f.alert_ma_none}
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-2 text-sm font-semibold leading-snug text-fg">{alert.region}</p>
+              {/* L'heure du séisme, en heure locale : une alerte sans heure ne se situe pas. */}
+              <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs">
+                <span className="text-fg-3">{f.seis_local}</span>
+                <time dateTime={alert.time} className="font-mono tabular-nums text-fg-2">{qLocalTime(alert.time, lang)}</time>
               </p>
-            )}
-            {/* Les deux actions passent à la ligne plutôt que de déborder. */}
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button className="btn-primaire flex min-h-11 items-center gap-1.5 text-xs sm:min-h-0" onClick={view}>
-                <Icon path={UI_ICONS.map} size={13} /> {f.alert_view}
-              </button>
-              <button className="btn-secondaire min-h-11 text-xs sm:min-h-0" onClick={dismiss}>{f.alert_dismiss}</button>
+              <p className="mt-1 text-[13px] leading-snug text-fg-2">{isMa ? f.alert_ma_body : f.alert_body}</p>
             </div>
           </div>
-          <button onClick={dismiss} className="cible-tactile flex shrink-0 items-center justify-center rounded-md p-1 text-gray-400 transition-colors hover:text-danger-500" aria-label={f.alert_dismiss}>
-            <Icon path={UI_ICONS.close} size={14} />
-          </button>
+
+          {/* Rappel de la notification serveur des autorités (SMS + e-mail). */}
+          {isMa && (
+            <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13px] leading-snug text-fg">
+              <Icon
+                path={nContacts > 0 ? UI_ICONS.check : UI_ICONS.alert}
+                size={15}
+                strokeWidth={2.2}
+                className={`mt-0.5 shrink-0 ${nContacts > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}
+              />
+              <span>
+                {nContacts > 0 ? (
+                  <>
+                    {f.alert_ma_sent} <strong className="font-semibold tabular-nums">{nContacts}</strong>
+                  </>
+                ) : (
+                  f.alert_ma_none
+                )}
+              </span>
+            </p>
+          )}
+
+          {/* Les deux actions passent à la ligne plutôt que de déborder. */}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primaire min-h-[44px] flex-1 text-[13px] sm:min-h-[36px] sm:flex-none" onClick={view}>
+              <Icon path={UI_ICONS.map} size={15} /> {f.alert_view}
+            </button>
+            <button type="button" className="btn-discret min-h-[44px] text-[13px] sm:min-h-[36px]" onClick={dismiss}>
+              {f.alert_dismiss}
+            </button>
+          </div>
         </div>
+      </section>
       </div>
     </div>
   );

@@ -26,30 +26,27 @@ export default function MaResponsabilitePage() {
   if (!kind) return <NoResponsibility />;
   if (!entityId) return <NoResponsibility unassigned />;
 
-  // Les ordres reçus passent AVANT le tableau de bord de l'entité : ce qui
-  // attend un geste doit se voir avant ce qui informe (ADR 0007, lot P1-b).
-  return (
-    <div className="flex flex-col gap-4">
+  // L'identité de l'entité d'abord (qui, dans quel état, quel retard), puis ce
+  // qui attend un geste — ordres, demande, compte rendu — AVANT les chiffres
+  // qui informent (ADR 0007, lot P1-b).
+  const todo = (
+    <>
       <OrdersInbox />
       {/* Le sens montant : demander un moyen depuis son entité (lot P2-a). */}
       <RequestResource entityLabel={entityId} />
       {/* Le battement : rendre compte à la cadence du niveau d'alerte (P3-b). */}
       {kind !== "equipment" && <SitrepForm entityKind={kind} entityId={entityId} />}
-      <EntityView kind={kind} entityId={entityId} />
-    </div>
+    </>
   );
-}
 
-/** Vue de l'entité selon sa nature. */
-function EntityView({ kind, entityId }: { kind: string; entityId: string }) {
   switch (kind) {
-    case "hospital": return <HospitalDashboard hid={entityId} />;
-    case "unit": return <UnitDashboard uid={entityId} />;
-    case "shelter": return <ShelterDashboard sid={entityId} />;
-    case "morgue": return <MorgueDashboard mid={entityId} />;
+    case "hospital": return <HospitalDashboard hid={entityId}>{todo}</HospitalDashboard>;
+    case "unit": return <UnitDashboard uid={entityId}>{todo}</UnitDashboard>;
+    case "shelter": return <ShelterDashboard sid={entityId}>{todo}</ShelterDashboard>;
+    case "morgue": return <MorgueDashboard mid={entityId}>{todo}</MorgueDashboard>;
     // Le parc n'a pas de tableau de bord distinct (non demandé) : la gestion
     // fait office de vue d'ensemble.
-    case "equipment": return <EquipmentPark unitId={entityId} />;
+    case "equipment": return <EquipmentPark unitId={entityId}>{todo}</EquipmentPark>;
     default: return <NoResponsibility />;
   }
 }

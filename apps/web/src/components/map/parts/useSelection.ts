@@ -1,0 +1,157 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import type { BadgeType } from "@/components/ui/Badge";
+import { sevBadge, stBadge, typeLabel } from "@/lib/helpers";
+import { freeBeds, freeIcuBeds, hospKind, kindDef } from "@/lib/hospitals";
+import { HREF } from "@/lib/nav";
+import { postCaption } from "@/lib/posts";
+import { canEditMap } from "@/lib/roles";
+import { postKindLabel } from "@/components/map/PostToolbox";
+import type { SelInfo } from "@/components/map/parts/shared";
+
+/**
+ * La fiche de l'élément sélectionné sur la carte — unité, hôpital, site
+ * mortuaire, incident, poste, convoi, hôpital de campagne : son titre, son
+ * état, ses lignes, son titulaire et ses actions. `null` sans sélection.
+ */
+export function useSelection(): SelInfo | null {
+  const t = useDict();
+  const m = useModules();
+  const router = useRouter();
+  const lang = useArgos((s) => s.lang);
+  const role = useArgos((s) => s.role);
+  const selMarker = useArgos((s) => s.selMarker);
+  const clearSelection = useArgos((s) => s.clearSelection);
+  const units = useArgos((s) => s.units);
+  const hospitals = useArgos((s) => s.hospitals);
+  const morgues = useArgos((s) => s.morgues);
+  const incidents = useArgos((s) => s.incidents);
+  const incidentTypes = useArgos((s) => s.incidentTypes);
+  const posts = useArgos((s) => s.posts);
+  const shelters = useArgos((s) => s.shelters);
+  const responsables = useArgos((s) => s.responsables);
+  const vehRoutes = useArgos((s) => s.vehRoutes);
+  const fieldHosps = useArgos((s) => s.fieldHosps);
+  const mapEdit = useArgos((s) => s.mapEdit);
+  const deletePost = useArgos((s) => s.deletePost);
+  const showToast = useArgos((s) => s.showToast);
+  const setSelUnit = useArgos((s) => s.setSelUnit);
+  const setSelHosp = useArgos((s) => s.setSelHosp);
+
+  if (!selMarker) return null;
+  const { kind, id } = selMarker;
+
+  if (kind === "unit") {
+    const u = units.find((x) => x.id === id);
+    if (!u) return null;
+    const b: Record<string, { type: BadgeType; label: string }> = {
+      ready: { type: "active", label: t.u_ready },
+      deployed: { type: "medium", label: t.u_deployed },
+      standby: { type: "on_hold", label: t.u_standby },
+    };
+    return {
+      titre: u.nom, sub: u.ville, badgeType: b[u.dispo].type, badgeLabel: b[u.dispo].label,
+      lines: [{ k: t.commander, v: u.cmdt }, { k: t.effectif, v: String(u.eff) }, { k: t.readiness, v: `${u.readiness} %` }],
+      responsible: { kind: "unit", entityId: u.id, incidentId: incidents.find((i) => i.responders?.units?.includes(u.id))?.id },
+      action: () => { setSelUnit(u.id); clearSelection(); router.push(HREF.units); },
+    };
+  }
+
+  if (kind === "morgue") {
+    const site = morgues.find((x) => x.id === id);
+    if (!site) return null;
+    return {
+      titre: site.nom, sub: site.ville, badgeType: site.statut === "op" ? "active" : site.statut === "partial" ? "medium" : "on_hold", badgeLabel: m.resp.morgue_statut[site.statut],
+      lines: [
+        { k: m.morgue.f_type, v: site.type ? m.morgue.types[site.type] : site.kind === "mobile" ? m.morgue.site_mobile : m.morgue.site_fixed },
+        { k: m.morgue.col_status, v: m.resp.morgue_statut[site.statut] },
+        { k: m.morgue.d_capacity, v: String(site.capacity) },
+        { k: m.resp.g_staff, v: String(site.staff) },
+        ...(site.deployment?.incidentId ? [{ k: m.morgue.d_incident, v: site.deployment.incidentId }] : []),
+      ],
+      responsible: { kind: "morgue", entityId: site.id },
+      // La fiche complète — type, statut, capacité, corps — s'ouvre dans le service.
+      action: () => { clearSelection(); router.push(`${HREF.morgue}?site=${encodeURIComponent(site.id)}`); },
+    };
+  }
+
+  if (kind === "hosp") {
+    const h = hospitals.find((x) => x.id === id);
+    if (!h) return null;
+    return {
+      titre: h.nom, sub: h.region ? `${h.ville} · ${h.region}` : h.ville, badgeType: "active", badgeLabel: t.op_ok,
+      lines: [
+        { k: t.lg_health_kind, v: h.type ?? kindDef(hospKind(h)).long },
+        // Sans déclaration de l'établissement : « non renseigné », pas ses lits armés comme libres.
+        { k: t.beds_free, v: freeBeds(h) === null ? t.hosp_not_reported : `${freeBeds(h)} / ${h.lits}` },
+        { k: t.icu, v: freeIcuBeds(h) === null ? t.hosp_not_reported : `${freeIcuBeds(h)} / ${h.rea}` },
+        { k: t.med_staff, v: h.reportedAt ? String(h.staff) : t.hosp_not_reported },
+      ],
+      responsible: { kind: "hospital", entityId: h.id },
+      action: () => { setSelHosp(h.id); clearSelection(); router.push(HREF.hospitals); },
+    };
+  }
+
+  if (kind === "inc") {
+    const i = incidents.find((x) => x.id === id);
+    if (!i) return null;
+    const sb = sevBadge(i.sev, t);
+    return {
+      titre: i.titre, sub: i.region, badgeType: sb.type, badgeLabel: sb.label,
+      lines: [{ k: t.col_id, v: i.id }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: i.time }],
+    };
+  }
+
+  if (kind === "post") {
+    const p = posts.find((x) => x.id === id);
+    if (!p) return null;
+    const inc = incidents.find((i) => i.id === p.incidentId);
+    const caption = postCaption(p, { shelters, units, responsables });
+    // Qui tient le poste : le déploiement pour un PC ou une cellule
+    // (incident + rôle + compte), l'affectation pour un abri ou un parc.
+    const responsible =
+      p.kind === "shelter" || p.kind === "equipment"
+        ? { kind: p.kind, entityId: p.entityId ?? "", incidentId: p.incidentId }
+        : { kind: "incident" as const, entityId: p.incidentId, role: p.kind, matricule: p.matricule };
+    return {
+      titre: caption ? `${postKindLabel(p.kind, t, m)} · ${caption}` : postKindLabel(p.kind, t, m),
+      sub: inc ? `${inc.id} · ${inc.titre}` : p.incidentId,
+      badgeType: "active",
+      badgeLabel: postKindLabel(p.kind, t, m),
+      lines: [
+        { k: t.post_incident, v: p.incidentId },
+        { k: t.post_coords, v: `${p.ll[1].toFixed(4)}, ${p.ll[0].toFixed(4)}` },
+      ],
+      responsible,
+      remove:
+        mapEdit && canEditMap(role)
+          ? () => {
+              void deletePost(p.id)
+                .then(() => {
+                  clearSelection();
+                  showToast(t.post_removed);
+                })
+                .catch((err: unknown) => showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`));
+            }
+          : undefined,
+    };
+  }
+
+  if (kind === "veh") {
+    const v = vehRoutes.find((x) => x.id === id);
+    return v ? { titre: v.label, sub: v.kind, badgeType: "active", badgeLabel: t.u_deployed, lines: [{ k: t.col_status, v: "—" }] } : null;
+  }
+
+  if (kind === "field") {
+    const f = fieldHosps.find((x) => x.nom === id);
+    if (!f) return null;
+    return {
+      titre: f.nom, sub: t.field, badgeType: f.statut === "op" ? "active" : "on_hold", badgeLabel: f.statut === "op" ? t.op_ok : t.op_partial,
+      lines: [{ k: t.capacity, v: `${f.cap} ${t.beds.toLowerCase()}` }, { k: t.occupancy, v: `${Math.round((f.occ / f.cap) * 100)} %` }, { k: t.since, v: f.depuis }],
+    };
+  }
+
+  return null;
+}

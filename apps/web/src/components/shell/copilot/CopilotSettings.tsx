@@ -6,6 +6,8 @@ import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { resolveProvider } from "@/lib/ai/config";
 import { llmHeaders } from "@/lib/ai/llm-auth";
+import { tpl } from "@/lib/i18n/format";
+import { COPILOT_SETTINGS_ID } from "./CopilotHeader";
 
 type OllamaTag = { name: string; size: number; modified_at: string; digest: string };
 
@@ -17,6 +19,7 @@ type OllamaTag = { name: string; size: number; modified_at: string; digest: stri
 export function CopilotSettings({ busy }: { busy: boolean }) {
   const t = useDict();
   const m = useModules();
+  const a = m.admin;
   const aiSettings = useArgos((s) => s.aiSettings);
   const setAiSettings = useArgos((s) => s.setAiSettings);
   const cfg = resolveProvider(aiSettings);
@@ -52,20 +55,26 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
   useEffect(() => {
     loadOllamaTags();
   }, [loadOllamaTags, cfg.endpoint, cfg.local]);
+  // Commandes du cadre : 32 px au pointeur, 44 px au doigt.
+  const commande =
+    "cible-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40";
+  const champ =
+    "min-h-9 w-full min-w-0 truncate bg-transparent px-1 font-mono text-xs text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none disabled:opacity-60 max-md:text-base";
   return (
-    <div className="shrink-0 border-b border-gray-100/70 bg-gray-50/70 px-4 py-3 text-[11px] dark:border-rdia-700/50 dark:bg-rdia-900/50 animate-fade-in">
-      <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-rdia-300">
-        <Icon path={NAV_ICONS.assistant} size={10} />
+    <div id={COPILOT_SETTINGS_ID} className="shrink-0 animate-fade-in border-b border-line bg-surface-2 px-4 py-3 motion-reduce:animate-none">
+      <label htmlFor="copilot-model-select" className="surtitre mb-1.5 flex items-center gap-1.5">
+        <Icon path={NAV_ICONS.assistant} size={12} />
         {m.copilot.model}
-      </div>
-      <div className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white/80 px-2 py-1.5 dark:border-rdia-700/60 dark:bg-rdia-800/70">
+      </label>
+      {/* L'anneau de focus est porté par le cadre : le champ n'a pas de bord propre. */}
+      <div className="flex items-center gap-0.5 rounded-lg border border-line-strong bg-surface pe-1 ps-2 transition-colors focus-within:border-transparent focus-within:ring-2 focus-within:ring-or-500 dark:border-line">
         {!manualModelMode ? (
           <select
             id="copilot-model-select"
             value={aiSettings.model}
             onChange={(e) => setAiSettings({ model: e.target.value })}
             disabled={busy || !cfg.local}
-            className="w-full truncate rounded-md border-0 bg-transparent px-1 py-0 font-mono text-[11px] text-gray-700 focus:outline-none focus:ring-0 disabled:opacity-60 dark:text-rdia-100"
+            className={champ}
             title={t.cp_model_current}
           >
             {ollamaTags.length === 0 && (
@@ -75,7 +84,7 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
             )}
             {ollamaTags.map((t) => {
               const gb = (t.size ?? 0) / (1024 * 1024 * 1024);
-              const label = gb > 0.1 ? `${t.name} · ${gb.toFixed(1)} Go` : t.name;
+              const label = gb > 0.1 ? `${t.name} · ${tpl(a.cp_size_gb, { n: gb.toFixed(1) })}` : t.name;
               const warn = gb >= 8 ? " 🔴" : gb >= 5.5 ? " 🟠" : gb <= 5 ? " 🟢" : "";
               return (
                 <option key={t.digest || t.name} value={t.name}>
@@ -84,7 +93,7 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
               );
             })}
             {ollamaTags.length > 0 && !ollamaTags.some((t) => t.name === aiSettings.model) && aiSettings.model && (
-              <option value={aiSettings.model}>{aiSettings.model} (saisi)</option>
+              <option value={aiSettings.model}>{tpl(a.cp_model_typed, { nom: aiSettings.model })}</option>
             )}
           </select>
         ) : (
@@ -97,24 +106,27 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
                 setManualModelMode(false);
               }
             }}
-            className="flex flex-1 items-center gap-1"
+            className="flex min-w-0 flex-1 items-center gap-0.5"
           >
             <input
+              id="copilot-model-select"
               type="text"
               value={manualModelInput}
               onChange={(e) => setManualModelInput(e.target.value)}
               disabled={busy || !cfg.local}
               placeholder={t.cp_model_manual_ph}
-              className="w-full rounded-md border-0 bg-transparent px-1 py-0 font-mono text-[11px] text-gray-700 outline-none focus:ring-0 disabled:opacity-60 dark:text-rdia-100"
+              className={champ}
+              spellCheck={false}
               autoFocus
             />
             <button
               type="submit"
               disabled={busy || !manualModelInput.trim() || !cfg.local}
               title={m.copilot.confirm}
-              className="cible-tactile flex h-5 w-5 shrink-0 items-center justify-center rounded text-emerald-500 transition-colors hover:bg-emerald-500/10 disabled:opacity-40"
+              aria-label={m.copilot.confirm}
+              className={`${commande} hover:!text-emerald-700 dark:hover:!text-emerald-400`}
             >
-              <Icon path={UI_ICONS.check} size={11} />
+              <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} />
             </button>
             <button
               type="button"
@@ -124,9 +136,10 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
               }}
               disabled={busy}
               title={m.copilot.cancel}
-              className="cible-tactile flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-400 transition-colors hover:text-red-500 disabled:opacity-40"
+              aria-label={m.copilot.cancel}
+              className={commande}
             >
-              <Icon path={UI_ICONS.close} size={11} />
+              <Icon path={UI_ICONS.close} size={15} strokeWidth={2} />
             </button>
           </form>
         )}
@@ -143,23 +156,26 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
           }}
           disabled={busy || !cfg.local}
           title={manualModelMode ? t.cp_model_back_list : t.cp_model_manual}
-          className="cible-tactile flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-400 transition-colors hover:text-or-500 disabled:opacity-40"
+          aria-label={manualModelMode ? t.cp_model_back_list : t.cp_model_manual}
+          aria-pressed={manualModelMode}
+          className={`${commande} ${manualModelMode ? "!text-accent" : ""}`}
         >
-          <Icon path={UI_ICONS.edit} size={11} />
+          <Icon path={UI_ICONS.edit} size={14} />
         </button>
         <button
           type="button"
           onClick={loadOllamaTags}
           disabled={loadingTags || !cfg.local}
           title={t.cp_model_refresh}
-          className="cible-tactile flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-400 transition-colors hover:text-or-500 disabled:cursor-wait disabled:opacity-40"
+          aria-label={t.cp_model_refresh}
+          className={`${commande} disabled:cursor-wait`}
         >
-          <Icon path={UI_ICONS.refresh} size={11} />
+          <Icon path={UI_ICONS.refresh} size={14} className={loadingTags ? "animate-spin motion-reduce:animate-none" : undefined} />
         </button>
       </div>
-      <p className="mt-1.5 text-[10px] text-gray-400 dark:text-rdia-400">
-        {m.copilot.model_current} <span className="font-mono text-gray-600 dark:text-rdia-200">{aiSettings.model}</span>
-        {cfg.local ? " · local" : ""}
+      <p className="mt-1.5 text-xs text-fg-3">
+        {m.copilot.model_current} <span className="font-mono text-fg-2">{aiSettings.model}</span>
+        {cfg.local ? ` · ${a.cp_local}` : ""}
       </p>
     </div>
   );

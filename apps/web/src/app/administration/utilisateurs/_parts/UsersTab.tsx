@@ -1,35 +1,38 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { noticeTime } from "@/lib/notices";
 import { api } from "@/lib/api";
+import { tpl } from "@/lib/i18n/format";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { Modal } from "@/components/ui/Modal";
+import { StatTile } from "@/components/ui/StatTile";
+import { Table, TD, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
-import {
-  assignableRoles,
-  isSuperAdmin,
-  type Role,
-} from "@/lib/roles";
+import { ROLES, assignableRoles, isSuperAdmin, type Role } from "@/lib/roles";
 import { initials } from "@/lib/data/users";
-import {
-  ApiUser,
-  fullName,
-} from "@/app/administration/utilisateurs/_parts/shared";
+import { type ApiUser, fullName } from "@/app/administration/utilisateurs/_parts/shared";
 import { RoleChips } from "@/app/administration/utilisateurs/_parts/RoleChips";
 import { CodeCell } from "@/app/administration/utilisateurs/_parts/CodeCell";
 import { RowActions } from "@/app/administration/utilisateurs/_parts/RowActions";
 import { SummaryRow } from "@/app/administration/utilisateurs/_parts/SummaryRow";
 import { UserForm } from "@/app/administration/utilisateurs/_parts/UserForm";
+import { AccountDisc, FIELD, Notice, PresenceDot, Skeleton } from "@/app/administration/_parts/AdminUI";
+
+/** Filtre de statut de la barre d'outils. */
+type Statut = "all" | "active" | "inactive" | "pending";
+
+/** Commande de la barre d'outils : même hauteur pour toutes, 44 px au doigt. */
+const OUTIL = "h-10 max-lg:h-11";
 
 // ===========================================================================
 // Onglet Utilisateurs (données depuis l'API)
 // ===========================================================================
-export 
-function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; currentMatricule: string | null }) {
+export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; currentMatricule: string | null }) {
   const m = useModules();
+  const a = m.admin;
   const t = useDict();
   const showToast = useArgos((s) => s.showToast);
   // Une demande « mot de passe oublié » arrive par la cloche : la liste se
@@ -38,7 +41,10 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
 
   const [users, setUsers] = useState<ApiUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
+  const [statut, setStatut] = useState<Statut>("all");
+  const [roleFiltre, setRoleFiltre] = useState<Role | "all">("all");
   const [codes, setCodes] = useState<Record<string, string>>({});
   // Pop-up récapitulatif des identifiants à remettre : compte créé, ou code
   // provisoire régénéré — même geste de remise, même écran.
@@ -46,6 +52,7 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
   const [form, setForm] = useState<{ mode: "create" } | { mode: "edit"; user: ApiUser } | null>(null);
   const [confirmDel, setConfirmDel] = useState<ApiUser | null>(null);
   const [confirmReset, setConfirmReset] = useState<ApiUser | null>(null);
+  const uid = useId();
 
   const superAdmin = isSuperAdmin(creatorRole);
   const adminRoles = assignableRoles("admin");
@@ -55,6 +62,9 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
     try {
       const res = await api.listUsers();
       if (res.data) setUsers(res.data);
+      setFailed(!res.data);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -81,10 +91,32 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
   // l'administrateur vient chercher quand la cloche l'a mené ici.
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const liste = q ? users.filter((u) => u.matricule.toLowerCase().includes(q) || u.nom.toLowerCase().includes(q)) : users;
-    return [...liste].sort((a, b) => Number(!!b.resetRequestedAt) - Number(!!a.resetRequestedAt));
-  }, [users, query]);
+    const liste = users.filter((u) => {
+      if (q && !u.matricule.toLowerCase().includes(q) && !fullName(u).toLowerCase().includes(q)) return false;
+      if (statut === "active" && u.status !== "active") return false;
+      if (statut === "inactive" && u.status === "active") return false;
+      if (statut === "pending" && !u.resetRequestedAt) return false;
+      if (roleFiltre !== "all" && !u.roles.includes(roleFiltre)) return false;
+      return true;
+    });
+    return [...liste].sort((x, y) => Number(!!y.resetRequestedAt) - Number(!!x.resetRequestedAt));
+  }, [users, query, statut, roleFiltre]);
   const enAttente = useMemo(() => users.filter((u) => u.resetRequestedAt).length, [users]);
+  const chiffres = useMemo(() => {
+    const actifs = users.filter((u) => u.status === "active").length;
+    return {
+      actifs,
+      inactifs: users.length - actifs,
+      connectes: users.filter((u) => u.online).length,
+      codes: users.filter((u) => u.hasTempCode).length,
+    };
+  }, [users]);
+  const filtre = query.trim() !== "" || statut !== "all" || roleFiltre !== "all";
+  const effacerFiltres = () => {
+    setQuery("");
+    setStatut("all");
+    setRoleFiltre("all");
+  };
 
   const reveal = async (u: ApiUser) => {
     if (codes[u.id]) {
@@ -154,214 +186,326 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
   /** Pastille « réinitialisation demandée », avec l'heure de la demande. */
   const demande = (u: ApiUser) =>
     u.resetRequestedAt ? (
-      <span className="flex items-center gap-1" title={m.users.reset_requested_hint}>
+      <span className="flex items-center gap-1.5" title={m.users.reset_requested_hint}>
         <Pill tone="amber" label={m.users.reset_requested} size="sm" />
-        <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400">{noticeTime(u.resetRequestedAt)}</span>
+        <span className="font-mono text-[11px] text-fg-3">{noticeTime(u.resetRequestedAt)}</span>
       </span>
     ) : null;
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {/* Barre d'outils : recherche pleine largeur puis action, empilées sous
-          `sm` — côte à côte elles se seraient réduites à une centaine de pixels. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 basis-full sm:max-w-[320px] sm:flex-1 sm:basis-auto">
-          {/* 16 px sous `md` : en dessous, iOS zoome à la prise de focus. */}
-          <input className="input-champ text-base md:text-sm" placeholder={m.users.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+  /** Le compte : initiales, présence, nom, identifiant et grade. */
+  const identite = (u: ApiUser, isSelf: boolean, enLigne: boolean) => (
+    <>
+      <AccountDisc text={initials(u.nom)}>
+        <PresenceDot online={u.online} label={u.online ? m.users.online : m.users.offline} />
+      </AccountDisc>
+      <div className="min-w-0 flex-1">
+        <div className={`flex items-center gap-1.5 font-medium text-fg ${enLigne ? "" : "flex-wrap text-sm"}`}>
+          <span className={enLigne ? "truncate" : "break-words"}>{fullName(u)}</span>
+          {isSelf && <span className="shrink-0 text-[11px] font-normal text-fg-3">({m.users.you})</span>}
         </div>
-        <button className="btn-primaire flex w-full items-center justify-center gap-1.5 text-sm sm:ms-auto sm:w-auto" onClick={() => setForm({ mode: "create" })}>
+        <div className={`font-mono text-[11px] text-fg-3 ${enLigne ? "truncate" : "break-all"}`}>
+          {u.matricule}
+          {u.grade ? ` · ${u.grade}` : ""}
+        </div>
+      </div>
+    </>
+  );
+
+  const actions = (u: ApiUser, active: boolean, isSelf: boolean) => {
+    const canManage = manageable(u);
+    return (
+      <RowActions
+        name={fullName(u)}
+        active={active}
+        showPower={superAdmin && !u.builtin && !isSelf}
+        canManage={canManage}
+        canReset={canManage && !isSelf}
+        resetPending={!!u.resetRequestedAt}
+        canDelete={canManage && !isSelf}
+        onToggleActive={(next) => void toggleActive(u, next)}
+        onReset={() => setConfirmReset(u)}
+        onEdit={() => setForm({ mode: "edit", user: u })}
+        onDelete={() => setConfirmDel(u)}
+      />
+    );
+  };
+
+  const code = (u: ApiUser) => (
+    <CodeCell hasCode={u.hasTempCode} code={codes[u.id]} name={fullName(u)} onReveal={() => void reveal(u)} onCopy={() => void copyUserCode(u)} />
+  );
+
+  /** Rappel du compte visé par une confirmation. */
+  const cible = (u: ApiUser) => (
+    <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
+      <AccountDisc text={initials(fullName(u))} />
+      <div className="min-w-0">
+        <div className="break-words text-sm font-medium text-fg">{fullName(u)}</div>
+        <div className="break-all font-mono text-[11px] text-fg-3">{u.matricule}</div>
+      </div>
+    </div>
+  );
+
+  const vide = (
+    <div className="flex flex-col items-center gap-3 px-4 py-10 text-center" role="status">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-3 text-fg-3">
+        <Icon path={UI_ICONS.users} size={18} />
+      </span>
+      <p className="text-sm text-fg-2">{filtre ? a.us_none_match : m.users.empty}</p>
+      {filtre && (
+        <button type="button" className="btn-discret min-h-[36px] text-xs max-lg:min-h-[44px]" onClick={effacerFiltres}>
+          {a.us_clear_filters}
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {/* Repères : combien de comptes, dans quel état. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-busy={loading}>
+        {loading && users.length === 0 ? (
+          [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[74px] rounded-card" />)
+        ) : (
+          <>
+            <StatTile label={a.ov_accounts} value={users.length} icon={UI_ICONS.users} tint="gray" />
+            <StatTile
+              label={a.ov_active}
+              value={chiffres.actifs}
+              icon={UI_ICONS.check}
+              tint="green"
+              sub={chiffres.inactifs > 0 ? tpl(a.ov_inactive_n, { n: chiffres.inactifs }) : undefined}
+            />
+            <StatTile label={a.ov_online} value={chiffres.connectes} icon={UI_ICONS.activity} tint="gray" />
+            <StatTile
+              label={a.us_codes}
+              value={chiffres.codes}
+              icon={UI_ICONS.key}
+              tint={enAttente > 0 ? "amber" : "gray"}
+              sub={enAttente > 0 ? tpl(a.ov_requests_n, { n: enAttente }) : undefined}
+            />
+          </>
+        )}
+      </div>
+
+      {/* Barre d'outils : recherche, filtres, puis l'action principale au bout.
+          Sous `sm` chaque commande prend la largeur — côte à côte elles se
+          seraient réduites à une centaine de pixels. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 basis-full sm:max-w-[300px] sm:flex-1 sm:basis-56">
+          <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
+          <input
+            type="search"
+            className={`${FIELD} ${OUTIL} py-0 ps-9`}
+            placeholder={m.users.search}
+            aria-label={m.users.search}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <label className="sr-only" htmlFor={`${uid}-statut`}>
+          {m.users.col_status}
+        </label>
+        <select
+          id={`${uid}-statut`}
+          className={`${FIELD} ${OUTIL} min-w-0 flex-1 basis-36 py-0 sm:w-auto sm:flex-none`}
+          value={statut}
+          onChange={(e) => setStatut(e.target.value as Statut)}
+        >
+          <option value="all">{a.us_status_all}</option>
+          <option value="active">{m.users.status_active}</option>
+          <option value="inactive">{m.users.status_inactive}</option>
+          <option value="pending">{m.users.reset_requested}</option>
+        </select>
+        <label className="sr-only" htmlFor={`${uid}-role`}>
+          {m.users.col_roles}
+        </label>
+        <select
+          id={`${uid}-role`}
+          className={`${FIELD} ${OUTIL} min-w-0 flex-1 basis-36 py-0 sm:w-auto sm:max-w-[220px] sm:flex-none`}
+          value={roleFiltre}
+          onChange={(e) => setRoleFiltre(e.target.value as Role | "all")}
+        >
+          <option value="all">{a.us_role_all}</option>
+          {ROLES.map((r) => (
+            <option key={r} value={r}>
+              {m.roles[r]}
+            </option>
+          ))}
+        </select>
+        <button type="button" className={`btn-primaire ${OUTIL} w-full py-0 text-sm sm:ms-auto sm:w-auto`} onClick={() => setForm({ mode: "create" })}>
           <Icon path={UI_ICONS.plus} size={15} />
-          {m.users.new_user}
+          {a.us_create}
         </button>
       </div>
+
       {enAttente > 0 && (
-        <p role="status" className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[12px] font-semibold text-amber-700 dark:text-amber-400">
-          <Icon path={UI_ICONS.key} size={14} className="shrink-0" />
-          {enAttente} {enAttente > 1 ? m.users.reset_pending_many : m.users.reset_pending_one}
+        <Notice
+          tone="warn"
+          icon={UI_ICONS.key}
+          role="status"
+          action={
+            statut !== "pending" ? (
+              <button type="button" className="btn-discret min-h-[32px] px-2 py-1 text-xs max-lg:min-h-[44px]" onClick={() => setStatut("pending")}>
+                {a.us_show_pending}
+              </button>
+            ) : undefined
+          }
+        >
+          <span className="font-medium">
+            {enAttente} {enAttente > 1 ? m.users.reset_pending_many : m.users.reset_pending_one}
+          </span>
+        </Notice>
+      )}
+
+      {failed && !loading && (
+        <Notice
+          tone="danger"
+          role="alert"
+          action={
+            <button type="button" className="btn-discret min-h-[32px] px-2 py-1 text-xs max-lg:min-h-[44px]" onClick={() => void load()}>
+              <Icon path={UI_ICONS.refresh} size={13} />
+              {a.retry}
+            </button>
+          }
+        >
+          {a.ov_error}
+        </Notice>
+      )}
+
+      {!loading && filtre && filtered.length > 0 && (
+        <p className="-mb-2 text-xs text-fg-3" role="status">
+          {tpl(a.us_shown, { n: filtered.length, total: users.length })}
         </p>
       )}
 
       {/* Tableau : à partir de `md`, six colonnes redeviennent lisibles. */}
-      <div className="carte hidden min-h-0 flex-1 overflow-auto p-0 md:block">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-100 text-start text-[11px] uppercase tracking-wide text-gray-400 dark:border-rdia-700/50 dark:text-rdia-400">
-              <th className="px-4 py-3 font-semibold">{m.users.col_user}</th>
-              <th className="px-4 py-3 font-semibold">{m.users.col_phone}</th>
-              <th className="px-4 py-3 font-semibold">{m.users.col_roles}</th>
-              <th className="px-4 py-3 font-semibold">{m.users.col_status}</th>
-              <th className="px-4 py-3 font-semibold">{m.users.col_code}</th>
-              <th className="px-4 py-3 text-end font-semibold">{m.users.col_actions}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400 dark:text-rdia-400">…</td></tr>
-            ) : filtered.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400 dark:text-rdia-400">{m.users.empty}</td></tr>
-            ) : (
-              filtered.map((u) => {
-                const active = u.status === "active";
-                const isSelf = currentMatricule != null && u.matricule === currentMatricule;
-                const canManage = manageable(u);
-                return (
-                  <tr key={u.id} className="border-b border-gray-50 last:border-0 dark:border-rdia-700/30">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-or-500/15 text-[11px] font-bold text-or-600 dark:text-or-400">
-                          {initials(u.nom)}
-                          <span title={u.online ? m.users.online : m.users.offline} className={`absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-rdia-800 ${u.online ? "bg-green-500" : "bg-danger-500"}`} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 font-semibold text-rdia-600 dark:text-rdia-50">
-                            <span className="truncate">{fullName(u)}</span>
-                            {isSelf && <span className="text-[10px] font-normal text-gray-400 dark:text-rdia-400">({m.users.you})</span>}
-                          </div>
-                          <div className="truncate font-mono text-[11px] text-gray-400 dark:text-rdia-400">{u.matricule}{u.grade ? ` · ${u.grade}` : ""}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {u.phone ? (
-                        <span className="font-mono text-xs text-gray-600 dark:text-rdia-200" dir="ltr">{u.phone}</span>
-                      ) : (
-                        <span className="text-gray-300 dark:text-rdia-500">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
+      <div className="hidden md:block">
+        {loading && users.length === 0 ? (
+          <div className="carte flex flex-col gap-3 p-4" aria-busy>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Skeleton key={i} className="h-10" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="carte">{vide}</div>
+        ) : (
+          <Table
+            headers={[
+              m.users.col_user,
+              m.users.col_phone,
+              m.users.col_roles,
+              m.users.col_status,
+              m.users.col_code,
+              <span key="actions" className="block text-end">
+                {m.users.col_actions}
+              </span>,
+            ]}
+          >
+            {filtered.map((u) => {
+              const active = u.status === "active";
+              const isSelf = currentMatricule != null && u.matricule === currentMatricule;
+              return (
+                <tr key={u.id} className={TR}>
+                  <td className={TD}>
+                    <div className="flex max-w-[280px] items-center gap-3">{identite(u, isSelf, true)}</div>
+                  </td>
+                  <td className={TD}>
+                    {u.phone ? (
+                      <span className="whitespace-nowrap font-mono text-xs text-fg-2" dir="ltr">
+                        {u.phone}
+                      </span>
+                    ) : (
+                      <span className="text-fg-3">—</span>
+                    )}
+                  </td>
+                  <td className={TD}>
+                    <div className="max-w-[260px]">
                       <RoleChips roles={u.roles} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col items-start gap-1">
-                        <Pill tone={active ? "green" : "gray"} label={active ? m.users.status_active : m.users.status_inactive} />
-                        {u.activatedByAdmin && u.hasTempCode && (
-                          <span className="text-[9px] text-gray-400 dark:text-rdia-400">{m.users.admin_activated}</span>
-                        )}
-                        {demande(u)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <CodeCell
-                        hasCode={u.hasTempCode}
-                        code={codes[u.id]}
-                        onReveal={() => void reveal(u)}
-                        onCopy={() => void copyUserCode(u)}
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1">
-                        <RowActions
-                          active={active}
-                          showPower={superAdmin && !u.builtin && !isSelf}
-                          canManage={canManage}
-                          canReset={canManage && !isSelf}
-                          resetPending={!!u.resetRequestedAt}
-                          canDelete={canManage && !isSelf}
-                          onToggleActive={(next) => void toggleActive(u, next)}
-                          onReset={() => setConfirmReset(u)}
-                          onEdit={() => setForm({ mode: "edit", user: u })}
-                          onDelete={() => setConfirmDel(u)}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                    </div>
+                  </td>
+                  <td className={TD}>
+                    <div className="flex flex-col items-start gap-1">
+                      <Pill tone={active ? "green" : "gray"} label={active ? m.users.status_active : m.users.status_inactive} />
+                      {u.activatedByAdmin && u.hasTempCode && <span className="whitespace-nowrap text-[11px] text-fg-3">{m.users.admin_activated}</span>}
+                      {demande(u)}
+                    </div>
+                  </td>
+                  <td className={TD}>{code(u)}</td>
+                  <td className={TD}>
+                    <div className="flex items-center justify-end gap-0.5">{actions(u, active, isSelf)}</div>
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+        )}
       </div>
 
       {/* Sous `md` : une carte par compte — mêmes colonnes, mêmes actions. */}
       <div className="flex flex-col gap-2 md:hidden">
-        {loading ? (
-          <div className="carte p-6 text-center text-sm text-gray-400 dark:text-rdia-400">…</div>
+        {loading && users.length === 0 ? (
+          [0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-card" />)
         ) : filtered.length === 0 ? (
-          <div className="carte p-6 text-center text-sm text-gray-400 dark:text-rdia-400">{m.users.empty}</div>
+          <div className="carte">{vide}</div>
         ) : (
           filtered.map((u) => {
             const active = u.status === "active";
             const isSelf = currentMatricule != null && u.matricule === currentMatricule;
-            const canManage = manageable(u);
             return (
-              <div key={u.id} className="carte flex flex-col gap-2.5 p-3">
+              <article key={u.id} className="carte flex flex-col gap-2.5 p-3">
                 <div className="flex items-start gap-3">
-                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-or-500/15 text-[11px] font-bold text-or-600 dark:text-or-400">
-                    {initials(u.nom)}
-                    <span title={u.online ? m.users.online : m.users.offline} className={`absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-rdia-800 ${u.online ? "bg-green-500" : "bg-danger-500"}`} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-rdia-600 dark:text-rdia-50">
-                      <span className="break-words">{fullName(u)}</span>
-                      {isSelf && <span className="text-[11px] font-normal text-gray-400 dark:text-rdia-400">({m.users.you})</span>}
-                    </div>
-                    <div className="break-all font-mono text-[11px] text-gray-400 dark:text-rdia-400">{u.matricule}{u.grade ? ` · ${u.grade}` : ""}</div>
-                    {/* Sous le nom plutôt qu'en marge : à côté de la pastille,
-                        cette mention réduisait le nom à quelques caractères. */}
-                    {u.activatedByAdmin && u.hasTempCode && (
-                      <div className="mt-0.5 text-[10px] text-gray-400 dark:text-rdia-400">{m.users.admin_activated}</div>
-                    )}
-                    {u.resetRequestedAt && <div className="mt-1">{demande(u)}</div>}
-                  </div>
+                  {identite(u, isSelf, false)}
                   <span className="shrink-0">
                     <Pill tone={active ? "green" : "gray"} label={active ? m.users.status_active : m.users.status_inactive} />
                   </span>
                 </div>
+                {/* Sous le nom plutôt qu'en marge : à côté de la pastille, ces
+                    mentions réduisaient le nom à quelques caractères. */}
+                {(u.resetRequestedAt || (u.activatedByAdmin && u.hasTempCode)) && (
+                  <div className="flex flex-col items-start gap-1">
+                    {u.activatedByAdmin && u.hasTempCode && <span className="text-[11px] text-fg-3">{m.users.admin_activated}</span>}
+                    {demande(u)}
+                  </div>
+                )}
 
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
                   <div className="min-w-0">
-                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.users.col_phone}</dt>
-                    <dd className="break-all">
+                    <dt className="surtitre">{m.users.col_phone}</dt>
+                    <dd className="flex min-h-[44px] items-center break-all">
                       {u.phone ? (
-                        <span className="font-mono text-gray-700 dark:text-rdia-100" dir="ltr">{u.phone}</span>
+                        <span className="font-mono text-fg-2" dir="ltr">
+                          {u.phone}
+                        </span>
                       ) : (
-                        <span className="text-gray-300 dark:text-rdia-500">—</span>
+                        <span className="text-fg-3">—</span>
                       )}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.users.col_code}</dt>
-                    <dd>
-                      <CodeCell
-                        hasCode={u.hasTempCode}
-                        code={codes[u.id]}
-                        onReveal={() => void reveal(u)}
-                        onCopy={() => void copyUserCode(u)}
-                      />
-                    </dd>
+                    <dt className="surtitre">{m.users.col_code}</dt>
+                    <dd className="flex min-h-[44px] items-center">{code(u)}</dd>
                   </div>
                   <div className="col-span-2 min-w-0">
-                    <dt className="mb-1 text-[11px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.users.col_roles}</dt>
-                    <dd><RoleChips roles={u.roles} /></dd>
+                    <dt className="surtitre mb-1">{m.users.col_roles}</dt>
+                    <dd>
+                      <RoleChips roles={u.roles} />
+                    </dd>
                   </div>
                 </dl>
 
-                <div className="flex items-center justify-end gap-2 border-t border-gray-100 pt-1 dark:border-rdia-700/50">
-                  <RowActions
-                    active={active}
-                    showPower={superAdmin && !u.builtin && !isSelf}
-                    canManage={canManage}
-                    canReset={canManage && !isSelf}
-                    resetPending={!!u.resetRequestedAt}
-                    canDelete={canManage && !isSelf}
-                    onToggleActive={(next) => void toggleActive(u, next)}
-                    onReset={() => setConfirmReset(u)}
-                    onEdit={() => setForm({ mode: "edit", user: u })}
-                    onDelete={() => setConfirmDel(u)}
-                  />
-                </div>
-              </div>
+                <div className="flex items-center justify-end gap-1 border-t border-line pt-1">{actions(u, active, isSelf)}</div>
+              </article>
             );
           })
         )}
       </div>
 
-      <p className="flex items-start gap-2 text-[11px] text-gray-400 dark:text-rdia-400">
-        <Icon path={UI_ICONS.shield} size={13} className="mt-0.5 shrink-0 text-or-500" />
+      <p className="flex items-start gap-2 text-xs leading-snug text-fg-3">
+        <Icon path={UI_ICONS.shield} size={13} className="mt-0.5 shrink-0" />
         {m.users.code_active_note}
       </p>
 
-      <Modal open={form !== null} size="md" title={form?.mode === "edit" ? m.users.edit_user : m.users.new_user} onClose={() => setForm(null)}>
+      <Modal open={form !== null} size="lg" title={form?.mode === "edit" ? m.users.edit_user : m.users.new_user} onClose={() => setForm(null)}>
         {form && (
           <UserForm
             creatorRole={creatorRole}
@@ -385,15 +529,11 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
           <div className="flex flex-col gap-4">
             {/* Les rôles passent à la ligne sous `sm` : sur 375 px ils écrasaient
                 le nom du compte à quelques caractères. */}
-            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-gray-50 p-3 dark:bg-rdia-900/40">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-or-500/15 text-xs font-bold text-or-600 dark:text-or-400">
-                {initials(fullName(recap.user))}
-              </span>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
+              <AccountDisc text={initials(fullName(recap.user))} size={44} />
               <div className="min-w-0 flex-1">
-                <div className="break-words text-sm font-bold text-rdia-600 dark:text-rdia-50">{fullName(recap.user)}</div>
-                <div className="truncate text-[11px] text-gray-400 dark:text-rdia-400">
-                  {recap.user.grade ?? "—"}
-                </div>
+                <div className="break-words text-sm font-semibold text-fg">{fullName(recap.user)}</div>
+                <div className="truncate text-xs text-fg-3">{recap.user.grade ?? "—"}</div>
               </div>
               <div className="w-full sm:ms-auto sm:w-auto">
                 <RoleChips roles={recap.user.roles} />
@@ -401,35 +541,40 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
             </div>
 
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-              <SummaryRow label={m.users.matricule} value={recap.user.matricule} mono onCopy={() => void copyText(recap.user.matricule)} copyLabel={m.users.copy_code} />
+              <SummaryRow label={m.users.matricule} value={recap.user.matricule} mono onCopy={() => void copyText(recap.user.matricule)} copyLabel={a.us_copy_username} />
               <SummaryRow label={m.users.phone} value={recap.user.phone ?? "—"} mono />
               <SummaryRow label={m.users.name} value={recap.user.nom} />
               <SummaryRow label={m.users.firstname} value={recap.user.prenom ?? "—"} />
-              {/* Mot de passe provisoire — mis en avant, copiable en un clic. */}
+              {/* Mot de passe provisoire : lisible et copiable en un geste, sans
+                  aplat de couleur — c'est un secret, pas une annonce. */}
               <div className="sm:col-span-2">
-                <dt className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{m.users.col_code}</dt>
-                <dd className="flex items-center gap-2 rounded-lg border border-or-500/40 bg-or-500/10 px-3 py-2">
-                  <Icon path={UI_ICONS.key} size={15} className="shrink-0 text-or-500" />
-                  <span className="min-w-0 flex-1 break-all font-mono text-base font-bold tracking-wider text-or-600 dark:text-or-400">{recap.code}</span>
+                <dt className="surtitre mb-1">{m.users.col_code}</dt>
+                <dd className="flex items-center gap-2 rounded-lg border border-line-strong bg-surface-2 py-1.5 pe-1.5 ps-3">
+                  <Icon path={UI_ICONS.key} size={15} className="shrink-0 text-fg-3" />
+                  <span dir="ltr" className="min-w-0 flex-1 select-all break-all font-mono text-base font-semibold tracking-wider text-fg">
+                    {recap.code}
+                  </span>
                   <button
-                    title={m.users.copy_code}
-                    aria-label={m.users.copy_code}
-                    className="cible-tactile flex shrink-0 items-center justify-center rounded-md p-1.5 text-or-500 transition-colors hover:bg-or-500/20"
+                    type="button"
+                    className="btn-secondaire min-h-[36px] shrink-0 px-3 py-1 text-xs max-lg:min-h-[44px]"
                     onClick={() => void copyText(recap.code)}
                   >
-                    <Icon path={UI_ICONS.copy} size={16} />
+                    <Icon path={UI_ICONS.copy} size={14} />
+                    {m.users.copy_code}
                   </button>
                 </dd>
               </div>
             </dl>
 
-            <p className="flex items-start gap-2 text-[11px] leading-snug text-gray-400 dark:text-rdia-400">
-              <Icon path={UI_ICONS.shield} size={13} className="mt-0.5 shrink-0 text-or-500" />
+            <p className="flex items-start gap-2 text-xs leading-snug text-fg-2">
+              <Icon path={UI_ICONS.shield} size={13} className="mt-0.5 shrink-0 text-fg-3" />
               {recap.mode === "reset" ? m.users.reset_pw_done_hint : m.users.created_hint}
             </p>
 
             <div className="flex justify-end">
-              <button className="btn-primaire w-full text-sm sm:w-auto" onClick={() => setRecap(null)}>{m.users.created_close}</button>
+              <button type="button" className="btn-primaire w-full text-sm max-lg:min-h-[44px] sm:w-auto" onClick={() => setRecap(null)}>
+                {m.users.created_close}
+              </button>
             </div>
           </div>
         )}
@@ -439,23 +584,21 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
       <Modal open={confirmReset !== null} size="sm" title={m.users.reset_pw} onClose={() => setConfirmReset(null)}>
         {confirmReset && (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3 rounded-lg bg-gray-50 p-3 dark:bg-rdia-900/40">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-or-500/15 text-[11px] font-bold text-or-600 dark:text-or-400">{initials(fullName(confirmReset))}</span>
-              <div className="min-w-0">
-                <div className="break-words font-semibold text-rdia-600 dark:text-rdia-50">{fullName(confirmReset)}</div>
-                <div className="break-all font-mono text-[11px] text-gray-400 dark:text-rdia-400">{confirmReset.matricule}</div>
-              </div>
-            </div>
+            {cible(confirmReset)}
             {confirmReset.resetRequestedAt && (
-              <p className="flex items-center gap-2 text-[12px] font-semibold text-amber-700 dark:text-amber-400">
+              <p className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
                 <Icon path={UI_ICONS.key} size={14} className="shrink-0" />
                 {m.users.reset_requested} · {noticeTime(confirmReset.resetRequestedAt)}
               </p>
             )}
-            <p className="text-sm text-gray-500 dark:text-rdia-300">{m.users.reset_pw_body}</p>
+            <p className="text-sm leading-relaxed text-fg-2">{m.users.reset_pw_body}</p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button className="btn-secondaire text-sm" onClick={() => setConfirmReset(null)}>{m.users.cancel}</button>
-              <button className="btn-primaire text-sm" onClick={() => void doReset(confirmReset)}>{m.users.reset_pw_confirm}</button>
+              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => setConfirmReset(null)}>
+                {m.users.cancel}
+              </button>
+              <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" onClick={() => void doReset(confirmReset)}>
+                {m.users.reset_pw_confirm}
+              </button>
             </div>
           </div>
         )}
@@ -464,18 +607,18 @@ function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role; curren
       <Modal open={confirmDel !== null} size="sm" title={m.users.delete_title} onClose={() => setConfirmDel(null)}>
         {confirmDel && (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3 rounded-lg bg-gray-50 p-3 dark:bg-rdia-900/40">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-500/15 text-[11px] font-bold text-danger-500">{initials(fullName(confirmDel))}</span>
-              <div className="min-w-0">
-                <div className="break-words font-semibold text-rdia-600 dark:text-rdia-50">{fullName(confirmDel)}</div>
-                <div className="break-all font-mono text-[11px] text-gray-400 dark:text-rdia-400">{confirmDel.matricule}</div>
-              </div>
-            </div>
-            <p className="text-sm text-gray-500 dark:text-rdia-300">{m.users.delete_body}</p>
-            {/* Empilé sous `sm`, action destructrice en haut de pile. */}
+            {cible(confirmDel)}
+            <Notice tone="danger" icon={UI_ICONS.alert}>
+              {m.users.delete_body}
+            </Notice>
+            {/* Empilé sous `sm`, l'annulation en bas de pile : l'action
+                destructrice n'est jamais sous le pouce par défaut. */}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button className="btn-secondaire text-sm" onClick={() => setConfirmDel(null)}>{m.users.cancel}</button>
-              <button className="rounded-lg bg-danger-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-danger-600 sm:py-2" onClick={() => void doDelete(confirmDel)}>
+              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={() => setConfirmDel(null)}>
+                {m.users.cancel}
+              </button>
+              <button type="button" className="btn-danger text-sm max-lg:min-h-[44px]" onClick={() => void doDelete(confirmDel)}>
+                <Icon path={UI_ICONS.trash} size={14} />
                 {m.users.delete}
               </button>
             </div>

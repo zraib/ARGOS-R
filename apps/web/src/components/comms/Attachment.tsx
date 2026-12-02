@@ -59,22 +59,28 @@ export function Attachment({ att, compact = false }: { att: CommAttachment; comp
 
   if ((image || video) && !echec) {
     return (
-      <figure className={`mt-1.5 overflow-hidden rounded-lg border border-gray-200 dark:border-rdia-600 ${compact ? "max-w-full" : "max-w-[380px]"}`}>
+      <figure className={`mt-1.5 overflow-hidden rounded-lg border border-line bg-surface ${compact ? "max-w-full" : "max-w-[380px]"}`}>
         {url ? (
           image ? (
             // eslint-disable-next-line @next/next/no-img-element -- URL d'objet locale : `next/image` ne sait pas la servir.
-            <img src={url} alt={att.name} className={`block w-full bg-black/5 object-contain ${hauteur}`} />
+            <img src={url} alt={att.name} className={`block w-full bg-surface-3 object-contain ${hauteur}`} />
           ) : (
-            <video src={url} controls className={`block w-full bg-black ${hauteur}`} />
+            <video src={url} controls className={`block w-full bg-surface-3 ${hauteur}`} />
           )
         ) : (
-          <div className={`w-full animate-pulse bg-gray-100 motion-reduce:animate-none dark:bg-rdia-800/40 ${compact ? "h-24" : "h-32"}`} />
+          <div className={`w-full animate-pulse bg-surface-3 motion-reduce:animate-none ${compact ? "h-24" : "h-32"}`} />
         )}
-        <figcaption className="flex items-center gap-2 px-2 py-1.5 text-[10.5px] text-gray-500 dark:text-rdia-300">
+        <figcaption className="flex items-center gap-2 px-2 py-1 text-[11px] text-fg-2">
           <span className="min-w-0 flex-1 truncate">{att.name}</span>
-          <span className="shrink-0 tabular-nums">{taille}</span>
-          <button type="button" onClick={() => void telecharger()} title={t.cm_download} aria-label={`${t.cm_download} — ${att.name}`}>
-            <Icon path={UI_ICONS.download} size={13} className="shrink-0 hover:text-or-500" />
+          <span className="shrink-0 font-mono tabular-nums text-fg-3">{taille}</span>
+          <button
+            type="button"
+            onClick={() => void telecharger()}
+            title={t.cm_download}
+            aria-label={`${t.cm_download} — ${att.name}`}
+            className="-me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
+          >
+            <Icon path={UI_ICONS.download} size={13} />
           </button>
         </figcaption>
       </figure>
@@ -85,14 +91,17 @@ export function Attachment({ att, compact = false }: { att: CommAttachment; comp
     <button
       type="button"
       onClick={() => void telecharger()}
-      className={`mt-1.5 flex w-full items-center gap-2 rounded-lg border border-gray-200 px-2.5 py-2 text-start transition-colors hover:border-or-500/60 dark:border-rdia-600 ${compact ? "max-w-full" : "max-w-[320px]"}`}
+      title={t.cm_download}
+      className={`group mt-1.5 flex w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-2.5 py-2 text-start transition-colors hover:border-line-strong max-lg:min-h-[44px] ${compact ? "max-w-full" : "max-w-[320px]"}`}
     >
-      <Icon path={UI_ICONS.file} size={16} className="shrink-0 text-gray-400" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12px] font-semibold text-gray-800 dark:text-rdia-50">{att.name}</span>
-        <span className="block text-[10.5px] tabular-nums text-gray-500 dark:text-rdia-300">{taille}</span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-3 text-fg-2">
+        <Icon path={UI_ICONS.file} size={15} />
       </span>
-      <Icon path={UI_ICONS.download} size={14} className="shrink-0 text-gray-400" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-medium text-fg">{att.name}</span>
+        <span className="block font-mono text-[11px] tabular-nums text-fg-3">{taille}</span>
+      </span>
+      <Icon path={UI_ICONS.download} size={14} className="shrink-0 text-fg-3 transition-colors group-hover:text-fg" />
     </button>
   );
 }

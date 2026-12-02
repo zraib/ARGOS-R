@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, parsePostPick } from "@/lib/posts";
 import { FLUX } from "@/lib/i18n/flux";
 import { canReportIncident } from "@/lib/roles";
@@ -11,7 +11,8 @@ import { MAP_CENTER, MAP_STYLE, MAP_ZOOM } from "@/lib/map/style";
 import { TILES_MODE } from "@/lib/map/tiles";
 import { installPlanStyle, loadPlanStyle } from "@/lib/map/plan";
 import { routeThrough, type RouteResult } from "@/lib/map/routing";
-import { OVERLAY_STYLE } from "@/lib/map/overlay";
+import { MAP_BTN_ON, MAP_SURFACE } from "@/lib/map/overlay";
+import { tpl } from "@/lib/i18n/format";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { WeatherPopup } from "@/components/flux/WeatherPopup";
@@ -159,6 +160,10 @@ export function MapCanvas() {
   const wxLayers = useArgos((s) => s.wxLayers);
   const lang = useArgos((s) => s.lang);
   const t = useDict();
+  const c = useModules().carte;
+  // Le bouton « recentrer » est créé hors de React (contrôle MapLibre) : on
+  // garde sa référence pour que son nom suive la langue.
+  const centerBtnRef = useRef<HTMLButtonElement | null>(null);
 
   /** Le pas horaire affiché suit la boucle d'animation et les chargements de grille. */
   const onWxStep = (i: number) => setWxTimeIdx(i);
@@ -194,9 +199,12 @@ export function MapCanvas() {
         div.className = "maplibregl-ctrl maplibregl-ctrl-group";
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.title = "Recentrer";
-        btn.setAttribute("aria-label", "Recentrer");
-        btn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:auto"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.5v3 M12 19.5v3 M1.5 12h3 M19.5 12h3"/></svg>`;
+        btn.className = "carte-ctrl-recentrer";
+        const nom = useArgos.getState().modulesDict.carte.recenter;
+        btn.title = nom;
+        btn.setAttribute("aria-label", nom);
+        btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:auto"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.5v3 M12 19.5v3 M1.5 12h3 M19.5 12h3"/></svg>`;
+        centerBtnRef.current = btn;
         btn.addEventListener("click", () => map.easeTo({ center: MAP_CENTER, zoom: MAP_ZOOM, pitch: 0, bearing: 0, duration: 900 }));
         div.appendChild(btn);
         return div;
@@ -411,6 +419,14 @@ export function MapCanvas() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // --- le nom du bouton « recentrer » suit la langue ---
+  useEffect(() => {
+    const btn = centerBtnRef.current;
+    if (!btn) return;
+    btn.title = c.recenter;
+    btn.setAttribute("aria-label", c.recenter);
+  }, [c.recenter]);
 
   // --- re-synchro des marqueurs si données / sélection / couche changent ---
   useEffect(() => {
@@ -632,7 +648,6 @@ export function MapCanvas() {
     if (map) map.getCanvas().style.cursor = measureOn ? "crosshair" : "";
   }, [measureOn]);
 
-  const panel = "rounded-lg px-2.5 py-1.5 text-[11px] shadow-lg";
   const movePt = (i: number, d: number) =>
     setPts((p) => {
       const j = i + d;
@@ -642,7 +657,11 @@ export function MapCanvas() {
       return n;
     });
   const removePt = (i: number) => setPts((p) => p.filter((_, k) => k !== i));
-  const stepBtn = "rounded p-0.5 text-white/60 transition-colors hover:text-or-400 disabled:opacity-25";
+  const stepBtn =
+    "flex h-11 w-9 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent lg:h-6 lg:w-6";
+  const menuItem =
+    "flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-start text-[13px] font-medium text-fg transition-colors hover:bg-surface-3 focus-visible:-outline-offset-2";
+  const wxOn = (wxLayers.temp || wxLayers.precip || wxLayers.wind) && !!wxGrid && wxGrid.times.length > 1;
 
   return (
     <div
@@ -673,94 +692,8 @@ export function MapCanvas() {
         setCtxMenu({ x, y, ll: [ll.lng, ll.lat] });
       }}
     >
-      <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
-
-      {/* Ligne de temps météo façon Windy : étirée, centrée en bas de la carte,
-          jours cliquables + curseur sur le dégradé de température. Position
-          centrale = aucun chevauchement avec les contrôles (droite) ni les
-          panneaux de mesure/coordonnées (gauche). */}
-      {(wxLayers.temp || wxLayers.precip || wxLayers.wind) && wxGrid && wxGrid.times.length > 1 && (
-        <div
-          className="pointer-events-auto absolute z-20 rounded-xl px-3 py-2"
-          style={{ ...OVERLAY_STYLE, bottom: 10, left: "50%", transform: "translateX(-50%)", width: "min(680px, 58%)", minWidth: 340 }}
-        >
-          {/* Jours (cliquer saute à la mi-journée) */}
-          <div className="mb-1.5 flex items-stretch gap-1">
-            {wxDays(wxGrid.times, lang).map((d) => {
-              const active = (wxGrid.times[wxTimeIdx] ?? "").startsWith(d.date);
-              return (
-                <button
-                  key={d.date}
-                  type="button"
-                  onClick={() => { wxRt.current.anim.idx = d.idx; wxRt.current.anim.lastInt = -2; setWxTimeIdx(d.idx); }}
-                  className={`min-w-0 flex-1 truncate rounded-md px-1 py-0.5 text-[12px] font-semibold transition-colors ${
-                    active ? "bg-or-500 text-rdia-600" : "text-white/70 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  {d.label}
-                </button>
-              );
-            })}
-          </div>
-          {/* Lecture + curseur (piste = dégradé de température) + horodatage */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => { const p = !wxPlaying; setWxPlaying(p); wxRt.current.anim.playing = p; }}
-              className="shrink-0 rounded-md bg-white/10 px-2.5 py-1 text-[13px] font-bold text-white/90 transition-colors hover:bg-white/20"
-              aria-label={wxPlaying ? FLUX[lang].wx_pause : FLUX[lang].wx_play}
-              title={wxPlaying ? FLUX[lang].wx_pause : FLUX[lang].wx_play}
-            >
-              {wxPlaying ? "❚❚" : "▶"}
-            </button>
-            <div className="min-w-0 flex-1">
-              <input
-                type="range"
-                min={0}
-                max={wxGrid.times.length - 1}
-                step={1}
-                value={wxTimeIdx}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  wxRt.current.anim.idx = v;
-                  wxRt.current.anim.lastInt = -2; // force la ré-application du pas
-                  setWxTimeIdx(v);
-                }}
-                className="wx-range w-full"
-                style={{ background: wxLayers.temp ? WX_GRADIENT : "rgba(255,255,255,.22)" }}
-                aria-label={FLUX[lang].wx_forecast}
-              />
-              {/* Graduation : chaque couleur de la piste ↔ sa température */}
-              {wxLayers.temp && (
-                <div className="relative mt-0.5 h-3 font-mono text-[9px] leading-none text-white/65">
-                  {[-10, 0, 10, 20, 30, 40, 46].map((tp) => {
-                    const pc = ((tp - WX_T_MIN) / (WX_T_MAX - WX_T_MIN)) * 100;
-                    return (
-                      <span
-                        key={tp}
-                        className="absolute"
-                        style={pc < 3 ? { left: 0 } : pc > 97 ? { right: 0 } : { left: `${pc}%`, transform: "translateX(-50%)" }}
-                      >
-                        {tp}°
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <span className="shrink-0 whitespace-nowrap font-mono text-[12px] text-white/85">
-              {wxFmtTime(wxGrid.times[wxTimeIdx] ?? "", lang)}
-            </span>
-          </div>
-          {/* Échelles compactes des couches actives */}
-          {(wxLayers.wind || wxLayers.precip) && (
-            <div className="mt-1 flex items-center justify-center gap-4 font-mono text-[10px] text-white/60">
-              {wxLayers.wind && <span>{FLUX[lang].wx_wind}</span>}
-              {wxLayers.precip && <span>{FLUX[lang].wx_precip_prob} 0-100 %</span>}
-            </div>
-          )}
-        </div>
-      )}
+      {/* `h-full` et non `absolute inset-0` : MapLibre impose `position: relative` à son conteneur. */}
+      <div ref={containerRef} className="h-full w-full" />
 
       {/* Menu contextuel (Maj + clic droit) : actions sur le point visé */}
       {ctxMenu && (
@@ -771,26 +704,24 @@ export function MapCanvas() {
             onContextMenu={(e) => { e.preventDefault(); setCtxMenu(null); }}
           />
           <div
-            className="absolute z-50 w-[250px] overflow-hidden rounded-xl py-1.5 shadow-2xl"
+            role="menu"
+            aria-label={c.ctx_menu}
+            className={`absolute z-50 w-[250px] overflow-hidden rounded-xl py-1 ${MAP_SURFACE} shadow-overlay`}
             style={{
-              ...OVERLAY_STYLE,
               left: Math.min(ctxMenu.x, (containerRef.current?.clientWidth ?? 9999) - 264),
-              top: Math.min(ctxMenu.y, (containerRef.current?.clientHeight ?? 9999) - 140),
+              top: Math.min(ctxMenu.y, (containerRef.current?.clientHeight ?? 9999) - 150),
             }}
           >
             {canReportIncident(role) && (
-              <button
-                type="button"
-                className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-start text-[14px] font-semibold text-white/90 transition-colors hover:bg-white/10"
-                onClick={() => { openWizard(ctxMenu.ll); setCtxMenu(null); }}
-              >
-                <Icon path={UI_ICONS.plus} size={16} className="shrink-0 text-or-400" />
+              <button type="button" role="menuitem" className={menuItem} onClick={() => { openWizard(ctxMenu.ll); setCtxMenu(null); }}>
+                <Icon path={UI_ICONS.plus} size={16} className="shrink-0 text-accent" />
                 {t.report}
               </button>
             )}
             <button
               type="button"
-              className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-start text-[14px] font-semibold text-white/90 transition-colors hover:bg-white/10"
+              role="menuitem"
+              className={menuItem}
               onClick={() => {
                 // Si le clic tombe dans la zone d'une ville (≤ 35 km), la
                 // pop-up est titrée de son nom plutôt que des coordonnées.
@@ -798,10 +729,10 @@ export function MapCanvas() {
                 setCtxMenu(null);
               }}
             >
-              <Icon path={NAV_ICONS.weather} size={16} className="shrink-0 text-or-400" />
+              <Icon path={NAV_ICONS.weather} size={16} className="shrink-0 text-accent" />
               {FLUX[lang].wx_here}
             </button>
-            <div className="border-t border-white/10 px-3.5 pb-1 pt-1.5 font-mono text-[11px] text-white/50">
+            <div className="mt-1 border-t border-line px-3.5 pb-1 pt-1.5 font-mono text-[11px] tabular-nums text-fg-3">
               {ctxMenu.ll[1].toFixed(4)}, {ctxMenu.ll[0].toFixed(4)}
             </div>
           </div>
@@ -811,64 +742,171 @@ export function MapCanvas() {
       {/* Pop-up de prévisions météo du point sélectionné */}
       {wxPopup && <WeatherPopup ll={wxPopup.ll} place={wxPopup.place} onClose={() => setWxPopup(null)} />}
 
-      {/* Points de mesure : réordonner (↑/↓) et supprimer (✕) */}
-      {pts.length > 0 && (
-        <div className="absolute z-10 flex w-[220px] flex-col gap-1 rounded-lg p-2 shadow-lg" style={{ ...OVERLAY_STYLE, bottom: 84, insetInlineStart: 8 }}>
-          <div className="mb-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">{t.map_points}</div>
-          {pts.map((p, i) => (
-            <div key={`${p[0]},${p[1]},${i}`} className="flex items-center gap-1 text-[10px] text-white/90">
-              <span className="w-3 shrink-0 font-bold text-or-400">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate font-mono">{p[1].toFixed(4)}, {p[0].toFixed(4)}</span>
-              <button onClick={() => movePt(i, -1)} disabled={i === 0} className={stepBtn} aria-label={t.map_points}>
-                <Icon path={UI_ICONS.caretDown} size={11} strokeWidth={2.5} className="rotate-180" />
-              </button>
-              <button onClick={() => movePt(i, 1)} disabled={i === pts.length - 1} className={stepBtn} aria-label={t.map_points}>
-                <Icon path={UI_ICONS.caretDown} size={11} strokeWidth={2.5} />
-              </button>
-              <button onClick={() => removePt(i)} className="rounded p-0.5 text-danger-400 transition-colors hover:text-danger-300" aria-label={t.flt_clear}>
-                <Icon path={UI_ICONS.close} size={11} strokeWidth={2.5} />
-              </button>
+      {/* Le coin bas de départ, en UNE colonne : ligne de temps météo, points
+          de mesure, outil de mesure, position du curseur. Empilés, ils ne se
+          recouvrent à aucune largeur ; le coin bas de fin reste aux commandes
+          natives et aux boutons flottants de la coquille. */}
+      <div className="pointer-events-none absolute bottom-2 start-2 z-10 flex w-[calc(100%-1rem)] flex-col items-start gap-1.5 lg:bottom-3 lg:start-3 lg:w-[calc(100%-13rem)]">
+        {/* Ligne de temps météo : jours cliquables, lecture, curseur sur le
+            dégradé de température. */}
+        {wxOn && wxGrid && (
+          <section aria-label={c.wx_timeline} className={`pointer-events-auto w-full max-w-[680px] rounded-xl px-3 py-2 ${MAP_SURFACE}`}>
+            {/* Jours (cliquer saute à la mi-journée) */}
+            <div className="mb-1.5 flex items-stretch gap-1">
+              {wxDays(wxGrid.times, lang).map((d) => {
+                const active = (wxGrid.times[wxTimeIdx] ?? "").startsWith(d.date);
+                return (
+                  <button
+                    key={d.date}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => { wxRt.current.anim.idx = d.idx; wxRt.current.anim.lastInt = -2; setWxTimeIdx(d.idx); }}
+                    className={`min-h-11 min-w-0 flex-1 truncate rounded-md px-1 text-[12px] font-semibold transition-colors focus-visible:-outline-offset-2 lg:min-h-7 ${
+                      active ? MAP_BTN_ON : "text-fg-2 hover:bg-surface-3 hover:text-fg"
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* Outil de mesure (multi-points, itinéraire routier) */}
-      <div className="absolute z-10 flex items-center gap-1.5" style={{ bottom: 46, insetInlineStart: 8 }}>
-        <button
-          onClick={() => setMeasureOn((o) => !o)}
-          className={`${panel} font-bold transition-colors ${measureOn ? "bg-or-500 text-rdia-600" : "text-white/90 hover:text-or-400"}`}
-          style={measureOn ? undefined : OVERLAY_STYLE}
-        >
-          {t.map_measure}
-        </button>
-        {route && (
-          <span className={`${panel} font-mono text-white/90`} style={OVERLAY_STYLE}>
-            {route.km.toFixed(1)} km
-            {route.min != null ? ` · ${route.min} min` : ""}
-            <span className={route.road ? "text-or-400" : "text-white/50"}> · {route.road ? t.map_route : t.map_direct}</span>
-          </span>
+            {/* Lecture + curseur (piste = dégradé de température) + horodatage */}
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => { const p = !wxPlaying; setWxPlaying(p); wxRt.current.anim.playing = p; }}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-fill text-accent-on transition-opacity hover:opacity-90 lg:h-8 lg:w-8"
+                aria-label={wxPlaying ? FLUX[lang].wx_pause : FLUX[lang].wx_play}
+                title={wxPlaying ? FLUX[lang].wx_pause : FLUX[lang].wx_play}
+              >
+                <Icon path={wxPlaying ? UI_ICONS.pause : UI_ICONS.play} size={14} strokeWidth={2.2} />
+              </button>
+              <div className="min-w-0 flex-1">
+                <input
+                  type="range"
+                  min={0}
+                  max={wxGrid.times.length - 1}
+                  step={1}
+                  value={wxTimeIdx}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    wxRt.current.anim.idx = v;
+                    wxRt.current.anim.lastInt = -2; // force la ré-application du pas
+                    setWxTimeIdx(v);
+                  }}
+                  className={`wx-range w-full ${wxLayers.temp ? "" : "wx-range-neutre"}`}
+                  style={wxLayers.temp ? { background: WX_GRADIENT } : undefined}
+                  aria-label={FLUX[lang].wx_forecast}
+                />
+                {/* Graduation : chaque couleur de la piste ↔ sa température */}
+                {wxLayers.temp && (
+                  <div className="relative mt-0.5 h-3 font-mono text-[10px] leading-none tabular-nums text-fg-3" dir="ltr">
+                    {[-10, 0, 10, 20, 30, 40, 46].map((tp) => {
+                      const pc = ((tp - WX_T_MIN) / (WX_T_MAX - WX_T_MIN)) * 100;
+                      return (
+                        <span
+                          key={tp}
+                          className="absolute"
+                          style={pc < 3 ? { left: 0 } : pc > 97 ? { right: 0 } : { left: `${pc}%`, transform: "translateX(-50%)" }}
+                        >
+                          {tp}°
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              <span className="shrink-0 whitespace-nowrap font-mono text-[12px] tabular-nums text-fg">
+                {wxFmtTime(wxGrid.times[wxTimeIdx] ?? "", lang)}
+              </span>
+            </div>
+            {/* Échelles compactes des couches actives */}
+            {(wxLayers.wind || wxLayers.precip) && (
+              <div className="mt-1 flex items-center justify-center gap-4 font-mono text-[11px] text-fg-3">
+                {wxLayers.wind && <span>{FLUX[lang].wx_wind}</span>}
+                {wxLayers.precip && <span>{FLUX[lang].wx_precip_prob} 0-100 %</span>}
+              </div>
+            )}
+          </section>
         )}
+
+        {/* Points de mesure : réordonner (↑/↓) et supprimer (✕) */}
         {pts.length > 0 && (
-          <button onClick={() => { setPts([]); setRoute(null); }} className={`${panel} font-semibold text-danger-400 hover:text-danger-300`} style={OVERLAY_STYLE}>
-            {t.flt_clear}
-          </button>
+          <section aria-label={t.map_points} className={`pointer-events-auto flex w-[250px] max-w-full flex-col rounded-xl p-2 ${MAP_SURFACE}`}>
+            <h3 className="surtitre mb-1 px-1">{t.map_points}</h3>
+            <ol className="flex max-h-[30vh] flex-col overflow-y-auto overscroll-contain">
+              {pts.map((p, i) => (
+                <li key={`${p[0]},${p[1]},${i}`} className="flex items-center gap-1 ps-1 text-[12px] text-fg">
+                  <span className="w-4 shrink-0 font-semibold tabular-nums text-accent">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate font-mono tabular-nums">{p[1].toFixed(4)}, {p[0].toFixed(4)}</span>
+                  <button type="button" onClick={() => movePt(i, -1)} disabled={i === 0} className={stepBtn} aria-label={tpl(c.point_up, { n: i + 1 })} title={tpl(c.point_up, { n: i + 1 })}>
+                    <Icon path={UI_ICONS.caretDown} size={11} strokeWidth={2.5} className="rotate-180" />
+                  </button>
+                  <button type="button" onClick={() => movePt(i, 1)} disabled={i === pts.length - 1} className={stepBtn} aria-label={tpl(c.point_down, { n: i + 1 })} title={tpl(c.point_down, { n: i + 1 })}>
+                    <Icon path={UI_ICONS.caretDown} size={11} strokeWidth={2.5} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removePt(i)}
+                    className={`${stepBtn} hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400`}
+                    aria-label={tpl(c.point_remove, { n: i + 1 })}
+                    title={tpl(c.point_remove, { n: i + 1 })}
+                  >
+                    <Icon path={UI_ICONS.close} size={11} strokeWidth={2.5} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
-        {measureOn && pts.length === 0 && (
-          <span className={`${panel} text-white/70`} style={OVERLAY_STYLE}>{t.map_measure_hint}</span>
-        )}
-      </div>
 
-      {/* Position du curseur : latitude / longitude / altitude */}
-      <div
-        className={`pointer-events-none absolute z-10 flex items-center gap-3 font-mono text-white/90 ${panel}`}
-        style={{ ...OVERLAY_STYLE, bottom: 8, insetInlineStart: 8 }}
-      >
-        <span className="flex gap-1"><span className="text-or-400">{t.wz_lat}</span><span ref={latRef}>—</span></span>
-        <span className="flex gap-1"><span className="text-or-400">{t.wz_lng}</span><span ref={lngRef}>—</span></span>
-        <span className="flex gap-1"><span className="text-or-400">{t.map_alt}</span><span ref={altRef}>—</span></span>
+        {/* Outil de mesure (multi-points, itinéraire routier). Sous lg, la
+            rangée s'arrête avant les boutons flottants du coin bas de fin. */}
+        <div className="flex max-w-[calc(100%-9.5rem)] flex-wrap items-center gap-1.5 lg:max-w-full">
+          <button
+            type="button"
+            onClick={() => setMeasureOn((o) => !o)}
+            aria-pressed={measureOn}
+            className={`pointer-events-auto flex h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-semibold transition-colors lg:h-10 ${MAP_SURFACE} ${
+              measureOn ? MAP_BTN_ON : "text-fg-2 hover:bg-surface-3 hover:text-fg"
+            }`}
+          >
+            <Icon path={UI_ICONS.scale} size={16} strokeWidth={2} />
+            {t.map_measure}
+          </button>
+          {route && (
+            <output className={`pointer-events-auto flex h-11 items-center gap-1.5 rounded-xl px-3 font-mono text-[12.5px] tabular-nums text-fg lg:h-10 ${MAP_SURFACE}`}>
+              <span className="font-semibold">{route.km.toFixed(1)} km</span>
+              {route.min != null && <span className="text-fg-2">· {route.min} min</span>}
+              <span className="font-sans text-[12px] text-fg-3">· {route.road ? t.map_route : t.map_direct}</span>
+            </output>
+          )}
+          {pts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => { setPts([]); setRoute(null); }}
+              className={`pointer-events-auto flex h-11 items-center rounded-xl px-3 text-[13px] font-medium text-danger-600 transition-colors hover:bg-danger-500/10 dark:text-danger-400 lg:h-10 ${MAP_SURFACE}`}
+            >
+              {t.flt_clear}
+            </button>
+          )}
+          {measureOn && pts.length === 0 && (
+            <span role="status" className={`flex min-h-10 items-center rounded-xl px-3 text-[12.5px] text-fg-2 ${MAP_SURFACE}`}>
+              {t.map_measure_hint}
+            </span>
+          )}
+        </div>
+
+        {/* Position du curseur : latitude / longitude / altitude */}
+        <dl
+          aria-label={c.cursor}
+          className={`flex max-w-[calc(100%-9.5rem)] flex-wrap items-center gap-x-3 gap-y-0.5 rounded-xl px-3 py-1.5 font-mono text-[11.5px] tabular-nums text-fg lg:max-w-full ${MAP_SURFACE}`}
+        >
+          <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.wz_lat}</dt><dd><span ref={latRef}>—</span></dd></div>
+          <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.wz_lng}</dt><dd><span ref={lngRef}>—</span></dd></div>
+          <div className="flex gap-1.5"><dt className="font-sans text-fg-3">{t.map_alt}</dt><dd><span ref={altRef}>—</span></dd></div>
+        </dl>
       </div>
     </div>
   );
 }
-

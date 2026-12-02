@@ -6,15 +6,17 @@ import type { ReceiptState } from "@/lib/comms/receipts";
 /**
  * Les coches d'un de mes messages : une (envoyé), deux (remis), deux colorées
  * (lu). Le libellé porte l'état : la couleur ne le dit jamais seule.
- * `bubble` : posée sur la bulle dorée ; `list` : dans le fil du centre.
+ * `bubble` : posée sur un aplat d'accent ; `list` : dans le fil du centre.
  */
 export function Receipt({ state, tone = "list" }: { state: ReceiptState; tone?: "bubble" | "list" }) {
   const t = useDict();
   const label = state === "read" ? t.ch_read : state === "delivered" ? t.ch_delivered : t.ch_sent;
+  // Sur un aplat d'accent, l'encre est celle de l'aplat (`accent-on`), seule à
+  // y rester lisible dans les deux thèmes ; dans le fil, elle suit la surface.
   const couleur =
-    state === "read"
-      ? tone === "bubble" ? "text-blue-700" : "text-blue-500"
-      : tone === "bubble" ? "text-rdia-900/55" : "text-gray-400 dark:text-rdia-400";
+    tone === "bubble"
+      ? state === "read" ? "text-accent-on" : "text-accent-on/60"
+      : state === "read" ? "text-blue-700 dark:text-blue-400" : "text-fg-3";
   return (
     <span role="img" aria-label={label} title={label} className={`inline-flex shrink-0 items-center ${couleur}`}>
       <svg viewBox="0 0 24 24" width={15} height={12} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

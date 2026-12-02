@@ -87,20 +87,25 @@ export function quakePopup(map: maplibregl.Map, q: Quake, lang: Lang): maplibreg
 
   const fx = FLUX[lang];
   const mc = qMagHex(q.mag);
+  const fermer = useArgos.getState().modulesDict.carte.close;
   const el = document.createElement("div");
   el.style.width = "300px";
+  // Texte et fond suivent le thème (classes du design system) ; seule la
+  // pastille de magnitude garde sa couleur de classe, la même que le point.
   el.innerHTML = `
-    <div style="display:flex;gap:10px;align-items:flex-start;padding:12px">
-      <span style="display:inline-flex;min-width:44px;justify-content:center;align-items:center;border-radius:8px;padding:4px 8px;font-weight:700;font-family:monospace;background:${mc.bg};color:${mc.fg}">${q.mag.toFixed(1)}</span>
-      <div style="min-width:0;flex:1;color:#fff">
-        <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(q.region)}</div>
-        <div style="margin-top:6px;font-family:monospace;font-size:11px;line-height:1.6;color:rgba(255,255,255,.72)">
+    <div class="flex items-start gap-2.5 p-3">
+      <span class="inline-flex min-w-[44px] items-center justify-center rounded-lg px-2 py-1 font-mono text-[14px] font-bold" style="background:${mc.bg};color:${mc.fg}">${q.mag.toFixed(1)}</span>
+      <div class="min-w-0 flex-1">
+        <div class="truncate text-[13px] font-semibold text-fg">${esc(q.region)}</div>
+        <div class="mt-1.5 font-mono text-[11px] leading-relaxed text-fg-2">
           ${fx.seis_col_depth}: ${Math.round(Math.abs(q.depth))} ${fx.seis_km} · ${fx.seis_agency}: ${esc(q.agency)}<br/>
           ${fx.seis_local}: ${qLocalTime(q.time, lang)}<br/>
           ${q.lat.toFixed(3)}, ${q.lon.toFixed(3)}
         </div>
       </div>
-      <button data-close aria-label="fermer" style="background:none;border:none;color:rgba(255,255,255,.6);cursor:pointer;padding:2px;font-size:15px;line-height:1">&#10005;</button>
+      <button type="button" data-close aria-label="${esc(fermer)}" title="${esc(fermer)}" class="-me-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>`;
   el.querySelector("[data-close]")?.addEventListener("click", () => useArgos.getState().selectQuake(null));
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 20, maxWidth: "320px", className: "quake-popup" })

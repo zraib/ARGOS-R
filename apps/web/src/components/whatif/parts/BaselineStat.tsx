@@ -1,19 +1,12 @@
-"use client";
+import type { ReactNode } from "react";
 
-
-
-// ============================================================================
-// Sous-composants UI
-// ============================================================================
-export function BaselineStat({ label, value }: { label: string; value: string }) {
+/** Une mesure de la situation de base : libellé, valeur, précision éventuelle. À poser dans un `<dl>`. */
+export function BaselineStat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
-    <div className="rounded-lg border border-gray-100 bg-gray-50/70 px-2 py-1.5 dark:border-rdia-600 dark:bg-rdia-800/40">
-      <div className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">
-        {label}
-      </div>
-      <div className="mt-0.5 font-mono text-[12px] font-semibold text-gray-800 dark:text-rdia-100">
-        {value}
-      </div>
+    <div className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-2">
+      <dt className="truncate text-xs text-fg-2">{label}</dt>
+      <dd className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-fg">{value}</dd>
+      {sub && <dd className="mt-0.5 text-[11px] leading-snug text-fg-3">{sub}</dd>}
     </div>
   );
 }

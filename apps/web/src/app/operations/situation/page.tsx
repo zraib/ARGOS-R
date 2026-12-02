@@ -4,12 +4,16 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { Panel } from "@/components/ui/Panel";
+import { Pill, type Tone } from "@/components/ui/Pill";
+import { Segmented } from "@/components/ui/Segmented";
+import { StatTile } from "@/components/ui/StatTile";
 import { KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { ChartCard, type ChartDatum } from "@/components/charts/ChartCard";
 import { LineAreaChart } from "@/components/charts/LineAreaChart";
 import { DonutChart } from "@/components/charts/DonutChart";
+import { SERIE } from "@/components/charts/palette";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { StatTile } from "@/components/flux/FluxUI";
 import { occBarClass, sevBadge, typeLabel } from "@/lib/helpers";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { aggregateCasualties, filterActiveIncidents, incidentColor, semanticChipsForType } from "@/lib/derive";
@@ -19,38 +23,25 @@ import type { HospitalKind, Incident, Lang } from "@/lib/types";
 import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
+import { casualtyLabelOf, casualtyLabels } from "@/components/incidents/incidentView";
 
 // ============================================================================
-// Tableau de bord national — LANGAGE VISUEL DE LA PLATEFORME, pas un magazine.
+// Situation nationale — le tableau de bord du pays.
 //
-// La version précédente posait un « hero éditorial premium » (serif italique,
-// encres #1C1A17/#8A6D1B, surfaces ivoire) étranger au système de design
-// d'ARGOS : partout ailleurs, l'app parle en `.carte`, tokens rdia/or/danger,
-// sans-serif, clair ET sombre. Cette page revient dans le rang :
-//
-// - les KPI réutilisent `StatTile` (components/flux/FluxUI), LE patron KPI
-//   de la maison ;
-// - chaque tuile est une `.carte` avec l'en-tête standard des graphiques
-//   (patron CardShell de ChartCard) ;
+// - les chiffres clés prennent `StatTile`, le panneau `Panel` : les mêmes
+//   pièces que le reste de la plateforme ;
 // - chaque tuile garde son bouton « Agrandir » : la miniature montre la forme,
 //   la modale montre le DÉTAIL — graphique plus grand + table des valeurs
-//   exactes (recommandation d'accessibilité : un graphique seul n'est pas
-//   lisible par un lecteur d'écran, la table l'est) ;
-// - la topbar du shell affiche déjà « Tableau de bord » : aucun titre géant
-//   redondant, la donnée d'abord.
+//   exactes (un graphique seul n'est pas lisible par un lecteur d'écran, la
+//   table l'est) ;
+// - le bandeau de la coquille porte déjà le titre de la page : aucun titre
+//   redondant, la donnée d'abord ;
+// - une couleur ne dit qu'un état (critique, tendu, nominal). La teinte d'un
+//   type d'incident n'est qu'une pastille de repère à côté de son nom.
 // ============================================================================
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
-}
-
-interface Kpi {
-  label: string;
-  val: string;
-  sub: string;
-  subColor: string;
-  icon: string;
-  iconWrap: string;
 }
 
 type TileId = "evolution" | "casualties" | "moyens" | "hospitals" | "severity" | "feed" | "incidents";
@@ -58,6 +49,7 @@ type TileId = "evolution" | "casualties" | "moyens" | "hospitals" | "severity" |
 export default function DashboardPage() {
   const t = useDict();
   const m = useModules();
+  const si = m.operations.situation;
   const incidents = useArgos((s) => s.incidents);
   const hospitals = useArgos((s) => s.hospitals);
   const units = useArgos((s) => s.units);
@@ -90,49 +82,51 @@ export default function DashboardPage() {
   const deployedUnits = units.filter((u) => u.dispo === "deployed");
   const effDeployed = deployedUnits.reduce((a, u) => a + u.eff, 0);
   const effTotal = units.reduce((a, u) => a + u.eff, 0);
-  const fmtInt = (n: number) => n.toLocaleString("fr-FR");
+  const fmtInt = (n: number) => n.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const dimLabels = useMemo(() => casualtyLabels(m), [m]);
 
   // 5e KPI : niveau global de conscience situationnelle (IA + repli).
   const kpiSA = useMemo(() => {
     if (!situational) return null;
-    const levelMap: Record<Lowercase<typeof situational.niveauGlobal>, { tint: "red" | "amber" | "green" | "blue"; label: string }> = {
-      alerte_rouge: { tint: "red", label: "Alerte rouge" },
-      vigilance: { tint: "amber", label: "Vigilance renforcée" },
-      surveillance: { tint: "blue", label: "Surveillance" },
-      calme: { tint: "green", label: "Calme" },
+    const levelMap: Record<Lowercase<typeof situational.niveauGlobal>, { tint: "danger" | "amber" | "green" | "blue"; tone: Tone; text: string; label: string }> = {
+      alerte_rouge: { tint: "danger", tone: "red", text: "text-danger-600 dark:text-danger-400", label: m.situational.level_alerte_rouge },
+      vigilance: { tint: "amber", tone: "amber", text: "text-amber-700 dark:text-amber-400", label: m.situational.level_vigilance },
+      surveillance: { tint: "blue", tone: "blue", text: "text-blue-700 dark:text-blue-400", label: m.situational.level_surveillance },
+      calme: { tint: "green", tone: "green", text: "text-emerald-700 dark:text-emerald-400", label: m.situational.level_calme },
     };
     const meta = levelMap[situational.niveauGlobal];
-    const iconWrap =
-      meta.tint === "red" ? "bg-danger-500/10 text-danger-500" :
-      meta.tint === "amber" ? "bg-or-500/15 text-or-500" :
-      meta.tint === "green" ? "bg-green-500/10 text-green-600" : "bg-blue-500/10 text-blue-500";
-    const subColor =
-      meta.tint === "red" ? "text-danger-500" :
-      meta.tint === "amber" ? "text-or-500" :
-      meta.tint === "green" ? "text-green-600" : "text-blue-500";
     const nHot = situational.pointsChauds.length;
-    const sub = `${meta.label}${nHot ? ` · ${nHot} point(s) chaud(s)` : ""} · ${tpl(m.situational.ongoing_incidents, { n: situational.totalIncidents })}`;
-    return { score: situational.scoreGlobal, sub, iconWrap, subColor } as const;
-  }, [situational]);
+    const context = [
+      nHot > 0 ? tpl(si.hotspots, { n: nHot }) : "",
+      tpl(m.situational.ongoing_incidents, { n: situational.totalIncidents }),
+    ].filter(Boolean).join(" · ");
+    return { score: situational.scoreGlobal, context, ...meta } as const;
+  }, [situational, m, si]);
 
   // Chaque chiffre vient de l'API (incidents, unités, hôpitaux déclarés) ;
   // sans source, « — ». Pas de variation « +N · 24h » : rien ne la mesure.
   const bedsSub = [
-    fieldHosps.length > 0 ? `+${fmtInt(bedsField)} HMC` : "",
+    fieldHosps.length > 0 ? tpl(si.beds_field, { n: fmtInt(bedsField) }) : "",
     unreported > 0 ? tpl(t.kpi_beds_unreported, { n: unreported }) : "",
   ].filter(Boolean).join(" · ");
-  const kpis: Kpi[] = [
-    { label: t.kpi_inc, val: String(activeInc), sub: "", subColor: "text-danger-500", icon: KPI_ICONS.incidents, iconWrap: "bg-danger-500/10 text-danger-500" },
-    { label: t.kpi_pers, val: units.length > 0 ? fmtInt(effDeployed) : "—", sub: units.length > 0 ? `/ ${fmtInt(effTotal)}` : "", subColor: "text-or-500", icon: KPI_ICONS.personnel, iconWrap: "bg-or-500/15 text-or-500" },
-    { label: t.kpi_beds, val: hasBeds ? fmtInt(bedsFixed + bedsField) : "—", sub: hasBeds ? bedsSub : t.hosp_not_reported, subColor: "text-green-600", icon: KPI_ICONS.beds, iconWrap: "bg-green-500/10 text-green-600" },
-    { label: t.kpi_units, val: String(units.length), sub: units.length > 0 ? `${deployedUnits.length} ${t.u_deployed.toLowerCase()}` : "", subColor: "text-blue-500", icon: KPI_ICONS.units, iconWrap: "bg-blue-500/10 text-blue-500" },
-  ];
+  /**
+   * Valeur d'un chiffre clé suivie de sa précision, écrite DESSOUS : à cinq
+   * tuiles de front il ne reste pas la place de l'écrire à côté du nombre, et
+   * une précision coupée (« dont 58 e… ») ne renseigne personne.
+   */
+  const withDetail = (value: string, detail: string, tone = "text-fg-3"): ReactNode =>
+    detail ? (
+      <>
+        {value}
+        <span className={cn("mt-1 block whitespace-normal text-[11px] font-medium leading-tight", tone)}>{detail}</span>
+      </>
+    ) : value;
 
   // Moyens : les unités du registre selon leur disponibilité.
   const chartMoyens: ChartDatum[] = units.length === 0 ? [] : [
-    { label: t.u_deployed, value: deployedUnits.length, couleur: "#C9A84C" },
-    { label: t.u_ready, value: units.filter((u) => u.dispo === "ready").length, couleur: "#10B981" },
-    { label: t.u_standby, value: units.filter((u) => u.dispo === "standby").length, couleur: "#3B82F6" },
+    { label: t.u_deployed, value: deployedUnits.length, couleur: SERIE.accent },
+    { label: t.u_ready, value: units.filter((u) => u.dispo === "ready").length, couleur: SERIE.nominal },
+    { label: t.u_standby, value: units.filter((u) => u.dispo === "standby").length, couleur: SERIE.info },
   ].filter((d) => d.value > 0);
 
   // ===== Bilan humain · un seul useMemo via le helper source unique (derive.ts)
@@ -152,7 +146,7 @@ export default function DashboardPage() {
     hospitals: t.dash_hosp,
     severity: m.analytics.severity_dist,
     feed: t.feed,
-    incidents: t.dash_incidents ?? "Incidents",
+    incidents: t.dash_incidents,
   };
 
   /**
@@ -163,11 +157,11 @@ export default function DashboardPage() {
   const body = (id: TileId, detail = false): ReactNode => {
     switch (id) {
       case "evolution": {
-        if (!dashStats) return <Empty />;
+        if (!dashStats) return <Empty label={m.operations.mosaic.loading} />;
         // Les incidents sans date (déclarés avant qu'on la note) ne sont pas
         // dans la série : on le dit plutôt que de les placer à un jour inventé.
         const undated = dashStats.undated > 0 ? (
-          <p className="shrink-0 text-[10.5px] text-gray-400 dark:text-rdia-400">{tpl(t.dash_undated, { n: dashStats.undated })}</p>
+          <p className="shrink-0 text-xs text-fg-3">{tpl(t.dash_undated, { n: dashStats.undated })}</p>
         ) : null;
         const chart = (
           <LineAreaChart bare titre={t.dash_evolution} data={dashStats.evolution} labelOpened={t.dash_opened} labelClosed={t.dash_closed} />
@@ -185,7 +179,8 @@ export default function DashboardPage() {
             <div className="min-h-0 flex-1">{chart}</div>
             {undated}
             <DetailTable
-              cols={["", t.dash_opened, t.dash_closed]}
+              caption={t.dash_evolution}
+              cols={[si.col_day, t.dash_opened, t.dash_closed]}
               rows={dashStats.evolution.map((p) => [p.d, String(p.opened), String(p.closed)])}
             />
           </div>
@@ -193,173 +188,110 @@ export default function DashboardPage() {
       }
       case "casualties": {
         return (
-          <div className="flex h-full min-h-0 w-full flex-col gap-2">
-            {/* ==== 6 KPI systématiques · Décès · Contaminés · Infectés · Blessés · Disparus · Secourus (+ Exposés si > 0) ==== */}
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
-              {semKpis.map((k) => {
-                const dim = k.value === 0 ? " opacity-60" : "";
-                return (
-                  <div
-                    key={k.key}
-                    className={`flex min-h-0 flex-col items-center justify-center rounded-md border-t-2 ${k.color.br} ${k.color.bg} px-1.5 py-1.5 text-center${dim}`}
-                  >
-                    <span className={`text-[20px] font-black leading-none tabular-nums ${k.color.text}`}>{k.value}</span>
-                    <span
-                      className={`mt-0.5 max-w-full text-[9.5px] font-bold uppercase tracking-[0.05em] break-all leading-tight ${k.color.text}`}
-                      style={{ hyphens: "auto" } as React.CSSProperties}
-                    >
-                      {k.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="flex h-full min-h-0 w-full flex-col gap-3">
+            {/* ==== Dimensions systématiques · Décès · Contaminés · Infectés · Blessés · Disparus · Secourus (+ Exposés si > 0) ==== */}
+            <dl className="grid shrink-0 grid-cols-3 gap-1.5 lg:grid-cols-6">
+              {semKpis.map((k) => (
+                <div key={k.key} className="flex min-w-0 flex-col-reverse rounded-lg bg-surface-2 px-2 py-1.5 text-center">
+                  <dt className="truncate text-[11px] leading-tight text-fg-2" title={dimLabels[k.key]}>{dimLabels[k.key]}</dt>
+                  {/* Seuls les décès portent le rouge ; un zéro se lit en retrait. */}
+                  <dd className={cn("text-xl font-semibold leading-tight tabular-nums", k.value === 0 ? "text-fg-3" : k.key === "dead" ? "text-danger-600 dark:text-danger-400" : "text-fg")}>
+                    {fmtInt(k.value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-            {/* ==== Répartition par catégorie + top incidents (2 colonnes) ==== */}
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden md:grid-cols-2">
+            {/* ==== Répartition par catégorie + incidents les plus lourds (2 colonnes) ==== */}
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2">
               {/* Colonne gauche · répartition par type (défile) */}
-              <div className="flex min-h-0 flex-col gap-1 overflow-hidden">
-                <div className="flex items-center justify-between px-0.5">
-                  <span className="text-[10.5px] font-black uppercase tracking-[0.12em] text-gray-500 dark:text-rdia-400">
-                    {t.dash_by_type ?? "Par type"}
-                  </span>
+              <section className="flex min-h-0 flex-col gap-1.5">
+                <div className="flex min-h-[24px] items-center justify-between gap-2">
+                  <h3 className={SUBHEAD}>{t.dash_by_type}</h3>
                   {filterType && (
-                    <button
-                      type="button"
-                      onClick={() => setFilterType(null)}
-                      className="text-[10px] font-bold text-gray-400 hover:text-gray-600 dark:hover:text-rdia-300"
-                    >
-                      ← {t.flt_all}
+                    <button type="button" onClick={() => setFilterType(null)} className="text-xs font-medium text-accent underline-offset-2 hover:underline">
+                      {m.operations.mosaic.clear_filters}
                     </button>
                   )}
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pe-0.5">
+                <ul className={LIST}>
                   {casualtiesByType.length === 0 ? (
-                    <div className="flex h-full items-center justify-center text-[11px] text-gray-400 dark:text-rdia-400">
-                      —
-                    </div>
+                    <li className="flex h-full items-center justify-center text-xs text-fg-3">{si.no_toll}</li>
                   ) : casualtiesByType.map((r) => {
-                    const hex = incidentColor(r.type);
                     const active = filterType === r.type;
-                    const { main: mainDim, secondary: secondaryDimChips } = semanticChipsForType(r);
+                    const { main, secondary } = semanticChipsForType(r);
+                    const chips = main ? [main, ...secondary] : secondary;
                     return (
-                      <button
-                        key={r.type}
-                        type="button"
-                        onClick={() => setFilterType(active ? null : r.type)}
-                        className={cn(
-                          "flex flex-col gap-1.5 rounded-md border px-1.5 py-1.5 text-start transition-all duration-150",
-                          active
-                            ? "border-transparent text-white shadow-sm"
-                            : "border-gray-200/60 bg-white/70 hover:border-gray-300 dark:border-white/10 dark:bg-white/[0.04]",
-                        )}
-                        style={active ? { backgroundColor: hex } : undefined}
-                      >
-                        {/* Ligne 1 · type + Σ total */}
-                        <div className="flex w-full items-center gap-1.5">
-                          <span
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: active ? "rgba(255,255,255,0.9)" : hex }}
-                          />
-                          <span className={cn(
-                            "min-w-0 flex-1 truncate text-[11.5px] font-extrabold leading-snug",
-                            active ? "text-white" : "text-gray-800 dark:text-rdia-100",
-                          )}>
-                            {typeLabel(r.type, incidentTypes, lang)}
+                      <li key={r.type}>
+                        <button
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setFilterType(active ? null : r.type)}
+                          className={cn(ROW_BTN, "flex-col items-stretch gap-1", active && "border-accent bg-accent-fill/15")}
+                        >
+                          {/* Ligne 1 · type + total des victimes */}
+                          <span className="flex w-full items-center gap-2">
+                            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: incidentColor(r.type) }} />
+                            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{typeLabel(r.type, incidentTypes, lang)}</span>
+                            <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg" title={tpl(si.total_victims, { n: r.total })}>
+                              <span aria-hidden>{fmtInt(r.total)}</span>
+                              <span className="sr-only">{tpl(si.total_victims, { n: r.total })}</span>
+                            </span>
                           </span>
-                          <span
-                            className={cn(
-                              "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black tabular-nums",
-                              active ? "bg-white/25 text-white" : "text-white",
-                            )}
-                            style={!active ? { backgroundColor: hex } : undefined}
-                          >
-                            Σ{r.total}
-                          </span>
-                        </div>
-                        {/* Ligne 2 · chips sémantiques (contaminés, exposés…) */}
-                        <div className="flex w-full flex-wrap items-center gap-1">
-                          {mainDim && (
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px] font-bold leading-none",
-                                active ? "bg-white/25 text-white" : "text-white",
-                              )}
-                              style={!active ? { backgroundColor: mainDim.hex } : undefined}
-                            >
-                              {mainDim.label} <span className="font-mono tabular-nums">{mainDim.v}</span>
+                          {/* Ligne 2 · détail par dimension (contaminés, exposés…) */}
+                          {chips.length > 0 && (
+                            <span className="flex w-full flex-wrap gap-x-3 gap-y-0.5 ps-4 text-xs text-fg-2">
+                              {chips.map((ch) => (
+                                <span key={ch.label}>
+                                  {casualtyLabelOf(ch.label, dimLabels)} <span className="font-medium tabular-nums text-fg">{fmtInt(ch.v)}</span>
+                                </span>
+                              ))}
                             </span>
                           )}
-                          {secondaryDimChips.map((ch) => (
-                            <span
-                              key={ch.label}
-                              className={cn(
-                                "inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[8.5px] font-bold leading-none",
-                                active ? "bg-white/20 text-white/90" : "",
-                              )}
-                              style={!active ? { backgroundColor: `${ch.hex}16`, color: ch.hex } : undefined}
-                            >
-                              {ch.label} <span className="font-mono tabular-nums">{ch.v}</span>
-                            </span>
-                          ))}
-                          {!mainDim && secondaryDimChips.length === 0 && r.total === 0 && (
-                            <span className="text-[9px] font-semibold text-gray-400 dark:text-rdia-500">—</span>
-                          )}
-                        </div>
-                      </button>
+                        </button>
+                      </li>
                     );
                   })}
-                </div>
-              </div>
+                </ul>
+              </section>
 
-              {/* Colonne droite · top incidents par impact (défile) */}
-              <div className="flex min-h-0 flex-col gap-1 overflow-hidden">
-                <span className="px-0.5 text-[10.5px] font-black uppercase tracking-[0.12em] text-gray-500 dark:text-rdia-400">
-                  Top · impact
-                </span>
-                <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pe-0.5">
+              {/* Colonne droite · incidents au bilan le plus lourd (défile) */}
+              <section className="flex min-h-0 flex-col gap-1.5">
+                <div className="flex min-h-[24px] items-center">
+                  <h3 className={SUBHEAD}>{si.top_impact}</h3>
+                </div>
+                <ol className={LIST}>
                   {topImpactIncidents.length === 0 ? (
-                    <div className="flex h-full items-center justify-center text-[11px] text-gray-400 dark:text-rdia-400">
-                      —
-                    </div>
+                    <li className="flex h-full items-center justify-center text-xs text-fg-3">{si.no_toll}</li>
                   ) : topImpactIncidents.map(({ i: inc, impact }, idx) => {
                     const sev = sevBadge(inc.sev, t);
-                    const sevC = sev.type === "high" ? "bg-danger-500" : sev.type === "medium" ? "bg-or-500" : "bg-green-500";
                     return (
-                      <button
-                        key={inc.id}
-                        type="button"
-                        onClick={() => setSelIncident(inc)}
-                        className="group flex items-center gap-1.5 rounded-md border border-gray-200/60 bg-white/70 px-1.5 py-1.5 text-start transition hover:border-gray-300 hover:bg-white dark:border-white/10 dark:bg-white/[0.04]"
-                      >
-                        <span className="w-4 shrink-0 text-center font-mono text-[10px] font-black tabular-nums text-gray-400 dark:text-rdia-500">
-                          {idx + 1}
-                        </span>
-                        <span className={`h-2 w-2 shrink-0 rounded-full ${sevC}`} />
-                        <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold leading-snug text-gray-800 dark:text-rdia-100">
-                          {inc.titre}
-                        </span>
-                        <span className="shrink-0 rounded-md bg-gray-900/90 px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums text-white dark:bg-white dark:text-gray-900">
-                          Σ{impact}
-                        </span>
-                        <Icon
-                          path={UI_ICONS.chevronRight}
-                          size={11}
-                          className="shrink-0 text-gray-400 group-hover:text-rdia-500 dark:group-hover:text-rdia-300"
-                        />
-                      </button>
+                      <li key={inc.id}>
+                        <button type="button" onClick={() => setSelIncident(inc)} className={cn(ROW_BTN, "group items-center gap-2")}>
+                          <span aria-hidden className="w-4 shrink-0 text-center text-xs tabular-nums text-fg-3">{idx + 1}</span>
+                          <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", SEV_DOT[inc.sev])} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium text-fg">{inc.titre}</span>
+                            <span className="block truncate text-xs text-fg-2">{sev.label} · {inc.region}</span>
+                          </span>
+                          {/* Le total se lit d'abord : encre inversée, la seule de la tuile. */}
+                          <span className="shrink-0 rounded-md bg-fg px-1.5 py-0.5 text-xs font-semibold tabular-nums text-app" title={tpl(si.total_victims, { n: impact })}>
+                            <span aria-hidden>{fmtInt(impact)}</span>
+                            <span className="sr-only">{tpl(si.total_victims, { n: impact })}</span>
+                          </span>
+                          <Icon path={UI_ICONS.chevronRight} size={12} className="shrink-0 text-fg-3 transition-colors group-hover:text-fg rtl:rotate-180" />
+                        </button>
+                      </li>
                     );
                   })}
-                </div>
-              </div>
+                </ol>
+              </section>
             </div>
           </div>
         );
       }
       case "moyens": {
-        if (chartMoyens.length === 0) {
-          return <div className="flex h-full items-center justify-center text-center text-xs text-gray-400 dark:text-rdia-400">{t.dash_moyens_empty}</div>;
-        }
+        if (chartMoyens.length === 0) return <Empty label={t.dash_moyens_empty} />;
         const chart = <DonutChart compact={!detail} bare titre={t.chart_moyens} data={chartMoyens} />;
         if (!detail) return chart;
         const total = chartMoyens.reduce((a, d) => a + d.value, 0);
@@ -367,8 +299,9 @@ export default function DashboardPage() {
           <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="min-h-0 flex-1">{chart}</div>
             <DetailTable
-              cols={["", "", "%"]}
-              rows={chartMoyens.map((d) => [d.label, String(d.value), `${Math.round((d.value / Math.max(1, total)) * 100)} %`])}
+              caption={t.chart_moyens}
+              cols={[si.col_state, si.col_count, si.col_share]}
+              rows={chartMoyens.map((d) => [d.label, String(d.value), tpl(si.pct, { n: Math.round((d.value / Math.max(1, total)) * 100) })])}
               swatches={chartMoyens.map((d) => d.couleur)}
             />
           </div>
@@ -379,38 +312,32 @@ export default function DashboardPage() {
           // Réseau militaire en tête, puis le civil trié par saturation
           // décroissante (tri effectué par l'API) — la liste défile. En mode
           // agrandi, le nom complet + la ville remplacent le libellé tronqué.
-          <div className="flex h-full flex-col gap-2 overflow-y-auto pe-1">
+          <ul className="flex flex-col gap-2.5">
             {dashStats.hospitals.map((h) => (
-              <div key={h.id} className="flex items-center gap-2 sm:gap-2.5">
+              <li key={h.id} className="flex items-center gap-2 sm:gap-2.5">
                 <HealthGlyph kind={(h.kind ?? "civ") as HospitalKind} size={15} />
-                <span
-                  className={cn(
-                    "shrink-0 truncate text-xs text-gray-600 dark:text-rdia-200",
-                    detail ? "w-64" : "w-24 sm:w-36",
-                  )}
-                  title={`${h.nom} · ${h.ville}`}
-                >
+                <span className={cn("shrink-0 truncate text-[13px] text-fg", detail ? "w-40 sm:w-64" : "w-24 sm:w-36")} title={`${h.nom} · ${h.ville}`}>
                   {detail ? `${h.nom} · ${h.ville}` : h.nom}
                 </span>
                 {h.occPct === null ? (
                   // Aucune déclaration : ni barre ni pourcentage, un libellé.
-                  <span className="min-w-0 flex-1 truncate text-end text-[11px] italic text-gray-400 dark:text-rdia-400">{t.hosp_not_reported}</span>
+                  <span className="min-w-0 flex-1 truncate text-end text-xs italic text-fg-3">{t.hosp_not_reported}</span>
                 ) : (
                   <>
                     <div className="min-w-0 flex-1"><ProgressBar value={h.occPct} fill={occBarClass(h.occPct)} /></div>
-                    <span className="w-10 shrink-0 text-end font-mono text-xs tabular-nums text-gray-500 dark:text-rdia-300">{h.occPct} %</span>
+                    <span className="w-11 shrink-0 text-end font-mono text-xs tabular-nums text-fg-2">{tpl(si.pct, { n: h.occPct })}</span>
                   </>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
-        ) : <Empty />;
+          </ul>
+        ) : <Empty label={m.operations.mosaic.loading} />;
       case "severity": {
-        if (!dashStats) return <Empty />;
+        if (!dashStats) return <Empty label={m.operations.mosaic.loading} />;
         const data: ChartDatum[] = [
-          { label: t.sev_high, value: dashStats.severity.high, couleur: "#EF4444" },
-          { label: t.sev_med, value: dashStats.severity.medium, couleur: "#C9A84C" },
-          { label: t.sev_low, value: dashStats.severity.low, couleur: "#10B981" },
+          { label: t.sev_high, value: dashStats.severity.high, couleur: SERIE.critique },
+          { label: t.sev_med, value: dashStats.severity.medium, couleur: SERIE.tendu },
+          { label: t.sev_low, value: dashStats.severity.low, couleur: SERIE.neutre },
         ];
         const chart = <ChartCard bare titre={m.analytics.severity_dist} type="bars" data={data} />;
         if (!detail) return chart;
@@ -419,24 +346,27 @@ export default function DashboardPage() {
           <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="min-h-0 flex-1">{chart}</div>
             <DetailTable
-              cols={["", "", "%"]}
-              rows={data.map((d) => [d.label, String(d.value), `${Math.round((d.value / Math.max(1, total)) * 100)} %`])}
+              caption={m.analytics.severity_dist}
+              cols={[t.col_sev, si.col_count, si.col_share]}
+              rows={data.map((d) => [d.label, String(d.value), tpl(si.pct, { n: Math.round((d.value / Math.max(1, total)) * 100) })])}
               swatches={data.map((d) => d.couleur)}
             />
           </div>
         );
       }
       case "feed":
-        return (
-          <div className="flex h-full flex-col gap-1.5 overflow-y-auto">
+        return feed.length === 0 ? (
+          <Empty label={t.idash_timeline_none} />
+        ) : (
+          <ol className="flex flex-col">
             {feed.map((f, i) => (
-              <div key={`${f.time}-${i}`} className="flex items-center gap-2 border-b border-gray-100 py-1 dark:border-rdia-700/50 sm:gap-2.5">
-                <span className="w-9 shrink-0 font-mono text-[11px] text-gray-400 dark:text-rdia-400 sm:text-[10px]">{f.time}</span>
-                <span className={`h-2 w-2 shrink-0 rounded-full ${f.c}`} />
-                <span className={cn("min-w-0 flex-1 text-xs text-gray-700 dark:text-rdia-100", !detail && "truncate")}>{f.txt}</span>
-              </div>
+              <li key={`${f.time}-${i}`} className="flex items-center gap-2.5 border-b border-line py-1.5 last:border-b-0">
+                <span className="w-10 shrink-0 font-mono text-xs tabular-nums text-fg-3">{f.time}</span>
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${f.c}`} />
+                <span className={cn("min-w-0 flex-1 text-[13px] text-fg", !detail && "truncate")} title={detail ? undefined : f.txt}>{f.txt}</span>
+              </li>
             ))}
-          </div>
+          </ol>
         );
       case "incidents":
         return (
@@ -453,130 +383,105 @@ export default function DashboardPage() {
     }
   };
 
-  const dateHero = useMemo(() => {
-    const d = new Date();
-    const j = String(d.getDate()).padStart(2, "0");
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    return `${j}/${mm}/${d.getFullYear()}`;
-  }, []);
+  const today = useMemo(() => new Date(), []);
+  const expand = (id: TileId) => <ExpandButton label={tpl(si.expand_named, { title: titleOf[id] })} hint={t.dash_expand} onClick={() => setExpanded(id)} />;
+  const tile = (id: TileId, className = "") => (
+    <Panel title={titleOf[id]} actions={expand(id)} className={cn("min-h-0", className)}>
+      {/* Le panneau garde sa hauteur de rangée : c'est son corps qui défile. */}
+      <div className="h-full min-h-0 overflow-y-auto overscroll-contain">{body(id)}</div>
+    </Panel>
+  );
 
   return (
-    // Sous `lg`, la grille ne tient plus dans une hauteur d'écran : la page
-    // reprend un flux vertical normal et c'est `<main>` qui défile.
-    <section className="flex flex-col gap-4 animate-fade-in lg:h-full">
-      {/* ===== Bandeau : KPI (patron StatTile de la maison) + état IA + onglets.
-           La topbar du shell porte déjà le titre de la page — pas de hero
-           redondant, la donnée d'abord. ===== */}
-      <header className="shrink-0 space-y-3">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-          {kpis.map((k) => (
-            <StatTile
-              key={k.label}
-              icon={k.icon}
-              iconWrap={k.iconWrap}
-              label={k.label}
-              value={k.val}
-              sub={k.sub}
-              subColor={k.subColor}
-            />
-          ))}
+    // La page remplit l'écran quand il est assez haut (mur d'images) ; en
+    // dessous, les rangées gardent une hauteur lisible et c'est `<main>` qui défile.
+    <div className="flex flex-col gap-4 animate-fade-in lg:shrink-0 lg:grow">
+      {/* 1. Chiffres clés */}
+      <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-5">
+        <StatTile label={t.kpi_inc} value={fmtInt(activeInc)} icon={KPI_ICONS.incidents} tint="gray" />
+        <StatTile
+          label={t.kpi_pers}
+          value={units.length > 0 ? withDetail(fmtInt(effDeployed), tpl(si.of_total, { n: fmtInt(effTotal) })) : "—"}
+          icon={KPI_ICONS.personnel}
+          tint="gray"
+        />
+        <StatTile
+          label={t.kpi_beds}
+          value={hasBeds ? withDetail(fmtInt(bedsFixed + bedsField), bedsSub) : withDetail("—", t.hosp_not_reported)}
+          icon={KPI_ICONS.beds}
+          tint="green"
+        />
+        <StatTile
+          label={t.kpi_units}
+          value={units.length > 0 ? withDetail(fmtInt(units.length), tpl(si.units_deployed, { n: deployedUnits.length })) : fmtInt(units.length)}
+          icon={KPI_ICONS.units}
+          tint="gray"
+        />
+        <div className="col-span-2 grid lg:col-span-1">
           {kpiSA ? (
             <StatTile
-              icon={UI_ICONS.sparkles}
-              iconWrap={kpiSA.iconWrap}
               label={t.dash_tab_ai}
-              value={`${kpiSA.score}/100`}
-              sub={kpiSA.sub}
-              subColor={kpiSA.subColor}
+              value={withDetail(tpl(si.score_short, { n: kpiSA.score }), kpiSA.label, kpiSA.text)}
+              icon={UI_ICONS.sparkles}
+              tint={kpiSA.tint}
             />
           ) : (
-            <StatTile
-              icon={UI_ICONS.sparkles}
-              iconWrap="bg-gray-500/10 text-gray-400"
-              label={t.dash_tab_ai}
-              value="—"
-              sub={t.sa_init}
-            />
+            <StatTile label={t.dash_tab_ai} value={withDetail("—", t.sa_init)} icon={UI_ICONS.sparkles} tint="gray" />
           )}
         </div>
-
-        {/* Onglets vue opérationnelle / analyse IA + date du jour */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="tablist"
-            aria-label={t.nav_dash}
-            className="flex overflow-hidden rounded-lg border border-gray-200 bg-white p-1 dark:border-rdia-600 dark:bg-rdia-700"
-          >
-            {([
-              ["ops", t.dash_tab_ops],
-              ["ia", t.dash_tab_ai],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={view === id}
-                onClick={() => setView(id)}
-                className={cn(
-                  "min-h-[38px] rounded-md px-4 text-xs font-semibold transition-colors duration-200",
-                  view === id
-                    ? "bg-rdia-600 text-white dark:bg-or-500 dark:text-rdia-900"
-                    : "text-gray-500 hover:text-rdia-600 dark:text-rdia-300 dark:hover:text-or-400",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <span className="font-mono text-[11px] tabular-nums text-gray-400 dark:text-rdia-400">{dateHero}</span>
-        </div>
-      </header>
-
-      {view === "ia" ? (
-        <div className="carte flex min-h-0 flex-1 flex-col">
-          <header className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-rdia-700/50 sm:px-5">
-            <h3 className="min-w-0 truncate text-sm font-semibold text-rdia-600 dark:text-rdia-50">{t.dash_ai_title}</h3>
-            {kpiSA ? (
-              <span className={cn(
-                "shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider",
-                kpiSA.subColor === "text-danger-500" ? "bg-danger-500/10 text-danger-500" :
-                kpiSA.subColor === "text-or-500" ? "bg-or-500/15 text-or-600 dark:text-or-400" :
-                kpiSA.subColor === "text-green-600" ? "bg-green-500/10 text-green-600" : "bg-blue-500/10 text-blue-500",
-              )}>
-                Score {kpiSA.score} / 100
-              </span>
-            ) : null}
-          </header>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 pe-2 sm:p-4">
-            <SituationalAwarenessPanel bare />
-          </div>
-        </div>
-      ) : (
-      <>
-      {/* Grille de tuiles ops :
-           - Mobile : 1 colonne · hauteurs naturelles
-           - Tablette md : 2 colonnes
-           - Desktop lg : 3 colonnes × 3 rangées (R3 plus haute pour la liste)
-           - R1 · bilan humain (2) + moyens (1)
-             R2 · évolution (1) + hôpitaux (1) + gravité (1)
-             R3 · fil (1) + incidents (2) */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:min-h-0 lg:flex-1 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)]">
-        <DashTile id="casualties" title={titleOf.casualties} onExpand={setExpanded} label={t.dash_expand} className="md:col-span-2">{body("casualties")}</DashTile>
-        <DashTile id="moyens" title={titleOf.moyens} onExpand={setExpanded} label={t.dash_expand} className="md:col-span-2 lg:col-span-1">{body("moyens")}</DashTile>
-        <DashTile id="evolution" title={titleOf.evolution} onExpand={setExpanded} label={t.dash_expand}>{body("evolution")}</DashTile>
-        <DashTile id="hospitals" title={titleOf.hospitals} onExpand={setExpanded} label={t.dash_expand}>{body("hospitals")}</DashTile>
-        <DashTile id="severity" title={titleOf.severity} onExpand={setExpanded} label={t.dash_expand}>{body("severity")}</DashTile>
-        <DashTile id="feed" title={titleOf.feed} onExpand={setExpanded} label={t.dash_expand}>{body("feed")}</DashTile>
-        <DashTile id="incidents" title={titleOf.incidents} className="min-h-[320px] sm:min-h-[360px] md:col-span-2 lg:min-h-0" onExpand={setExpanded} label={t.dash_expand}>
-          {body("incidents")}
-        </DashTile>
       </div>
-      </>
+
+      {/* 2. Barre d'outils : la vue à gauche, la date de la situation à droite */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <Segmented<"ops" | "ia">
+          label={t.nav_dash}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "ops", label: t.dash_tab_ops },
+            { value: "ia", label: t.dash_tab_ai },
+          ]}
+        />
+        <time dateTime={today.toISOString().slice(0, 10)} className="text-xs tabular-nums text-fg-3">
+          {tpl(si.as_of, { date: today.toLocaleDateString(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { day: "2-digit", month: "long", year: "numeric" }) })}
+        </time>
+      </div>
+
+      {/* 3. Contenu */}
+      {view === "ia" ? (
+        <Panel
+          title={t.dash_ai_title}
+          subtitle={kpiSA ? `${kpiSA.label} · ${kpiSA.context}` : undefined}
+          actions={kpiSA ? <Pill tone={kpiSA.tone} label={tpl(si.score, { n: kpiSA.score })} /> : undefined}
+        >
+          <SituationalAwarenessPanel bare />
+        </Panel>
+      ) : (
+        /* Grille des tuiles :
+           - téléphone : 1 colonne, hauteurs naturelles ;
+           - tablette (md) : 2 colonnes ;
+           - bureau (lg) : 3 colonnes × 3 rangées, chacune avec une hauteur
+             plancher — R1 bilan humain (2) + moyens (1) ; R2 évolution,
+             hôpitaux, gravité ; R3 fil (1) + incidents (2). La grille part
+             d'une base nulle et d'une hauteur minimale égale à la somme des
+             planchers et des deux gouttières : laissée à sa hauteur naturelle,
+             une rangée en `fr` s'étirerait à la taille de sa plus longue liste
+             au lieu de la faire défiler. */
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:min-h-[1062px] lg:flex-[1_1_0px] lg:grid-cols-3 lg:grid-rows-[minmax(340px,1fr)_minmax(250px,1fr)_minmax(440px,1.3fr)]">
+          {tile("casualties", "md:col-span-2")}
+          {tile("moyens", "md:col-span-2 lg:col-span-1")}
+          {tile("evolution", "max-lg:h-[280px]")}
+          {tile("hospitals", "max-lg:h-[320px]")}
+          {tile("severity")}
+          {tile("feed", "max-lg:h-[320px]")}
+          {tile("incidents", "max-lg:h-[680px] md:col-span-2")}
+        </div>
       )}
 
       {/* Tuile agrandie : même donnée, PLUS de détail (graphique à l'aise +
           table des valeurs). `dvh` et non `vh` pour la barre d'adresse mobile. */}
       <Modal open={expanded !== null} size="2xl" title={expanded ? titleOf[expanded] : ""} onClose={() => setExpanded(null)}>
-        <div className="h-[65dvh] sm:h-[72dvh] lg:h-[85dvh]">{expanded && body(expanded, true)}</div>
+        <div className="h-[65dvh] overflow-y-auto sm:h-[72dvh] lg:h-[80dvh]">{expanded && body(expanded, true)}</div>
       </Modal>
 
       {/* Modale détail d'incident (clic sur une ligne / une catégorie) */}
@@ -585,12 +490,24 @@ export default function DashboardPage() {
         incident={selIncident}
         onClose={() => setSelIncident(null)}
       />
-    </section>
+    </div>
   );
 }
 
-function Empty() {
-  return <div className="flex h-full items-center justify-center text-xs text-gray-400 dark:text-rdia-400">…</div>;
+const SUBHEAD = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
+/** Liste défilante d'une colonne de tuile ; le rembourrage laisse voir l'anneau de focus. */
+const LIST = "flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0.5 pe-1";
+/** Ligne cliquable d'une liste de tuile. */
+const ROW_BTN = "flex w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-start transition-colors hover:border-line-strong hover:bg-surface-3";
+/** Pastille de gravité : doublée du libellé écrit sur la même ligne. */
+const SEV_DOT: Record<Incident["sev"], string> = { high: "bg-danger-500", medium: "bg-amber-500", low: "bg-line-strong" };
+
+function Empty({ label }: { label: string }) {
+  return (
+    <div role="status" className="flex h-full min-h-[96px] items-center justify-center text-center text-xs text-fg-3">
+      {label}
+    </div>
+  );
 }
 
 /**
@@ -598,14 +515,15 @@ function Empty() {
  * complément d'accessibilité du SVG : lisible au lecteur d'écran, copiable,
  * sans ambiguïté d'échelle. `swatches` ajoute la pastille couleur de la série.
  */
-function DetailTable({ cols, rows, swatches }: { cols: string[]; rows: string[][]; swatches?: string[] }) {
+function DetailTable({ caption, cols, rows, swatches }: { caption: string; cols: string[]; rows: string[][]; swatches?: string[] }) {
   return (
-    <div className="max-h-56 shrink-0 overflow-y-auto rounded-lg border border-gray-100 dark:border-rdia-700/50">
+    <div className="max-h-56 shrink-0 overflow-y-auto rounded-lg border border-line">
       <table className="w-full text-xs">
-        <thead className="sticky top-0 bg-gray-50 dark:bg-rdia-800">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="sticky top-0 bg-surface-2">
           <tr>
             {cols.map((c, i) => (
-              <th key={i} className={cn("px-3 py-1.5 font-semibold uppercase tracking-wider text-gray-500 dark:text-rdia-300", i === 0 ? "text-start" : "text-end")}>
+              <th key={i} scope="col" className={cn("px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-fg-2", i === 0 ? "text-start" : "text-end")}>
                 {c}
               </th>
             ))}
@@ -613,17 +531,21 @@ function DetailTable({ cols, rows, swatches }: { cols: string[]; rows: string[][
         </thead>
         <tbody>
           {rows.map((r, ri) => (
-            <tr key={ri} className="border-t border-gray-100 dark:border-rdia-700/50">
-              {r.map((cell, ci) => (
-                <td key={ci} className={cn("px-3 py-1.5", ci === 0 ? "text-start text-gray-700 dark:text-rdia-100" : "text-end font-mono tabular-nums text-gray-600 dark:text-rdia-200")}>
-                  {ci === 0 && swatches ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full" style={{ background: swatches[ri] }} />
-                      {cell}
-                    </span>
-                  ) : cell}
-                </td>
-              ))}
+            <tr key={ri} className="border-t border-line">
+              {r.map((cell, ci) =>
+                ci === 0 ? (
+                  <th key={ci} scope="row" className="px-3 py-1.5 text-start font-normal text-fg">
+                    {swatches ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: swatches[ri] }} />
+                        {cell}
+                      </span>
+                    ) : cell}
+                  </th>
+                ) : (
+                  <td key={ci} className="px-3 py-1.5 text-end font-mono tabular-nums text-fg-2">{cell}</td>
+                ),
+              )}
             </tr>
           ))}
         </tbody>
@@ -632,41 +554,17 @@ function DetailTable({ cols, rows, swatches }: { cols: string[]; rows: string[][
   );
 }
 
-/**
- * Tuile du tableau de bord : `.carte` + en-tête standard des graphiques de la
- * plateforme (patron CardShell), bouton « Agrandir » en cible tactile 44 px.
- */
-function DashTile({
-  id,
-  title,
-  label,
-  className = "",
-  onExpand,
-  children,
-}: {
-  id: TileId;
-  title: string;
-  label: string;
-  className?: string;
-  onExpand: (id: TileId) => void;
-  children: ReactNode;
-}) {
+/** Bouton « Agrandir » d'une tuile : cible tactile de 44 px, nom complet pour les lecteurs d'écran. */
+function ExpandButton({ label, hint, onClick }: { label: string; hint: string; onClick: () => void }) {
   return (
-    <div className={cn("carte flex min-h-0 flex-col", className)}>
-      <header className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-rdia-700/50 sm:px-5">
-        <h3 className="min-w-0 truncate text-sm font-semibold text-rdia-600 dark:text-rdia-50">{title}</h3>
-        <button
-          onClick={() => onExpand(id)}
-          title={label}
-          aria-label={label}
-          className="cible-tactile inline-flex shrink-0 items-center justify-center rounded-lg border border-gray-200 p-1.5 text-gray-400 transition-colors duration-200 hover:border-or-500/60 hover:text-or-600 dark:border-rdia-600 dark:text-rdia-300 dark:hover:border-or-400/60 dark:hover:text-or-400"
-        >
-          <Icon path={UI_ICONS.expand} size={13} strokeWidth={2.25} />
-        </button>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2.5 sm:px-5 sm:py-3">
-        {children}
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      title={hint}
+      aria-label={label}
+      className="cible-tactile -me-1.5 inline-flex shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
+    >
+      <Icon path={UI_ICONS.expand} size={14} strokeWidth={2} />
+    </button>
   );
 }

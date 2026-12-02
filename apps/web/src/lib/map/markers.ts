@@ -14,9 +14,31 @@ import type {
 import { incidentFill } from "@/lib/helpers";
 import { fieldKind, hospKind, kindDef } from "@/lib/hospitals";
 import { FAMILY_PICTOGRAM, hazardSvgString } from "@/lib/hazard/pictograms";
+import {
+  AIRCRAFT_ROLE_COLOR,
+  MAP_BRAND,
+  MAP_GOLD,
+  MAP_GOLD_SOFT,
+  MAP_INK,
+  MAP_LABEL_STYLE,
+  MAP_PAPER,
+  MAP_SELECT_RING,
+  MAP_STATE,
+} from "@/lib/map/palette";
 
-export function selRing(sel: boolean): string {
-  return sel ? "box-shadow: 0 0 0 3px #C9A84C, 0 0 12px rgba(201,168,76,0.8); border-radius: 9999px;" : "";
+/**
+ * Anneau de sélection. Il épouse le symbole : rond par défaut, mais un carré
+ * (unité) ou un losange (convoi) gardent leurs angles — c'est leur forme qui
+ * dit ce qu'ils sont.
+ */
+export function selRing(sel: boolean, round = true): string {
+  if (!sel) return "";
+  return round ? `${MAP_SELECT_RING}border-radius:9999px;` : MAP_SELECT_RING;
+}
+
+/** L'étiquette sous un symbole : même pastille pour tous les marqueurs. */
+function labelHTML(text: string, extra = ""): string {
+  return `<span style="${MAP_LABEL_STYLE}${extra}">${text}</span>`;
 }
 
 /**
@@ -27,10 +49,8 @@ export function selRing(sel: boolean): string {
 export function postMarkerHTML(code: string, fill: string, sel: boolean, caption?: string): string {
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' +
-    `<div style="padding:2px 6px;border-radius:6px;background:${fill};border:2px solid #0f1f14;color:#fff;font:800 9px Inter,sans-serif;letter-spacing:.04em;text-shadow:0 1px 1px rgba(0,0,0,.5);white-space:nowrap;${selRing(sel)}">${esc(code)}</div>` +
-    (caption
-      ? `<span style="font:700 9px Inter,sans-serif;color:#fff;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.7);padding:0 4px;border-radius:4px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(caption)}</span>`
-      : "") +
+    `<div style="padding:2px 6px;border-radius:6px;background:${fill};border:2px solid ${MAP_INK};color:${MAP_PAPER};font:800 9px Inter,system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 1px 1px rgba(0,0,0,.55);white-space:nowrap;${selRing(sel, false)}">${esc(code)}</div>` +
+    (caption ? labelHTML(esc(caption), "max-width:140px;overflow:hidden;text-overflow:ellipsis;") : "") +
     "</div>"
   );
 }
@@ -38,8 +58,8 @@ export function postMarkerHTML(code: string, fill: string, sel: boolean, caption
 export function unitMarkerHTML(u: Unit, sel: boolean): string {
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' +
-    `<div style="width:16px;height:16px;background:#C9A84C;border:2px solid #0f1f14;${selRing(sel)}"></div>` +
-    `<span style="font:700 9px Inter,sans-serif;color:#fff;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.7);padding:0 4px;border-radius:4px;">${u.id}</span></div>`
+    `<div style="width:16px;height:16px;background:${MAP_GOLD};border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);${selRing(sel, false)}"></div>` +
+    `${labelHTML(esc(u.id))}</div>`
   );
 }
 
@@ -63,7 +83,7 @@ function tentSVG(color: string, w = 15): string {
   return (
     `<svg width="${w}" height="${w}" viewBox="0 0 20 20" aria-hidden="true">` +
     `<path fill="${color}" d="M10 3.2 2.4 15.6h4.9L10 10.4l2.7 5.2h4.9z"/>` +
-    `<path fill="#fff" d="M9.2 11.2h1.6v1.5h1.5v1.6h-1.5v1.5H9.2v-1.5H7.7v-1.6h1.5z"/></svg>`
+    `<path fill="${MAP_PAPER}" d="M9.2 11.2h1.6v1.5h1.5v1.6h-1.5v1.5H9.2v-1.5H7.7v-1.6h1.5z"/></svg>`
   );
 }
 
@@ -78,17 +98,20 @@ export function healthMarkerHTML(kind: HospitalKind, title: string, sel: boolean
   const d = kindDef(kind);
   const mil = d.reseau === "militaire";
   const dash = d.campagne ? "dashed" : "solid";
-  const glyph = d.campagne ? tentSVG(mil ? "#F5DE9B" : "#EF4444", 15) : crossCrescentSVG(mil ? "#F5DE9B" : d.color, 15);
-  const bg = mil ? "#1B4D2E" : "#ffffff";
+  const glyph = d.campagne ? tentSVG(mil ? MAP_GOLD_SOFT : MAP_STATE.danger, 15) : crossCrescentSVG(mil ? MAP_GOLD_SOFT : d.color, 15);
+  const bg = mil ? MAP_BRAND : MAP_PAPER;
   const size = mil ? 24 : 22;
   // Militaire : hexagone vert armée cerclé d'or. Un hexagone ne peut pas
   // porter de bordure en CSS avec clip-path → on superpose deux hexagones
   // (l'extérieur fait office de liseré).
   if (mil) {
     return (
-      `<div title="${esc(title)}" style="width:${size}px;height:${size}px;clip-path:${HEX_CLIP};background:${d.color};display:flex;align-items:center;justify-content:center;${selRing(sel)}">` +
+      // L'anneau de sélection est porté par une enveloppe : `clip-path` rogne
+      // toute ombre posée sur l'hexagone lui-même.
+      `<div title="${esc(title)}" style="width:${size}px;height:${size}px;${selRing(sel)}">` +
+      `<div style="width:${size}px;height:${size}px;clip-path:${HEX_CLIP};background:${d.color};display:flex;align-items:center;justify-content:center;">` +
       `<div style="width:${size - 5}px;height:${size - 5}px;clip-path:${HEX_CLIP};background:${bg};display:flex;align-items:center;justify-content:center;` +
-      `${d.campagne ? `outline:1.5px ${dash} ${d.color};outline-offset:-2px;` : ""}">${glyph}</div></div>`
+      `${d.campagne ? `outline:1.5px ${dash} ${d.color};outline-offset:-2px;` : ""}">${glyph}</div></div></div>`
     );
   }
   // Civil : pastille blanche cerclée selon l'échelon (violet CHU, bleu CHR,
@@ -135,23 +158,23 @@ export function incMarkerHTML(i: Incident, sel: boolean): string {
     return (
       `<div style="position:relative;width:30px;height:30px;${selRing(sel)}">${ping}` +
       `<div style="position:relative;width:30px;height:30px;border-radius:9999px;background:${fill};` +
-      "border:2px solid #0f1f14;box-sizing:border-box;display:flex;align-items:center;justify-content:center;" +
+      `border:2px solid ${MAP_INK};box-sizing:border-box;display:flex;align-items:center;justify-content:center;` +
       `box-shadow:0 1px 4px rgba(0,0,0,.6);">${glyph}</div></div>`
     );
   }
 
   return (
     `<div style="position:relative;width:22px;height:20px;${selRing(sel)}">${ping}` +
-    `<svg width="22" height="20" viewBox="0 0 22 20" style="position:relative;"><path d="M11,1 L21,19 L1,19 Z" fill="${fill}" stroke="#0f1f14" stroke-width="1.5"></path>` +
-    '<text x="11" y="16" text-anchor="middle" font-size="10" font-weight="900" fill="#0f1f14">!</text></svg></div>'
+    `<svg width="22" height="20" viewBox="0 0 22 20" style="position:relative;overflow:visible;filter:drop-shadow(0 0 1px rgba(255,255,255,.55));"><path d="M11,1 L21,19 L1,19 Z" fill="${fill}" stroke="${MAP_INK}" stroke-width="1.5" stroke-linejoin="round"></path>` +
+    `<text x="11" y="16" text-anchor="middle" font-size="10" font-weight="900" fill="${MAP_INK}">!</text></svg></div>`
   );
 }
 
 export function vehMarkerHTML(v: VehRoute, sel: boolean): string {
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    `<div style="width:14px;height:14px;background:#3B82F6;border:2px solid #0f1f14;transform:rotate(45deg);${selRing(sel)}"></div>` +
-    `<span style="font:700 8px Inter,sans-serif;color:#BFDBFE;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.7);padding:0 3px;border-radius:3px;">${v.id}</span></div>`
+    `<div style="width:14px;height:14px;background:${MAP_STATE.info};border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);transform:rotate(45deg);${selRing(sel, false)}"></div>` +
+    `${labelHTML(esc(v.id), "margin-top:2px;")}</div>`
   );
 }
 
@@ -173,8 +196,8 @@ export function acftMarkerHTML(
   /** Dernier contact réel trop ancien : la position affichée n'engage plus. */
   stale = false,
 ): string {
-  const fill = status === "no_signal" ? "none" : ACFT_FILL[role];
-  const stroke = ACFT_FILL[role];
+  const fill = status === "no_signal" ? "none" : AIRCRAFT_ROLE_COLOR[role];
+  const stroke = AIRCRAFT_ROLE_COLOR[role];
   // Contact périmé : la silhouette s'estompe. Un appareil dont on n'a plus de
   // nouvelles depuis une minute ne doit pas s'afficher aussi franchement qu'un
   // appareil suivi en continu.
@@ -190,20 +213,12 @@ export function acftMarkerHTML(
 
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    `<div style="width:24px;height:24px;opacity:${opacity};transform:rotate(${rot}deg);${selRing(sel)}">` +
+    // Le cerne d'encre détache la silhouette d'un fond clair comme de l'imagerie.
+    `<div style="width:24px;height:24px;opacity:${opacity};transform:rotate(${rot}deg);filter:drop-shadow(0 0 1.5px ${MAP_INK}) drop-shadow(0 0 1px ${MAP_INK});${selRing(sel)}">` +
     `<svg width="24" height="24" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="1.4">${glyph}</svg></div>` +
-    `<span style="font:700 8px Inter,sans-serif;color:#FDE68A;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.75);padding:0 3px;border-radius:3px;white-space:nowrap;">${escapeHtml(label)}</span></div>`
+    `${labelHTML(escapeHtml(label))}</div>`
   );
 }
-
-/** Couleur par rôle opérationnel — cohérente avec la palette `or` / `danger`. */
-const ACFT_FILL: Record<AircraftRole, string> = {
-  waterbomber: "#F59E0B",
-  helicopter: "#38BDF8",
-  observation: "#A3E635",
-  transport: "#C4B5FD",
-  medevac: "#F87171",
-};
 
 /** Le libellé vient d'une saisie opérateur : il est inséré dans du HTML. */
 function escapeHtml(s: string): string {

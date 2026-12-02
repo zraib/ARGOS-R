@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
+import { tpl } from "@/lib/i18n/format";
 import { Icon } from "@/components/ui/Icon";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { HazardIcon } from "@/components/ui/HazardIcon";
 import { UI_ICONS } from "@/lib/icons";
 import { hazardLabel } from "@/lib/helpers";
@@ -27,19 +29,21 @@ import {
 // confrontées à CAMEO, combien de jeux de distances relevés sur l'ERG, sous
 // quel titre les jeux versés sont détenus) a été déplacé dans la documentation
 // — ADR 0005, section « Provenance des données ». Ce qui reste, et qui compte
-// davantage, ce sont les marqueurs PAR SUBSTANCE : chaque carte et chaque fiche
+// davantage, ce sont les marqueurs PAR SUBSTANCE : chaque ligne et chaque fiche
 // dit si SES distances sont relevées ou à confirmer, et si SA fiche a été
 // confrontée à CAMEO. L'honnêteté demeure là où l'on lit une matière ; seul
 // l'agrégat, que personne ne consultait au moment d'agir, a quitté l'écran.
 //
-// CE QUE LA REFONTE CHANGE. Cinq mille trois cent trente-six entrées ne se
-// parcourent pas : on y accède. Trois chemins, un seul écran :
+// UN OUTIL DE RECHERCHE, PAS UN CATALOGUE. Cinq mille trois cent trente-six
+// entrées ne se parcourent pas : on y accède. Trois chemins, un seul écran :
 //   • la RECHERCHE, qui propose au fil de la frappe (nom, synonyme, ONU, CAS) ;
 //   • l'INDEX A–Z, qui donne un rayon quand on ne sait pas quoi taper ;
 //   • la FICHE EN MODALE, qui laisse la liste intacte derrière elle.
+// Les résultats tiennent en UNE colonne, numéros alignés : on cherche un nom ou
+// un numéro en descendant du regard, pas en balayant une grille.
 //
-// Le plafond de résultats est désormais SERVEUR : la bibliothèque entière pèse
-// 2,2 Mo de résumés, intransportable à chaque frappe sur une liaison de campagne.
+// Le plafond de résultats est SERVEUR : la bibliothèque entière pèse 2,2 Mo de
+// résumés, intransportable à chaque frappe sur une liaison de campagne.
 // ============================================================================
 
 /** Résultats rendus par page. Le compte réel voyage à part (`matched`). */
@@ -75,8 +79,20 @@ function ecrireRecentes(v: string[]): void {
   }
 }
 
+/**
+ * Colonnes de la liste à partir de `md` : pictogramme, nom, ONU, CAS, guide,
+ * état des distances, chevron. L'en-tête et chaque ligne partagent ce gabarit,
+ * ce qui aligne les numéros d'une ligne à l'autre. Sous `md`, la ligne se
+ * replie en un bloc : nom, numéros à la suite, état.
+ */
+const COLONNES = "md:grid md:grid-cols-[30px_minmax(0,1.6fr)_76px_112px_76px_minmax(0,1fr)_14px] md:items-center md:gap-x-4";
+
+/** Tiret d'une valeur absente (trait horizontal). */
+const TIRET = "M6 12h12";
+
 export default function SubstancesPage() {
   const t = useDict();
+  const c = useModules().simu.chem;
   const lang = useArgos((s) => s.lang);
 
   const [q, setQ] = useState("");
@@ -85,6 +101,9 @@ export default function SubstancesPage() {
   const [matched, setMatched] = useState(0);
   const [index, setIndex] = useState<Record<string, number>>({});
   const [chargement, setChargement] = useState(true);
+  const [echec, setEchec] = useState(false);
+  /** Incrémenté par « Réessayer » : relance la même requête. */
+  const [essai, setEssai] = useState(0);
   const [ouverte, setOuverte] = useState<Substance | null>(null);
   const [recentes, setRecentes] = useState<string[]>([]);
 
@@ -122,6 +141,8 @@ export default function SubstancesPage() {
           setMatched(data.matched);
           setIndex(data.index);
         }
+        // Une lecture ratée n'est pas « aucune substance » : elle a son message.
+        setEchec(!data);
         setChargement(false);
       })();
     }, 220);
@@ -129,7 +150,7 @@ export default function SubstancesPage() {
       vivant = false;
       clearTimeout(timer);
     };
-  }, [q, lettre, lang]);
+  }, [q, lettre, lang, essai]);
 
   // Suggestions = la tête des résultats courants. Elles ne sont pas inventées :
   // ce sont les entrées que la recherche ramène réellement.
@@ -160,9 +181,18 @@ export default function SubstancesPage() {
     setOuverte(s);
   };
 
+  const reprendre = (terme: string) => {
+    setQ(terme);
+    setDeroule(false);
+    setCurseur(-1);
+  };
+
   /** Navigation au clavier dans la liste déroulante — ↑ ↓ Entrée Échap. */
   const auClavier = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {
+      // Liste ouverte, Échap ne fait que la fermer : sans cela le champ de
+      // recherche se vide aussi, et la saisie est perdue avec la liste.
+      if (deroule && propositions > 0) e.preventDefault();
       setDeroule(false);
       setCurseur(-1);
       return;
@@ -171,24 +201,26 @@ export default function SubstancesPage() {
       if (propositions === 0) return;
       e.preventDefault();
       setDeroule(true);
-      setCurseur((c) => {
-        const n = e.key === "ArrowDown" ? c + 1 : c - 1;
+      setCurseur((cur) => {
+        const n = e.key === "ArrowDown" ? cur + 1 : cur - 1;
         return ((n % propositions) + propositions) % propositions;
       });
       return;
     }
     if (e.key === "Enter") {
-      if (!deroule || curseur < 0) return;
+      // Sans proposition choisie, Entrée dégage la liste déroulante : les
+      // résultats sont juste dessous.
+      if (!deroule || curseur < 0) {
+        setDeroule(false);
+        return;
+      }
       e.preventDefault();
       if (q.trim()) {
         const s = suggestions[curseur];
         if (s) ouvrir(s);
       } else {
         const terme = recentes[curseur];
-        if (terme) {
-          setQ(terme);
-          setDeroule(false);
-        }
+        if (terme) reprendre(terme);
       }
       setCurseur(-1);
     }
@@ -200,48 +232,44 @@ export default function SubstancesPage() {
     champRef.current?.focus();
   };
 
+  const toutEffacer = () => {
+    setQ("");
+    setLettre(null);
+    setCurseur(-1);
+  };
+
   const chip = (actif: boolean) =>
-    `cible-tactile inline-flex min-w-[36px] items-center justify-center rounded-lg px-2 text-[12px] font-bold tabular-nums transition-colors lg:min-h-0 lg:py-1.5 ${
-      actif
-        ? "bg-or-500 text-rdia-600"
-        : "bg-gray-100 text-gray-600 hover:bg-or-500/20 hover:text-or-600 dark:bg-rdia-700 dark:text-rdia-200 dark:hover:text-or-400"
+    `cible-tactile inline-flex min-w-[36px] shrink-0 items-center justify-center rounded-lg border px-2 text-[13px] font-semibold tabular-nums transition-colors lg:min-h-[30px] ${
+      actif ? "border-sec bg-sec text-surface" : "border-transparent bg-surface-3 text-fg-2 hover:border-sec/50 hover:text-fg"
     }`;
 
-  return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      {/* ================= en-tête : titre, recherche, index A–Z ========== */}
-      <header className="carte flex flex-col gap-3 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2 text-lg font-bold text-rdia-600 dark:text-rdia-50">
-            <Icon path={UI_ICONS.nrbc} size={18} className="text-or-500" />
-            {t.cl_title}
-          </h1>
-          {/* `aria-live` sur le COMPTE seulement : c'est le retour dont on a
-              besoin après une frappe, et il tient en trois mots. */}
-          <span aria-live="polite" className="text-xs tabular-nums text-gray-500 dark:text-rdia-300">
-            {chargement ? t.idash_loading : compte(matched)}
-          </span>
-        </div>
+  /** L'état des distances d'une substance : une icône et un libellé, la teinte en renfort. */
+  const distances = (s: Substance) => {
+    if (!s.small || !s.large) return { icon: TIRET, label: c.erg_none, title: t.cl_erg_missing, cls: "text-fg-2" };
+    if (s.ergVerified) return { icon: UI_ICONS.check, label: c.erg_ok, title: t.cl_erg_verified, cls: "text-emerald-700 dark:text-emerald-400" };
+    return { icon: UI_ICONS.alert, label: c.erg_check, title: t.cl_erg_unverified, cls: "text-amber-700 dark:text-amber-400" };
+  };
 
+  const option = (actif: boolean) =>
+    `flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 transition-colors max-lg:min-h-[44px] ${actif ? "bg-accent-fill/15" : ""}`;
+
+  return (
+    <div className="relative mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4">
+      {/* ================= recherche et index A–Z ========================= */}
+      <div className="carte flex flex-col gap-3 p-3 sm:p-4">
         {/* --- la recherche, en combobox ---------------------------------- */}
         <div ref={zoneRef} className="relative">
           <label htmlFor={champId} className="sr-only">
-            {t.cl_search}
+            {c.search_label}
           </label>
           <div className="relative">
-            <Icon
-              path={UI_ICONS.search}
-              size={16}
-              className="pointer-events-none absolute top-1/2 -translate-y-1/2 text-gray-400"
-              style={{ insetInlineStart: 12 }}
-            />
+            <Icon path={UI_ICONS.search} size={18} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-fg-3" />
             <input
               ref={champRef}
               id={champId}
-              // `text-base` sous md : en dessous de 16 px, iOS zoome à la mise
-              // au point et déforme la page entière.
-              className="input-champ cible-tactile w-full text-base md:text-sm"
-              style={{ paddingInlineStart: 36, paddingInlineEnd: q ? 40 : 12 }}
+              // `text-base` : en dessous de 16 px, iOS zoome à la mise au point
+              // et déforme la page entière. C'est aussi le champ maître de l'écran.
+              className="input-champ cible-tactile py-3 pe-12 ps-11 text-base [&::-webkit-search-cancel-button]:hidden"
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
@@ -258,16 +286,16 @@ export default function SubstancesPage() {
               aria-expanded={deroule && propositions > 0}
               aria-controls={listeId}
               aria-autocomplete="list"
-              aria-activedescendant={curseur >= 0 ? `${listeId}-${curseur}` : undefined}
+              aria-activedescendant={deroule && curseur >= 0 ? `${listeId}-${curseur}` : undefined}
             />
             {q && (
               <button
+                type="button"
                 onClick={effacer}
                 aria-label={t.flt_clear}
-                className="absolute top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition-colors hover:text-or-500"
-                style={{ insetInlineEnd: 6 }}
+                className="cible-tactile absolute end-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
               >
-                <Icon path={UI_ICONS.close} size={14} />
+                <Icon path={UI_ICONS.close} size={15} strokeWidth={2} />
               </button>
             )}
           </div>
@@ -275,75 +303,67 @@ export default function SubstancesPage() {
           {/* Liste déroulante : suggestions au fil de la frappe, recherches
               récentes quand le champ est vide. */}
           {deroule && propositions > 0 && (
-            <ul
-              id={listeId}
-              role="listbox"
-              aria-label={t.cl_suggestions}
-              className="absolute inset-x-0 top-full z-30 mt-1 max-h-[320px] overflow-y-auto overscroll-contain rounded-xl border border-gray-100 bg-white py-1 shadow-2xl dark:border-rdia-600 dark:bg-rdia-700"
-            >
-              {!q.trim() && (
-                <li className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">
-                  {t.cl_recent}
-                </li>
-              )}
-              {q.trim()
-                ? suggestions.map((s, i) => (
-                    <li key={s.id} id={`${listeId}-${i}`} role="option" aria-selected={i === curseur}>
-                      <button
-                        onClick={() => ouvrir(s)}
+            <div className="carte absolute inset-x-0 top-full z-30 mt-1 overflow-hidden shadow-overlay">
+              {!q.trim() && <p className="surtitre px-4 pb-1 pt-3">{t.cl_recent}</p>}
+              <ul id={listeId} role="listbox" aria-label={q.trim() ? t.cl_suggestions : t.cl_recent} className="max-h-[320px] overflow-y-auto overscroll-contain p-1">
+                {q.trim()
+                  ? suggestions.map((s, i) => {
+                      const d = distances(s);
+                      return (
+                        <li
+                          key={s.id}
+                          id={`${listeId}-${i}`}
+                          role="option"
+                          aria-selected={i === curseur}
+                          // Le champ garde le focus : la frappe peut reprendre aussitôt.
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => ouvrir(s)}
+                          onMouseEnter={() => setCurseur(i)}
+                          className={option(i === curseur)}
+                        >
+                          <HazardIcon kind={pictogramFor(s)} size={24} label="" className="shrink-0" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-fg">{nom(s)}</span>
+                            <span className="block truncate font-mono text-xs tabular-nums text-fg-2">
+                              {s.un ? `${t.cl_un} ${s.un} · ` : ""}
+                              {t.cl_guide} {s.ergGuide}
+                            </span>
+                          </span>
+                          {/* La disponibilité des distances se voit AVANT
+                              l'ouverture : c'est ce qu'on vient chercher. */}
+                          {s.small && s.large && (
+                            <span title={d.title} className={`flex shrink-0 items-center gap-1 text-xs font-semibold ${d.cls}`}>
+                              <Icon path={d.icon} size={12} strokeWidth={2.4} />
+                              {t.cl_erg_short}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })
+                  : recentes.map((terme, i) => (
+                      <li
+                        key={terme}
+                        id={`${listeId}-${i}`}
+                        role="option"
+                        aria-selected={i === curseur}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => reprendre(terme)}
                         onMouseEnter={() => setCurseur(i)}
-                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-start transition-colors ${
-                          i === curseur ? "bg-or-500/15" : "hover:bg-gray-50 dark:hover:bg-rdia-600/50"
-                        }`}
+                        className={`${option(i === curseur)} text-sm text-fg`}
                       >
-                        <HazardIcon kind={pictogramFor(s)} size={22} label="" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-semibold text-gray-800 dark:text-rdia-50">
-                            {nom(s)}
-                          </span>
-                          <span className="block truncate font-mono text-[10.5px] tabular-nums text-gray-500 dark:text-rdia-300">
-                            {s.un ? `${t.cl_un} ${s.un} · ` : ""}
-                            {t.cl_guide} {s.ergGuide}
-                          </span>
-                        </span>
-                        {/* La disponibilité des distances se voit AVANT
-                            l'ouverture : c'est ce qu'on vient chercher. */}
-                        {s.small && s.large && (
-                          <span
-                            className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold ${
-                              s.ergVerified ? "bg-green-500/12 text-green-600" : "bg-or-500/15 text-or-600 dark:text-or-400"
-                            }`}
-                          >
-                            {t.cl_erg_short}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  ))
-                : recentes.map((terme, i) => (
-                    <li key={terme} id={`${listeId}-${i}`} role="option" aria-selected={i === curseur}>
-                      <button
-                        onClick={() => {
-                          setQ(terme);
-                          setDeroule(false);
-                        }}
-                        onMouseEnter={() => setCurseur(i)}
-                        className={`flex w-full items-center gap-2.5 px-3 py-2 text-start text-[13px] text-gray-700 transition-colors dark:text-rdia-100 ${
-                          i === curseur ? "bg-or-500/15" : "hover:bg-gray-50 dark:hover:bg-rdia-600/50"
-                        }`}
-                      >
-                        <Icon path={UI_ICONS.clock} size={14} className="shrink-0 text-gray-400" />
+                        <Icon path={UI_ICONS.clock} size={15} className="shrink-0 text-fg-3" />
                         <span className="min-w-0 flex-1 truncate">{terme}</span>
-                      </button>
-                    </li>
-                  ))}
-            </ul>
+                      </li>
+                    ))}
+              </ul>
+              <p className="border-t border-line px-4 py-2 text-xs text-fg-3 max-lg:hidden">{c.search_hint}</p>
+            </div>
           )}
         </div>
 
         {/* --- index alphabétique ----------------------------------------- */}
-        <nav aria-label={t.cl_index} className="flex flex-wrap items-center gap-1">
-          <button onClick={() => setLettre(null)} className={chip(lettre === null)} aria-pressed={lettre === null}>
+        <nav aria-label={t.cl_index} className="flex items-center gap-1 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <button type="button" onClick={() => setLettre(null)} className={chip(lettre === null)} aria-pressed={lettre === null}>
             {t.flt_all}
           </button>
           {ALPHABET.map((l) => {
@@ -351,6 +371,7 @@ export default function SubstancesPage() {
             return (
               <button
                 key={l}
+                type="button"
                 onClick={() => setLettre(lettre === l ? null : l)}
                 // Un rayon vide est désactivé plutôt que masqué : l'alphabet
                 // garde sa forme, et l'absence est une information.
@@ -358,100 +379,147 @@ export default function SubstancesPage() {
                 aria-pressed={lettre === l}
                 aria-label={`${l} — ${compte(n)}`}
                 title={compte(n)}
-                className={`${chip(lettre === l)} disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-gray-100 dark:disabled:hover:bg-rdia-700`}
+                className={`${chip(lettre === l)} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-fg-2`}
               >
                 {l}
               </button>
             );
           })}
         </nav>
+      </div>
 
-      </header>
+      {/* ================= compte et filtres en place ===================== */}
+      <div className="flex min-h-[28px] flex-wrap items-center gap-x-3 gap-y-1 px-1">
+        {/* `aria-live` sur le COMPTE seulement : c'est le retour dont on a
+            besoin après une frappe, et il tient en trois mots. */}
+        <p aria-live="polite" className="text-[13px] tabular-nums text-fg-2">
+          {chargement ? t.idash_loading : echec ? c.failed_title : compte(matched)}
+        </p>
+        {lettre && (
+          <span className="rounded-full bg-sec/15 px-2 py-0.5 text-xs font-medium text-sec">{tpl(c.filter_letter, { l: lettre })}</span>
+        )}
+        {/* Sans résultat, l'état vide porte déjà ce bouton, là où se pose le regard. */}
+        {(q || lettre) && (chargement || echec || list.length > 0) && (
+          <button type="button" onClick={toutEffacer} className="btn-discret ms-auto px-2 py-1 text-[13px] max-lg:min-h-[44px]">
+            <Icon path={UI_ICONS.close} size={13} strokeWidth={2} />
+            {t.flt_clear}
+          </button>
+        )}
+      </div>
 
       {/* ================= résultats ====================================== */}
-      {chargement && list.length === 0 ? (
-        // Squelettes : la grille garde sa place, la page ne saute pas quand les
+      {echec && !chargement ? (
+        <div role="alert" className="carte flex flex-col items-center gap-3 p-8 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-500/10 text-danger-600 dark:text-danger-400">
+            <Icon path={UI_ICONS.alert} size={20} />
+          </span>
+          <h2 className="text-base font-semibold text-fg">{c.failed_title}</h2>
+          <p className="max-w-md text-sm leading-relaxed text-fg-2">{c.failed_body}</p>
+          <button type="button" className="btn-secondaire cible-tactile text-sm" onClick={() => setEssai((n) => n + 1)}>
+            <Icon path={UI_ICONS.refresh} size={15} />
+            {c.retry}
+          </button>
+        </div>
+      ) : chargement && list.length === 0 ? (
+        // Squelette : la liste garde sa place, la page ne saute pas quand les
         // résultats arrivent.
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="carte h-[92px] animate-pulse motion-reduce:animate-none" />
+        <div className="carte overflow-hidden" aria-busy="true" aria-label={t.idash_loading}>
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3 border-b border-line/60 px-4 py-3 last:border-b-0">
+              <div className="h-7 w-7 shrink-0 animate-pulse rounded-md bg-surface-3 motion-reduce:animate-none" />
+              <div className="h-3.5 w-1/3 animate-pulse rounded bg-surface-3 motion-reduce:animate-none" />
+              <div className="ms-auto h-3.5 w-1/4 animate-pulse rounded bg-surface-3 motion-reduce:animate-none max-sm:hidden" />
+            </div>
           ))}
         </div>
       ) : list.length === 0 ? (
         // Jamais un écran vide : ce qui a été cherché, et par quoi reprendre.
-        <div className="carte flex flex-col items-center gap-3 p-8 text-center">
-          <Icon path={UI_ICONS.search} size={28} className="text-gray-300 dark:text-rdia-600" />
-          <p className="text-sm font-semibold text-gray-700 dark:text-rdia-100">
-            {t.cl_none} {q.trim() && <span className="font-mono">« {q.trim()} »</span>}
-          </p>
-          <p className="max-w-md text-[12.5px] leading-relaxed text-gray-500 dark:text-rdia-300">{t.cl_none_hint}</p>
+        <EmptyState carte label={q.trim() ? `${t.cl_none} « ${q.trim()} »` : t.cl_none}>
+          <span className="mx-auto mt-2 block max-w-md text-[13px] leading-relaxed text-fg-2">{t.cl_none_hint}</span>
           {(q || lettre) && (
-            <button
-              className="btn-secondaire cible-tactile text-sm"
-              onClick={() => {
-                setQ("");
-                setLettre(null);
-              }}
-            >
+            <button type="button" className="btn-secondaire cible-tactile mt-4 text-sm" onClick={toutEffacer}>
               {t.flt_clear}
             </button>
           )}
-        </div>
+        </EmptyState>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((s) => {
-            const picto = pictogramFor(s);
-            return (
-              <article key={s.id} className="carte overflow-hidden">
-                {/* La carte ENTIÈRE est le bouton : viser un chevron de 14 px au
-                    doigt est une exigence de précision inutile. */}
-                <button
-                  onClick={() => ouvrir(s)}
-                  className="flex w-full items-start gap-3 p-3 text-start transition-colors hover:bg-or-500/5 focus-visible:bg-or-500/5"
-                  aria-label={s.un ? `${nom(s)} — ${t.cl_un} ${s.un}` : nom(s)}
-                >
-                  <HazardIcon kind={picto} size={30} label={hazardLabel(picto, t)} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-gray-800 dark:text-rdia-50">{nom(s)}</span>
-                    <span className="mt-0.5 block truncate font-mono text-[11px] tabular-nums text-gray-500 dark:text-rdia-300">
-                      {s.un ? `${t.cl_un} ${s.un} · ` : ""}
-                      {s.cas ? `${t.cl_cas} ${s.cas} · ` : ""}
-                      {t.cl_guide} {s.ergGuide}
+        <div className={`carte overflow-hidden transition-opacity ${chargement ? "opacity-60" : ""}`}>
+          <div aria-hidden className={`hidden border-b border-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-fg-3 ${COLONNES}`}>
+            <span />
+            <span>{c.col_name}</span>
+            <span>{t.cl_un}</span>
+            <span>{t.cl_cas}</span>
+            <span>{t.cl_guide}</span>
+            <span>{c.col_distances}</span>
+            <span />
+          </div>
+          <ul aria-label={c.list_label}>
+            {list.map((s) => {
+              const picto = pictogramFor(s);
+              const d = distances(s);
+              return (
+                <li key={s.id} className="border-b border-line/60 last:border-b-0">
+                  {/* La ligne ENTIÈRE est le bouton : viser un chevron de 14 px au
+                      doigt est une exigence de précision inutile. */}
+                  <button
+                    type="button"
+                    onClick={() => ouvrir(s)}
+                    className={`group flex w-full items-start gap-3 px-3 py-2.5 text-start transition-colors hover:bg-surface-2 focus-visible:-outline-offset-2 sm:px-4 ${COLONNES}`}
+                  >
+                    <HazardIcon kind={picto} size={30} label={hazardLabel(picto, t)} className="shrink-0" />
+                    <span className="min-w-0 flex-1 md:contents">
+                      <span className="block truncate text-sm font-semibold text-fg">{nom(s)}</span>
+                      <span className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-xs tabular-nums text-fg-2 md:contents">
+                        {(
+                          [
+                            [t.cl_un, s.un],
+                            [t.cl_cas, s.cas],
+                            [t.cl_guide, s.ergGuide],
+                          ] as const
+                        ).map(([label, value]) =>
+                          value ? (
+                            <span key={label} className="md:truncate">
+                              <span className="md:sr-only">{label} </span>
+                              <span className="text-fg md:text-[13px]">{value}</span>
+                            </span>
+                          ) : (
+                            // Sous `md` une valeur absente ne prend pas de place ;
+                            // en colonnes, le tiret tient l'alignement.
+                            <span key={label} aria-hidden className="text-fg-3 max-md:hidden">
+                              —
+                            </span>
+                          ),
+                        )}
+                      </span>
+                      {/* --- l'état des distances, visible SANS ouvrir la fiche - */}
+                      <span title={d.title} className={`mt-1.5 flex items-center gap-1.5 text-xs font-medium md:mt-0 ${d.cls}`}>
+                        <Icon path={d.icon} size={13} strokeWidth={2.2} className="shrink-0" />
+                        <span className="min-w-0 md:truncate">{d.label}</span>
+                      </span>
                     </span>
-                    {/* --- l'état des distances, visible SANS ouvrir la fiche - */}
-                    <span className="mt-1.5 flex flex-wrap gap-1.5">
-                      {!s.small || !s.large ? (
-                        <span className="rounded-md bg-gray-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-gray-500 dark:text-rdia-300">
-                          {t.cl_erg_missing}
-                        </span>
-                      ) : s.ergVerified ? (
-                        <span className="rounded-md bg-green-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-green-600">
-                          {t.cl_erg_verified}
-                        </span>
-                      ) : (
-                        <span className="rounded-md bg-or-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-or-600 dark:text-or-400">
-                          {t.cl_erg_unverified}
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  <Icon path={UI_ICONS.chevronRight} size={14} className="mt-1 shrink-0 text-gray-300 dark:text-rdia-500" />
-                </button>
-              </article>
-            );
-          })}
+                    <Icon
+                      path={UI_ICONS.chevronRight}
+                      size={14}
+                      strokeWidth={2.2}
+                      className="mt-1 shrink-0 text-fg-3 transition-colors group-hover:text-sec md:mt-0 rtl:rotate-180"
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 
       {/* PLAFOND. Il est dit, avec le compte réel : une liste tronquée en
           silence se lit comme une liste complète. */}
-      {matched > list.length && (
-        <p className="text-center text-xs text-gray-500 dark:text-rdia-300">
+      {!echec && matched > list.length && (
+        <p className="text-center text-[13px] text-fg-2">
           {`${list.length} / ${matched} — ${t.cl_capped}`}
         </p>
       )}
 
       {ouverte && <SubstanceSheetModal summary={ouverte} onClose={() => setOuverte(null)} />}
-    </section>
+    </div>
   );
 }

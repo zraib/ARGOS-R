@@ -1,49 +1,22 @@
 "use client";
 
-import {
-  cn,
-  } from "@/components/whatif/parts/shared";
+import { beforeAfter } from "@/components/whatif/parts/shared";
+import { BeforeAfter } from "@/components/whatif/parts/BeforeAfter";
 import { DeltaBadge } from "@/components/whatif/parts/DeltaBadge";
+import { Gauge } from "@/components/whatif/parts/Gauge";
 
-export function HorizonRow({
-  label,
-  base,
-  sim,
-  delta,
-  probLabel,
-}: {
-  label: string;
-  base: number;
-  sim: number;
-  delta: number;
-  probLabel: string;
-}) {
-  const worse = delta > 0;
-  const better = delta < 0;
+/** Le risque projeté à une échéance : avant, après, écart et lecture qu'en donne le moteur. */
+export function HorizonRow({ label, base, sim, delta, probLabel }: { label: string; base: number; sim: number; delta: number; probLabel: string }) {
+  const { before, after } = beforeAfter(base, delta);
   return (
-    <div className="space-y-1">
+    <li className="min-w-0 rounded-xl border border-line bg-surface-2 p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11.5px] font-bold text-gray-700 dark:text-rdia-200">
-          {label}
-        </span>
-        <div className="flex shrink-0 items-center gap-2 text-[11px] font-mono">
-          <span className="text-gray-400 dark:text-rdia-400">{base} →</span>
-          <span className="font-bold text-gray-800 dark:text-rdia-100">{sim}</span>
-          <DeltaBadge delta={delta} small />
-        </div>
+        <span className="truncate text-[13px] font-semibold text-fg">{label}</span>
+        <DeltaBadge delta={delta} />
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-rdia-600">
-        <div
-          className={cn(
-            "h-full rounded-full",
-            worse ? "bg-danger-400" : better ? "bg-green-500" : "bg-or-400",
-          )}
-          style={{ width: `${Math.max(4, Math.min(100, sim))}%` }}
-        />
-      </div>
-      <div className="text-[10.5px] text-gray-500 dark:text-rdia-400">
-        <span className="font-semibold">{probLabel}</span>
-      </div>
-    </div>
+      <BeforeAfter before={before} after={after} className="mt-2 text-lg" />
+      <Gauge before={before} after={sim} delta={delta} height="h-1.5" />
+      <p className="text-xs text-fg-2">{probLabel}</p>
+    </li>
   );
 }

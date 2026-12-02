@@ -1,17 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { sevBadge, subTypeLabel} from "@/lib/helpers";
+import { sevBadge, subTypeLabel } from "@/lib/helpers";
+import { tpl } from "@/lib/i18n/format";
 import { canReportIncident } from "@/lib/roles";
 import type { Incident, SubIncident } from "@/lib/types";
-import {
-  llTxt,
-  } from "@/app/operations/incidents/_parts/shared";
+import { llTxt } from "@/app/operations/incidents/_parts/shared";
 import { formatIncidentHour } from "@/lib/derive";
 
 
@@ -21,6 +20,7 @@ import { formatIncidentHour } from "@/lib/derive";
  */
 export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: SubIncident }) {
   const t = useDict();
+  const sd = useModules().operations.detail;
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
   const subCatalog = useArgos((s) => s.subCatalog);
@@ -34,9 +34,10 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
   const sb = sevBadge(sub.sev, t);
   const su = units.filter((u) => sub.responders?.units.includes(u.id));
   const sh = hospitals.filter((h) => sub.responders?.hospitals.includes(h.id));
-  const meta: string[] = [];
-  if (sub.casualties) meta.push(`${sub.casualties.dead} ${t.wz_dead.toLowerCase()} · ${sub.casualties.injured} ${t.wz_injured.toLowerCase()} · ${sub.casualties.missing} ${t.wz_missing.toLowerCase()}`);
-  if (sub.ll) meta.push(llTxt(sub.ll));
+  const typeName = subTypeLabel(sub.type, subCatalog.types, lang);
+  const c = sub.casualties;
+  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const chip = "rounded-md bg-surface-3 px-1.5 py-0.5 text-[11px] font-medium text-fg";
 
   const remove = async () => {
     if (busy) return;
@@ -51,33 +52,49 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
   };
 
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-gray-100 bg-white px-2.5 py-1.5 dark:border-rdia-600/50 dark:bg-rdia-700/40">
+    <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-surface px-3 py-2">
       {/* La ligne d'en-tête passe à la ligne : à 375 px gravité + type + note +
           heure ne tiennent pas côte à côte. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge type={sb.type} label={sb.label} />
-        <span className="min-w-0 break-words text-sm font-medium text-gray-800 dark:text-rdia-50">{subTypeLabel(sub.type, subCatalog.types, lang)}</span>
-        {sub.note && <span className="min-w-0 break-words text-xs text-gray-500 dark:text-rdia-300">· {sub.note}</span>}
-        <span className="ms-auto font-mono text-[11px] text-gray-400 dark:text-rdia-400">{formatIncidentHour(sub)}</span>
+        <span className="min-w-0 break-words text-sm font-medium text-fg">{typeName}</span>
+        {sub.note && <span className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
+        <span className="ms-auto font-mono text-[11px] text-fg-3">{formatIncidentHour(sub)}</span>
         {canEdit && (
           <button
+            type="button"
             onClick={() => void remove()}
             disabled={busy}
-            className="cible-tactile inline-flex shrink-0 items-center justify-center rounded-md p-1 text-gray-400 transition-colors hover:text-danger-500 disabled:opacity-40"
-            aria-label={t.si_removed}
+            className="cible-tactile inline-flex shrink-0 items-center justify-center rounded-md p-1 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-danger-500 disabled:opacity-40"
+            title={sd.remove}
+            aria-label={tpl(sd.remove_named, { name: typeName })}
           >
             <Icon path={UI_ICONS.close} size={13} strokeWidth={2.5} />
           </button>
         )}
       </div>
-      {meta.length > 0 && (
-        <div className="ps-1 font-mono text-[10px] text-gray-400 dark:text-rdia-400">{meta.join("   ")}</div>
+      {(c || sub.ll) && (
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-2">
+          {c && (
+            <>
+              <div className="flex gap-1"><dt>{t.wz_dead}</dt><dd className="font-semibold tabular-nums text-fg">{n(c.dead)}</dd></div>
+              <div className="flex gap-1"><dt>{t.wz_injured}</dt><dd className="font-semibold tabular-nums text-fg">{n(c.injured)}</dd></div>
+              <div className="flex gap-1"><dt>{t.wz_missing}</dt><dd className="font-semibold tabular-nums text-fg">{n(c.missing)}</dd></div>
+            </>
+          )}
+          {sub.ll && (
+            <div className="flex gap-1">
+              <dt className="sr-only">{t.f_coords}</dt>
+              <dd className="font-mono text-[11px] text-fg-3">{llTxt(sub.ll)}</dd>
+            </div>
+          )}
+        </dl>
       )}
       {(su.length > 0 || sh.length > 0) && (
-        <div className="flex flex-wrap gap-1 ps-1">
-          {su.map((u) => <span key={u.id} className="rounded bg-or-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-or-600 dark:text-or-400">{u.nom}</span>)}
-          {sh.map((h) => <span key={h.id} className="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">{h.nom}</span>)}
-        </div>
+        <ul aria-label={t.det_responders} className="flex flex-wrap gap-1">
+          {su.map((u) => <li key={u.id} className={chip}>{u.nom}</li>)}
+          {sh.map((h) => <li key={h.id} className={chip}>{h.nom}</li>)}
+        </ul>
       )}
     </div>
   );

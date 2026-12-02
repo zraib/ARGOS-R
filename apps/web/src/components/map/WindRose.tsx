@@ -5,7 +5,7 @@ import { useArgos, useDict } from "@/lib/store";
 import { CHAT_MOBILE_MAX, maxOpenWindows, windowOffset } from "@/lib/chat";
 import { useViewportWidth } from "@/components/shell/chat/useViewportWidth";
 
-import { OVERLAY_STYLE } from "@/lib/map/overlay";
+import { MAP_SURFACE } from "@/lib/map/overlay";
 import { LOW_WIND_KMH, cardinal } from "@/lib/map/wind";
 
 // ============================================================================
@@ -55,7 +55,10 @@ export function WindRose() {
   // passe à côté de la dernière (sur téléphone la bulle prend la largeur, la
   // rose reste où elle est).
   const ouvertes = Math.min(chatWindows, maxOpenWindows(largeur));
-  const bordFin = largeur >= CHAT_MOBILE_MAX && ouvertes > 0 ? windowOffset(ouvertes, largeur) : 12;
+  // Au bureau, le coin bas de fin porte aussi les commandes natives de la
+  // carte (42 px au bord) : au repos, la rose se range à côté d'elles.
+  const repos = largeur >= 1024 ? 64 : 12;
+  const bordFin = largeur >= CHAT_MOBILE_MAX && ouvertes > 0 ? windowOffset(ouvertes, largeur) : repos;
   const faible = speedKmh < LOW_WIND_KMH;
   const rose = cardinal(fromDeg, lang);
 
@@ -67,8 +70,8 @@ export function WindRose() {
       // recouvrait la mention « vent faible ». La rose passe AU-DESSUS de lui
       // plutôt qu'à côté — le décalage vertical vaut dans les deux sens
       // d'écriture, un décalage latéral non.
-      className="pointer-events-none absolute bottom-[88px] z-30 flex items-center gap-3 rounded-xl px-3 py-2.5 shadow-lg animate-fade-in"
-      style={{ ...OVERLAY_STYLE, insetInlineEnd: bordFin }}
+      className={`pointer-events-none absolute bottom-[88px] z-30 flex items-center gap-3 rounded-xl px-3 py-2.5 animate-fade-in motion-reduce:animate-none ${MAP_SURFACE}`}
+      style={{ insetInlineEnd: bordFin }}
       // Un seul libellé pour tout le bloc : lu d'un trait, la phrase a un sens.
       // Sans `aria-live` — la valeur change à chaque échéance et une annonce
       // continue couvrirait tout le reste.
@@ -78,7 +81,7 @@ export function WindRose() {
       {/* --- la rose ------------------------------------------------------ */}
       <div className="relative h-12 w-12 shrink-0" aria-hidden="true">
         <svg viewBox="0 0 48 48" className="h-full w-full">
-          <circle cx="24" cy="24" r="21" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+          <circle cx="24" cy="24" r="21" strokeWidth="1" className="fill-surface-2 stroke-line-strong" />
           {/* Graduations : les quatre points cardinaux marqués plus long. */}
           {Array.from({ length: 16 }, (_, i) => {
             const a = (i * 22.5 * Math.PI) / 180;
@@ -91,13 +94,13 @@ export function WindRose() {
                 y1={24 - r1 * Math.cos(a)}
                 x2={24 + 20 * Math.sin(a)}
                 y2={24 - 20 * Math.cos(a)}
-                stroke="rgba(255,255,255,0.35)"
+                className="stroke-fg-3"
                 strokeWidth={majeur ? 1.4 : 0.8}
               />
             );
           })}
           {/* Le nord de la rose, repère fixe qui donne son sens à l'aiguille. */}
-          <text x="24" y="11" textAnchor="middle" fontSize="7" fontWeight="700" fill="rgba(255,255,255,0.55)">
+          <text x="24" y="11" textAnchor="middle" fontSize="7" fontWeight="700" className="fill-fg-2">
             N
           </text>
           {/* L'aiguille pointe VERS où va le vent — c'est le sens de la dérive
@@ -114,9 +117,9 @@ export function WindRose() {
           >
             <path
               d="M24 8 L29 26 L24 22.5 L19 26 Z"
-              className={faible ? "fill-white/45" : "fill-or-400"}
+              className={faible ? "fill-fg-3" : "fill-accent-fill"}
             />
-            <path d="M24 22.5 L24 38" stroke="currentColor" strokeWidth="1.6" className="text-white/30" />
+            <path d="M24 22.5 L24 38" strokeWidth="1.6" className="stroke-fg-3" />
           </g>
         </svg>
       </div>
@@ -126,18 +129,18 @@ export function WindRose() {
         <div className="flex items-baseline gap-1">
           {/* `tabular-nums` : le chiffre change à chaque échéance et la largeur
               doit rester constante, sinon tout le bloc tressaute. */}
-          <span className="font-mono text-[22px] font-bold leading-none tabular-nums text-white">{speedKmh}</span>
-          <span className="text-[11px] font-semibold text-white/55">{t.wind_kmh}</span>
+          <span className="font-mono text-[22px] font-semibold leading-none tabular-nums text-fg">{speedKmh}</span>
+          <span className="text-[11px] font-medium text-fg-3">{t.wind_kmh}</span>
         </div>
         <div className="mt-1 flex items-center gap-1.5 text-[11px] leading-none">
-          <span className="font-bold text-or-300">{rose}</span>
-          <span className="font-mono tabular-nums text-white/45">{fromDeg}°</span>
-          <span className="text-white/25">·</span>
-          <span className="text-white/45">{isDay ? t.nrbc_day : t.nrbc_night}</span>
+          <span className="font-bold text-accent">{rose}</span>
+          <span className="font-mono tabular-nums text-fg-2">{fromDeg}°</span>
+          <span className="text-fg-3">·</span>
+          <span className="text-fg-2">{isDay ? t.nrbc_day : t.nrbc_night}</span>
         </div>
-        <div className="mt-1 flex items-center gap-1.5 text-[10px] leading-none text-white/40">
+        <div className="mt-1 flex items-center gap-1.5 text-[11px] leading-none text-fg-3">
           <span className="font-mono tabular-nums">{time.slice(11, 16)} UTC</span>
-          <span className="text-white/20">·</span>
+          <span>·</span>
           <span>{t.nrbc_hour} +{plumeHour}h</span>
         </div>
       </div>
@@ -146,7 +149,7 @@ export function WindRose() {
           direction dominante). Un texte, pas seulement une teinte d'aiguille —
           la couleur seule ne porte jamais une information. */}
       {faible && (
-        <span className="shrink-0 self-start rounded-md bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/70">
+        <span className="shrink-0 self-start rounded-md bg-surface-3 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-fg-2">
           {t.wind_low}
         </span>
       )}

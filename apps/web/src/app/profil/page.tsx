@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
-import { Pill } from "@/components/ui/Pill";
+import { Panel } from "@/components/ui/Panel";
+import { Segmented } from "@/components/ui/Segmented";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS } from "@/lib/roles";
 import { playMessageTone, playNotificationTone } from "@/lib/sound";
 import type { SoundPrefs } from "@/lib/store/shared";
+import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
+import { AuthAlert, PasswordField } from "@/components/shell/LoginScreen";
+import { FIELD, LABEL, SettingRow, Toggle } from "@/app/administration/_parts/AdminUI";
 
 /** Redimensionne un fichier image en data URL carrée (max 256 px) via canvas. */
 function fileToDataUrl(file: File, max = 256): Promise<string> {
@@ -52,40 +56,37 @@ function SoundRow({
   onTest: () => void;
 }) {
   const t = useDict();
-  const inputId = `son-${id}`;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 px-3 py-2.5 dark:border-rdia-600">
-      <label htmlFor={inputId} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-        <input id={inputId} type="checkbox" className="size-4 shrink-0 accent-or-500" checked={on} onChange={(e) => onToggle(e.target.checked)} />
-        <span className="min-w-0">
-          <span className="block text-[13px] font-semibold text-gray-800 dark:text-rdia-50">
-            {label}
-            <span className={`ms-2 text-[10px] font-bold uppercase tracking-wider ${on ? "text-green-600" : "text-gray-400 dark:text-rdia-400"}`}>{on ? t.pr_sound_on : t.pr_sound_off}</span>
-          </span>
-          <span className="block text-[11.5px] leading-snug text-gray-500 dark:text-rdia-300">{hint}</span>
-        </span>
-      </label>
-      <button type="button" className="btn-secondaire min-h-[44px] text-xs lg:min-h-0" onClick={onTest}>
-        {t.pr_sound_test}
-      </button>
-    </div>
+    <SettingRow label={label} description={hint}>
+      <div className="flex items-center justify-between gap-2 sm:justify-end">
+        <button type="button" className="btn-discret min-h-[32px] px-2.5 py-1 text-xs max-lg:min-h-[44px]" onClick={onTest} aria-label={`${t.pr_sound_test} — ${label}`}>
+          <Icon path={UI_ICONS.play} size={12} />
+          {t.pr_sound_test}
+        </button>
+        <Toggle id={`son-${id}`} checked={on} onChange={onToggle} label={label} onLabel={t.pr_sound_on} offLabel={t.pr_sound_off} />
+      </div>
+    </SettingRow>
   );
 }
 
 /**
- * Paramètres du profil : modifier le nom affiché, la photo de profil et le mot
- * de passe (tout via l'API, audité). L'identité de session est mise à jour.
- * Les notifications sonores, elles, sont un réglage du POSTE (localStorage).
+ * Profil : l'identité (nom affiché, photo), les rôles du compte, les
+ * préférences du poste (langue, thème, sons) et le mot de passe. Identité et
+ * mot de passe passent par l'API (audités) ; les préférences sont un réglage
+ * du POSTE (localStorage).
  */
 export default function ProfilPage() {
   const t = useDict();
   const m = useModules();
+  const a = m.admin;
   const sessionUser = useArgos((s) => s.sessionUser);
   const role = useArgos((s) => s.role);
   const setProfile = useArgos((s) => s.setProfile);
   const showToast = useArgos((s) => s.showToast);
   const sounds = useArgos((s) => s.sounds);
   const setSound = useArgos((s) => s.setSound);
+  const dark = useArgos((s) => s.dark);
+  const toggleTheme = useArgos((s) => s.toggleTheme);
 
   const [nom, setNom] = useState(sessionUser?.nom ?? "");
   const [photo, setPhoto] = useState<string | undefined>(sessionUser?.photo);
@@ -96,6 +97,7 @@ export default function ProfilPage() {
   const [confirm, setConfirm] = useState("");
   const [pwError, setPwError] = useState<string | null>(null);
   const [busyPw, setBusyPw] = useState(false);
+  const uid = useId();
 
   // Rafraîchit l'identité depuis l'API au montage (photo non portée par le jeton).
   useEffect(() => {
@@ -113,11 +115,6 @@ export default function ProfilPage() {
   const nom0 = sessionUser?.nom ?? "";
   const photo0 = sessionUser?.photo;
   const dirty = nom.trim() !== nom0 || photo !== photo0;
-  const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
-  // 16 px sur mobile : en dessous, iOS zoome au focus et décale la page.
-  const champCls = "input-champ text-base md:text-sm";
-  // Bouton d'action : 44 px au doigt, densité d'origine au pointeur (≥ lg).
-  const actionCls = "btn-primaire min-h-[44px] text-sm lg:min-h-0";
 
   const pickPhoto = async (file: File) => {
     try {
@@ -159,125 +156,194 @@ export default function ProfilPage() {
     }
   };
 
+  const onSaveProfile = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void saveProfile();
+  };
+  const onChangePassword = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void changePassword();
+  };
+
+  const roles = sessionUser?.roles ?? [role];
+  const pwErrorId = `${uid}-mdp-erreur`;
+  const pwHintId = `${uid}-mdp-aide`;
+  const pwDescribed = pwError ? pwErrorId : pwHintId;
+  const spinner = <Icon path={UI_ICONS.loading} size={15} className="animate-spin motion-reduce:animate-none" />;
+
   return (
-    <section className="mx-auto flex max-w-2xl flex-col gap-4 animate-fade-in">
-      {/* Identité éditable : photo + nom affiché */}
-      <div className="carte flex flex-col gap-4 p-4 sm:p-5">
-        <div className="flex items-center gap-3 sm:gap-4">
-          {/* L'avatar entier déclenche le sélecteur de fichier : la pastille
-              d'appareil photo seule ferait une cible de 28 px, intenable au
-              doigt. Un <span> à l'intérieur, jamais un bouton imbriqué. */}
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            title={t.pr_photo}
-            className="relative shrink-0 rounded-full"
-          >
-            <Avatar nom={nom || nom0} photo={photo} size={72} />
-            <span className="absolute -bottom-1 -end-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-or-500 text-rdia-600 transition-colors hover:bg-or-400 dark:border-rdia-700">
-              <Icon path={UI_ICONS.camera} size={13} />
-            </span>
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickPhoto(f); e.target.value = ""; }}
-          />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-mono text-xs text-gray-400 dark:text-rdia-300">{sessionUser?.matricule}</div>
-            {/* Le libellé de rôle ne se coupe pas : à 375 px, « Retirer la photo »
-                passe à la ligne plutôt que de pousser la pastille hors écran. */}
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Pill tone="gold" label={m.roles[role]} />
-              {photo && (
-                <button className="py-1 text-[11px] font-semibold text-gray-400 hover:text-danger-500" onClick={() => setPhoto(undefined)}>
-                  {t.pr_photo_remove}
-                </button>
-              )}
+    // Marge basse : le dernier bouton doit pouvoir défiler au-dessus des
+    // boutons flottants.
+    <section className="mx-auto grid w-full max-w-5xl animate-fade-in grid-cols-1 items-start gap-4 pb-16 motion-reduce:animate-none lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-4">
+        {/* Identité éditable : photo + nom affiché */}
+        <Panel title={m.users.identity}>
+          <form onSubmit={onSaveProfile} className="flex flex-col gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
+              {/* L'avatar entier déclenche le sélecteur de fichier : la pastille
+                  d'appareil photo seule ferait une cible de 28 px, intenable au
+                  doigt. Un <span> à l'intérieur, jamais un bouton imbriqué. */}
+              <button type="button" onClick={() => fileRef.current?.click()} title={t.pr_photo} aria-label={t.pr_photo} className="group relative shrink-0 rounded-full">
+                <Avatar nom={nom || nom0} photo={photo} size={72} />
+                <span className="absolute -bottom-1 -end-1 flex h-7 w-7 items-center justify-center rounded-full border border-line-strong bg-surface text-fg-2 shadow-card transition-colors group-hover:text-fg">
+                  <Icon path={UI_ICONS.camera} size={13} />
+                </span>
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                tabIndex={-1}
+                aria-hidden
+                onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickPhoto(f); e.target.value = ""; }}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-fg">{nom0 || "—"}</div>
+                <div className="truncate font-mono text-xs text-fg-3" dir="ltr">
+                  {sessionUser?.matricule}
+                </div>
+                {photo && (
+                  <button type="button" className="mt-1 rounded text-xs font-medium text-fg-2 underline-offset-2 hover:text-danger-600 hover:underline dark:hover:text-danger-400 max-lg:min-h-[44px]" onClick={() => setPhoto(undefined)}>
+                    {t.pr_photo_remove}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-        <div>
-          <label className={labelCls}>{t.pr_name}</label>
-          <input className={champCls} value={nom} onChange={(e) => setNom(e.target.value)} />
-        </div>
-        <div className="flex justify-end">
-          <button className={actionCls} onClick={() => void saveProfile()} disabled={!dirty || savingProfile}>
-            {savingProfile ? "…" : t.pr_submit}
-          </button>
-        </div>
+            <div>
+              <label className={LABEL} htmlFor={`${uid}-nom`}>
+                {t.pr_name}
+              </label>
+              <input id={`${uid}-nom`} className={FIELD} value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="name" />
+            </div>
+            <button type="submit" className="btn-primaire self-end text-sm max-lg:min-h-[44px] max-sm:w-full" disabled={!dirty || savingProfile} aria-busy={savingProfile}>
+              {savingProfile && spinner}
+              {savingProfile ? a.saving : t.pr_submit}
+            </button>
+          </form>
+        </Panel>
+
+        {/* Rôles du compte */}
+        <Panel title={t.pr_roles} flush>
+          <ul className="divide-y divide-line/60">
+            {roles.map((r) => (
+              <li key={r} className="flex items-center gap-3 px-4 py-2.5">
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${r === role ? "bg-accent-fill text-accent-on" : "bg-surface-3 text-fg-2"}`}>
+                  <Icon path={ROLE_ICONS[r]} size={15} />
+                </span>
+                <span className="min-w-0 flex-1 text-sm font-medium text-fg">{m.roles[r]}</span>
+                {r === role && (
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
+                    <Icon path={UI_ICONS.check} size={12} strokeWidth={3} />
+                    {t.pr_active_role}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
       </div>
 
-      {/* Rôles du compte */}
-      <div className="carte flex flex-col gap-3 p-4 sm:p-5">
-        <h3 className="text-sm font-semibold text-rdia-600 dark:text-rdia-50">{t.pr_roles}</h3>
-        <div className="flex flex-wrap gap-2">
-          {(sessionUser?.roles ?? [role]).map((r) => (
-            <span
-              key={r}
-              className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
-                r === role
-                  ? "border-or-500 bg-or-500/10 text-or-600 dark:text-or-400"
-                  : "border-gray-200 text-gray-500 dark:border-rdia-600 dark:text-rdia-300"
-              }`}
-            >
-              <Icon path={ROLE_ICONS[r]} size={13} className="shrink-0" />
-              <span className="min-w-0">{m.roles[r]}</span>
-              {r === role && <span className="shrink-0 text-[9px] uppercase tracking-wide">· {t.pr_active_role}</span>}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Changement de mot de passe */}
-      <div className="carte flex flex-col gap-4 p-4 sm:p-5">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-rdia-600 dark:text-rdia-50">
-          <Icon path={UI_ICONS.key} size={15} className="shrink-0 text-or-500" />
-          {m.users.cp_title}
-        </h3>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className={labelCls}>{m.users.cp_new}</label>
-            <input type="password" className={champCls} value={pass} onChange={(e) => { setPass(e.target.value); setPwError(null); }} />
+      <div className="flex min-w-0 flex-col gap-4">
+        {/* Préférences d'affichage : propres à ce poste */}
+        <Panel title={a.pf_prefs} subtitle={a.pf_prefs_scope} flush>
+          <div className="divide-y divide-line/60">
+            <SettingRow label={a.lang_label} description={a.pf_lang_desc}>
+              <div className="w-full sm:w-80">
+                <LanguageSwitch variant="sidebar" />
+              </div>
+            </SettingRow>
+            <SettingRow label={a.pf_theme} description={a.pf_theme_desc}>
+              <Segmented
+                label={a.pf_theme}
+                value={dark ? "dark" : "light"}
+                onChange={(v) => {
+                  if ((v === "dark") !== dark) toggleTheme();
+                }}
+                options={[
+                  {
+                    value: "light",
+                    label: (
+                      <>
+                        <Icon path={UI_ICONS.sun} size={14} />
+                        {a.pf_theme_light}
+                      </>
+                    ),
+                  },
+                  {
+                    value: "dark",
+                    label: (
+                      <>
+                        <Icon path={UI_ICONS.moon} size={14} />
+                        {a.pf_theme_dark}
+                      </>
+                    ),
+                  },
+                ]}
+              />
+            </SettingRow>
           </div>
-          <div>
-            <label className={labelCls}>{m.users.cp_confirm}</label>
-            <input type="password" className={champCls} value={confirm} onChange={(e) => { setConfirm(e.target.value); setPwError(null); }} />
-          </div>
-        </div>
-        {pwError && <p className="text-xs font-semibold text-danger-500">{pwError}</p>}
-        <div className="flex justify-end">
-          <button className={actionCls} onClick={() => void changePassword()} disabled={busyPw || !pass || !confirm}>
-            {busyPw ? "…" : t.pr_pw_submit}
-          </button>
-        </div>
-      </div>
+        </Panel>
 
-      {/* Notifications sonores : deux signatures, deux interrupteurs, réglage du poste */}
-      <div className="carte flex flex-col gap-3 p-4 sm:p-5">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-rdia-600 dark:text-rdia-50">
-          <Icon path={UI_ICONS.bell} size={15} className="shrink-0 text-or-500" />
-          {t.pr_sounds}
-        </h3>
-        <p className="text-xs text-gray-500 dark:text-rdia-300">{t.pr_sounds_hint}</p>
-        <SoundRow
-          id="messages"
-          label={t.pr_sound_messages}
-          hint={t.pr_sound_messages_hint}
-          on={sounds.messages}
-          onToggle={(v) => setSound("messages", v)}
-          onTest={() => playMessageTone(Date.now(), true)}
-        />
-        <SoundRow
-          id="alerts"
-          label={t.pr_sound_alerts}
-          hint={t.pr_sound_alerts_hint}
-          on={sounds.alerts}
-          onToggle={(v) => setSound("alerts", v)}
-          onTest={playNotificationTone}
-        />
+        {/* Notifications sonores : deux signatures, deux interrupteurs, réglage du poste */}
+        <Panel title={t.pr_sounds} flush>
+          <p className="px-4 pt-3.5 text-[13px] leading-snug text-fg-2">{t.pr_sounds_hint}</p>
+          <div className="divide-y divide-line/60">
+            <SoundRow
+              id="messages"
+              label={t.pr_sound_messages}
+              hint={t.pr_sound_messages_hint}
+              on={sounds.messages}
+              onToggle={(v) => setSound("messages", v)}
+              onTest={() => playMessageTone(Date.now(), true)}
+            />
+            <SoundRow
+              id="alerts"
+              label={t.pr_sound_alerts}
+              hint={t.pr_sound_alerts_hint}
+              on={sounds.alerts}
+              onToggle={(v) => setSound("alerts", v)}
+              onTest={playNotificationTone}
+            />
+          </div>
+        </Panel>
+
+        {/* Changement de mot de passe */}
+        <Panel title={m.users.cp_title}>
+          <form onSubmit={onChangePassword} noValidate className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <PasswordField
+                id={`${uid}-mdp`}
+                label={m.users.cp_new}
+                value={pass}
+                onChange={(e) => { setPass(e.target.value); setPwError(null); }}
+                autoComplete="new-password"
+                invalid={!!pwError}
+                describedBy={pwDescribed}
+              />
+              <PasswordField
+                id={`${uid}-mdp-confirmation`}
+                label={m.users.cp_confirm}
+                value={confirm}
+                onChange={(e) => { setConfirm(e.target.value); setPwError(null); }}
+                autoComplete="new-password"
+                invalid={!!pwError}
+                describedBy={pwDescribed}
+              />
+            </div>
+            {pwError ? (
+              <AuthAlert id={pwErrorId}>{pwError}</AuthAlert>
+            ) : (
+              <p id={pwHintId} className="text-xs leading-snug text-fg-3">
+                {a.pw_rule_len}
+              </p>
+            )}
+            <button type="submit" className="btn-primaire self-end text-sm max-lg:min-h-[44px] max-sm:w-full" disabled={busyPw || !pass || !confirm} aria-busy={busyPw}>
+              {busyPw && spinner}
+              {busyPw ? a.saving : t.pr_pw_submit}
+            </button>
+          </form>
+        </Panel>
       </div>
     </section>
   );

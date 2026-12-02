@@ -3,12 +3,14 @@
 import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-
+import { ICON_BTN, ICON_BTN_BASE } from "@/app/administration/_parts/AdminUI";
 
 /** Actions d'un compte : (dés)activation, réinitialisation du mot de passe, édition, suppression. */
 export function RowActions({
-  active, showPower, canManage, canReset, resetPending, canDelete, onToggleActive, onReset, onEdit, onDelete,
+  name, active, showPower, canManage, canReset, resetPending, canDelete, onToggleActive, onReset, onEdit, onDelete,
 }: {
+  /** Nom du compte : chaque commande dit sur QUI elle agit. */
+  name: string;
   active: boolean;
   showPower: boolean;
   canManage: boolean;
@@ -23,34 +25,47 @@ export function RowActions({
   onDelete: () => void;
 }) {
   const m = useModules();
-  const btn = "cible-tactile flex items-center justify-center rounded-md p-1.5 transition-colors disabled:opacity-30";
+  const nomme = (action: string) => `${action} — ${name}`;
   return (
     <>
-      {showPower && (
-        active ? (
-          <button title={m.users.deactivate} aria-label={m.users.deactivate} onClick={() => onToggleActive(false)} className={`${btn} text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-rdia-700`}>
+      {showPower &&
+        (active ? (
+          <button type="button" title={m.users.deactivate} aria-label={nomme(m.users.deactivate)} onClick={() => onToggleActive(false)} className={ICON_BTN}>
             <Icon path={UI_ICONS.power} size={15} />
           </button>
         ) : (
-          <button title={m.users.activate} aria-label={m.users.activate} onClick={() => onToggleActive(true)} className={`${btn} text-green-500 hover:bg-green-500/10`}>
+          <button
+            type="button"
+            title={m.users.activate}
+            aria-label={nomme(m.users.activate)}
+            onClick={() => onToggleActive(true)}
+            className={`${ICON_BTN_BASE} text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-400`}
+          >
             <Icon path={UI_ICONS.check} size={15} />
           </button>
-        )
-      )}
+        ))}
       {canReset && (
         <button
+          type="button"
           title={m.users.reset_pw}
-          aria-label={m.users.reset_pw}
+          aria-label={nomme(m.users.reset_pw)}
           onClick={onReset}
-          className={`${btn} ${resetPending ? "text-amber-500 hover:bg-amber-500/10" : "text-gray-400 hover:bg-or-500/10 hover:text-or-500"}`}
+          className={resetPending ? `${ICON_BTN_BASE} text-amber-700 hover:bg-amber-500/10 dark:text-amber-400` : ICON_BTN}
         >
           <Icon path={UI_ICONS.key} size={15} />
         </button>
       )}
-      <button title={m.users.edit} aria-label={m.users.edit} disabled={!canManage} onClick={onEdit} className={`${btn} text-gray-400 hover:bg-or-500/10 hover:text-or-500`}>
+      <button type="button" title={m.users.edit} aria-label={nomme(m.users.edit)} disabled={!canManage} onClick={onEdit} className={ICON_BTN}>
         <Icon path={UI_ICONS.edit} size={15} />
       </button>
-      <button title={m.users.delete} aria-label={m.users.delete} disabled={!canDelete} onClick={onDelete} className={`${btn} text-gray-400 hover:bg-danger-500/10 hover:text-danger-500`}>
+      <button
+        type="button"
+        title={m.users.delete}
+        aria-label={nomme(m.users.delete)}
+        disabled={!canDelete}
+        onClick={onDelete}
+        className={`${ICON_BTN_BASE} text-fg-3 hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400`}
+      >
         <Icon path={UI_ICONS.trash} size={15} />
       </button>
     </>

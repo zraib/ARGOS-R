@@ -1,18 +1,29 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import type { components } from "@/lib/api-client/openapi";
-import { Icon } from "@/components/ui/Icon";
-import { StatTile } from "@/components/ui/StatTile";
-import { UI_ICONS } from "@/lib/icons";
-import { DeployedPosts } from "@/components/incidents/DeployedPosts";
+import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { HazardIcon } from "@/components/ui/HazardIcon";
+import { Icon } from "@/components/ui/Icon";
+import { Panel } from "@/components/ui/Panel";
+import { Pill, type Tone } from "@/components/ui/Pill";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { StatTile } from "@/components/ui/StatTile";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { DeployedPosts } from "@/components/incidents/DeployedPosts";
+import { ageLabel, declaredAt } from "@/components/incidents/incidentView";
+import { useNow } from "@/components/incidents/useNow";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
-import { subTypeLabel, typeLabel, hazardLabel} from "@/lib/helpers";
+import { formatIncidentTime } from "@/lib/derive";
+import { hazardLabel, occBarClass, sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
+import { tpl } from "@/lib/i18n/format";
 import { HREF } from "@/lib/nav";
+import { canReportIncident } from "@/lib/roles";
 
 // ============================================================================
 // Tableau de bord d'UNE opération (lot V-3)
@@ -35,38 +46,41 @@ import { HREF } from "@/lib/nav";
 /** Agrégat servi par `GET /api/incidents/{id}/dashboard` (contrat OpenAPI). */
 type Dash = components["schemas"]["IncidentDashboard"];
 
-/** Panneau au même gabarit que les tuiles du tableau de bord national. */
-function Tile({ title, icon, badge, className = "", children }: { title: string; icon: string; badge?: ReactNode; className?: string; children: ReactNode }) {
-  return (
-    <div className={`carte flex min-h-0 flex-col ${className}`}>
-      <header className="flex items-center justify-between gap-2 border-b border-gray-100 px-4 py-2.5 dark:border-rdia-700/50 sm:px-5">
-        <h3 className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-rdia-600 dark:text-rdia-50">
-          <Icon path={icon} size={14} className="shrink-0 text-or-500" />
-          {title}
-        </h3>
-        {badge}
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5">{children}</div>
-    </div>
-  );
-}
-
-const SEV_TINT: Record<string, string> = {
-  high: "bg-danger-500/15 text-danger-500",
-  medium: "bg-or-500/15 text-or-600 dark:text-or-400",
-  low: "bg-green-500/10 text-green-600",
+/** L'état d'une boucle se lit à sa teinte autant qu'à son libellé. */
+const STATE_TONE: Record<string, Tone> = {
+  issued: "amber",
+  accepted: "blue",
+  in_progress: "green",
+  declined: "red",
+  completed: "gray",
+  cancelled: "gray",
 };
+
+/** Rangée d'une liste de panneau : même gabarit pour unités, hôpitaux, boucles, sous-incidents. */
+const ROW = "rounded-lg bg-surface-2 px-3 py-2";
+const SUBHEAD = "mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 
 export default function IncidentDashboardPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const t = useDict();
+  const m = useModules();
+  const op = m.operations;
+  const d = op.incident;
   const lang = useArgos((s) => s.lang);
+  const role = useArgos((s) => s.role);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   // Les SOUS-types ont leur propre catalogue. Les libeller avec celui des
   // incidents ne rendait un intitulé que pour les rares clés présentes dans les
   // deux — les autres s'affichaient en identifiant brut (« road_cut »).
   const subCatalog = useArgos((s) => s.subCatalog);
+  // La fiche du magasin sert aux gestes (modifier) ; les chiffres, eux, ne
+  // viennent que de l'agrégat gardé par l'API.
+  const stored = useArgos((s) => s.incidents.find((x) => x.id === id));
+  const openWizardEdit = useArgos((s) => s.openWizardEdit);
+  const select = useArgos((s) => s.select);
+  const showPlume = useArgos((s) => s.showPlume);
+  const now = useNow(60_000);
 
   const [dash, setDash] = useState<Dash | null>(null);
   const [denied, setDenied] = useState(false);
@@ -86,23 +100,50 @@ export default function IncidentDashboardPage() {
     };
   }, [id]);
 
+  const backLinks = (
+    <nav aria-label={d.nav_label} className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+      <Link href={HREF.mosaic} className="btn-discret cible-tactile -ms-3 py-1.5 text-sm">
+        <Icon path={UI_ICONS.arrowLeft} size={14} className="rtl:rotate-180" />
+        {d.back_mosaic}
+      </Link>
+      <span aria-hidden className="text-fg-3">·</span>
+      <Link href={HREF.incidents} className="btn-discret cible-tactile py-1.5 text-sm">
+        {t.nav_inc}
+      </Link>
+    </nav>
+  );
+
   if (denied) {
     return (
-      <section className="flex flex-col items-center justify-center gap-3 py-20 text-center animate-fade-in">
-        <Icon path={UI_ICONS.shield} size={32} className="text-gray-300 dark:text-rdia-600" />
-        <p className="text-sm text-gray-500 dark:text-rdia-300">{t.idash_denied}</p>
-        <button className="btn-secondaire cible-tactile text-xs" onClick={() => router.push(HREF.incidents)}>
-          {t.idash_back}
-        </button>
+      <section className="mx-auto flex max-w-md flex-col items-center justify-center gap-4 py-20 text-center animate-fade-in">
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-3 text-fg-3">
+          <Icon path={UI_ICONS.shield} size={26} />
+        </span>
+        <p role="alert" className="text-sm text-fg-2">{t.idash_denied}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link href={HREF.mosaic} className="btn-secondaire cible-tactile text-sm">{d.back_mosaic}</Link>
+          <Link href={HREF.incidents} className="btn-discret cible-tactile text-sm">{t.idash_back}</Link>
+        </div>
       </section>
     );
   }
 
   if (!dash) {
-    return <p className="py-20 text-center text-sm text-gray-400 dark:text-rdia-400">{t.idash_loading}</p>;
+    return (
+      <div className="flex flex-col gap-4">
+        {backLinks}
+        <p role="status" className="carte py-16 text-center text-sm text-fg-3">{t.idash_loading}</p>
+      </div>
+    );
   }
 
   const i = dash.incident;
+  const critical = i.sev === "high";
+  const sev = sevBadge(i.sev, t);
+  const st = stBadge(i.st, t);
+  const at = declaredAt(i);
+  const age = i.st === "closed" ? null : ageLabel(at, now, op.age);
+  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
   const stateLabel: Record<string, string> = {
     issued: t.ms_state_issued,
     accepted: t.ms_state_accepted,
@@ -111,195 +152,236 @@ export default function IncidentDashboardPage() {
     completed: t.ms_state_completed,
     cancelled: t.ms_state_cancelled,
   };
+  const toMap = () => {
+    select("inc", i.id);
+    router.push(HREF.map);
+  };
+  const noMeans = dash.engagement.units.length + dash.engagement.hospitals.length === 0;
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      {/* --- en-tête : ce qu'est l'opération ---------------------------- */}
-      <header className="carte flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
-        <div className="min-w-0">
-          <div className="mb-1 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-gray-400 dark:text-rdia-400">{i.id}</span>
-            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${SEV_TINT[i.sev] ?? SEV_TINT.low}`}>
-              {i.sev === "high" ? t.sev_high : i.sev === "medium" ? t.sev_med : t.sev_low}
+    <div className="flex flex-col gap-4 animate-fade-in">
+      {backLinks}
+
+      {/* --- en-tête : ce qu'est l'opération, et les gestes pour la conduire --- */}
+      <header className="carte relative overflow-hidden p-4 sm:p-5">
+        {critical && <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-danger-500" />}
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
+          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+            <span
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${critical ? "bg-danger-500/15 text-danger-500 dark:text-danger-400" : "bg-surface-3 text-fg-2"}`}
+            >
+              <Icon path={typeIcon(i.type, incidentTypes)} size={24} />
             </span>
-            <span className="rounded-md bg-rdia-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rdia-500 dark:text-rdia-200">
-              {typeLabel(i.type, incidentTypes, lang)}
-            </span>
-            {/* La nature du danger décide des distances d'isolement et de la
-                tenue : elle appartient à l'en-tête, pas à un volet plus bas. */}
-            {i.nrbc && <HazardIcon kind={FAMILY_PICTOGRAM[i.nrbc.family]} size={26} label={hazardLabel(FAMILY_PICTOGRAM[i.nrbc.family], t)} />}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-2">
+                <span className="font-mono text-fg-3">{i.id}</span>
+                <span aria-hidden className="text-fg-3">·</span>
+                <span className="font-medium">{typeLabel(i.type, incidentTypes, lang)}</span>
+                {/* La nature du danger décide des distances d'isolement et de la
+                    tenue : elle appartient à l'en-tête, pas à un volet plus bas. */}
+                {i.nrbc && <HazardIcon kind={FAMILY_PICTOGRAM[i.nrbc.family]} size={24} label={hazardLabel(FAMILY_PICTOGRAM[i.nrbc.family], t)} />}
+              </div>
+              <h2 className="mt-1 break-words text-xl font-semibold leading-tight tracking-tight text-fg sm:text-2xl">{i.titre}</h2>
+              <p className="mt-1 break-words text-sm text-fg-2">
+                {i.region}
+                {i.adresse && <span className="text-fg-3"> · {i.adresse}</span>}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <Badge type={sev.type} label={sev.label} />
+                <Badge type={st.type} label={st.label} />
+                <span className="flex items-center gap-1.5 text-xs text-fg-2">
+                  <Icon path={UI_ICONS.clock} size={13} className="text-fg-3" />
+                  <time dateTime={at?.toISOString()}>{tpl(op.age.declared, { date: formatIncidentTime(at ? { createdAt: at.toISOString() } : i) })}</time>
+                  {age && (
+                    <>
+                      <span aria-hidden className="text-fg-3">·</span>
+                      <span className="font-semibold tabular-nums text-fg">{tpl(op.age.since, { age })}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
           </div>
-          <h1 className="truncate text-lg font-bold text-rdia-600 dark:text-rdia-50">{i.titre}</h1>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-rdia-300">
-            {i.region}
-            {i.adresse ? ` · ${i.adresse}` : ""} · {i.time}
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2 xl:max-w-[26rem] xl:justify-end">
+            <button type="button" className="btn-primaire cible-tactile text-sm max-sm:flex-1" onClick={toMap}>
+              <Icon path={NAV_ICONS.map} size={15} />
+              {d.open_map}
+            </button>
+            <Link href={HREF.dispatch} className="btn-secondaire cible-tactile text-sm max-sm:flex-1">
+              <Icon path={NAV_ICONS.dispatch} size={15} />
+              {t.nav_dispatch}
+            </Link>
+            {i.nrbc?.family === "C" && (
+              <button
+                type="button"
+                className="btn-secondaire cible-tactile text-sm max-sm:flex-1"
+                onClick={() => {
+                  showPlume(i.id);
+                  toMap();
+                }}
+              >
+                <Icon path={UI_ICONS.nrbc} size={15} />
+                {t.nrbc_see_plume}
+              </button>
+            )}
+            {stored && canReportIncident(role) && (
+              <button type="button" className="btn-discret cible-tactile text-sm" onClick={() => openWizardEdit(stored)}>
+                <Icon path={UI_ICONS.edit} size={15} />
+                {t.act_edit}
+              </button>
+            )}
+          </div>
         </div>
-        <button className="btn-secondaire cible-tactile flex items-center gap-1.5 text-xs" onClick={() => router.push(HREF.incidents)}>
-          <Icon path={UI_ICONS.arrowLeft} size={14} /> {t.idash_back}
-        </button>
       </header>
 
       {/* --- les chiffres qui décident ---------------------------------- */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        <StatTile label={t.wz_dead} value={dash.casualties.dead} icon={UI_ICONS.alert} tint="danger" />
-        <StatTile label={t.wz_injured} value={dash.casualties.injured} icon={UI_ICONS.hospitals} tint="amber" />
-        <StatTile label={t.wz_missing} value={dash.casualties.missing} icon={UI_ICONS.users} tint="gray" />
-        <StatTile label={t.det_personnel} value={dash.engagement.personnel} icon={UI_ICONS.shield} tint="blue" />
-        <StatTile
-          label={t.idash_loops}
-          value={dash.missions.total}
-          icon={UI_ICONS.send}
-          tint="or"
-          sub={`${dash.missions.open} ${t.idash_open_count}`}
-        />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <StatTile label={t.wz_dead} value={n(dash.casualties.dead)} icon={UI_ICONS.alert} tint="danger" />
+        <StatTile label={t.wz_injured} value={n(dash.casualties.injured)} icon={UI_ICONS.hospitals} tint="amber" />
+        <StatTile label={t.wz_missing} value={n(dash.casualties.missing)} icon={UI_ICONS.users} tint="gray" />
+        <StatTile label={t.det_personnel} value={n(dash.engagement.personnel)} icon={UI_ICONS.shield} tint="blue" />
+        <div className="col-span-2 lg:col-span-1">
+          <StatTile
+            label={t.idash_loops}
+            value={n(dash.missions.total)}
+            icon={UI_ICONS.send}
+            tint="gray"
+            sub={tpl(d.loops_open, { n: dash.missions.open })}
+          />
+        </div>
       </div>
 
       {/* --- la prose : le seul récit de la fiche ------------------------ */}
       {i.desc && (
-        <Tile title={t.idash_situation} icon={UI_ICONS.hash}>
-          <p className="whitespace-pre-line text-xs leading-relaxed text-gray-700 dark:text-rdia-100">{i.desc}</p>
-        </Tile>
+        <Panel title={t.idash_situation}>
+          <p className="max-w-[90ch] whitespace-pre-line text-sm leading-relaxed text-fg">{i.desc}</p>
+        </Panel>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* --- moyens engagés ------------------------------------------- */}
-        <Tile
+        <Panel
           title={t.idash_engagement}
-          icon={UI_ICONS.shield}
-          badge={
-            <span className="shrink-0 text-[10.5px] text-gray-400 dark:text-rdia-400">
-              {dash.engagement.ambulances} {t.lbl_amb.toLowerCase()} · {dash.engagement.helicopteres} {t.lbl_heli.toLowerCase()}
-            </span>
-          }
-          className="min-h-[220px]"
+          subtitle={tpl(d.vehicles, { amb: dash.engagement.ambulances, heli: dash.engagement.helicopteres })}
         >
-          {dash.engagement.units.length + dash.engagement.hospitals.length === 0 ? (
-            <p className="text-xs text-gray-500 dark:text-rdia-300">—</p>
+          {noMeans ? (
+            <EmptyState label={d.means_none} />
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {dash.engagement.units.length > 0 && (
-                <div>
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400">
-                    {t.idash_units}
-                  </div>
-                  <ul className="flex flex-col gap-1">
+                <section>
+                  <h3 className={SUBHEAD}>{t.idash_units}</h3>
+                  <ul className="flex flex-col gap-1.5">
                     {dash.engagement.units.map((u) => (
-                      <li key={u.id} className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-rdia-900/40">
-                        <span className="truncate text-xs font-semibold text-gray-800 dark:text-rdia-100">{u.nom}</span>
-                        <span className="shrink-0 text-[10.5px] tabular-nums text-gray-500 dark:text-rdia-300">
-                          {u.eff} · {u.readiness}%
+                      <li key={u.id} className={`${ROW} flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5`}>
+                        <span className="min-w-0 truncate text-sm font-medium text-fg">{u.nom}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-fg-2">
+                          {tpl(d.unit_line, { eff: n(u.eff), pct: u.readiness })}
                         </span>
                       </li>
                     ))}
                   </ul>
-                </div>
+                </section>
               )}
               {dash.engagement.hospitals.length > 0 && (
-                <div>
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400">
-                    {t.idash_hospitals}
-                  </div>
-                  <ul className="flex flex-col gap-1">
+                <section>
+                  <h3 className={SUBHEAD}>{t.idash_hospitals}</h3>
+                  <ul className="flex flex-col gap-1.5">
                     {dash.engagement.hospitals.map((h) => (
-                      <li key={h.id} className="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-rdia-900/40">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-semibold text-gray-800 dark:text-rdia-100">{h.nom}</span>
-                          <span className="shrink-0 text-[10.5px] tabular-nums text-gray-500 dark:text-rdia-300">
+                      <li key={h.id} className={ROW}>
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                          <span className="min-w-0 truncate text-sm font-medium text-fg">{h.nom}</span>
+                          <span className="shrink-0 text-xs tabular-nums text-fg-2">
                             {/* Sans déclaration de l'établissement : ni lits libres ni saturation. */}
-                            {h.libres === null ? t.hosp_not_reported : `${h.libres} ${t.idash_beds_free.toLowerCase()}`}
+                            {h.libres === null ? t.hosp_not_reported : tpl(d.beds_free, { n: n(h.libres) })}
                             {/* Les lits réservés par une EVASAN acceptée ne sont
                                 pas libres : les taire ferait viser deux
                                 transferts sur le même lit. */}
-                            {h.reserved > 0 ? ` · ${h.reserved} ${t.idash_reserved}` : ""}
+                            {h.reserved > 0 && <span className="text-fg-3"> · {tpl(d.beds_reserved, { n: n(h.reserved) })}</span>}
                           </span>
                         </div>
                         {h.saturation !== null && (
-                          <div className="mt-1 h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-rdia-700">
-                            <div
-                              className={`h-full rounded-full ${h.saturation >= 90 ? "bg-danger-500" : h.saturation >= 70 ? "bg-or-500" : "bg-green-500"}`}
-                              style={{ width: `${Math.min(100, h.saturation)}%` }}
-                            />
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <ProgressBar value={h.saturation} fill={occBarClass(h.saturation)} />
+                            <span className="shrink-0 text-[11px] tabular-nums text-fg-3">
+                              <span className="sr-only">{t.idash_saturation} </span>
+                              {tpl(d.pct, { n: Math.round(h.saturation) })}
+                            </span>
                           </div>
                         )}
                       </li>
                     ))}
                   </ul>
-                </div>
+                </section>
               )}
             </div>
           )}
-        </Tile>
+        </Panel>
 
         {/* --- boucles opérationnelles ---------------------------------- */}
-        <Tile
+        <Panel
           title={t.idash_loops}
-          icon={UI_ICONS.send}
-          badge={
-            dash.missions.total > 0 ? (
-              <span className="shrink-0 rounded-md bg-or-500/15 px-1.5 py-0.5 text-[10px] font-bold text-or-500">
-                {dash.missions.open} {t.idash_open_count}
-              </span>
-            ) : undefined
-          }
-          className="min-h-[220px]"
+          actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.loops_open, { n: dash.missions.open })} /> : undefined}
         >
           {dash.missions.latest.length === 0 ? (
-            <p className="text-xs text-gray-500 dark:text-rdia-300">{t.idash_loops_none}</p>
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {dash.missions.latest.map((ms) => (
-                <li key={ms.id} className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-rdia-900/40">
-                  <div className="min-w-0">
-                    <span className="mr-1.5 text-[10px] font-bold tracking-wider text-gray-400 dark:text-rdia-400">{ms.id}</span>
-                    <span className="text-xs text-gray-800 dark:text-rdia-100">{ms.label}</span>
-                  </div>
-                  <span className="shrink-0 rounded-md bg-rdia-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rdia-500 dark:text-rdia-200">
-                    {stateLabel[ms.state] ?? ms.state}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Tile>
-
-        {/* --- qui conduit (V-2) ---------------------------------------- */}
-        <DeployedPosts incidentId={i.id} />
-
-        {/* --- le fil de CETTE opération -------------------------------- */}
-        <Tile title={t.idash_timeline} icon={UI_ICONS.hash} className="max-h-[340px]">
-          {dash.timeline.length === 0 ? (
-            <p className="text-xs text-gray-500 dark:text-rdia-300">{t.idash_timeline_none}</p>
+            <EmptyState label={t.idash_loops_none} />
           ) : (
             <ul className="flex flex-col gap-1.5">
-              {dash.timeline.map((f, k) => (
-                <li key={`${f.time}-${k}`} className="flex items-start gap-2">
-                  <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${f.c}`} />
-                  <span className="shrink-0 text-[10.5px] tabular-nums text-gray-400 dark:text-rdia-400">{f.time}</span>
-                  <span className="text-xs leading-snug text-gray-700 dark:text-rdia-100">{f.txt}</span>
+              {dash.missions.latest.map((ms) => (
+                <li key={ms.id} className={`${ROW} flex items-center justify-between gap-3`}>
+                  <div className="min-w-0">
+                    <div className="font-mono text-[11px] text-fg-3">{ms.id}</div>
+                    <div className="break-words text-sm text-fg">{ms.label}</div>
+                  </div>
+                  <Pill tone={STATE_TONE[ms.state] ?? "gray"} label={stateLabel[ms.state] ?? ms.state} />
                 </li>
               ))}
             </ul>
           )}
-        </Tile>
+        </Panel>
+
+        {/* --- qui conduit (V-2) ---------------------------------------- */}
+        <DeployedPosts incidentId={i.id} variant="panel" />
+
+        {/* --- le fil de CETTE opération -------------------------------- */}
+        <Panel title={t.idash_timeline}>
+          {dash.timeline.length === 0 ? (
+            <EmptyState label={t.idash_timeline_none} />
+          ) : (
+            <ol className="-me-1 flex max-h-[320px] flex-col overflow-y-auto pe-1">
+              {dash.timeline.map((f, k) => (
+                <li key={`${f.time}-${k}`} className="relative flex items-start gap-3 pb-3 last:pb-0">
+                  {/* Le trait relie les événements ; la pastille garde la couleur d'état posée par le serveur. */}
+                  {k < dash.timeline.length - 1 && <span aria-hidden className="absolute bottom-0 start-[3px] top-3 w-px bg-line" />}
+                  <span aria-hidden className={`relative mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ${f.c}`} />
+                  <span className="w-11 shrink-0 pt-px font-mono text-xs tabular-nums text-fg-3">{f.time}</span>
+                  <span className="min-w-0 break-words text-sm leading-snug text-fg">{f.txt}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
       </div>
 
       {/* --- sous-incidents ------------------------------------------- */}
       {dash.subIncidents.length > 0 && (
-        <Tile title={`${t.si_title} (${dash.subIncidents.length})`} icon={UI_ICONS.alert}>
-          <ul className="flex flex-col gap-1">
-            {dash.subIncidents.map((sub) => (
-              <li key={sub.id} className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-rdia-900/40">
-                <span className="truncate text-xs text-gray-800 dark:text-rdia-100">
-                  {subTypeLabel(sub.type, subCatalog.types, lang)}
-                  {sub.note ? ` — ${sub.note}` : ""}
-                </span>
-                <span className="shrink-0 text-[10.5px] tabular-nums text-gray-400 dark:text-rdia-400">{sub.time}</span>
-              </li>
-            ))}
+        <Panel title={t.si_title} actions={<Pill tone="gray" label={n(dash.subIncidents.length)} />}>
+          <ul className="grid gap-1.5 md:grid-cols-2">
+            {dash.subIncidents.map((sub) => {
+              const sb = sevBadge(sub.sev, t);
+              return (
+                <li key={sub.id} className={`${ROW} flex flex-wrap items-center gap-x-2 gap-y-1`}>
+                  <Badge type={sb.type} label={sb.label} />
+                  <span className="min-w-0 break-words text-sm font-medium text-fg">{subTypeLabel(sub.type, subCatalog.types, lang)}</span>
+                  {sub.note && <span className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
+                  <span className="ms-auto shrink-0 font-mono text-xs tabular-nums text-fg-3">{sub.time}</span>
+                </li>
+              );
+            })}
           </ul>
-        </Tile>
+        </Panel>
       )}
-    </section>
+    </div>
   );
 }

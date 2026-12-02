@@ -1,9 +1,8 @@
 // Aides partagées par les composants de page.tsx (extraites, exportées).
 import type { IncidentStatus, Severity } from "@/lib/types";
 
-export const TH = "px-4 py-3 text-start text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
-
-export const TD = "px-4 py-2.5";
+/** Petit libellé en capitales au-dessus d'une valeur (fiches, cartes mobiles). */
+export const MICRO = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 
 export const SEV_ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 

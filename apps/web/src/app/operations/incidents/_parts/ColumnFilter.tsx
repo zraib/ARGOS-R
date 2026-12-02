@@ -1,16 +1,23 @@
 "use client";
 
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { tpl } from "@/lib/i18n/format";
 
+const PANEL_W = 208;
 
 /**
- * Filtre de colonne façon Excel : chevron → cases à cocher (marquer/démarquer).
- * `align` ancre le panneau à droite quand la commande est près du bord de
- * l'écran — sinon le panneau déborde à 375 px.
+ * Filtre de colonne façon tableur : chevron → cases à cocher.
+ *
+ * Le panneau est posé en `fixed`, à la position du chevron : dans la carte du
+ * tableau (qui défile horizontalement) un panneau `absolute` était rogné dès
+ * que le filtrage ne laissait que deux ou trois lignes. Il se referme si la
+ * page défile ou change de taille — sa position ne suivrait plus le chevron.
  */
 export function ColumnFilter({
-  label, options, selected, open, onToggleOpen, onToggle, onClear, clearLabel, align = "start",
+  label, options, selected, open, onToggleOpen, onToggle, onClear, clearLabel,
 }: {
   label: string;
   options: { value: string; label: string }[];
@@ -20,38 +27,105 @@ export function ColumnFilter({
   onToggle: (v: string) => void;
   onClear: () => void;
   clearLabel: string;
-  align?: "start" | "end";
 }) {
+  const rg = useModules().operations.register;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<CSSProperties | null>(null);
+  // La fermeture est lue par référence : le parent en recrée une à chaque rendu.
+  const close = useRef(onToggleOpen);
+  close.current = onToggleOpen;
   const activeF = selected.length > 0;
+
+  useLayoutEffect(() => {
+    if (!open || !trigger.current) {
+      setPlace(null);
+      return;
+    }
+    const r = trigger.current.getBoundingClientRect();
+    // Le panneau s'aligne sur le chevron et reste dans l'écran, quel que soit
+    // le sens d'écriture.
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - PANEL_W - 12));
+    setPlace({ top: r.bottom + 6, left, width: PANEL_W, maxHeight: Math.max(160, window.innerHeight - r.bottom - 18) });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = (e: Event) => {
+      // Faire défiler la liste des options ne doit pas la refermer.
+      if (panel.current?.contains(e.target as Node)) return;
+      close.current();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close.current();
+      trigger.current?.focus();
+    };
+    const onResize = () => close.current();
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <div className="relative inline-flex min-w-0 items-center gap-1">
+    <div className="inline-flex min-w-0 items-center gap-1">
       <span className="truncate">{label}</span>
       <button
+        ref={trigger}
         type="button"
         onClick={onToggleOpen}
-        aria-label={label}
-        className={`cible-tactile flex shrink-0 items-center justify-center gap-0.5 rounded p-0.5 transition-colors ${activeF ? "text-or-500" : "text-gray-400 hover:text-or-500 dark:text-rdia-400"}`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={activeF ? tpl(rg.filter_on, { col: label, n: selected.length }) : tpl(rg.filter_by, { col: label })}
+        className={`cible-tactile flex shrink-0 items-center justify-center gap-0.5 rounded-md p-0.5 transition-colors ${activeF ? "text-accent" : "text-fg-3 hover:text-fg"}`}
       >
         <Icon path={UI_ICONS.caretDown} size={13} strokeWidth={2.5} />
-        {activeF && <span className="rounded-full bg-or-500 px-1 text-[9px] font-bold leading-none text-rdia-600">{selected.length}</span>}
+        {activeF && (
+          <span aria-hidden className="rounded-full bg-accent-fill px-1 text-[10px] font-bold leading-[14px] text-accent-on">
+            {selected.length}
+          </span>
+        )}
       </button>
-      {open && (
+      {open && place && (
         <>
           <div className="fixed inset-0 z-40" onClick={onToggleOpen} aria-hidden="true" />
-          <div className={`absolute top-full z-50 mt-1.5 max-h-64 min-w-[190px] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-rdia-600 dark:bg-rdia-700 ${align === "end" ? "end-0" : "start-0"}`}>
+          <div
+            ref={panel}
+            role="group"
+            aria-label={tpl(rg.filter_by, { col: label })}
+            style={place}
+            className="fixed z-50 overflow-y-auto rounded-xl border border-line bg-surface p-1 font-sans shadow-overlay"
+          >
             {options.map((o) => {
               const on = selected.includes(o.value);
               return (
-                <button key={o.value} type="button" onClick={() => onToggle(o.value)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-start text-sm font-medium normal-case text-gray-700 transition-colors hover:bg-gray-100 dark:text-rdia-100 dark:hover:bg-rdia-600 lg:py-1.5 lg:text-xs">
-                  <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${on ? "bg-or-500 text-white" : "border border-gray-300 dark:border-rdia-500"}`}>
+                <button
+                  key={o.value}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  onClick={() => onToggle(o.value)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-start text-sm font-medium normal-case tracking-normal text-fg transition-colors hover:bg-surface-3 lg:py-1.5 lg:text-[13px]"
+                >
+                  <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${on ? "bg-accent-fill text-accent-on" : "border border-line-strong"}`}>
                     {on && <Icon path={UI_ICONS.check} size={11} strokeWidth={3} />}
                   </span>
                   <span className="truncate">{o.label}</span>
                 </button>
               );
             })}
+            {options.length === 0 && <p className="px-2 py-2 text-xs normal-case tracking-normal text-fg-3">{rg.filter_none}</p>}
             {activeF && (
-              <button type="button" onClick={onClear} className="mt-1 w-full rounded-lg px-2 py-2.5 text-start text-xs font-semibold normal-case text-danger-500 transition-colors hover:bg-danger-500/10 lg:py-1.5 lg:text-[11px]">
+              <button
+                type="button"
+                onClick={onClear}
+                className="mt-1 w-full rounded-lg border-t border-line px-2 py-2.5 text-start text-xs font-semibold normal-case tracking-normal text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg lg:py-1.5"
+              >
                 {clearLabel}
               </button>
             )}

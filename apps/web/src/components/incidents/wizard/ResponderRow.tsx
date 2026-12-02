@@ -2,7 +2,9 @@
 
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { useDict } from "@/lib/store";
+import { Pill } from "@/components/ui/Pill";
+import { tpl } from "@/lib/i18n/format";
+import { useDict, useModules } from "@/lib/store";
 
 /** Ligne « moyen » sélectionnable (unité ou hôpital), avec sa distance et la mention « suggéré ». */
 export function ResponderRow({
@@ -17,27 +19,27 @@ export function ResponderRow({
   onToggle: (id: string) => void;
 }) {
   const t = useDict();
+  const wz = useModules().operations.wizard;
   return (
     <button
       type="button"
+      role="checkbox"
+      aria-checked={selected}
       onClick={() => onToggle(item.id)}
-      className={`flex items-center gap-2 rounded-lg border-2 px-3 py-2 text-left transition-colors ${
-        selected ? "border-or-500 bg-or-500/10" : "border-gray-200 hover:border-or-500/40 dark:border-rdia-600"
+      className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-start transition-colors max-lg:min-h-[44px] ${
+        selected ? "border-accent bg-accent-fill/15" : "border-line-strong hover:border-accent/60 hover:bg-surface-2"
       }`}
     >
-      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${selected ? "bg-or-500 text-white" : "border border-gray-300 dark:border-rdia-500"}`}>
+      <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${selected ? "bg-accent-fill text-accent-on" : "border border-line-strong"}`}>
         {selected && <Icon path={UI_ICONS.check} size={11} strokeWidth={3} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold text-gray-700 dark:text-rdia-100">{item.nom}</span>
-        <span className="block text-[10px] text-gray-400 dark:text-rdia-400">
-          {item.ville}
-          {item.km != null ? ` · ${item.km} km` : ""}
+        <span className="block truncate text-sm font-medium text-fg lg:text-[13px]">{item.nom}</span>
+        <span className="block truncate text-xs text-fg-3">
+          {item.km != null ? tpl(wz.place_km, { place: item.ville, km: item.km }) : item.ville}
         </span>
       </span>
-      {suggested && (
-        <span className="shrink-0 rounded-md bg-green-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-green-600 dark:text-green-400">{t.wz_suggested}</span>
-      )}
+      {suggested && <Pill tone="green" size="sm" label={t.wz_suggested} />}
     </button>
   );
 }

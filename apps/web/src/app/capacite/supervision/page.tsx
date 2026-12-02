@@ -14,13 +14,20 @@
 // ============================================================================
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useArgos, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { freeBeds } from "@/lib/hospitals";
 import { Icon } from "@/components/ui/Icon";
-import { UI_ICONS, NAV_ICONS, KPI_ICONS } from "@/lib/icons";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Panel } from "@/components/ui/Panel";
+import { Pill } from "@/components/ui/Pill";
+import { Segmented } from "@/components/ui/Segmented";
+import { StatTile } from "@/components/ui/StatTile";
+import { UI_ICONS, NAV_ICONS } from "@/lib/icons";
 import { isSuperAdmin } from "@/lib/roles";
 import type { ResponsibilityKind } from "@/lib/roles";
+import { isOnlineAs, responsibleOf } from "@/lib/responsibles";
+import { tpl } from "@/lib/i18n/format";
 import { SupervisionProvider } from "@/components/responsibility/Shared";
 import { HospitalDashboard } from "@/components/responsibility/HospitalViews";
 import { UnitDashboard } from "@/components/responsibility/UnitViews";
@@ -39,7 +46,7 @@ const KIND_ICONS: Record<ResponsibilityKind, string> = {
   hospital: NAV_ICONS.hospitals,
   unit: NAV_ICONS.units,
   shelter: NAV_ICONS.shelters,
-  morgue: KPI_ICONS.beds,
+  morgue: NAV_ICONS.morgue,
   equipment: NAV_ICONS.res,
 };
 
@@ -47,12 +54,19 @@ const KINDS: ResponsibilityKind[] = ["hospital", "unit", "shelter", "morgue", "e
 
 export default function SupervisionPage() {
   const m = useModules();
-  const role = useArgos((s) => s.role);
-  const hospitals = useArgos((s) => s.hospitals);
-  const units = useArgos((s) => s.units);
+  const t = useDict();
+  const s = m.sante;
+  const role = useArgos((st) => st.role);
+  const hospitals = useArgos((st) => st.hospitals);
+  const units = useArgos((st) => st.units);
+  // Ce qui manque à l'état-major : les entités muettes, et qui les tient.
+  const missing = useArgos((st) => st.sitrepMissing);
+  const responsables = useArgos((st) => st.responsables);
+  const online = useArgos((st) => st.rtOnline);
 
   const [kind, setKind] = useState<ResponsibilityKind>("hospital");
   const [selected, setSelected] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [shelters, setShelters] = useState<Shelter[]>([]);
   const [morgues, setMorgues] = useState<MorgueSite[]>([]);
 
@@ -67,39 +81,52 @@ export default function SupervisionPage() {
     void loadExtra();
   }, [loadExtra]);
 
-  const entities = useMemo<Entity[]>(() => {
-    switch (kind) {
-      case "hospital":
-        // Seuls les établissements militaires ont un responsable désigné.
-        return hospitals
-          .filter((h) => (h.kind ?? "mil") === "mil")
-          .map((h) => {
-            const libres = freeBeds(h);
-            return { id: h.id, nom: h.nom, sub: `${h.ville} · ${libres === null ? `${h.lits} lits · occupation non renseignée` : `${libres} / ${h.lits} lits libres`}` };
-          });
-      case "unit":
-        return units.map((u) => ({ id: u.id, nom: u.nom, sub: `${u.ville} · ${u.eff} personnels · ${u.readiness} %` }));
-      case "shelter":
-        return shelters.map((s) => ({ id: s.id, nom: s.nom, sub: `${s.ville} · ${s.occupants} / ${s.capacity} hébergés` }));
-      case "morgue":
-        return morgues.map((s) => ({ id: s.id, nom: s.nom, sub: `${s.ville} · ${s.capacity} emplacements` }));
-      case "equipment":
-        // Un parc par unité détentrice.
-        return units.map((u) => ({ id: u.id, nom: `${m.resp.e_park} — ${u.nom}`, sub: u.ville }));
-    }
-  }, [kind, hospitals, units, shelters, morgues, m]);
+  const byKind = useMemo<Record<ResponsibilityKind, Entity[]>>(
+    () => ({
+      // Seuls les établissements militaires ont un responsable désigné.
+      hospital: hospitals
+        .filter((h) => (h.kind ?? "mil") === "mil")
+        .map((h) => {
+          const libres = freeBeds(h);
+          return { id: h.id, nom: h.nom, sub: `${h.ville} · ${libres === null ? tpl(s.sv_beds_unreported, { t: h.lits }) : tpl(s.sv_beds_free, { f: libres, t: h.lits })}` };
+        }),
+      unit: units.map((u) => ({ id: u.id, nom: u.nom, sub: `${u.ville} · ${tpl(s.sv_unit_line, { e: u.eff, r: u.readiness })}` })),
+      shelter: shelters.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_shelter_line, { o: x.occupants, c: x.capacity })}` })),
+      morgue: morgues.map((x) => ({ id: x.id, nom: x.nom, sub: `${x.ville} · ${tpl(s.sv_morgue_line, { c: x.capacity })}` })),
+      // Un parc par unité détentrice.
+      equipment: units.map((u) => ({ id: u.id, nom: `${m.resp.e_park} — ${u.nom}`, sub: u.ville })),
+    }),
+    [hospitals, units, shelters, morgues, m, s],
+  );
+
+  // Le serveur signale toute entité muette, y compris celles qui n'ont pas de
+  // responsable désigné (hôpitaux civils) : on ne retient que celles suivies
+  // ici, sinon le compte des retards dépasse celui des entités.
+  const late = useMemo(
+    () => missing.filter((x) => byKind[x.entityKind].some((e) => e.id === x.entityId)),
+    [missing, byKind],
+  );
+  const lateOf = (k: ResponsibilityKind, id: string) => late.find((x) => x.entityKind === k && x.entityId === id);
+
+  // Les entités muettes d'abord : c'est elles que le superviseur vient chercher.
+  const entities = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = byKind[kind].filter((e) => !q || e.nom.toLowerCase().includes(q) || e.sub.toLowerCase().includes(q));
+    const rank = (e: Entity) => (late.some((x) => x.entityKind === kind && x.entityId === e.id) ? 0 : 1);
+    return [...list].sort((a, b) => rank(a) - rank(b));
+  }, [byKind, kind, query, late]);
 
   // Défense en profondeur : l'API refuse déjà ce que ce rôle ne peut pas lire.
   if (!isSuperAdmin(role)) {
     return (
       // `dvh` et carte fluide : à 375 px, une largeur figée déborderait.
       <section className="flex min-h-[60dvh] animate-fade-in items-center justify-center">
-        <div className="carte flex w-full max-w-[420px] flex-col items-center gap-3 p-5 text-center sm:p-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-danger-500/10 text-danger-500">
+        <div className="carte flex w-full max-w-[420px] flex-col items-center gap-3 p-6 text-center sm:p-8">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-3 text-fg-2">
             <Icon path={UI_ICONS.shield} size={22} />
-          </div>
-          <h2 className="text-base font-bold text-rdia-600 dark:text-rdia-50">{m.sup.title}</h2>
-          <p className="text-sm text-gray-500 dark:text-rdia-300">{m.settings.reserved}</p>
+          </span>
+          <h2 className="text-base font-semibold text-fg">{m.sup.title}</h2>
+          <p className="text-sm leading-relaxed text-fg-2">{m.settings.reserved}</p>
         </div>
       </section>
     );
@@ -108,19 +135,15 @@ export default function SupervisionPage() {
   // --- entité ouverte : on rend le tableau de bord DU responsable ----------
   if (selected) {
     return (
-      <section className="flex flex-col gap-3 animate-fade-in">
-        <div className="carte flex flex-wrap items-center gap-3 p-3">
-          <button
-            onClick={() => setSelected(null)}
-            className="cible-tactile flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600"
-            title={m.sup.back}
-          >
+      <section className="flex animate-fade-in flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => setSelected(null)} className="btn-discret cible-tactile -ms-2 text-[13px]">
             {/* La flèche de retour suit le sens de lecture (RTL en arabe). */}
-            <Icon path={UI_ICONS.arrowLeft} size={16} strokeWidth={2} className="rtl:rotate-180" />
+            <Icon path={UI_ICONS.arrowLeft} size={15} strokeWidth={2} className="rtl:rotate-180" />
+            {m.sup.back}
           </button>
-          <span className="text-xs font-semibold text-gray-500 dark:text-rdia-300">{m.sup.viewing}</span>
-          <span className="rounded-md bg-or-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-or-500">
-            {m.users.responsibility[kind]}
+          <span className="ms-auto">
+            <Pill tone="gray" label={m.users.responsibility[kind]} />
           </span>
         </div>
         <SupervisionProvider value={true}>
@@ -131,63 +154,122 @@ export default function SupervisionPage() {
   }
 
   // --- liste des entités par nature ---------------------------------------
+  const holders = responsables.filter((r) => r.kind !== "incident");
+  const holdersOnline = holders.filter((r) => isOnlineAs(online, r.matricule, r.role)).length;
+  // Le parc n'est pas une entité de plus : c'est celui d'une unité déjà comptée.
+  const total = byKind.hospital.length + byKind.unit.length + byKind.shelter.length + byKind.morgue.length;
+  const lateness = (overdueMin: number, never: boolean) => (never ? t.sit_never : tpl(s.sv_late_by, { h: Math.max(1, Math.round(overdueMin / 60)) }));
+
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      <div className="carte flex items-center gap-3 p-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-or-500/15 text-or-500">
-          <Icon path={UI_ICONS.shield} size={20} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.sup.title}</h2>
-          <p className="truncate text-xs text-gray-500 dark:text-rdia-300">{m.sup.subtitle}</p>
-        </div>
+    <section className="flex animate-fade-in flex-col gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label={s.sv_entities} value={total} icon={UI_ICONS.shield} tint="gray" />
+        <StatTile label={s.sv_late} value={late.length} sub={tpl(s.rs_of_total, { t: total })} icon={UI_ICONS.alert} tint={late.length > 0 ? "danger" : "green"} />
+        <StatTile label={s.sv_holders} value={holders.length} icon={UI_ICONS.users} tint="gray" />
+        <StatTile label={s.sv_online} value={holdersOnline} sub={tpl(s.rs_of_total, { t: holders.length })} icon={UI_ICONS.activity} tint={holdersOnline > 0 ? "green" : "gray"} />
       </div>
 
-      {/* Sélecteur de nature : replié en plusieurs lignes sur téléphone, avec
-          des cibles de 44 px. */}
-      <div className="flex flex-wrap gap-2">
-        {KINDS.map((k) => {
-          const on = k === kind;
-          return (
-            <button
-              key={k}
-              onClick={() => { setKind(k); setSelected(null); }}
-              className={`cible-tactile inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                on
-                  ? "border-or-500 bg-or-500/10 text-or-600 dark:text-or-400"
-                  : "border-gray-200 text-gray-500 hover:border-or-500/50 hover:text-or-500 dark:border-rdia-600 dark:text-rdia-300"
-              }`}
-            >
-              <Icon path={KIND_ICONS[k]} size={14} />
-              {m.users.responsibility[k]}
-            </button>
-          );
-        })}
-      </div>
-
-      {entities.length === 0 && (
-        <div className="carte p-6 text-center text-[11px] text-gray-400 dark:text-rdia-400">{m.sup.empty}</div>
+      {/* Les entités muettes, toutes natures confondues : un silence est un
+          signal, et il se traite avant de parcourir les listes. */}
+      {late.length > 0 && (
+        <Panel title={t.sit_missing_title} actions={<Pill tone="red" label={String(late.length)} />} flush>
+          <ul className="max-h-64 divide-y divide-line overflow-y-auto">
+            {late.map((x) => {
+              const never = x.lastAt === null || x.overdueMin < 0;
+              return (
+                <li key={`${x.entityKind}-${x.entityId}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKind(x.entityKind);
+                      setSelected(x.entityId);
+                    }}
+                    className="cible-tactile flex w-full items-center gap-3 px-4 py-2.5 text-start transition-colors hover:bg-surface-2"
+                  >
+                    <Icon path={KIND_ICONS[x.entityKind]} size={16} className="shrink-0 text-fg-3" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-fg">{x.nom}</span>
+                      <span className="block truncate text-xs text-fg-3">{m.users.responsibility[x.entityKind]}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-danger-500 dark:text-danger-400">{lateness(x.overdueMin, never)}</span>
+                    <Icon path={UI_ICONS.chevronRight} size={14} className="shrink-0 text-fg-3 rtl:rotate-180" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {entities.map((e) => (
-          <button
-            key={e.id}
-            onClick={() => setSelected(e.id)}
-            className="carte flex items-center gap-3 p-4 text-start transition-colors hover:border-or-500/60"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-or-500/15 text-or-500">
-              <Icon path={KIND_ICONS[kind]} size={17} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-bold text-rdia-600 dark:text-rdia-50">{e.nom}</div>
-              <div className="truncate text-[11px] text-gray-500 dark:text-rdia-300">{e.sub}</div>
-            </div>
-            {/* Le chevron d'ouverture suit le sens de lecture (RTL en arabe). */}
-            <Icon path={UI_ICONS.chevronRight} size={15} className="shrink-0 rtl:rotate-180" />
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented<ResponsibilityKind>
+          label={s.sv_kind_label}
+          value={kind}
+          onChange={(k) => {
+            setKind(k);
+            setSelected(null);
+          }}
+          options={KINDS.map((k) => ({ value: k, label: m.users.responsibility[k], count: byKind[k].length }))}
+        />
+        <div className="relative ms-auto max-sm:w-full sm:w-[280px]">
+          <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
+          <input
+            type="search"
+            className="input-champ ps-9 text-base md:text-sm lg:h-9 lg:py-0"
+            placeholder={s.sv_search}
+            aria-label={s.sv_search}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
       </div>
+
+      {entities.length === 0 ? (
+        <EmptyState carte label={query.trim() ? s.sv_none_match : m.sup.empty} />
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {entities.map((e) => {
+            const late = lateOf(kind, e.id);
+            const holder = responsibleOf(responsables, kind, e.id);
+            const en = !!holder && isOnlineAs(online, holder.matricule, holder.role);
+            return (
+              <li key={e.id} className="carte relative flex items-start gap-3 p-4 transition-[border-color,box-shadow] duration-150 focus-within:border-sec/50 hover:border-sec/50 hover:shadow-raised">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sec/10 text-sec">
+                  <Icon path={KIND_ICONS[kind]} size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="break-words text-sm font-semibold leading-snug text-fg">
+                    {/* Le titre porte l'action et couvre la carte : une seule cible. */}
+                    <button
+                      type="button"
+                      onClick={() => setSelected(e.id)}
+                      className="text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]"
+                    >
+                      {e.nom}
+                    </button>
+                  </h2>
+                  <p className="mt-0.5 truncate text-xs text-fg-2">{e.sub}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                    {holder ? (
+                      // L'état se lit au point ET au mot : jamais à la couleur seule.
+                      <span className="flex min-w-0 items-center gap-1.5 text-fg-2">
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${en ? "bg-emerald-500" : "bg-fg-3"}`} aria-hidden="true" />
+                        <span className="truncate">{holder.grade ? `${holder.grade} ${holder.nom}` : holder.nom}</span>
+                        <span className={`shrink-0 ${en ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-fg-3"}`}>· {en ? t.cm_online : t.cm_offline}</span>
+                      </span>
+                    ) : (
+                      <span className="text-fg-3">{s.sv_no_holder}</span>
+                    )}
+                    {late && <Pill tone="red" label={s.sv_late_pill} />}
+                  </p>
+                </div>
+                {/* Le chevron d'ouverture suit le sens de lecture (RTL en arabe). */}
+                <Icon path={UI_ICONS.chevronRight} size={15} className="mt-1 shrink-0 text-fg-3 rtl:rotate-180" />
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

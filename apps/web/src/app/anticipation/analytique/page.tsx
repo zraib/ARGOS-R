@@ -3,60 +3,44 @@
 import { useMemo, type ReactNode } from "react";
 import { useArgos, useModules, useDict } from "@/lib/store";
 import { StatTile } from "@/components/ui/StatTile";
-import { Icon } from "@/components/ui/Icon";
+import { Panel } from "@/components/ui/Panel";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { ChartCard, type ChartDatum } from "@/components/charts/ChartCard";
 import { DonutChart } from "@/components/charts/DonutChart";
-import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { SERIE } from "@/components/charts/palette";
+import { LivePill } from "@/components/flux/FluxUI";
+import { KPI_ICONS, NAV_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 
 // ============================================================================
-// Analytique — la synthèse chiffrée du système, dans la grammaire du produit
+// Analytique — la synthèse chiffrée de la station
 //
-// Même vocabulaire visuel que le tableau de bord, Hospinet et OPSnet : les
-// tuiles `.carte`, les `StatTile`, une barre de titre avec son icône or, des
-// titres de bloc en petites capitales, les pastilles du design system pour
-// les états. Pas de police de titre à part, pas de couleur hors palette, pas
-// de filet décoratif au-dessus des titres : ce qui se lit est le chiffre.
+// Gabarit du design system : les indicateurs, la synthèse et ses chiffres,
+// puis les graphiques et les notes de situation, chacun dans un panneau. Ce
+// qui se lit est le chiffre : il reste dans l'encre du texte, la couleur ne
+// sert qu'à signaler un état (pastille, gravité haute).
 // ============================================================================
 
-const MICRO = "text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
-const CHART_BOX = "h-64 min-w-0 sm:h-72 lg:h-80";
-
-/** Titre de bloc : petites capitales, et rien d'autre. */
-function Bloc({ titre, children }: { titre: string; children: ReactNode }) {
+/** Un petit chiffre libellé — le même gabarit que les chiffres de l'accueil. */
+function Chiffre({ label, value, unit, alert }: { label: string; value: string | number; unit?: string; alert?: boolean }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className={MICRO}>{titre}</h2>
+    <div className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+      <dd className={`text-xl font-semibold leading-none tabular-nums ${alert ? "text-danger-600 dark:text-danger-400" : "text-fg"}`}>
+        {value}
+        {unit && <span className="ms-1 text-xs font-medium text-fg-3">{unit}</span>}
+      </dd>
+      <dt className="mt-1.5 truncate text-xs text-fg-2">{label}</dt>
+    </div>
+  );
+}
+
+/** Groupe de panneaux sous un surtitre. */
+function Bloc({ id, titre, children }: { id: string; titre: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <p id={id} className="surtitre">{titre}</p>
       {children}
     </section>
-  );
-}
-
-/** Un petit chiffre encadré — le même que la fiche d'un établissement. */
-function Chiffre({ label, value, unit, tone = "text-rdia-600 dark:text-rdia-50" }: { label: string; value: string | number; unit?: string; tone?: string }) {
-  return (
-    <div className="rounded-lg bg-gray-50 p-3 dark:bg-rdia-800/50">
-      <div className={MICRO}>{label}</div>
-      <div className={`text-xl font-bold tabular-nums ${tone}`}>
-        {value}
-        {unit && <span className="ms-1 text-[11px] font-semibold text-gray-400 dark:text-rdia-400">{unit}</span>}
-      </div>
-    </div>
-  );
-}
-
-/** Une tuile de graphique : le titre, une pastille d'état (facultative), une ligne de contexte, le graphique. */
-function Graphique({ titre, eyebrow, pill, tone, children }: { titre: string; eyebrow: string; pill?: string; tone: Tone; children: ReactNode }) {
-  return (
-    <div className={`carte flex flex-col p-4 ${CHART_BOX}`}>
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 truncate text-sm font-semibold text-rdia-600 dark:text-rdia-50">{titre}</h3>
-        {pill && <Pill tone={tone} label={pill} size="sm" />}
-      </div>
-      <p className={`mt-0.5 ${MICRO}`}>{eyebrow}</p>
-      <div className="mt-2 min-h-0 flex-1">{children}</div>
-    </div>
   );
 }
 
@@ -67,12 +51,13 @@ export default function AnalytiquePage() {
   const t = useDict();
   const incidents = useArgos((s) => s.incidents);
   const ma = m.analytics;
+  const an = m.anticipation.analytics;
 
   const severityDist: ChartDatum[] = useMemo(
     () => [
-      { label: t.sev_high, value: incidents.filter((i) => i.sev === "high").length, couleur: "#EF4444" },
-      { label: t.sev_med, value: incidents.filter((i) => i.sev === "medium").length, couleur: "#F59E0B" },
-      { label: t.sev_low, value: incidents.filter((i) => i.sev === "low").length, couleur: "#9CA3AF" },
+      { label: t.sev_high, value: incidents.filter((i) => i.sev === "high").length, couleur: SERIE.critique },
+      { label: t.sev_med, value: incidents.filter((i) => i.sev === "medium").length, couleur: SERIE.tendu },
+      { label: t.sev_low, value: incidents.filter((i) => i.sev === "low").length, couleur: SERIE.neutre },
     ],
     [incidents, t.sev_high, t.sev_med, t.sev_low],
   );
@@ -141,7 +126,7 @@ export default function AnalytiquePage() {
     }] : []),
     ...((a.resourceUtil ?? []).length > 0 ? [{
       titre: ma.resource_util, eyebrow: ma.ch_measured, tone: "gray" as Tone,
-      node: <ChartCard titre={ma.resource_util} type="bars" data={a.resourceUtil} bare />,
+      node: <ChartCard titre={ma.resource_util} type="bars" data={a.resourceUtil} unite="%" max={100} bare />,
     }] : []),
     ...(hasSat ? [{
       titre: ma.hospital_sat, eyebrow: tpl(ma.ch_peak, { p: peakSat, n: hospitalSat.length }), pill: saturation ? ma.ch_sat_crit : ma.ch_sat_ok, tone: (saturation ? "red" : "green") as Tone,
@@ -150,6 +135,8 @@ export default function AnalytiquePage() {
           titre={ma.hospital_sat}
           type="bars"
           bare
+          unite="%"
+          max={100}
           data={hospitalSat.map((x) => {
             const full = cleanLabel(x.label);
             const idx = full.lastIndexOf("·");
@@ -165,115 +152,114 @@ export default function AnalytiquePage() {
   ];
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      {/* --- bandeau : les quatre indicateurs, comme sur Hospinet -------------- */}
+    <div className="flex animate-fade-in flex-col gap-4">
+      {/* 1. Indicateurs. Un indicateur sans source affiche « — » et le dit. */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k) => (
           <StatTile key={k.label} label={k.label} value={k.value} icon={k.icon} tint={k.tint} sub={k.sub} />
         ))}
       </div>
 
-      {/* --- barre de titre ------------------------------------------------- */}
-      <div className="carte flex flex-wrap items-center gap-2 p-2.5">
-        <h1 className="flex items-center gap-2 pe-2 text-sm font-bold text-rdia-600 dark:text-rdia-50">
-          <Icon path={NAV_ICONS.analytics} size={17} className="text-or-500" />
-          {ma.title}
-        </h1>
-        <span className="hidden text-xs text-gray-500 md:block dark:text-rdia-300">{ma.subtitle}</span>
-        <div className="ms-auto flex flex-wrap items-center gap-2">
-          <Pill tone="gold" label={date} size="sm" />
-          <Pill tone={posture.tone} label={posture.label} size="sm" />
+      {/* 2. Synthèse : la posture en une phrase, puis les chiffres de la station. */}
+      <Panel
+        title={ma.synth_title}
+        subtitle={ma.subtitle}
+        actions={
+          <>
+            <span className="text-xs tabular-nums text-fg-3 max-sm:hidden">{tpl(an.as_of, { d: date })}</span>
+            <Pill tone={posture.tone} label={posture.label} />
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+            <p className="max-w-3xl text-sm leading-relaxed text-fg">{posture.texte}</p>
+            <LivePill label={ma.live} />
+          </div>
+          <dl aria-label={an.figures} className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+            <Chiffre label={ma.hero_incidents} value={incidents.length} />
+            <Chiffre label={ma.hero_ongoing} value={progCount} />
+            <Chiffre label={ma.hero_closed} value={closedCount} />
+            <Chiffre label={ma.hero_high} value={highCount} alert={highCount > 0} />
+            <Chiffre label={ma.lbl_response} value={num(a.kpis.avgResponse)} unit={a.kpis.avgResponse === null ? undefined : ma.minutes} />
+            <Chiffre label={ma.lbl_closure} value={num(a.kpis.closedRate)} unit={a.kpis.closedRate === null ? undefined : "%"} />
+            <Chiffre label={ma.lbl_means} value={num(a.kpis.util)} unit={a.kpis.util === null ? undefined : "%"} />
+          </dl>
         </div>
-      </div>
+      </Panel>
 
-      {/* --- synthèse ------------------------------------------------------- */}
-      <div className="carte flex flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-rdia-600 dark:text-rdia-50">{ma.synth_title}</h3>
-          <span className="ms-auto flex items-center gap-1 text-[11px] font-semibold text-gray-500 dark:text-rdia-300">
-            <Icon path={UI_ICONS.activity} size={12} className="text-or-500" />
-            {ma.live}
-          </span>
-        </div>
-        <p className="text-sm leading-relaxed text-gray-700 dark:text-rdia-100">{posture.texte}</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          <Chiffre label={ma.hero_incidents} value={incidents.length} />
-          <Chiffre label={ma.hero_ongoing} value={progCount} tone="text-or-500" />
-          <Chiffre label={ma.hero_closed} value={closedCount} tone="text-green-600" />
-          <Chiffre label={ma.hero_high} value={highCount} tone={highCount > 0 ? "text-danger-500" : "text-rdia-600 dark:text-rdia-50"} />
-          <Chiffre label={ma.lbl_response} value={num(a.kpis.avgResponse)} unit={a.kpis.avgResponse === null ? undefined : ma.minutes} />
-          <Chiffre label={ma.lbl_closure} value={num(a.kpis.closedRate)} unit={a.kpis.closedRate === null ? undefined : "%"} />
-          <Chiffre label={ma.lbl_means} value={num(a.kpis.util)} unit={a.kpis.util === null ? undefined : "%"} />
-        </div>
-      </div>
-
-      {/* --- graphiques ------------------------------------------------------ */}
-      <Bloc titre={ma.section_charts}>
-        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {/* 3. Graphiques : un panneau par graphique, sa pastille d'état à droite du titre. */}
+      <Bloc id="analytique-graphiques" titre={ma.section_charts}>
+        <div className={`grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 ${graphiques.length % 3 === 0 ? "xl:grid-cols-3" : ""}`}>
           {graphiques.map((g) => (
-            <Graphique key={g.titre} titre={g.titre} eyebrow={g.eyebrow} pill={g.pill} tone={g.tone}>
+            <Panel
+              key={g.titre}
+              title={g.titre}
+              subtitle={g.eyebrow}
+              actions={g.pill ? <Pill tone={g.tone} label={g.pill} size="sm" /> : undefined}
+              className="min-h-[19rem]"
+            >
               {g.node}
-            </Graphique>
+            </Panel>
           ))}
         </div>
       </Bloc>
 
-      {/* --- notes de situation --------------------------------------------- */}
-      <Bloc titre={ma.section_notes}>
-        <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="carte flex flex-col gap-3 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-rdia-600 dark:text-rdia-50">{ma.note_hosp}</h3>
-              {hasSat && <Pill tone={peakSat >= 85 ? "red" : "green"} label={peakSat >= 85 ? ma.note_tension : ma.note_ok} size="sm" />}
+      {/* 4. Notes de situation */}
+      <Bloc id="analytique-notes" titre={ma.section_notes}>
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+          <Panel
+            title={ma.note_hosp}
+            actions={hasSat ? <Pill tone={peakSat >= 85 ? "red" : "green"} label={peakSat >= 85 ? ma.note_tension : ma.note_ok} size="sm" /> : undefined}
+          >
+            <div className="flex h-full flex-col gap-4">
+              {!hasSat ? (
+                <p className="text-sm leading-relaxed text-fg-2">{ma.note_no_reports}</p>
+              ) : hotHosps.length > 0 ? (
+                <div className="text-sm text-fg">
+                  <p className="mb-2 leading-relaxed text-fg-2">{ma.note_above}</p>
+                  <ul className="flex flex-col gap-1.5">
+                    {hotHosps.map((name, k) => {
+                      const idx = name.lastIndexOf("·");
+                      const [nom, ville] = idx > -1 ? [name.slice(0, idx).trim(), name.slice(idx + 1).trim()] : [name, ""];
+                      return (
+                        <li key={`${name}-${k}`} className="flex items-start gap-2.5">
+                          <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
+                          <span className="min-w-0 break-words">
+                            <span className="font-medium">{nom}</span>
+                            {ville && <span className="text-fg-3"> · {ville}</span>}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-sm leading-relaxed text-fg">{tpl(ma.note_none, { p: peakSat })}</p>
+              )}
+              <dl className="mt-auto grid grid-cols-2 gap-3">
+                <Chiffre label={ma.note_peak} value={hasSat ? peakSat : "—"} unit={hasSat ? "%" : undefined} alert={peakSat >= 85} />
+                <Chiffre label={ma.note_sites} value={hasSat ? hotHosps.length : "—"} />
+              </dl>
             </div>
-            {!hasSat ? (
-              <p className="text-sm text-gray-700 dark:text-rdia-100">{ma.note_no_reports}</p>
-            ) : hotHosps.length > 0 ? (
-              <div className="text-sm text-gray-700 dark:text-rdia-100">
-                <p className="mb-2">{ma.note_above}</p>
-                <ul className="flex flex-col gap-1.5">
-                  {hotHosps.map((name, k) => {
-                    const idx = name.lastIndexOf("·");
-                    const [nom, ville] = idx > -1 ? [name.slice(0, idx).trim(), name.slice(idx + 1).trim()] : [name, ""];
-                    return (
-                      <li key={`${name}-${k}`} className="flex items-start gap-2">
-                        <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-or-500" />
-                        <span className="min-w-0">
-                          <span className="font-medium">{nom}</span>
-                          {ville && <span className="text-gray-500 dark:text-rdia-300"> · {ville}</span>}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : (
-              <p className="text-sm text-gray-700 dark:text-rdia-100">{tpl(ma.note_none, { p: peakSat })}</p>
-            )}
-            <div className="mt-auto grid grid-cols-2 gap-3">
-              <Chiffre label={ma.note_peak} value={hasSat ? peakSat : "—"} unit={hasSat ? "%" : undefined} tone={peakSat >= 85 ? "text-danger-500" : "text-rdia-600 dark:text-rdia-50"} />
-              <Chiffre label={ma.note_sites} value={hasSat ? hotHosps.length : "—"} tone={hotHosps.length > 0 ? "text-or-500" : "text-green-600"} />
-            </div>
-          </div>
+          </Panel>
 
-          <div className="carte flex flex-col gap-3 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-rdia-600 dark:text-rdia-50">{ma.note_posture}</h3>
-              <Pill tone={highCount > 0 ? "red" : "green"} label={highCount > 0 ? ma.note_fop : ma.note_watch} size="sm" />
+          <Panel title={ma.note_posture} actions={<Pill tone={highCount > 0 ? "red" : "green"} label={highCount > 0 ? ma.note_fop : ma.note_watch} size="sm" />}>
+            <div className="flex h-full flex-col gap-4">
+              <p className="text-sm leading-relaxed text-fg">
+                {highCount > 0
+                  ? tpl(ma.note_posture_high, { h: highCount, p: progCount, c: closedCount })
+                  : tpl(ma.note_posture_ok, { p: progCount, c: closedCount, r: num(a.kpis.closedRate) })}
+              </p>
+              <dl className="mt-auto grid grid-cols-3 gap-3">
+                <Chiffre label={ma.lbl_open} value={openCount} />
+                <Chiffre label={ma.lbl_ongoing} value={progCount} />
+                <Chiffre label={ma.lbl_closed} value={closedCount} />
+              </dl>
             </div>
-            <p className="text-sm leading-relaxed text-gray-700 dark:text-rdia-100">
-              {highCount > 0
-                ? tpl(ma.note_posture_high, { h: highCount, p: progCount, c: closedCount })
-                : tpl(ma.note_posture_ok, { p: progCount, c: closedCount, r: num(a.kpis.closedRate) })}
-            </p>
-            <div className="mt-auto grid grid-cols-3 gap-3">
-              <Chiffre label={ma.lbl_open} value={openCount} />
-              <Chiffre label={ma.lbl_ongoing} value={progCount} tone="text-or-500" />
-              <Chiffre label={ma.lbl_closed} value={closedCount} tone="text-green-600" />
-            </div>
-          </div>
+          </Panel>
         </div>
       </Bloc>
-    </section>
+    </div>
   );
 }

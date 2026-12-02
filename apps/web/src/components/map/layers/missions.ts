@@ -7,6 +7,7 @@
 
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
+import { MAP_GOLD, MAP_STATE } from "@/lib/map/palette";
 
 /**
  * Trace les boucles ouvertes : un segment de l'unité engagée vers son
@@ -61,10 +62,10 @@ export function setupMissionLayers(map: maplibregl.Map): void {
       map.addSource("missions", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       const stateColor: maplibregl.ExpressionSpecification = [
         "match", ["get", "state"],
-        "issued", "#C9A84C",      // émis — personne n'a encore répondu
-        "accepted", "#3B82F6",    // accusé réception
-        "in_progress", "#10B981", // en route / sur zone
-        "#94A3B8",
+        "issued", MAP_GOLD,              // émis — personne n'a encore répondu
+        "accepted", MAP_STATE.info,      // accusé réception
+        "in_progress", MAP_STATE.ok,     // en route / sur zone
+        MAP_STATE.neutral,
       ];
       // Trait plein pour une boucle prise en charge, tireté tant qu'elle
       // attend : l'œil distingue l'engagement réel de l'appel sans réponse

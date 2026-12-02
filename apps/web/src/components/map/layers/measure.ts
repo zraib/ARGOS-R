@@ -6,6 +6,7 @@
 
 import maplibregl from "maplibre-gl";
 import type { RouteResult } from "@/lib/map/routing";
+import { MAP_INK, MAP_MEASURE } from "@/lib/map/palette";
 
 /** Pose la couche (appelée par setupStyle ; idempotente). */
 export function setupMeasureLayer(map: maplibregl.Map): void {
@@ -17,14 +18,14 @@ export function setupMeasureLayer(map: maplibregl.Map): void {
         type: "line",
         source: "measure",
         filter: ["==", "$type", "LineString"],
-        paint: { "line-color": "#38BDF8", "line-width": 4, "line-dasharray": [1.5, 1] },
+        paint: { "line-color": MAP_MEASURE, "line-width": 4, "line-dasharray": [1.5, 1] },
       });
       map.addLayer({
         id: "measure-pt",
         type: "circle",
         source: "measure",
         filter: ["==", "$type", "Point"],
-        paint: { "circle-radius": 6, "circle-color": "#38BDF8", "circle-stroke-color": "#0f1f14", "circle-stroke-width": 2.5 },
+        paint: { "circle-radius": 6, "circle-color": MAP_MEASURE, "circle-stroke-color": MAP_INK, "circle-stroke-width": 2.5 },
       });
     }
 }

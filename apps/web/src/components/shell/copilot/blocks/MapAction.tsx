@@ -3,6 +3,8 @@
 import { useModules } from "@/lib/store";
 import type { AiMessage } from "@/lib/store";
 import type { Incident } from "@/lib/types";
+import { Icon } from "@/components/ui/Icon";
+import { UI_ICONS } from "@/lib/icons";
 import { mapFocusLabel, resolveMapFocus, type MapFocusAction } from "../mapFocus";
 
 /** Bouton « Afficher sur la carte » quand la réponse désigne un lieu ou un incident. */
@@ -12,16 +14,18 @@ export function MapAction({ msg, incidents, busy, onFocus }: { msg: AiMessage; i
   if (!action) return null;
   const label = mapFocusLabel(msg);
   return (
-    <div className="mt-3 flex items-center gap-2 border-t border-gray-100 pt-2.5 dark:border-rdia-700/50">
+    <div className="mt-3 flex items-center gap-2 border-t border-line pt-2.5">
       <button
         type="button"
         onClick={() => onFocus(action)}
         disabled={busy}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-or-500/30 bg-or-500/10 px-3 py-1.5 text-xs font-semibold text-or-500 transition-colors hover:bg-or-500/20 disabled:opacity-40"
+        className="inline-flex min-w-0 items-center gap-1.5 rounded-lg border border-line-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/60 hover:bg-surface-3 disabled:opacity-40 max-lg:min-h-[44px]"
       >
-        <span className="text-sm leading-none">🗺️</span>
-        <span>{m.copilot.show_on_map}</span>
-        {label && label !== "Localiser" && <span className="text-[11px] text-or-500/70">· {label}</span>}
+        <Icon path={UI_ICONS.map} size={14} className="shrink-0 text-accent" />
+        <span className="shrink-0">{m.copilot.show_on_map}</span>
+        {/* « Localiser » est le libellé par défaut du moteur : le répéter après
+            « Afficher sur la carte » ne dit rien de plus. */}
+        {label && label !== "Localiser" && <span className="min-w-0 truncate text-[11px] font-medium text-fg-2">· {label}</span>}
       </button>
     </div>
   );

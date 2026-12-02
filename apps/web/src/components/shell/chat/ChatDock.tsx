@@ -26,6 +26,7 @@ import { NewChatPopover } from "@/components/shell/chat/NewChatPopover";
 import { useExitList } from "@/components/shell/chat/useExitList";
 import { useViewportWidth } from "@/components/shell/chat/useViewportWidth";
 import { HREF } from "@/lib/nav";
+import { FAB_BADGE, FAB_DISC, FAB_SIZE, FAB_TIP } from "@/components/shell/copilot/floating";
 
 // ============================================================================
 // ARGOS — conversations à chaud : le dock flottant, façon messagerie instantanée
@@ -48,6 +49,12 @@ import { HREF } from "@/lib/nav";
 const EXIT_MS = 200;
 /** Échelonnement des têtes depuis le bouton. */
 const STAGGER_MS = 35;
+/**
+ * Les réserves de `lib/chat` (bord de fin et bas des fenêtres) sont comptées
+ * pour un bouton de 56 px : avec le disque partagé, plus petit, tout ce qui
+ * s'aligne sur lui se rapproche du coin d'autant.
+ */
+const RETRAIT = 56 - FAB_SIZE;
 
 export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   const t = useDict();
@@ -105,8 +112,10 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   // Le centre de communication montre déjà tout : pas de dock par-dessus.
   if (pathname === HREF.comms) return null;
 
-  const bas = mobile ? CHAT_WINDOWS_END_XS : CHAT_WINDOWS_END_SM;
-  const boutonEnd = besideCopilot ? "end-[5.25rem] sm:end-[5.75rem]" : "end-4 sm:end-6";
+  const bas = (mobile ? CHAT_WINDOWS_END_XS : CHAT_WINDOWS_END_SM) - RETRAIT;
+  // À côté du Copilot : marge + disque + 12 px de respiration.
+  const boutonEnd = besideCopilot ? "end-[4.75rem] sm:end-[5.25rem]" : "end-4 sm:end-6";
+  const decalage = (rang: number) => windowOffset(rang, width, besideCopilot) - (besideCopilot ? RETRAIT : 0);
   const marge = mobile ? CHAT_MARGIN_XS : CHAT_MARGIN_SM;
   const canal = (id: string) => chans.find((c) => c.id === id);
   const libelle = nonLus > 0 ? `${t.ch_open} — ${nonLus} ${nonLus > 1 ? t.notif_unread_many : t.notif_unread_one}` : t.ch_open;
@@ -122,10 +131,13 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
         className={`fixed bottom-4 z-40 flex items-center gap-2 sm:bottom-6 ${boutonEnd}`}
         style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        {/* Rangée des têtes : défilable quand elles ne tiennent pas (téléphone). */}
+        {/* Rangée des têtes : défilable quand elles ne tiennent pas (téléphone).
+            Sa marge intérieure laisse voir anneaux et compteurs que le
+            défilement rognerait ; la marge négative la ramène à la hauteur du
+            bouton, qui reste ainsi aligné sur celui du Copilot. */}
         {(tetes.length > 0 || dockOpen) && (
           <div
-            className="flex max-w-[calc(100vw-10rem)] items-center gap-2 overflow-x-auto px-1 py-2 sm:max-w-[min(60vw,640px)]"
+            className="-my-1.5 flex max-w-[calc(100vw-9.5rem)] items-center gap-2 overflow-x-auto px-1.5 py-2 sm:max-w-[min(60vw,640px)]"
             style={{ scrollbarWidth: "none" }}
           >
             {dockOpen && (
@@ -135,10 +147,10 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
                 title={t.ch_new}
                 aria-label={t.ch_new}
                 aria-expanded={nouveau}
-                className={`anim-tete-in flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-dashed transition-colors ${
+                className={`anim-tete-in flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed transition-colors ${
                   nouveau
-                    ? "border-or-500 bg-or-500/15 text-or-500"
-                    : "border-gray-300 bg-white/90 text-gray-500 hover:border-or-500 hover:text-or-500 dark:border-rdia-500 dark:bg-rdia-800/90 dark:text-rdia-200"
+                    ? "border-accent bg-surface-3 text-accent"
+                    : "border-line-strong bg-surface text-fg-2 hover:border-accent hover:text-fg"
                 }`}
                 style={{ animationDelay: `${tetes.length * STAGGER_MS}ms` }}
               >
@@ -168,15 +180,20 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
               );
             })}
             {dockOpen && ordonnees.length === 0 && (
-              <span className="anim-tete-in max-w-[200px] rounded-lg bg-rdia-800 px-2.5 py-1.5 text-[11px] font-semibold leading-snug text-white shadow-lg dark:bg-rdia-700">
+              // Deux lignes au plus : plus haute que la rangée, la bulle passerait
+              // sous la fenêtre qui s'ouvre au-dessus d'elle.
+              <span
+                title={t.ch_none}
+                className="anim-tete-in line-clamp-2 max-w-[260px] rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium leading-snug text-fg-2 shadow-raised"
+              >
                 {t.ch_none}
               </span>
             )}
           </div>
         )}
 
-        {/* Le bouton : même gabarit que celui du Copilot, couleur de marque
-            (vert rdia) pour ne pas se confondre avec l'or de l'assistant. */}
+        {/* Le bouton : le disque du Copilot, pictogramme neutre — l'or reste à
+            l'assistant, les deux ne se confondent pas. */}
         <button
           type="button"
           onClick={() => {
@@ -186,21 +203,18 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
           aria-label={libelle}
           title={libelle}
           aria-expanded={dockOpen}
-          className="group relative shrink-0"
+          className="group relative shrink-0 rounded-full"
         >
-          <span className="absolute -inset-1 rounded-full bg-rdia-500 opacity-25 blur transition-opacity duration-300 group-hover:opacity-50" />
-          <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-rdia-600 text-white shadow-2xl shadow-rdia-600/40 ring-4 ring-white transition-transform duration-200 group-hover:scale-110 active:scale-95 dark:bg-rdia-500 dark:ring-rdia-800">
-            <Icon path={dockOpen ? UI_ICONS.close : NAV_ICONS.comms} size={dockOpen ? 26 : 30} strokeWidth={2} />
+          <span className={`${FAB_DISC} group-hover:border-fg-3 ${dockOpen ? "text-fg" : "text-fg-2 group-hover:text-fg"}`}>
+            <Icon path={dockOpen ? UI_ICONS.close : NAV_ICONS.comms} size={dockOpen ? 20 : 22} strokeWidth={dockOpen ? 2 : 1.8} />
+            {/* Des messages non lus attendent une réponse : le seul compteur
+                flottant qui porte une couleur d'alerte. */}
             {nonLus > 0 && !dockOpen && (
-              <span className="absolute -end-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-danger-500 px-1 font-mono text-[10px] font-bold text-white dark:border-rdia-800">
-                {nonLus > 99 ? "99+" : nonLus}
-              </span>
+              <span className={`${FAB_BADGE} bg-danger-600 text-white`}>{nonLus > 99 ? "99+" : nonLus}</span>
             )}
           </span>
           {/* Bulle d'aide au-dessus du bouton (pas à côté : le Copilot y est). */}
-          <span className="pointer-events-none absolute bottom-full end-0 mb-2 hidden whitespace-nowrap rounded-lg bg-rdia-800 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 sm:block dark:bg-rdia-700">
-            {t.ch_title}
-          </span>
+          <span className={FAB_TIP}>{t.ch_title}</span>
         </button>
       </div>
 
@@ -211,7 +225,7 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
             key={w.id}
             channel={ch}
             leaving={w.leaving}
-            offset={windowOffset(i, width, besideCopilot)}
+            offset={decalage(i)}
             bottom={bas}
             mobile={mobile}
           />
@@ -220,7 +234,7 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
 
       {nouveau && (
         <NewChatPopover
-          offset={mobile ? marge : windowOffset(fenetres.length, width, besideCopilot)}
+          offset={mobile ? marge : decalage(fenetres.length)}
           bottom={bas}
           mobile={mobile}
           limit={limite}

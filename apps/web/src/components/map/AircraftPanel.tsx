@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
-import type { AircraftRole } from "@/lib/types";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import type { AircraftRole, TrackingStatus } from "@/lib/types";
+import { Icon } from "@/components/ui/Icon";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { UI_ICONS } from "@/lib/icons";
+import { MAP_FIELD, MAP_WELL } from "@/lib/map/overlay";
+import { PanelBody, PanelSection } from "@/components/map/parts/Panel";
+import { Encart } from "@/components/map/parts/simui";
 
 // ============================================================================
 // ARGOS — panneau de suivi aérien (feux de forêt)
@@ -24,15 +30,16 @@ function ageOf(pos: { lastContact: string } | null): number {
   return Number.isFinite(at) ? Math.max(0, Math.round((Date.now() - at) / 1000)) : 0;
 }
 
-/** Pastille d'état, alignée sur les couleurs de marqueur. */
-const STATUS_DOT: Record<string, string> = {
-  airborne: "bg-emerald-400",
-  ground: "bg-amber-400",
-  no_signal: "bg-white/30",
+/** Pastille d'état, aux couleurs d'état du design system ; le libellé la double. */
+const STATUS_DOT: Record<TrackingStatus, string> = {
+  airborne: "bg-emerald-500",
+  ground: "bg-amber-500",
+  no_signal: "border border-fg-3 bg-transparent",
 };
 
 export function AircraftPanel() {
   const t = useDict();
+  const c = useModules().carte;
   const aircraft = useArgos((s) => s.aircraft);
   const feed = useArgos((s) => s.aircraftFeed);
   const busy = useArgos((s) => s.aircraftBusy);
@@ -64,93 +71,104 @@ export function AircraftPanel() {
     }
   };
 
+  const statusLabel: Record<TrackingStatus, string> = { airborne: c.acft_airborne, ground: c.acft_ground, no_signal: t.acft_no_signal };
+
   return (
-    <div className="flex flex-col gap-2">
-      {/* Saisie : un seul champ obligatoire — le code.
-          Champs à 16 px et 44 px de haut sous md : en deçà, iOS zoome tout seul
-          à la mise au point et décale la carte sous le doigt. */}
-      <div className="flex flex-col gap-1.5">
-        <input
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void submit()}
-          placeholder={t.acft_code_ph}
-          aria-label={t.acft_code}
-          className="input-champ h-11 text-base md:h-8 md:text-[13px]"
-        />
-        <input
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && void submit()}
-          placeholder={t.acft_label_ph}
-          aria-label={t.acft_label}
-          className="input-champ h-11 text-base md:h-8 md:text-[13px]"
-        />
-        <div className="flex gap-1.5">
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as AircraftRole)}
-            aria-label={t.acft_role}
-            className="input-champ h-11 min-w-0 flex-1 text-base md:h-8 md:text-[13px]"
-          >
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {t[`acft_role_${r}` as keyof typeof t] as string}
-              </option>
-            ))}
-          </select>
-          <button onClick={() => void submit()} disabled={busy || !code.trim()} className="btn-primaire h-11 shrink-0 px-3 text-[14px] disabled:opacity-40 md:h-8 md:text-[13px]">
-            {t.acft_track}
-          </button>
-        </div>
-        {error && <p className="text-[13px] text-danger-300 md:text-[12px]">{error}</p>}
-      </div>
+    <PanelBody>
+      {/* Saisie : un seul champ obligatoire — le code. */}
+      <PanelSection title={c.acft_add}>
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.acft_code_ph} aria-label={t.acft_code} className={MAP_FIELD} />
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t.acft_label_ph} aria-label={t.acft_label} className={MAP_FIELD} />
+          <div className="flex gap-2">
+            <select value={role} onChange={(e) => setRole(e.target.value as AircraftRole)} aria-label={t.acft_role} className={`${MAP_FIELD} min-w-0 flex-1`}>
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {t[`acft_role_${r}` as keyof typeof t] as string}
+                </option>
+              ))}
+            </select>
+            <button type="submit" disabled={busy || !code.trim()} className="btn-primaire h-11 shrink-0 px-3.5 py-0 text-[13px] lg:h-9">
+              <Icon path={UI_ICONS.plusSmall} size={14} strokeWidth={2.2} />
+              {t.acft_track}
+            </button>
+          </div>
+          {error && (
+            <Encart tone="danger" role="alert">
+              {error}
+            </Encart>
+          )}
+        </form>
+      </PanelSection>
 
       {/* Liste des inscrits. Un appareil sans écho reste listé : son silence est
           lui-même une information. */}
-      {aircraft.length === 0 ? (
-        <p className="text-[13px] leading-snug text-white/45 md:text-[12px]">{t.acft_empty}</p>
-      ) : (
-        // Sous lg la liste vit dans la feuille du bas, qui défile déjà : lui
-        // donner sa propre hauteur maximale ferait deux ascenseurs imbriqués.
-        <div className="flex flex-col lg:max-h-[22vh] lg:overflow-y-auto">
-          {aircraft.map((a) => (
-            <div key={a.aircraft.id} className="flex items-center gap-1.5 border-t border-white/10 py-1 first:border-t-0">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[a.status]}`} aria-hidden />
-              <button
-                onClick={() => a.position && select("acft", a.aircraft.id)}
-                className="min-h-11 min-w-0 flex-1 truncate text-start text-[14px] text-white/85 transition-colors hover:text-or-400 lg:min-h-0 lg:text-[13px]"
-                title={`${a.aircraft.label} · ${a.aircraft.code}`}
-              >
-                {a.aircraft.label}
-                <span className="ms-1 text-white/40">{a.aircraft.code}</span>
-              </button>
-              <span
-                className={`shrink-0 text-[12px] tabular-nums lg:text-[11px] ${ageOf(a.position) > STALE_S ? "text-amber-300" : "text-white/50"}`}
-                title={t.acft_last_contact}
-              >
-                {a.position && a.status !== "no_signal"
-                  ? `${Math.round(a.position.altitude ?? 0)} m · ${ageOf(a.position)} s`
-                  : t.acft_no_signal}
-              </span>
-              {/* Retrait de l'inscription : au doigt, la croix d'origine faisait
-                  moins de 20 px — `cible-tactile` la porte à 44 px sous lg. */}
-              <button
-                onClick={() => void removeAircraft(a.aircraft.id)}
-                disabled={busy}
-                aria-label={`${t.acft_untrack} ${a.aircraft.label}`}
-                className="cible-tactile flex shrink-0 items-center justify-center rounded-md px-1 text-[18px] leading-none text-white/40 transition-colors hover:text-danger-300 disabled:opacity-40 lg:text-[13px]"
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      <PanelSection
+        title={t.lg_aircraft}
+        action={aircraft.length > 0 ? <span className="rounded-full bg-surface-3 px-1.5 text-[11px] font-medium tabular-nums text-fg-2">{aircraft.length}</span> : undefined}
+      >
+        {aircraft.length === 0 ? (
+          <EmptyState label={t.acft_empty} />
+        ) : (
+          <ul className={`flex flex-col divide-y divide-line ${MAP_WELL}`}>
+            {aircraft.map((a) => {
+              const perime = ageOf(a.position) > STALE_S;
+              const visible = a.position && a.status !== "no_signal";
+              return (
+                <li key={a.aircraft.id} className="flex items-center gap-1 ps-2.5 pe-1">
+                  <button
+                    type="button"
+                    onClick={() => a.position && select("acft", a.aircraft.id)}
+                    disabled={!a.position}
+                    title={`${a.aircraft.label} · ${a.aircraft.code}`}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 py-1.5 text-start transition-colors enabled:hover:text-accent disabled:cursor-default"
+                  >
+                    <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT[a.status]}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-fg">
+                        {a.aircraft.label}
+                        <span className="ms-1.5 font-mono text-[11.5px] font-normal text-fg-3">{a.aircraft.code}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11.5px] text-fg-3">
+                        <span>{statusLabel[a.status]}</span>
+                        {visible && a.position && (
+                          <span className={`font-mono tabular-nums ${perime ? "font-semibold text-amber-700 dark:text-amber-400" : ""}`} title={t.acft_last_contact}>
+                            · {Math.round(a.position.altitude ?? 0)} m · {ageOf(a.position)} s
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void removeAircraft(a.aircraft.id)}
+                    disabled={busy}
+                    aria-label={`${t.acft_untrack} ${a.aircraft.label}`}
+                    title={t.acft_untrack}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-danger-600 disabled:opacity-40 dark:hover:text-danger-400 lg:h-8 lg:w-8"
+                  >
+                    <Icon path={UI_ICONS.close} size={14} strokeWidth={2} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </PanelSection>
 
       {/* Provenance de la donnée : un opérateur doit savoir s'il regarde un flux
           réel ou un exercice avant d'engager une décision. */}
-      {feed && <p className="text-[12px] text-white/35 lg:text-[11px]">{t.acft_feed} : {feed}</p>}
-    </div>
+      {feed && (
+        <p className="text-[11.5px] text-fg-3">
+          {t.acft_feed} : <span className="font-medium text-fg-2">{feed}</span>
+        </p>
+      )}
+    </PanelBody>
   );
 }

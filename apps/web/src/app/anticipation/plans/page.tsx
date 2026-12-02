@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
+import { tpl } from "@/lib/i18n/format";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
 import { type PlanStatus } from "@/lib/data/modules";
 import { Pill, type Tone } from "@/components/ui/Pill";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
+import { StatTile } from "@/components/ui/StatTile";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
+import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 
 const STATUS: Record<PlanStatus, { tone: Tone; key: "st_active" | "st_draft" | "st_review" | "st_expired" }> = {
   active: { tone: "green", key: "st_active" },
@@ -13,6 +18,9 @@ const STATUS: Record<PlanStatus, { tone: Tone; key: "st_active" | "st_draft" | "
   review: { tone: "amber", key: "st_review" },
   expired: { tone: "red", key: "st_expired" },
 };
+
+type Filtre = "all" | PlanStatus;
+const ORDRE: PlanStatus[] = ["active", "review", "draft", "expired"];
 
 /**
  * Plans — ceux que porte le catalogue (`/catalog`), sinon un état vide.
@@ -24,24 +32,70 @@ export default function PlansPage() {
   const catalog = useArgos((s) => s.catalog);
   const PLANS = catalog.plans;
   const m = useModules();
+  const a = m.anticipation;
   const [q, setQ] = useState("");
-  const rows = PLANS.filter((p) => !q || `${p.name}${p.type}${p.zone}${p.id}`.toLowerCase().includes(q.toLowerCase()));
+  const [filtre, setFiltre] = useState<Filtre>("all");
+
+  const parStatut = useMemo(() => {
+    const n: Record<PlanStatus, number> = { active: 0, draft: 0, review: 0, expired: 0 };
+    for (const p of PLANS) n[p.status] += 1;
+    return n;
+  }, [PLANS]);
+
+  const rows = PLANS.filter(
+    (p) => (filtre === "all" || p.status === filtre) && (!q || `${p.name}${p.type}${p.zone}${p.id}`.toLowerCase().includes(q.toLowerCase())),
+  );
+  const filtres: SegmentedOption<Filtre>[] = [
+    { value: "all", label: m.common.all, count: PLANS.length },
+    ...ORDRE.map((s) => ({ value: s as Filtre, label: m.plans[STATUS[s].key], count: parStatut[s] })),
+  ];
+  const filtreActif = q !== "" || filtre !== "all";
 
   return (
-    <section className="flex flex-col gap-3 animate-fade-in sm:gap-4">
-      {/* `text-base` sous `md` : en dessous de 16 px, iOS zoome à la mise au
-          point du champ et décale toute la page. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          className="input-champ w-full text-base sm:max-w-xs md:text-sm"
-          placeholder={m.common.search}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <span className="font-mono text-xs text-gray-400 dark:text-rdia-400">{rows.length} / {PLANS.length}</span>
+    <div className="flex animate-fade-in flex-col gap-4">
+      {/* 1. Chiffres clés */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label={a.plans.kpi_total} value={PLANS.length} icon={NAV_ICONS.plans} tint="blue" />
+        <StatTile label={a.plans.kpi_active} value={parStatut.active} icon={UI_ICONS.check} tint="green" />
+        <StatTile label={a.plans.kpi_review} value={parStatut.review} icon={UI_ICONS.edit} tint="amber" />
+        <StatTile label={a.plans.kpi_expired} value={parStatut.expired} icon={UI_ICONS.alert} tint={parStatut.expired > 0 ? "danger" : "gray"} />
       </div>
 
-      {rows.length === 0 && <EmptyState label={PLANS.length === 0 ? m.plans.empty : m.common.none} />}
+      {/* 2. Barre d'outils : le statut à gauche, la recherche à droite.
+          `text-base` sous `md` : en dessous de 16 px, iOS zoome à la mise au
+          point du champ et décale toute la page. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented label={a.plans.filter_label} options={filtres} value={filtre} onChange={setFiltre} />
+        <div className="ms-auto flex w-full items-center gap-3 sm:w-auto">
+          <span className="shrink-0 font-mono text-xs tabular-nums text-fg-3 max-sm:order-2" aria-live="polite">
+            {tpl(a.plans.count, { n: rows.length, total: PLANS.length })}
+          </span>
+          <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
+            <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
+            <input
+              type="search"
+              className="input-champ min-h-[40px] py-2 ps-9 text-base max-lg:min-h-[44px] md:text-sm"
+              placeholder={m.common.search}
+              aria-label={a.plans.search_label}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Contenu */}
+      {rows.length === 0 && (
+        <EmptyState carte label={PLANS.length === 0 ? m.plans.empty : a.plans.none_match}>
+          {PLANS.length > 0 && filtreActif && (
+            <div className="mt-3">
+              <button type="button" className="btn-discret min-h-[36px] text-[13px] max-lg:min-h-[44px]" onClick={() => { setQ(""); setFiltre("all"); }}>
+                {a.plans.reset}
+              </button>
+            </div>
+          )}
+        </EmptyState>
+      )}
 
       {/* Tableau : à partir de `md`, la densité redevient lisible. */}
       <div className={rows.length > 0 ? "hidden md:block" : "hidden"}>
@@ -50,12 +104,12 @@ export default function PlansPage() {
             const st = STATUS[p.status];
             return (
               <tr key={p.id} className={TR}>
-                <td className={TD_MONO}>{p.id}</td>
+                <td className={`${TD_MONO} whitespace-nowrap`}>{p.id}</td>
                 <td className={TD_STRONG}>{p.name}</td>
                 <td className={TD_MUTED}>{p.type}</td>
                 <td className={TD_MUTED}>{p.zone}</td>
-                <td className={TD_MONO}>{p.version}</td>
-                <td className={TD_MONO}>{p.updated}</td>
+                <td className={`${TD_MONO} whitespace-nowrap`}>{p.version}</td>
+                <td className={`${TD_MONO} whitespace-nowrap`}>{p.updated}</td>
                 <td className={TD}><Pill tone={st.tone} label={m.plans[st.key]} /></td>
               </tr>
             );
@@ -64,29 +118,29 @@ export default function PlansPage() {
       </div>
 
       {/* Sous `md` : une carte par plan — mêmes colonnes. */}
-      <div className="flex flex-col gap-2 md:hidden">
+      <ul className="flex flex-col gap-2 md:hidden">
         {rows.map((p) => {
           const st = STATUS[p.status];
           return (
-            <div key={p.id} className="carte flex flex-col gap-2 p-3">
-              <div className="flex items-start justify-between gap-2">
+            <li key={p.id} className="carte flex flex-col gap-3 p-3.5">
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-mono text-xs text-gray-400 dark:text-rdia-400">{p.id}</div>
-                  <div className="break-words text-sm font-semibold text-gray-800 dark:text-rdia-50">{p.name}</div>
+                  <div className="font-mono text-xs tabular-nums text-fg-3">{p.id}</div>
+                  <div className="mt-0.5 break-words text-sm font-semibold leading-snug text-fg">{p.name}</div>
                 </div>
                 <span className="shrink-0"><Pill tone={st.tone} label={m.plans[st.key]} /></span>
               </div>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-line pt-3">
                 <Champ label={m.plans.col_type} value={p.type} />
                 <Champ label={m.common.zone} value={p.zone} />
                 <Champ label={m.plans.col_version} value={p.version} mono />
                 <Champ label={m.common.updated} value={p.updated} mono />
               </dl>
-            </div>
+            </li>
           );
         })}
-      </div>
-    </section>
+      </ul>
+    </div>
   );
 }
 
@@ -94,8 +148,8 @@ export default function PlansPage() {
 function Champ({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-rdia-400">{label}</dt>
-      <dd className={`break-words text-gray-700 dark:text-rdia-100 ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
+      <dt className="surtitre">{label}</dt>
+      <dd className={`mt-0.5 break-words text-[13px] text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }

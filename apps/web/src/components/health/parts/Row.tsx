@@ -1,21 +1,11 @@
 "use client";
 
-
-
-// Row label/value inside overlay (theme-aware)
-export function Row({
-  label,
-  val,
-  tint,
-}: {
-  label: string;
-  val: string;
-  tint: string;
-}) {
+/** Ligne libellé / valeur d'une fiche de détail. `tint` colore la valeur quand elle dit un état. */
+export function Row({ label, val, tint = "text-fg" }: { label: string; val: string; tint?: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-1">
-      <div className="text-[12px] font-medium text-gray-500 dark:text-rdia-300">{label}</div>
-      <div className={`tabular-nums font-bold ${tint}`}>{val}</div>
+    <div className="flex items-baseline justify-between gap-4 py-1 text-[13px]">
+      <dt className="text-fg-2">{label}</dt>
+      <dd className={`text-end font-semibold tabular-nums ${tint}`}>{val}</dd>
     </div>
   );
 }

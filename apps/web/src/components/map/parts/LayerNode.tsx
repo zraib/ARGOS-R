@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { useModules } from "@/lib/store";
+import { tpl } from "@/lib/i18n/format";
 import type { MarkerKind } from "@/lib/types";
-import {
-  TreeLayer,
-  } from "@/components/map/parts/shared";
+import { TreeLayer } from "@/components/map/parts/shared";
 import { Switch } from "@/components/map/parts/Switch";
 import { LeafRow } from "@/components/map/parts/LeafRow";
 
@@ -17,27 +17,39 @@ export function LayerNode({
   layer: TreeLayer; on: boolean; toggle: () => void;
   selMarker: { kind: MarkerKind; id: string } | null; select: (k: MarkerKind, id: string) => void;
 }) {
+  const c = useModules().carte;
   const [open, setOpen] = useState(false);
   const has = layer.leaves.length > 0;
   return (
     <div>
-      <div className="flex items-center gap-1 py-0.5">
+      <div className="flex items-center gap-0.5">
         <button
+          type="button"
           onClick={() => setOpen((o) => !o)}
           disabled={!has}
-          className="cible-tactile flex items-center justify-center text-white/50 transition-colors hover:text-or-400 disabled:opacity-0"
-          aria-label={layer.label}
+          aria-expanded={has ? open : undefined}
+          aria-label={tpl(c.layer_items, { nom: layer.label })}
+          className="cible-tactile flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:invisible"
         >
-          <Icon path={UI_ICONS.caretDown} size={10} strokeWidth={2.5} className={`transition-transform ${open ? "" : "-rotate-90"}`} />
+          <Icon path={UI_ICONS.caretDown} size={10} strokeWidth={2.5} className={`transition-transform motion-reduce:transition-none ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
         </button>
-        <button onClick={toggle} className={`min-w-0 flex-1 truncate text-start text-[14px] transition-colors ${on ? "text-white/90" : "text-white/45"}`}>
-          {layer.label}
-          {has && <span className="ms-1 text-white/40">({layer.leaves.length})</span>}
+        {/* Toute la ligne bascule la couche : le libellé n'est pas un second bouton à viser. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          onClick={toggle}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md py-1 pe-1 text-start transition-colors hover:text-accent lg:min-h-8"
+        >
+          <span className={`min-w-0 flex-1 truncate text-[13px] ${on ? "text-fg" : "text-fg-3"}`}>
+            {layer.label}
+            {has && <span className="ms-1.5 text-[11.5px] tabular-nums text-fg-3">{layer.leaves.length}</span>}
+          </span>
+          <Switch on={on} />
         </button>
-        <button onClick={toggle} aria-label={layer.label} className="cible-tactile flex items-center justify-center"><Switch on={on} /></button>
       </div>
       {open && has && (
-        <div className="ms-2 flex max-h-40 flex-col overflow-y-auto overflow-x-hidden border-s border-white/15 ps-1.5">
+        <div className="mb-1 ms-3 flex max-h-44 flex-col overflow-y-auto overflow-x-hidden overscroll-contain border-s border-line ps-1.5">
           {layer.leaves.map((l) => (
             <LeafRow key={`${l.kind}-${l.id}`} leaf={l} select={select} sel={selMarker?.kind === l.kind && selMarker.id === l.id} />
           ))}

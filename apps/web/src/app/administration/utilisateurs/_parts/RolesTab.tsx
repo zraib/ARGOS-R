@@ -1,30 +1,48 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import type { ModuleFeature } from "@/lib/api-client";
 import { Icon } from "@/components/ui/Icon";
+import { Panel } from "@/components/ui/Panel";
+import { UI_ICONS } from "@/lib/icons";
 import { navLabel } from "@/lib/nav";
-import {
-  ROLES,
-  ROLE_ICONS,
-  type Role,
-} from "@/lib/roles";
+import { ROLES, ROLE_ICONS, type Role } from "@/lib/roles";
 import { MODULE_FEATURES, DEFAULT_ROLE_FEATURES } from "@/lib/data/users";
+import { FIELD, LABEL, Notice, Toggle } from "@/app/administration/_parts/AdminUI";
 
+/** Les deux rôles d'administration gardent tous les modules : leurs lignes ne se règlent pas. */
+const verrouille = (r: Role) => r === "superadmin" || r === "admin";
+
+/** Pastille « différent du réglage par défaut ». */
+function Modifie({ label, className = "" }: { label: string; className?: string }) {
+  return (
+    <span title={label} className={`h-2 w-2 shrink-0 rounded-full bg-accent-fill ${className}`}>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
 
 // ===========================================================================
 // Onglet Rôles & fonctionnalités (via l'API)
+//
+// Une MATRICE : une ligne par rôle, une colonne par module. On compare deux
+// rôles d'un regard, ce qu'une liste par rôle ne permettait pas. En-têtes et
+// première colonne restent en vue pendant le défilement. Sous `lg`, dix-neuf
+// colonnes ne tiennent sur aucun téléphone : on revient à un rôle à la fois.
 // ===========================================================================
-export 
-function RolesTab() {
+export function RolesTab() {
   const t = useDict();
   const m = useModules();
+  const a = m.admin;
   const roleFeatures = useArgos((s) => s.roleFeatures);
   const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
 
   const [selected, setSelected] = useState<Role>("strategic");
+  /** Écriture en cours : « rôle:module », ou « rôle » pour une réinitialisation. */
+  const [busy, setBusy] = useState<string | null>(null);
+  const uid = useId();
 
   const refresh = useCallback(async () => {
     const res = await api.getRoleFeatures();
@@ -33,80 +51,213 @@ function RolesTab() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const locked = selected === "superadmin" || selected === "admin";
-  const feats = roleFeatures[selected] ?? {};
-  const allowedCount = MODULE_FEATURES.filter((k) => feats[k]).length;
+  const featsOf = (r: Role) => roleFeatures[r] ?? {};
+  const estOuvert = (r: Role, k: string) => (verrouille(r) ? true : featsOf(r)[k] === true);
+  const estModifie = (r: Role, k: string) => !verrouille(r) && estOuvert(r, k) !== DEFAULT_ROLE_FEATURES[r][k];
+  const ouverts = (r: Role) => MODULE_FEATURES.filter((k) => estOuvert(r, k)).length;
+  const modifies = (r: Role) => MODULE_FEATURES.filter((k) => estModifie(r, k)).length;
 
-  const toggle = async (feature: ModuleFeature, enabled: boolean) => {
-    await api.setRoleFeature(selected, feature, enabled);
-    await refresh();
+  const toggle = async (role: Role, feature: ModuleFeature, enabled: boolean) => {
+    setBusy(`${role}:${feature}`);
+    try {
+      await api.setRoleFeature(role, feature, enabled);
+      await refresh();
+    } finally {
+      setBusy(null);
+    }
   };
 
-  const reset = async () => {
-    const def = DEFAULT_ROLE_FEATURES[selected];
-    await Promise.all(
-      MODULE_FEATURES.filter((k) => (feats[k] ?? false) !== def[k]).map((k) => api.setRoleFeature(selected, k as ModuleFeature, def[k])),
-    );
-    await refresh();
+  const reset = async (role: Role) => {
+    const def = DEFAULT_ROLE_FEATURES[role];
+    const feats = featsOf(role);
+    setBusy(role);
+    try {
+      await Promise.all(
+        MODULE_FEATURES.filter((k) => (feats[k] ?? false) !== def[k]).map((k) => api.setRoleFeature(role, k as ModuleFeature, def[k])),
+      );
+      await refresh();
+    } finally {
+      setBusy(null);
+    }
   };
+
+  const reinitialiser = (r: Role) => (
+    <button
+      type="button"
+      disabled={busy !== null}
+      onClick={() => void reset(r)}
+      className="rounded font-medium text-accent underline-offset-2 hover:underline disabled:opacity-50 max-lg:min-h-[44px] max-lg:px-2"
+      aria-label={`${m.users.reset_role} — ${m.roles[r]}`}
+    >
+      {m.users.reset_role}
+    </button>
+  );
+
+  const selVerrouille = verrouille(selected);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-      <div className="carte flex shrink-0 flex-col gap-1 p-3 lg:w-64 lg:overflow-auto">
-        <p className="px-2 py-1 text-[11px] uppercase tracking-wide text-gray-400 dark:text-rdia-400">{m.users.select_role}</p>
-        {/* Sous `lg` : bandeau défilable horizontalement — quinze rôles empilés
-            repousseraient la matrice des fonctionnalités hors de l'écran. */}
-        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-x-visible lg:px-0 lg:pb-0">
-          {ROLES.map((r) => {
-            const on = r === selected;
-            const count = MODULE_FEATURES.filter((k) => (roleFeatures[r] ?? {})[k]).length;
-            return (
-              <button key={r} onClick={() => setSelected(r)} className={`flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors lg:min-h-0 lg:w-full ${on ? "bg-or-500/15 text-or-600 dark:text-or-400" : "text-gray-600 hover:bg-gray-100 dark:text-rdia-200 dark:hover:bg-rdia-700/50"}`}>
-                <Icon path={ROLE_ICONS[r]} size={16} className="shrink-0" />
-                <span className="whitespace-nowrap text-start font-medium lg:flex-1 lg:truncate">{m.roles[r]}</span>
-                <span className="text-[10px] text-gray-400 dark:text-rdia-400">{count}</span>
-              </button>
-            );
-          })}
+    <div className="flex min-w-0 flex-col gap-3">
+      <p className="max-w-3xl text-[13px] leading-relaxed text-fg-2">{m.users.role_features_hint}</p>
+
+      {/* Légende : chaque signe de la matrice est nommé une fois. */}
+      <ul className="hidden flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-fg-2 lg:flex">
+        <li className="flex items-center gap-2">
+          <span className="flex h-6 items-center gap-1 rounded-md border border-line-strong bg-surface-3 px-1.5 text-[11px] font-medium text-fg">
+            <Icon path={UI_ICONS.check} size={11} strokeWidth={3} />
+            {a.mx_yes}
+          </span>
+          {a.mx_legend_on}
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="flex h-6 items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 text-[11px] font-medium text-fg-3">
+            <Icon path={UI_ICONS.close} size={10} strokeWidth={2.6} />
+            {a.mx_no}
+          </span>
+          {a.mx_legend_off}
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="h-2 w-2 rounded-full bg-accent-fill" />
+          {a.mx_legend_modified}
+        </li>
+        <li className="flex items-center gap-2">
+          <Icon path={UI_ICONS.shield} size={13} className="text-fg-3" />
+          {m.users.locked_all}
+        </li>
+      </ul>
+
+      {/* ≥ lg : la matrice. Le conteneur défile dans les deux sens ; la ligne
+          d'en-tête et la colonne des rôles y restent collées. */}
+      <div className="carte hidden overflow-hidden lg:block">
+        <div className="max-h-[calc(100dvh-19rem)] min-h-[320px] overflow-auto">
+          <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
+            <caption className="sr-only">{m.users.role_features_title}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="surtitre sticky start-0 top-0 z-30 min-w-[250px] border-b border-e border-line bg-surface-2 px-4 py-2.5 text-start align-bottom">
+                  {m.users.roles_single}
+                </th>
+                {MODULE_FEATURES.map((k) => (
+                  <th
+                    key={k}
+                    scope="col"
+                    className="sticky top-0 z-20 w-[84px] min-w-[84px] border-b border-line bg-surface-2 px-1.5 py-2.5 text-center align-bottom text-[11px] font-medium leading-tight text-fg-2"
+                  >
+                    {navLabel(k, t)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ROLES.map((r) => {
+                const locked = verrouille(r);
+                const nbModifies = modifies(r);
+                return (
+                  <tr key={r} className="group">
+                    <th scope="row" className="sticky start-0 z-10 border-b border-e border-line bg-surface px-4 py-2 text-start font-normal group-last:border-b-0 group-hover:bg-surface-2">
+                      <div className="flex items-center gap-2">
+                        <Icon path={ROLE_ICONS[r]} size={15} className="shrink-0 text-fg-3" />
+                        <span className="min-w-0 truncate font-medium text-fg">{m.roles[r]}</span>
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-2 ps-[23px] text-[11px] text-fg-3">
+                        {locked ? (
+                          <>
+                            <Icon path={UI_ICONS.shield} size={11} className="shrink-0" />
+                            {m.users.locked_all}
+                          </>
+                        ) : (
+                          <>
+                            <span className="tabular-nums">
+                              {ouverts(r)} {m.users.modules_count}
+                            </span>
+                            {nbModifies > 0 && reinitialiser(r)}
+                          </>
+                        )}
+                      </div>
+                    </th>
+                    {MODULE_FEATURES.map((k) => {
+                      const on = estOuvert(r, k);
+                      const modif = estModifie(r, k);
+                      const nom = `${m.roles[r]} — ${navLabel(k, t)}`;
+                      return (
+                        <td key={k} className="border-b border-line/60 p-1 text-center group-last:border-b-0 group-hover:bg-surface-2">
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            aria-label={modif ? `${nom} (${a.mx_legend_modified})` : nom}
+                            title={locked ? m.users.locked_all : nom}
+                            disabled={locked || busy !== null}
+                            onClick={() => void toggle(r, k as ModuleFeature, !on)}
+                            className={`relative mx-auto flex h-8 w-[68px] items-center justify-center gap-1 rounded-md border text-[11px] font-medium transition-colors disabled:cursor-not-allowed ${
+                              on
+                                ? "border-line-strong bg-surface-3 text-fg enabled:hover:border-fg-3"
+                                : "border-dashed border-line-strong text-fg-3 enabled:hover:border-solid enabled:hover:border-fg-3 enabled:hover:text-fg"
+                            } ${locked ? "opacity-60" : ""} ${busy === `${r}:${k}` ? "animate-pulse motion-reduce:animate-none" : ""}`}
+                          >
+                            <Icon path={on ? UI_ICONS.check : UI_ICONS.close} size={on ? 11 : 10} strokeWidth={on ? 3 : 2.6} />
+                            {on ? a.mx_yes : a.mx_no}
+                            {modif && <span aria-hidden className="absolute -end-1 -top-1 h-2 w-2 rounded-full bg-accent-fill ring-2 ring-surface" />}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <div className="carte flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-5 lg:overflow-auto">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-rdia-600 dark:text-rdia-50">
-              <Icon path={ROLE_ICONS[selected]} size={16} className="text-or-500" />
-              {m.roles[selected]}
-            </h3>
-            <p className="mt-0.5 text-[11px] text-gray-400 dark:text-rdia-400">{locked ? m.users.locked_all : `${allowedCount} ${m.users.modules_count}`}</p>
-          </div>
-          {!locked && (
-            <button className="cible-tactile flex items-center justify-center px-1 text-xs font-semibold text-or-500 hover:underline lg:px-0 lg:text-[11px]" onClick={() => void reset()}>{m.users.reset_role}</button>
-          )}
+      {/* < lg : un rôle à la fois, ses modules en liste. */}
+      <div className="flex flex-col gap-3 lg:hidden">
+        <div>
+          <label htmlFor={`${uid}-role`} className={LABEL}>
+            {m.users.select_role}
+          </label>
+          <select id={`${uid}-role`} className={FIELD} value={selected} onChange={(e) => setSelected(e.target.value as Role)}>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {m.roles[r]} ({ouverts(r)})
+              </option>
+            ))}
+          </select>
         </div>
-
-        <p className="text-[11px] text-gray-400 dark:text-rdia-400">{m.users.role_features_hint}</p>
-
-        <div className="grid grid-cols-1 gap-x-6 gap-y-0.5 sm:grid-cols-2 lg:gap-x-8">
-          {MODULE_FEATURES.map((k) => {
-            const on = locked ? true : feats[k] === true;
-            const isDefault = DEFAULT_ROLE_FEATURES[selected][k];
-            return (
-              <button key={k} disabled={locked} onClick={() => void toggle(k as ModuleFeature, !on)} className="flex min-h-[44px] items-center justify-between gap-2 border-b border-gray-100 py-2 text-sm transition-colors last:border-0 disabled:cursor-not-allowed lg:min-h-0 dark:border-rdia-700/50">
-                <span className="flex min-w-0 items-center gap-1.5 text-start">
-                  <span className={on ? "text-gray-700 dark:text-rdia-100" : "text-gray-400 line-through dark:text-rdia-400"}>{navLabel(k, t)}</span>
-                  {!locked && on !== isDefault && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-or-500" title={m.settings.modified} />
-                  )}
-                </span>
-                <span className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${on ? "bg-or-500" : "bg-gray-300 dark:bg-rdia-600"} ${locked ? "opacity-60" : ""}`}>
-                  <span className="absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all" style={{ insetInlineStart: on ? 18 : 2 }} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Panel
+          title={
+            <span className="flex items-center gap-2">
+              <Icon path={ROLE_ICONS[selected]} size={15} className="shrink-0 text-fg-3" />
+              <span className="min-w-0 truncate">{m.roles[selected]}</span>
+            </span>
+          }
+          subtitle={selVerrouille ? m.users.locked_all : `${ouverts(selected)} ${m.users.modules_count}`}
+          actions={!selVerrouille && modifies(selected) > 0 ? <span className="text-xs">{reinitialiser(selected)}</span> : undefined}
+          flush
+        >
+          <ul className="divide-y divide-line/60">
+            {MODULE_FEATURES.map((k) => {
+              const on = estOuvert(selected, k);
+              return (
+                <li key={k} className="flex items-center justify-between gap-3 px-4 py-1">
+                  <span className="flex min-w-0 items-center gap-2 text-sm text-fg">
+                    <span className="min-w-0 break-words">{navLabel(k, t)}</span>
+                    {estModifie(selected, k) && <Modifie label={a.mx_legend_modified} />}
+                  </span>
+                  <Toggle
+                    checked={on}
+                    disabled={selVerrouille || busy !== null}
+                    label={navLabel(k, t)}
+                    onLabel={a.mx_yes}
+                    offLabel={a.mx_no}
+                    onChange={(v) => void toggle(selected, k as ModuleFeature, v)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
       </div>
+
+      <Notice icon={UI_ICONS.shield}>{a.mx_locked_note}</Notice>
     </div>
   );
 }

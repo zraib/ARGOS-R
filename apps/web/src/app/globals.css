@@ -319,47 +319,207 @@ body {
 }
 .maplibregl-ctrl-group { border-radius: 12px !important; }
 
-/* Bandeau de détail séisme collé au marqueur + valeur météo au survol */
-.maplibregl-popup.quake-popup .maplibregl-popup-content,
-.maplibregl-popup.wx-popup .maplibregl-popup-content {
-  background: rgb(11 17 15 / 0.94);
-  color: #fff;
-  padding: 0;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 12px;
-  box-shadow: 0 12px 44px rgb(0 0 0 / 0.5);
-  backdrop-filter: blur(8px);
+/* Fond de la carte opérationnelle tant qu'aucune tuile n'y est peinte (fond
+   absent, hors ligne, en cours de chargement) : une teinte du thème, jamais
+   une couleur en dur — les surfaces de l'habillage s'en détachent dans les
+   deux thèmes. */
+.carte-page {
+  background: rgb(var(--surface-3));
 }
-.maplibregl-popup.wx-popup .maplibregl-popup-content { padding: 5px 10px; }
-.maplibregl-popup.quake-popup .maplibregl-popup-tip,
-.maplibregl-popup.wx-popup .maplibregl-popup-tip { display: none; }
+.dark .carte-page {
+  background: rgb(var(--surface-2));
+}
 
-/* Curseur de la ligne de temps météo (piste = dégradé de température) */
+/* Commandes natives de la carte opérationnelle (zoom, boussole, recentrage) :
+   la surface, les tailles et les états du reste de l'habillage — voir
+   `components/map/parts/chrome.tsx`. Portée limitée à `.carte-page` : la
+   mini-carte de la déclaration d'incident garde ses commandes d'origine. */
+.carte-page .maplibregl-ctrl-group:not(:empty) {
+  overflow: hidden;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--surface) / 0.95);
+  box-shadow: var(--shadow-raised);
+  backdrop-filter: blur(12px);
+}
+.carte-page .maplibregl-ctrl-group button {
+  width: 44px !important;
+  height: 44px !important;
+  color: rgb(var(--fg-2));
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.carte-page .maplibregl-ctrl-group button + button {
+  border-top: 1px solid rgb(var(--line));
+}
+.carte-page .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: rgb(var(--surface-3));
+  color: rgb(var(--fg));
+}
+/* MapLibre retire le contour et pose son propre halo bleu : on rend l'anneau
+   de focus du design system, rentré d'un cran pour ne pas être rogné. */
+.carte-page .maplibregl-ctrl-group button:focus,
+.carte-page .maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: none;
+}
+.carte-page .maplibregl-ctrl-group button:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: -2px;
+}
+.carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  background-size: 24px 24px;
+}
+.carte-page .maplibregl-ctrl-group button svg {
+  width: 20px;
+  height: 20px;
+}
+/* Les pictogrammes natifs sont des images sombres : inversés sur thème sombre. */
+.dark .carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+.dark .carte-page .maplibregl-ctrl-attrib-button {
+  filter: invert(1) brightness(0.86);
+}
+.carte-page .maplibregl-ctrl-attrib.maplibregl-compact {
+  border: 1px solid rgb(var(--line));
+  background-color: rgb(var(--surface) / 0.95);
+  color: rgb(var(--fg-2));
+  /* Pleine opacité : à demi transparente, la mention se mêlait aux marqueurs. */
+  opacity: 1;
+}
+.carte-page .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+}
+@media (min-width: 1024px) {
+  /* À la souris, la densité du reste de l'habillage : 40 px. */
+  .carte-page .maplibregl-ctrl-group button {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    background-size: 22px 22px;
+  }
+}
+
+/* Bandeau de détail collé au séisme, bulle de nom d'un site mortuaire : la
+   surface des panneaux de carte. */
+.maplibregl-popup.quake-popup .maplibregl-popup-content,
+.maplibregl-popup.morgue-bulle .maplibregl-popup-content {
+  padding: 0;
+  border: 1px solid rgb(var(--line));
+  border-radius: 12px;
+  background: rgb(var(--surface) / 0.97);
+  color: rgb(var(--fg));
+  font-family: inherit;
+  box-shadow: var(--shadow-overlay);
+  backdrop-filter: blur(12px);
+}
+.maplibregl-popup.morgue-bulle .maplibregl-popup-content {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.maplibregl-popup.quake-popup .maplibregl-popup-tip,
+.maplibregl-popup.morgue-bulle .maplibregl-popup-tip {
+  display: none;
+}
+
+/* Curseur de la ligne de temps météo (piste = dégradé de température, posé en
+   style ; neutre quand la couche température est éteinte). */
 .wx-range {
   -webkit-appearance: none;
   appearance: none;
   height: 10px;
   border-radius: 9999px;
-  outline: none;
   cursor: pointer;
+}
+.wx-range-neutre {
+  background: rgb(var(--line-strong));
+}
+.wx-range:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 4px;
 }
 .wx-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
-  background: #fff;
-  border: 2.5px solid rgb(208 171 75);
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
+  background: rgb(var(--surface));
+  border: 2.5px solid rgb(var(--accent-fill));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
 }
 .wx-range::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
-  background: #fff;
-  border: 2.5px solid rgb(208 171 75);
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
+  background: rgb(var(--surface));
+  border: 2.5px solid rgb(var(--accent-fill));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
+
+/* Curseur des panneaux de carte (échéance, vent, débit, lecture d'une
+   simulation). La part parcourue est teintée : `--pct` est posé par le
+   composant (`Curseur`, components/map/parts/simui.tsx). */
+.carte-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 24px;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  --piste: linear-gradient(to right, rgb(var(--accent)) var(--pct, 0%), rgb(var(--line-strong)) var(--pct, 0%));
+}
+/* Un curseur se lit dans le sens de l'écriture : la part parcourue aussi. */
+[dir="rtl"] .carte-range {
+  --piste: linear-gradient(to left, rgb(var(--accent)) var(--pct, 0%), rgb(var(--line-strong)) var(--pct, 0%));
+}
+.carte-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.carte-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--piste);
+}
+.carte-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--piste);
+}
+.carte-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  background: rgb(var(--surface));
+  border: 2px solid rgb(var(--accent));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.carte-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: rgb(var(--surface));
+  border: 2px solid rgb(var(--accent));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+@media (max-width: 1023px) {
+  /* Au doigt, un bouton de 18 px ne se saisit pas. */
+  .carte-range {
+    height: 32px;
+  }
+  .carte-range::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+  }
+  .carte-range::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
 }
 
 /* Alerte sismique nationale : halo rouge pulsant autour de la carte d'alerte
@@ -472,39 +632,60 @@ body:has(.nav-drawer.est-ouvert) {
 }
 
 /* ==========================================================================
-   ARGOS — carte opérationnelle : commandes natives MapLibre sous lg
-   Sous lg, le bas de la carte est occupé par la feuille des panneaux (couches,
-   suivi aérien, légende, sélection). Les commandes natives — zoom, boussole,
-   recentrage, attribution — sont donc remontées en haut, du côté de la ligne
-   de départ, où rien ne les recouvre ; et leurs boutons passent à 44 px, les
-   29 px d'origine étant invisables au doigt.
+   Carte opérationnelle — place des commandes natives MapLibre
+   Sous lg, le bas de la carte appartient à la feuille des panneaux. Les
+   commandes natives — zoom, boussole, recentrage, attribution — montent donc
+   en haut, au bord de départ, en une rangée posée sous le rail d'outils et les
+   commandes de vue (deux rangées de 46 px) : rien ne les recouvre, et la
+   feuille s'arrête sous elles.
    Portée limitée à `.carte-page` : la mini-carte de l'assistant de déclaration
    d'incident garde ses commandes d'origine.
    ========================================================================== */
 @media (max-width: 1023px) {
   .carte-page .maplibregl-ctrl-bottom-right {
-    top: 8px;
+    top: 112px;
     bottom: auto;
     left: 8px;
     right: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
   }
   [dir="rtl"] .carte-page .maplibregl-ctrl-bottom-right {
     left: auto;
     right: 8px;
   }
-  .carte-page .maplibregl-map .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    float: none;
+    margin: 0;
+  }
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
+    display: flex;
+  }
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group button + button {
+    border-top: 0;
+    border-inline-start: 1px solid rgb(var(--line));
   }
 }
 
-/* Au bureau, les commandes natives (zoom ±, boussole, recentrage) restent en
-   bas à droite — le coin qu'occupe aussi le bouton flottant de l'assistant IA
-   (56 px + halo, à ~16 px du bord). On remonte le groupe juste au-dessus :
-   16 + 56 + 16 de respiration = 88 px. */
+/* Au bureau, les commandes natives restent en bas, au bord de fin — le coin
+   qu'occupent aussi les boutons flottants de la coquille (56 px, à 24 px du
+   bas). On remonte le groupe juste au-dessus : 24 + 56 + 8 de respiration.
+   En écriture de droite à gauche, le bord de fin est à gauche : le groupe suit. */
 @media (min-width: 1024px) {
   .carte-page .maplibregl-ctrl-bottom-right {
     bottom: 88px;
+  }
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    margin: 0 12px 8px 0;
+  }
+  [dir="rtl"] .carte-page .maplibregl-ctrl-bottom-right {
+    left: 0;
+    right: auto;
+  }
+  [dir="rtl"] .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    float: left;
+    margin: 0 0 8px 12px;
   }
 }
 
@@ -529,24 +710,35 @@ body:has(.nav-drawer.est-ouvert) {
 }
 
 /* --------------------------------------------------------------------------
-   Panneaux de carte : ouverture « bulle » depuis leur bouton, et lisibilité
-   des sélecteurs natifs posés sur les surcouches sombres.
+   Panneaux de carte : ouverture discrète, en transform + opacité seulement.
+   Au doigt, la feuille monte du bas ; au bureau, la bulle grandit depuis le
+   rail d'outils — sans dépassement, un panneau de commandement ne rebondit
+   pas. Coupé si l'utilisateur réduit les animations.
    -------------------------------------------------------------------------- */
-
-/* Léger dépassement (1.03) puis retour : l'effet bulle demandé, en transform +
-   opacité uniquement, 220 ms — coupé si l'utilisateur réduit les animations. */
-@keyframes bulle {
-  0% { opacity: 0; transform: scale(0.86); }
-  65% { opacity: 1; transform: scale(1.03); }
-  100% { opacity: 1; transform: scale(1); }
+@keyframes carte-feuille {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
 }
-.anim-bulle {
-  animation: bulle 0.22s cubic-bezier(0.3, 1.4, 0.6, 1) both;
-  transform-origin: top left;
+@keyframes carte-bulle {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
 }
-[dir="rtl"] .anim-bulle { transform-origin: top right; }
+.carte-panneau {
+  animation: carte-feuille 0.2s ease-out both;
+}
+@media (min-width: 1024px) {
+  .carte-panneau {
+    animation: carte-bulle 0.16s ease-out both;
+    transform-origin: top left;
+  }
+  [dir="rtl"] .carte-panneau {
+    transform-origin: top right;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .anim-bulle { animation: none; }
+  .carte-panneau {
+    animation: none;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -600,33 +792,6 @@ body:has(.nav-drawer.est-ouvert) {
 .anim-frappe span:nth-child(3) { animation-delay: 0.36s; }
 @media (prefers-reduced-motion: reduce) {
   .anim-frappe span { animation: none; opacity: 0.7; }
-}
-
-/* Un <select> hérité du thème clair posé sur la surcouche sombre devenait
-   illisible (valeur pâle, liste déroulante claire incohérente). On force ici
-   la variante sombre : valeur en blanc net, liste native sombre. */
-.carte-page .panneau-sombre select {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  font-weight: 600;
-  color-scheme: dark;
-  /* Les marges internes héritées d'input-champ + la hauteur figée laissaient
-     une boîte de contenu plus basse que la ligne : les glyphes étaient coupés
-     en deux. Hauteur de ligne = hauteur du champ → centrage exact, zéro
-     rognage, quelle que soit la langue. */
-  padding-top: 0;
-  padding-bottom: 0;
-  line-height: 2.75rem; /* = h-11 (mobile) */
-}
-@media (min-width: 768px) {
-  .carte-page .panneau-sombre select {
-    line-height: 2rem; /* = md:h-8 (bureau) */
-  }
-}
-.carte-page .panneau-sombre select option {
-  background-color: rgb(var(--surface));
-  color: #fff;
 }
 
 /* La croix native de `input[type="search"]` doublonnait avec le bouton

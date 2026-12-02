@@ -45,6 +45,7 @@ export function NotificationBell() {
 
   const [ouvert, setOuvert] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
+  const bouton = useRef<HTMLButtonElement>(null);
 
   const totalMessages = useMemo(() => Object.values(unread).reduce((a, b) => a + b, 0), [unread]);
   const fraiches = useMemo(() => unseenNotices(notices, seen), [notices, seen]);
@@ -73,7 +74,9 @@ export function NotificationBell() {
       if (!zone.current?.contains(e.target as Node)) setOuvert(false);
     };
     const echap = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOuvert(false);
+      if (e.key !== "Escape") return;
+      setOuvert(false);
+      bouton.current?.focus();
     };
     document.addEventListener("mousedown", hors);
     document.addEventListener("keydown", echap);
@@ -112,12 +115,19 @@ export function NotificationBell() {
     status !== "open" ? ` · ${status === "connecting" ? t.notif_connecting : t.notif_offline}` : ""
   }`;
 
+  const etat = status === "open" ? t.notif_live : status === "connecting" ? t.notif_connecting : t.notif_offline;
+  // Ligne du panneau, dans le style des menus de la barre du haut.
+  const ligne =
+    "flex w-full gap-3 px-4 py-2.5 text-start transition-colors hover:bg-surface-3 max-lg:min-h-[44px]";
+
   return (
     <div ref={zone} className="relative shrink-0">
       <button
+        ref={bouton}
         onClick={() => setOuvert((v) => !v)}
         title={libelle}
         aria-label={libelle}
+        aria-haspopup="dialog"
         aria-expanded={ouvert}
         className="cible-tactile relative flex shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg lg:h-9 lg:min-w-9 lg:px-1.5"
       >
@@ -125,7 +135,7 @@ export function NotificationBell() {
         {total > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-500 px-1 font-mono text-[9px] font-bold leading-none text-white"
+            className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-500 px-1 font-mono text-[10px] font-bold leading-none text-white ring-2 ring-surface dark:ring-surface-2 lg:-end-0.5 lg:-top-0.5"
           >
             {total > 99 ? "99+" : total}
           </span>
@@ -135,8 +145,8 @@ export function NotificationBell() {
         {total === 0 && status !== "open" && (
           <span
             aria-hidden="true"
-            className={`absolute -end-0.5 -top-0.5 h-2 w-2 rounded-full ${
-              status === "connecting" ? "bg-or-500" : "bg-gray-400"
+            className={`absolute end-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-surface dark:ring-surface-2 lg:end-0.5 lg:top-0.5 ${
+              status === "connecting" ? "bg-amber-500" : "bg-fg-3"
             }`}
           />
         )}
@@ -146,67 +156,70 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label={t.notif_title}
-          className="absolute end-0 top-full z-50 mt-1.5 w-[280px] overflow-hidden rounded-xl border border-line bg-surface shadow-overlay"
+          className="absolute end-0 top-full z-50 mt-2 w-[272px] overflow-hidden rounded-xl border border-line bg-surface shadow-overlay sm:w-[340px]"
         >
-          <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2 dark:border-rdia-600">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-rdia-300">
-              {t.notif_title}
-            </span>
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+            <h2 className="surtitre">{t.notif_title}</h2>
             {/* L'état est ÉCRIT, jamais seulement coloré. */}
             <span
-              className={`text-[10.5px] font-semibold ${
-                status === "open" ? "text-green-600" : status === "connecting" ? "text-or-500" : "text-gray-400"
+              className={`flex items-center gap-1.5 text-xs font-medium ${
+                status === "open"
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : status === "connecting"
+                    ? "text-amber-700 dark:text-amber-400"
+                    : "text-fg-3"
               }`}
             >
-              {status === "open" ? t.notif_live : status === "connecting" ? t.notif_connecting : t.notif_offline}
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+              {etat}
             </span>
           </div>
 
           {lignes.length === 0 && notices.length === 0 ? (
-            <p className="px-3 py-4 text-center text-[12px] text-gray-500 dark:text-rdia-300">{t.notif_none}</p>
+            <p className="flex flex-col items-center gap-2 px-4 py-7 text-center text-[13px] text-fg-3">
+              <Icon path={UI_ICONS.bell} size={20} />
+              {t.notif_none}
+            </p>
           ) : (
-            <ul className="max-h-[300px] overflow-y-auto overscroll-contain py-1">
+            <ul className="max-h-[min(360px,60dvh)] overflow-y-auto overscroll-contain py-1.5">
               {notices.map((n) => {
                 const fraiche = !seen.includes(n.id);
                 const reset = n.kind === "password_reset_requested";
                 return (
                   <li key={n.id}>
-                    <button
-                      onClick={() => ouvrirAlerte(n)}
-                      title={reset ? t.notif_reset_open : t.notif_open_map}
-                      className="flex w-full items-start gap-2 px-3 py-2 text-start transition-colors hover:bg-or-500/10"
-                    >
-                      <Icon
-                        path={reset ? UI_ICONS.key : UI_ICONS.alert}
-                        size={13}
-                        className={`mt-0.5 shrink-0 ${fraiche ? (reset ? "text-or-500" : "text-danger-500") : "text-gray-400"}`}
-                      />
+                    <button onClick={() => ouvrirAlerte(n)} title={reset ? t.notif_reset_open : t.notif_open_map} className={`${ligne} items-start`}>
+                      <span
+                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                          !fraiche
+                            ? "bg-surface-2 text-fg-3"
+                            : reset
+                              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                              : "bg-danger-500/15 text-danger-600 dark:text-danger-400"
+                        }`}
+                      >
+                        <Icon path={reset ? UI_ICONS.key : UI_ICONS.alert} size={14} />
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block truncate text-[12.5px] ${fraiche ? "font-semibold text-gray-800 dark:text-rdia-50" : "text-gray-600 dark:text-rdia-200"}`}>
+                        <span className={`block truncate text-[13px] ${fraiche ? "font-semibold text-fg" : "font-medium text-fg-2"}`}>
                           {reset ? n.nom : n.titre}
                         </span>
-                        <span className="block truncate text-[11px] text-gray-500 dark:text-rdia-300">
+                        <span className="block truncate text-xs text-fg-3">
                           {reset ? `${t.notif_reset_requested} · ${n.matricule}` : `${t.notif_incident_declared} · ${n.region}`}
                         </span>
                       </span>
-                      <span className="shrink-0 font-mono text-[10px] text-gray-400">{noticeTime(n.at)}</span>
+                      <span className="mt-0.5 shrink-0 font-mono text-[11px] tabular-nums text-fg-3">{noticeTime(n.at)}</span>
                     </button>
                   </li>
                 );
               })}
               {lignes.map(([id, n]) => (
                 <li key={id}>
-                  <button
-                    onClick={() => allerAuCanal(id)}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-start transition-colors hover:bg-or-500/10"
-                  >
-                    <Icon path={UI_ICONS.hash} size={13} className="shrink-0 text-gray-400" />
-                    <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-gray-800 dark:text-rdia-50">
-                      {nomCanal(id)}
+                  <button onClick={() => allerAuCanal(id)} className={`${ligne} items-center`}>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-3">
+                      <Icon path={UI_ICONS.hash} size={14} />
                     </span>
-                    <span className="shrink-0 rounded-full bg-danger-500 px-1.5 font-mono text-[10px] font-bold text-white">
-                      {n}
-                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">{nomCanal(id)}</span>
+                    <span className="shrink-0 rounded-full bg-danger-500 px-1.5 font-mono text-[11px] font-bold leading-[18px] text-white">{n}</span>
                   </button>
                 </li>
               ))}

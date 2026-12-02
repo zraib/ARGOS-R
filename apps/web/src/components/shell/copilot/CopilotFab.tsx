@@ -3,6 +3,10 @@
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict } from "@/lib/store";
+import { FAB_BADGE, FAB_DISC, FAB_TIP } from "./floating";
+
+/** Identifiant du bouton : le tiroir lui rend le focus en se refermant. */
+export const COPILOT_FAB_ID = "copilot-ouvrir";
 
 /**
  * Bouton flottant d'ouverture du Copilot (visible quand le tiroir est fermé).
@@ -15,26 +19,21 @@ export function CopilotFab({ unread }: { unread: number }) {
   const t = useDict();
   return (
     <button
+      id={COPILOT_FAB_ID}
+      type="button"
       aria-label={t.cp_open}
-      title={t.cp_open}
+      aria-haspopup="dialog"
       onClick={() => useArgos.getState().openCopilot()}
-      className="group fixed bottom-4 end-4 z-40 sm:bottom-6 sm:end-6"
+      className="group fixed bottom-4 end-4 z-40 rounded-full sm:bottom-6 sm:end-6"
+      style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <span className="absolute -inset-1 rounded-full bg-or-500 opacity-30 blur transition-opacity duration-300 group-hover:opacity-60" />
-      <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-or-500 text-rdia-900 shadow-2xl shadow-or-500/40 ring-4 ring-white dark:ring-rdia-800 transition-transform duration-200 group-hover:scale-110 active:scale-95">
-        <Icon path={UI_ICONS.copilot} size={36} strokeWidth={2} />
-        {unread > 0 && (
-          <span className="absolute -top-1 -end-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-danger-500 px-1 text-[10px] font-bold text-white dark:border-rdia-800">
-            {unread}
-          </span>
-        )}
+      <span className={`${FAB_DISC} text-accent group-hover:border-accent/60`}>
+        <Icon path={UI_ICONS.copilot} size={27} strokeWidth={1.7} />
+        {/* Nombre de réponses dans le fil : un repère, pas une alerte — il
+            reste à la couleur de l'accent. */}
+        {unread > 0 && <span className={`${FAB_BADGE} bg-accent-fill text-accent-on`}>{unread}</span>}
       </span>
-      {/* Bulle d'aide AU-DESSUS du bouton : à côté, elle recouvrait le bouton
-          des conversations. Masquée sous sm — au doigt il n'y a pas de survol,
-          et elle débordait de l'écran à 375 px. */}
-      <span className="pointer-events-none absolute bottom-full end-0 mb-2 hidden whitespace-nowrap rounded-lg bg-rdia-800 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 shadow-lg transition-opacity duration-200 group-hover:opacity-100 sm:block dark:bg-rdia-700">
-        {t.cp_title} · ⌘K
-      </span>
+      <span className={FAB_TIP}>{t.cp_title} · ⌘K</span>
     </button>
   );
 }
