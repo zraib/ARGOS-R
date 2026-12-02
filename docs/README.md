@@ -17,6 +17,7 @@ Index de la documentation technique. Point d'entrée du dépôt :
 | 8 | [Workflow opérationnel](08-workflow-operationnel.md) | **la boucle fermée** : comment le travail circule entre l'état-major et le terrain |
 | 9 | [Carte du code](09-carte-du-code.md) | où se trouve quoi, règles de dépendance, où mettre une nouveauté |
 | 10 | [Qualité, gate et registre d'audit](10-qualite-et-audit.md) | **pour l'auditeur** : la gate, ce qui a été nettoyé et refondu, le registre des risques |
+| 11 | [Design system](11-design-system.md) | **avant d'écrire ou de retoucher un écran** : couleurs, composants, gabarit de page, accessibilité, textes, navigation |
 
 ## Décisions d'architecture
 

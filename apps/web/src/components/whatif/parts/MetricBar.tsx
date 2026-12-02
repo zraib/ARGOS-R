@@ -1,52 +1,27 @@
 "use client";
 
-import {
-  type WhatIfSubMetric,
-} from "@/lib/ai/whatif/types";
-import {
-  cn,
-  } from "@/components/whatif/parts/shared";
+import type { WhatIfSubMetric } from "@/lib/ai/whatif/types";
+import { beforeAfter } from "@/components/whatif/parts/shared";
+import { BeforeAfter } from "@/components/whatif/parts/BeforeAfter";
 import { DeltaBadge } from "@/components/whatif/parts/DeltaBadge";
+import { Gauge } from "@/components/whatif/parts/Gauge";
 
-export function MetricBar({
-  metric,
-  detail,
-}: {
-  metric: WhatIfSubMetric;
-  detail?: string;
-}) {
-  const delta = metric.delta;
-  const worse = delta > 0;
-  const better = delta < 0;
+/** Un facteur de risque : ce qu'il mesure, sa valeur avant et après, son écart. */
+export function MetricBar({ label, metric, base, detail }: { label: string; metric: WhatIfSubMetric; base: number; detail?: string }) {
+  const { before, after } = beforeAfter(base, metric.delta);
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="truncate text-[11.5px] font-medium text-gray-700 dark:text-rdia-200">
-            {metric.label}
-          </div>
-          {detail && (
-            <div className="truncate text-[9.5px] leading-tight text-gray-400 dark:text-rdia-400">
-              {detail}
-            </div>
-          )}
+    <li className="px-4 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="min-w-0 flex-1 basis-40">
+          <div className="text-[13px] font-medium text-fg">{label}</div>
+          {detail && <div className="mt-0.5 text-xs leading-snug text-fg-2">{detail}</div>}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className="font-mono text-[11.5px] font-semibold text-gray-700 dark:text-rdia-200">
-            {Math.round(metric.value)}
-          </span>
-          <DeltaBadge delta={delta} small />
+        <div className="flex shrink-0 items-center gap-2.5">
+          <BeforeAfter before={before} after={after} className="text-[13px]" />
+          <DeltaBadge delta={metric.delta} />
         </div>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-rdia-600">
-        <div
-          className={cn(
-            "h-full rounded-full transition-all duration-300",
-            worse ? "bg-danger-400" : better ? "bg-green-500" : "bg-or-400",
-          )}
-          style={{ width: `${Math.max(3, Math.min(100, metric.value))}%` }}
-        />
-      </div>
-    </div>
+      <Gauge before={before} after={metric.value} delta={metric.delta} height="h-1.5" />
+    </li>
   );
 }

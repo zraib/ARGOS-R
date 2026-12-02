@@ -2,7 +2,8 @@
 
 import { NAV_ICONS } from "@/lib/icons";
 import { useDict, type AiMessage, useModules } from "@/lib/store";
-import { BlockTable } from "./BlockTable";
+import { tpl } from "@/lib/i18n/format";
+import { BlockTable, BT_HEAD, BT_NUM, BT_NUM_BARE, BT_TD, BT_TD_MUTED, BT_TH, BT_TH_NUM, BT_TR, TONE_BAD, TONE_OK, TONE_WARN } from "./BlockTable";
 import { rowFreeIcu } from "@/lib/ai/assistant/rows";
 
 /** Établissements de santé : lits, occupation, réanimation libre, distance. */
@@ -12,13 +13,13 @@ export function HospitalsBlock({ rows }: { rows: NonNullable<AiMessage["hospital
   return (
     <BlockTable title={t.cp_tbl_health} icon={NAV_ICONS.hospitals}>
       <thead>
-        <tr className="bg-gray-50 text-[10px] uppercase text-gray-400 dark:bg-rdia-700/40 dark:text-rdia-400">
-          <th className="px-2.5 py-1.5 text-left font-medium">{m.copilot.col_facility}</th>
-          <th className="px-2.5 py-1.5 text-left font-medium">{m.copilot.col_city}</th>
-          <th className="px-2.5 py-1.5 text-right font-medium">{m.copilot.col_beds}</th>
-          <th className="px-2.5 py-1.5 text-right font-medium">{m.copilot.col_occ}</th>
-          <th className="px-2.5 py-1.5 text-right font-medium">{m.copilot.col_icu_free}</th>
-          <th className="px-2.5 py-1.5 text-right font-medium">{m.copilot.col_dist}</th>
+        <tr className={BT_HEAD}>
+          <th className={BT_TH}>{m.copilot.col_facility}</th>
+          <th className={BT_TH}>{m.copilot.col_city}</th>
+          <th className={BT_TH_NUM}>{m.copilot.col_beds}</th>
+          <th className={BT_TH_NUM}>{m.copilot.col_occ}</th>
+          <th className={BT_TH_NUM}>{m.copilot.col_icu_free}</th>
+          <th className={BT_TH_NUM}>{m.copilot.col_dist}</th>
         </tr>
       </thead>
       <tbody>
@@ -27,13 +28,15 @@ export function HospitalsBlock({ rows }: { rows: NonNullable<AiMessage["hospital
           const reaLibre = rowFreeIcu(h);
           const occ = h.occPct;
           return (
-            <tr key={h.id} className="border-b border-gray-100 last:border-0 dark:border-rdia-700/50">
-              <td className="px-2.5 py-1.5 font-medium text-gray-800 dark:text-rdia-100">{h.nom}</td>
-              <td className="px-2.5 py-1.5 text-xs text-gray-500 dark:text-rdia-400">{h.ville || "—"}</td>
-              <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-gray-700 dark:text-rdia-200">{h.lits}</td>
-              <td className={`px-2.5 py-1.5 text-end font-mono tabular-nums ${occ === null ? "text-gray-400" : occ >= 90 ? "text-red-500" : occ >= 70 ? "text-amber-500" : "text-emerald-500"}`}>{occ === null ? "—" : `${occ}%`}</td>
-              <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-emerald-600 dark:text-emerald-400">{reaLibre ?? "—"}</td>
-              <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-gray-500 dark:text-rdia-400">{h.distanceKm != null ? `${h.distanceKm.toFixed(1)} km` : "—"}</td>
+            <tr key={h.id} className={BT_TR}>
+              <td className={BT_TD}>{h.nom}</td>
+              <td className={BT_TD_MUTED}>{h.ville || "—"}</td>
+              <td className={BT_NUM}>{h.lits}</td>
+              <td className={occ === null ? BT_NUM : `${BT_NUM_BARE} ${occ >= 90 ? TONE_BAD : occ >= 70 ? TONE_WARN : TONE_OK}`}>
+                {occ === null ? "—" : `${occ}%`}
+              </td>
+              <td className={BT_NUM}>{reaLibre ?? "—"}</td>
+              <td className={BT_NUM}>{h.distanceKm != null ? tpl(m.admin.cp_km, { n: h.distanceKm.toFixed(1) }) : "—"}</td>
             </tr>
           );
         })}

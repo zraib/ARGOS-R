@@ -167,8 +167,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Changer son mot de passe (1er login) — active le compte */
+        /** Changer son mot de passe — au 1er login (active le compte), puis avec le mot de passe actuel */
         post: operations["AuthController_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fermer sa session : le compte passe hors ligne (audité) */
+        post: operations["AuthController_logout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -320,7 +337,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Matrice rôle → fonctionnalités */
+        /** Matrice rôle → fonctionnalités (tout compte connecté) */
         get: operations["UsersController_roleFeatures"];
         put?: never;
         post?: never;
@@ -354,7 +371,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lire la matrice des feature flags */
+        /** Lire la matrice des feature flags (tout compte connecté) */
         get: operations["FlagsController_all"];
         put?: never;
         post?: never;
@@ -1357,7 +1374,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) */
+        /** Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide */
         get: operations["DashboardController_catalogAll"];
         put?: never;
         post?: never;
@@ -2311,7 +2328,10 @@ export interface components {
             role: "superadmin" | "admin" | "strategic" | "place_arme" | "wali" | "opcom" | "tacom" | "bluecell" | "greencell" | "orangecell" | "resp_hospital" | "resp_shelter" | "resp_morgue" | "resp_unit" | "resp_equipment";
         };
         ChangePasswordDto: {
+            /** @description Nouveau mot de passe — différent du code provisoire ou du mot de passe actuel */
             newPassword: string;
+            /** @description Mot de passe actuel — exigé dès que le compte a déjà posé le sien ; inutile au 1er login, fait avec le code provisoire */
+            currentPassword?: string;
         };
         AssignmentsDto: {
             /**
@@ -4327,6 +4347,7 @@ export interface components {
             status: "active" | "inactive";
             activatedByAdmin: boolean;
             hasTempCode: boolean;
+            /** @description Session ouverte ET compte actif dans les dernières minutes (voir `PRESENCE_WINDOW_MS`). */
             online: boolean;
             photo?: string;
             builtin: boolean;
@@ -5957,6 +5978,40 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
+            /** @description Mot de passe actuel incorrect (`code: current_password_invalid`), nouveau mot de passe identique au secret en cours (`code: password_unchanged`), ou trop court. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Trop de mots de passe actuels incorrects pour ce compte — réessayer plus tard. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
         };
     };
     IamController_me: {
@@ -6270,6 +6325,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FeatureFlags"];
                 };
+            };
+            /** @description Clé inconnue : ce n'est pas un module pilotable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

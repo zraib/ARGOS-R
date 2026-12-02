@@ -12,6 +12,7 @@
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { WX_CITIES } from "@/lib/map/cities";
+import { MAP_LABEL_BOX } from "@/lib/map/palette";
 import type { WeatherGridSeries } from "@/lib/types";
 import { wxMercY, WX_T_MIN, WX_LUT, natIdw, natBlend, WXP_LUT, WX_LUT_N, WX_T_MAX } from "@/lib/map/canvas/weather-raster";
 import { WXG_B } from "@/lib/map/canvas/weather-grid";
@@ -248,14 +249,18 @@ export function buildCityLabels(rt: WeatherRuntime, map: maplibregl.Map | null) 
     if (!map || rt.cities.length > 0) return;
   const mkCity = (name: string, lon: number, lat: number, minZoom: number) => {
     const root = document.createElement("div");
-    root.style.cssText = "display:flex;flex-direction:column;align-items:center;pointer-events:none;";
+    // Même pastille d'encre que les étiquettes de marqueurs : une ombre de
+    // texte ne suffit ni sur le jaune du dégradé de température ni sur un fond clair.
+    root.style.cssText = `display:flex;flex-direction:column;align-items:center;pointer-events:none;padding:2px 5px 1px;${MAP_LABEL_BOX}`;
     const t = document.createElement("div");
-    t.style.cssText = "font:700 13px/1 -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(8,18,11,.95),0 0 2px rgba(8,18,11,.95);";
+    t.style.cssText = "font:700 12.5px/1.1 Inter,system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;";
     const n = document.createElement("div");
-    n.style.cssText = "font:600 9px/1.4 -apple-system,system-ui,sans-serif;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(8,18,11,.95);";
+    n.style.cssText = "font:600 9px/1.35 Inter,system-ui,sans-serif;color:rgba(255,255,255,.86);white-space:nowrap;";
     n.textContent = name;
     root.append(t, n);
     const m = new maplibregl.Marker({ element: root, anchor: "bottom", offset: [0, -2] }).setLngLat([lon, lat]).addTo(map);
+    // L'étiquette se lit par son texte (température, ville) : le nom générique que le moteur pose sur tout marqueur est retiré.
+    root.removeAttribute("aria-label");
     rt.cities.push({ mk: m, el: t, lon, lat, minZoom });
   };
   for (const city of WX_CITIES) mkCity(city.name, city.lon, city.lat, city.minZoom);

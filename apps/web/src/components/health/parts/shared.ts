@@ -1,26 +1,29 @@
-// Aides partagées par les composants de HospinetIAPanel.tsx (extraites, exportées).
+// Aides partagées par les composants de la synthèse Hospinet.
 
-// ---------------------------------------------------------------------------
-// Utilitaires graphe (SVG inline, aucune dépendance)
-// ---------------------------------------------------------------------------
+import { formatNumber, formatPercent } from "@/lib/i18n/format";
+import { loadLevel, type LoadLevel } from "@/components/responsibility/Shared";
 
-export const PAD = { top: 6, right: 10, bottom: 22, left: 26 };
-
-export const PAD_XL = { top: 14, right: 18, bottom: 44, left: 48 };
-
+/** Entier avec les séparateurs de la langue de l'interface. */
 export function fmtInt(n: number): string {
-  if (n >= 1000) return n.toLocaleString("fr-FR");
-  return String(n);
+  return formatNumber(n);
 }
 
+/** Pourcentage borné à 0–100, écrit dans la langue de l'interface. */
 export function fmtPct(n: number): string {
-  const c = Math.max(0, Math.min(100, Math.round(n)));
-  return `${c} %`;
+  return formatPercent(Math.max(0, Math.min(100, Math.round(n))));
 }
 
-export function occTint(pct: number) {
-  return pct >= 92 ? "#EF4444" : pct >= 75 ? "#F59E0B" : "#10B981";
+/** Palier d'occupation d'Hospinet : saturé à 92 %, en tension dès 75 %. */
+export function occLevel(pct: number): LoadLevel {
+  return loadLevel(pct, 92);
 }
+
+/** Trait d'un graphique SVG au palier de charge. */
+export const LOAD_STROKE: Record<LoadLevel, string> = {
+  ok: "stroke-emerald-500",
+  tight: "stroke-amber-500",
+  critical: "stroke-danger-500",
+};
 
 /** Clé du libellé d'occupation dans `ModulesDict["hospinet"]` — traduit à l'affichage. */
 export function occLabelKey(pct: number): "occ_saturated" | "occ_tight" | "occ_comfortable" {
@@ -29,56 +32,23 @@ export function occLabelKey(pct: number): "occ_saturated" | "occ_tight" | "occ_c
   return "occ_comfortable";
 }
 
-export function occChip(pct: number): string {
-  if (pct >= 92)
-    return "rounded-md bg-danger-500/15 px-2 py-0.5 text-[10.5px] font-bold text-danger-700 dark:text-danger-300";
-  if (pct >= 75)
-    return "rounded-md bg-or-500/15 px-2 py-0.5 text-[10.5px] font-bold text-or-700 dark:text-or-300";
-  return "rounded-md bg-green-500/15 px-2 py-0.5 text-[10.5px] font-bold text-green-700 dark:text-green-300";
-}
-
-// ===========================================================================
-// 4 · KPI
-// ===========================================================================
-
 export interface KpiProps {
   icon: string;
   label: string;
   primary: string;
+  /** Unité du chiffre, en petit à sa suite (« ambulances »). */
+  unit?: string;
   secondary?: string;
-  tint?: "neutral" | "green" | "orange" | "red" | "blue";
+  /** Teinte d'ÉTAT du chiffre ; `neutral` quand il ne dit pas un état. */
+  tint?: "neutral" | "green" | "orange" | "red";
 }
 
-export const TINT: Record<NonNullable<KpiProps["tint"]>, { chipBg: string; chipText: string; primary: string }> = {
-  neutral: {
-    chipBg: "bg-gray-100 dark:bg-rdia-600",
-    chipText: "text-gray-500 dark:text-rdia-300",
-    primary: "text-gray-800 dark:text-rdia-50",
-  },
-  green: {
-    chipBg: "bg-green-500/12 dark:bg-green-500/20",
-    chipText: "text-green-600 dark:text-green-400",
-    primary: "text-green-700 dark:text-green-400",
-  },
-  orange: {
-    chipBg: "bg-or-500/12 dark:bg-or-500/20",
-    chipText: "text-or-600 dark:text-or-400",
-    primary: "text-or-700 dark:text-or-400",
-  },
-  red: {
-    chipBg: "bg-danger-500/12 dark:bg-danger-500/20",
-    chipText: "text-danger-600 dark:text-danger-400",
-    primary: "text-danger-700 dark:text-danger-400",
-  },
-  blue: {
-    chipBg: "bg-blue-500/12 dark:bg-blue-500/20",
-    chipText: "text-blue-600 dark:text-blue-400",
-    primary: "text-blue-700 dark:text-blue-400",
-  },
+export const TINT: Record<NonNullable<KpiProps["tint"]>, { chip: string; primary: string }> = {
+  neutral: { chip: "bg-surface-3 text-fg-2", primary: "text-fg" },
+  green: { chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", primary: "text-emerald-700 dark:text-emerald-400" },
+  orange: { chip: "bg-amber-500/15 text-amber-800 dark:text-amber-400", primary: "text-amber-800 dark:text-amber-400" },
+  red: { chip: "bg-danger-500/15 text-red-700 dark:text-danger-400", primary: "text-red-700 dark:text-danger-400" },
 };
 
-// ===========================================================================
-// Composant principal
-// ===========================================================================
-
+/** Graphique dont le détail est ouvert. */
 export type ExpandedKey = "occ" | "svc" | "net" | null;

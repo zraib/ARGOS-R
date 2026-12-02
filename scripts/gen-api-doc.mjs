@@ -116,7 +116,9 @@ documentation interactive (Swagger) : \`http://localhost:3005/api/docs\`.
 - La colonne **Accès** est la permission \`ressource:action\` exigée par la
   garde \`PermissionsGuard\` (défaut-refus). Sans cette permission : **403** ;
   sans jeton : **401**. « authentifié (soi-même) » (\`@SelfService()\`) désigne
-  les routes qui n'agissent que sur la session appelante.
+  les routes ouvertes à tout compte connecté, sans permission de la matrice :
+  celles qui n'agissent que sur la session appelante, et les références que
+  chaque poste lit pour composer son menu.
 - Les permissions sont résolues côté serveur à partir de la matrice
   \`shared/permissions.ts\` (voir [Sécurité](04-securite.md)). Le test
   \`authz-coverage.spec.ts\` refuse toute route sans l'un de ces trois marqueurs.

@@ -1,114 +1,101 @@
 "use client";
 
+import { useId } from "react";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
-import {
-  cn,
-  SliderCfg,
-  } from "@/components/whatif/parts/shared";
+import { DEFAULT_DELTAS } from "@/lib/ai/whatif/types";
+import { leverValue } from "@/lib/ai/whatif/texts";
+import type { SliderCfg } from "@/components/whatif/parts/shared";
 
+/** Diamètre du curseur (px) : sert à caler le remplissage sous son centre. */
+const THUMB = 16;
 
-export function SliderRow({
-  cfg,
-  value,
-  onChange,
-  compact = false,
-}: {
-  cfg: SliderCfg;
-  value: number;
-  onChange: (v: number) => void;
-  compact?: boolean;
-}) {
-  const m = useModules();
-  const isDual = cfg.min < 0 && cfg.max > 0;
-  const pctDual = isDual
-    ? ((value - cfg.min) / (cfg.max - cfg.min)) * 100
-    : ((value - cfg.min) / (cfg.max - cfg.min)) * 100;
-  const fmtVal = cfg.fmt ? cfg.fmt(value) : `${value}${m.whatif[cfg.unitKey]}`;
+// Le rail et son remplissage sont dessinés à part, sous un `<input type="range">`
+// rendu transparent : le navigateur garde le clavier, le tactile et la sémantique,
+// et le remplissage peut partir de la valeur de base plutôt que du minimum.
+// Au pointeur, le champ est plus bas que sa rangée : l'anneau de focus tient
+// dedans, sans mordre sur le libellé ni sur les bornes.
+const RANGE =
+  "relative z-10 h-5 w-full cursor-pointer appearance-none bg-transparent max-lg:h-full " +
+  "[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:bg-transparent " +
+  "[&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none " +
+  "[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-surface " +
+  "[&::-webkit-slider-thumb]:bg-accent-fill [&::-webkit-slider-thumb]:shadow-card " +
+  "[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:bg-transparent " +
+  "[&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full " +
+  "[&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-surface [&::-moz-range-thumb]:bg-accent-fill";
 
-  const delta = isDual ? value : 0;
+/** Un levier du scénario : son nom, sa valeur, son curseur et ses bornes. */
+export function SliderRow({ cfg, value, onChange }: { cfg: SliderCfg; value: number; onChange: (v: number) => void }) {
+  const md = useModules();
+  const w = md.whatif;
+  const m = md.simu.whatif;
+  const f = useFormat();
+  const id = useId();
+  const origin = DEFAULT_DELTAS[cfg.key];
+  const changed = value !== origin;
+  const fmt = (v: number) => leverValue(cfg.key, v, m, f);
 
-  // DIMENSIONS selon compact ou non
-  const icSize = compact ? 12 : 14;
-  const labelCls = compact ? "text-[10.5px]" : "text-[11.5px]";
-  const valCls = compact ? "text-[10.5px] px-1.5 py-[2px]" : "text-[11px] px-1.5 py-0.5";
-  const trH = compact ? "[&::-webkit-slider-runnable-track]:h-[6px] [&::-moz-range-track]:h-[6px]" : "[&::-webkit-slider-runnable-track]:h-2 [&::-moz-range-track]:h-2";
-  const thMt = compact ? "[&::-webkit-slider-thumb]:mt-[-4px]" : "[&::-webkit-slider-thumb]:mt-[-6px]";
-  const thSz = compact ? "[&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3" : "[&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4";
+  // Position d'une valeur le long du rail, corrigée de la demi-largeur du
+  // curseur : sans cela le remplissage s'arrête à côté de lui près des bornes.
+  const at = (v: number) => {
+    const ratio = (v - cfg.min) / (cfg.max - cfg.min);
+    return `calc(${ratio * 100}% + ${(0.5 - ratio) * THUMB}px)`;
+  };
+  const lo = Math.min(value, origin);
+  const hi = Math.max(value, origin);
 
   return (
-    <div className={cn(compact ? "space-y-1" : "space-y-1.5")}>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <Icon
-            path={cfg.icon}
-            size={icSize}
-            strokeWidth={compact ? 1.9 : 1.8}
-            className={cn(
-              "shrink-0",
-              cfg.higherIsWorse ? "text-gray-500 dark:text-rdia-400" : "text-or-500/80",
-            )}
-          />
-          <span className={cn("truncate font-medium text-gray-700 dark:text-rdia-200", labelCls)}>
-            {m.whatif[cfg.labelKey]}
-          </span>
-        </div>
-        <span
-          className={cn(
-            "shrink-0 rounded-md font-mono font-bold",
-            valCls,
-            isDual && delta > 0 && "bg-green-500/15 text-green-700 dark:text-green-300",
-            isDual && delta < 0 && "bg-danger-400/15 text-danger-700 dark:text-danger-300",
-            !isDual && cfg.higherIsWorse && value > 0 && "bg-danger-400/12 text-danger-700 dark:text-danger-300",
-            !isDual && !cfg.higherIsWorse && value > 0 && "bg-green-500/12 text-green-700 dark:text-green-300",
-            (!isDual || delta === 0) && value === 0 && "bg-gray-100 text-gray-500 dark:bg-rdia-600 dark:text-rdia-300",
-          )}
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <label htmlFor={id} className="flex min-w-0 items-start gap-2 text-[13px] font-medium leading-snug text-fg">
+          <Icon path={cfg.icon} size={15} className="mt-px shrink-0 text-fg-3" />
+          {w[cfg.labelKey]}
+        </label>
+        {/* Le nombre est isolé de gauche à droite par `leverValue` ; l'unité suit le sens de la langue. */}
+        <output
+          htmlFor={id}
+          className={`shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
+            changed ? "bg-accent-fill/15 text-accent" : "bg-surface-3 text-fg-2"
+          }`}
         >
-          {fmtVal}
-        </span>
+          {fmt(value)}
+        </output>
       </div>
-      <div className="relative">
-        {isDual && (
-          <div className={cn(
-            "pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-gray-200 dark:bg-rdia-500",
-            compact ? "opacity-70" : "",
-          )} />
+      {/* Le rail va toujours de gauche à droite, comme l'échelle chiffrée : le
+          libellé d'un levier peut ainsi dire « à droite » dans les trois langues. */}
+      <div dir="ltr" className="relative flex h-7 items-center max-lg:my-1 max-lg:h-11">
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-surface-3" />
+        {changed && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent-fill/70"
+            style={{ left: at(lo), right: `calc(100% - ${at(hi)})` }}
+          />
         )}
+        {/* Repère de la valeur de base : on voit d'où l'on est parti. */}
+        <span
+          aria-hidden
+          title={m.lever_default}
+          className="pointer-events-none absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-line-strong"
+          style={{ left: at(origin) }}
+        />
         <input
+          id={id}
           type="range"
           min={cfg.min}
           max={cfg.max}
           step={cfg.step}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className={cn(
-            "relative z-10 w-full appearance-none cursor-pointer bg-transparent",
-            trH,
-            "[&::-webkit-slider-runnable-track]:rounded-full",
-            "[&::-webkit-slider-runnable-track]:bg-gray-100 dark:[&::-webkit-slider-runnable-track]:bg-rdia-600",
-            "[&::-webkit-slider-thumb]:appearance-none",
-            thMt,
-            thSz,
-            "[&::-webkit-slider-thumb]:rounded-full",
-            "[&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-sm",
-            "[&::-webkit-slider-thumb]:bg-or-500 [&::-webkit-slider-thumb]:transition-transform",
-            "active:[&::-webkit-slider-thumb]:scale-110",
-            "[&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-gray-100 dark:[&::-moz-range-track]:bg-rdia-600",
-            "[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-or-500",
-          )}
-          style={{
-            background:
-              typeof window === "undefined"
-                ? undefined
-                : `linear-gradient(to right, ${
-                    isDual
-                      ? `rgba(239,68,68,0.6) 0%, rgba(229,62,62,0.4) ${pctDual * (value < 0 ? 1 : 0)}%, transparent ${pctDual}%`
-                      : value < 0
-                      ? `rgba(239,68,68,0.55) ${pctDual}%, transparent ${pctDual}%`
-                      : `rgba(249,115,22,0.6) ${pctDual}%, transparent ${pctDual}%`
-                  })`,
-          }}
+          aria-valuetext={fmt(value)}
+          className={RANGE}
         />
+      </div>
+      <div dir="ltr" className="flex justify-between text-[11px] tabular-nums text-fg-3" aria-hidden>
+        <span dir="auto">{fmt(cfg.min)}</span>
+        <span dir="auto">{fmt(cfg.max)}</span>
       </div>
     </div>
   );

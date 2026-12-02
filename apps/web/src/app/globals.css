@@ -3,44 +3,223 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Base ARGOS
+   IRIS — tokens de design
+
+   Tout ce qui change avec le thème est déclaré ICI, en canaux `r g b` (Tailwind
+   y ajoute l'opacité). `tailwind.config.ts` les expose en classes : `bg-app`,
+   `bg-surface`, `border-line`, `text-fg`, `text-accent`, `text-sec`…
+
+   Le thème sombre est celui du poste de commandement : des surfaces presque
+   neutres, à peine teintées du vert de l'insigne, pour que le rouge, l'ambre
+   et le vert d'un ÉTAT se lisent du premier regard. L'or reste l'accent.
+
+   Contrastes vérifiés par src/lib/__tests__/design-tokens.test.ts (WCAG AA).
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  /* Fond de l'application, surfaces posées dessus, traits. */
+  --bg: 243 245 243;
+  --surface: 255 255 255;
+  --surface-2: 247 249 247;
+  --surface-3: 236 240 237;
+  --line: 222 228 224;
+  --line-strong: 197 206 200;
+  /* Contour d'un champ de saisie : c'est lui qui dit « ici, on écrit ». Il
+     garde 3:1 sur chaque surface (WCAG 1.4.11), ce qu'un trait de séparation
+     n'a pas à faire. */
+  --field: 120 133 126;
+
+  /* Texte : principal, secondaire, discret. */
+  --fg: 18 25 21;
+  --fg-2: 67 80 73;
+  --fg-3: 95 110 102;
+
+  /* Accent : l'or. En texte il est assombri pour se lire sur blanc ; en
+     aplat (bouton, jauge) il garde l'or de l'insigne. */
+  --accent: 132 100 16;
+  --accent-fill: 208 171 75;
+  --accent-on: 18 25 21;
+  /* Marques de graphique (trait, barre, secteur) : 3:1 au moins sur la surface.
+     Sur blanc, les teintes 500 des états n'y arrivent pas — un cran plus sombre. */
+  --serie-critique: 220 38 38;
+  --serie-tendu: 217 119 6;
+  --serie-nominal: 5 150 105;
+  --serie-info: 37 99 235;
+  --serie-accent: 168 130 30;
+  --or-text-500: 132 100 16;
+  --or-text-600: 112 85 12;
+
+  /* Neutres historiques (`gray-*`) : fonds et traits, puis textes. */
+  --gray-50: 247 249 247;
+  --gray-100: 238 242 239;
+  --gray-200: 222 228 224;
+  --gray-300: 197 206 200;
+  --gray-400: 95 110 102;
+  --gray-500: 80 95 87;
+  --gray-600: 67 80 73;
+  --gray-700: 49 60 54;
+  --gray-800: 31 40 35;
+  --gray-900: 18 25 21;
+
+  /* Couleur de la section courante (posée par `data-section`). */
+  --sec: 132 100 16;
+
+  --focus: 27 77 46;
+
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.05), 0 0 0 1px rgb(16 24 20 / 0.02);
+  --shadow-raised: 0 8px 24px -6px rgb(16 24 20 / 0.12), 0 2px 6px rgb(16 24 20 / 0.05);
+  --shadow-overlay: 0 24px 60px -12px rgb(16 24 20 / 0.28), 0 4px 12px rgb(16 24 20 / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: 11 17 15;
+  --surface: 24 35 31;
+  --surface-2: 17 26 23;
+  --surface-3: 36 50 45;
+  --line: 41 56 50;
+  --line-strong: 58 76 68;
+  --field: 104 121 112;
+
+  --fg: 238 242 238;
+  --fg-2: 171 186 177;
+  --fg-3: 123 142 133;
+
+  --accent: 221 187 92;
+  --accent-fill: 208 171 75;
+  --accent-on: 11 17 15;
+  --serie-critique: 239 68 68;
+  --serie-tendu: 245 158 11;
+  --serie-nominal: 16 185 129;
+  --serie-info: 59 130 246;
+  --serie-accent: 208 171 75;
+  --or-text-500: 208 171 75;
+  --or-text-600: 221 187 92;
+
+  --gray-50: 17 26 23;
+  --gray-100: 30 43 38;
+  --gray-200: 41 56 50;
+  --gray-300: 58 76 68;
+  --gray-400: 123 142 133;
+  --gray-500: 144 162 153;
+  --gray-600: 171 186 177;
+  --gray-700: 209 219 213;
+  --gray-800: 238 242 238;
+  --gray-900: 245 248 245;
+
+  --sec: 221 187 92;
+
+  --focus: 221 187 92;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --shadow-raised: 0 12px 32px -8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-overlay: 0 28px 70px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+/* Les quatre sections ont chacune leur couleur : un repère, pas un décor.
+   Elle sert à l'icône, au trait d'accent et au fil d'Ariane — jamais à un état.
+   Sur fond clair, la teinte est assombrie pour rester lisible en texte. */
+[data-section="anticipation"] { --sec: 11 111 176; }
+[data-section="capacite"] { --sec: 11 122 75; }
+[data-section="operations"] { --sec: 146 64 14; }
+[data-section="simulation"] { --sec: 109 79 216; }
+[data-section="admin"] { --sec: 67 80 73; }
+.dark [data-section="anticipation"] { --sec: 92 184 242; }
+.dark [data-section="capacite"] { --sec: 62 207 142; }
+.dark [data-section="operations"] { --sec: 245 158 75; }
+.dark [data-section="simulation"] { --sec: 169 150 251; }
+.dark [data-section="admin"] { --sec: 171 186 177; }
+
+/* ==========================================================================
+   Base
    ========================================================================== */
 html,
 body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: rgb(15 31 20);
+  background: rgb(var(--bg));
 }
 
-/* Sélection crème pour coller à l'esthétique du poste de commandement */
+body {
+  color: rgb(var(--fg));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
 ::selection {
-  background: rgb(201 168 76 / 0.35);
+  background: rgb(var(--accent-fill) / 0.35);
 }
 
-a {
-  color: #c9a84c;
+/* Un lien nu prend l'accent. `:where()` ramène la spécificité à zéro : la
+   moindre classe de couleur (`text-fg`, `.btn-primaire`…) l'emporte, au repos
+   comme au survol — un bouton-lien ne vire pas à l'or sous le pointeur. */
+:where(a) {
+  color: rgb(var(--accent));
   text-decoration: none;
 }
-a:hover {
-  color: #b8963d;
+:where(a:hover) {
+  color: rgb(var(--or-text-600));
+}
+
+/* Le focus au clavier se VOIT, partout et de la même façon. `:focus-visible`
+   ne s'allume pas au clic de souris : aucun anneau parasite pour qui pointe. */
+:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 2px;
+}
+/* Les champs portent déjà leur anneau (`.input-champ`). */
+.input-champ:focus-visible {
+  outline: none;
+}
+/* Qui a demandé moins de mouvement n'a ni fondu d'entrée ni pulsation : l'état
+   final s'affiche d'emblée. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-in-up,
+  .animate-pulse,
+  .animate-ping {
+    animation: none !important;
+  }
 }
 
 /* ==========================================================================
-   Composants du design system (Amin Design / Kanban RDIA — recréés 1:1)
+   Composants du design system
    ========================================================================== */
+/* Lien d'évitement : premier arrêt du clavier, invisible tant qu'il n'a pas le
+   focus — il saute la barre et le menu pour aller droit au contenu. */
+.lien-evitement {
+  position: fixed;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 8px;
+  background: rgb(var(--accent-fill));
+  color: rgb(var(--accent-on));
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lien-evitement:focus {
+  transform: translateY(0);
+}
+
 @layer components {
-  /* Carte / Panneau */
+  /* Carte / panneau : la surface de base de tous les écrans. */
   .carte {
-    @apply rounded-xl border border-gray-100 bg-white shadow-sm transition-colors duration-200;
-  }
-  .dark .carte {
-    @apply border-rdia-600 bg-rdia-700;
+    @apply rounded-card border border-line bg-surface shadow-card transition-colors duration-200;
   }
 
-  /* Bouton primaire — vert (clair) / or (sombre) */
+  /* Une barre d'outils aligne recherche, onglets et boutons : par leur marge
+     intérieure, champs, boutons et sélecteurs segmentés font tous 40 px de
+     haut en corps 14 (un bouton compact resserre sa propre marge). */
+  /* Bouton primaire — vert de l'insigne (clair) / or (sombre) */
   .btn-primaire {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-rdia-600 px-4 py-2 font-medium text-white transition-colors duration-200 hover:bg-rdia-500 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white transition-colors duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .dark .btn-primaire {
     @apply bg-or-500 text-rdia-900 hover:bg-or-300;
@@ -48,27 +227,28 @@ a:hover {
 
   /* Bouton secondaire — bordure or */
   .btn-secondaire {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500 px-4 py-2 font-medium text-or-500 transition-colors duration-200 hover:bg-or-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500/70 px-4 py-[9px] font-semibold text-or-500 transition-colors duration-150 hover:border-or-500 hover:bg-or-500/10 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  /* Bouton « Affecteur IA » — dégradé or, forme arrondie, relief au survol.
-     Défini ICI et non dans chaque écran : Hospinet et OPSnet ouvrent le même
-     genre d'outil, et un même geste doit se présenter de la même façon. Copié
-     dans les deux pages, il aurait divergé au premier retouchage. */
-  .btn-affecteur {
-    @apply inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-or-500 to-or-600 px-3.5 py-2 text-[12.5px] font-bold text-rdia-600 transition-all duration-200 hover:from-or-500 hover:to-or-500 hover:scale-[1.02] active:scale-[0.98];
-    box-shadow: 0 4px 12px -2px rgba(234, 140, 14, 0.45);
+  /* Bouton discret — une action de second rang, sans bordure. */
+  .btn-discret {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 font-medium text-fg-2 transition-colors duration-150 hover:bg-surface-3 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-affecteur:hover {
-    box-shadow: 0 6px 16px -2px rgba(234, 140, 14, 0.6);
+
+  /* Bouton de danger — supprimer, clôturer : jamais l'action par défaut. */
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-danger-500/50 px-4 py-[9px] font-semibold text-red-700 transition-colors duration-150 hover:bg-danger-500/10 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .dark .btn-danger {
+    @apply text-danger-400;
   }
 
   /* Champ de saisie */
   .input-champ {
-    @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-800 transition-colors duration-200 placeholder:text-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-or-500;
+    @apply w-full rounded-lg border border-line-field bg-surface px-4 py-[9px] text-fg transition-colors duration-150 placeholder:text-fg-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-focus;
   }
   .dark .input-champ {
-    @apply border-rdia-700 bg-rdia-800 text-rdia-50 placeholder:text-rdia-300;
+    @apply bg-surface-2;
   }
   /* Un champ verrouillé se lit encore, mais se voit verrouillé. */
   .input-champ:disabled {
@@ -81,13 +261,22 @@ a:hover {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    padding-inline-end: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2356655d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
   }
+  /* En arabe, le chevron passe du côté où finit le texte. */
+  [dir="rtl"] select.input-champ {
+    background-position: left 10px center;
+  }
   .dark select.input-champ {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%23a89d7e' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2390a299' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  /* Surtitre : la petite ligne en capitales au-dessus d'un titre ou d'un bloc. */
+  .surtitre {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-3;
   }
 }
 
@@ -124,8 +313,11 @@ a:hover {
   height: 8px;
 }
 .dark *::-webkit-scrollbar-thumb {
-  background: rgb(27 77 46);
+  background: rgb(var(--line-strong));
   border-radius: 9999px;
+}
+.dark *::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--gray-400));
 }
 .dark *::-webkit-scrollbar-track {
   background: transparent;
@@ -149,47 +341,214 @@ a:hover {
 }
 .maplibregl-ctrl-group { border-radius: 12px !important; }
 
-/* Bandeau de détail séisme collé au marqueur + valeur météo au survol */
-.maplibregl-popup.quake-popup .maplibregl-popup-content,
-.maplibregl-popup.wx-popup .maplibregl-popup-content {
-  background: rgb(15 31 20 / 0.94);
-  color: #fff;
-  padding: 0;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 12px;
-  box-shadow: 0 12px 44px rgb(0 0 0 / 0.5);
-  backdrop-filter: blur(8px);
+/* Fond de la carte opérationnelle tant qu'aucune tuile n'y est peinte (fond
+   absent, hors ligne, en cours de chargement) : une teinte du thème, jamais
+   une couleur en dur — les surfaces de l'habillage s'en détachent dans les
+   deux thèmes. */
+.carte-page {
+  background: rgb(var(--surface-3));
 }
-.maplibregl-popup.wx-popup .maplibregl-popup-content { padding: 5px 10px; }
-.maplibregl-popup.quake-popup .maplibregl-popup-tip,
-.maplibregl-popup.wx-popup .maplibregl-popup-tip { display: none; }
+.dark .carte-page {
+  background: rgb(var(--surface-2));
+}
 
-/* Curseur de la ligne de temps météo (piste = dégradé de température) */
+/* Commandes natives de la carte opérationnelle (zoom, boussole, recentrage) :
+   la surface, les tailles et les états du reste de l'habillage — voir
+   `components/map/parts/chrome.tsx`. Portée limitée à `.carte-page` : la
+   mini-carte de la déclaration d'incident garde ses commandes d'origine. */
+.carte-page .maplibregl-ctrl-group:not(:empty) {
+  overflow: hidden;
+  border: 1px solid rgb(var(--line-strong));
+  background: rgb(var(--surface) / 0.95);
+  box-shadow: var(--shadow-raised);
+  backdrop-filter: blur(12px);
+}
+.carte-page .maplibregl-ctrl-group button {
+  width: 44px !important;
+  height: 44px !important;
+  color: rgb(var(--fg-2));
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.carte-page .maplibregl-ctrl-group button + button {
+  border-top: 1px solid rgb(var(--line));
+}
+.carte-page .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: rgb(var(--surface-3));
+  color: rgb(var(--fg));
+}
+/* MapLibre retire le contour et pose son propre halo bleu : on rend l'anneau
+   de focus du design system, rentré d'un cran pour ne pas être rogné. */
+.carte-page .maplibregl-ctrl-group button:focus,
+.carte-page .maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: none;
+}
+.carte-page .maplibregl-ctrl-group button:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: -2px;
+}
+/* La carte elle-même reçoit le clavier (flèches, zoom) : son anneau de focus
+   se trace à l'intérieur du cadre, qui le rognerait sur ses quatre côtés. */
+.carte-page .maplibregl-canvas:focus-visible {
+  outline-offset: -2px;
+}
+.carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  background-size: 24px 24px;
+}
+.carte-page .maplibregl-ctrl-group button svg {
+  width: 20px;
+  height: 20px;
+}
+/* Les pictogrammes natifs sont des images sombres : inversés sur thème sombre. */
+.dark .carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+.dark .carte-page .maplibregl-ctrl-attrib-button {
+  filter: invert(1) brightness(0.86);
+}
+.carte-page .maplibregl-ctrl-attrib.maplibregl-compact {
+  border: 1px solid rgb(var(--line-strong));
+  background-color: rgb(var(--surface) / 0.95);
+  color: rgb(var(--fg-2));
+  /* Pleine opacité : à demi transparente, la mention se mêlait aux marqueurs. */
+  opacity: 1;
+}
+.carte-page .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+}
+@media (min-width: 1024px) {
+  /* À la souris, la densité du reste de l'habillage : 40 px. */
+  .carte-page .maplibregl-ctrl-group button {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+    background-size: 22px 22px;
+  }
+}
+
+/* Bandeau de détail collé au séisme, bulle de nom d'un site mortuaire : la
+   surface des panneaux de carte. */
+.maplibregl-popup.quake-popup .maplibregl-popup-content,
+.maplibregl-popup.morgue-bulle .maplibregl-popup-content {
+  padding: 0;
+  border: 1px solid rgb(var(--line));
+  border-radius: 12px;
+  background: rgb(var(--surface) / 0.97);
+  color: rgb(var(--fg));
+  font-family: inherit;
+  box-shadow: var(--shadow-overlay);
+  backdrop-filter: blur(12px);
+}
+.maplibregl-popup.morgue-bulle .maplibregl-popup-content {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.maplibregl-popup.quake-popup .maplibregl-popup-tip,
+.maplibregl-popup.morgue-bulle .maplibregl-popup-tip {
+  display: none;
+}
+
+/* Curseur de la ligne de temps météo (piste = dégradé de température, posé en
+   style ; neutre quand la couche température est éteinte). */
 .wx-range {
   -webkit-appearance: none;
   appearance: none;
   height: 10px;
   border-radius: 9999px;
-  outline: none;
   cursor: pointer;
+}
+.wx-range-neutre {
+  background: rgb(var(--fg-3) / 0.75);
+}
+.wx-range:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 4px;
 }
 .wx-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
-  background: #fff;
-  border: 2.5px solid #C9A84C;
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
+  background: rgb(var(--surface));
+  border: 2.5px solid rgb(var(--accent-fill));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
 }
 .wx-range::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
-  background: #fff;
-  border: 2.5px solid #C9A84C;
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
+  background: rgb(var(--surface));
+  border: 2.5px solid rgb(var(--accent-fill));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+}
+
+/* Curseur des panneaux de carte (échéance, vent, débit, lecture d'une
+   simulation). La part parcourue est teintée : `--pct` est posé par le
+   composant (`Curseur`, components/map/parts/simui.tsx). */
+.carte-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 24px;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  /* Piste restante en gris soutenu : un filet pâle ne se voit pas sur la surface. */
+  --piste: linear-gradient(to right, rgb(var(--accent)) var(--pct, 0%), rgb(var(--fg-3) / 0.75) var(--pct, 0%));
+}
+/* Un curseur se lit dans le sens de l'écriture : la part parcourue aussi. */
+[dir="rtl"] .carte-range {
+  --piste: linear-gradient(to left, rgb(var(--accent)) var(--pct, 0%), rgb(var(--fg-3) / 0.75) var(--pct, 0%));
+}
+.carte-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.carte-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--piste);
+}
+.carte-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--piste);
+}
+.carte-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  background: rgb(var(--surface));
+  border: 2px solid rgb(var(--accent));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.carte-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: rgb(var(--surface));
+  border: 2px solid rgb(var(--accent));
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+@media (max-width: 1023px) {
+  /* Au doigt, un bouton de 18 px ne se saisit pas : la zone de prise fait
+     44 px de haut. */
+  .carte-range {
+    height: 44px;
+  }
+  .carte-range::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+  }
+  .carte-range::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
 }
 
 /* Alerte sismique nationale : halo rouge pulsant autour de la carte d'alerte
@@ -204,11 +563,11 @@ a:hover {
 
 
 /* ==========================================================================
-   ARGOS — navigation adaptative
-   Sur grand écran (≥ lg) la barre latérale reste en flux, repliable. En dessous
-   il n'y a pas la place : elle devient un tiroir hors-champ posé par-dessus le
-   contenu. Le décalage utilise `translateX`, donc composé sur le GPU, et il est
-   inversé en RTL — un tiroir arabe sort par la droite.
+   Navigation adaptative
+   Sur grand écran (≥ lg) le menu de section reste en flux, repliable. En
+   dessous il n'y a pas la place : il devient un tiroir hors-champ posé
+   par-dessus le contenu. Le décalage utilise `translateX`, donc composé sur le
+   GPU, et il est inversé en RTL — un tiroir arabe sort par la droite.
    ========================================================================== */
 .nav-drawer {
   width: var(--sb-w, 256px);
@@ -225,6 +584,11 @@ a:hover {
        quelque chose derrière, sinon on croit avoir changé de page. */
     width: min(288px, 85vw);
     transform: translateX(-100%);
+    /* Fermé, le tiroir est hors champ mais ses liens resteraient atteignables
+       au clavier : `visibility` les retire de la tabulation et de la lecture
+       d'écran, une fois le glissement de sortie terminé. */
+    visibility: hidden;
+    transition: transform 0.2s ease-out, visibility 0s linear 0.2s, background-color 0.2s ease;
   }
   [dir="rtl"] .nav-drawer {
     transform: translateX(100%);
@@ -232,6 +596,8 @@ a:hover {
   .nav-drawer.est-ouvert,
   [dir="rtl"] .nav-drawer.est-ouvert {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.2s ease-out, visibility 0s, background-color 0.2s ease;
   }
 }
 
@@ -302,39 +668,60 @@ body:has(.nav-drawer.est-ouvert) {
 }
 
 /* ==========================================================================
-   ARGOS — carte opérationnelle : commandes natives MapLibre sous lg
-   Sous lg, le bas de la carte est occupé par la feuille des panneaux (couches,
-   suivi aérien, légende, sélection). Les commandes natives — zoom, boussole,
-   recentrage, attribution — sont donc remontées en haut, du côté de la ligne
-   de départ, où rien ne les recouvre ; et leurs boutons passent à 44 px, les
-   29 px d'origine étant invisables au doigt.
+   Carte opérationnelle — place des commandes natives MapLibre
+   Sous lg, le bas de la carte appartient à la feuille des panneaux. Les
+   commandes natives — zoom, boussole, recentrage, attribution — montent donc
+   en haut, au bord de départ, en une rangée posée sous le rail d'outils et les
+   commandes de vue (deux rangées de 46 px) : rien ne les recouvre, et la
+   feuille s'arrête sous elles.
    Portée limitée à `.carte-page` : la mini-carte de l'assistant de déclaration
    d'incident garde ses commandes d'origine.
    ========================================================================== */
 @media (max-width: 1023px) {
   .carte-page .maplibregl-ctrl-bottom-right {
-    top: 8px;
+    top: 112px;
     bottom: auto;
     left: 8px;
     right: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
   }
   [dir="rtl"] .carte-page .maplibregl-ctrl-bottom-right {
     left: auto;
     right: 8px;
   }
-  .carte-page .maplibregl-map .maplibregl-ctrl-group button {
-    width: 44px;
-    height: 44px;
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    float: none;
+    margin: 0;
+  }
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group {
+    display: flex;
+  }
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group button + button {
+    border-top: 0;
+    border-inline-start: 1px solid rgb(var(--line));
   }
 }
 
-/* Au bureau, les commandes natives (zoom ±, boussole, recentrage) restent en
-   bas à droite — le coin qu'occupe aussi le bouton flottant de l'assistant IA
-   (56 px + halo, à ~16 px du bord). On remonte le groupe juste au-dessus :
-   16 + 56 + 16 de respiration = 88 px. */
+/* Au bureau, les commandes natives restent en bas, au bord de fin — le coin
+   qu'occupent aussi les boutons flottants de la coquille (56 px, à 24 px du
+   bas). On remonte le groupe juste au-dessus : 24 + 56 + 8 de respiration.
+   En écriture de droite à gauche, le bord de fin est à gauche : le groupe suit. */
 @media (min-width: 1024px) {
   .carte-page .maplibregl-ctrl-bottom-right {
     bottom: 88px;
+  }
+  .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    margin: 0 12px 8px 0;
+  }
+  [dir="rtl"] .carte-page .maplibregl-ctrl-bottom-right {
+    left: 0;
+    right: auto;
+  }
+  [dir="rtl"] .carte-page .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    float: left;
+    margin: 0 0 8px 12px;
   }
 }
 
@@ -343,8 +730,8 @@ body:has(.nav-drawer.est-ouvert) {
    Hauteur minimale des commandes au doigt
    -------------------------------------------------------------------------- */
 
-/* Les boutons du design system sont dimensionnés par leur rembourrage (py-2 →
-   36 px). Au doigt c'est sous le minimum de 44 px : on relève le plancher sur
+/* Les boutons du design system sont dimensionnés par leur rembourrage (40 px
+   de haut). Au doigt c'est sous le minimum de 44 px : on relève le plancher sur
    petit écran, sans toucher au rembourrage — l'aspect ne change pas, seule la
    zone de contact grandit. Au-dessus de lg, la densité d'origine revient.
    Le sélecteur porte sur les classes de composants, pas sur `button`, pour ne
@@ -352,31 +739,45 @@ body:has(.nav-drawer.est-ouvert) {
 @media (max-width: 1023px) {
   .btn-primaire,
   .btn-secondaire,
-  .btn-affecteur,
   .input-champ {
     min-height: 44px;
   }
 }
 
 /* --------------------------------------------------------------------------
-   Panneaux de carte : ouverture « bulle » depuis leur bouton, et lisibilité
-   des sélecteurs natifs posés sur les surcouches sombres.
+   Panneaux de carte : ouverture discrète, en transform + opacité seulement.
+   Au doigt, la feuille monte du bas ; au bureau, la bulle grandit depuis le
+   rail d'outils — sans dépassement, un panneau de commandement ne rebondit
+   pas. Coupé si l'utilisateur réduit les animations.
    -------------------------------------------------------------------------- */
-
-/* Léger dépassement (1.03) puis retour : l'effet bulle demandé, en transform +
-   opacité uniquement, 220 ms — coupé si l'utilisateur réduit les animations. */
-@keyframes bulle {
-  0% { opacity: 0; transform: scale(0.86); }
-  65% { opacity: 1; transform: scale(1.03); }
-  100% { opacity: 1; transform: scale(1); }
+@keyframes carte-feuille {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
 }
-.anim-bulle {
-  animation: bulle 0.22s cubic-bezier(0.3, 1.4, 0.6, 1) both;
-  transform-origin: top left;
+@keyframes carte-bulle {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
 }
-[dir="rtl"] .anim-bulle { transform-origin: top right; }
+.carte-panneau {
+  animation: carte-feuille 0.2s ease-out both;
+}
+@media (min-width: 1024px) {
+  .carte-panneau {
+    animation: carte-bulle 0.16s ease-out both;
+    transform-origin: top left;
+  }
+  [dir="rtl"] .carte-panneau {
+    transform-origin: top right;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .anim-bulle { animation: none; }
+  .carte-panneau {
+    animation: none;
+  }
+  /* Les marqueurs pulsent par une animation posée en style : même consigne. */
+  .carte-page .maplibregl-marker * {
+    animation: none !important;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -430,33 +831,6 @@ body:has(.nav-drawer.est-ouvert) {
 .anim-frappe span:nth-child(3) { animation-delay: 0.36s; }
 @media (prefers-reduced-motion: reduce) {
   .anim-frappe span { animation: none; opacity: 0.7; }
-}
-
-/* Un <select> hérité du thème clair posé sur la surcouche sombre devenait
-   illisible (valeur pâle, liste déroulante claire incohérente). On force ici
-   la variante sombre : valeur en blanc net, liste native sombre. */
-.carte-page .panneau-sombre select {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  font-weight: 600;
-  color-scheme: dark;
-  /* Les marges internes héritées d'input-champ + la hauteur figée laissaient
-     une boîte de contenu plus basse que la ligne : les glyphes étaient coupés
-     en deux. Hauteur de ligne = hauteur du champ → centrage exact, zéro
-     rognage, quelle que soit la langue. */
-  padding-top: 0;
-  padding-bottom: 0;
-  line-height: 2.75rem; /* = h-11 (mobile) */
-}
-@media (min-width: 768px) {
-  .carte-page .panneau-sombre select {
-    line-height: 2rem; /* = md:h-8 (bureau) */
-  }
-}
-.carte-page .panneau-sombre select option {
-  background-color: #1f2937;
-  color: #fff;
 }
 
 /* La croix native de `input[type="search"]` doublonnait avec le bouton

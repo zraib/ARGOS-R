@@ -1,0 +1,40 @@
+import type { ResponsibleKind } from "@/lib/responsibles";
+import type { Role } from "@/lib/roles";
+// Types partagés par l'espace de travail de la carte et ses panneaux.
+import { type BadgeType } from "@/components/ui/Badge";
+import type { LayerState } from "@/lib/store";
+import type { MarkerKind } from "@/lib/types";
+
+export interface SelLine { k: string; v: string }
+
+export interface SelInfo {
+  titre: string; sub: string; badgeType: BadgeType; badgeLabel: string;
+  lines: SelLine[]; action?: () => void;
+  /** Le titulaire de l'élément (commandant, directeur, poste déployé…) : présence et contact. */
+  responsible?: { kind: ResponsibleKind; entityId: string; role?: Role; matricule?: string; incidentId?: string };
+  /** Retirer l'élément de la carte — un poste, en mode édition. */
+  remove?: () => void;
+}
+
+// ---------------------------------------------------------------------------
+// Surcouches adaptatives
+//
+// À partir de `lg`, le rail d'outils est une colonne au bord de départ : le
+// panneau choisi s'ouvre à côté de lui, et la fiche de l'élément sélectionné
+// vit au bord de fin, sous les commandes de vue — les deux se lisent ensemble.
+//
+// En dessous, la carte n'a plus la place de porter 340 px de panneau : à
+// 390 px il la recouvrirait. Le rail devient une rangée en haut de la carte et
+// le MÊME panneau s'ancre en feuille basse ; il n'y a qu'une feuille, qui
+// montre soit l'outil ouvert, soit la sélection. Les commandes natives de
+// MapLibre (zoom, boussole, recentrage) sont remontées sous le rail par
+// `globals.css`, hors de portée de la feuille.
+// ---------------------------------------------------------------------------
+
+/** Élément réel de la carte, listé sous sa couche. */
+export interface TreeLeaf { id: string; label: string; kind: MarkerKind }
+
+/** Couche cartographique : interrupteur + éléments qu'elle contient. */
+export interface TreeLayer { key: keyof LayerState; label: string; leaves: TreeLeaf[] }
+
+export interface TreeFamily { label: string; layers: TreeLayer[] }

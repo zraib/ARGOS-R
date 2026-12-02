@@ -26,8 +26,8 @@ export function SuggestionChips({
   if (!msg.suggestions || msg.suggestions.length === 0) return null;
   const mapAction = resolveMapFocus(msg, incidents);
   return (
-    <div className="mt-3 flex flex-wrap gap-1.5 border-t border-gray-100 pt-2.5 dark:border-rdia-700/50">
-      <span className="self-center pr-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-rdia-400">{m.copilot.suggested}</span>
+    <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
+      <span className="pe-1 text-[11px] font-semibold uppercase tracking-wide text-fg-3">{m.copilot.suggested}</span>
       {msg.suggestions.map((s) => {
         const qlabel = typeof s === "string" ? s : s.label;
         const qquery = typeof s === "string" ? s : s.query;
@@ -37,10 +37,11 @@ export function SuggestionChips({
         return (
           <button
             key={qlabel}
+            type="button"
             onClick={() => (isMapFocus ? onFocus(mapAction) : onAsk(qquery))}
             disabled={busy}
-            className={`rounded-full border px-2.5 py-1.5 text-[12px] transition-colors hover:border-or-500/60 hover:text-or-500 disabled:opacity-40 sm:text-[11px] ${
-              prio || isMapFocus ? "border-or-500/40 text-or-500" : "border-gray-200 text-gray-500 dark:border-rdia-600 dark:text-rdia-300"
+            className={`rounded-full border px-2.5 py-1.5 text-start text-xs transition-colors hover:border-accent/60 hover:text-fg disabled:opacity-40 max-lg:min-h-[44px] ${
+              prio || isMapFocus ? "border-accent/50 font-medium text-accent" : "border-line-strong text-fg-2"
             }`}
           >
             {qlabel}

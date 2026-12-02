@@ -7,11 +7,15 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { deploymentOf } from "@/lib/responsibles";
+import { HREF } from "@/lib/nav";
 
 /**
  * Un compte déployé sur une opération porte un raccourci devant son nom : la
  * carte se centre sur son poste s'il y est posé, sinon sur l'opération. Rien
  * n'est rendu pour un compte qui n'est déployé nulle part.
+ *
+ * `light` est posé sur une surface ; `dark` sur un aplat d'accent, dont il
+ * prend l'encre pour rester lisible dans les deux thèmes.
  */
 export function DeployedShortcut({ matricule, tone = "light" }: { matricule: string; tone?: "light" | "dark" }) {
   const t = useDict();
@@ -37,7 +41,7 @@ export function DeployedShortcut({ matricule, tone = "light" }: { matricule: str
     if (poste) setMapCenter(poste.ll, 13, dep.nom);
     else if (inc) focusIncident(inc);
     closeAll();
-    router.push("/map");
+    router.push(HREF.map);
   };
 
   return (
@@ -46,8 +50,10 @@ export function DeployedShortcut({ matricule, tone = "light" }: { matricule: str
       onClick={aller}
       title={libelle}
       aria-label={libelle}
-      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors ${
-        tone === "dark" ? "text-or-300 hover:bg-white/10 hover:text-or-200" : "text-or-500 hover:bg-or-500/15 hover:text-or-600"
+      // Le pictogramme reste petit, dans le fil d'un nom ; au doigt, sa zone de
+      // contact déborde de 10 px de chaque côté sans rien déplacer autour.
+      className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors after:absolute after:-inset-2.5 after:content-[''] lg:after:hidden ${
+        tone === "dark" ? "text-accent-on hover:bg-accent-on/10" : "text-accent hover:bg-accent/15"
       }`}
     >
       <Icon path={UI_ICONS.target} size={14} strokeWidth={2} />

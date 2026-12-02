@@ -1,6 +1,6 @@
 # Application web — poste de commandement
 
-`apps/web` — Next.js 15 (App Router) · React 19 · TypeScript strict ·
+`apps/web` — Next.js 16 (App Router) · React 19 · TypeScript strict ·
 Tailwind CSS · Zustand · MapLibre GL. Port **3004**.
 
 Recréation haute-fidélité de la référence de design `references/design-handoff/`
@@ -18,32 +18,61 @@ n'est pas réutilisé).
    que des types et des données de référence/présentation (géographie, routes
    d'animation de la carte, générateurs de rosters de détail).
 3. **Toutes les chaînes affichées passent par l'i18n.** Jamais de texte en dur.
-4. **Les tokens de design viennent de l'export Amin Design.** Palettes `rdia` /
-   `or` / `danger` dans `tailwind.config.ts` ; classes `.carte`, `.btn-primaire`,
-   `.btn-secondaire`, `.input-champ` dans `globals.css`. **Ne pas inventer de
-   nouvelles couleurs.**
+4. **Le design system fait foi.** Couleurs en tokens (`bg-surface`, `text-fg`,
+   `border-line`, `text-sec`…), composants de `components/ui/`, gabarit de page
+   commun : voir [11-design-system.md](11-design-system.md). **Ne pas inventer
+   de nouvelles couleurs, ne pas écrire de couleur en dur.**
 5. **Le masquage n'est pas de la sécurité.** Le frontend cache ce que l'API
    refuse déjà — voir [04-securite.md](04-securite.md).
+6. **Une lecture que le serveur refuserait ne part pas.** Les permissions du
+   rôle actif (`/iam/me`) sont lues à l'ouverture de la session et tenues dans
+   la tranche `session` (`permissions`). Un écran déclare celle qu'il exige
+   dans `lib/nav.ts` (`needs`) ; une lecture s'abstient par
+   `mayRead(await loadMyPermissions(), "…:view")` ; un outil ou une couche de
+   la carte s'efface par `mayRead(permissions, …)`. Tant que les permissions
+   ne sont pas connues, tout est tenté et le serveur tranche. Le parcours de
+   chaque rôle ne doit montrer **aucun 403**.
 
 ## 2. Structure
 
 ```
 apps/web/src/
-├── app/                      31 routes (App Router) ; les écrans composés
-│   │                         gardent leurs sous-composants dans _parts/
-│   ├── incidents/            page + _parts/ (filtres, détail, sous-incidents)
-│   ├── map/                  page + _parts/ (panneau des couches, arbre)
-│   └── utilisateurs/         page + _parts/ (onglets, formulaire, rôles)
+├── app/                      les routes (App Router), rangées par section ;
+│   │                         les écrans composés gardent leurs
+│   │                         sous-composants dans _parts/
+│   ├── page.tsx              l'accueil : les quatre sections
+│   ├── anticipation/         veille (accueil), sismologie, prédiction,
+│   │                         analytique, ORSEC, plans
+│   ├── capacite/             vue d'ensemble (accueil), unités, personnel,
+│   │                         OPSnet, traceurs, Hospinet, morgue, moyens,
+│   │                         abris, ma-responsabilité, supervision
+│   ├── operations/           mosaïque (accueil), incidents (+ [id]),
+│   │                         situation, carte, répartition, triage, bons de
+│   │                         travail, dommages, ICS, rapports, communication
+│   ├── simulation/           simulateurs (accueil), nrbc, feux, crues,
+│   │                         trafic-aérien, what-if, substances
+│   ├── administration/       utilisateurs, paramètres
+│   └── profil/
 ├── components/
-│   ├── shell/                AppFrame, Sidebar, Header, NotificationBell,
+│   ├── shell/                AppFrame (coquille), TopBar (les quatre sections),
+│   │                         SectionRail (menu de section, tiroir mobile),
+│   │                         ContextBar (fil d'Ariane, titre), ScreenSearch
+│   │                         (« aller à un écran », touche /), UserMenu,
+│   │                         NotificationBell,
 │   │                         Copilot (FAB) + CopilotBody (chargé au 1er ⌘K) ;
 │   │                         copilot/ = en-tête, réglages, message, composeur,
 │   │                         blocks/ (un bloc structuré par fichier)
-│   ├── ui/                   système de composants : Badge, Modal, Table,
-│   │                         StatTile, ProgressBar, Pill, Avatar, Icon
+│   ├── ui/                   système de composants : Panel, Segmented,
+│   │                         ScreenCard, StatTile, Table, Modal, Badge, Pill,
+│   │                         ProgressBar, EmptyState, SearchBox, Avatar, Icon
+│   ├── sections/             SectionLanding : page d'accueil d'une section
+│   ├── emblems/              emblèmes des quatre sections (3D sur l'accueil,
+│   │                         image vectorielle ailleurs)
 │   ├── charts/               ChartCard, DonutChart, LineAreaChart, ListCard
-│   ├── map/MapCanvas.tsx     carte opérationnelle (MapLibre) : carte, contrôles,
-│   │                         événements, effets ; map/layers/ = une couche par
+│   ├── map/                  MapWorkspace (la carte et ses panneaux, servie
+│   │                         par /operations/carte et par les simulateurs),
+│   │                         parts/ (panneaux), MapCanvas (MapLibre : carte,
+│   │                         contrôles, événements, effets) ; layers/ = une couche par
 │   │                         fichier (marqueurs, aérien, séismes, boucles,
 │   │                         mesure, panache, météo, fond) ; calculs purs
 │   │                         dans lib/map/canvas/
@@ -64,7 +93,8 @@ apps/web/src/
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
-    │                         loader.ts (chargement paresseux EN/AR)
+    │                         areas/ (un jeu fr/en/ar par aire de la
+    │                         plateforme), loader.ts (chargement paresseux EN/AR)
     ├── ai/                   assistant/ (Couche 1 : interprétation et intents)
     │                         · copilot/ (orchestration LLM) · draft/ (brouillon
     │                         d'incident) · risk/ · situational/ · whatif/
@@ -90,31 +120,60 @@ Deux règles de rangement, vérifiées par le typecheck et les tests :
 
 ## 3. Écrans
 
+La plateforme s'ouvre sur un **accueil à quatre sections** ; chaque écran
+appartient à une seule d'entre elles et son adresse commence par elle. Le
+modèle complet (groupes, rôles, modules) est dans `lib/nav.ts` ; la décision
+est expliquée dans l'[ADR 0015](adr/0015-quatre-sections-et-design-system.md).
+Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
+(`apps/web/legacy-routes.mjs`).
+
 | Route | Écran |
 | --- | --- |
-| `/dashboard` | tableau de bord (dispositions A/B), situation nationale, évolution |
-| `/incidents` | liste, recherche, arborescence des sous-incidents, édition, archivage |
-| `/map` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois animés, séismes, météo planétaire, panneau de sélection |
-| `/seismologie` | activité sismique CSEM/EMSC en direct |
-| `/repartition` | répartiteur : cockpit de dispatching, moteur de recommandation explicable, mode simulation « et si ? » |
-| `/triage` | triage de masse : compteurs START/SALT, flux victimes, zones |
-| `/inventaire` | catalogue d'équipements, mouvements, alertes de stock |
-| `/equipes` | unités : cartes + détail (personnel, équipements, véhicules) |
-| `/personnel` | roster, filtres de disponibilité |
-| `/bons-de-travail` | bons de travail : tableau kanban de workflow |
-| `/hospinet` | hôpitaux : cartes + détail (personnel, lits, véhicules, hôpitaux de campagne) |
-| `/ics` | formulaires ICS 201–214 |
-| `/dommages` | évaluation des dommages : histogramme par grade, table EMS-98 |
-| `/abris` | abris : occupation, démographie, besoins |
-| `/orsec` | tableau ORSEC : bilan, moyens, décisions, permanence |
-| `/plans` | dépôt de plans et activation |
-| `/communication` | centre de communication (catégories, canaux, messages) |
-| `/rapports` | rapports SITREP |
-| `/analytique` | 4 KPI + 6 graphiques |
-| `/assistant` | assistant IA : requêtes en langage naturel, LLM local, lecture seule et journalisé |
-| `/utilisateurs` | gestion des utilisateurs + onglet « Rôles & fonctionnalités » |
-| `/parametres` | configuration LLM, matrice de feature flags, alertes sismiques, journal d'audit |
+| `/` | accueil : les quatre sections, leurs chiffres, l'accès à chacune |
+| **Anticipation** | |
+| `/anticipation` | veille : niveau d'alerte, séismes récents, fil des événements |
+| `/anticipation/sismologie` | activité sismique CSEM/EMSC en direct |
+| `/anticipation/prediction` | conscience situationnelle et risques calculés |
+| `/anticipation/analytique` | indicateurs et graphiques |
+| `/anticipation/orsec` | tableau ORSEC : bilan, moyens, décisions, permanence |
+| `/anticipation/plans` | dépôt de plans et activation |
+| **Capacité** | |
+| `/capacite` | vue d'ensemble des moyens |
+| `/capacite/unites` | unités : cartes + détail (personnel, équipements, véhicules) |
+| `/capacite/personnel` | roster, filtres de disponibilité |
+| `/capacite/opsnet` | réseau opérationnel des unités et des abris |
+| `/capacite/traceurs` | traceurs GPS |
+| `/capacite/hospinet` | hôpitaux : cartes + détail (personnel, lits, véhicules, hôpitaux de campagne) |
+| `/capacite/morgue` | service morgue |
+| `/capacite/moyens` | catalogue d'équipements, mouvements, alertes de stock |
+| `/capacite/abris` | abris : occupation, démographie, besoins |
+| `/capacite/ma-responsabilite` (`/gestion`) | tableau de bord du responsable d'entité, saisie de ses données |
+| `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
+| **Opérations** | |
+| `/operations` | mosaïque des incidents en cours |
+| `/operations/incidents` | registre : liste, recherche, sous-incidents, édition, archivage |
+| `/operations/incidents/[id]` | tableau de bord d'une opération |
+| `/operations/situation` | situation nationale, évolution |
+| `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, séismes, météo |
+| `/operations/repartition` | répartiteur : recommandations explicables |
+| `/operations/triage` | triage de masse : compteurs START/SALT, flux victimes, zones |
+| `/operations/bons-de-travail` | bons de travail |
+| `/operations/dommages` | évaluation des dommages (EMS-98) |
+| `/operations/ics` | formulaires ICS 201–214 |
+| `/operations/rapports` | comptes rendus de situation |
+| `/operations/communication` | centre de communication (catégories, canaux, messages) |
+| **Simulation** | |
+| `/simulation` | les simulateurs |
+| `/simulation/nrbc` · `/feux` · `/crues` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, aéronefs) |
+| `/simulation/what-if` | effet d'un scénario sur la situation globale |
+| `/simulation/substances` | bibliothèque des substances dangereuses |
+| **Administration** | |
+| `/administration` | accueil de l'administration |
+| `/administration/utilisateurs` | comptes + onglet « Rôles & fonctionnalités » |
+| `/administration/parametres` | configuration LLM, feature flags, alertes sismiques, journal d'audit |
 | `/profil` | profil de l'utilisateur connecté |
+
+L'assistant IA n'a pas d'écran : c'est la fenêtre flottante (⌘K).
 
 ## 4. Store
 
@@ -126,7 +185,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 
 | Tranche | Porte |
 | --- | --- |
-| `session` | jeton, rôle actif, profil, drapeaux, matrice rôle→fonctionnalités |
+| `session` | jeton, rôle actif, profil, drapeaux, matrice rôle→fonctionnalités, permissions du rôle |
 | `ui` | langue et dictionnaires, thème, navigation, toasts, assistant de déclaration, Copilot |
 | `domain` | incidents, unités, hôpitaux, fil, catalogue, statistiques — chargés depuis l'API |
 | `seismic` | flux EMSC, alerte globale, focus séisme |
@@ -217,21 +276,31 @@ Variable d'environnement : `NEXT_PUBLIC_API_URL` (défaut
 
 ## 9. Ajouter un écran
 
-1. Créer `src/app/<route>/page.tsx`.
-2. Déclarer la route dans `lib/nav.ts` (`HREF` + `NAV`).
-3. Ajouter les chaînes dans les trois langues (`lib/i18n/`).
+1. Créer `src/app/<section>/<route>/page.tsx`, sur le gabarit de
+   [11-design-system.md § 5](11-design-system.md).
+2. Le déclarer dans `lib/nav.ts` : clé, adresse (`HREF`), icône, place dans
+   un groupe d'une section (`AREAS`).
+3. Ajouter les chaînes dans les trois langues (`lib/i18n/`) : son libellé
+   `nav_*`, sa phrase de présentation (`areas/shell.*`, clé `desc`), ses
+   textes dans le fichier de son aire (`areas/<aire>.*`).
 4. Si l'écran est pilotable par rôle, ajouter la fonctionnalité à
-   `MODULE_FEATURES` côté API et à la matrice rôle→fonctionnalités.
-5. Consommer les données via le store, jamais par un `fetch` direct.
-6. Vérifier dans le navigateur — le typecheck ne suffit pas.
+   `MODULE_FEATURES` côté API et à la matrice rôle→fonctionnalités ; côté
+   poste, à `API_FEATURE_OF` (clé de l'écran → nom d'API), `MODULE_FEATURES`
+   et `DEFAULT_ROLE_FEATURES` de `lib/data/users.ts`.
+5. Consommer les données via le store, jamais par un `fetch` direct. Si la
+   route est gardée par une permission que tous les rôles de l'écran n'ont
+   pas, la lecture s'abstient sans elle (règle 6).
+6. Vérifier dans le navigateur — le typecheck ne suffit pas — avec au moins
+   un rôle qui n'est pas administrateur.
 
 ## 10. Tests
 
-`npm run test:web` (vitest, environnement Node, alias `@`) — **70 tests** dans
-`src/lib/**/__tests__/`. Ils fixent ce qui casse en silence : parité des clés
-i18n FR/EN/AR, résolution des routes de navigation, matrice des rôles,
-affecteurs Hospinet/OPSnet, découpage SSE, décodage des traceurs, aides pures
-de la carte, moteur de brouillon (reproductibilité, aucun chiffre inventé),
-orchestration du Copilot (budget d'historique, blocs, délais). Un test se
-place à côté de la logique qu'il protège ; il n'y a pas de test de rendu.
+`npm run test:web` (vitest, environnement Node, alias `@`) — les tests vivent
+dans `src/lib/**/__tests__/`. Ils fixent ce qui casse en silence : parité des
+clés i18n FR/EN/AR, modèle de navigation (sections, visibilité par rôle,
+anciennes adresses), contrastes des tokens de design (WCAG AA), matrice des
+rôles, affecteurs Hospinet/OPSnet, découpage SSE, décodage des traceurs, aides
+pures de la carte, moteur de brouillon (reproductibilité, aucun chiffre
+inventé), orchestration du Copilot (budget d'historique, blocs, délais). Un
+test se place à côté de la logique qu'il protège ; il n'y a pas de test de rendu.
 

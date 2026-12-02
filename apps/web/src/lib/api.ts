@@ -4,8 +4,12 @@
 // (posé à la connexion). Base réglable via NEXT_PUBLIC_API_URL.
 // Client généré depuis l'OpenAPI ; source canonique dans packages/api-client,
 // embarquée ici (copie) pour la compilation du bundle Next.
+import createClient from "openapi-fetch";
 import type { FeatureFlags } from "@/lib/types";
-import { createArgosClient } from "@/lib/api-client";
+import { createArgosClient, type ArgosRole, type ModuleFeature, type paths } from "@/lib/api-client";
+import { toApiFeature, toWebFeatureSet, toWebRoleFeatures, type WebFeature } from "@/lib/data/users";
+import type { Permissions } from "@/lib/permissions";
+import type { Role } from "@/lib/roles";
 
 /**
  * Base de l'API. `NEXT_PUBLIC_API_URL` prime toujours ; sinon on vise le port
@@ -45,33 +49,133 @@ function handleUnauthorized() {
   window.location.assign("/");
 }
 
-export const api = createArgosClient({
+const client = createArgosClient({
   baseUrl: API_BASE,
   getToken: getStoredToken,
   onUnauthorized: handleUnauthorized,
 });
 
-export type FlagsMap = FeatureFlags;
-export type RoleFeaturesMap = Record<string, Record<string, boolean>>;
+/**
+ * Les routes du contrat, sans intermédiaire : pour les deux appels dont
+ * l'en-tête ou le corps se composent ici (fermeture de session, changement de
+ * mot de passe avec le mot de passe actuel).
+ */
+const direct = createClient<paths>({ baseUrl: API_BASE });
+const bearer = (token: string | null): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
 
 /**
- * Charge le contexte de session après authentification : feature flags et
- * matrice rôle→fonctionnalités. Dégrade proprement (les rôles sans les
- * permissions de lecture conservent les valeurs par défaut du bootstrap).
+ * Le client d'API des écrans. Trois ajustements par rapport aux liaisons
+ * générées, tous à cette frontière :
+ *  - la matrice rôle → fonctionnalités entre et sort avec les clés du poste
+ *    (`equip`, `hospitals`), la traduction vers les noms du serveur
+ *    (`equipment`, `hospinet`) se fait ici et nulle part ailleurs ;
+ *  - `changePassword` porte le mot de passe actuel quand l'écran le fournit ;
+ *  - `logout` ferme la session côté serveur.
  */
-export async function loadSessionContext(): Promise<{ flags?: FlagsMap; roleFeatures?: RoleFeaturesMap }> {
-  const out: { flags?: FlagsMap; roleFeatures?: RoleFeaturesMap } = {};
-  try {
-    const f = await api.getFlags();
-    if (f.data) out.flags = f.data;
-  } catch {
-    /* rôle sans admin:feature_flags:read → défauts */
-  }
-  try {
-    const rf = await api.getRoleFeatures();
-    if (rf.data) out.roleFeatures = rf.data;
-  } catch {
-    /* rôle sans iam:roles:read → défauts */
-  }
-  return out;
+export const api = {
+  ...client,
+  /** La matrice que tient le serveur, écrite avec les clés du poste — lisible par tout compte connecté. */
+  getRoleFeatures: async () => {
+    const res = await client.getRoleFeatures();
+    return { ...res, data: res.data ? toWebRoleFeatures(res.data) : undefined };
+  },
+  /**
+   * Ouvre ou ferme un module à un rôle. `feature` est la clé du poste ; le nom
+   * du serveur part dans la requête. La ligne rendue est celle du rôle, avec
+   * les clés du poste.
+   */
+  setRoleFeature: async (role: ArgosRole, feature: WebFeature | ModuleFeature, enabled: boolean) => {
+    const res = await client.setRoleFeature(role, toApiFeature(feature), enabled);
+    return { ...res, data: res.data ? toWebFeatureSet(role, res.data) : undefined };
+  },
+  /**
+   * Change le mot de passe du compte connecté. `currentPassword` est exigé par
+   * le serveur dès que le compte a déjà posé le sien ; au premier login (code
+   * provisoire) il s'omet. Un refus porte son motif : voir `passwordRefusal`.
+   */
+  changePassword: async (newPassword: string, currentPassword?: string) => {
+    const res = await direct.POST("/api/auth/change-password", {
+      headers: bearer(getStoredToken()),
+      body: currentPassword ? { newPassword, currentPassword } : { newPassword },
+    });
+    if (res.response.status === 401) handleUnauthorized();
+    return res;
+  },
+  /**
+   * Ferme la session côté serveur : le compte sort de la présence. Le jeton est
+   * lu à l'appel — l'appelant peut l'effacer aussitôt après — et `keepalive`
+   * laisse partir la requête même si la page se ferme. Un jeton déjà expiré
+   * est refusé sans autre effet : il n'y a plus de session à fermer.
+   */
+  logout: () => direct.POST("/api/auth/logout", { headers: bearer(getStoredToken()), keepalive: true }),
+};
+
+/** Motif d'un refus de `api.changePassword`, tel que le serveur le nomme. */
+export type PasswordRefusal = "current_password_invalid" | "password_unchanged";
+
+/**
+ * Lit le motif dans le corps d'un refus de `api.changePassword` (`res.error`) :
+ * mot de passe actuel absent ou faux, ou nouveau mot de passe identique au
+ * secret en cours. `null` pour tout autre refus (trop court, trop d'essais).
+ */
+export function passwordRefusal(error: unknown): PasswordRefusal | null {
+  if (typeof error !== "object" || error === null || !("code" in error)) return null;
+  const { code } = error;
+  return code === "current_password_invalid" || code === "password_unchanged" ? code : null;
+}
+
+export type FlagsMap = FeatureFlags;
+export type RoleFeaturesMap = Record<Role, Record<string, boolean>>;
+export interface SessionContext {
+  flags?: FlagsMap;
+  roleFeatures?: RoleFeaturesMap;
+}
+
+let contextRead: { token: string | null; result: Promise<SessionContext> } | null = null;
+
+/**
+ * Lit ce que le serveur règle pour la session : interrupteurs de module et
+ * matrice rôle → fonctionnalités (clés du poste). Les deux lectures sont
+ * ouvertes à tout compte connecté. Une lecture qui échoue (serveur muet,
+ * refus) laisse son champ absent : l'appelant garde la valeur qu'il a et sait
+ * qu'elle reste à relire. Des appels simultanés pour le même jeton partagent
+ * la même lecture.
+ */
+export function loadSessionContext(): Promise<SessionContext> {
+  const token = getStoredToken();
+  if (contextRead?.token === token) return contextRead.result;
+  const read = {
+    token,
+    result: Promise.all([
+      api.getFlags().then((r) => r.data, () => undefined),
+      api.getRoleFeatures().then((r) => r.data, () => undefined),
+    ]).then(([flags, roleFeatures]): SessionContext => ({
+      ...(flags ? { flags } : {}),
+      ...(roleFeatures ? { roleFeatures } : {}),
+    })),
+  };
+  contextRead = read;
+  void read.result.finally(() => {
+    if (contextRead === read) contextRead = null;
+  });
+  return read.result;
+}
+
+let permissionsRead: { token: string; result: Promise<Permissions> } | null = null;
+
+/**
+ * Permissions du rôle actif (`/iam/me`), lues une fois par jeton : changer de
+ * rôle émet un nouveau jeton, donc une nouvelle lecture. `null` sans session
+ * ou quand le serveur n'a pas répondu — l'appel suivant relit.
+ */
+export function loadMyPermissions(): Promise<Permissions> {
+  const token = getStoredToken();
+  if (!token) return Promise.resolve(null);
+  if (permissionsRead?.token === token) return permissionsRead.result;
+  const read = { token, result: api.me().then((r) => r.data?.permissions ?? null, () => null) };
+  permissionsRead = read;
+  void read.result.then((permissions) => {
+    if (permissions === null && permissionsRead === read) permissionsRead = null;
+  });
+  return read.result;
 }

@@ -6,6 +6,16 @@
 // ============================================================================
 
 
+import type { ShellDict } from "@/lib/i18n/areas/shell.fr";
+import type { AnticipationDict } from "@/lib/i18n/areas/anticipation.fr";
+import type { CapaciteDict } from "@/lib/i18n/areas/capacite.fr";
+import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
+import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
+import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
+import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
+import type { ConduiteDict } from "@/lib/i18n/areas/conduite.fr";
+import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
+
 export interface ModulesDict {
   common: {
     search: string;
@@ -90,8 +100,6 @@ export interface ModulesDict {
     sla_ph: string;
     unit_ph: string;
     assignee_ph: string;
-    create: string;
-    created: string;
     updated: string;
     move_to: string;
     assign: string;
@@ -203,7 +211,7 @@ export interface ModulesDict {
     st_expired: string;
     activate: string;
     checklist: string;
-    empty: string;
+    
   };
   ics: {
     col_code: string;
@@ -265,9 +273,9 @@ export interface ModulesDict {
     kpi_sla_ok: string; kpi_sla_over: string; kpi_care: string; kpi_remaining: string; kpi_high_load: string; kpi_margin: string;
     section_charts: string; section_notes: string;
     ch_segments: string; ch_under_sla: string; ch_over_sla: string; ch_today: string; ch_window: string; ch_vs_prev_up: string; ch_vs_prev_down: string; ch_stable: string;
-    ch_triage_zones: string; ch_priority: string; ch_standard: string; ch_weighted: string; ch_global: string; ch_peak: string; ch_sat_crit: string; ch_sat_ok: string;
+    ch_triage_zones: string; ch_priority: string; ch_standard: string; ch_weighted: string; ch_global: string; ch_peak: string; 
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
-    note_hosp: string; note_tension: string; note_ok: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
+    note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
     note_posture: string; note_fop: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
     /** Indicateur sans source réelle dans ARGOS (délais d'intervention, utilisation globale). */
     not_tracked: string;
@@ -362,7 +370,7 @@ export interface ModulesDict {
     model: string;
     model_ph: string;
     detect: string;
-    detected: string;
+    
     status_connected: string;
     status_offline: string;
     status_checking: string;
@@ -375,10 +383,9 @@ export interface ModulesDict {
     /** Réglages LLM avancés (température, prompt système, liste de modèles). */
     llm_temp: string; llm_temp_hint: string;
     llm_sysprompt: string; llm_sysprompt_hint: string; llm_sysprompt_reset: string;
-    llm_model_list_hint: string; llm_model_manual: string;
-    flags_title: string;
+    llm_model_manual: string;
+    
     flags_hint: string;
-    module_disabled: string;
     types_title: string;
     types_hint: string;
     type_id: string;
@@ -413,12 +420,12 @@ export interface ModulesDict {
     seis_saved: string;
     seis_log: string;
     seis_log_empty: string;
-    seis_sent_to: string;
+    
   };
   sup: { title: string; subtitle: string; viewing: string; back: string; empty: string };
   resp: {
     my_responsibility: string; manage: string; manage_title: string; loading: string;
-    beds_free: string; icu_free: string; icu: string; staff: string; vehicles: string; amb_heli: string;
+    beds_free: string; icu_free: string; icu: string; staff: string;
     load: string; beds_overall: string; wards: string; field_hosp: string; incidents: string;
     no_field: string; no_ward: string; no_incident: string;
     capacities: string; add_ward: string; edit_ward: string; edit: string; delete: string; cancel: string;
@@ -428,7 +435,7 @@ export interface ModulesDict {
     f_beds: string; f_occ: string; f_icu: string; f_icu_occ: string; f_staff: string; f_amb: string; f_heli: string;
     f_ward_name: string; f_ward_name_ph: string; f_status: string; f_chief: string; f_chief_ph: string;
     err_occ: string; err_rea: string; err_name: string; err_denied: string;
-    none_title: string; none_text: string; unassigned_title: string; unassigned_text: string; pending_text: string;
+    none_title: string; none_text: string; unassigned_title: string; unassigned_text: string;
     manage_unit: string; manage_shelter: string;
     u_effectif: string; u_readiness: string; u_posture: string; u_posture_block: string; u_missions: string; u_engaged: string; u_cmdt: string;
     s_places_free: string; s_occupants: string; s_staff: string; s_supplies: string; s_occupancy: string; s_demography: string;
@@ -454,13 +461,13 @@ export interface ModulesDict {
     dvi_status: Record<"unidentified" | "in_progress" | "identified" | "released", string>;
     dvi_sample: Record<"dna" | "dental" | "fingerprint", string>;
     dvi_sex: Record<"m" | "f" | "unknown", string>;
-    unit_dispo: Record<"ready" | "deployed" | "standby", string>;
+    
     supply: Record<"ok" | "low" | "critical", string>;
     ward_status: Record<"open" | "saturated" | "closed", string>;
   };
   morgue: {
-    title: string; subtitle: string; refresh: string;
-    sites: string; sites_sub: string; site_fixed: string; site_mobile: string; places_free: string; present: string; pending: string; pending_short: string; unidentified: string;
+    title: string; refresh: string;
+    sites: string; site_fixed: string; site_mobile: string; places_free: string; present: string; pending: string; unidentified: string;
     deploy: string; deploy_btn: string; deploy_hint: string; d_name: string; d_name_ph: string; d_capacity: string; d_staff: string; d_site: string; d_site_ph: string;
     d_incident: string; d_incident_none: string; d_city: string; d_position_incident: string; d_err: string; deployed: string;
     recall: string; recalled: string; recall_confirm: string;
@@ -571,7 +578,7 @@ export interface ModulesDict {
     region_none: string;
     region_hint: string;
     civil_no_grade: string;
-    create_entity: string;
+    
     entity_missing: string;
     responsibility: Record<"hospital" | "unit" | "shelter" | "morgue" | "equipment", string>;
     need_fields: string;
@@ -579,11 +586,11 @@ export interface ModulesDict {
     role_features_title: string;
     role_features_hint: string;
     feature: string;
-    allowed: string;
+    
     reset_role: string;
     locked_all: string;
     select_role: string;
-    modules_count: string;
+    
     empty: string;
     cp_title: string;
     cp_hint: string;
@@ -593,6 +600,8 @@ export interface ModulesDict {
     cp_skip: string;
     cp_mismatch: string;
     cp_weak: string;
+    cp_same: string;
+    cp_failed: string;
     cp_done: string;
     rc_title: string;
     switch_role: string;
@@ -609,8 +618,8 @@ export interface ModulesDict {
     reset_pw_done_hint: string;
     reset_requested: string;
     reset_requested_hint: string;
-    reset_pending_one: string;
-    reset_pending_many: string;
+    
+    
   };
   copilot: {
     model: string;
@@ -712,7 +721,6 @@ export interface ModulesDict {
     level_global: string;
     realtime: string;
     analyzing: string;
-    banner: string;
     incidents: string;
     factors: string;
     h24: string;
@@ -742,7 +750,7 @@ export interface ModulesDict {
     casualties_line: string;
     affected_suffix: string;
     type_sev: string;
-    hosp_sat_line: string;
+    
     no_quake: string;
     dur_recent: string;
     dur_deploying: string;
@@ -759,13 +767,13 @@ export interface ModulesDict {
     slider_casualties: string;
     slider_affected: string;
     unit_pts: string;
-    unit_units: string;
-    unit_beds: string;
+    
+    
     unit_times: string;
-    unit_mm: string;
+    
     unit_mw: string;
-    unit_people: string;
-    disabled: string;
+    
+    
     title: string;
     subtitle: string;
     choose_incident: string;
@@ -779,7 +787,7 @@ export interface ModulesDict {
     baseline: string;
     reset: string;
     presets: string;
-    levers: string;
+    
     apply_view: string;
     select_hint: string;
     risk_evolution: string;
@@ -814,7 +822,7 @@ export interface ModulesDict {
     permanent_field_line: string;
     free_of_beds: string;
     pct_beds: string;
-    count_fac: string;
+    
     beds_occ_line: string;
     occ_saturated: string;
     occ_tight: string;
@@ -830,8 +838,6 @@ export interface ModulesDict {
     field_hospital: string;
     facilities_camps: string;
     medical_people: string;
-    close_fullscreen: string;
-    expand: string;
     summary_det: string;
     summary_ai: string;
     saturated_pl: string;
@@ -895,4 +901,17 @@ export interface ModulesDict {
     justification: string;
     place_ex: string;
   };
+  // --- aires de la plateforme : un dossier par aire dans lib/i18n/areas/ ---
+  shell: ShellDict;
+  anticipation: AnticipationDict;
+  capacite: CapaciteDict;
+  operations: OperationsDict;
+  simu: SimulationDict;
+  admin: AdminDict;
+  /** Capacité, volet santé : Hospinet, morgue, responsabilités. */
+  sante: SanteDict;
+  /** Opérations, volet conduite : répartition, triage, suivi, communication. */
+  conduite: ConduiteDict;
+  /** Carte opérationnelle et simulateurs posés dessus. */
+  carte: CarteDict;
 }

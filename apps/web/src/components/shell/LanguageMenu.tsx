@@ -1,75 +1,78 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useArgos } from "@/lib/store";
+import { useRef, useState } from "react";
+import { usePopover } from "@/components/shell/usePopover";
+import { useArgos, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import type { Lang } from "@/lib/types";
+import { LANGUAGES } from "@/components/shell/LanguageSwitch";
 
-const OPTIONS: { id: Lang; label: string; flag: string }[] = [
-  { id: "fr", label: "Français", flag: "FR" },
-  { id: "ar", label: "العربية", flag: "AR" },
-  { id: "en", label: "English", flag: "EN" },
-];
-
-/** Sélecteur de langue en icône globe → liste déroulante (FR / AR / EN). */
+/**
+ * Sélecteur de langue de la barre du haut : un globe, puis un menu (FR / AR /
+ * EN). Fermé au clic extérieur et à Échap, qui rend le focus au bouton.
+ */
 export function LanguageMenu() {
   const lang = useArgos((s) => s.lang);
   const setLang = useArgos((s) => s.setLang);
+  const a = useModules().admin;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  usePopover({ open, close: () => setOpen(false), root: ref, trigger: buttonRef, menu: true });
+
+  const current = LANGUAGES.find((l) => l.id === lang);
+  const label = `${a.lang_label} — ${current?.name ?? lang}`;
 
   return (
     <div ref={ref} className="relative shrink-0">
       <button
+        ref={buttonRef}
         onClick={() => setOpen((v) => !v)}
-        title="Langue / Language / اللغة"
+        title={label}
+        aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="cible-tactile flex items-center justify-center gap-1 rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 lg:p-1.5 dark:text-rdia-200 dark:hover:bg-rdia-700/60 dark:hover:text-or-400"
+        className="cible-tactile flex items-center justify-center gap-1 rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg lg:h-9 lg:min-w-9 lg:px-1.5"
       >
         <Icon path={UI_ICONS.globe} size={18} />
-        <span className="text-[10px] font-bold uppercase">{lang}</span>
+        <span aria-hidden className="text-[10px] font-bold uppercase">
+          {lang}
+        </span>
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute end-0 top-full z-50 mt-1.5 w-40 overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-xl dark:border-rdia-600 dark:bg-rdia-700"
-          style={{ insetInlineEnd: 0 }}
+          aria-label={a.lang_label}
+          className="absolute end-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-overlay"
         >
-          {OPTIONS.map((o) => (
-            <button
-              key={o.id}
-              role="menuitem"
-              onClick={() => { setLang(o.id); setOpen(false); }}
-              className={`flex w-full items-center gap-2.5 px-3 py-2 text-xs font-medium transition-colors ${
-                lang === o.id
-                  ? "bg-or-500/10 text-or-600 dark:text-or-400"
-                  : "text-gray-600 hover:bg-gray-100 dark:text-rdia-100 dark:hover:bg-rdia-600/50"
-              }`}
-            >
-              <span className="w-6 shrink-0 text-[10px] font-bold uppercase text-gray-400 dark:text-rdia-300">{o.flag}</span>
-              <span className="flex-1 text-start" dir={o.id === "ar" ? "rtl" : "ltr"}>{o.label}</span>
-              {lang === o.id && <Icon path={UI_ICONS.check} size={13} />}
-            </button>
-          ))}
+          {LANGUAGES.map((o) => {
+            const active = lang === o.id;
+            return (
+              <button
+                key={o.id}
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => {
+                  setLang(o.id);
+                  setOpen(false);
+                  buttonRef.current?.focus();
+                }}
+                className={`flex w-full items-center gap-2.5 px-4 py-2 text-[13px] font-medium transition-colors max-lg:min-h-[44px] ${
+                  active ? "text-accent" : "text-fg-2 hover:bg-surface-3 hover:text-fg"
+                }`}
+              >
+                <span aria-hidden className={`w-6 shrink-0 text-start text-[11px] font-semibold ${active ? "text-accent" : "text-fg-3"}`}>
+                  {o.code}
+                </span>
+                <span className="flex-1 truncate text-start" lang={o.id}>
+                  {o.name}
+                </span>
+                {active && <Icon path={UI_ICONS.check} size={13} strokeWidth={3} />}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

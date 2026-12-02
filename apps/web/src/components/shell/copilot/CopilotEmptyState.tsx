@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
+import { UI_ICONS } from "@/lib/icons";
 import { useDict } from "@/lib/store";
 
 /** Le fil vide : accueil et trois questions pour commencer. */
@@ -14,36 +16,35 @@ export function CopilotEmptyState({
 }) {
   const t = useDict();
   return (
-    <div className="flex h-full min-h-[380px] flex-col items-center justify-center gap-6 py-6 sm:min-h-[520px] sm:gap-8">
-      <div className="w-full max-w-md text-center">
-        <p className="text-[15px] font-semibold leading-snug text-rdia-600 dark:text-rdia-50">
-          {t.cp_welcome}
-        </p>
-        <p className="mt-1 text-[15px] font-medium text-rdia-600 dark:text-rdia-50">
-          {t.cp_welcome_q}
-        </p>
-        <p className="mt-2 text-[11.5px] leading-relaxed text-gray-500 dark:text-rdia-300">
-          {t.cp_empty_hint}
-        </p>
+    <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-7 py-6">
+      <div className="flex w-full max-w-sm flex-col items-center text-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-fill/15 text-accent">
+          <Icon path={UI_ICONS.copilot} size={28} strokeWidth={1.6} />
+        </span>
+        <p className="mt-4 text-base font-semibold leading-snug text-fg">{t.cp_welcome}</p>
+        <p className="mt-0.5 text-sm text-fg-2">{t.cp_welcome_q}</p>
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">{t.cp_empty_hint}</p>
       </div>
-      <div className="flex w-full max-w-md flex-col items-center gap-2 px-2">
+      <ul className="flex w-full max-w-sm flex-col gap-2">
         {suggestions.map((ex) => (
-          <button
-            key={ex.label}
-            onClick={() => onAsk(ex.query, ex.label)}
-            disabled={busy}
-            className="group flex min-h-11 w-full max-w-[320px] items-center justify-between rounded-lg border border-gray-200/70 bg-white/70 px-3 py-2 text-start text-[12px] text-gray-700 transition-all duration-150 hover:border-or-500/40 hover:bg-or-500/5 hover:text-or-600 hover:shadow-sm active:scale-[0.99] disabled:opacity-40 dark:border-rdia-600/50 dark:bg-rdia-700/30 dark:text-rdia-100 dark:hover:text-or-400 dark:hover:border-or-500/40 dark:hover:bg-rdia-700/40"
-          >
-            <span className="font-medium leading-snug">{ex.label}</span>
-            <span
-              aria-hidden
-              className="ms-3 shrink-0 text-[11px] text-gray-300 transition-all duration-150 group-hover:text-or-500/70 dark:text-rdia-500 dark:group-hover:text-or-400"
+          <li key={ex.label}>
+            <button
+              type="button"
+              onClick={() => onAsk(ex.query, ex.label)}
+              disabled={busy}
+              className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3.5 py-2 text-start text-[13px] font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg disabled:opacity-40"
             >
-              →
-            </span>
-          </button>
+              <span className="min-w-0 leading-snug">{ex.label}</span>
+              <Icon
+                path={UI_ICONS.chevronRight}
+                size={14}
+                strokeWidth={2.2}
+                className="shrink-0 text-fg-3 transition-colors group-hover:text-accent rtl:rotate-180"
+              />
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

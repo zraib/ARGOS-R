@@ -12,7 +12,8 @@
 
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import { loadDemGrid } from "@/lib/flood/dem";
 import { cellSizeMeters, gridPixel } from "@/lib/flood/grid";
 import type { FireParams } from "@/lib/fire/spread";
@@ -98,6 +99,7 @@ export const createFireSlice: StateCreator<ArgosState, [], [], FireSlice> = (set
   fetchFireWeather: async () => {
     const seed = get().fireSeed;
     if (!seed || get().fireWeatherBusy) return;
+    if (!mayRead(await loadMyPermissions(), "seismic:view")) return;
     set({ fireWeatherBusy: true, fireWeatherError: false });
     try {
       const res = await api.getWeatherForecast(seed[1], seed[0]);

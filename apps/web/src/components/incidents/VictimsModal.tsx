@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -9,6 +9,7 @@ import { Pill, type Tone } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { nearestSites } from "@/lib/morgue";
+import { canEditIncident } from "@/lib/roles";
 import { fromLocalInput, isAnonymous, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
 import { EMPTY_IDENTITY, IdentityFields, identityBody, identityDraftOf, inputCls, labelCls, type IdentityDraft } from "@/components/morgue/IdentityFields";
 import type { Incident, IncidentVictim, MortuaryRecord, VictimKind } from "@/lib/types";
@@ -43,9 +44,12 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
   const [mid, setMid] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const uid = useId();
 
   // Qui affine : l'API le dit (matrice `victims`) ; l'écran masque ce qu'elle refuserait.
   const canWrite = ["superadmin", "admin", "opcom", "tacom", "bluecell", "greencell", "resp_unit", "resp_hospital"].includes(role);
+  // Les trois compteurs appartiennent à la fiche de l'incident : seul qui peut la modifier les enregistre.
+  const canCount = canEditIncident(role);
 
   const load = useCallback(async () => {
     const [v, r] = await Promise.all([api.getVictims(incident.id), api.getMortuaryRegistry(incident.id)]);
@@ -151,7 +155,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
     const rec = recordOf(v);
     const nom = personName(v) ?? m.victims.unidentified;
     const details = [
-      v.cni ? `CNI ${v.cni}` : null,
+      v.cni ? `${m.victims.f_cni} ${v.cni}` : null,
       m.resp.dvi_sex[v.sex ?? "unknown"],
       v.age === undefined ? m.victims.age_unknown : `${v.age} ${m.victims.years}`,
       v.kind === "dead" ? `${m.victims.death_at} ${whenShort(v.deathAt) ?? m.victims.time_unknown}` : null,
@@ -159,11 +163,11 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
       v.kind === "missing" && v.lastSeen ? `${m.victims.last_seen} ${v.lastSeen}` : null,
     ].filter((x): x is string => !!x);
     return (
-      <li key={v.id} className="flex flex-wrap items-start gap-2 rounded-lg border border-gray-100 p-2.5 dark:border-rdia-700/60">
+      <li key={v.id} className="flex flex-wrap items-start gap-2 rounded-lg border border-line p-2.5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`text-[13px] font-semibold ${isAnonymous(v) ? "italic text-gray-500 dark:text-rdia-300" : "text-gray-800 dark:text-rdia-50"}`}>{nom}</span>
-            <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{v.id}</span>
+            <span dir="auto" className={`text-[13px] font-semibold ${isAnonymous(v) ? "italic text-fg-2" : "text-fg"}`}>{nom}</span>
+            <span className="font-mono text-[11px] text-fg-3">{v.id}</span>
             {v.kind === "dead" && (
               v.recordId ? (
                 <Pill tone={rec?.status === "identified" || rec?.status === "released" ? "green" : rec?.pendingReceipt ? "amber" : "blue"} label={
@@ -174,28 +178,28 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
               )
             )}
           </div>
-          <div className="mt-0.5 text-[11px] text-gray-500 dark:text-rdia-300">{details.join(" · ")}</div>
+          <div className="mt-0.5 text-xs text-fg-2">{details.join(" · ")}</div>
           {v.kind === "dead" && v.morgueId && (
-            <div className="mt-0.5 flex items-center gap-1 text-[11px] text-gray-500 dark:text-rdia-300">
-              <Icon path={NAV_ICONS.morgue} size={11} className="text-or-500" />
+            <div className="mt-0.5 flex items-center gap-1 text-xs text-fg-2">
+              <Icon path={NAV_ICONS.morgue} size={12} className="text-fg-3" />
               {siteOf(v.morgueId)?.nom ?? v.morgueId}
               {rec ? ` · ${rec.reference}` : ""}
             </div>
           )}
-          {v.note && <div className="mt-0.5 text-[11px] italic text-gray-400 dark:text-rdia-400">{v.note}</div>}
+          {v.note && <div dir="auto" className="mt-0.5 text-xs italic text-fg-3 [text-align:match-parent]">{v.note}</div>}
         </div>
         {canWrite && (
           <div className="flex shrink-0 flex-wrap items-center gap-1">
             {v.kind === "dead" && !v.recordId && (
-              <button type="button" onClick={() => startAssign(v)} className="cible-tactile rounded-lg bg-or-500 px-2 py-1 text-[11px] font-bold text-rdia-900 hover:bg-or-400">
+              <button type="button" onClick={() => startAssign(v)} className="btn-secondaire cible-tactile px-2.5 py-1 text-xs">
                 {m.victims.assign}
               </button>
             )}
-            <button type="button" title={m.resp.edit} aria-label={`${m.resp.edit} — ${v.id}`} onClick={() => startEdit(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600">
+            <button type="button" title={m.resp.edit} aria-label={`${m.resp.edit} — ${v.id}`} onClick={() => startEdit(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg">
               <Icon path={UI_ICONS.edit} size={14} />
             </button>
             {!v.recordId && (
-              <button type="button" title={m.resp.delete} aria-label={`${m.resp.delete} — ${v.id}`} onClick={() => void remove(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-danger-500 dark:hover:bg-rdia-600">
+              <button type="button" title={m.resp.delete} aria-label={`${m.resp.delete} — ${v.id}`} onClick={() => void remove(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400">
                 <Icon path={UI_ICONS.close} size={14} />
               </button>
             )}
@@ -208,18 +212,18 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
   return (
     <Modal open onClose={onClose} title={`${m.victims.title} — ${incident.id}`} size="xl">
       <div className="flex flex-col gap-4">
-        <p className="text-xs text-gray-500 dark:text-rdia-300">{m.victims.hint}</p>
+        <p className="text-xs leading-relaxed text-fg-2">{m.victims.hint}</p>
 
         {/* --- les compteurs ------------------------------------------------- */}
-        <div className="carte flex flex-wrap items-end gap-3 p-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface-2 p-3">
           {(["dead", "injured", "missing"] as VictimKind[]).map((k) => (
             <div key={k} className="min-w-[110px] flex-1">
-              <label className={labelCls}>{kindLabel[k]}</label>
-              <input type="number" min={0} className={`${inputCls} font-mono`} value={counts[k]} disabled={!canWrite} onChange={(e) => setCounts((c) => ({ ...c, [k]: e.target.value }))} />
+              <label htmlFor={`${uid}-n-${k}`} className={labelCls}>{kindLabel[k]}</label>
+              <input id={`${uid}-n-${k}`} type="number" inputMode="numeric" min={0} className={`${inputCls} font-mono`} value={counts[k]} disabled={!canCount} onChange={(e) => setCounts((c) => ({ ...c, [k]: e.target.value }))} />
             </div>
           ))}
-          {canWrite && (
-            <button type="button" className="cible-tactile btn-primaire text-sm disabled:opacity-60" disabled={busy} onClick={() => void saveCounts()}>
+          {canCount && (
+            <button type="button" className="cible-tactile btn-primaire text-sm" disabled={busy} onClick={() => void saveCounts()}>
               {m.victims.save_counts}
             </button>
           )}
@@ -232,17 +236,17 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
             <section key={k} className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <Pill tone={KIND_TONE[k]} label={kindLabel[k]} size="sm" />
-                <span className="font-mono text-[11px] text-gray-400 dark:text-rdia-400">{liste.length} / {counts[k] || 0}</span>
-                {k === "dead" && <span className="text-[11px] text-gray-500 dark:text-rdia-300">{m.victims.dead_hint}</span>}
+                <span className="text-xs tabular-nums text-fg-3">{tpl(m.operations.toll.named, { n: liste.length, total: counts[k] || 0 })}</span>
+                {k === "dead" && <span className="text-xs text-fg-2">{m.victims.dead_hint}</span>}
                 {canWrite && (
-                  <button type="button" onClick={() => startAdd(k)} className="ms-auto cible-tactile flex items-center gap-1 rounded-lg border border-gray-200 px-2 py-1 text-[11px] font-semibold text-gray-600 hover:border-or-500 hover:text-or-500 dark:border-rdia-600 dark:text-rdia-200">
+                  <button type="button" onClick={() => startAdd(k)} aria-label={`${m.victims.add} — ${kindLabel[k]}`} className="btn-discret cible-tactile ms-auto border border-line px-2 py-1 text-xs">
                     <Icon path={UI_ICONS.plus} size={12} />
                     {m.victims.add}
                   </button>
                 )}
               </div>
               {liste.length === 0 ? (
-                <p className="text-[11px] text-gray-400 dark:text-rdia-400">{m.victims.none}</p>
+                <p className="text-xs text-fg-3">{m.victims.none}</p>
               ) : (
                 <ul className="flex flex-col gap-1.5">{liste.map(ligne)}</ul>
               )}
@@ -250,7 +254,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
           );
         })}
 
-        {error && !editing && !assigning && <p className="text-xs font-semibold text-danger-500">{error}</p>}
+        {error && !editing && !assigning && <p role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{error}</p>}
       </div>
 
       {/* --- saisie / correction d'une personne ----------------------------------- */}
@@ -258,27 +262,27 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
         <Modal open onClose={() => setEditing(null)} title={editingId ? `${m.resp.edit} — ${editingId}` : `${m.victims.add} · ${kindLabel[editing.kind]}`}>
           <div className="flex flex-col gap-4">
             {!editingId && (
-              <div className="flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-rdia-700">
+              <div className="flex gap-1 rounded-lg bg-surface-2 p-1">
                 {(["dead", "injured", "missing"] as VictimKind[]).map((k) => (
-                  <button key={k} type="button" onClick={() => setEditing({ ...editing, kind: k })} aria-pressed={editing.kind === k} className={`min-h-9 flex-1 rounded-md px-2 text-[12px] font-semibold transition-colors ${editing.kind === k ? "bg-or-500 text-rdia-900" : "text-gray-600 hover:bg-white/60 dark:text-rdia-200"}`}>
+                  <button key={k} type="button" onClick={() => setEditing({ ...editing, kind: k })} aria-pressed={editing.kind === k} className={`min-h-9 flex-1 rounded-md px-2 text-xs font-semibold transition-colors max-lg:min-h-[44px] ${editing.kind === k ? "bg-accent-fill text-accent-on" : "text-fg-2 hover:bg-surface-3 hover:text-fg"}`}>
                     {kindLabel[k]}
                   </button>
                 ))}
               </div>
             )}
-            <p className="text-[11px] text-gray-400 dark:text-rdia-400">{editing.kind === "dead" ? m.victims.prelim_hint : m.victims.fields_hint}</p>
+            <p className="text-xs text-fg-3">{editing.kind === "dead" ? m.victims.prelim_hint : m.victims.fields_hint}</p>
             <IdentityFields value={editing} onChange={(next) => setEditing({ ...editing, ...next })} />
             {editing.kind === "dead" && (
               <div>
-                <label className={labelCls}>{m.victims.death_at}</label>
-                <input type="datetime-local" className={inputCls} value={editing.deathAt} onChange={(e) => setEditing({ ...editing, deathAt: e.target.value })} />
-                <p className="mt-1 text-[11px] text-gray-400 dark:text-rdia-400">{m.victims.death_at_hint}</p>
+                <label htmlFor={`${uid}-death`} className={labelCls}>{m.victims.death_at}</label>
+                <input id={`${uid}-death`} type="datetime-local" className={inputCls} value={editing.deathAt} onChange={(e) => setEditing({ ...editing, deathAt: e.target.value })} />
+                <p className="mt-1 text-xs text-fg-3">{m.victims.death_at_hint}</p>
               </div>
             )}
             {editing.kind === "injured" && (
               <div>
-                <label className={labelCls}>{m.victims.f_hospital}</label>
-                <select className={inputCls} value={editing.hospitalId} onChange={(e) => setEditing({ ...editing, hospitalId: e.target.value })}>
+                <label htmlFor={`${uid}-hosp`} className={labelCls}>{m.victims.f_hospital}</label>
+                <select id={`${uid}-hosp`} className={inputCls} value={editing.hospitalId} onChange={(e) => setEditing({ ...editing, hospitalId: e.target.value })}>
                   <option value="">{m.victims.f_hospital_none}</option>
                   {hospitals.map((h) => (
                     <option key={h.id} value={h.id}>{h.nom} · {h.ville}</option>
@@ -288,18 +292,18 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
             )}
             {editing.kind === "missing" && (
               <div>
-                <label className={labelCls}>{m.victims.last_seen}</label>
-                <input className={inputCls} value={editing.lastSeen} onChange={(e) => setEditing({ ...editing, lastSeen: e.target.value })} />
+                <label htmlFor={`${uid}-seen`} className={labelCls}>{m.victims.last_seen}</label>
+                <input id={`${uid}-seen`} className={inputCls} value={editing.lastSeen} onChange={(e) => setEditing({ ...editing, lastSeen: e.target.value })} />
               </div>
             )}
             <div>
-              <label className={labelCls}>{m.morgue.t_note}</label>
-              <input className={inputCls} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} />
+              <label htmlFor={`${uid}-note`} className={labelCls}>{m.morgue.t_note}</label>
+              <input id={`${uid}-note`} className={inputCls} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} />
             </div>
-            {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
+            {error && <p role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
-              <button className="cible-tactile btn-secondaire text-sm" onClick={() => setEditing(null)}>{m.resp.cancel}</button>
-              <button className="cible-tactile btn-primaire text-sm disabled:opacity-60" disabled={busy} onClick={() => void saveVictim()}>{busy ? m.resp.saving : m.resp.save}</button>
+              <button type="button" className="cible-tactile btn-discret text-sm" onClick={() => setEditing(null)}>{m.resp.cancel}</button>
+              <button type="button" className="cible-tactile btn-primaire text-sm" disabled={busy} onClick={() => void saveVictim()}>{busy ? m.resp.saving : m.resp.save}</button>
             </div>
           </div>
         </Modal>
@@ -309,22 +313,27 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
       {assigning && (
         <Modal open onClose={() => setAssigning(null)} title={`${m.victims.assign} — ${personName(assigning) ?? assigning.id}`}>
           <div className="flex flex-col gap-4">
-            <p className="text-xs text-gray-500 dark:text-rdia-300">{m.victims.assign_hint}</p>
+            <p className="text-xs leading-relaxed text-fg-2">{m.victims.assign_hint}</p>
             <div>
-              <label className={labelCls}>{m.morgue.h_to}</label>
-              <select className={inputCls} value={mid} onChange={(e) => setMid(e.target.value)}>
-                {choix.map(({ site, km, free }) => (
-                  <option key={site.id} value={site.id} disabled={free <= 0}>
-                    {live.responders?.morgues?.includes(site.id) ? "★ " : ""}{site.nom} · {km !== null ? `${Math.round(km)} km · ` : ""}{free} {m.morgue.t_free}
-                  </option>
-                ))}
+              <label htmlFor={`${uid}-site`} className={labelCls}>{m.morgue.h_to}</label>
+              <select id={`${uid}-site`} className={inputCls} value={mid} onChange={(e) => setMid(e.target.value)}>
+                {choix.map(({ site, km, free }) => {
+                  const option = km !== null
+                    ? tpl(m.operations.detail.site_option_km, { name: site.nom, km: Math.round(km), free })
+                    : tpl(m.operations.detail.site_option, { name: site.nom, free });
+                  return (
+                    <option key={site.id} value={site.id} disabled={free <= 0}>
+                      {live.responders?.morgues?.includes(site.id) ? tpl(m.operations.detail.site_attached, { option }) : option}
+                    </option>
+                  );
+                })}
               </select>
-              {choix.length === 0 && <p className="mt-1 text-[11px] text-danger-500">{tpl(m.victims.no_site, { n: 0 })}</p>}
+              {choix.length === 0 && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-danger-400">{tpl(m.victims.no_site, { n: 0 })}</p>}
             </div>
-            {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
+            {error && <p role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
-              <button className="cible-tactile btn-secondaire text-sm" onClick={() => setAssigning(null)}>{m.resp.cancel}</button>
-              <button className="cible-tactile btn-primaire text-sm disabled:opacity-60" disabled={busy || !mid} onClick={() => void assign()}>{busy ? m.resp.saving : m.victims.assign}</button>
+              <button type="button" className="cible-tactile btn-discret text-sm" onClick={() => setAssigning(null)}>{m.resp.cancel}</button>
+              <button type="button" className="cible-tactile btn-primaire text-sm" disabled={busy || !mid} onClick={() => void assign()}>{busy ? m.resp.saving : m.victims.assign}</button>
             </div>
           </div>
         </Modal>

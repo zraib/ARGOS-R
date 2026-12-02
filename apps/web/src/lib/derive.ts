@@ -9,6 +9,7 @@ import type { Dict } from "@/lib/i18n/translations";
 import type { BadgeType } from "@/components/ui/Badge";
 import type { DashStats, FieldHospital, Hospital, HospitalKind, Incident, IncidentType } from "@/lib/types";
 import { occBarClass, sharePct } from "@/lib/helpers";
+import { formatDate, formatDateTime, formatPercent, formatTime } from "@/lib/i18n/format";
 import { fieldKind } from "@/lib/hospitals";
 import { hospitalServices, type WardLike } from "@/lib/wards";
 
@@ -86,10 +87,8 @@ export function getIncidentDate(inc: DatedLike | null | undefined): Date | null 
 export function formatIncidentTime(inc: DatedLike | null | undefined, opts?: { withTime?: boolean }): string {
   const r = resolveIncidentDate(inc);
   if (!r) return rawLabel(inc);
-  if (r.hourOnly) return r.date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return opts?.withTime === false
-    ? r.date.toLocaleDateString([], { dateStyle: "medium" })
-    : r.date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  if (r.hourOnly) return formatTime(r.date);
+  return opts?.withTime === false ? formatDate(r.date) : formatDateTime(r.date);
 }
 
 /** Heure « HH:MM » pour les listes. */
@@ -98,7 +97,7 @@ export function formatIncidentHour(inc: DatedLike | null | undefined): string {
   if (!r) return rawLabel(inc);
   // Un jour relatif sans heure (« J-1 ») garde son étiquette : « 00:00 » serait une invention.
   if (JOUR_RELATIF.test(inc?.time?.trim() ?? "") && !/\d:\d\d/.test(inc?.time ?? "")) return rawLabel(inc);
-  return r.date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return formatTime(r.date);
 }
 
 /** Tri stable du plus récent au plus ancien ; les dates invalides vont en fin de liste. */
@@ -122,6 +121,15 @@ export function isActiveIncident(i: { st?: string; archived?: boolean } | null |
 
 export function filterActiveIncidents<T extends { st?: string; archived?: boolean }>(list: T[]): T[] {
   return list.filter(isActiveIncident);
+}
+
+/**
+ * Incident dont on peut simuler le panache : non archivé, avec une fiche NRBC
+ * de famille chimique. C'est la liste du simulateur ; les compteurs qui
+ * l'annoncent (accueil, page Simulation) en retiennent les incidents actifs.
+ */
+export function isPlumeCandidate(i: { archived?: boolean; nrbc?: { family?: string } | null } | null | undefined): boolean {
+  return i != null && !i.archived && i.nrbc?.family === "C";
 }
 
 // ============================================================================
@@ -161,7 +169,7 @@ export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], wards: 
     name: r.key === "rea" ? t.icu : r.name,
     total: String(r.total),
     occ: String(r.occ),
-    pct: `${r.pct} %`,
+    pct: formatPercent(r.pct),
     pctNum: r.pct,
     barCls: occBarClass(r.pct),
   }));
@@ -175,7 +183,7 @@ export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], wards: 
         kind: fieldKind(f),
         cap: String(f.cap),
         depuis: f.depuis,
-        pct: `${pct} %`,
+        pct: formatPercent(pct),
         pctNum: pct,
         barCls: occBarClass(pct),
         badgeType: f.statut === "op" ? "active" : "on_hold",
@@ -424,7 +432,7 @@ export function aggregateCasualties(
   // Toujours 1er KPI = Décès
   const deadKpi: CasualtyDim = {
     key: "dead", label: "Décès", value: aggTotals.dead,
-    color: { text: "text-danger-500", bg: "bg-danger-500/10", br: "border-t-danger-500/50", hex: "#EF4444" },
+    color: { text: "text-red-700 dark:text-danger-400", bg: "bg-danger-500/10", br: "border-t-danger-500/50", hex: "#EF4444" },
   };
   // Six KPI SYSTÉMATIQUES, toujours affichés (un zéro se lit en retrait) dans
   // l'ordre métier ARGOS : Décès → Contaminés → Infectés → Blessés → Disparus →

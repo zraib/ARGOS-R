@@ -14,6 +14,7 @@
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import type { MorgueSite } from "@/lib/types";
+import { MAP_PAPER, MORGUE_COLOR } from "@/lib/map/palette";
 
 const VIDE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -30,7 +31,7 @@ export function setupMorgueLayers(map: maplibregl.Map): void {
     id: "morgues-circle",
     type: "circle",
     source: "morgues",
-    paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 },
+    paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": MAP_PAPER, "circle-stroke-width": 2 },
   });
   const bulle = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "morgue-bulle" });
   map.on("mouseenter", "morgues-circle", (e) => {
@@ -63,9 +64,8 @@ export function applyMorgues(map: maplibregl.Map | null, morgues: readonly Morgu
           .map((m) => ({
             type: "Feature",
             geometry: { type: "Point", coordinates: m.ll },
-            // Ambre : mobile ; ardoise foncée : régionale ; ardoise claire : de ville.
             // Ambre : mobile ; ardoise foncée : régionale ; ardoise claire : de ville ; rouge sombre : plein.
-            properties: { id: m.id, label: m.nom, color: m.statut === "full" ? "#991b1b" : m.kind === "mobile" ? "#d97706" : m.level === "regional" ? "#334155" : "#64748b" },
+            properties: { id: m.id, label: m.nom, color: m.statut === "full" ? MORGUE_COLOR.full : m.kind === "mobile" ? MORGUE_COLOR.mobile : m.level === "regional" ? MORGUE_COLOR.regional : MORGUE_COLOR.city },
           }))
       : [],
   });

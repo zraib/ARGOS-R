@@ -14,7 +14,7 @@ import { postKindLabel } from "@/components/map/PostToolbox";
 // sur l'opération : la modale le dit avant que l'opérateur ne confirme.
 // ============================================================================
 
-const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
+const labelCls = "mb-1 block text-xs font-medium text-fg-2";
 const fieldCls = "input-champ text-sm";
 
 export function PlacePostModal() {
@@ -54,26 +54,26 @@ export function PlacePostModal() {
       showToast(t.post_placed);
       setPending(null);
     } catch (err: unknown) {
-      showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
+      showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal open title={`${t.post_place_title} — ${postKindLabel(pending.kind, t, m)}`} onClose={() => setPending(null)} size="md">
+    <Modal open title={tpl(m.carte.post_place_named, { titre: t.post_place_title, poste: postKindLabel(pending.kind, t, m) })} onClose={() => setPending(null)} size="md">
       <div className="flex flex-col gap-4">
         <div>
-          <label className={labelCls}>{t.post_picked}</label>
-          <div className="input-champ text-sm text-gray-700 dark:text-rdia-100">{pending.title}</div>
+          <div className={labelCls}>{t.post_picked}</div>
+          <div dir="auto" className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-left text-sm font-medium text-fg rtl:text-right">{pending.title}</div>
         </div>
 
         <div>
-          <label className={labelCls}>{t.post_incident}</label>
+          <label className={labelCls} htmlFor="poste-operation">{t.post_incident}</label>
           {actives.length === 0 ? (
-            <p className="text-xs text-danger-500">{t.post_no_incident}</p>
+            <p role="alert" className="text-xs text-red-700 dark:text-danger-400">{t.post_no_incident}</p>
           ) : (
-            <select className={fieldCls} value={incidentId} onChange={(e) => setIncidentId(e.target.value)}>
+            <select id="poste-operation" className={fieldCls} value={incidentId} onChange={(e) => setIncidentId(e.target.value)}>
               <option value="">—</option>
               {actives.map((i) => (
                 <option key={i.id} value={i.id}>
@@ -84,25 +84,26 @@ export function PlacePostModal() {
           )}
         </div>
 
-        {note && <p className="text-xs text-or-600 dark:text-or-300">{note}</p>}
+        {note && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-400">{note}</p>}
 
         <div>
-          <label className={labelCls}>{t.post_label}</label>
-          <input className={fieldCls} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
+          <label className={labelCls} htmlFor="poste-libelle">{t.post_label}</label>
+          <input id="poste-libelle" className={fieldCls} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
         </div>
 
         <div>
-          <label className={labelCls}>{t.post_coords}</label>
-          <div className="input-champ font-mono text-sm text-gray-500 dark:text-rdia-300">
+          <div className={labelCls}>{t.post_coords}</div>
+          {/* Latitude puis longitude, en chiffres : l'ordre ne se retourne pas en arabe. */}
+          <div dir="ltr" className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 font-mono text-sm tabular-nums text-fg-2 rtl:text-right">
             {pending.ll[1].toFixed(5)}, {pending.ll[0].toFixed(5)}
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-gray-100 pt-3 dark:border-rdia-700/50">
-          <button type="button" className="btn-secondaire text-sm" onClick={() => setPending(null)}>
+        <div className="flex justify-end gap-2 border-t border-line pt-3">
+          <button type="button" className="btn-discret text-sm max-lg:min-h-11" onClick={() => setPending(null)}>
             {t.cancel}
           </button>
-          <button type="button" className="btn-primaire text-sm disabled:cursor-not-allowed disabled:opacity-60" onClick={() => void submit()} disabled={!canPlace}>
+          <button type="button" className="btn-primaire text-sm max-lg:min-h-11" onClick={() => void submit()} disabled={!canPlace}>
             {busy ? "…" : t.post_place}
           </button>
         </div>

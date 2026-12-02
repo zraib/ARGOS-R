@@ -9,7 +9,8 @@
 import { type StreamHandle } from "@/lib/realtime/stream";
 import type { components } from "@/lib/api-client/openapi";
 import type { AiIncidentRow, AiHospitalRow, AiTopEquip, AiAnswerStats, AiCrossBlock, AiSuggestion } from "@/lib/ai/assistant";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import type { AiUnitResult } from "@/lib/ai/assistant";
 import type { Assignments, Role } from "@/lib/roles";
 import type { RiskPrediction } from "@/lib/ai/risk/types";
@@ -107,6 +108,8 @@ export function clearAiLogFor(userId: string | null | undefined): void {
  * `origin` reste posée ici, à l'identique de l'ancien comportement.
  */
 export async function fetchRiskPredictions(): Promise<RiskPrediction[]> {
+  // Réservé au tableau de bord général : un rôle qui ne l'a pas n'envoie rien.
+  if (!mayRead(await loadMyPermissions(), "dashboard:view")) return [];
   const res = await api.getDashboardRisk();
   return (res.data?.predictions ?? []).map((p) => ({ ...p, origin: "deterministic" as const }));
 }
@@ -155,12 +158,6 @@ export interface LayerState {
   missions: boolean;
   /** Sites mortuaires fixes et morgues mobiles déployées. */
   morgues: boolean;
-}
-
-export interface NavGroups {
-  res: boolean;
-  dis: boolean;
-  cmd: boolean;
 }
 
 /**
@@ -215,6 +212,15 @@ export interface AiMessage {
 
 /** Minuteur du toast courant — hors de l'état, réaffecté par la tranche `ui`. */
 export const toastTimerRef: { current: ReturnType<typeof setTimeout> | undefined } = { current: undefined };
+
+/**
+ * Durée d'affichage d'un toast, en millisecondes : le temps de le lire. Quatre
+ * secondes pour une confirmation courte, davantage pour une phrase qui explique
+ * un refus et ce qu'il faut faire, douze secondes au plus.
+ */
+export function toastDuration(msg: string): number {
+  return Math.min(12000, Math.max(4000, 1500 + msg.length * 65));
+}
 
 /**
  * Poignée du flux temps réel — DEHORS de l'état.

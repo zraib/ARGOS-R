@@ -6,6 +6,7 @@
 
 import maplibregl from "maplibre-gl";
 import type { NrbcPlume, NrbcPlumeZoneProps } from "@/lib/types";
+import { NRBC_LEVEL_COLOR } from "@/lib/map/palette";
 
 /**
  * Interpole la géométrie du panache entre deux échéances horaires (lot V1).
@@ -56,7 +57,7 @@ export function interpolatePlume(
 // Couleur des zones du panache NRBC par sévérité (partagée setupStyle / applyPlume).
 export const PLUME_LEVEL_COLOR: maplibregl.ExpressionSpecification = [
   "match", ["get", "level"],
-  "danger", "#EF4444",
-  "protection", "#F97316",
-  "#FACC15",
+  "danger", NRBC_LEVEL_COLOR.danger,
+  "protection", NRBC_LEVEL_COLOR.protection,
+  NRBC_LEVEL_COLOR.vigilance,
 ];

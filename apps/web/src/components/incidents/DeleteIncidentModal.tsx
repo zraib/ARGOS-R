@@ -73,30 +73,30 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
         {/* Ce qui va disparaître, nommé. Un avertissement qui ne dit pas QUOI
             est supprimé n'apprend rien à celui qui hésite. */}
         <div className="flex gap-3 rounded-lg border border-danger-500/30 bg-danger-500/10 p-3">
-          <Icon path={UI_ICONS.alert} size={18} className="mt-0.5 shrink-0 text-danger-400" />
+          <Icon path={UI_ICONS.alert} size={18} className="mt-0.5 shrink-0 text-red-700 dark:text-danger-400" />
           <div className="min-w-0 space-y-2">
-            <p className="text-[13px] font-semibold leading-snug text-white">{t.del_warning}</p>
-            <p className="font-mono text-[13px] font-bold text-danger-400">
-              {incident.id} — <span className="font-sans font-semibold text-white/85">{incident.titre}</span>
+            <p className="text-[13px] font-semibold leading-snug text-fg">{t.del_warning}</p>
+            <p className="font-mono text-[13px] font-bold text-red-700 dark:text-danger-400">
+              {incident.id} — <span className="font-sans font-semibold text-fg">{incident.titre}</span>
             </p>
             {/* Les cascades RÉELLES, telles que le serveur les exécute. */}
-            <ul className="space-y-0.5 text-[12px] leading-snug text-white/65">
-              <li>· {t.del_casc_sub}</li>
-              <li>· {t.del_casc_loops}</li>
-              <li>· {t.del_casc_posts}</li>
-              <li>· {t.del_casc_channel}</li>
+            <ul className="list-disc space-y-0.5 ps-4 text-xs leading-snug text-fg-2">
+              <li>{t.del_casc_sub}</li>
+              <li>{t.del_casc_loops}</li>
+              <li>{t.del_casc_posts}</li>
+              <li>{t.del_casc_channel}</li>
             </ul>
           </div>
         </div>
 
         {/* --- le code ------------------------------------------------------ */}
         <div>
-          <label htmlFor={champId} className="mb-1.5 block text-[12px] font-semibold text-white/80">
+          <label htmlFor={champId} className="mb-1.5 block text-xs font-semibold text-fg">
             {t.del_code_label}
           </label>
-          <p id={aideId} className="mb-2 text-[12px] leading-snug text-white/55">
+          <p id={aideId} className="mb-2 text-xs leading-snug text-fg-2">
             {t.del_code_help}{" "}
-            <code className="select-all rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12px] font-bold text-or-300">
+            <code className="select-all rounded bg-surface-3 px-1.5 py-0.5 font-mono text-xs font-bold text-fg">
               {incident.id}
             </code>
           </p>
@@ -117,13 +117,13 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
             aria-invalid={invalide}
             placeholder={incident.id}
             className={`input-champ cible-tactile w-full font-mono tracking-wider ${
-              invalide ? "border-danger-500/70" : exact ? "border-or-500/60" : ""
+              invalide ? "!border-danger-500" : exact ? "!border-emerald-500" : ""
             }`}
           />
           {/* `role="alert"` : l'écart est annoncé au lecteur d'écran au moment
               où il apparaît, sans qu'il faille repasser sur le champ. */}
           {invalide && (
-            <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-danger-400">
+            <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-red-700 dark:text-danger-400">
               <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
               {t.del_code_bad}
             </p>
@@ -132,7 +132,7 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
 
         {/* Échec côté serveur — refus de permission, incident déjà supprimé. */}
         {erreur && (
-          <p role="alert" className="rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2 text-[12px] font-semibold text-danger-400">
+          <p role="alert" className="rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2 text-xs font-semibold text-red-700 dark:text-danger-400">
             {erreur}
           </p>
         )}
@@ -140,18 +140,20 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
         {/* Le geste destructeur est à l'opposé de l'échappatoire, et n'est
             jamais le bouton primaire de la modale. */}
         <div className="flex justify-end gap-2 pt-1">
-          <button className="btn-secondaire cible-tactile text-sm" onClick={onCancel} disabled={busy}>
+          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onCancel} disabled={busy}>
             {t.cancel}
           </button>
           <button
+            type="button"
             onClick={() => void supprimer()}
             disabled={!exact || busy}
-            className="cible-tactile inline-flex items-center gap-2 rounded-lg bg-danger-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-danger-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-danger-600"
+            aria-busy={busy}
+            className="btn-danger cible-tactile text-sm"
           >
             {busy && (
               <span
                 aria-hidden="true"
-                className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none"
+                className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
               />
             )}
             {busy ? t.del_busy : t.del_confirm}

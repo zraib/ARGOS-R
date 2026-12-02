@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import { labelValue, tpl } from "@/lib/i18n/format";
 import {
   AI_ENABLED,
   AI_REFUS_RESPONSE,
@@ -32,7 +33,7 @@ import {
 } from "@/lib/ai/assistant";
 import type { RiskPrediction } from "@/lib/ai/risk/types";
 import { buildOrsecBoard } from "@/lib/orsec";
-import { CopilotFab } from "@/components/shell/copilot/CopilotFab";
+import { COPILOT_FAB_ID, CopilotFab } from "@/components/shell/copilot/CopilotFab";
 import { CopilotHeader, type ProviderStatus } from "@/components/shell/copilot/CopilotHeader";
 import { CopilotSettings } from "@/components/shell/copilot/CopilotSettings";
 import { CopilotEmptyState } from "@/components/shell/copilot/CopilotEmptyState";
@@ -57,6 +58,7 @@ function pickGreetingResponse(pool: string[]): string {
 
 export default function CopilotBody() {
   const t = useDict();
+  const a = useModules().admin;
   const path = usePathname() ?? "";
 
   const copilotOpen = useArgos((s) => s.copilotOpen);
@@ -94,6 +96,8 @@ export default function CopilotBody() {
   const [showSettings, setShowSettings] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const tiroirRef = useRef<HTMLElement | null>(null);
+  const etaitOuvert = useRef(false);
 
   // Salutations et suggestions dans la langue de session. La REQUÊTE envoyée au
   // moteur reste la formulation canonique française : la Couche 1 (analyse
@@ -143,14 +147,55 @@ export default function CopilotBody() {
   // Échap ferme le tiroir. L'en-tête l'annonce déjà (« Fermer (Échap) ») mais
   // rien ne l'implémentait ; sur mobile le tiroir couvre tout l'écran, il faut
   // pouvoir en sortir autrement qu'en visant la croix.
+  //
+  // La tabulation, elle, TOURNE dans le tiroir : il se déclare modal, et sans
+  // ce piège le focus partait piloter l'écran qu'il recouvre.
   useEffect(() => {
     if (!copilotOpen) return;
-    const onEsc = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") closeCopilot();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeCopilot();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const tiroir = tiroirRef.current;
+      if (!tiroir) return;
+      const f = Array.from(
+        tiroir.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+      if (f.length === 0) return;
+      const premier = f[0];
+      const dernier = f[f.length - 1];
+      const actif = document.activeElement;
+      const dehors = !tiroir.contains(actif);
+      if (e.shiftKey && (actif === premier || dehors)) {
+        e.preventDefault();
+        dernier.focus();
+      } else if (!e.shiftKey && (actif === dernier || dehors)) {
+        e.preventDefault();
+        premier.focus();
+      }
     };
-    window.addEventListener("keydown", onEsc);
-    return () => window.removeEventListener("keydown", onEsc);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [copilotOpen, closeCopilot]);
+
+  // À la fermeture, le focus revient au bouton flottant — sauf si l'opérateur
+  // l'a déjà posé ailleurs (clic sur la carte après « Afficher sur la carte »).
+  useEffect(() => {
+    if (copilotOpen) {
+      etaitOuvert.current = true;
+      return;
+    }
+    if (!etaitOuvert.current) return;
+    etaitOuvert.current = false;
+    const actif = document.activeElement;
+    if (!actif || actif === document.body || tiroirRef.current?.contains(actif)) {
+      document.getElementById(COPILOT_FAB_ID)?.focus({ preventScroll: true });
+    }
+  }, [copilotOpen]);
 
   // Suggestions contextuelles selon écran courant + sélections
   const suggestions = useMemo(() => {
@@ -245,9 +290,9 @@ export default function CopilotBody() {
           raccourci === "social"
             ? t.cp_title
             : raccourci === "cross_analysis"
-              ? "IRIS · dispositif & recommandations"
+              ? a.cp_src_cross
               : raccourci === "mobilizable_potential"
-                ? "IRIS · potentiel mobilisable"
+                ? a.cp_src_potential
                 : t.cp_inv_src;
         pushAi({
           role: "assistant",
@@ -280,7 +325,7 @@ export default function CopilotBody() {
       const repli = (llmError: string) =>
         updateAi(msgId, {
           text: cleanFinalText(answer.text),
-          provider: `Données IRIS · ${answer.intent === "unknown" ? t.cp_partial : t.cp_detailed}`,
+          provider: tpl(a.cp_src_data, { mode: answer.intent === "unknown" ? t.cp_partial : t.cp_detailed }),
           deterministic: true,
           intent: answer.intent,
           llmError,
@@ -304,7 +349,7 @@ export default function CopilotBody() {
           onLeak: () =>
             updateAi(msgId, {
               text: AI_REFUS_RESPONSE,
-              provider: "🛡️ Garde-fou sécurité (fuite prompt détectée)",
+              provider: a.cp_src_leak,
               refused: true,
             }),
           // Pendant le flux : texte + fournisseur seulement, SANS persistance.
@@ -314,8 +359,8 @@ export default function CopilotBody() {
               {
                 text,
                 provider: firstTokenSec
-                  ? `… · ${cfg.label} (${cfg.model}) · 1er jeton T+${firstTokenSec}s`
-                  : `… · ${cfg.label} (${cfg.model}) · attente du 1er jeton…`,
+                  ? tpl(a.cp_src_stream, { modele: `${cfg.label} (${cfg.model})`, s: firstTokenSec })
+                  : tpl(a.cp_src_wait, { modele: `${cfg.label} (${cfg.model})` }),
               },
               { persist: false },
             ),
@@ -325,15 +370,19 @@ export default function CopilotBody() {
         if (issue.kind === "leaked") return; // déjà remplacé par le refus
         if (issue.kind === "empty") {
           const detail =
-            issue.reason === "timeout" ? `⏱️ Délai ${issue.durationSec}s expiré` : issue.reason === "http" ? issue.error ?? "réponse vide" : "réponse vide";
-          repli(`🤖 ${cfg.label} : ${detail}`);
+            issue.reason === "timeout"
+              ? tpl(a.cp_err_timeout, { s: issue.durationSec })
+              : issue.reason === "http"
+                ? issue.error ?? a.cp_err_empty
+                : a.cp_err_empty;
+          repli(labelValue(t, cfg.label, detail));
           return;
         }
         // ✅ Modèle OK — texte du modèle, blocs si l'intention est reconnue.
-        const first = issue.firstTokenSec ? `1er jeton T+${issue.firstTokenSec}s · ` : "";
+        const first = issue.firstTokenSec ? `${tpl(a.cp_src_first, { s: issue.firstTokenSec })} · ` : "";
         updateAi(msgId, {
           text: cleanFinalText(issue.text),
-          provider: `🤖 ${cfg.label} · ${cfg.model} · ${first}durée ${issue.durationSec}s${measureLabel(issue.stats)}`,
+          provider: `${cfg.label} · ${cfg.model} · ${first}${tpl(a.cp_src_duration, { s: issue.durationSec })}${measureLabel(issue.stats)}`,
           intent: answer.intent,
           ...blocs,
           suggestions: answer.suggestions,
@@ -341,15 +390,15 @@ export default function CopilotBody() {
       } catch (err) {
         useArgos.getState().setAiOperatorBusy(false);
         const durationSec = ((Date.now() - t0) / 1000).toFixed(1);
-        const msg = err instanceof Error ? err.message : "erreur inconnue";
+        const msg = err instanceof Error ? err.message : a.cp_err_unknown;
         // eslint-disable-next-line no-console
         console.error("[Copilot] ask() runtime error:", err);
-        repli(`⛔ ERREUR T+${durationSec}s : ${msg}`);
+        repli(tpl(a.cp_err_runtime, { s: durationSec, msg }));
       } finally {
         setBusy(false);
       }
     },
-    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, path, selMarker, status, cfg, updateAi],
+    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, path, selMarker, status, cfg, updateAi, a],
   );
 
   /** « Afficher sur la carte » : sélectionner l'incident s'il existe, sinon centrer. */
@@ -368,25 +417,31 @@ export default function CopilotBody() {
     <>
       {!copilotOpen && <CopilotFab unread={unreadBadge} />}
 
-      {/* Voile quand le Copilot est ouvert — clic → fermer */}
+      {/* Voile quand le Copilot est ouvert — clic → fermer. Le même que celui
+          des fenêtres modales : un seul voile dans toute l'application. */}
       {copilotOpen && (
         <div
           onClick={closeCopilot}
           aria-hidden
-          className="fixed inset-0 z-[60] animate-fade-in bg-rdia-900/40 backdrop-blur-sm dark:bg-black/50 sm:bg-rdia-900/20"
+          className="fixed inset-0 z-[60] animate-fade-in bg-black/55 backdrop-blur-[2px] motion-reduce:animate-none"
           style={{ animationDuration: "180ms" }}
         />
       )}
 
-      {/* Tiroir latéral droit — plein écran sous sm (hauteur en `dvh` pour ne pas
-          passer sous la barre d'adresse mobile), largeur fixe ensuite. */}
+      {/* Tiroir du côté de FIN de lecture (droite en français, gauche en arabe)
+          — plein écran sous sm (hauteur en `dvh` pour ne pas passer sous la
+          barre d'adresse mobile), largeur fixe ensuite. Fermé, il est `inert` :
+          hors écran mais toujours monté, ses commandes ne doivent ni prendre le
+          focus ni être lues. */}
       <aside
+        ref={tiroirRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Copilot IRIS"
-        className={`fixed z-[70] flex flex-col bg-white shadow-2xl ring-1 ring-gray-200/70 transition-transform duration-300 ease-out dark:bg-rdia-800 dark:ring-rdia-700/60
-          ${copilotOpen ? "translate-x-0" : "translate-x-[110%] pointer-events-none"}
-          top-0 right-0 h-dvh w-full max-w-full sm:w-[460px] md:w-[500px]`}
+        aria-label={t.cp_title}
+        inert={!copilotOpen}
+        className={`fixed end-0 top-0 z-[70] flex h-dvh w-full max-w-full flex-col border-line bg-surface shadow-overlay transition-transform duration-300 ease-out motion-reduce:transition-none sm:w-[460px] sm:border-s md:w-[500px] ${
+          copilotOpen ? "translate-x-0" : "pointer-events-none translate-x-[110%] rtl:-translate-x-[110%]"
+        }`}
       >
         <CopilotHeader
           status={status}
@@ -400,7 +455,7 @@ export default function CopilotBody() {
 
         {showSettings && <CopilotSettings busy={busy} />}
 
-        <div ref={scrollRef} className="carte m-0 flex-1 overflow-y-auto rounded-none border-0 bg-gray-50/50 p-3.5 dark:bg-rdia-900/40 sm:p-4">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain bg-surface-2 p-3.5 sm:p-4">
           {aiLog.length === 0 ? (
             <CopilotEmptyState suggestions={emptySuggestions} busy={busy} onAsk={ask} />
           ) : (

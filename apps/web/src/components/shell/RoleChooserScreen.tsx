@@ -1,101 +1,131 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
+import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
-import { api, loadSessionContext } from "@/lib/api";
+import { api } from "@/lib/api";
+import { AuthAccount, AuthAlert, AuthStage, AuthSubmit } from "@/components/shell/LoginScreen";
 
 /**
- * Sélecteur de rôle affiché après le login d'un compte multi-rôles : des tuiles
- * (icônes) regroupent les rôles de l'utilisateur ; il en choisit un seul → l'API
- * émet un nouveau jeton portant ce rôle (`POST /auth/select-role`).
+ * Sélecteur de rôle affiché après le login d'un compte multi-rôles : une carte
+ * par rôle ; l'utilisateur en choisit un seul → l'API émet un nouveau jeton
+ * portant ce rôle (`POST /auth/select-role`).
  */
 export function RoleChooserScreen() {
   const m = useModules();
-  const dark = useArgos((s) => s.dark);
+  const a = m.admin;
   const sessionUser = useArgos((s) => s.sessionUser);
   const chooseRole = useArgos((s) => s.chooseRole);
-  const setFlags = useArgos((s) => s.setFlags);
-  const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
+  const refreshAccess = useArgos((s) => s.refreshAccess);
 
   const roles = sessionUser?.roles ?? [];
   const [picked, setPicked] = useState<Role | null>(roles[0] ?? null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const uid = useId();
+  const titleId = `${uid}-titre`;
 
   const confirm = async (role: Role) => {
     if (busy) return;
     setBusy(true);
+    setError(false);
     try {
       const res = await api.selectRole(role);
       const token = res.data?.access_token;
-      if (!token) return;
+      if (!token) {
+        setError(true);
+        return;
+      }
       chooseRole(token, role);
-      // Recharge le contexte avec le rôle actif (flags + fonctionnalités).
-      const ctx = await loadSessionContext();
-      if (ctx.flags) setFlags(ctx.flags);
-      if (ctx.roleFeatures) setRoleFeatures(ctx.roleFeatures as Record<Role, Record<string, boolean>>);
+      // Les réglages du rôle actif (modules, fonctionnalités) sont relus par le store.
+      await refreshAccess();
+    } catch {
+      setError(true);
     } finally {
       setBusy(false);
     }
   };
 
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (picked) void confirm(picked);
+  };
+
+  // Groupe de boutons radio : les flèches déplacent le choix ET le focus, un
+  // seul arrêt de tabulation pour tout le groupe.
+  const onArrows = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0 || roles.length === 0) return;
+    e.preventDefault();
+    const next = (roles.indexOf(picked ?? roles[0]) + step + roles.length) % roles.length;
+    setPicked(roles[next]);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+  };
+
   return (
-    <section
-      // `min-h-dvh` (et non `100vh`) + centrage par `my-auto` : avec quinze rôles
-      // la colonne dépasse un écran de téléphone, elle doit rester défilable.
-      className="flex min-h-dvh w-full flex-col items-center p-3 sm:p-6"
-      style={{
-        background: dark
-          ? "radial-gradient(ellipse at 32% 45%, rgb(27 77 46 / 0.6), transparent 60%), rgb(15 31 20)"
-          : "radial-gradient(ellipse at 32% 45%, rgb(27 77 46 / 0.14), transparent 60%), rgb(243 244 246)",
-      }}
-    >
-      <div className="my-auto flex w-full max-w-3xl animate-fade-in-up flex-col items-center gap-6 sm:gap-8">
-        <div className="text-center">
-          <div className="text-xl font-bold text-rdia-600 sm:text-2xl dark:text-rdia-50">{m.users.rc_title}</div>
-          <p className="mt-1.5 text-sm text-or-600 dark:text-or-500">{m.users.rc_hint}</p>
-          {sessionUser && (
-            <p className="mt-1 break-words text-xs text-gray-500 dark:text-rdia-200">{sessionUser.nom} · <span className="font-mono">{sessionUser.matricule}</span></p>
-          )}
+    <AuthStage>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+        <div>
+          <p className="surtitre flex items-center gap-2 text-accent">
+            <Icon path={UI_ICONS.users} size={13} />
+            {a.step_role}
+          </p>
+          <h1 id={titleId} className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-[22px]">
+            {m.users.rc_title}
+          </h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-fg-2">{m.users.rc_hint}</p>
         </div>
 
-        {/* Une colonne au téléphone (la tuile devient une rangée icône + libellé,
-            entièrement cliquable), deux puis trois colonnes ensuite. Le
-            double-clic reste l'accès direct au pointeur. */}
-        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-          {roles.map((r) => {
+        <AuthAccount />
+
+        {/* Une carte par rôle, toute cliquable. Le double-clic reste l'accès
+            direct au pointeur. */}
+        <div role="radiogroup" aria-labelledby={titleId} onKeyDown={onArrows} className="flex flex-col gap-2">
+          {roles.map((r, i) => {
             const on = picked === r;
             return (
               <button
                 key={r}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                tabIndex={on || (picked === null && i === 0) ? 0 : -1}
                 onClick={() => setPicked(r)}
                 onDoubleClick={() => void confirm(r)}
-                className={`carte flex w-full min-h-[56px] items-center gap-3 p-3 transition-all duration-150 sm:min-h-0 sm:flex-col sm:gap-4 sm:p-6 lg:p-8 ${
-                  on
-                    ? "shadow-2xl ring-2 ring-or-500 shadow-or-500/20 sm:scale-105"
-                    : "opacity-75 hover:opacity-100 hover:shadow-xl sm:hover:scale-[1.02]"
+                disabled={busy}
+                className={`flex min-h-[60px] w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors duration-150 disabled:cursor-wait ${
+                  on ? "border-accent bg-accent-fill/10" : "border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3"
                 }`}
               >
-                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors sm:h-16 sm:w-16 lg:h-20 lg:w-20 ${on ? "bg-or-500 text-rdia-600 shadow-lg shadow-or-500/40" : "bg-or-500/15 text-or-500"}`}>
-                  {/* Le glyphe suit la taille de la pastille (CSS prime sur les
-                      attributs width/height du SVG). */}
-                  <Icon path={ROLE_ICONS[r]} size={22} className="h-[22px] w-[22px] sm:h-8 sm:w-8 lg:h-[38px] lg:w-[38px]" />
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                    on ? "bg-accent-fill text-accent-on" : "bg-surface-3 text-fg-2"
+                  }`}
+                >
+                  <Icon path={ROLE_ICONS[r]} size={19} />
                 </span>
-                <span className="min-w-0 text-start text-sm font-bold leading-snug text-rdia-600 sm:text-center dark:text-rdia-50">{m.roles[r]}</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold leading-snug text-fg">{m.roles[r]}</span>
+                <span
+                  aria-hidden
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    on ? "border-accent-fill bg-accent-fill text-accent-on" : "border-line-strong"
+                  }`}
+                >
+                  {on && <Icon path={UI_ICONS.check} size={12} strokeWidth={3.2} />}
+                </span>
               </button>
             );
           })}
         </div>
 
-        <button
-          className="btn-primaire min-h-[44px] w-full max-w-xs text-sm"
-          disabled={!picked || busy}
-          onClick={() => picked && void confirm(picked)}
-        >
-          {busy ? "…" : m.users.rc_enter}
-        </button>
-      </div>
-    </section>
+        {error && <AuthAlert>{a.rc_error}</AuthAlert>}
+
+        <AuthSubmit busy={busy} busyLabel={a.rc_busy} disabled={!picked}>
+          {m.users.rc_enter}
+        </AuthSubmit>
+      </form>
+    </AuthStage>
   );
 }

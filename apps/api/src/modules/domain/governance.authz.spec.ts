@@ -97,6 +97,17 @@ describe("Gouvernance — suppressions réservées au Super Administrateur", () 
     expect(after.body.missions).toHaveLength(0);
   });
 
+  it("le TACOM modifie la fiche mais n'archive pas (403) ; la CONDUITE archive", async () => {
+    const admin = await devToken("h.alami", "admin");
+    const id = await createIncident(admin, "Incident de test — archivage");
+    const tacom = await devToken("c.tacom", "tacom");
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${tacom}`).send({ st: "prog" }).expect(200);
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${tacom}`).send({ archived: true }).expect(403);
+    const opcom = await devToken("c.opcom", "opcom");
+    const res = await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${opcom}`).send({ archived: true }).expect(200);
+    expect((res.body as { archived?: boolean }).archived).toBe(true);
+  });
+
   it("supprimer un incident inconnu rend 404, pas un succès silencieux", async () => {
     const su = await devToken("m.zraib", "superadmin");
     await base().delete("/api/incidents/INC-0000").set("Authorization", `Bearer ${su}`).expect(404);

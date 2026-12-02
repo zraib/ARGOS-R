@@ -1,14 +1,19 @@
 import type { ReactNode } from "react";
 
-/** Table dans une carte avec ligne d'en-tête standard. Les lignes utilisent les classes exportées. */
-export function Table({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
+/**
+ * Table dans une carte avec ligne d'en-tête standard. Les lignes utilisent les
+ * classes exportées. `caption` nomme la table pour un lecteur d'écran (elle
+ * n'est pas affichée : le titre de l'écran ou du panneau la dit déjà à l'œil).
+ */
+export function Table({ headers, children, caption }: { headers: ReactNode[]; children: ReactNode; caption?: string }) {
   return (
     <div className="carte overflow-x-auto">
       <table className="w-full text-sm">
+        {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
-          <tr className="border-b border-gray-200 dark:border-rdia-600">
+          <tr className="border-b border-line">
             {headers.map((h, i) => (
-              <th key={i} className="px-4 py-3 text-start text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400">
+              <th key={i} scope="col" className="px-4 py-3 text-start text-[11px] font-semibold uppercase tracking-wider text-fg-3">
                 {h}
               </th>
             ))}
@@ -20,8 +25,8 @@ export function Table({ headers, children }: { headers: ReactNode[]; children: R
   );
 }
 
-export const TR = "border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-rdia-700/50 dark:hover:bg-rdia-700/30";
+export const TR = "border-b border-line/60 transition-colors last:border-b-0 hover:bg-surface-2";
 export const TD = "px-4 py-2.5";
-export const TD_MUTED = "px-4 py-2.5 text-xs text-gray-600 dark:text-rdia-200";
-export const TD_MONO = "px-4 py-2.5 font-mono text-xs text-gray-500 dark:text-rdia-300";
-export const TD_STRONG = "px-4 py-2.5 font-medium text-gray-800 dark:text-rdia-50";
+export const TD_MUTED = "px-4 py-2.5 text-xs text-fg-2";
+export const TD_MONO = "px-4 py-2.5 font-mono text-xs text-fg-2";
+export const TD_STRONG = "px-4 py-2.5 font-medium text-fg";

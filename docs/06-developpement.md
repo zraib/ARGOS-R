@@ -51,7 +51,7 @@ Node uniquement (exigence de souveraineté).
 | `npm run dev:api` / `npm run dev:web` | un seul service |
 | `npm run setup` | `npm install` dans `packages/api-client`, `apps/api`, `apps/web` |
 | `npm run typecheck` | `tsc --noEmit` sur l'API puis le web (`noUnusedLocals` / `noUnusedParameters` actifs) |
-| `npm test` | **la gate** : API (jest, 340 tests, en séquence) puis web (vitest, 96 tests) |
+| `npm test` | **la gate** : API (jest, 652 tests, en séquence) puis web (vitest, 439 tests) |
 | `npm run test:api` / `npm run test:web` | une seule suite |
 | `npm run build` | build de production API + web |
 | `npm run openapi` | exporte `apps/api/openapi.json` depuis le code (copie de travail, non versionnée) |
@@ -224,8 +224,8 @@ EMQX, martin, Traefik, mailpit) est dans `infra/compose/`.
 
 ```bash
 npm test              # API (jest --runInBand) puis web (vitest) — la gate
-npm run test:api      # 340 tests, 31 suites
-npm run test:web      # 96 tests, 18 fichiers
+npm run test:api      # 652 tests, 70 suites
+npm run test:web      # 439 tests, 61 fichiers
 ```
 
 ### API (jest)
@@ -268,7 +268,8 @@ Règles permanentes de travail de l'équipe (fichier local, hors dépôt). L'ess
 - Pas de `any`, pas de `any` implicite, gestion exhaustive des énumérations,
   `strict: true`.
 - Toutes les chaînes affichées passent par `lib/i18n/`.
-- Tokens de design uniquement — ne pas inventer de couleurs.
+- Tokens de design uniquement — ne pas inventer de couleurs (voir
+  [11-design-system.md](11-design-system.md)).
 - Ressources auto-hébergées ; aucune nouvelle dépendance runtime sans
   [ADR](adr/README.md).
 - **Rien d'inutilisé** : `noUnusedLocals` et `noUnusedParameters` sont actifs

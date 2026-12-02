@@ -178,7 +178,7 @@ export function classifyDelta(delta: number): DeltaDirection {
 
 export function deltaLabel(d: DeltaDirection): { icon: string; word: string; color: string } {
   switch (d) {
-    case "empire": return { icon: "⬆", word: "empiré", color: "text-danger-600 dark:text-danger-400" };
+    case "empire": return { icon: "⬆", word: "empiré", color: "text-red-700 dark:text-danger-400" };
     case "ameliore": return { icon: "⬇", word: "amélioré", color: "text-green-700 dark:text-green-400" };
     default: return { icon: "±", word: "stable", color: "text-gray-600 dark:text-rdia-300" };
   }

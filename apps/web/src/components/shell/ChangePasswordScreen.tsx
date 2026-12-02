@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { api } from "@/lib/api";
+import { api, passwordRefusal } from "@/lib/api";
+import { AuthAccount, AuthAlert, AuthStage, AuthSubmit, PasswordField } from "@/components/shell/LoginScreen";
 
 /**
  * Écran de premier login : l'utilisateur remplace son code temporaire par un
@@ -13,8 +14,7 @@ import { api } from "@/lib/api";
  */
 export function ChangePasswordScreen() {
   const m = useModules();
-  const dark = useArgos((s) => s.dark);
-  const sessionUser = useArgos((s) => s.sessionUser);
+  const a = m.admin;
   const completePasswordChange = useArgos((s) => s.completePasswordChange);
   const showToast = useArgos((s) => s.showToast);
 
@@ -22,8 +22,12 @@ export function ChangePasswordScreen() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const uid = useId();
+  const errorId = `${uid}-erreur`;
+  const rulesId = `${uid}-regles`;
 
   const submit = async () => {
+    if (busy) return;
     if (pass.length < 8) {
       setError(m.users.cp_weak);
       return;
@@ -35,70 +39,97 @@ export function ChangePasswordScreen() {
     setBusy(true);
     try {
       const res = await api.changePassword(pass);
-      if (res.error) {
-        setError(m.users.cp_weak);
+      if (!res.response.ok) {
+        // Le nouveau mot de passe ne peut pas être le code provisoire lui-même.
+        setError(passwordRefusal(res.error) === "password_unchanged" ? m.users.cp_same : m.users.cp_failed);
         return;
       }
       completePasswordChange();
       showToast(m.users.cp_done);
+    } catch {
+      // Liaison coupée : rien n'a été enregistré.
+      setError(m.users.cp_failed);
     } finally {
       setBusy(false);
     }
   };
 
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") void submit();
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void submit();
   };
 
-  const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
-  // 16 px sur mobile : sous cette taille, iOS zoome au focus et décale la page.
-  const champCls = "input-champ text-base md:text-sm";
+  // Les deux règles se cochent pendant la saisie : on sait ce qui manque avant
+  // d'envoyer, pas après un refus.
+  const rules = [
+    { ok: pass.length >= 8, label: a.pw_rule_len },
+    { ok: pass.length > 0 && pass === confirm, label: a.pw_rule_match },
+  ];
+  const described = [rulesId, error ? errorId : null].filter(Boolean).join(" ");
 
   return (
-    <section
-      // `min-h-dvh` : `100vh` déborde sous la barre d'adresse mobile. Centrage
-      // vertical par `my-auto` sur la carte : sur écran court, son haut reste
-      // atteignable au défilement (ce que `items-center` interdirait).
-      className="flex min-h-dvh w-full flex-col items-center p-3 sm:p-6"
-      style={{
-        background: dark
-          ? "radial-gradient(ellipse at 32% 45%, rgb(27 77 46 / 0.6), transparent 60%), rgb(15 31 20)"
-          : "radial-gradient(ellipse at 32% 45%, rgb(27 77 46 / 0.14), transparent 60%), rgb(243 244 246)",
-      }}
-    >
-      <div className="carte my-auto flex w-full max-w-sm animate-fade-in-up flex-col gap-5 p-5 sm:p-8">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-or-500/15 text-or-500">
-            <Icon path={UI_ICONS.key} size={22} />
-          </div>
-          <div className="text-lg font-bold text-rdia-600 dark:text-rdia-50">{m.users.cp_title}</div>
-          <p className="text-xs text-gray-500 dark:text-rdia-300">{m.users.cp_hint}</p>
+    <AuthStage>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+        <div>
+          <p className="surtitre flex items-center gap-2 text-accent">
+            <Icon path={UI_ICONS.key} size={13} />
+            {a.step_first_login}
+          </p>
+          <h1 className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-[22px]">{m.users.cp_title}</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-fg-2">{m.users.cp_hint}</p>
         </div>
 
-        {sessionUser && (
-          <div className="break-words rounded-lg bg-gray-50 px-3 py-2 text-center text-xs text-gray-500 dark:bg-rdia-900/40 dark:text-rdia-200">
-            <span className="font-semibold text-rdia-600 dark:text-rdia-50">{sessionUser.nom}</span>
-            <span className="font-mono"> · {sessionUser.matricule}</span>
-          </div>
-        )}
+        <AuthAccount />
 
-        <div className="flex flex-col gap-3">
-          <div>
-            <label className={labelCls}>{m.users.cp_new}</label>
-            <input type="password" className={champCls} value={pass} onChange={(e) => { setPass(e.target.value); setError(null); }} onKeyDown={onKey} autoFocus />
-          </div>
-          <div>
-            <label className={labelCls}>{m.users.cp_confirm}</label>
-            <input type="password" className={champCls} value={confirm} onChange={(e) => { setConfirm(e.target.value); setError(null); }} onKeyDown={onKey} />
-          </div>
+        <div className="flex flex-col gap-4">
+          <PasswordField
+            id={`${uid}-nouveau`}
+            label={m.users.cp_new}
+            value={pass}
+            onChange={(e) => {
+              setPass(e.target.value);
+              setError(null);
+            }}
+            autoComplete="new-password"
+            autoFocus
+            invalid={!!error}
+            describedBy={described}
+          />
+          <PasswordField
+            id={`${uid}-confirmation`}
+            label={m.users.cp_confirm}
+            value={confirm}
+            onChange={(e) => {
+              setConfirm(e.target.value);
+              setError(null);
+            }}
+            autoComplete="new-password"
+            invalid={!!error}
+            describedBy={described}
+          />
+          <ul id={rulesId} aria-label={a.pw_rules} className="flex flex-col gap-1.5">
+            {rules.map((r) => (
+              <li key={r.label} className={`flex items-center gap-2 text-[13px] ${r.ok ? "text-emerald-700 dark:text-emerald-400" : "text-fg-3"}`}>
+                {/* L'état tient à la forme (coche ou cercle vide) et au texte lu, pas à la teinte seule. */}
+                <span
+                  aria-hidden
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${r.ok ? "border-current" : "border-line-strong"}`}
+                >
+                  {r.ok && <Icon path={UI_ICONS.check} size={10} strokeWidth={3.2} />}
+                </span>
+                <span>{r.label}</span>
+                <span className="sr-only">— {r.ok ? a.rule_ok : a.rule_ko}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
+        {error && <AuthAlert id={errorId}>{error}</AuthAlert>}
 
-        <div className="flex flex-col gap-2">
-          <button className="btn-primaire min-h-[44px] w-full text-sm" onClick={() => void submit()} disabled={busy}>{busy ? "…" : m.users.cp_submit}</button>
-        </div>
-      </div>
-    </section>
+        <AuthSubmit busy={busy} busyLabel={a.saving}>
+          {m.users.cp_submit}
+        </AuthSubmit>
+      </form>
+    </AuthStage>
   );
 }

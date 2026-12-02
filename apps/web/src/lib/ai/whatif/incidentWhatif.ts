@@ -1,9 +1,14 @@
 import type {
+  WhatIfAction,
+  WhatIfActionKey,
   WhatIfBaseline,
   WhatIfContext,
   WhatIfDeltas,
+  WhatIfHintKey,
   WhatIfHorizon,
   WhatIfImpact,
+  WhatIfInterpretation,
+  WhatIfMention,
   WhatIfRegionImpact,
   WhatIfSubMetric,
 } from "./types";
@@ -32,16 +37,9 @@ const WEIGHTS = {
   duration: 0.1,
 };
 
-// Labels des SOUS-MÉTRIQUES — TOUTES sont des SCORES DE RISQUE (0=bon, 100=empiré)
-const METRIC_LABELS: Record<WhatIfSubMetric["key"], string> = {
-  severity: "Sévérité initiale",
-  casualties: "Bilan humain",
-  deployedCap: "Sous-effectif unités", // IMPORTANT : 0 = bon (assez d'unités) / 100 = saturé
-  hospitalSat: "Saturation hôpitaux proches",
-  weatherImpact: "Impact météo",
-  seismicImpact: "Impact sismique EMSC",
-  duration: "Durée incident",
-};
+// Les SOUS-MÉTRIQUES sont TOUTES des SCORES DE RISQUE (0 = bon, 100 = empiré),
+// y compris `deployedCap` : 0 = assez d'unités, 100 = sous-effectif total.
+// Leur nom se lit dans le dictionnaire, par leur clé (`texts.ts`).
 
 // ============================================================================
 // Calcule la baseline (référence : pas de delta)
@@ -68,38 +66,13 @@ export function buildBaseline(ctx: WhatIfContext): WhatIfBaseline {
   );
 
   const subMetrics: WhatIfSubMetric[] = [
-    { key: "severity", label: METRIC_LABELS.severity, value: sev, delta: 0 },
-    { key: "casualties", label: METRIC_LABELS.casualties, value: casualties, delta: 0 },
-    {
-      key: "deployedCap",
-      label: METRIC_LABELS.deployedCap,
-      value: deployedCap,
-      delta: 0,
-    },
-    {
-      key: "hospitalSat",
-      label: METRIC_LABELS.hospitalSat,
-      value: hospitalSat,
-      delta: 0,
-    },
-    {
-      key: "weatherImpact",
-      label: METRIC_LABELS.weatherImpact,
-      value: weatherImpact,
-      delta: 0,
-    },
-    {
-      key: "seismicImpact",
-      label: METRIC_LABELS.seismicImpact,
-      value: seismicImpact,
-      delta: 0,
-    },
-    {
-      key: "duration",
-      label: METRIC_LABELS.duration,
-      value: durationPct,
-      delta: 0,
-    },
+    { key: "severity", value: sev, delta: 0 },
+    { key: "casualties", value: casualties, delta: 0 },
+    { key: "deployedCap", value: deployedCap, delta: 0 },
+    { key: "hospitalSat", value: hospitalSat, delta: 0 },
+    { key: "weatherImpact", value: weatherImpact, delta: 0 },
+    { key: "seismicImpact", value: seismicImpact, delta: 0 },
+    { key: "duration", value: durationPct, delta: 0 },
   ];
 
   const horizons = buildHorizons(score, 0);
@@ -171,11 +144,13 @@ export function simulateWhatIf(ctx: WhatIfContext, rawDeltas: WhatIfDeltas): Wha
       Math.max(0, deltas.aggravationPct) * 0.16,
   );
 
-  // Météo : impact atténué : windMult (0.85 au lieu de 1, rainAddMm 0.72
+  // Météo : c'est la VARIATION demandée qui est atténuée (vent 0.85, pluie
+  // 0.72), jamais la valeur de départ : curseurs au neutre, le score doit être
+  // exactement celui de la situation de base.
   const weatherImpactVal = clamp100(
     weatherScore(
       ctx.incidentType,
-      (ctx.windKmh * 0.85) * deltas.windMult,
+      ctx.windKmh * (1 + (deltas.windMult - 1) * 0.85),
       ctx.rain24Mm + deltas.rainAddMm * 0.72,
     ) +
       (deltas.aggravationPct < 0 ? -deltas.aggravationPct * 0.14 : 0),
@@ -212,13 +187,14 @@ export function simulateWhatIf(ctx: WhatIfContext, rawDeltas: WhatIfDeltas): Wha
   const simSubMetrics: WhatIfSubMetric[] = _rawEntries.map(([key, simValue, baseValue]) => {
     const floor = METRIC_FLOOR[key] ?? -Infinity;
     const ceil = METRIC_CEIL[key] ?? 100;
-    const sim = clampRange(simValue, Math.max(0, floor), 100);
+    // Le plancher ne remonte jamais la simulation au-dessus d'une situation de
+    // base qui est déjà dessous (aucun hôpital proche : saturation 0).
+    const sim = clampRange(simValue, Math.min(Math.max(0, floor), baseValue), 100);
     let rawDelta = sim - baseValue;
     if (baseValue <= floor + 0.01 && rawDelta < 0) rawDelta = 0;
     if (baseValue >= ceil - 0.01 && rawDelta > 0) rawDelta = 0;
     return {
       key,
-      label: METRIC_LABELS[key],
       value: sim,
       delta: Math.round(rawDelta),
     };
@@ -236,8 +212,8 @@ export function simulateWhatIf(ctx: WhatIfContext, rawDeltas: WhatIfDeltas): Wha
   const regions = buildRegions(ctx, simScore, baseline.score);
 
   const impactClass = classify(deltaScore);
-  const interpret = buildInterpret(impactClass, deltaScore, ctx.incidentType, deltas);
-  const topActions = buildTopActions(ctx, deltas, deltaScore, simScore);
+  const interpret = buildInterpret(ctx.incidentType, deltas);
+  const topActions = buildTopActions(ctx, deltas, simScore);
 
   return {
     baseline,
@@ -377,15 +353,11 @@ function buildHorizons(score: number, baseline: number): { h6: WhatIfHorizon; h1
     const sc = clamp100(score * drift);
     const baseSc = clamp100(baseline * drift);
     const deltaScore = baseline ? Math.round(sc - baseSc) : 0;
-    // Label dynamique : si Δ>0 empiré → aggravation ; Δ<0 amélioré → risque résiduel ; 0 → futur
-    let probabilityLabel: string;
-    if (deltaScore > 0) probabilityLabel = `Prob. aggravation ${Math.round(prob)}%`;
-    else if (deltaScore < 0) probabilityLabel = `Risque résiduel ${Math.round(prob)}%`;
-    else probabilityLabel = `Risque futur ${Math.round(prob)}%`;
     return {
       score: Math.round(sc),
       probability: Math.round(prob),
-      probabilityLabel,
+      // Lecture de la probabilité : Δ > 0 empiré → aggravation ; Δ < 0 amélioré → risque résiduel ; 0 → risque futur.
+      probabilityKind: deltaScore > 0 ? "worsening" : deltaScore < 0 ? "residual" : "future",
       deltaScore,
     };
   };
@@ -399,21 +371,20 @@ function probabilityFromScore(score: number): number {
   return Math.round(p * 100);
 }
 
-const DEFAULT_REGIONS = [
-  "Région immédiate",
-  "Zone périphérique",
-  "Bassin d'influence",
-  "Zones limitrophes",
-];
+/** Atténuation du risque par couronne, de la plus proche à la plus éloignée. */
+const REGION_DECAY = [0.92, 0.8, 0.66, 0.54];
 
 function buildRegions(ctx: WhatIfContext, score: number, baseline: number): WhatIfRegionImpact[] {
-  const list = (ctx.nearbyRegions && ctx.nearbyRegions.length > 0 ? ctx.nearbyRegions : DEFAULT_REGIONS).slice(0, 4);
+  // Sans zone nommée par le contexte : les quatre couronnes, que l'écran nomme par leur rang.
+  const named = ctx.nearbyRegions && ctx.nearbyRegions.length > 0 ? ctx.nearbyRegions.slice(0, REGION_DECAY.length) : null;
+  const list: (string | null)[] = named ?? REGION_DECAY.map(() => null);
   return list.map((region, i) => {
-    const decay = [0.92, 0.8, 0.66, 0.54][i] ?? 0.5;
+    const decay = REGION_DECAY[i] ?? 0.5;
     const sc = clamp100(score * decay);
     const blScore = baseline ? baseline * decay : 0;
     return {
       region,
+      rank: i,
       score: Math.round(sc),
       // Δ = sim - base : > 0 empiré
       delta: baseline ? Math.round(sc - blScore) : 0,
@@ -435,116 +406,68 @@ function classify(deltaScore: number): WhatIfImpact["impactClass"] {
   return "neutre";
 }
 
-function buildInterpret(
-  cls: WhatIfImpact["impactClass"],
-  _delta: number,
-  type: string,
-  d: WhatIfDeltas,
-): string {
-  const t = (type || "").toLowerCase();
-  const mentions: string[] = [];
-  if (d.addUnits > 0) mentions.push(`ajout de ${d.addUnits} unité(s)`);
-  if (d.addHospitalBeds > 0) mentions.push(`+${d.addHospitalBeds} lits hospitaliers`);
-  if (d.windMult > 1) mentions.push(`vent ×${d.windMult.toFixed(2)}`);
-  if (d.windMult < 1) mentions.push(`vent réduit ×${d.windMult.toFixed(2)}`);
-  if (d.rainAddMm > 0) mentions.push(`+${d.rainAddMm}mm de pluie`);
-  if (d.seismicAddMag > 0) mentions.push(`séisme +${d.seismicAddMag.toFixed(1)}Mw`);
-  if (d.addCasualties > 0) mentions.push(`+${d.addCasualties} victimes`);
-  if (d.addAffected > 0) mentions.push(`+${d.addAffected} personnes affectées`);
-  if (d.aggravationPct > 0) mentions.push(`réduction de sévérité`);
-  if (d.aggravationPct < 0) mentions.push(`augmentation de sévérité`);
-
-  const intro =
-    cls === "fort_amelioration"
-      ? "Très nette amélioration du scénario — stratégie recommandée."
-      : cls === "amelioration"
-      ? "Nette amélioration globale de la situation."
-      : cls === "neutre"
-      ? "Impact global neutre : la simulation ne change pas significativement le niveau de risque."
-      : cls === "degradation"
-      ? "Légère dégradation : vigilance accrue recommandée."
-      : "Forte dégradation du scénario — risque critique probable à H12.";
-
-  const suffix = mentions.length ? ` Paramètres modifiés : ${mentions.join(", ")}.` : "";
-  const typed = addTypedHint(t, d);
-  return `${intro}${typed}${suffix}`;
+/**
+ * Les leviers écartés de leur valeur de base, dans l'ordre où on les cite :
+ * réponse, aléas, bilan, puis la sévérité. Sert à la lecture d'ensemble d'un
+ * scénario comme au résumé d'un scénario prédéfini.
+ */
+export function deltaMentions(d: WhatIfDeltas): WhatIfMention[] {
+  const mentions: WhatIfMention[] = [];
+  if (d.addUnits > 0) mentions.push({ kind: "units", value: d.addUnits });
+  if (d.addHospitalBeds > 0) mentions.push({ kind: "beds", value: d.addHospitalBeds });
+  if (d.windMult !== 1) mentions.push({ kind: "wind", value: d.windMult });
+  if (d.rainAddMm > 0) mentions.push({ kind: "rain", value: d.rainAddMm });
+  if (d.seismicAddMag > 0) mentions.push({ kind: "quake", value: d.seismicAddMag });
+  if (d.addCasualties > 0) mentions.push({ kind: "casualties", value: d.addCasualties });
+  if (d.addAffected > 0) mentions.push({ kind: "affected", value: d.addAffected });
+  // Convention de `aggravationPct` : positif = atténuation, négatif = aggravation.
+  if (d.aggravationPct > 0) mentions.push({ kind: "severityEased", value: d.aggravationPct });
+  if (d.aggravationPct < 0) mentions.push({ kind: "severityWorsened", value: -d.aggravationPct });
+  return mentions;
 }
 
-function addTypedHint(t: string, d: WhatIfDeltas): string {
-  if ((t.includes("fire") || t.includes("feu") || t.includes("incendie")) && d.windMult > 1.15) {
-    return " Le vent aggrave la propagation du feu : renforcer les moyens aériens prioritaires.";
-  }
-  if ((t.includes("flood") || t.includes("inond") || t.includes("crue")) && d.rainAddMm > 40) {
-    return " Les cumuls de pluie augmentent le risque de crue rapide : évacuation préventive conseillée.";
-  }
-  if ((t.includes("earthquake") || t.includes("seisme") || t.includes("sismo")) && d.seismicAddMag > 0.3) {
-    return " Une magnitude supérieure augmente drastiquement le risque d'effondrement et de victimes.";
-  }
-  if ((t.includes("road") || t.includes("routier") || t.includes("accident")) && (d.rainAddMm > 30 || d.windMult > 1.15)) {
-    return " Conditions de circulation dégradées : renforcer les barrières et déviations.";
-  }
-  if (d.addUnits >= 3) return " Le déploiement massif d'unités renforce la réponse opérationnelle.";
-  if (d.addHospitalBeds >= 60) return " La capacité hospitalière étendue diminue fortement le risque de saturation.";
-  return "";
+/** Ce qui s'ajoute à la classe d'impact pour lire le scénario : une précision éventuelle, et les leviers modifiés. */
+function buildInterpret(type: string, d: WhatIfDeltas): WhatIfInterpretation {
+  return { hint: typedHint((type || "").toLowerCase(), d), mentions: deltaMentions(d) };
 }
 
-function buildTopActions(
-  ctx: WhatIfContext,
-  d: WhatIfDeltas,
-  _delta: number,
-  simScore: number,
-): WhatIfImpact["topActions"] {
-  const pool: { label: string; priority: 1 | 2 | 3; impact: number }[] = [];
+function typedHint(t: string, d: WhatIfDeltas): WhatIfHintKey | null {
+  if ((t.includes("fire") || t.includes("feu") || t.includes("incendie")) && d.windMult > 1.15) return "fire_wind";
+  if ((t.includes("flood") || t.includes("inond") || t.includes("crue")) && d.rainAddMm > 40) return "flood_rain";
+  if ((t.includes("earthquake") || t.includes("seisme") || t.includes("sismo")) && d.seismicAddMag > 0.3) return "quake_magnitude";
+  if ((t.includes("road") || t.includes("routier") || t.includes("accident")) && (d.rainAddMm > 30 || d.windMult > 1.15)) return "road_weather";
+  if (d.addUnits >= 3) return "mass_deployment";
+  if (d.addHospitalBeds >= 60) return "extended_beds";
+  return null;
+}
+
+function buildTopActions(ctx: WhatIfContext, d: WhatIfDeltas, simScore: number): WhatIfAction[] {
+  const pool: WhatIfAction[] = [];
+  const add = (key: WhatIfActionKey, priority: 1 | 2 | 3, estimatedImpact: number) => pool.push({ key, priority, estimatedImpact });
   const t = (ctx.incidentType || "").toLowerCase();
 
-  if (d.addUnits < 3 && simScore > 45) {
-    pool.push({ label: "Déployer 2 unités mobiles supplémentaires sur zone", priority: 1, impact: 10 });
-  }
-  if (d.addHospitalBeds < 40 && simScore > 45) {
-    pool.push({ label: "Ouvrir 40 lits additionnels dans les hôpitaux proches", priority: 2, impact: 7 });
-  }
-  if (d.windMult > 1.15 && (t.includes("fire") || t.includes("feu"))) {
-    pool.push({ label: "Renforcer les moyens aériens (Canadairs / hélicos bombardiers)", priority: 1, impact: 12 });
-  }
-  if (d.rainAddMm > 40 && (t.includes("flood") || t.includes("inond") || t.includes("crue"))) {
-    pool.push({ label: "Lancer l'évacuation préventive des bassins versants exposés", priority: 1, impact: 13 });
-  }
-  if (d.seismicAddMag > 0.3 && (t.includes("earthquake") || t.includes("seisme"))) {
-    pool.push({ label: "Déclencher le plan ORSEC Séisme · Évacuation bâtiments sensibles", priority: 1, impact: 14 });
-  }
-  if (t.includes("road") || t.includes("routier") || t.includes("accident")) {
-    pool.push({ label: "Mettre en place barrières et déviations · Neutraliser zone accident", priority: 2, impact: 8 });
-  }
-  if (t.includes("epidemic") || t.includes("sanitaire") || t.includes("cluster")) {
-    pool.push({ label: "Activer le plan sanitaire · Créer un foyer de tri et confinement", priority: 1, impact: 11 });
-  }
-  if (t.includes("industrial") || t.includes("industriel") || t.includes("explosion")) {
-    pool.push({ label: "Mettre en place périmètre de sécurité · Évacuer zone 500m", priority: 1, impact: 10 });
-  }
-  if (t.includes("landslide") || t.includes("glissement")) {
-    pool.push({ label: "Évacuer zones en aval · Fermer routes exposées aux éboulements", priority: 2, impact: 9 });
-  }
-  if (t.includes("storm") || t.includes("orage") || t.includes("tempete")) {
-    pool.push({ label: "Couper réseau électrique zones sensibles · Prépositionner équipes réparation", priority: 2, impact: 8 });
-  }
+  if (d.addUnits < 3 && simScore > 45) add("deploy_units", 1, 10);
+  if (d.addHospitalBeds < 40 && simScore > 45) add("open_beds", 2, 7);
+  if (d.windMult > 1.15 && (t.includes("fire") || t.includes("feu"))) add("air_assets", 1, 12);
+  if (d.rainAddMm > 40 && (t.includes("flood") || t.includes("inond") || t.includes("crue"))) add("evacuate_basins", 1, 13);
+  if (d.seismicAddMag > 0.3 && (t.includes("earthquake") || t.includes("seisme"))) add("orsec_quake", 1, 14);
+  if (t.includes("road") || t.includes("routier") || t.includes("accident")) add("road_closures", 2, 8);
+  if (t.includes("epidemic") || t.includes("sanitaire") || t.includes("cluster")) add("health_plan", 1, 11);
+  if (t.includes("industrial") || t.includes("industriel") || t.includes("explosion")) add("safety_perimeter", 1, 10);
+  if (t.includes("landslide") || t.includes("glissement")) add("landslide_evacuation", 2, 9);
+  if (t.includes("storm") || t.includes("orage") || t.includes("tempete")) add("storm_power", 2, 8);
 
-  // Toujours 3 actions : compléter par des actions génériques
-  const generic: { label: string; priority: 2 | 3; impact: number }[] = [
-    { label: "Préparer un point situation toutes les 30 minutes", priority: 3, impact: 5 },
-    { label: "Renforcer la conscience situationnelle des unités sur le terrain", priority: 3, impact: 3 },
-    { label: "Mettre en alerte les cellules de crise interministérielles", priority: 3, impact: 3 },
-    { label: "Prévoir des points de ravitaillement logistique", priority: 3, impact: 4 },
-    { label: "Communiquer consignes de sécurité à la population via canaux officiels", priority: 2, impact: 5 },
+  // Toujours trois actions : la liste se complète par des actions génériques.
+  const generic: WhatIfAction[] = [
+    { key: "sitrep", priority: 3, estimatedImpact: 5 },
+    { key: "field_awareness", priority: 3, estimatedImpact: 3 },
+    { key: "crisis_cells", priority: 3, estimatedImpact: 3 },
+    { key: "supply_points", priority: 3, estimatedImpact: 4 },
+    { key: "public_guidance", priority: 2, estimatedImpact: 5 },
   ];
-
   for (const g of generic) if (pool.length < 3) pool.push(g);
 
-  // Tri par priorité puis impact décroissant
-  pool.sort((a, b) => a.priority - b.priority || b.impact - a.impact);
-
-  return pool.slice(0, 3).map((p) => ({
-    label: p.label,
-    priority: p.priority,
-    estimatedImpact: p.impact,
-  }));
+  // Tri par priorité, puis par impact décroissant.
+  pool.sort((a, b) => a.priority - b.priority || b.estimatedImpact - a.estimatedImpact);
+  return pool.slice(0, 3);
 }

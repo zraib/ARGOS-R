@@ -1,14 +1,32 @@
 // ============================================================================
-// ARGOS — modèle de navigation
-// Reprend la barre latérale du design : items simples + trois groupes dépliables
-// (Ressources, Gestion de désastres, Commandement). `key` choisit l'icône et le
-// libellé i18n ; `href` est la vraie route Next.js.
+// IRIS — modèle de navigation
+//
+// La plateforme s'ouvre sur un accueil à QUATRE sections, et chaque écran
+// appartient à une seule d'entre elles :
+//
+//   Anticipation  veiller, prévoir, planifier (ORSEC)
+//   Capacité      les moyens opérationnels sur lesquels on peut compter
+//   Opérations    la mosaïque des incidents et la conduite de chacun
+//   Simulation    jouer un scénario avant qu'il n'arrive
+//
+// Les comptes, les réglages et le profil vivent à part, dans l'Administration.
+//
+// `key` est l'identifiant STABLE d'un écran : c'est lui que portent les
+// interrupteurs de module et la matrice rôle → fonctionnalités de l'API. Il
+// choisit aussi l'icône et le libellé ; `href` est la vraie route Next.js.
+// Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées — voir
+// `legacy-routes.mjs` à la racine de l'application web.
 // ============================================================================
 
 import type { Dict } from "@/lib/i18n/translations";
-import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { NAV_ICONS, UI_ICONS, TYPE_ICONS, KPI_ICONS } from "@/lib/icons";
 import { AI_ENABLED } from "@/lib/ai/config";
 import type { Role } from "@/lib/roles";
+import { mayRead, type Permissions } from "@/lib/permissions";
+
+export type SectionKey = "anticipation" | "capacite" | "operations" | "simulation";
+/** Une aire de navigation : l'une des quatre sections, ou l'administration. */
+export type AreaKey = SectionKey | "admin";
 
 export type NavKey =
   | "dashboard" | "incidents" | "map" | "seismic" | "dispatch" | "triage"
@@ -23,141 +41,374 @@ export type NavKey =
   | "trackers"
   // Réseau opérationnel : unités + abris (lot OPSnet).
   | "opsnet"
-  | "morgue";
+  | "morgue"
+  // --- écrans nés avec les quatre sections ---
+  /** Accueil d'Anticipation : la veille (niveau d'alerte, séismes, fil). */
+  | "watch"
+  /** Prédiction : conscience situationnelle et risques calculés. */
+  | "prediction"
+  /** Accueil de Capacité : synthèse des moyens. */
+  | "capacity"
+  /** Accueil d'Opérations : la mosaïque des incidents. */
+  | "mosaic"
+  /** Accueil de Simulation : les simulateurs. */
+  | "simulators"
+  | "simNrbc" | "simFire" | "simFlood" | "simAir"
+  /** Accueil de l'administration. */
+  | "admin";
 
-export type GroupKey = "res" | "dis" | "cmd";
+export type GroupKey =
+  | "veille" | "prevision" | "planification"
+  | "forces" | "sante" | "soutien" | "responsabilites"
+  | "incidents" | "conduite" | "suivi" | "liaison"
+  | "scenarios" | "referentiels"
+  | "comptes";
 
 export interface NavItem {
-  kind: "item";
   key: NavKey;
   href: string;
   icon: string;
-  /** si présent, item visible seulement pour ces rôles (filtré dans la Sidebar) */
+  /** Si présent, écran visible seulement pour ces rôles. */
   roles?: Role[];
+  /**
+   * Module dont dépend la visibilité (interrupteur + matrice de rôle) quand ce
+   * n'est pas l'écran lui-même : un simulateur posé sur la carte suit la carte.
+   */
+  gate?: NavKey;
+  /**
+   * Permission de lecture sans laquelle le serveur ne sert pas les données de
+   * l'écran (`"seismic:view"`). Un rôle qui ne la détient pas ne voit pas
+   * l'écran ; tant que les permissions de la session sont inconnues, il reste.
+   */
+  needs?: string;
+  /** L'écran occupe toute la surface utile (carte) : ni marge ni en-tête de page. */
+  bleed?: boolean;
 }
 
 export interface NavGroup {
-  kind: "group";
   key: GroupKey;
-  icon: string;
-  children: NavItem[];
+  items: NavItem[];
 }
 
-export type NavEntry = NavItem | NavGroup;
+export interface NavArea {
+  key: AreaKey;
+  href: string;
+  icon: string;
+  /** Page d'accueil de l'aire : toujours en tête du menu, hors groupe. */
+  home: NavItem;
+  groups: NavGroup[];
+}
 
-const item = (key: NavKey, href: string): NavItem => ({ kind: "item", key, href, icon: NAV_ICONS[key as keyof typeof NAV_ICONS] ?? "" });
+/** Les cinq responsables d'entité : leur écran est « Ma responsabilité ». */
+const RESPONSABLES: Role[] = ["resp_hospital", "resp_unit", "resp_shelter", "resp_morgue", "resp_equipment"];
+/**
+ * Rôles détenant `nrbc:view` / `tracking:view` côté API. Les cinq responsables
+ * d'entité ne l'ont pas : leur montrer l'entrée serait un cul-de-sac (403 puis
+ * liste vide). L'API reste l'autorité ; ceci ne fait que masquer l'impasse.
+ */
+const CONDUITE: Role[] = ["superadmin", "admin", "strategic", "place_arme", "wali", "opcom", "tacom", "bluecell", "greencell", "orangecell"];
 
 export const HREF: Record<NavKey, string> = {
-  dashboard: "/dashboard",
-  incidents: "/incidents",
-  map: "/map",
-  seismic: "/seismologie",
-  dispatch: "/repartition",
-  triage: "/triage",
-  equip: "/inventaire",
-  units: "/equipes",
-  personnel: "/personnel",
-  workorders: "/bons-de-travail",
-  hospitals: "/hospinet",
-  ics: "/ics",
-  damage: "/dommages",
-  shelters: "/abris",
-  orsec: "/orsec",
-  plans: "/plans",
-  comms: "/communication",
-  reports: "/rapports",
-  analytics: "/analytique",
+  // --- Anticipation ---
+  watch: "/anticipation",
+  seismic: "/anticipation/sismologie",
+  prediction: "/anticipation/prediction",
+  analytics: "/anticipation/analytique",
+  orsec: "/anticipation/orsec",
+  plans: "/anticipation/plans",
+  // --- Capacité ---
+  capacity: "/capacite",
+  units: "/capacite/unites",
+  personnel: "/capacite/personnel",
+  opsnet: "/capacite/opsnet",
+  trackers: "/capacite/traceurs",
+  hospitals: "/capacite/hospinet",
+  morgue: "/capacite/morgue",
+  equip: "/capacite/moyens",
+  shelters: "/capacite/abris",
+  myresp: "/capacite/ma-responsabilite",
+  myrespManage: "/capacite/ma-responsabilite/gestion",
+  supervision: "/capacite/supervision",
+  // --- Opérations ---
+  mosaic: "/operations",
+  incidents: "/operations/incidents",
+  dashboard: "/operations/situation",
+  map: "/operations/carte",
+  dispatch: "/operations/repartition",
+  triage: "/operations/triage",
+  workorders: "/operations/bons-de-travail",
+  damage: "/operations/dommages",
+  ics: "/operations/ics",
+  reports: "/operations/rapports",
+  comms: "/operations/communication",
+  // --- Simulation ---
+  simulators: "/simulation",
+  simNrbc: "/simulation/nrbc",
+  simFire: "/simulation/feux",
+  simFlood: "/simulation/crues",
+  simAir: "/simulation/trafic-aerien",
+  simulation: "/simulation/what-if",
+  chemlib: "/simulation/substances",
+  // --- Administration ---
+  admin: "/administration",
+  users: "/administration/utilisateurs",
+  settings: "/administration/parametres",
+  // L'assistant n'a pas d'écran : c'est la fenêtre flottante (⌘K). La clé
+  // existe pour son interrupteur de module.
   assistant: "/assistant",
-  simulation: "/simulation",
-  users: "/utilisateurs",
-  settings: "/parametres",
-  myresp: "/ma-responsabilite",
-  myrespManage: "/ma-responsabilite/gestion",
-  supervision: "/responsabilites",
-  chemlib: "/substances",
-  trackers: "/traceurs",
-  opsnet: "/opsnet",
-  morgue: "/morgue",
 };
 
-export const NAV: NavEntry[] = [
-  item("dashboard", HREF.dashboard),
-  // « Ma responsabilité » — visible des seuls rôles rattachés à une entité.
-  { kind: "item", key: "myresp", href: HREF.myresp, icon: UI_ICONS.shield, roles: ["resp_hospital", "resp_unit", "resp_shelter", "resp_morgue", "resp_equipment"] },
-  { kind: "item", key: "myrespManage", href: HREF.myrespManage, icon: UI_ICONS.edit, roles: ["resp_hospital", "resp_unit", "resp_shelter", "resp_morgue", "resp_equipment"] },
-  item("incidents", HREF.incidents),
-  item("map", HREF.map),
-  item("seismic", HREF.seismic),
-  item("dispatch", HREF.dispatch),
-  item("triage", HREF.triage),
-  // Bibliothèque des substances dangereuses. SORTIE du groupe « Ressources »
-  // (lot N-5) : ce n'est pas un stock à gérer mais un référentiel qu'on
-  // consulte en intervention, et l'enfouir sous un groupe replié coûtait deux
-  // gestes au moment où l'on en a le moins. Posée juste au-dessus de son
-  // ancien emplacement, pour que ceux qui l'y connaissaient la retrouvent.
-  //
-  // Restreinte aux rôles détenant `nrbc:view` côté API — les cinq responsables
-  // d'entité ne l'ont pas, et l'écran leur renverrait 403 puis une liste vide.
-  // L'API reste l'autorité ; ceci ne fait que masquer un cul-de-sac.
-  // Traceurs GPS. Restreint aux rôles détenant `tracking:view` côté API — les
-  // cinq responsables d'entité ne l'ont pas, et l'écran leur renverrait 403.
-  // Posé juste avant les substances : deux référentiels que l'on consulte en
-  // intervention, dans le même bloc de l'œil.
+/** Adresse du profil (hors aire) et de l'accueil. */
+export const PROFILE_HREF = "/profil";
+export const HOME_HREF = "/";
+
+/** Fiche d'un incident (tableau de bord de l'opération). */
+export function incidentHref(id: string): string {
+  return `${HREF.incidents}/${encodeURIComponent(id)}`;
+}
+
+const ICONS: Record<NavKey, string> = {
+  watch: UI_ICONS.eye,
+  seismic: NAV_ICONS.seismic,
+  prediction: NAV_ICONS.assistant,
+  analytics: NAV_ICONS.analytics,
+  orsec: NAV_ICONS.cmd,
+  plans: NAV_ICONS.plans,
+  capacity: NAV_ICONS.dashboard,
+  units: NAV_ICONS.units,
+  personnel: KPI_ICONS.personnel,
+  opsnet: NAV_ICONS.opsnet,
+  trackers: NAV_ICONS.trackers,
+  hospitals: NAV_ICONS.hospitals,
+  morgue: NAV_ICONS.morgue,
+  equip: NAV_ICONS.res,
+  shelters: NAV_ICONS.shelters,
+  myresp: UI_ICONS.shield,
+  myrespManage: UI_ICONS.edit,
+  supervision: UI_ICONS.shield,
+  mosaic: NAV_ICONS.dashboard,
+  incidents: NAV_ICONS.incidents,
+  dashboard: UI_ICONS.flag,
+  map: NAV_ICONS.map,
+  dispatch: NAV_ICONS.dispatch,
+  triage: NAV_ICONS.triage,
+  workorders: NAV_ICONS.dis,
+  damage: NAV_ICONS.damage,
+  ics: NAV_ICONS.plans,
+  reports: NAV_ICONS.reports,
+  comms: NAV_ICONS.comms,
+  simulators: NAV_ICONS.dashboard,
+  simNrbc: UI_ICONS.nrbc,
+  simFire: TYPE_ICONS.wildfire,
+  simFlood: TYPE_ICONS.flood,
+  simAir: UI_ICONS.plane,
+  simulation: NAV_ICONS.assistant,
+  chemlib: NAV_ICONS.chemlib,
+  admin: NAV_ICONS.settings,
+  users: UI_ICONS.users,
+  settings: NAV_ICONS.settings,
+  assistant: NAV_ICONS.assistant,
+};
+
+type ItemOptions = Omit<NavItem, "key" | "href" | "icon">;
+const item = (key: NavKey, options: ItemOptions = {}): NavItem => ({ key, href: HREF[key], icon: ICONS[key], ...options });
+
+/** Icônes des aires (trait) — les quatre sections ont aussi leur objet 3D. */
+export const AREA_ICONS: Record<AreaKey, string> = {
+  anticipation: UI_ICONS.eye,
+  capacite: NAV_ICONS.units,
+  operations: NAV_ICONS.incidents,
+  simulation: NAV_ICONS.res,
+  admin: NAV_ICONS.settings,
+};
+
+export const AREAS: NavArea[] = [
   {
-    kind: "item",
-    key: "trackers",
-    href: HREF.trackers,
-    icon: NAV_ICONS.trackers,
-    roles: ["superadmin", "admin", "strategic", "place_arme", "wali", "opcom", "tacom", "bluecell", "greencell", "orangecell"],
+    key: "anticipation",
+    href: HREF.watch,
+    icon: AREA_ICONS.anticipation,
+    home: item("watch"),
+    groups: [
+      { key: "veille", items: [item("seismic", { needs: "seismic:view" })] },
+      // La prédiction lit la situation nationale : elle suit son module.
+      { key: "prevision", items: [item("prediction", { gate: "dashboard" }), item("analytics")] },
+      { key: "planification", items: [item("orsec"), item("plans")] },
+    ],
   },
   {
-    kind: "item",
-    key: "chemlib",
-    href: HREF.chemlib,
-    icon: NAV_ICONS.chemlib,
-    roles: ["superadmin", "admin", "strategic", "place_arme", "wali", "opcom", "tacom", "bluecell", "greencell", "orangecell"],
+    key: "capacite",
+    href: HREF.capacity,
+    icon: AREA_ICONS.capacite,
+    home: item("capacity"),
+    groups: [
+      {
+        key: "responsabilites",
+        items: [
+          // « Ma responsabilité » — visible des seuls rôles rattachés à une entité.
+          item("myresp", { roles: RESPONSABLES }),
+          item("myrespManage", { roles: RESPONSABLES }),
+          // Supervision des responsabilités — réservée au Super Administrateur.
+          item("supervision", { roles: ["superadmin"] }),
+        ],
+      },
+      {
+        key: "forces",
+        items: [
+          item("units"),
+          item("personnel"),
+          // OPSnet — pendant d'Hospinet pour les moyens d'action et d'accueil.
+          item("opsnet"),
+          item("trackers", { roles: CONDUITE }),
+        ],
+      },
+      {
+        key: "sante",
+        items: [
+          item("hospitals"),
+          // Service morgue — restreint aux rôles détenant `morgue:view` côté API.
+          item("morgue", { roles: [...CONDUITE, "resp_morgue", "resp_hospital"] }),
+        ],
+      },
+      { key: "soutien", items: [item("equip"), item("shelters")] },
+    ],
   },
   {
-    kind: "group",
-    key: "res",
-    icon: NAV_ICONS.res,
-    children: [item("equip", HREF.equip), item("units", HREF.units), item("personnel", HREF.personnel), item("workorders", HREF.workorders)],
+    key: "operations",
+    href: HREF.mosaic,
+    icon: AREA_ICONS.operations,
+    // La mosaïque montre les incidents : elle suit leur interrupteur.
+    home: item("mosaic", { gate: "incidents" }),
+    groups: [
+      { key: "incidents", items: [item("incidents")] },
+      {
+        key: "conduite",
+        items: [item("dashboard"), item("map", { bleed: true }), item("dispatch"), item("triage")],
+      },
+      { key: "suivi", items: [item("workorders"), item("damage"), item("ics"), item("reports")] },
+      { key: "liaison", items: [item("comms")] },
+    ],
   },
-  item("hospitals", HREF.hospitals),
-  // OPSnet — pendant d'Hospinet pour les moyens d'action et d'accueil. Posé
-  // juste après lui : un état-major lit ses deux réseaux d'affilée.
-  item("opsnet", HREF.opsnet),
-  // Service morgue — sites, morgues mobiles, registre des corps. Restreint
-  // aux rôles détenant `morgue:view` côté API (l'API reste l'autorité).
   {
-    kind: "item",
-    key: "morgue",
-    href: HREF.morgue,
-    icon: NAV_ICONS.morgue,
-    roles: ["superadmin", "admin", "strategic", "place_arme", "wali", "opcom", "tacom", "bluecell", "greencell", "orangecell", "resp_morgue", "resp_hospital"],
+    key: "simulation",
+    href: HREF.simulators,
+    icon: AREA_ICONS.simulation,
+    home: item("simulators"),
+    groups: [
+      {
+        key: "scenarios",
+        items: [
+          // Les simulateurs se jouent SUR la carte : ils suivent son interrupteur.
+          item("simNrbc", { gate: "map", roles: CONDUITE, bleed: true }),
+          item("simFire", { gate: "map", bleed: true }),
+          item("simFlood", { gate: "map", bleed: true }),
+          item("simAir", { gate: "map", needs: "aviation:view", bleed: true }),
+          item("simulation", { roles: ["superadmin", "admin", "strategic", "tacom"] }),
+        ],
+      },
+      { key: "referentiels", items: [item("chemlib", { roles: CONDUITE })] },
+    ],
   },
-  { kind: "group", key: "dis", icon: NAV_ICONS.dis, children: [item("ics", HREF.ics)] },
-  item("damage", HREF.damage),
-  item("shelters", HREF.shelters),
-  { kind: "group", key: "cmd", icon: NAV_ICONS.cmd, children: [item("orsec", HREF.orsec)] },
-  item("plans", HREF.plans),
-  item("comms", HREF.comms),
-  item("reports", HREF.reports),
-  item("analytics", HREF.analytics),
-  { kind: "item", key: "simulation", href: HREF.simulation, icon: NAV_ICONS.seismic, roles: ["superadmin", "admin", "strategic", "tacom"] },
-  // Gestion des utilisateurs — Super Administrateur et Administrateur.
-  { kind: "item", key: "users", href: HREF.users, icon: UI_ICONS.users, roles: ["superadmin", "admin"] },
-  // Paramètres — réservé au Super Administrateur (filtré dans la Sidebar).
-  // Supervision des responsabilités — réservée au Super Administrateur.
-  { kind: "item", key: "supervision", href: HREF.supervision, icon: UI_ICONS.shield, roles: ["superadmin"] },
-  { kind: "item", key: "settings", href: HREF.settings, icon: NAV_ICONS.settings, roles: ["superadmin"] },
+  {
+    key: "admin",
+    href: HREF.admin,
+    icon: AREA_ICONS.admin,
+    home: item("admin", { roles: ["superadmin", "admin"] }),
+    groups: [
+      {
+        key: "comptes",
+        items: [
+          // Gestion des utilisateurs — Super Administrateur et Administrateur.
+          item("users", { roles: ["superadmin", "admin"] }),
+          // Paramètres — réservés au Super Administrateur.
+          item("settings", { roles: ["superadmin"] }),
+        ],
+      },
+    ],
+  },
 ];
 
-/** Écrans encore rendus en « module en préparation » (aucun restant). */
-export const STUB_KEYS: NavKey[] = [];
+/** Les quatre sections de l'accueil, dans l'ordre de l'écran. */
+export const SECTION_KEYS: SectionKey[] = ["anticipation", "capacite", "operations", "simulation"];
+export const SECTIONS: NavArea[] = AREAS.filter((a) => a.key !== "admin");
+
+/** Les écrans d'une aire, accueil en tête. */
+export function areaItems(area: NavArea): NavItem[] {
+  return [area.home, ...area.groups.flatMap((g) => g.items)];
+}
+
+/** Tous les écrans, à plat. */
+export const NAV_ITEMS: NavItem[] = AREAS.flatMap(areaItems);
+
+const ITEM_BY_KEY = new Map<NavKey, NavItem>(NAV_ITEMS.map((it) => [it.key, it]));
+const AREA_BY_KEY = new Map<NavKey, AreaKey>(AREAS.flatMap((a) => areaItems(a).map((it) => [it.key, a.key] as const)));
+
+export function navItem(key: NavKey): NavItem | null {
+  return ITEM_BY_KEY.get(key) ?? null;
+}
+export function areaOf(key: NavKey): AreaKey | null {
+  return AREA_BY_KEY.get(key) ?? null;
+}
+export function areaDef(key: AreaKey): NavArea {
+  return AREAS.find((a) => a.key === key)!;
+}
+
+/** Ce qu'il faut savoir de la session pour décider de ce qu'elle voit. */
+export interface NavContext {
+  role: Role;
+  /** Interrupteurs globaux de module (faux = coupé pour tout le monde). */
+  flags: Record<string, boolean>;
+  /** Matrice rôle → fonctionnalités servie par l'API. */
+  roleFeatures: Partial<Record<Role, Record<string, boolean>>>;
+  /** Permissions effectives du rôle actif (`/iam/me`) ; absentes ou `null` tant qu'elles ne sont pas lues. */
+  permissions?: Permissions;
+}
+
+/** Le module est-il ouvert à ce rôle (interrupteur global + matrice) ? */
+export function moduleEnabled(key: NavKey, ctx: NavContext): boolean {
+  return ctx.flags[key] !== false && ctx.roleFeatures[ctx.role]?.[key] !== false;
+}
 
 /**
- * Modules pilotables par feature flag (§6.15). Le tableau de bord et les
+ * Un écran est visible s'il n'est pas réservé à d'autres rôles, si le rôle
+ * détient la permission de lecture qu'il exige (`needs`) et si son module (ou
+ * celui dont il dépend) est ouvert. Le masquage n'est pas une sécurité —
+ * l'API refuse de toute façon — mais un menu qui montre un cul-de-sac est un
+ * défaut d'ergonomie.
+ */
+export function itemVisible(it: NavItem, ctx: NavContext): boolean {
+  if (it.roles && !it.roles.includes(ctx.role)) return false;
+  if (it.needs && !mayRead(ctx.permissions ?? null, it.needs)) return false;
+  return moduleEnabled(it.gate ?? it.key, ctx);
+}
+
+/** Les groupes d'une aire, réduits à ce que la session voit (groupes vides retirés). */
+export function visibleGroups(area: NavArea, ctx: NavContext): NavGroup[] {
+  return area.groups
+    .map((g) => ({ ...g, items: g.items.filter((it) => itemVisible(it, ctx)) }))
+    .filter((g) => g.items.length > 0);
+}
+
+/**
+ * Une aire est ouverte à la session s'il lui reste au moins un écran : une
+ * aire réduite à sa page d'accueil n'a rien à offrir.
+ */
+export function areaVisible(area: NavArea, ctx: NavContext): boolean {
+  if (area.home.roles && !area.home.roles.includes(ctx.role)) return false;
+  return visibleGroups(area, ctx).length > 0;
+}
+
+/**
+ * Où mène l'entrée d'une aire : sa page d'accueil, ou son premier écran ouvert
+ * quand le module de l'accueil est coupé pour la session (Opérations sans le
+ * module Incidents garde sa messagerie et ses rapports).
+ */
+export function areaEntryHref(area: NavArea, ctx: NavContext): string {
+  if (itemVisible(area.home, ctx)) return area.href;
+  return visibleGroups(area, ctx)[0]?.items[0]?.href ?? area.href;
+}
+
+/**
+ * Modules pilotables par feature flag (§6.15). La situation nationale et les
  * Paramètres restent toujours actifs. `assistant` suit le flag de build AI_ENABLED.
  */
 export const FLAGGABLE_KEYS: NavKey[] = [
@@ -171,13 +422,12 @@ export const DEFAULT_FLAGS: Record<string, boolean> = Object.fromEntries(
   FLAGGABLE_KEYS.map((k) => [k, (k === "assistant" || k === "simulation") ? AI_ENABLED : true]),
 );
 
-/** Résout un chemin vers la clé de module courante (pour la garde de route). */
 /**
  * Clé de navigation d'un chemin.
  *
- * Le chemin le plus LONG l'emporte : « /ma-responsabilite/gestion » appartient à
- * `myrespManage`, pas à `myresp`, même si ce dernier en est un préfixe. Avec le
- * premier trouvé, l'en-tête titrait « Ma responsabilité » sur l'écran de gestion.
+ * Le chemin le plus LONG l'emporte : « /capacite/ma-responsabilite/gestion »
+ * appartient à `myrespManage`, pas à `myresp`, et « /operations/carte » à `map`,
+ * pas à l'accueil de la section dont il porte le préfixe.
  */
 export function keyForPath(pathname: string): NavKey | null {
   let meilleur: [NavKey, string] | null = null;
@@ -188,21 +438,90 @@ export function keyForPath(pathname: string): NavKey | null {
   return meilleur ? meilleur[0] : null;
 }
 
-const LABEL_KEYS: Record<NavKey | GroupKey, keyof Dict> = {
-  dashboard: "nav_dash", incidents: "nav_inc", map: "nav_map", seismic: "nav_seismic", dispatch: "nav_dispatch", triage: "nav_triage",
+/** L'aire à laquelle appartient un chemin (`null` : accueil, profil, inconnu). */
+export function areaForPath(pathname: string): AreaKey | null {
+  const key = keyForPath(pathname);
+  if (key) return areaOf(key);
+  for (const a of AREAS) if (pathname === a.href || pathname.startsWith(a.href + "/")) return a.key;
+  return null;
+}
+
+/**
+ * Module qui garde un chemin (pour la garde de route) : l'écran lui-même, ou
+ * le module dont il dépend. `null` : rien à garder.
+ */
+export function gateForPath(pathname: string): NavItem | null {
+  const key = keyForPath(pathname);
+  return key ? navItem(key) : null;
+}
+
+const LABEL_KEYS: Record<NavKey, keyof Dict> = {
+  dashboard: "nav_dash", incidents: "nav_inc_list", map: "nav_map", seismic: "nav_seismic", dispatch: "nav_dispatch", triage: "nav_triage",
   equip: "nav_equip", units: "nav_units", personnel: "nav_pers", workorders: "nav_wo",
   hospitals: "nav_hosp", ics: "nav_ics", damage: "nav_damage", shelters: "nav_shelters",
   orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", myrespManage: "nav_myresp_manage", supervision: "nav_supervision",
-  res: "nav_res", dis: "nav_dis", cmd: "nav_cmd", chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue",
+  chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue",
+  watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
+  simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air",
+  admin: "nav_admin_home",
 };
 
-export function navLabel(key: NavKey | GroupKey, t: Dict): string {
+const AREA_LABEL_KEYS: Record<AreaKey, keyof Dict> = {
+  anticipation: "sec_anticipation",
+  capacite: "sec_capacite",
+  operations: "sec_operations",
+  simulation: "sec_simulation",
+  admin: "nav_admin",
+};
+
+const GROUP_LABEL_KEYS: Record<GroupKey, keyof Dict> = {
+  veille: "grp_veille", prevision: "grp_prevision", planification: "grp_planification",
+  forces: "grp_forces", sante: "grp_sante", soutien: "grp_soutien", responsabilites: "grp_responsabilites",
+  incidents: "grp_incidents", conduite: "grp_conduite", suivi: "grp_suivi", liaison: "grp_liaison",
+  scenarios: "grp_scenarios", referentiels: "grp_referentiels",
+  comptes: "grp_comptes",
+};
+
+export function navLabel(key: NavKey, t: Dict): string {
   return t[LABEL_KEYS[key]];
 }
+export function areaLabel(key: AreaKey, t: Dict): string {
+  return t[AREA_LABEL_KEYS[key]];
+}
+export function groupLabel(key: GroupKey, t: Dict): string {
+  return t[GROUP_LABEL_KEYS[key]];
+}
 
-/** Résout un chemin vers le libellé de l'écran courant (pour l'en-tête). */
-export function screenTitle(pathname: string, t: Dict): string {
-  if (pathname === "/profil" || pathname.startsWith("/profil/")) return t.pr_title;
+/**
+ * Une fiche vit SOUS son écran (un incident sous le registre) : l'adresse donne
+ * alors l'écran parent et la référence de la fiche, lue telle quelle si elle
+ * est mal encodée. Nul hors fiche.
+ */
+export function detailOf(pathname: string): { parent: string; ref: string } | null {
   const key = keyForPath(pathname);
-  return key ? navLabel(key, t) : t.nav_dash;
+  if (!key || !pathname.startsWith(HREF[key] + "/")) return null;
+  const segment = pathname.slice(HREF[key].length + 1).split("/")[0];
+  try {
+    return { parent: HREF[key], ref: decodeURIComponent(segment) };
+  } catch {
+    return { parent: HREF[key], ref: segment };
+  }
+}
+
+/** Résout un chemin vers le libellé de l'écran courant (titre de page, onglet). */
+export function screenTitle(pathname: string, t: Dict): string {
+  if (pathname === PROFILE_HREF || pathname.startsWith(PROFILE_HREF + "/")) return t.pr_title;
+  const key = keyForPath(pathname);
+  return key ? navLabel(key, t) : t.nav_home;
+}
+
+/**
+ * Titre de l'onglet du navigateur : la fiche ou l'écran, puis sa section quand
+ * le libellé seul ne dit pas où l'on est (« Vue d'ensemble · Capacité »).
+ */
+export function documentTitle(pathname: string, t: Dict): string {
+  const ecran = detailOf(pathname)?.ref ?? screenTitle(pathname, t);
+  const aire = areaForPath(pathname);
+  const section = aire ? areaLabel(aire, t) : null;
+  return section && section !== ecran ? `${ecran} · ${section}` : ecran;
 }

@@ -4,9 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, POST_FILL, pickGroups, type PickItem } from "@/lib/posts";
 import { isOnlineAs } from "@/lib/responsibles";
-import { Switch } from "@/app/map/_parts/Switch";
+import { SwitchRow } from "@/components/map/parts/Switch";
+import { PanelBody } from "@/components/map/parts/Panel";
+import { Encart } from "@/components/map/parts/simui";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { MAP_FIELD } from "@/lib/map/overlay";
 import type { PostKind } from "@/lib/types";
 
 // ============================================================================
@@ -28,6 +33,7 @@ export function postKindLabel(kind: PostKind, t: ReturnType<typeof useDict>, m: 
 export function PostToolbox() {
   const t = useDict();
   const m = useModules();
+  const f = useFormat();
   const mapEdit = useArgos((s) => s.mapEdit);
   const setMapEdit = useArgos((s) => s.setMapEdit);
   const armedPost = useArgos((s) => s.armedPost);
@@ -53,101 +59,102 @@ export function PostToolbox() {
   const isArmed = (i: PickItem) => !!armedPost && armedPost.kind === i.pick.kind && armedPost.matricule === i.pick.matricule && armedPost.entityId === i.pick.entityId;
 
   return (
-    <div className="flex flex-col gap-3 text-[14px] text-white/85">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-bold text-white/90">{t.map_edit_mode}</span>
-        <button type="button" onClick={() => setMapEdit(!mapEdit)} aria-label={t.map_edit_mode} aria-pressed={mapEdit} className="cible-tactile flex items-center justify-center">
-          <Switch on={mapEdit} />
-        </button>
+    <PanelBody>
+      <div className="flex flex-col gap-1">
+        <SwitchRow label={<span className="font-semibold">{t.map_edit_mode}</span>} on={mapEdit} onToggle={() => setMapEdit(!mapEdit)} />
+        <p className="text-[12px] leading-snug text-fg-2">{t.map_edit_hint}</p>
       </div>
-      <p className="text-[12px] leading-snug text-white/60">{t.map_edit_hint}</p>
+
+      {mapEdit && armedPost && (
+        <Encart role="status">
+          {t.map_edit_armed} — <bdi className="font-semibold text-fg">{armedPost.title}</bdi>
+        </Encart>
+      )}
 
       {mapEdit && (
         <>
-          <input
-            className="w-full rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[13px] text-white placeholder:text-white/40 focus:border-or-400 focus:outline-none"
-            placeholder={t.post_search}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {groups.map((g) => {
-            const items = g.items.filter(matches);
-            const libres = g.items.filter((i) => !i.placedOn && !i.deployedOn).length;
-            const ouvert = open[g.kind] ?? (!!q || g.items.length <= 4);
-            return (
-              <div key={g.kind} className="border-t border-white/10 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setOpen((o) => ({ ...o, [g.kind]: !ouvert }))}
-                  aria-expanded={ouvert}
-                  className="flex w-full items-center gap-2 text-start"
-                >
-                  <Icon path={UI_ICONS.chevronRight} size={10} strokeWidth={2.5} className="shrink-0 transition-transform" style={{ transform: ouvert ? "rotate(90deg)" : undefined }} />
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-black/40" style={{ background: POST_FILL[g.kind] }} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate font-semibold text-white/90">{postKindLabel(g.kind, t, m)}</span>
-                  <span className="shrink-0 text-[11px] text-white/50">
-                    {libres} {libres > 1 ? t.post_available_many : t.post_available} · {g.items.length}
-                  </span>
-                </button>
-                {ouvert && (
-                  <div className="mt-1.5 flex flex-col gap-1">
-                    {items.length === 0 && <p className="ps-4 text-[12px] text-white/45">{t.post_none_kind}</p>}
-                    {items.map((i) => {
-                      const key = i.pick.matricule ?? i.pick.entityId ?? i.pick.title;
-                      const armed = isArmed(i);
-                      const inactif = !!i.placedOn;
-                      // Présent sous CE rôle : connecté comme OPCOM, on n'est pas là comme cellule.
-                      const present = !!i.pick.matricule && isOnlineAs(online, i.pick.matricule, g.kind);
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          draggable={!inactif}
-                          disabled={inactif}
-                          title={i.placedOn ? `${t.post_placed_on} ${i.placedOn}` : i.deployedOn ? `${t.post_deployed_on} ${i.deployedOn}` : undefined}
-                          onDragStart={(e) => {
-                            e.dataTransfer.setData(POST_DRAG_MIME, JSON.stringify(i.pick));
-                            e.dataTransfer.effectAllowed = "copy";
-                          }}
-                          onClick={() => armPost(armed ? null : i.pick)}
-                          aria-pressed={armed}
-                          className={`flex min-h-11 items-center gap-2 rounded-lg border px-2 py-1.5 text-start transition-colors ${
-                            inactif
-                              ? "cursor-not-allowed border-white/10 bg-white/[0.03] text-white/35"
-                              : armed
-                                ? "cursor-grab border-or-400 bg-or-500/20 text-or-300 active:cursor-grabbing"
-                                : "cursor-grab border-white/15 bg-white/5 text-white/85 hover:bg-white/10 active:cursor-grabbing"
-                          }`}
-                        >
-                          {i.pick.matricule && (
-                            <span className={`h-2 w-2 shrink-0 rounded-full ${present ? "bg-green-500" : "bg-gray-500"}`} aria-hidden="true" />
-                          )}
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-semibold">{i.pick.title}</span>
-                            <span className="block truncate text-[11px] text-white/50">
-                              {i.placedOn
-                                ? `${t.post_placed_on} ${i.placedOn}`
-                                : i.deployedOn
-                                  ? `${t.post_deployed_on} ${i.deployedOn}`
-                                  : (i.sub ?? t.post_available)}
+          <input className={MAP_FIELD} type="search" placeholder={t.post_search} aria-label={t.post_search} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <div className="flex flex-col">
+            {groups.map((g) => {
+              const items = g.items.filter(matches);
+              const libres = g.items.filter((i) => !i.placedOn && !i.deployedOn).length;
+              const ouvert = open[g.kind] ?? (!!q || g.items.length <= 4);
+              return (
+                <section key={g.kind} className="border-t border-line py-1.5 first:border-t-0 first:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => setOpen((o) => ({ ...o, [g.kind]: !ouvert }))}
+                    aria-expanded={ouvert}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-md text-start transition-colors hover:text-accent lg:min-h-8"
+                  >
+                    <Icon path={UI_ICONS.caretDown} size={10} strokeWidth={2.5} className={`shrink-0 text-fg-3 transition-transform motion-reduce:transition-none ${ouvert ? "" : "-rotate-90 rtl:rotate-90"}`} />
+                    <span className="h-3 w-3 shrink-0 rounded-sm ring-1 ring-inset ring-fg/30" style={{ background: POST_FILL[g.kind] }} aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">{postKindLabel(g.kind, t, m)}</span>
+                    <span className="shrink-0 text-[11.5px] tabular-nums text-fg-3">
+                      {tpl(m.carte.post_free, { n: f.n(libres), total: f.n(g.items.length) })}
+                    </span>
+                  </button>
+                  {ouvert && (
+                    <div className="mt-1 flex flex-col gap-1.5">
+                      {items.length === 0 && <p className="ps-5 text-[12px] text-fg-3">{t.post_none_kind}</p>}
+                      {items.map((i) => {
+                        const key = i.pick.matricule ?? i.pick.entityId ?? i.pick.title;
+                        const armed = isArmed(i);
+                        const inactif = !!i.placedOn;
+                        // Présent sous CE rôle : connecté comme OPCOM, on n'est pas là comme cellule.
+                        const present = !!i.pick.matricule && isOnlineAs(online, i.pick.matricule, g.kind);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            draggable={!inactif}
+                            disabled={inactif}
+                            title={i.placedOn ? `${t.post_placed_on} ${i.placedOn}` : i.deployedOn ? `${t.post_deployed_on} ${i.deployedOn}` : undefined}
+                            onDragStart={(e) => {
+                              e.dataTransfer.setData(POST_DRAG_MIME, JSON.stringify(i.pick));
+                              e.dataTransfer.effectAllowed = "copy";
+                            }}
+                            onClick={() => armPost(armed ? null : i.pick)}
+                            aria-pressed={armed}
+                            className={`flex min-h-11 items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-start transition-colors ${
+                              inactif
+                                ? "cursor-not-allowed border-line bg-surface-2 opacity-60"
+                                : armed
+                                  ? "cursor-grab border-accent/60 bg-accent-fill/20 active:cursor-grabbing"
+                                  : "cursor-grab border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3 active:cursor-grabbing"
+                            }`}
+                          >
+                            {i.pick.matricule && (
+                              // Présent : pastille pleine ; absent : pastille creuse — la forme double la couleur.
+                              <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${present ? "bg-emerald-500" : "border border-fg-3"}`}
+                                role="img"
+                                aria-label={present ? t.cm_online : t.cm_offline}
+                              />
+                            )}
+                            <span className="min-w-0 flex-1">
+                              <span dir="auto" className={`block truncate text-left text-[13px] font-semibold rtl:text-right ${armed ? "text-accent" : "text-fg"}`}>
+                                {i.pick.title}
+                              </span>
+                              <span className="block truncate text-[11.5px] text-fg-3">
+                                {i.placedOn
+                                  ? `${t.post_placed_on} ${i.placedOn}`
+                                  : i.deployedOn
+                                    ? `${t.post_deployed_on} ${i.deployedOn}`
+                                    : (i.sub ?? t.post_available)}
+                              </span>
                             </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
         </>
       )}
-
-      {mapEdit && armedPost && (
-        <p className="text-[12px] font-semibold text-or-300">
-          {t.map_edit_armed} — {armedPost.title}
-        </p>
-      )}
-    </div>
+    </PanelBody>
   );
 }

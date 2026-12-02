@@ -10,11 +10,14 @@
 //   2. Couche 2 — LLM local : justification en langage naturel du top 3
 //        · strictement limitée aux chiffres de la Couche 1
 //        · interdiction d'inventer faits techniques ou ordres opérationnels
-//        · fallback textuel déterministe si Ollama injoignable
+//        · fallback textuel déterministe si Ollama injoignable, écrit dans la
+//          langue de l'écran (gabarits du dictionnaire, nombres formatés)
 // ============================================================================
 
 import type { FieldHospital, Hospital, HospitalServiceKey } from "@/lib/types";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
+import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
+import { tpl } from "@/lib/i18n/format";
 import { hospitalServices, type WardsByHospital } from "@/lib/wards";
 import { haversineKm, etaMinutes } from "@/lib/reco";
 import { AI_DEFAULT_SETTINGS, AI_ENABLED, resolveProvider } from "@/lib/ai/config";
@@ -285,22 +288,49 @@ function buildUserPrompt(need: AffecteurNeed, res: AffecteurResult): string {
 
 /* ---- Fallback textuel déterministe (si LLM down) ---- */
 
-export function fallbackJustification(need: AffecteurNeed, res: AffecteurResult): string {
+/**
+ * Ce qu'il faut pour écrire la justification calculée dans la langue de
+ * l'écran : les gabarits du dictionnaire et les formateurs de nombres. Reçu en
+ * argument : ce module ne lit ni le magasin ni la langue courante.
+ */
+export interface JustificationWording {
+  /** Gabarits de phrases (`areas/sante.*`, clé `af_just`). */
+  t: SanteDict["af_just"];
+  /** Nombre avec les séparateurs de la langue. */
+  n: (v: number) => string;
+  /** Pourcentage à partir de points : 85 → « 85 % ». */
+  pct: (points: number) => string;
+}
+
+export function fallbackJustification(need: AffecteurNeed, res: AffecteurResult, w: JustificationWording): string {
+  const { t, n, pct } = w;
   if (res.empty) {
-    return `Aucun établissement classé à l'intérieur du périmètre${need.radiusKm ? ` de ${need.radiusKm} km` : ""}. ` +
-      `Étendez le rayon, activez les hôpitaux de campagne, ou réduisez les services requis.`;
+    return need.radiusKm ? tpl(t.empty_radius, { km: n(need.radiusKm) }) : t.empty;
   }
   const top = res.rows.slice(0, Math.min(3, res.rows.length));
-  const name = (r: AffecteurRow) => `${r.hospital.nom}${"ville" in r.hospital && r.hospital.ville ? ` (${r.hospital.ville})` : ""}`;
+  const name = (r: AffecteurRow) =>
+    "ville" in r.hospital && r.hospital.ville ? tpl(t.name_city, { nom: r.hospital.nom, ville: r.hospital.ville }) : r.hospital.nom;
   const parts: string[] = [];
-  parts.push(`Classement déterministe — ${top[0] ? name(top[0]) + " en tête (score " + top[0].score + "/100, ETA " + top[0].etaMin + " min, " + top[0].km + " km)." : ""}`);
+  if (top[0]) parts.push(tpl(t.head, { nom: name(top[0]), score: n(top[0].score), min: n(top[0].etaMin), km: n(top[0].km) }));
   top.forEach((r) => {
-    parts.push(`· ${name(r)} — score ${r.score} · ETA ${r.etaMin} min · ${r.km} km · occ ${r.pctOcc}% · services ${r.svcMatch[0]}/${r.svcMatch[1]} · lits libres estimés ${r.estimatedFreeBeds}.`);
+    parts.push(
+      tpl(t.row, {
+        nom: name(r),
+        score: n(r.score),
+        min: n(r.etaMin),
+        km: n(r.km),
+        p: pct(r.pctOcc),
+        a: n(r.svcMatch[0]),
+        b: n(r.svcMatch[1]),
+        lits: n(r.estimatedFreeBeds),
+      }),
+    );
   });
   const occs = res.rows.map((r) => r.pctOcc);
   const avgOcc = Math.round(occs.reduce((a, b) => a + b, 0) / Math.max(1, occs.length));
-  const saturated = res.rows.filter((r) => r.pctOcc >= 90).length;
-  parts.push(`Remarque : occupation moyenne des établissements classés = ${avgOcc}%${saturated ? ` — ${saturated} établissement(s) tendus (≥ 90%)` : ""}.`);
+  // « Saturé » au seuil des écrans d'Hospinet : 92 % et plus.
+  const saturated = res.rows.filter((r) => r.pctOcc >= 92).length;
+  parts.push(saturated ? tpl(t.note_saturated, { p: pct(avgOcc), n: n(saturated) }) : tpl(t.note, { p: pct(avgOcc) }));
   return parts.join("\n");
 }
 
@@ -317,7 +347,7 @@ const AFF_FORBIDDEN: [RegExp, string][] = [
 
 const AFF_REQUIRED_NUMBERS_MIN = 3;
 
-function sanitizeJustification(text: string, res: AffecteurResult): string {
+function sanitizeJustification(text: string, res: AffecteurResult, w: JustificationWording): string {
   let t = text ?? "";
   for (const [re, sub] of AFF_FORBIDDEN) t = t.replace(re, sub);
   // Nettoyage lignes vides excessives
@@ -326,16 +356,20 @@ function sanitizeJustification(text: string, res: AffecteurResult): string {
   // Vérification : minimum de chiffres présents dans le texte (garantie anti-creux)
   const nums = t.match(/\d+/g) ?? [];
   if (nums.length < AFF_REQUIRED_NUMBERS_MIN) {
-    return fallbackJustification({ victims: 0, services: [], ll: null }, res);
+    return fallbackJustification({ victims: 0, services: [], ll: null }, res, w);
   }
   return t;
 }
 
 /* ---- API publique : justification LLM avec fallback synchrone ---- */
 
-export async function justifyTop3(need: AffecteurNeed, res: AffecteurResult): Promise<{ text: string; fallback: boolean; llmError?: string }> {
+export async function justifyTop3(
+  need: AffecteurNeed,
+  res: AffecteurResult,
+  wording: JustificationWording,
+): Promise<{ text: string; fallback: boolean; llmError?: string }> {
   if (!AI_ENABLED) {
-    return { text: fallbackJustification(need, res), fallback: true };
+    return { text: fallbackJustification(need, res, wording), fallback: true };
   }
   const cfg = resolveProvider(AI_DEFAULT_SETTINGS);
   try {
@@ -345,12 +379,12 @@ export async function justifyTop3(need: AffecteurNeed, res: AffecteurResult): Pr
       { role: "user", content: user },
     ]);
     if (!result.ok) {
-      return { text: fallbackJustification(need, res), fallback: true, llmError: result.error };
+      return { text: fallbackJustification(need, res, wording), fallback: true, llmError: result.error };
     }
-    const clean = sanitizeJustification(result.text, res);
+    const clean = sanitizeJustification(result.text, res, wording);
     return { text: clean, fallback: false };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return { text: fallbackJustification(need, res), fallback: true, llmError: msg };
+    return { text: fallbackJustification(need, res, wording), fallback: true, llmError: msg };
   }
 }

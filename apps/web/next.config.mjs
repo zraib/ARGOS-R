@@ -7,6 +7,8 @@
 // le navigateur refuse la connexion et la violation apparaît en console.
 // ============================================================================
 
+import { legacyRedirects } from "./legacy-routes.mjs";
+
 /**
  * Mode des tuiles — doit rester cohérent avec `src/lib/map/tiles.ts` : seule la
  * valeur explicite `external` ouvre les fournisseurs (en production aussi,
@@ -130,6 +132,11 @@ const nextConfig = {
   // Autorise l'accès aux ressources de dev (HMR) depuis l'aperçu navigateur
   // servi sur 127.0.0.1 en plus de localhost (Next 16 bloque par défaut).
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // Les adresses d'avant le rangement en quatre sections mènent toujours à
+  // leur écran (voir legacy-routes.mjs).
+  async redirects() {
+    return legacyRedirects();
+  },
   async headers() {
     return [
       {
@@ -140,6 +147,16 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Frame-Options", value: "DENY" },
         ],
+      },
+      // Les fichiers de police ne changent pas à nom égal : le navigateur les
+      // garde un an. La feuille qui les déclare est revalidée chaque jour.
+      {
+        source: "/fonts/:fichier(.+\\.woff2?)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/fonts/fonts.css",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
       },
     ];
   },

@@ -1,6 +1,8 @@
 "use client";
 
-import { useDict, type ArgosState } from "@/lib/store";
+import { useId } from "react";
+import { tpl } from "@/lib/i18n/format";
+import { useDict, useModules, type ArgosState } from "@/lib/store";
 import type { NrbcRelease, NrbcSpill, WizardForm } from "@/lib/incidents/wizard";
 import type { Lang, NrbcFamily } from "@/lib/types";
 import { choiceCls, fieldCls, labelCls, sectionCls } from "./styles";
@@ -23,6 +25,8 @@ export function NrbcSection({
   onChange: (p: Partial<WizardForm>) => void;
 }) {
   const t = useDict();
+  const wz = useModules().operations.wizard;
+  const uid = useId();
   const familles: [NrbcFamily, string][] = [
     ["N", t.nrbc_fam_n],
     ["R", t.nrbc_fam_r],
@@ -39,56 +43,58 @@ export function NrbcSection({
   ];
   const sel = substances.find((s) => s.id === form.nrbcSubstance);
   return (
-    <div className="rounded-xl border-2 border-or-500/30 bg-or-500/5 p-3">
-      <div className={sectionCls}>{t.nrbc_section}</div>
-      <label className={labelCls}>{t.nrbc_family}</label>
-      <div className="grid grid-cols-4 gap-2">
-        {familles.map(([fam, label]) => (
-          <button key={fam} type="button" onClick={() => onChange({ nrbcFamily: fam })} className={`flex flex-col items-center ${choiceCls(form.nrbcFamily === fam)}`}>
-            <span className="text-base font-bold">{fam}</span>
-            <span className="text-center text-[10px] leading-tight">{label}</span>
-          </button>
-        ))}
-      </div>
+    <section className="rounded-xl border border-line bg-surface-2 p-3">
+      <h3 className={sectionCls}>{t.nrbc_section}</h3>
+      <fieldset>
+        <legend className={labelCls}>{t.nrbc_family}</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {familles.map(([fam, label]) => (
+            <button key={fam} type="button" aria-pressed={form.nrbcFamily === fam} onClick={() => onChange({ nrbcFamily: fam })} className={`flex flex-col items-center ${choiceCls(form.nrbcFamily === fam)}`}>
+              <span className="text-base font-bold" aria-hidden>{fam}</span>
+              <span className="text-center text-[11px] leading-tight">{label}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       {form.nrbcFamily === "C" && (
         <div className="mt-3 flex flex-col gap-3">
           <div>
-            <label className={labelCls}>{t.nrbc_substance}</label>
-            <select className={fieldCls} value={form.nrbcSubstance} onChange={(e) => onChange({ nrbcSubstance: e.target.value })}>
+            <label htmlFor={`${uid}-sub`} className={labelCls}>{t.nrbc_substance}</label>
+            <select id={`${uid}-sub`} className={fieldCls} value={form.nrbcSubstance} onChange={(e) => onChange({ nrbcSubstance: e.target.value })}>
               <option value="">{t.nrbc_substance_none}</option>
               {substances.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.labels[lang]} — UN {s.un}
+                  {s.un ? tpl(wz.substance_option, { name: s.labels[lang], un: s.un }) : s.labels[lang]}
                 </option>
               ))}
             </select>
-            {sel && !sel.ergVerified && <p className="mt-1 text-[10px] font-semibold text-or-500">{t.nrbc_unverified}</p>}
+            {sel && !sel.ergVerified && <p className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-400">{t.nrbc_unverified}</p>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className={labelCls}>{t.nrbc_spill}</label>
+            <fieldset>
+              <legend className={labelCls}>{t.nrbc_spill}</legend>
               <div className="grid grid-cols-2 gap-2">
                 {ampleurs.map(([v, label]) => (
-                  <button key={v} type="button" onClick={() => onChange({ nrbcSpill: v })} className={choiceCls(form.nrbcSpill === v)}>
+                  <button key={v} type="button" aria-pressed={form.nrbcSpill === v} onClick={() => onChange({ nrbcSpill: v })} className={choiceCls(form.nrbcSpill === v)}>
                     {label}
                   </button>
                 ))}
               </div>
-            </div>
-            <div>
-              <label className={labelCls}>{t.nrbc_release}</label>
+            </fieldset>
+            <fieldset>
+              <legend className={labelCls}>{t.nrbc_release}</legend>
               <div className="grid grid-cols-2 gap-2">
                 {rejets.map(([v, label]) => (
-                  <button key={v} type="button" onClick={() => onChange({ nrbcRelease: v })} className={choiceCls(form.nrbcRelease === v)}>
+                  <button key={v} type="button" aria-pressed={form.nrbcRelease === v} onClick={() => onChange({ nrbcRelease: v })} className={choiceCls(form.nrbcRelease === v)}>
                     {label}
                   </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

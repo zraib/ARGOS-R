@@ -12,7 +12,8 @@ import type {
   SeismicEvent,
   } from "@/lib/types";
 import { pointInMorocco } from "@/lib/map/morocco";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 
 export interface SeismicSlice {
   // --- flux sismique (EMSC) : partagé par la page /seismologie, la carte et l'alerte globale ---
@@ -51,6 +52,8 @@ export const createSeismicSlice: StateCreator<ArgosState, [], [], SeismicSlice> 
   quakeSelected: null,
   seisConfig: null,
   loadQuakes: async () => {
+    // Sismologie fermée au rôle actif : la lecture ne part pas.
+    if (!mayRead(await loadMyPermissions(), "seismic:view")) return;
     const { quakesMinMag, quakesRegion, quakes: prev, quakesOn, seisConfig } = get();
     const res = await api.getSeismicEvents(quakesMinMag, quakesRegion);
     const list = (res.data ?? []).filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lon));
@@ -78,6 +81,7 @@ export const createSeismicSlice: StateCreator<ArgosState, [], [], SeismicSlice> 
   // Configuration des alertes sismiques (chargée une fois, rafraîchie après
   // enregistrement dans les Paramètres).
   loadSeisConfig: async () => {
+    if (!mayRead(await loadMyPermissions(), "seismic:view")) return;
     try {
       const res = await api.getSeismicAlertConfig();
       const cfg = res.data;

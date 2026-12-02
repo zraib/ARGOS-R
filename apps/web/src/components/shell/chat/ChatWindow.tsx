@@ -15,6 +15,7 @@ import { CHAT_WINDOW_WIDTH, correspondentOf, isOnline } from "@/lib/chat";
 import { ATTACHMENT_ACCEPT, uploadAttachment } from "@/lib/comms/attachments";
 import { receiptState } from "@/lib/comms/receipts";
 import type { Channel, CommMessage } from "@/lib/types";
+import { HREF } from "@/lib/nav";
 
 const AUCUN: CommMessage[] = [];
 
@@ -96,17 +97,17 @@ export function ChatWindow({
   const ouvrirCentre = () => {
     selectChannel(channel.id);
     closeAll();
-    router.push("/communication");
+    router.push(HREF.comms);
   };
 
   const iconBtn =
-    "cible-tactile flex shrink-0 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white lg:min-h-0 lg:min-w-0 lg:p-1.5";
+    "cible-tactile flex shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg lg:min-h-0 lg:min-w-0 lg:p-1.5";
 
   return (
     <section
       role="dialog"
       aria-label={channel.name}
-      className={`fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-rdia-600 dark:bg-rdia-800 ${
+      className={`fixed z-40 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-overlay ${
         leaving ? "anim-fenetre-out" : "anim-fenetre-in"
       } ${mobile ? "inset-x-2" : ""}`}
       style={{
@@ -118,21 +119,20 @@ export function ChatWindow({
     >
       {/* En-tête : le correspondant, son état — ÉCRIT, pas seulement coloré —,
           et son poste sur la carte s'il est déployé. */}
-      <div className="flex shrink-0 items-center gap-2.5 bg-rdia-700 px-3 py-2 text-white dark:bg-rdia-900">
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-3 py-2">
         <div className="relative shrink-0">
           <Avatar nom={channel.name} size={32} />
           <span
             aria-hidden="true"
-            className={`absolute h-2.5 w-2.5 rounded-full border-2 border-rdia-700 dark:border-rdia-900 ${online ? "bg-green-500" : "bg-gray-400"}`}
-            style={{ bottom: -1, insetInlineEnd: -1 }}
+            className={`absolute -bottom-px -end-px h-2.5 w-2.5 rounded-full ring-2 ring-surface ${online ? "bg-emerald-500" : "border-2 border-fg-3 bg-surface"}`}
           />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            {autre && <DeployedShortcut matricule={autre} tone="dark" />}
-            <span className="min-w-0 truncate text-[13px] font-bold">{channel.name}</span>
+            {autre && <DeployedShortcut matricule={autre} />}
+            <h2 className="min-w-0 truncate text-[13px] font-semibold text-fg">{channel.name}</h2>
           </div>
-          <div className={`truncate text-[10.5px] font-semibold ${online ? "text-green-400" : "text-white/50"}`}>
+          <div className={`truncate text-[11px] font-medium ${online ? "text-emerald-700 dark:text-emerald-400" : "text-fg-3"}`}>
             {online ? t.ch_online : t.ch_offline}
           </div>
         </div>
@@ -150,10 +150,10 @@ export function ChatWindow({
         </button>
       </div>
 
-      {/* Fil en bulles : les miens à la fin de ligne, en or, avec leurs coches ; les siens au début. */}
-      <div ref={fil} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-gray-50/60 p-3 dark:bg-rdia-900/40">
+      {/* Fil en bulles : les miens à la fin de ligne, à la couleur de l'accent, avec leurs coches ; les siens au début. */}
+      <div ref={fil} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain bg-surface-2 p-3">
         {messages.length === 0 && !frappe && (
-          <p className="m-auto px-4 text-center text-[12px] leading-snug text-gray-400 dark:text-rdia-400">
+          <p className="m-auto px-4 text-center text-xs leading-snug text-fg-3">
             {tpl(t.ch_start, { nom: channel.name })}
           </p>
         )}
@@ -162,14 +162,14 @@ export function ChatWindow({
             <div
               className={`min-w-0 max-w-full break-words rounded-2xl px-3 py-1.5 text-[13px] leading-snug ${
                 m.mine
-                  ? "rounded-ee-md bg-or-500 text-rdia-900"
-                  : "rounded-es-md bg-white text-gray-800 shadow-sm dark:bg-rdia-700 dark:text-rdia-50"
+                  ? "rounded-ee-md bg-accent-fill text-accent-on"
+                  : "rounded-es-md border border-line bg-surface text-fg"
               }`}
             >
               {m.txt && <span>{m.txt}</span>}
               {m.attachment && <Attachment att={m.attachment} compact />}
             </div>
-            <span className="mt-0.5 flex items-center gap-1 px-1 font-mono text-[9.5px] text-gray-400 dark:text-rdia-400">
+            <span className="mt-0.5 flex items-center gap-1 px-1 font-mono text-[10px] text-fg-3">
               {m.time}
               {m.mine && m.id > 0 && <Receipt state={receiptState(m, autre)} tone="list" />}
             </span>
@@ -181,7 +181,7 @@ export function ChatWindow({
       {/* Saisie : 16 px sous md (iOS zoome en dessous), boutons de 44 px au doigt.
           Le fichier part dès qu'il est choisi : demander un second geste ferait
           perdre la pièce à qui presse Entrée par réflexe. */}
-      <div className="flex shrink-0 items-center gap-1 border-t border-gray-200 p-2 dark:border-rdia-600">
+      <div className="flex shrink-0 items-center gap-1 border-t border-line p-2">
         <input
           ref={fichier}
           type="file"
@@ -198,7 +198,7 @@ export function ChatWindow({
           disabled={envoiPJ}
           title={t.cm_attach}
           aria-label={t.cm_attach}
-          className="cible-tactile flex shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 disabled:opacity-40 lg:min-h-0 lg:min-w-0 lg:p-2 dark:hover:bg-rdia-600"
+          className="cible-tactile flex shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-40 lg:min-h-0 lg:min-w-0 lg:p-2"
         >
           <Icon path={UI_ICONS.paperclip} size={16} />
         </button>
@@ -229,7 +229,7 @@ export function ChatWindow({
       {(envoiPJ || erreurPJ) && (
         <p
           role={erreurPJ ? "alert" : undefined}
-          className={`px-3 pb-2 text-[11px] font-semibold ${erreurPJ ? "text-danger-400" : "text-gray-500 dark:text-rdia-300"}`}
+          className={`px-3 pb-2 text-[11px] font-medium ${erreurPJ ? "text-red-700 dark:text-danger-400" : "text-fg-2"}`}
         >
           {erreurPJ ?? t.cm_attach_sending}
         </p>

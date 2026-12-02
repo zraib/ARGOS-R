@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { tpl } from "@/lib/i18n/format";
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { deployedOn, incidentChannelId, isOnlineAs, responsibleOf, type ResponsibleKind } from "@/lib/responsibles";
 import type { Role } from "@/lib/roles";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { HREF } from "@/lib/nav";
 
 // ============================================================================
 // Le titulaire d'une entité et son état de connexion, avec de quoi lui parler.
@@ -81,7 +83,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
   const goTo = (id: string) => {
     selectChannel(id);
     setActive(id);
-    router.push("/communication");
+    router.push(HREF.comms);
   };
 
   /** La conversation directe : ouverte (ou retrouvée) côté serveur, puis sa bulle, ici même. */
@@ -92,7 +94,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
       await startChatWith(r.matricule);
       afterContact?.();
     } catch (err: unknown) {
-      showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
+      showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy(false);
     }
@@ -101,32 +103,33 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
   // En ligne SOUS le rôle qui tient la charge : un directeur connecté comme
   // TACOM n'est pas en ligne comme directeur.
   const en = !!r && isOnlineAs(online, r.matricule, r.role);
-  const label = dark ? "text-white/60" : "text-gray-400 dark:text-rdia-400";
-  const strong = dark ? "text-white" : "text-gray-800 dark:text-rdia-50";
-  const muted = dark ? "text-white/70" : "text-gray-500 dark:text-rdia-300";
-  const frame = dark ? "border-white/12" : "border-gray-200 bg-gray-50 dark:border-rdia-600 dark:bg-rdia-800/50";
+  const label = dark ? "text-white/60" : "text-fg-3";
+  const strong = dark ? "text-white" : "text-fg";
+  const muted = dark ? "text-white/70" : "text-fg-2";
+  const frame = dark ? "border-white/12" : "border-line bg-surface-2";
+  const enLigne = dark ? "text-emerald-400" : "text-emerald-700 dark:text-emerald-400";
 
   return (
-    <div className={`flex flex-col gap-2 rounded-lg border p-3 ${frame} ${className}`}>
-      <div className={`text-[10px] font-semibold uppercase tracking-wider ${label}`}>{kindLabel}</div>
+    <div className={`flex flex-col gap-2.5 rounded-xl border p-3 ${frame} ${className}`}>
+      <div className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${label}`}>{kindLabel}</div>
       {!r ? (
-        <div className={`text-xs ${muted}`}>{t.resp_none}</div>
+        <div className={`text-[13px] ${muted}`}>{t.resp_none}</div>
       ) : (
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className={`truncate text-sm font-semibold ${strong}`}>{r.grade ? `${r.grade} ${r.nom}` : r.nom}</div>
-              <div className={`truncate text-[11px] ${muted}`}>{m.roles[r.role]}</div>
+              <div className={`truncate text-xs ${muted}`}>{m.roles[r.role]}</div>
             </div>
             {/* L'état se lit au point ET au mot : jamais à la couleur seule. */}
-            <span className={`flex shrink-0 items-center gap-1.5 text-[11px] font-semibold ${en ? "text-green-600 dark:text-green-400" : muted}`}>
-              <span className={`h-2 w-2 rounded-full ${en ? "bg-green-500" : "bg-gray-400"}`} aria-hidden="true" />
+            <span className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold ${en ? enLigne : muted}`}>
+              <span className={`h-2 w-2 rounded-full ${en ? "bg-emerald-500" : dark ? "bg-white/40" : "bg-fg-3"}`} aria-hidden="true" />
               {en ? t.cm_online : t.cm_offline}
             </span>
           </div>
           {!isMe && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-primaire flex items-center gap-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-60" onClick={() => void contact()} disabled={busy}>
+              <button type="button" className="btn-primaire text-xs" onClick={() => void contact()} disabled={busy}>
                 <Icon path={UI_ICONS.hash} size={12} />
                 {busy ? t.resp_opening : t.resp_contact}
               </button>

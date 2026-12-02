@@ -6,17 +6,18 @@ export const metadata: Metadata = {
   title: "IRIS — Poste de commandement",
   description:
     "IRIS — Système Intégré de Gestion et de Coordination des Opérations de Secours. Plateforme de commandement pour la gestion de crise (vue nationale).",
-  icons: { icon: "/iris-logo.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f1f14",
+  themeColor: "#0B110F",
   width: "device-width",
   initialScale: 1,
 };
 
-// Applique la classe de thème persistée avant l'hydratation pour éviter un flash.
-const themeBootstrap = `(function(){try{var t=localStorage.getItem('kanban_rdia_theme');if((t||'dark')!=='light'){document.documentElement.classList.add('dark');}}catch(e){document.documentElement.classList.add('dark');}})();`;
+// Applique le thème, la langue et le sens d'écriture persistés AVANT
+// l'hydratation : un poste réglé en clair ou en arabe ne s'ouvre pas une
+// fraction de seconde en sombre et de gauche à droite.
+const themeBootstrap = `(function(){var r=document.documentElement;try{var t=localStorage.getItem('kanban_rdia_theme');r.classList.toggle('dark',(t||'dark')!=='light');var l=localStorage.getItem('argos_lang');if(l==='ar'||l==='en'){r.lang=l;}if(l==='ar'){r.dir='rtl';}}catch(e){r.classList.add('dark');}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

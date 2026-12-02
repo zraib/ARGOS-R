@@ -1,0 +1,306 @@
+# Design system IRIS
+
+Ce document dit **comment un écran d'IRIS doit se présenter** : les couleurs,
+les composants, le gabarit d'une page, les règles d'accessibilité. Il sert à
+qui écrit un nouvel écran comme à qui en retouche un ancien.
+
+Le code fait foi : `apps/web/src/app/globals.css` (variables),
+`apps/web/tailwind.config.ts` (classes), `apps/web/src/components/ui/`
+(composants). Les contrastes sont vérifiés par
+`src/lib/__tests__/design-tokens.test.ts`.
+
+---
+
+## 1. Principes
+
+1. **Un poste de commandement, pas une vitrine.** L'opérateur lit des états
+   sous pression. Tout ce qui n'aide pas à lire ou à agir est retiré.
+2. **La couleur a un sens, un seul.** Rouge, ambre, vert et bleu disent un
+   **état** (critique, tendu, nominal, information). L'or est l'**accent**
+   (action, sélection). La couleur d'une **section** est un **repère** (où
+   suis-je), jamais un état.
+3. **Des surfaces calmes.** Fonds presque neutres, à peine teintés du vert de
+   l'insigne ; le relief vient d'un trait fin et d'un léger écart de ton, pas
+   d'ombres appuyées ni de dégradés.
+4. **Dense mais respirant.** Corps de texte 13–14 px, chiffres alignés
+   (`tabular-nums`), marges régulières. Aucune information utile sous 11 px.
+5. **Même geste, même forme.** Un onglet, un bouton, une carte se présentent
+   pareil sur tous les écrans : on prend le composant, on ne le recopie pas.
+6. **Deux thèmes, trois langues, tous les écrans.** Sombre (par défaut) et
+   clair ; français, anglais, arabe (droite à gauche) ; du téléphone au mur
+   d'images.
+
+## 2. Couleurs
+
+### Tokens sémantiques — à utiliser dans tout code neuf
+
+Ils changent seuls avec le thème : **pas de variante `dark:` à écrire**.
+
+| Rôle | Classes | Usage |
+| --- | --- | --- |
+| Fond de l'application | `bg-app` | derrière tout |
+| Surfaces | `bg-surface`, `bg-surface-2`, `bg-surface-3` | carte ; zone en retrait (barres, puits) ; survol, puce |
+| Traits | `border-line`, `border-line-strong` | séparateurs ; contour d'une carte appuyée |
+| Contour de champ | `border-line-field` | bord d'un champ de saisie : garde 3:1 sur chaque surface (`.input-champ` le pose) |
+| Texte | `text-fg`, `text-fg-2`, `text-fg-3` | principal ; secondaire ; discret (libellé, unité) |
+| Accent (or) | `text-accent`, `bg-accent-fill` + `text-accent-on` | lien, sélection ; aplat d'un bouton |
+| Section courante | `text-sec`, `bg-sec/10`, `border-sec/40` | icône, trait d'accent, fil d'Ariane |
+| Ombres | `shadow-card`, `shadow-raised`, `shadow-overlay` | carte ; survol ; menu, modale |
+
+La couleur de section vient de l'attribut `data-section` d'un conteneur
+(`anticipation`, `capacite`, `operations`, `simulation`, `admin`). La coquille
+le pose pour l'écran courant ; une carte d'accueil le pose pour elle-même.
+
+### Couleurs d'état
+
+| État | Texte | Fond de pastille |
+| --- | --- | --- |
+| Critique, danger | `text-red-700 dark:text-danger-400` | `bg-danger-500/15` |
+| Élevé (échelle à quatre niveaux) | `text-orange-800 dark:text-orange-400` | `bg-orange-500/15` |
+| Tendu, attention | `text-amber-800 dark:text-amber-400` | `bg-amber-500/15` |
+| Nominal, disponible | `text-emerald-700 dark:text-emerald-400` | `bg-emerald-500/10` |
+| Information, en cours | `text-blue-700 dark:text-blue-400` | `bg-blue-500/10` |
+| Neutre, clôturé | `text-fg-2` | `bg-surface-3` |
+
+Ces paires tiennent 4,5:1 sur blanc comme sur leur propre fond teinté. Les
+nuances plus claires (`danger-500/600`, `amber-700`, `orange-700`) n'y
+arrivent pas en thème clair : elles ne servent pas au texte. Un compteur blanc
+sur aplat rouge prend `bg-danger-600`.
+
+Règles d'emploi :
+
+- Un état n'est **jamais porté par la couleur seule** : toujours un libellé, un
+  chiffre ou une icône avec.
+- **L'or n'est jamais un état.** Le ton `gold` de `Pill` signale une mise en
+  avant (« Meilleure option »), pas une gravité ni un statut. Une gravité
+  moyenne est ambre ; « en cours » est bleu (`Badge` de type `info`).
+- **Une échelle, un ordre** : vert, ambre, orange, rouge. Trois niveaux
+  sautent l'orange.
+- **La disponibilité d'une unité** a un seul vocabulaire et une seule table de
+  couleurs, dans `lib/helpers.ts` (`DISPO_TONE`, `DISPO_FILL`, `dispoLabel`,
+  `dispoBadge`) : Prête en vert, En alerte en ambre, Déployée en bleu. Aucun
+  écran ne garde sa propre table.
+- **Graphiques** : les couleurs de série viennent de `components/charts/palette.ts`
+  (`SERIE.critique`, `tendu`, `nominal`, `info`, `accent`), qui lit les
+  variables `--serie-*` du thème : un trait reste à 3:1 au moins sur blanc
+  comme sur fond sombre.
+- **Le bouton principal** est or en thème sombre et vert insigne en thème
+  clair : un aplat or sur blanc ne détache pas assez son contour.
+
+### Palettes historiques
+
+`rdia-*` (encres et surfaces), `or-*` (or de l'insigne) et `gray-*` existent
+toujours pour les écrans antérieurs ; leurs valeurs ont été réaccordées aux
+tokens (`gray-*` suit le thème). On ne les emploie plus dans du code neuf, et
+on les remplace par les tokens quand on retouche un écran :
+
+| Avant | Maintenant |
+| --- | --- |
+| `bg-white dark:bg-rdia-700`, `bg-white dark:bg-rdia-800` | `bg-surface` |
+| `bg-gray-50 dark:bg-rdia-900/40`, `bg-gray-100 dark:bg-rdia-800` | `bg-surface-2` |
+| `hover:bg-gray-100 dark:hover:bg-rdia-600` | `hover:bg-surface-3` |
+| `border-gray-100/200 dark:border-rdia-600/700` | `border-line` |
+| `text-rdia-600 dark:text-rdia-50`, `text-gray-800 dark:text-rdia-50` | `text-fg` |
+| `text-gray-500/600 dark:text-rdia-200/300` | `text-fg-2` |
+| `text-gray-400 dark:text-rdia-300/400` | `text-fg-3` |
+| `text-or-500`, `text-or-600 dark:text-or-400` | `text-accent` |
+
+**Interdits** : une couleur écrite en dur (`#1b4d2e`, `rgb(…)`) dans un
+composant ; `bg-white` ou `bg-black` nus ; une teinte nouvelle hors de ces
+tables. Les rares exceptions (marqueurs de la carte, série d'un graphique) sont
+regroupées dans un fichier de constantes, pas semées dans le JSX.
+
+## 3. Typographie, espacements, formes
+
+- **Police** : une seule pile, `font-sans` — Inter pour le latin et les
+  chiffres, Amiri pour l'arabe (Inter n'en a pas les glyphes ; le fichier
+  Amiri n'est téléchargé que si la page contient de l'arabe). `font-mono`
+  pour les heures, coordonnées, matricules, codes : elle n'a pas de glyphes
+  arabes, on la pose sur le nombre ou le code seul, jamais sur une phrase.
+- **Échelle** : surtitre 11 px capitales (`.surtitre`) · méta 12 px · corps
+  dense 13 px · corps 14 px · titre de panneau 14 px `font-semibold` · titre de
+  section 20–24 px `font-semibold tracking-tight` · chiffre clé 24–28 px
+  `font-semibold tabular-nums`.
+- **Graisses** : 400 texte, 500 libellés et liens, 600 titres et chiffres.
+  `font-bold` reste aux pastilles et aux alertes.
+- **Espacements** : 4 px de base. Entre blocs d'une page `gap-4` (16) ou
+  `gap-6` (24) ; dans une carte `p-4` ; entre un libellé et sa valeur 4–6 px.
+- **Rayons** : carte `rounded-card` (14 px) ; tuile interne `rounded-xl` ;
+  bouton, champ, ligne de menu `rounded-lg` ; pastille `rounded-md` ou
+  `rounded-full`.
+- **Mouvement** : 150–200 ms, `ease-out`, opacité et translation seulement.
+  Tout mouvement se coupe sous `prefers-reduced-motion`
+  (`motion-reduce:` ou règle CSS).
+
+## 4. Composants
+
+Classes de `globals.css` :
+
+| Classe | Rôle |
+| --- | --- |
+| `.carte` | surface de base : bord, fond, ombre |
+| `.btn-primaire` | l'action principale d'un écran — **une seule par vue** |
+| `.btn-secondaire` | action de second rang, contour or |
+| `.btn-discret` | action tertiaire, sans contour ; « Annuler » dans une boîte de dialogue |
+| `.btn-danger` | supprimer, clôturer — jamais l'action par défaut |
+| `.input-champ` | champ de saisie et `select` |
+| `.surtitre` | petite ligne en capitales au-dessus d'un bloc |
+| `.cible-tactile` | garantit 44 px au doigt sur une commande d'icône |
+
+Boutons, champs et onglets partagent **40 px de haut** : une barre d'outils
+s'aligne sans réglage local.
+
+Le **toast** (`components/shell/Toast`, action `showToast` du store) rend compte
+d'un geste en une ou deux phrases. Il reste le temps d'être lu (quatre secondes
+au moins, davantage pour une phrase longue, douze au plus) et se ferme aussi
+par son bouton. Un écran n'annonce un succès qu'après la réponse du serveur ;
+sur un refus il dit ce qui s'est passé et ce qu'il reste à faire, et garde la
+saisie.
+
+Composants de `components/ui/` :
+
+| Composant | Rôle |
+| --- | --- |
+| `Panel` | panneau titré (titre, sous-titre, actions, corps ; `flush` pour une table bord à bord) |
+| `Segmented` | sélecteur de vue en ligne. Sans `controls` : un choix exclusif (`radiogroup`) ; avec `controls="id-du-panneau"` : de vrais onglets liés à ce panneau (`role="tabpanel"`) |
+| `StatTile` | chiffre clé avec icône teintée |
+| `ScreenCard` | carte d'accès à un écran (accueils de section) |
+| `Table` + `TR`, `TD`, `TD_MUTED`, `TD_MONO`, `TD_STRONG` | table dans une carte ; `caption` la nomme pour les lecteurs d'écran |
+| `Modal` | boîte de dialogue (piège à focus, focus rendu au déclencheur, Échap, feuille basse sur téléphone) |
+| `Badge`, `Pill`, `Dot` | gravité, statut, étiquette |
+| `ProgressBar` | jauge fine ; avec `label` elle porte sa valeur (`role="progressbar"`), sans `label` elle est décorative |
+| `EmptyState` | « rien encore » — jamais de donnée d'exemple à la place |
+| `SearchBox`, `Avatar`, `Icon`, `HazardIcon` | recherche avec suggestions, portrait, pictogrammes |
+
+Composants de structure : `components/sections/SectionLanding` (page d'accueil
+d'une section ; `screens={false}` quand la section présente elle-même ses
+écrans, `header={false}` quand l'accueil est un écran de travail, comme la
+mosaïque des Opérations), `components/emblems/SectionEmblem` (emblème d'une
+section).
+
+### Emblèmes des sections
+
+Chaque section a sa maquette posée sur un socle : un radar (Anticipation), un
+camp de base (Capacité), une mosaïque d'incidents (Opérations), un bac à sable
+de scénario (Simulation). `SectionEmblem` en donne deux rendus du même objet :
+
+- **le dessin fixe** (`EmblemArt`, SVG écrit à la main, couleurs tirées des
+  tokens) : partout, sans script, et rendu côté serveur ;
+- **la maquette animée** (`live`, sur l'accueil seulement) : une scène three.js
+  qui prend la place du dessin en fondu une fois sa première image rendue.
+
+`LiveEmblem` ne charge la scène (`import("./scene")`) que si elle a une raison
+d'exister : emblème proche de l'écran, WebGL disponible, pas de « mouvement
+réduit » demandé. Sinon le dessin reste. Les cotes des quatre maquettes vivent
+une seule fois dans `model.ts`, lu par le dessin et par la scène : le fondu ne
+déplace rien. La scène tourne sur une seule boucle partagée, se met en pause
+hors champ ou onglet masqué, et rend ses ressources au démontage.
+
+Règle : three.js n'est importé **que** sous `components/emblems/scene/`. Un
+écran qui veut un emblème passe par `SectionEmblem`.
+
+Avant d'écrire un composant, chercher s'il existe. S'il manque et qu'il servira
+à plusieurs écrans, il va dans `components/ui/` avec son commentaire d'en-tête.
+
+## 5. Gabarit d'un écran
+
+La coquille fournit déjà la barre du haut, le menu de la section et le
+**bandeau de contexte**, qui porte le fil d'Ariane et le **titre de la page
+(`h1`)**. Un écran ne répète donc ni son titre ni son icône ; ses titres de
+bloc commencent à `h2`.
+
+```tsx
+export default function MonEcranPage() {
+  return (
+    <div className="flex flex-col gap-4">
+      {/* 1. Chiffres clés : 2 colonnes au téléphone, 4 au bureau */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">…StatTile…</div>
+
+      {/* 2. Barre d'outils : vue à gauche, recherche et actions à droite */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented … />
+        <div className="ms-auto flex items-center gap-2">…recherche, .btn-primaire…</div>
+      </div>
+
+      {/* 3. Contenu : panneaux, table, grille de cartes */}
+      <Panel title="…">…</Panel>
+    </div>
+  );
+}
+```
+
+- **Largeur** : un écran de lecture (formulaire, fiche, accueil) se limite à
+  `max-w-[1400px] mx-auto` ; un tableau de bord ou une table prend toute la
+  largeur.
+- **Plein cadre** : un écran déclaré `bleed` dans `lib/nav.ts` (la carte)
+  reçoit toute la surface, sans marge ni défilement de page.
+- **États** : chaque liste a son état vide (`EmptyState`), son état de
+  chargement (texte ou squelette discret, pas de contenu factice) et son état
+  d'erreur dit en clair.
+- **Adaptatif** : penser 390 px d'abord. Une table large défile dans sa carte
+  (`overflow-x-auto`) ; une rangée d'outils passe à la ligne (`flex-wrap`) ;
+  rien ne déborde horizontalement de la page.
+
+## 6. Accessibilité (WCAG 2.1 AA)
+
+- **Contraste** : 4,5:1 pour le texte, 3:1 pour un repère graphique. Les tokens
+  le garantissent ; `text-fg-3` ne s'emploie pas sur `bg-surface-3`.
+- **Clavier** : tout ce qui se clique se tabule (`button`, `a`, jamais un
+  `div onClick` nu). L'anneau de focus global ne se retire pas.
+- **Nom accessible** : un bouton d'icône seule porte `aria-label` ; une icône
+  décorative `aria-hidden`.
+- **Cibles** : 44 px au doigt sous `lg` (`.cible-tactile`, `max-lg:min-h-[44px]`).
+- **Structure** : un seul `h1` (le bandeau), des `h2`/`h3` dans l'ordre, des
+  listes en `ul`/`ol`, des tables avec `th` et un `caption`.
+- **Menus et panneaux déroulants** : `components/shell/usePopover.ts` donne
+  la fermeture au clic extérieur, à Échap (focus rendu au bouton) et à la
+  sortie du focus, et les flèches dans un menu.
+- **Texte venu des données** (noms, saisie libre) : `dir="auto"`, pour qu'un
+  libellé français reste lisible dans l'interface arabe.
+- **Droite à gauche** : propriétés logiques seulement — `ms-`/`me-`,
+  `ps-`/`pe-`, `start-`/`end-`, `text-start`/`text-end`, `border-s`/`border-e` ;
+  un chevron directionnel porte `rtl:rotate-180`.
+- **Mouvement et son** : rien d'essentiel ne passe par une animation seule.
+
+## 7. Textes
+
+- **Aucune chaîne en dur.** Les libellés vivent dans `src/lib/i18n/` :
+  le dictionnaire commun (`translations.*`), les modules (`modules.*`) et,
+  pour chaque aire de la plateforme, un jeu de trois fichiers dans
+  `i18n/areas/` (`shell`, `anticipation`, `capacite`, `sante`, `operations`,
+  `conduite`, `carte`, `simulation`, `admin`), lus par `useModules().<aire>`
+  (`useModules().simu` pour la simulation).
+  Le type vient du français : une clé absente en anglais ou en arabe est une
+  erreur de compilation.
+- **Ton** : phrases courtes, verbe d'action sur les boutons (« Déclarer un
+  incident », pas « Nouveau »), pas de jargon technique, pas de point
+  d'exclamation. Un message d'erreur dit ce qui s'est passé et quoi faire.
+- **Variables** : `{n}`, `{nom}` remplacés à l'affichage ; jamais de phrase
+  assemblée par concaténation. « Libellé : valeur » passe par
+  `labelValue(t, libellé, valeur)`.
+- **Un compte s'écrit libellé d'abord** : « Événements : 3 », pas
+  « 3 événement(s) » — juste à 1 comme à 12, et en arabe aussi.
+- **Nombres, pourcentages, dates** : jamais de `toLocaleString` ni de `%`
+  écrits à la main. Dans un composant, `useFormat()`
+  (`lib/i18n/useFormat.ts`) donne `n`, `pct`, `date`, `dateLong`, `time`,
+  `dateTime`, `dayTime` dans la langue de l'écran ; hors React, les fonctions
+  `format*` de `lib/i18n/format.ts`.
+- **Typographie française** : espace insécable avant `:`, `;`, `?`, `!`, `%`,
+  `»`, après `«`, et entre un nombre et son unité.
+- **Un bouton et la boîte qu'il ouvre portent le même libellé.** Une chose,
+  un mot : « déclarer » un incident, incident « actif », état « Nominal /
+  Tendu / Critique », module « désactivé ».
+
+## 8. Navigation
+
+`src/lib/nav.ts` est la seule source : sections, groupes, écrans, adresses,
+règles de visibilité. Ajouter un écran, c'est :
+
+1. sa clé dans `NavKey`, son adresse dans `HREF`, son icône dans `ICONS` ;
+2. sa place dans un groupe de `AREAS` (avec `roles`, `gate` ou `bleed` au besoin) ;
+3. son libellé (`nav_*` dans les trois dictionnaires) et sa phrase de
+   présentation (`desc` de `i18n/areas/shell.*`) ;
+4. sa route sous `src/app/<section>/…`.
+
+Aucun lien n'écrit une adresse en dur : `HREF.hospitals`, `incidentHref(id)`.
+Une adresse déplacée laisse une redirection dans `apps/web/legacy-routes.mjs`.

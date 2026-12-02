@@ -32,7 +32,8 @@ import type {
   VehRoute,
 } from "@/lib/types";
 import { FEED_POOL } from "@/lib/data/seed";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead, type Permissions } from "@/lib/permissions";
 import type { QueueItem, TransportMovement } from "@/lib/data/dispatch";
 import { EMPTY_CATALOG, type Catalog, Shelter } from "@/lib/data/modules";
 import {
@@ -92,7 +93,8 @@ export interface DomainSlice {
   loadDeployable: () => Promise<void>;
   loadPosts: () => Promise<void>;
   createPost: (incidentId: string, body: { kind: PostKind; ll: [number, number]; label?: string; entityId?: string; matricule?: string }) => Promise<void>;
-  movePost: (id: string, ll: [number, number]) => Promise<void>;
+  /** Déplace un poste ; rend faux si le serveur a refusé — le poste est alors relu à sa place. */
+  movePost: (id: string, ll: [number, number]) => Promise<boolean>;
   deletePost: (id: string) => Promise<void>;
   comCollapsed: Record<string, boolean>;
   // --- données de référence (depuis l'API) ---
@@ -163,11 +165,62 @@ function marquerMiens(
 }
 
 /**
- * Le corps d'une réponse réussie, typé par le contrat OpenAPI — ou `undefined`
- * quand la route a échoué (permission manquante, serveur injoignable).
+ * Permission que le serveur exige pour chaque lecture de `loadDomain` (`null` :
+ * route ouverte à tout compte connecté). Une lecture que le rôle actif ne
+ * détient pas n'est pas envoyée. Le test `domain-reads.spec.ts` de l'API tient
+ * cette table en accord avec les routes.
  */
-function body<T>(r: PromiseSettledResult<{ data?: T }>): T | undefined {
-  return r.status === "fulfilled" ? r.value.data : undefined;
+export const DOMAIN_READS = {
+  incidents: "incidents:view",
+  units: "teams:view",
+  hospitals: "hospinet:view",
+  fieldHosps: "hospinet:view",
+  feed: "dashboard:view",
+  queue: "dispatch:view",
+  movements: "dispatch:view",
+  catalog: null,
+  comms: "comms:view",
+  reference: null,
+  incidentTypes: "incidents:view",
+  dashStats: "dashboard:view",
+  subCatalog: "subincidents:view",
+  responsables: "comms:view",
+  notices: "comms:view",
+  posts: "map:view",
+  shelters: "shelters:view",
+  morgues: "morgue:view",
+} as const;
+
+/**
+ * Issue d'une lecture du domaine : le corps rendu par le serveur (typé par le
+ * contrat OpenAPI), un échec (serveur injoignable, refus), ou une lecture
+ * fermée au rôle actif — celle-là n'est pas partie.
+ */
+type Lecture<T> = { etat: "lue"; corps: T } | { etat: "echec" } | { etat: "fermee" };
+
+async function lire<T>(
+  perms: Permissions,
+  cle: keyof typeof DOMAIN_READS,
+  appel: () => Promise<{ data?: T }>,
+): Promise<Lecture<T>> {
+  const permission = DOMAIN_READS[cle];
+  if (permission !== null && !mayRead(perms, permission)) return { etat: "fermee" };
+  try {
+    const { data } = await appel();
+    return data === undefined ? { etat: "echec" } : { etat: "lue", corps: data };
+  } catch {
+    return { etat: "echec" };
+  }
+}
+
+/**
+ * Ce que l'état retient d'une lecture : le corps du serveur ; `vide` pour une
+ * lecture fermée au rôle actif — ce qu'un autre rôle de la même session avait
+ * chargé ne reste pas à l'écran ; la valeur en place quand la lecture a échoué.
+ */
+function retenir<T extends V, V>(lecture: Lecture<T>, enPlace: V, vide: V): V {
+  if (lecture.etat === "lue") return lecture.corps;
+  return lecture.etat === "fermee" ? vide : enPlace;
 }
 
 export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = (set, get) => ({
@@ -206,56 +259,60 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   vehRoutes: [],
   movements: [],
   queue: [],
-  // Charge le domaine depuis l'API. Chaque entité dégrade proprement si le rôle
-  // n'a pas la permission de lecture (tableau vide plutôt qu'erreur bloquante).
+  // Charge le domaine depuis l'API. Les permissions du rôle actif (`/iam/me`)
+  // disent quelles lectures envoyer : celles que le serveur refuserait ne
+  // partent pas et leur état est vidé. Tant que les permissions sont inconnues,
+  // tout est tenté et le serveur tranche.
   loadDomain: async (opts) => {
+    const perms = await loadMyPermissions();
     const [
       incidents, units, hospitals, fieldHosps, feed, queue, movements,
       catalog, comms, reference, incidentTypes, dashStats, subCatalog,
       responsables, notices, posts, shelters, morgues,
-    ] = await Promise.allSettled([
-      api.getIncidents(),
-      api.getUnits(),
-      api.getHospitals(),
-      api.getFieldHospitals(),
-      api.getFeed(),
-      api.getDispatchQueue(),
-      api.getDispatchMovements(),
-      api.getCatalog(),
-      api.getComms(),
-      api.getReference(),
-      api.getIncidentTypes(),
-      api.getDashboardStats(),
-      api.getSubIncidentTypes(),
-      api.getResponsables(),
-      api.getNotices(),
-      api.getPosts(),
-      api.getShelters(),
-      api.getMorgues(),
+    ] = await Promise.all([
+      lire(perms, "incidents", () => api.getIncidents()),
+      lire(perms, "units", () => api.getUnits()),
+      lire(perms, "hospitals", () => api.getHospitals()),
+      lire(perms, "fieldHosps", () => api.getFieldHospitals()),
+      lire(perms, "feed", () => api.getFeed()),
+      lire(perms, "queue", () => api.getDispatchQueue()),
+      lire(perms, "movements", () => api.getDispatchMovements()),
+      lire(perms, "catalog", () => api.getCatalog()),
+      lire(perms, "comms", () => api.getComms()),
+      lire(perms, "reference", () => api.getReference()),
+      lire(perms, "incidentTypes", () => api.getIncidentTypes()),
+      lire(perms, "dashStats", () => api.getDashboardStats()),
+      lire(perms, "subCatalog", () => api.getSubIncidentTypes()),
+      lire(perms, "responsables", () => api.getResponsables()),
+      lire(perms, "notices", () => api.getNotices()),
+      lire(perms, "posts", () => api.getPosts()),
+      lire(perms, "shelters", () => api.getShelters()),
+      lire(perms, "morgues", () => api.getMorgues()),
     ]);
-    const commsBody = body(comms);
-    const referenceBody = body(reference);
+    const commsBody = comms.etat === "lue" ? comms.corps : undefined;
+    const commsFermees = comms.etat === "fermee";
+    const referenceBody = reference.etat === "lue" ? reference.corps : undefined;
     set((s) => ({
       // Décrits par le contrat : le type vient du serveur, sans conversion.
-      incidents: body(incidents) ?? s.incidents,
-      units: body(units) ?? s.units,
-      hospitals: body(hospitals) ?? s.hospitals,
-      fieldHosps: body(fieldHosps) ?? s.fieldHosps,
-      feed: body(feed) ?? s.feed,
-      queue: body(queue) ?? s.queue,
-      movements: body(movements) ?? s.movements,
-      posts: body(posts) ?? s.posts,
-      shelters: body(shelters) ?? s.shelters,
-      morgues: body(morgues) ?? s.morgues,
-      incidentTypes: body(incidentTypes) ?? s.incidentTypes,
-      dashStats: body(dashStats) ?? s.dashStats,
-      subCatalog: body(subCatalog) ?? s.subCatalog,
-      responsables: body(responsables) ?? s.responsables,
-      rtNotices: body(notices) ?? s.rtNotices,
-      catalog: body(catalog) ?? s.catalog,
-      comCats: commsBody?.categories ?? s.comCats,
-      comMsgs: commsBody?.messages ? marquerMiens(commsBody.messages, s.sessionUser?.matricule) : s.comMsgs,
-      comMembers: commsBody?.members ?? s.comMembers,
+      incidents: retenir(incidents, s.incidents, []),
+      units: retenir(units, s.units, []),
+      hospitals: retenir(hospitals, s.hospitals, []),
+      fieldHosps: retenir(fieldHosps, s.fieldHosps, []),
+      feed: retenir(feed, s.feed, []),
+      queue: retenir(queue, s.queue, []),
+      movements: retenir(movements, s.movements, []),
+      posts: retenir(posts, s.posts, []),
+      shelters: retenir(shelters, s.shelters, []),
+      morgues: retenir(morgues, s.morgues, []),
+      incidentTypes: retenir(incidentTypes, s.incidentTypes, []),
+      dashStats: retenir(dashStats, s.dashStats, null),
+      subCatalog: retenir(subCatalog, s.subCatalog, { types: [], byParent: {} }),
+      responsables: retenir(responsables, s.responsables, []),
+      rtNotices: retenir(notices, s.rtNotices, []),
+      catalog: retenir(catalog, s.catalog, EMPTY_CATALOG),
+      comCats: commsFermees ? [] : commsBody?.categories ?? s.comCats,
+      comMsgs: commsFermees ? {} : commsBody?.messages ? marquerMiens(commsBody.messages, s.sessionUser?.matricule) : s.comMsgs,
+      comMembers: commsFermees ? EMPTY_MEMBERS : commsBody?.members ?? s.comMembers,
       provinces: referenceBody?.provinces ?? s.provinces,
       cities: referenceBody?.cities ?? s.cities,
       vehRoutes: referenceBody?.vehRoutes ?? s.vehRoutes,
@@ -313,10 +370,11 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   // réel qui suit l'écriture relit la liste et confirme.
   movePost: async (id, ll) => {
     const post = get().posts.find((p) => p.id === id);
-    if (!post) return;
+    if (!post) return false;
     set({ posts: get().posts.map((p) => (p.id === id ? { ...p, ll } : p)) });
-    const res = await api.updatePost(post.incidentId, id, { ll });
-    if (res.error) await get().loadPosts();
+    const ecrit = await api.updatePost(post.incidentId, id, { ll }).then((res) => !res.error, () => false);
+    if (!ecrit) await get().loadPosts();
+    return ecrit;
   },
   deletePost: async (id) => {
     const post = get().posts.find((p) => p.id === id);

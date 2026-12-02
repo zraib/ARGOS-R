@@ -8,7 +8,7 @@ arrive sur le dépôt : chaque affirmation renvoie à une commande ou à un fich
 
 ```bash
 npm run typecheck   # API puis web — tsc strict, aucune variable ni import inutilisé
-npm test            # API (jest --runInBand, 340 tests) puis web (vitest, 96 tests)
+npm test            # API (jest --runInBand, 652 tests) puis web (vitest, 439 tests)
 npm run build       # build de production API + web
 npm run contract:check   # le contrat versionné suit-il le code ? (échoue sinon)
 npm run docs:api         # synchronise le contrat, puis régénère docs/03-api.md

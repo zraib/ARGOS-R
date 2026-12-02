@@ -2,7 +2,8 @@
 
 import { NAV_ICONS } from "@/lib/icons";
 import { useDict, type AiMessage, useModules } from "@/lib/store";
-import { BlockTable } from "./BlockTable";
+import { formatDayTime, tpl } from "@/lib/i18n/format";
+import { BlockTable, BT_HEAD, BT_NUM, BT_NUM_BARE, BT_TD, BT_TH, BT_TH_NUM, BT_TR, TONE_BAD, TONE_WARN } from "./BlockTable";
 
 /** Séismes récents cités par la réponse. */
 export function QuakesBlock({ rows }: { rows: NonNullable<AiMessage["quakes"]> }) {
@@ -11,22 +12,23 @@ export function QuakesBlock({ rows }: { rows: NonNullable<AiMessage["quakes"]> }
   return (
     <BlockTable title={t.cp_tbl_seismic} icon={NAV_ICONS.seismic}>
       <thead>
-        <tr className="bg-gray-50 text-[10px] uppercase text-gray-400 dark:bg-rdia-700/40 dark:text-rdia-400">
-          <th className="px-2.5 py-1.5 text-left font-medium">{m.copilot.col_date}</th>
-          <th className="px-2.5 py-1.5 text-left font-medium">{m.copilot.col_region}</th>
-          <th className="px-2.5 py-1.5 text-right font-medium">{m.copilot.col_mag}</th>
-          <th className="px-2.5 py-1.5 text-right font-medium">{m.copilot.col_depth}</th>
+        <tr className={BT_HEAD}>
+          <th className={BT_TH}>{m.copilot.col_date}</th>
+          <th className={BT_TH}>{m.copilot.col_region}</th>
+          <th className={BT_TH_NUM}>{m.copilot.col_mag}</th>
+          <th className={BT_TH_NUM}>{m.copilot.col_depth}</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((q) => (
-          <tr key={q.id} className="border-b border-gray-100 last:border-0 dark:border-rdia-700/50">
-            <td className="whitespace-nowrap px-2.5 py-1.5 font-mono text-[11px] text-gray-500 dark:text-rdia-400">
-              {new Date(q.time).toLocaleString("fr-FR", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
+          <tr key={q.id} className={BT_TR}>
+            <td className="whitespace-nowrap px-2.5 py-1.5 font-mono text-[11px] text-fg-3">
+              {formatDayTime(q.time)}
             </td>
-            <td className="px-2.5 py-1.5 text-sm text-gray-800 dark:text-rdia-100">{q.region}</td>
-            <td className={`px-2.5 py-1.5 text-end font-mono tabular-nums font-semibold ${q.mag >= 5.5 ? "text-red-500" : q.mag >= 4 ? "text-or-500" : "text-amber-500"}`}>{q.mag.toFixed(1)}</td>
-            <td className="px-2.5 py-1.5 text-end font-mono tabular-nums text-gray-600 dark:text-rdia-300">{q.depth} km</td>
+            <td className={BT_TD}>{q.region}</td>
+            {/* Une magnitude sous 4 n'est pas une alerte : elle reste neutre. */}
+            <td className={`${BT_NUM_BARE} font-semibold ${q.mag >= 5.5 ? TONE_BAD : q.mag >= 4 ? TONE_WARN : "text-fg"}`}>{q.mag.toFixed(1)}</td>
+            <td className={BT_NUM}>{tpl(m.admin.cp_km, { n: q.depth })}</td>
           </tr>
         ))}
       </tbody>

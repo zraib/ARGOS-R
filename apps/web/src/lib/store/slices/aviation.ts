@@ -11,7 +11,8 @@ import type {
   AircraftRole,
   TrackedAircraftState,
   } from "@/lib/types";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 
 export interface AviationSlice {
   /** Recharge les séismes (EMSC) et détecte les nouveaux (→ alerte). */
@@ -26,7 +27,7 @@ export interface AviationSlice {
   aircraftError: string | null;
   loadAircraft: () => Promise<void>;
   addAircraft: (input: { code: string; label: string; role: AircraftRole }) => Promise<boolean>;
-  removeAircraft: (id: string) => Promise<void>;
+  removeAircraft: (id: string) => Promise<boolean>;
 }
 
 export const createAviationSlice: StateCreator<ArgosState, [], [], AviationSlice> = (set, get) => ({
@@ -41,6 +42,7 @@ export const createAviationSlice: StateCreator<ArgosState, [], [], AviationSlice
    * inscrits : le trafic aérien non désigné n'atteint jamais le navigateur.
    */
   loadAircraft: async () => {
+    if (!mayRead(await loadMyPermissions(), "aviation:view")) return;
     const { data } = await api.getAircraftStates();
     if (!data) return;
     // Une liste vide se lit « aucun appareil dans l'emprise » ; ce peut être
@@ -50,7 +52,7 @@ export const createAviationSlice: StateCreator<ArgosState, [], [], AviationSlice
     set({
       aircraft: data.aircraft,
       aircraftFeed: data.feed,
-      aircraftError: sante && !sante.available ? (sante.reason ?? "indisponible") : null,
+      aircraftError: sante && !sante.available ? (sante.reason ?? get().dict.acft_feed_down) : null,
     });
   },
   /** Inscrit un aéronef. Retourne `false` et publie le motif si l'API refuse. */
@@ -60,7 +62,7 @@ export const createAviationSlice: StateCreator<ArgosState, [], [], AviationSlice
       const res = await api.addAircraft(input);
       if (res.error) {
         const msg = (res.error as { message?: string | string[] } | undefined)?.message;
-        set({ aircraftError: Array.isArray(msg) ? msg.join(" ") : (msg ?? "Inscription refusée.") });
+        set({ aircraftError: Array.isArray(msg) ? msg.join(" ") : (msg ?? get().dict.acft_add_refused) });
         return false;
       }
       await get().loadAircraft();
@@ -69,12 +71,16 @@ export const createAviationSlice: StateCreator<ArgosState, [], [], AviationSlice
       set({ aircraftBusy: false });
     }
   },
-  /** Retire un aéronef du suivi (archivage : geste réversible, non destructif). */
+  /**
+   * Retire un aéronef du suivi (archivage : geste réversible, non destructif).
+   * Retourne `false` si l'API refuse ; la liste est relue dans les deux cas.
+   */
   removeAircraft: async (id) => {
     set({ aircraftBusy: true });
     try {
-      await api.archiveAircraft(id);
+      const res = await api.archiveAircraft(id);
       await get().loadAircraft();
+      return res.response.ok;
     } finally {
       set({ aircraftBusy: false });
     }

@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
 import { ID_METHOD_ORDER, missingFields, personName, toLocalInput, whenShort } from "@/lib/victims";
 import { recordPatch, type RecordDraft } from "@/lib/morgue";
-import { IdentityFields, identityDraftOf, inputCls, labelCls, type IdentityDraft } from "@/components/morgue/IdentityFields";
+import { IdentityFields, identityDraftOf, type IdentityDraft } from "@/components/morgue/IdentityFields";
+import { DT, FIELD, FormError, HINT, LABEL, choiceCls } from "@/components/responsibility/Shared";
 import { SignatureField } from "@/components/morgue/SignatureField";
 import type { IdMethod, MortuaryRecord } from "@/lib/types";
 
@@ -44,7 +45,8 @@ export function IdentifyModal({ record, onClose, onDone }: { record: MortuaryRec
   const patch = recordPatch(record, draft);
   const rien = Object.keys(patch).length === 0;
 
-  const submit = async () => {
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
     setError(null);
     setPwError(null);
     if (rien) {
@@ -88,62 +90,63 @@ export function IdentifyModal({ record, onClose, onDone }: { record: MortuaryRec
 
   return (
     <Modal open onClose={onClose} title={`${edit ? m.morgue.edit_title : m.morgue.identify} — ${record.reference}`}>
-      <div className="flex flex-col gap-4">
+      <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
         {/* Ce que le terrain a transmis, et ce qui reste à confirmer. */}
-        <div className="rounded-lg bg-gray-50 p-3 text-[11.5px] dark:bg-rdia-800/50">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-gray-700 dark:text-rdia-100">{m.morgue.id_prelim}</span>
-            <span className="text-gray-500 dark:text-rdia-300">
-              {record.origin?.kind === "hospital" ? `${m.morgue.origin_hospital} · ${record.origin.label}` : record.origin?.label ? `${m.morgue.origin_field} · ${record.origin.label}` : m.morgue.origin_field}
-              {record.incidentId ? ` · ${record.incidentId}` : ""}
-            </span>
-          </div>
-          <div className="mt-1 text-gray-600 dark:text-rdia-200">
-            {personName(record) ?? m.victims.unidentified} · {m.resp.dvi_sex[record.sex ?? "unknown"]} · {record.age === undefined ? m.victims.age_unknown : `${record.age} ${m.victims.years}`} · {m.victims.death_at} {whenShort(record.deathAt) ?? m.victims.time_unknown}
-          </div>
+        <section className="rounded-xl border border-line bg-surface-2 p-3">
+          <h3 className={DT}>{m.morgue.id_prelim}</h3>
+          <p className="mt-1 text-[13px] font-medium text-fg">
+            {personName(record) ?? m.victims.unidentified} · {m.resp.dvi_sex[record.sex ?? "unknown"]} · {record.age === undefined ? m.victims.age_unknown : `${record.age} ${m.victims.years}`}
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
+            {record.origin?.kind === "hospital" ? `${m.morgue.origin_hospital} · ${record.origin.label}` : record.origin?.label ? `${m.morgue.origin_field} · ${record.origin.label}` : m.morgue.origin_field}
+            {record.incidentId ? ` · ${record.incidentId}` : ""} · {m.victims.death_at.toLowerCase()} {whenShort(record.deathAt) ?? m.victims.time_unknown}
+          </p>
           {manque.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1">
-              <span className="text-gray-500 dark:text-rdia-300">{m.morgue.id_to_confirm}</span>
-              {manque.map((k) => <Pill key={k} tone="amber" label={manqueLabel[k]} size="sm" />)}
-            </div>
+            <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-fg-2">
+              {m.morgue.id_to_confirm}
+              {manque.map((k) => <Pill key={k} tone="amber" label={manqueLabel[k]} />)}
+            </p>
           )}
-        </div>
-        <p className="-mt-2 text-[11px] text-gray-500 dark:text-rdia-300">{m.morgue.id_partial_hint}</p>
+        </section>
+        <p className={`${HINT} -mt-2`}>{m.morgue.id_partial_hint}</p>
 
-        <IdentityFields value={identity} onChange={setIdentity} sexes={["unknown", "f", "m"]} disabled={busy} />
+        <fieldset className="min-w-0">
+          <legend className="surtitre mb-2">{m.sante.mg_identity_block}</legend>
+          <IdentityFields value={identity} onChange={setIdentity} sexes={["unknown", "f", "m"]} disabled={busy} />
+        </fieldset>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className={labelCls}>{m.morgue.id_death_at}</label>
-            <input type="datetime-local" className={inputCls} value={deathAt} disabled={busy} onChange={(e) => setDeathAt(e.target.value)} />
-          </div>
-          <div>
-            <label className={labelCls}>{m.morgue.id_method}</label>
-            <select className={inputCls} value={method} disabled={busy} onChange={(e) => setMethod(e.target.value as IdMethod | "")}>
+          <label className="block">
+            <span className={LABEL}>{m.morgue.id_death_at}</span>
+            <input type="datetime-local" className={FIELD} value={deathAt} disabled={busy} onChange={(e) => setDeathAt(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className={LABEL}>{m.morgue.id_method}</span>
+            <select className={FIELD} value={method} disabled={busy} onChange={(e) => setMethod(e.target.value as IdMethod | "")}>
               <option value="">—</option>
               {ID_METHOD_ORDER.map((k) => (
                 <option key={k} value={k}>{m.morgue.id_methods[k]}</option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className={labelCls}>{m.morgue.id_at}</label>
-            <input type="datetime-local" className={inputCls} value={identifiedAt} disabled={busy} onChange={(e) => setIdentifiedAt(e.target.value)} />
-          </div>
-          <div>
-            <label className={labelCls}>{m.morgue.id_by}</label>
-            <input className={inputCls} value={identifiedBy} disabled={busy} placeholder={sessionUser?.matricule ?? ""} onChange={(e) => setIdentifiedBy(e.target.value)} />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls}>{m.morgue.t_note}</label>
-            <input className={inputCls} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)} />
-          </div>
+          </label>
+          <label className="block">
+            <span className={LABEL}>{m.morgue.id_at}</span>
+            <input type="datetime-local" className={FIELD} value={identifiedAt} disabled={busy} onChange={(e) => setIdentifiedAt(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className={LABEL}>{m.morgue.id_by}</span>
+            <input className={FIELD} value={identifiedBy} disabled={busy} placeholder={sessionUser?.matricule ?? ""} onChange={(e) => setIdentifiedBy(e.target.value)} />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className={LABEL}>{m.morgue.t_note}</span>
+            <input className={FIELD} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)} />
+          </label>
         </div>
 
         {/* Le statut est un choix explicite, jamais une conséquence silencieuse de la saisie. */}
         {record.status !== "released" && (
-          <div>
-            <label className={labelCls}>{m.morgue.id_status}</label>
+          <fieldset className="min-w-0">
+            <legend className={LABEL}>{m.morgue.id_status}</legend>
             <div className="flex flex-wrap gap-2">
               {choix.map((c) => (
                 <button
@@ -153,28 +156,26 @@ export function IdentifyModal({ record, onClose, onDone }: { record: MortuaryRec
                   aria-pressed={statusChoice === c.k}
                   title={c.off ? m.morgue.id_mark_identified_hint : undefined}
                   onClick={() => setStatusChoice(c.k)}
-                  className={`cible-tactile rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                    statusChoice === c.k ? "border-or-500 bg-or-500/15 text-or-600 dark:text-or-400" : "border-gray-200 text-gray-600 hover:border-or-400 dark:border-rdia-600 dark:text-rdia-200"
-                  }`}
+                  className={choiceCls(statusChoice === c.k)}
                 >
                   {c.label}
                 </button>
               ))}
             </div>
-            {!nom && <p className="mt-1 text-[11px] text-gray-400 dark:text-rdia-400">{m.morgue.id_mark_identified_hint}</p>}
-          </div>
+            {!nom && <p className={HINT}>{m.morgue.id_mark_identified_hint}</p>}
+          </fieldset>
         )}
 
         <SignatureField value={password} onChange={(v) => { setPassword(v); setPwError(null); }} error={pwError} disabled={busy} />
 
-        {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
+        <FormError>{error}</FormError>
         <div className="flex flex-wrap justify-end gap-2">
-          <button className="cible-tactile btn-secondaire text-sm" onClick={onClose}>{m.resp.cancel}</button>
-          <button className="cible-tactile btn-primaire text-sm disabled:opacity-60" disabled={busy} onClick={() => void submit()}>
+          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose}>{m.resp.cancel}</button>
+          <button type="submit" className="btn-primaire cible-tactile text-sm" disabled={busy}>
             {busy ? m.resp.saving : patch.status === "identified" ? m.morgue.id_confirm : m.resp.save}
           </button>
         </div>
-      </div>
+      </form>
     </Modal>
   );
 }

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
+import { Panel } from "@/components/ui/Panel";
+import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
 import { canDeployPosts, type Role } from "@/lib/roles";
 import type { DeployableAccount, DeployedPost } from "@/lib/types";
@@ -32,7 +34,7 @@ import type { DeployableAccount, DeployedPost } from "@/lib/types";
 type Post = DeployedPost;
 type Candidate = DeployableAccount;
 
-export function DeployedPosts({ incidentId }: { incidentId: string }) {
+export function DeployedPosts({ incidentId, variant = "section" }: { incidentId: string; /** `panel` sur une page ; `section` dans une modale, sous un titre de rang 3. */ variant?: "section" | "panel" }) {
   const t = useDict();
   const m = useModules();
   const role = useArgos((s) => s.role);
@@ -75,42 +77,29 @@ export function DeployedPosts({ incidentId }: { incidentId: string }) {
   // Libellés déjà traduits dans le dictionnaire des modules — pas de seconde
   // table à tenir, et l'arabe suit sans effort.
   const roleLabel = (r: string) => m.roles[r as Role] ?? r;
+  const count = posts.length > 0 ? <Pill tone="gray" label={String(posts.length)} /> : null;
 
-  return (
-    <div className="rounded-xl border border-gray-200 bg-white/60 p-3 dark:border-rdia-700/50 dark:bg-rdia-800/30">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-rdia-300/80">
-          <Icon path={UI_ICONS.users} size={13} className="text-or-500" />
-          {t.dep_title}
-          {posts.length > 0 && (
-            <span className="rounded-md bg-or-500/15 px-1.5 py-0.5 text-[10px] font-bold text-or-500">{posts.length}</span>
-          )}
-        </div>
-      </div>
-
+  const body = (
+    <>
       {posts.length === 0 ? (
-        <p className="text-xs text-gray-500 dark:text-rdia-300">{t.dep_none}</p>
+        <p className="text-xs text-fg-2">{t.dep_none}</p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {posts.map((p) => (
-            <li
-              key={p.matricule}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-rdia-900/40"
-            >
+            <li key={p.matricule} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2">
               <div className="flex min-w-0 items-center gap-2">
-                <span
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${p.online ? "bg-green-500" : "bg-gray-300 dark:bg-rdia-600"}`}
-                  aria-label={p.online ? undefined : t.dep_offline}
-                />
-                <span className="truncate text-xs font-semibold text-gray-800 dark:text-rdia-100">{p.nom}</span>
-                <span className="truncate text-[10.5px] text-gray-500 dark:text-rdia-300">
-                  {p.roles.map(roleLabel).join(" · ")}
-                </span>
+                {/* La présence se dit aussi en clair : une pastille grise seule ne se lit pas. */}
+                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${p.online ? "bg-emerald-500" : "bg-line-strong"}`} />
+                {!p.online && <span className="sr-only">{t.dep_offline}</span>}
+                <span dir="auto" className="truncate text-sm font-medium text-fg">{p.nom}</span>
+                <span className="truncate text-xs text-fg-2">{p.roles.map(roleLabel).join(" · ")}</span>
               </div>
               {canDeploy && (
                 <button
-                  className="cible-tactile rounded-md px-2 py-1 text-[11px] font-semibold text-danger-500 transition-colors hover:bg-danger-500/10 disabled:opacity-40"
+                  type="button"
+                  className="cible-tactile rounded-md px-2 py-1 text-xs font-semibold text-red-700 transition-colors hover:bg-danger-500/10 disabled:opacity-40 dark:text-danger-400"
                   disabled={busy}
+                  aria-label={`${t.dep_withdraw} — ${p.nom}`}
                   onClick={() => act(() => api.withdrawPost(incidentId, p.matricule), t.dep_out)}
                 >
                   {t.dep_withdraw}
@@ -122,10 +111,10 @@ export function DeployedPosts({ incidentId }: { incidentId: string }) {
       )}
 
       {canDeploy && (
-        <div className="mt-2.5 border-t border-gray-200 pt-2.5 dark:border-rdia-700/50">
+        <div className="mt-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <select
-              className="input-champ flex-1 text-base md:text-sm"
+              className="input-champ min-w-0 flex-1 basis-56 text-base md:text-sm"
               value={pick}
               onChange={(e) => setPick(e.target.value)}
               aria-label={t.dep_pick}
@@ -140,8 +129,10 @@ export function DeployedPosts({ incidentId }: { incidentId: string }) {
                 </option>
               ))}
             </select>
+            {/* Geste de second rang : l'action principale de la vue reste celle de l'écran qui héberge ce bloc. */}
             <button
-              className="btn-primaire cible-tactile text-xs"
+              type="button"
+              className="btn-secondaire cible-tactile text-sm"
               disabled={!pick || busy}
               onClick={() =>
                 act(async () => {
@@ -154,9 +145,27 @@ export function DeployedPosts({ incidentId }: { incidentId: string }) {
               {t.dep_add}
             </button>
           </div>
-          <p className="mt-1.5 text-[10.5px] leading-snug text-gray-400 dark:text-rdia-400">{t.dep_hint}</p>
+          <p className="mt-2 text-xs leading-snug text-fg-3">{t.dep_hint}</p>
         </div>
       )}
-    </div>
+    </>
+  );
+
+  if (variant === "panel") {
+    return (
+      <Panel title={t.dep_title} actions={count ?? undefined}>
+        {body}
+      </Panel>
+    );
+  }
+  return (
+    <section className="rounded-xl border border-line bg-surface p-3">
+      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-fg-3">
+        <Icon path={UI_ICONS.users} size={13} />
+        {t.dep_title}
+        {count}
+      </h3>
+      {body}
+    </section>
   );
 }

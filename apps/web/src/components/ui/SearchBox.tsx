@@ -63,7 +63,7 @@ export function SearchBox({
   return (
     <div ref={root} className={`relative ${className}`}>
       <div className="relative">
-        <Icon path={UI_ICONS.search} size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+        <Icon path={UI_ICONS.search} size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
         <input
           type="search"
           role="combobox"
@@ -82,27 +82,29 @@ export function SearchBox({
         />
       </div>
       {shown && (
-        <div id={`${id}-list`} role="listbox" className="carte absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto p-1 shadow-xl">
+        <div id={`${id}-list`} role="listbox" className="carte absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto p-1 shadow-overlay">
           {suggestions.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-gray-400 dark:text-rdia-400">{emptyLabel}</div>
+            <div className="px-3 py-2 text-xs text-fg-3">{emptyLabel}</div>
           ) : (
             suggestions.map((s, i) => (
               <button
-                key={s.id}
+                // Deux suggestions peuvent porter la même référence (un même code
+                // de formulaire sur deux incidents) : le rang les départage.
+                key={`${s.id}-${i}`}
                 id={`${id}-opt-${i}`}
                 type="button"
                 role="option"
                 aria-selected={i === active}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(s)}
-                className={`flex w-full flex-col items-start rounded-lg px-3 py-1.5 text-start transition-colors ${i === active ? "bg-or-500/15 text-or-600 dark:text-or-400" : "text-gray-700 hover:bg-gray-100 dark:text-rdia-100 dark:hover:bg-rdia-600"}`}
+                className={`flex w-full flex-col items-start rounded-lg px-3 py-1.5 text-start transition-colors ${i === active ? "bg-surface-3 text-fg" : "text-fg-2 hover:bg-surface-3 hover:text-fg"}`}
               >
                 <span className="text-sm font-semibold">{s.label}</span>
-                {s.sub && <span className="text-[11px] text-gray-500 dark:text-rdia-300">{s.sub}</span>}
+                {s.sub && <span className="text-[11px] text-fg-3">{s.sub}</span>}
               </button>
             ))
           )}
-          {hint && suggestions.length > 0 && <div className="px-3 pb-1 pt-1.5 text-[10px] text-gray-400 dark:text-rdia-400">{hint}</div>}
+          {hint && suggestions.length > 0 && <div className="px-3 pb-1 pt-1.5 text-[11px] text-fg-3">{hint}</div>}
         </div>
       )}
     </div>

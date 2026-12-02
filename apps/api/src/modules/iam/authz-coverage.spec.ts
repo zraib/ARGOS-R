@@ -56,9 +56,20 @@ describe("couverture des gardes", () => {
       "iam/auth.controller.ts : PATCH profile → updateProfile",
       "iam/auth.controller.ts : POST select-role → selectRole",
       "iam/auth.controller.ts : POST change-password → changePassword",
+      // Fin de session : ne touche que la présence du compte appelant.
+      "iam/auth.controller.ts : POST logout → logout",
+      // Références lues par TOUT poste pour composer son menu : les modules
+      // coupés pour tous (interrupteurs) et ceux que chaque rôle voit (matrice).
+      // Aucune ne porte de compte ; leur écriture reste gardée par une permission.
+      "flags/flags.controller.ts : GET  → all",
+      "iam/users.controller.ts : GET role-features → roleFeatures",
       // Relais /llm (forwardAuth Traefik) : vérifie la session de l'appelant, ne rend rien.
       "iam/auth.controller.ts : GET llm-access → llmAccess",
       "domain/http/dashboard.controller.ts : GET reference → reference",
+      // Catalogue : la route est ouverte, son contenu ne l'est pas — chaque section
+      // est filtrée par la permission de son module (`CatalogService.forReader`,
+      // prouvé par `catalog-reader.spec.ts`).
+      "domain/http/dashboard.controller.ts : GET catalog → catalogAll",
       // Partage de position par l'application (ADR 0008, révision) : un compte ne
       // lit et ne verse que SON partage — la propriété est vérifiée par le service.
       "tracking/http/tracking.controller.ts : GET trackers/mine → mine",

@@ -1,27 +1,27 @@
 "use client";
 
 // ============================================================================
-// Affecteur IA · Hospinet
+// Affecteur · Hospinet
 // ----------------------------------------------------------------------------
-// Flux linéaire ultra-simple (Saisie → Classement → Justification) :
-//   1. Coordonnées [lng,lat] point d'évacuation + nom libre
-//   2. Nombre de victimes
-//   3. Services médicaux requis (multi-select depuis ARGOS_WARD_REFERENCE,
-//      presélectionnés par défaut : REA · Urgences · Chirurgie · Pédiatrie)
-//   4. Options avancées : rayon km + hôpitaux de campagne
-// Sortie :
-//   - Top 3 cartes KPI (rang, score, ETA, km, occ, services)
-//   - Classement complet tableau scrollable
-//   - Justification LLM Top 3 + fallback déterministe
+// Flux linéaire (saisie → classement → justification) :
+//   1. point d'évacuation [lng, lat] et libellé libre
+//   2. nombre de victimes
+//   3. services médicaux requis (référentiel ARGOS_WARD_REFERENCE ; par défaut
+//      réanimation, urgences, chirurgie, pédiatrie)
+//   4. options avancées : rayon et hôpitaux de campagne
+// Sorties : les trois premiers en cartes, le classement complet en table, et la
+// justification du modèle local — ou son équivalent calculé s'il ne répond pas.
 // ============================================================================
 
-
-import { tpl } from "@/lib/i18n/format";
-import { useEffect, useMemo, useState } from "react";
-import { hospId } from "@/lib/hospitals";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { hospId, hospitalTypeLabel } from "@/lib/hospitals";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { useHospitalWards } from "@/lib/useHospitalWards";
 import { Icon } from "@/components/ui/Icon";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Table, TD, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
 import type { HospitalServiceKey } from "@/lib/types";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
@@ -32,56 +32,40 @@ import {
   type AffecteurNeed,
   type AffecteurResult,
   type AffecteurRow,
+  type JustificationWording,
 } from "@/lib/ai/llmHospinetAffecteur";
-
-/* ---------------- Style : palette cohérente avec HospinetIAPanel ---------------- */
-
-const cardCls =
-  "rounded-xl border border-gray-200 bg-white p-3 shadow-[0_1px_0_0_rgba(0,0,0,0.03)] dark:border-rdia-600 dark:bg-rdia-700";
-const sectionTitleCls =
-  "text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
-const sectionSubtitleCls =
-  "mt-0.5 text-[11px] font-medium text-gray-500 dark:text-rdia-300";
-const smallLabel =
-  "text-[10.5px] font-semibold uppercase tracking-wider text-gray-500 dark:text-rdia-400";
-const inputCls =
-  "w-full h-8 rounded-md border border-gray-200 bg-white px-2.5 text-[12px] text-gray-800 outline-none transition-colors focus:border-or-500 focus:ring-1 focus:ring-or-500/40 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-100 dark:focus:border-or-500";
-const helpCls = "mt-0.5 text-[10.5px] text-gray-400 dark:text-rdia-400 tabular-nums";
-
-function occTint(pct: number) {
-  return pct >= 92 ? "text-danger-600 dark:text-danger-400" : pct >= 75 ? "text-or-600 dark:text-or-400" : "text-green-700 dark:text-green-400";
-}
-function occBg(pct: number) {
-  return pct >= 92 ? "bg-danger-500" : pct >= 75 ? "bg-or-500" : "bg-green-500";
-}
-
-function fmtInt(n: number): string {
-  if (!isFinite(n)) return "0";
-  return Math.round(n).toLocaleString("fr-FR");
-}
-/* ---------------- Sous-composants ---------------- */
+import { FIELD, HINT, LABEL, LOAD_FILL, LOAD_TEXT, choiceCls } from "@/components/responsibility/Shared";
+import { fmtInt, fmtPct, occLevel } from "@/components/health/parts/shared";
+import { OfflineNote } from "@/components/health/parts/OfflineNote";
 
 const TOP_DEFAULT: HospitalServiceKey[] = ["rea", "urgences", "chirurgie", "pediatrie"];
 
-function SvcChip(props: {
-  label: string;
-  selected: boolean;
-  onToggle: () => void;
-}) {
-  const { label, selected, onToggle } = props;
+/** Bloc de saisie ou de résultat, posé sur le fond de la fenêtre. */
+function Block({ title, subtitle, actions, children }: { title: string; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={
-        "rounded-full border px-2.5 py-1 text-[10.5px] font-semibold transition-all " +
-        (selected
-          ? "border-or-500 bg-or-500 text-white shadow-sm dark:border-or-400 dark:bg-or-400 dark:text-gray-900"
-          : "border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-800 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-300 dark:hover:border-rdia-400 dark:hover:text-rdia-100")
-      }
+    <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4">
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-fg">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-xs text-fg-2">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** Rang : le premier porte l'accent, les suivants restent neutres. */
+function RankBadge({ rank }: { rank: number }) {
+  return (
+    <span
+      className={`inline-flex h-7 min-w-[28px] shrink-0 items-center justify-center rounded-lg px-1.5 text-xs font-bold tabular-nums ${
+        rank === 1 ? "bg-accent-fill text-accent-on" : "bg-surface-3 text-fg-2"
+      }`}
     >
-      {label}
-    </button>
+      {rank}
+    </span>
   );
 }
 
@@ -95,14 +79,15 @@ function CoordInput(props: {
   const [lng, lat] = ll ?? [NaN, NaN];
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col">
-          <span className={smallLabel + " mb-1"}>{m.hospinet.lng}</span>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className={LABEL}>{m.hospinet.lng}</span>
           <input
             type="number"
             step="0.0001"
+            inputMode="decimal"
             placeholder="-8.0123"
-            className={inputCls}
+            className={`${FIELD} tabular-nums`}
             value={isFinite(lng) ? lng : ""}
             onChange={(e) => {
               const v = e.target.value === "" ? NaN : Number(e.target.value);
@@ -111,13 +96,14 @@ function CoordInput(props: {
             }}
           />
         </label>
-        <label className="flex flex-col">
-          <span className={smallLabel + " mb-1"}>{m.hospinet.lat}</span>
+        <label className="block">
+          <span className={LABEL}>{m.hospinet.lat}</span>
           <input
             type="number"
             step="0.0001"
+            inputMode="decimal"
             placeholder="31.6286"
-            className={inputCls}
+            className={`${FIELD} tabular-nums`}
             value={isFinite(lat) ? lat : ""}
             onChange={(e) => {
               const v = e.target.value === "" ? NaN : Number(e.target.value);
@@ -127,45 +113,53 @@ function CoordInput(props: {
           />
         </label>
       </div>
-      <div className="flex flex-wrap gap-1.5">
-        {preset.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => onChange([p.ll[0], p.ll[1]])}
-            className="rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] font-medium text-gray-600 hover:border-or-500 hover:text-or-500 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-300 dark:hover:border-or-400 dark:hover:text-or-400"
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
+      {preset.length > 0 && (
+        <div role="group" aria-label={m.sante.af_presets} className="flex flex-wrap gap-1.5">
+          {preset.map((p) => {
+            const on = !!ll && ll[0] === p.ll[0] && ll[1] === p.ll[1];
+            return (
+              <button key={p.label} type="button" aria-pressed={on} onClick={() => onChange([p.ll[0], p.ll[1]])} className={choiceCls(on)}>
+                <span dir="auto">{p.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
+/**
+ * Décomposition du score. Une seule teinte, neutre : ce sont trois composantes
+ * d'une note, pas trois états — le rouge et le vert restent à l'occupation.
+ */
 function ScoreBars({ row }: { row: AffecteurRow }) {
-  const bars: [string, number, string][] = [
-    ["Voy", row.breakdown.travel, "bg-sky-500"],
-    ["Cap", row.breakdown.capacity, "bg-green-500"],
-    ["Svc", row.breakdown.service, "bg-violet-500"],
+  const s = useModules().sante;
+  const bars: [string, number][] = [
+    [s.af_score_travel, row.breakdown.travel],
+    [s.af_score_capacity, row.breakdown.capacity],
+    [s.af_score_service, row.breakdown.service],
   ];
   return (
-    <div className="flex flex-col gap-1">
-      {bars.map(([k, v, c]) => (
-        <div key={k} className="flex items-center gap-1.5">
-          <span className="w-6 shrink-0 text-[9.5px] font-bold tabular-nums text-gray-400 dark:text-rdia-400">{k}</span>
-          <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-rdia-600">
-            <div className={`h-full rounded-full ${c}`} style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
-          </div>
-          <span className="w-7 shrink-0 text-right text-[9.5px] font-bold tabular-nums text-gray-600 dark:text-rdia-300">{Math.round(v)}</span>
+    <dl className="flex flex-col gap-1.5">
+      {bars.map(([k, v]) => (
+        <div key={k} className="grid grid-cols-[4.5rem_minmax(0,1fr)_1.75rem] items-center gap-2 text-xs">
+          <dt className="truncate text-fg-2">{k}</dt>
+          <dd className="contents">
+            <span className="block h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+              <span className="block h-full rounded-full bg-blue-500" style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
+            </span>
+            <span className="text-end font-semibold tabular-nums text-fg">{Math.round(v)}</span>
+          </dd>
         </div>
       ))}
       {row.breakdown.bonus > 0 && (
-        <div className="pl-7 text-[9.5px] font-semibold text-or-600 dark:text-or-400">
-          +{row.breakdown.bonus} bonus flotte
+        <div className="text-xs font-medium text-blue-700 dark:text-blue-400">
+          <dt className="sr-only">{s.af_score_bonus}</dt>
+          <dd>{tpl(s.af_bonus_fleet, { n: row.breakdown.bonus })}</dd>
         </div>
       )}
-    </div>
+    </dl>
   );
 }
 
@@ -174,15 +168,19 @@ function ScoreBars({ row }: { row: AffecteurRow }) {
 export function HospinetAffecteurIA() {
   const t = useDict();
   const m = useModules();
-  const hospitals = useArgos((s) => s.hospitals);
-  const fieldHosps = useArgos((s) => s.fieldHosps);
-  const setSelHosp = useArgos((s) => s.setSelHosp);
+  const s = m.sante;
+  const { n: nf, pct } = useFormat();
+  // Gabarits et formateurs de la justification calculée, dans la langue de l'écran.
+  const wording = useMemo<JustificationWording>(() => ({ t: s.af_just, n: nf, pct }), [s, nf, pct]);
+  const hospitals = useArgos((st) => st.hospitals);
+  const fieldHosps = useArgos((st) => st.fieldHosps);
+  const setSelHosp = useArgos((st) => st.setSelHosp);
   // Lits par service : services déclarés des établissements (`/hospitals/:id/wards`).
   const wardsByHosp = useHospitalWards();
 
-  // ----- État : entrées (valeurs par défaut ultra-simples) -----
+  // ----- entrées -----
   const [originLabel, setOriginLabel] = useState("");
-  // Point par défaut : Marrakech (Al Haouz — zone historique sismique MA)
+  // Point par défaut : Marrakech (Al Haouz, zone sismique historique).
   const [originLL, setOriginLL] = useState<[number, number] | null>([-8.0123, 31.6286]);
   const [victims, setVictims] = useState(36);
   const [services, setServices] = useState<HospitalServiceKey[]>(() => TOP_DEFAULT.slice());
@@ -190,7 +188,7 @@ export function HospinetAffecteurIA() {
   const [includeField, setIncludeField] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // ----- État : sorties -----
+  // ----- sorties -----
   const [result, setResult] = useState<AffecteurResult | null>(null);
   const [ranking, setRanking] = useState(false);
   const [justifying, setJustifying] = useState(false);
@@ -198,9 +196,9 @@ export function HospinetAffecteurIA() {
   const [justFallback, setJustFallback] = useState(false);
   const [justError, setJustError] = useState<string | undefined>(undefined);
 
+  // Quelques villes du référentiel, pour poser le point sans saisir de coordonnées.
   const coordPresets = useMemo(() => {
     const arr: { label: string; ll: [number, number] }[] = [];
-    // Quelques capitales / villes clés du Maroc (référentiel hospinet)
     const seen = new Set<string>();
     for (const h of hospitals) {
       const k = `${h.ville}${h.region ? "·" + h.region : ""}`;
@@ -271,7 +269,7 @@ export function HospinetAffecteurIA() {
     };
     setJustifying(true);
     try {
-      const res = await justifyTop3(need, result);
+      const res = await justifyTop3(need, result, wording);
       setJustification(res.text);
       setJustFallback(res.fallback);
       setJustError(res.llmError);
@@ -282,74 +280,47 @@ export function HospinetAffecteurIA() {
 
   const validCoord = hasValidCoord();
   const top3 = result ? result.rows.slice(0, 3) : [];
-  const rest = result ? result.rows.slice(3, Math.min(12, result.rows.length)) : [];
+  const listed = result ? result.rows.slice(0, Math.min(12, result.rows.length)) : [];
+  const openRecord = (r: AffecteurRow) => setSelHosp(hospId(r.hospital));
+  // Un hôpital de campagne n'a pas de ville : on le dit par sa nature.
+  const whereOf = (r: AffecteurRow) => ("ville" in r.hospital && r.hospital.ville ? r.hospital.ville : m.hospinet.field_hospital);
+  // Type d'un établissement fixe : saisi librement, ou sa catégorie dans la langue de l'écran.
+  const typeOf = (r: AffecteurRow) => (r.field || !("ville" in r.hospital) ? m.hospinet.field_short : hospitalTypeLabel(r.hospital, s));
+  const km = (v: number) => tpl(s.af_km_n, { n: nf(v, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
+  const svcLabel = (k: HospitalServiceKey) => ARGOS_WARD_REFERENCE.find((r) => r.key === k)?.label ?? String(k);
 
   return (
-    <section className="flex flex-col gap-3">
-      {/* HEADER */}
-      <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-[0_1px_0_0_rgba(0,0,0,0.03)] dark:border-rdia-500 dark:bg-rdia-800">
-        <div className="min-w-0 flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-or-500/10 text-or-500 dark:bg-or-400/15 dark:text-or-400">
-            <Icon path={UI_ICONS.target} size={18} strokeWidth={2} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="truncate text-[14px] font-extrabold leading-tight text-gray-900 dark:text-white">
-              {t.af_title}
-            </h1>
-            <p className="mt-0.5 truncate text-[11.5px] text-gray-500 dark:text-rdia-300">
-              {t.af_subtitle}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={run}
-          disabled={!validCoord || ranking}
-          className={
-            "inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-[12px] font-extrabold shadow-sm transition-colors " +
-            (validCoord && !ranking
-              ? "bg-or-500 text-white hover:bg-or-600 dark:bg-or-400 dark:text-gray-900 dark:hover:bg-or-500"
-              : "bg-gray-200 text-gray-400 dark:bg-rdia-600 dark:text-rdia-400")
-          }
-        >
-          <Icon path={ranking ? UI_ICONS.loading : UI_ICONS.shuffle} size={14} strokeWidth={2} className={ranking ? "animate-spin" : ""} />
+    <div className="flex flex-col gap-4">
+      {/* --- objet de l'outil et action principale --- */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <p className="min-w-0 flex-1 basis-64 text-[13px] leading-relaxed text-fg-2">{t.af_subtitle}</p>
+        <button type="button" onClick={run} disabled={!validCoord || ranking} className="btn-primaire text-sm max-sm:w-full">
+          <Icon path={ranking ? UI_ICONS.loading : UI_ICONS.shuffle} size={15} strokeWidth={2} className={ranking ? "animate-spin motion-reduce:animate-none" : ""} />
           {ranking ? t.af_running : t.af_run}
         </button>
-      </header>
+      </div>
 
-      {/* INPUTS : 2 colonnes (Coordonnées | Services) + options avancées */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {/* Colonne 1 — Coordonnées + victimes */}
-        <div className={cardCls}>
-          <div className="mb-3">
-            <div className={sectionTitleCls}>{t.af_origin}</div>
-            <div className={sectionSubtitleCls}>{m.hospinet.coords_free}</div>
-          </div>
-
-          <label className="mb-2 block">
-            <span className={smallLabel + " mb-1 block"}>{m.hospinet.place_label}</span>
-            <input
-              className={inputCls}
-              placeholder={m.hospinet.place_ex}
-              value={originLabel}
-              onChange={(e) => setOriginLabel(e.target.value)}
-            />
+      {/* --- saisie : point d'évacuation à gauche, services requis à droite --- */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2" role="group" aria-label={s.af_setup}>
+        <Block title={t.af_origin} subtitle={m.hospinet.coords_free}>
+          <label className="block">
+            <span className={LABEL}>{m.hospinet.place_label}</span>
+            <input className={FIELD} placeholder={m.hospinet.place_ex} value={originLabel} onChange={(e) => setOriginLabel(e.target.value)} />
           </label>
 
-          <div className="mb-3">
+          <div>
             <CoordInput ll={originLL} onChange={setOriginLL} preset={coordPresets} />
-            <p className={helpCls + " mt-1.5"}>
-              {originLL && validCoord
-                ? `[ ${originLL[0].toFixed(4)} , ${originLL[1].toFixed(4)} ]`
-                : m.hospinet.hint_lnglat}
+            <p className={`${HINT} tabular-nums`}>
+              {originLL && validCoord ? `[ ${originLL[0].toFixed(4)} , ${originLL[1].toFixed(4)} ]` : m.hospinet.hint_lnglat}
             </p>
           </div>
 
           <label className="block">
-            <div className="flex items-end justify-between">
-              <span className={smallLabel + " mb-1"}>{t.af_victims}</span>
-              <span className="text-[11px] font-bold tabular-nums text-gray-700 dark:text-rdia-200">{fmtInt(Math.max(0, victims | 0))}</span>
-            </div>
+            <span className="mb-1 flex items-baseline justify-between gap-3">
+              <span className="text-xs font-medium text-fg-2">{t.af_victims}</span>
+              {/* Le curseur annonce déjà sa valeur : répétée dans son nom, elle serait lue deux fois. */}
+              <span className="text-sm font-semibold tabular-nums text-fg" aria-hidden="true">{fmtInt(Math.max(0, victims | 0))}</span>
+            </span>
             <input
               type="range"
               min={1}
@@ -357,309 +328,268 @@ export function HospinetAffecteurIA() {
               step={1}
               value={victims}
               onChange={(e) => setVictims(Number(e.target.value))}
-              className="accent-or-500 w-full"
+              className="h-6 w-full accent-[rgb(var(--accent-fill))]"
             />
-            <div className="flex justify-between text-[10px] text-gray-400 dark:text-rdia-400 tabular-nums">
-              <span>1</span><span>50</span><span>150</span><span>300</span><span>500</span>
-            </div>
+            <span className="flex justify-between text-[11px] tabular-nums text-fg-3" aria-hidden="true">
+              <span>1</span>
+              <span>500</span>
+            </span>
           </label>
 
-          <div className="mt-3 border-t border-dashed border-gray-200 pt-3 dark:border-rdia-600">
+          <div className="border-t border-line pt-3">
             <button
               type="button"
+              aria-expanded={showAdvanced}
               onClick={() => setShowAdvanced((v) => !v)}
-              className="flex w-full items-center justify-between text-[11px] font-semibold text-gray-500 hover:text-gray-800 dark:text-rdia-300 dark:hover:text-rdia-100"
+              className="cible-tactile flex w-full items-center justify-between gap-2 text-[13px] font-medium text-fg-2 transition-colors hover:text-fg"
             >
-              <span className="flex items-center gap-1.5">
-                <Icon path={UI_ICONS.settings} size={12} /> {t.af_advanced}
+              <span className="flex items-center gap-2">
+                <Icon path={UI_ICONS.sliders} size={14} /> {t.af_advanced}
               </span>
-              <Icon path={showAdvanced ? UI_ICONS.chevronDown : UI_ICONS.chevronRight} size={12} />
+              <Icon path={UI_ICONS.chevronDown} size={14} className={`transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
             </button>
             {showAdvanced && (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <label className="flex flex-col">
-                  <span className={smallLabel + " mb-1"}>{t.af_radius} · km</span>
-                  <input
-                    type="number"
-                    min={0}
-                    className={inputCls}
-                    value={radius}
-                    onChange={(e) => setRadius(Math.max(0, Number(e.target.value) | 0))}
-                  />
-                  <span className={helpCls}>{m.hospinet.zero_no_limit}</span>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className={LABEL}>
+                    {t.af_radius} · km
+                  </span>
+                  <input type="number" min={0} inputMode="numeric" className={`${FIELD} tabular-nums`} value={radius} onChange={(e) => setRadius(Math.max(0, Number(e.target.value) | 0))} />
+                  <span className={`${HINT} block`}>{m.hospinet.zero_no_limit}</span>
                 </label>
-                <label className="flex items-center gap-2 rounded-md border border-gray-200 bg-white px-2 h-8 dark:border-rdia-500 dark:bg-rdia-800">
-                  <input
-                    type="checkbox"
-                    className="accent-or-500"
-                    checked={includeField}
-                    onChange={(e) => setIncludeField(e.target.checked)}
-                  />
-                  <span className="text-[11.5px] font-medium text-gray-700 dark:text-rdia-200">{t.af_field}</span>
+                <label className="cible-tactile flex items-center gap-2.5 self-start rounded-lg border border-line bg-surface px-3 py-2 sm:mt-5">
+                  <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--accent-fill))]" checked={includeField} onChange={(e) => setIncludeField(e.target.checked)} />
+                  <span className="text-[13px] font-medium text-fg">{t.af_field}</span>
                 </label>
               </div>
             )}
           </div>
-        </div>
+        </Block>
 
-        {/* Colonne 2 — Services requis */}
-        <div className={cardCls}>
-          <div className="mb-2 flex items-end justify-between gap-3">
-            <div>
-              <div className={sectionTitleCls}>{t.af_services}</div>
-              <div className={sectionSubtitleCls}>{t.af_services_sub}</div>
-            </div>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setServices(TOP_DEFAULT.slice())}
-                className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-500 hover:border-or-500 hover:text-or-500 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-300"
-              >
+        <Block
+          title={t.af_services}
+          subtitle={t.af_services_sub}
+          actions={
+            <>
+              <button type="button" onClick={() => setServices(TOP_DEFAULT.slice())} className="btn-discret cible-tactile px-2.5 py-1 text-xs">
                 {m.hospinet.reset}
               </button>
-              <button
-                type="button"
-                onClick={() => setServices([])}
-                className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-500 hover:border-danger-500 hover:text-danger-500 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-300"
-              >
+              <button type="button" onClick={() => setServices([])} className="btn-discret cible-tactile px-2.5 py-1 text-xs">
                 {m.hospinet.none}
               </button>
-            </div>
+            </>
+          }
+        >
+          <div role="group" aria-label={t.af_services} className="flex flex-wrap gap-1.5">
+            {ARGOS_WARD_REFERENCE.map((r) => {
+              const on = services.includes(r.key);
+              return (
+                <button key={String(r.key)} type="button" aria-pressed={on} onClick={() => toggleService(r.key)} className={choiceCls(on)}>
+                  {on && <Icon path={UI_ICONS.check} size={12} strokeWidth={2.5} />}
+                  {r.label}
+                </button>
+              );
+            })}
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {ARGOS_WARD_REFERENCE.map((r) => (
-              <SvcChip
-                key={String(r.key)}
-                label={r.label}
-                selected={services.includes(r.key)}
-                onToggle={() => toggleService(r.key)}
-              />
-            ))}
-          </div>
-          <p className={helpCls + " mt-2"}>
-            {services.length === 0
-              ? m.hospinet.no_ward_selected
-              : `${services.length} service(s) requis · ${services.map(k => (ARGOS_WARD_REFERENCE.find(r => r.key===k)?.label ?? String(k))).join(" · ")}`}
+          <p className={HINT} aria-live="polite">
+            {services.length === 0 ? m.hospinet.no_ward_selected : `${tpl(s.af_required_line, { n: services.length })} · ${services.map(svcLabel).join(" · ")}`}
           </p>
-        </div>
+        </Block>
       </div>
 
-      {/* ---------------- SORTIES ---------------- */}
+      {/* ---------------- sorties ---------------- */}
       {result && (
         <>
-          {/* Top 3 cartes */}
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-2 px-1">
-              <div>
-                <div className={sectionTitleCls}>{t.af_rank_top3}</div>
-                <div className={sectionSubtitleCls}>
-                  {result.rows.length > 0 ? tpl(m.hospinet.ranked_line, { n: result.rows.length, r: radius ? tpl(m.hospinet.radius_km, { r: radius }) : m.hospinet.no_radius }) : t.af_empty}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={runJustify}
-                disabled={result.empty || justifying}
-                className={
-                  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-[11px] font-bold shadow-sm transition-colors " +
-                  (!result.empty && !justifying
-                    ? "text-gray-800 hover:border-or-500 hover:text-or-500 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-100 dark:hover:border-or-400 dark:hover:text-or-400"
-                    : "text-gray-400 dark:border-rdia-500 dark:bg-rdia-800 dark:text-rdia-400")
-                }
-              >
-                <Icon path={justifying ? UI_ICONS.loading : UI_ICONS.sparkles} size={12} className={justifying ? "animate-spin" : ""} />
-                {justifying ? t.af_justifying : t.af_justify}
-              </button>
-            </div>
-
-            {result.empty ? (
-              <div className={cardCls + " py-5 text-center"}>
-                <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-400 dark:bg-rdia-600 dark:text-rdia-400">
-                  <Icon path={UI_ICONS.alert} size={18} />
-                </div>
-                <p className="text-[12px] text-gray-500 dark:text-rdia-300">{t.af_empty}</p>
-                <p className="mt-1 text-[10.5px] text-gray-400 dark:text-rdia-400">
-                  {m.hospinet.widen_hint}
+          <section className="flex flex-col gap-3">
+            <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+              <div className="min-w-0">
+                <h3 className="surtitre">{t.af_rank_top3}</h3>
+                <p className="mt-0.5 text-xs text-fg-2" aria-live="polite">
+                  {result.rows.length > 0
+                    ? tpl(m.hospinet.ranked_line, { n: result.rows.length, r: radius ? tpl(m.hospinet.radius_km, { r: radius }) : m.hospinet.no_radius })
+                    : t.af_empty}
                 </p>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                {top3.map((r) => (
-                  <TopRankCard key={hospId(r.hospital)} row={r} onOpen={() => !r.field && setSelHosp(hospId(r.hospital))} />
-                ))}
-              </div>
-            )}
-          </div>
+              <button type="button" onClick={runJustify} disabled={result.empty || justifying} className="btn-secondaire text-[13px]">
+                <Icon path={justifying ? UI_ICONS.loading : UI_ICONS.sparkles} size={14} className={justifying ? "animate-spin motion-reduce:animate-none" : ""} />
+                {justifying ? t.af_justifying : t.af_justify}
+              </button>
+            </header>
 
-          {/* Justification */}
+            {result.empty ? (
+              <EmptyState label={t.af_empty}>
+                <span className="mt-1 block">{m.hospinet.widen_hint}</span>
+              </EmptyState>
+            ) : (
+              <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {top3.map((r) => (
+                  <TopRankCard key={hospId(r.hospital)} row={r} where={whereOf(r)} type={typeOf(r)} km={km(r.km)} onOpen={r.field ? undefined : () => openRecord(r)} />
+                ))}
+              </ol>
+            )}
+          </section>
+
+          {/* Justification : le texte du modèle local, ou son équivalent calculé. */}
           {(justification || justFallback || justError) && (
-            <div className={cardCls}>
-              <div className="mb-2 flex items-center justify-between gap-2 pr-8">
-                <div>
-                  <div className="sectionTitleCls">{m.hospinet.justification}</div>
-                  <div className={sectionSubtitleCls}>
-                    {justError ? justError : m.hospinet.neutral_summary}
-                  </div>
-                </div>
-              </div>
-              <pre className="whitespace-pre-wrap break-words font-sans text-[12px] leading-relaxed text-gray-700 dark:text-rdia-100">
-                {justification ?? fallbackJustification({ ll: originLL, label: originLabel, victims, services, radiusKm: radius, includeFieldHosps: includeField }, result)}
-              </pre>
-            </div>
+            <Block title={m.hospinet.justification} subtitle={m.hospinet.neutral_summary}>
+              {(justFallback || justError) && <OfflineNote title={t.af_fallback} detail={justError} />}
+              <p dir="auto" className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-fg [text-align:match-parent]">
+                {justification ?? fallbackJustification({ ll: originLL, label: originLabel, victims, services, radiusKm: radius, includeFieldHosps: includeField }, result, wording)}
+              </p>
+            </Block>
           )}
 
-          {/* Classement complet tableau */}
-          {rest.length > 0 && (
-            <div className={cardCls}>
-              <div className="mb-2 pr-6">
-                <div className={sectionTitleCls}>{t.af_rank_all}</div>
-                <div className={sectionSubtitleCls}>Rangs 4 à {3 + rest.length} · {result.empty ? 0 : result.rows.length} au total</div>
-              </div>
-              <div className="max-h-[280px] overflow-auto rounded-lg border border-gray-100 dark:border-rdia-600">
-                <table className="w-full text-left text-[11.5px] text-gray-700 dark:text-rdia-200">
-                  <thead className="sticky top-0 z-10 bg-gray-50/90 backdrop-blur text-[10px] uppercase tracking-wider text-gray-500 dark:bg-rdia-700/90 dark:text-rdia-400">
-                    <tr>
-                      <th className="px-3 py-2 font-bold">#</th>
-                      <th className="px-3 py-2 font-bold">Établissement</th>
-                      <th className="px-2 py-2 text-right font-bold">{t.af_score}</th>
-                      <th className="px-2 py-2 text-right font-bold">{t.af_eta}</th>
-                      <th className="px-2 py-2 text-right font-bold">{t.af_km}</th>
-                      <th className="px-2 py-2 text-right font-bold">{t.af_occ}</th>
-                      <th className="px-2 py-2 text-right font-bold">{t.af_free}</th>
-                      <th className="px-2 py-2 text-right font-bold">{t.af_svc}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100 dark:divide-rdia-600">
-                    {[...top3, ...rest].map((r) => (
-                      <tr
-                        key={hospId(r.hospital)}
-                        onClick={() => !r.field && setSelHosp(hospId(r.hospital))}
-                        className="cursor-pointer transition-colors hover:bg-gray-50/60 dark:hover:bg-rdia-600/50"
-                      >
-                        <td className="px-3 py-1.5">
-                          <span className={"inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-extrabold " + (r.rank <= 3 ? "bg-or-500 text-white dark:bg-or-400 dark:text-gray-900" : "bg-gray-100 text-gray-600 dark:bg-rdia-600 dark:text-rdia-300")}>{r.rank}</span>
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <div className="flex items-center gap-2 min-w-0">
+          {/* Classement complet : au-delà des trois premiers seulement, sinon il les répète. */}
+          {listed.length > 3 && (
+            <section className="flex flex-col gap-2">
+              <header>
+                <h3 className="surtitre">{t.af_rank_all}</h3>
+                <p className="mt-0.5 text-xs text-fg-2">{tpl(s.af_ranks_line, { n: listed.length, total: result.rows.length })}</p>
+              </header>
+              <Table caption={t.af_rank_all} headers={[s.af_col_rank, s.af_col_facility, <Num key="sc">{t.af_score}</Num>, <Num key="eta">{s.af_delay}</Num>, <Num key="km">{t.af_km}</Num>, <Num key="occ">{t.af_occ}</Num>, <Num key="free">{t.af_free}</Num>, <Num key="svc">{t.af_svc}</Num>]}>
+                {listed.map((r) => {
+                  const level = occLevel(r.pctOcc);
+                  return (
+                    <tr key={hospId(r.hospital)} className={TR}>
+                      <td className={TD}>
+                        <RankBadge rank={r.rank} />
+                      </td>
+                      <td className={`${TD} min-w-[14rem]`}>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Icon path={r.field ? UI_ICONS.tent : UI_ICONS.hospitals} size={14} className="shrink-0 text-fg-3" />
+                          <div className="min-w-0">
                             {r.field ? (
-                              <Icon path={UI_ICONS.tent} size={12} className="text-violet-500 shrink-0" />
+                              <span dir="auto" className="block truncate font-medium text-fg [text-align:match-parent]">{r.hospital.nom}</span>
                             ) : (
-                              <Icon path={UI_ICONS.hospitals} size={12} className="text-sky-600 shrink-0" />
+                              <button
+                                type="button"
+                                onClick={() => openRecord(r)}
+                                title={tpl(s.af_open_record, { nom: r.hospital.nom })}
+                                className="block max-w-full truncate text-start font-medium text-fg underline-offset-2 hover:text-accent hover:underline"
+                              >
+                                <span dir="auto">{r.hospital.nom}</span>
+                              </button>
                             )}
-                            <div className="min-w-0">
-                              <div className="truncate font-bold text-gray-800 dark:text-rdia-100">{r.hospital.nom}</div>
-                              <div className="truncate text-[10px] text-gray-500 dark:text-rdia-400">
-                                {"ville" in r.hospital ? r.hospital.ville : "campagne"}
-                                {" · "}{"type" in r.hospital && r.hospital.type ? r.hospital.type : r.field ? m.hospinet.field_short : m.hospinet.hospital}
-                              </div>
-                            </div>
+                            <span dir="auto" className="block truncate text-xs text-fg-3 [text-align:match-parent]">
+                              {whereOf(r)} · {typeOf(r)}
+                            </span>
                           </div>
-                        </td>
-                        <td className="px-2 py-1.5 text-right">
-                          <span className="font-extrabold tabular-nums text-gray-900 dark:text-white">{r.score}</span>
-                        </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">{r.etaMin} min</td>
-                        <td className="px-2 py-1.5 text-right tabular-nums">{r.km.toFixed(1)}</td>
-                        <td className="px-2 py-1.5 text-right">
-                          <div className="inline-flex min-w-[60px] items-center justify-end gap-1.5">
-                            <div className="h-1.5 w-12 overflow-hidden rounded-full bg-gray-100 dark:bg-rdia-600">
-                              <div className={"h-full rounded-full " + occBg(r.pctOcc)} style={{ width: `${Math.min(100, r.pctOcc)}%` }} />
-                            </div>
-                            <span className={"text-[10.5px] font-bold tabular-nums " + occTint(r.pctOcc)}>{r.pctOcc}%</span>
-                          </div>
-                        </td>
-                        <td className="px-2 py-1.5 text-right font-bold tabular-nums text-green-700 dark:text-green-400">{fmtInt(r.estimatedFreeBeds)}</td>
-                        <td className="px-2 py-1.5 text-right">
-                          <span className="tabular-nums text-[10.5px] font-bold text-violet-700 dark:text-violet-300">{r.svcMatch[0]}/{r.svcMatch[1]}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                        </div>
+                      </td>
+                      <td className={`${TD} text-end font-semibold tabular-nums text-fg`}>{nf(r.score)}</td>
+                      <td className={`${TD} whitespace-nowrap text-end tabular-nums text-fg-2`}>{tpl(s.af_min, { n: nf(r.etaMin) })}</td>
+                      <td className={`${TD} whitespace-nowrap text-end tabular-nums text-fg-2`}>{km(r.km)}</td>
+                      <td className={`${TD} text-end`}>
+                        <span className="inline-flex items-center justify-end gap-2">
+                          <span className="block h-1.5 w-12 overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+                            <span className={`block h-full rounded-full ${LOAD_FILL[level]}`} style={{ width: `${Math.min(100, r.pctOcc)}%` }} />
+                          </span>
+                          <span className={`min-w-[2.5rem] whitespace-nowrap text-xs font-semibold tabular-nums ${LOAD_TEXT[level]}`}>{fmtPct(r.pctOcc)}</span>
+                        </span>
+                      </td>
+                      <td className={`${TD} text-end font-semibold tabular-nums text-fg`}>{fmtInt(r.estimatedFreeBeds)}</td>
+                      <td className={`${TD} text-end tabular-nums text-fg-2`}>
+                        {tpl(s.ratio, { n: nf(r.svcMatch[0]), total: nf(r.svcMatch[1]) })}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </Table>
+            </section>
           )}
         </>
-      )}
-    </section>
-  );
-}
-
-/* ---------------- Carte Top 3 dédiée ---------------- */
-
-function TopRankCard({ row, onOpen }: { row: AffecteurRow; onOpen: () => void }) {
-  const m = useModules();
-  const h = row.hospital;
-  const rankClr =
-    row.rank === 1 ? "from-or-500 to-or-400 text-white"
-    : row.rank === 2 ? "from-gray-400 to-gray-300 text-white"
-    : "from-amber-700 to-amber-600 text-white";
-  return (
-    <div
-      onClick={onOpen}
-      className="group flex cursor-pointer flex-col gap-2.5 rounded-xl border border-gray-200 bg-white p-3 shadow-[0_1px_0_0_rgba(0,0,0,0.03)] transition-all hover:-translate-y-0.5 hover:border-or-500/60 hover:shadow-md dark:border-rdia-600 dark:bg-rdia-700 dark:hover:border-or-400/60"
-    >
-      <div className="flex items-start gap-2.5">
-        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${rankClr} text-[12px] font-extrabold shadow-sm`}>
-          #{row.rank}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            {row.field
-              ? <Icon path={UI_ICONS.tent} size={12} className="shrink-0 text-violet-500" />
-              : <Icon path={UI_ICONS.hospitals} size={12} className="shrink-0 text-sky-600" />}
-            <span className="truncate text-[12.5px] font-extrabold leading-tight text-gray-900 dark:text-white">{h.nom}</span>
-          </div>
-          <div className="mt-0.5 truncate text-[10.5px] text-gray-500 dark:text-rdia-400">
-            {"ville" in h && h.ville ? h.ville : m.hospinet.field_hospital}
-            {" · "}{"type" in h && h.type ? h.type : row.field ? m.hospinet.field_short : m.hospinet.hospital}
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-[10.5px] font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">SCORE</div>
-          <div className="text-[20px] font-black leading-none tabular-nums text-or-500 dark:text-or-400">{row.score}</div>
-        </div>
-      </div>
-
-      {/* Mini KPIs */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-gray-50 p-2 dark:bg-rdia-800/60">
-        <MiniKpi label="ETA" value={`${row.etaMin} min`} sub={row.km.toFixed(1) + " km"} />
-        <MiniKpi label="OCC" value={`${row.pctOcc}%`} sub="" tint={occTint(row.pctOcc)} />
-        <MiniKpi label="LIBRES" value={String(row.estimatedFreeBeds)} sub="estim." tint="text-green-700 dark:text-green-400" />
-        <MiniKpi label="SVC" value={`${row.svcMatch[0]}/${row.svcMatch[1]}`} sub="" tint="text-violet-700 dark:text-violet-300" />
-      </div>
-
-      {/* Décomposition score barres */}
-      <ScoreBars row={row} />
-
-      {/* Services requis présents / absents */}
-      {row.svcDetail.length > 0 && (
-        <div className="flex flex-wrap gap-1 border-t border-dashed border-gray-200 pt-2 dark:border-rdia-600">
-          {row.svcDetail.map((s) => (
-            <span
-              key={String(s.key)}
-              className={
-                "rounded-md px-1.5 py-0.5 text-[9.5px] font-bold " +
-                (s.present
-                  ? "bg-green-500/12 text-green-700 dark:bg-green-400/15 dark:text-green-300"
-                  : "bg-gray-100 text-gray-500 dark:bg-rdia-600 dark:text-rdia-400")
-              }
-            >
-              {s.name.split(" / ")[0]}{s.present ? ` · ${s.free}` : ""}
-            </span>
-          ))}
-        </div>
       )}
     </div>
   );
 }
 
-function MiniKpi(props: { label: string; value: string; sub: string; tint?: string }) {
+/** En-tête de colonne chiffrée : aligné à la fin, comme ses valeurs. */
+function Num({ children }: { children: ReactNode }) {
+  return <span className="block text-end">{children}</span>;
+}
+
+/* ---------------- Carte d'un des trois premiers ---------------- */
+
+function TopRankCard({ row, where, type, km, onOpen }: { row: AffecteurRow; where: string; type: string; km: string; onOpen?: () => void }) {
+  const t = useDict();
+  const s = useModules().sante;
+  const { n: nf } = useFormat();
+  const h = row.hospital;
+  const level = occLevel(row.pctOcc);
   return (
-    <div className="flex flex-col items-center justify-center rounded-md bg-white px-1.5 py-1.5 dark:bg-rdia-700/70">
-      <div className="text-[9px] font-bold uppercase tracking-wider text-gray-400 dark:text-rdia-400">{props.label}</div>
-      <div className={"text-[11.5px] font-extrabold tabular-nums " + (props.tint ?? "text-gray-800 dark:text-rdia-100")}>{props.value}</div>
-      {props.sub && <div className="text-[9px] text-gray-400 dark:text-rdia-400">{props.sub}</div>}
+    <li className={`carte relative flex flex-col gap-3 p-4 ${onOpen ? "transition-[border-color,box-shadow] duration-150 focus-within:border-sec/50 hover:border-sec/50 hover:shadow-raised" : ""}`}>
+      <div className="flex items-start gap-3">
+        <RankBadge rank={row.rank} />
+        <div className="min-w-0 flex-1">
+          <h4 dir="auto" className="break-words text-sm font-semibold leading-snug text-fg [text-align:match-parent]">
+            {onOpen ? (
+              // Le titre porte l'action et couvre la carte : une seule cible.
+              <button
+                type="button"
+                onClick={onOpen}
+                title={tpl(s.af_open_record, { nom: h.nom })}
+                className="text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]"
+              >
+                {h.nom}
+              </button>
+            ) : (
+              h.nom
+            )}
+          </h4>
+          <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-2">
+            <Icon path={row.field ? UI_ICONS.tent : UI_ICONS.hospitals} size={13} className="shrink-0 text-fg-3" />
+            <span dir="auto" className="truncate">
+              {where} · {type}
+            </span>
+          </p>
+        </div>
+        <p className="shrink-0 text-end">
+          <span className="block text-[11px] font-medium uppercase tracking-wide text-fg-3">{t.af_score}</span>
+          <span className="block text-2xl font-semibold leading-none tabular-nums text-fg">{nf(row.score)}</span>
+        </p>
+      </div>
+
+      {/* Deux colonnes, libellé et valeur sur la même ligne : à quatre de front,
+          « Occupation » ne tenait plus dans sa case. */}
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-lg bg-surface-2 px-3 py-2.5">
+        <Fact label={s.af_delay} value={tpl(s.af_min, { n: nf(row.etaMin) })} sub={km} />
+        <Fact label={s.af_occ_short} value={fmtPct(row.pctOcc)} tint={LOAD_TEXT[level]} />
+        <Fact label={s.af_free_short} value={fmtInt(row.estimatedFreeBeds)} sub={s.af_estimated} />
+        <Fact label={s.af_svc_short} value={tpl(s.ratio, { n: nf(row.svcMatch[0]), total: nf(row.svcMatch[1]) })} />
+      </dl>
+
+      <ScoreBars row={row} />
+
+      {/* Services requis : présents (avec leurs lits libres) ou absents. */}
+      {row.svcDetail.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 border-t border-line pt-3">
+          {row.svcDetail.map((d) => (
+            <li
+              key={String(d.key)}
+              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                d.present ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-surface-3 text-fg-2"
+              }`}
+            >
+              <Icon path={d.present ? UI_ICONS.check : UI_ICONS.close} size={11} strokeWidth={2.5} />
+              <span className="sr-only">{labelValue(t, d.present ? s.af_svc_present : s.af_svc_absent, "")}</span>
+              <span dir="auto">{d.name.split(" / ")[0]}</span>
+              {d.present ? <span className="tabular-nums"> · {nf(d.free)}</span> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function Fact({ label, value, sub, tint = "text-fg" }: { label: string; value: string; sub?: string; tint?: string }) {
+  return (
+    <div className="flex min-w-0 items-baseline justify-between gap-2 text-xs">
+      <dt className="shrink-0 text-fg-3">{label}</dt>
+      <dd className="min-w-0 truncate text-end">
+        <span className={`text-[13px] font-semibold tabular-nums ${tint}`}>{value}</span>
+        {sub && <span className="tabular-nums text-fg-3"> · {sub}</span>}
+      </dd>
     </div>
   );
 }

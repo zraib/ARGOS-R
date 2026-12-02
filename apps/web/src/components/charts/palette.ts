@@ -1,0 +1,40 @@
+// ============================================================================
+// IRIS — couleurs de série des graphiques
+//
+// Un style en ligne et un tracé SVG ne lisent pas une classe Tailwind : il leur
+// faut une couleur écrite. Elles sont toutes ICI, et nulle part dans les écrans.
+//
+// Toutes passent par les variables de `globals.css` (`rgb(var(--…))`) et
+// changent seules entre clair et sombre : sur fond sombre, les teintes 500 de
+// la palette Tailwind ; sur blanc, un cran plus sombre, pour qu'un trait ou un
+// secteur garde 3:1 de contraste. Les couleurs d'ÉTAT ne servent qu'à un état —
+// jamais à « la série n° 4 ».
+//
+// Une marque colorée n'est jamais seule à porter l'information : sa valeur ou
+// son libellé est toujours écrit à côté, en encre de texte.
+// ============================================================================
+
+export const SERIE = {
+  /** État critique. */
+  critique: "rgb(var(--serie-critique))",
+  /** État tendu. */
+  tendu: "rgb(var(--serie-tendu))",
+  /** État nominal. */
+  nominal: "rgb(var(--serie-nominal))",
+  /** Information. */
+  info: "rgb(var(--serie-info))",
+  /** Série principale sans état : l'or de l'insigne. */
+  accent: "rgb(var(--serie-accent))",
+  /** Série neutre, « le reste ». */
+  neutre: "rgb(var(--gray-400))",
+  /** Série à la couleur de la section courante. */
+  section: "rgb(var(--sec))",
+} as const;
+
+export type SerieKey = keyof typeof SERIE;
+
+/**
+ * Grades de dommage EMS-98, du plus léger (1) au plus lourd (5) : les teintes
+ * des pastilles de grade — vert, bleu, ambre, rouge, rouge profond (`red-700`).
+ */
+export const SERIE_GRADES = [SERIE.nominal, SERIE.info, SERIE.tendu, SERIE.critique, "rgb(185 28 28)"] as const;

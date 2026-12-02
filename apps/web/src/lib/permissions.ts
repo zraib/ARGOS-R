@@ -15,3 +15,12 @@ export function hasPermission(perms: Permissions, name: string): boolean {
   if (perms === "*") return true;
   return !!perms && perms.includes(name);
 }
+
+/**
+ * Faut-il envoyer une lecture gardée par `name` ? Oui si le compte la détient,
+ * et oui tant que ses permissions sont inconnues (`/iam/me` n'a pas répondu) :
+ * le serveur tranchera. Non quand on sait qu'il la refuserait.
+ */
+export function mayRead(perms: Permissions, name: string): boolean {
+  return perms === null || hasPermission(perms, name);
+}

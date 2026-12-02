@@ -15,6 +15,15 @@ interface Props {
   labels: { hint: string; full: string; exit: string };
 }
 
+/**
+ * L'accent du thème, lu sur la racine : le marqueur prend la couleur du token
+ * au lieu d'en porter une copie écrite ici.
+ */
+function accentColor(): string {
+  const canaux = getComputedStyle(document.documentElement).getPropertyValue("--accent-fill").trim();
+  return canaux ? `rgb(${canaux.split(/\s+/).join(", ")})` : "currentColor";
+}
+
 /** Clé de comparaison arrondie (évite les recentrages en boucle). */
 const key = (ll: [number, number]) => `${ll[0].toFixed(5)},${ll[1].toFixed(5)}`;
 
@@ -42,7 +51,7 @@ export function LocationPreviewMap({ value, onPick, labels }: Props) {
     const map = mapRef.current;
     if (!map) return;
     if (!markerRef.current) {
-      markerRef.current = new maplibregl.Marker({ color: "#C9A84C" }).setLngLat(ll).addTo(map);
+      markerRef.current = new maplibregl.Marker({ color: accentColor() }).setLngLat(ll).addTo(map);
     } else {
       markerRef.current.setLngLat(ll);
     }
@@ -125,8 +134,8 @@ export function LocationPreviewMap({ value, onPick, labels }: Props) {
       ref={wrapRef}
       className={
         full
-          ? "fixed inset-0 z-[9999] bg-rdia-900"
-          : "relative h-full w-full overflow-hidden rounded-xl border border-gray-200 dark:border-rdia-600"
+          ? "fixed inset-0 z-[9999] bg-app"
+          : "relative h-full w-full overflow-hidden rounded-xl border border-line"
       }
     >
       {/* Style inline (position absolute) : bat la règle .maplibregl-map { position: relative }
@@ -134,17 +143,17 @@ export function LocationPreviewMap({ value, onPick, labels }: Props) {
       <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
 
       {/* Indice discret */}
-      <div className="pointer-events-none absolute left-2 top-2 z-10 rounded-md bg-black/45 px-2 py-1 text-[10px] font-semibold text-white/85">
+      <div className="pointer-events-none absolute start-2 top-2 z-10 max-w-[calc(100%-4.5rem)] rounded-md border border-line bg-surface/90 px-2 py-1 text-[11px] font-medium text-fg">
         {labels.hint}
       </div>
 
-      {/* Bouton plein écran / sortie — coin supérieur droit */}
+      {/* Bouton plein écran / sortie — coin supérieur, côté fin de ligne */}
       <button
         type="button"
         onClick={() => setFull((f) => !f)}
         title={full ? labels.exit : labels.full}
         aria-label={full ? labels.exit : labels.full}
-        className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/90 text-rdia-600 shadow-md transition-colors hover:bg-white dark:bg-rdia-700/90 dark:text-rdia-50 dark:hover:bg-rdia-700"
+        className="absolute end-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface/90 text-fg shadow-raised transition-colors hover:bg-surface lg:h-9 lg:w-9"
       >
         <Icon path={full ? UI_ICONS.close : UI_ICONS.expand} size={16} strokeWidth={2} />
       </button>

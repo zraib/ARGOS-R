@@ -78,6 +78,10 @@ export interface ManagedUser {
   tempPassword: string | null;
   activatedByAdmin: boolean;
   disabled: boolean;
+  /**
+   * Session ouverte : posé à la connexion, retiré à la déconnexion et à la
+   * suspension. État de session, jamais repris d'un enregistrement.
+   */
   online: boolean;
   /** Photo de profil (data URL, redimensionnée côté client). */
   photo?: string;
@@ -108,6 +112,7 @@ export interface ManagedUserPublic {
   status: "active" | "inactive";
   activatedByAdmin: boolean;
   hasTempCode: boolean;
+  /** Session ouverte ET compte actif dans les dernières minutes (voir `PRESENCE_WINDOW_MS`). */
   online: boolean;
   photo?: string;
   builtin: boolean;
@@ -187,7 +192,7 @@ function userActive(u: ManagedUser): boolean {
   return u.passwordChanged || u.activatedByAdmin;
 }
 
-function toPublic(u: ManagedUser): ManagedUserPublic {
+function toPublic(u: ManagedUser, online: boolean): ManagedUserPublic {
   return {
     id: u.id,
     matricule: u.matricule,
@@ -200,7 +205,7 @@ function toPublic(u: ManagedUser): ManagedUserPublic {
     status: userActive(u) ? "active" : "inactive",
     activatedByAdmin: u.activatedByAdmin,
     hasTempCode: !u.passwordChanged && !!u.tempPassword,
-    online: u.online,
+    online,
     photo: u.photo,
     builtin: !!u.builtin,
     createdBy: u.createdBy,
@@ -208,6 +213,31 @@ function toPublic(u: ManagedUser): ManagedUserPublic {
     lastLogin: u.lastLogin,
     resetRequestedAt: u.resetRequestedAt ?? null,
   };
+}
+
+/**
+ * Présence : passé ce délai sans requête authentifiée, un compte connecté
+ * n'est plus compté en ligne. L'application ouverte interroge l'API en continu
+ * (boucles ouvertes, posture) ; un navigateur fermé, un poste en veille ou une
+ * liaison coupée se taisent, et le compte sort de la présence sans que
+ * personne ait à le déclarer.
+ */
+export const PRESENCE_WINDOW_MS = 5 * 60_000;
+
+/** Motif d'un refus de changement de mot de passe — stable, lu par le poste. */
+export type PasswordRefusalCode = "current_password_invalid" | "password_unchanged";
+
+/**
+ * Changement de mot de passe refusé (400). Le corps porte `code`, pour que
+ * l'écran choisisse sa phrase sans lire le message français.
+ */
+export class PasswordChangeRefused extends BadRequestException {
+  constructor(
+    readonly code: PasswordRefusalCode,
+    message: string,
+  ) {
+    super({ statusCode: 400, error: "Bad Request", message, code });
+  }
 }
 
 /** Identifiant technique du compte fondateur (historique : ne pas renommer). */
@@ -266,6 +296,9 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   ];
 
   private roleFeatures = defaultRoleFeatures();
+
+  /** Instant de la dernière requête authentifiée de chaque compte (par identifiant). État de session, jamais enregistré. */
+  private readonly lastSeen = new Map<string, number>();
 
   private readonly log = new Logger("Comptes");
   private readonly production = (process.env.NODE_ENV ?? "development") === "production";
@@ -462,7 +495,33 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
    * non à l'affichage — masquer une ligne dans l'IHM n'est pas un contrôle.
    */
   list(viewer: Role = "superadmin"): ManagedUserPublic[] {
-    return this.users.filter((u) => this.isVisibleTo(viewer, u)).map(toPublic);
+    return this.users.filter((u) => this.isVisibleTo(viewer, u)).map((u) => this.publicOf(u));
+  }
+
+  /** Projection publique d'un compte, avec sa présence du moment. */
+  private publicOf(u: ManagedUser): ManagedUserPublic {
+    return toPublic(u, this.isOnline(u));
+  }
+
+  /**
+   * Le compte est-il en ligne ? Il a ouvert une session, ne l'a pas fermée,
+   * n'est pas suspendu, et une requête authentifiée a été servie pour lui dans
+   * les `PRESENCE_WINDOW_MS` dernières millisecondes.
+   */
+  private isOnline(u: ManagedUser, now = Date.now()): boolean {
+    if (!u.online || u.disabled) return false;
+    const seen = this.lastSeen.get(u.id);
+    return seen !== undefined && now - seen < PRESENCE_WINDOW_MS;
+  }
+
+  /**
+   * Preuve de vie : une requête authentifiée vient d'être servie pour ce
+   * compte. Elle entretient la présence d'une session ouverte ; elle n'en
+   * ouvre pas une (seule la connexion le fait).
+   */
+  noteActivity(matricule: string, now = Date.now()): void {
+    const u = this.byMatricule(matricule);
+    if (u) this.lastSeen.set(u.id, now);
   }
 
   /** Le compte `target` est-il visible par un porteur du rôle `viewer` ? */
@@ -656,7 +715,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     };
     this.users.unshift(user);
     this.persist();
-    return { user: toPublic(user), tempPassword };
+    return { user: this.publicOf(user), tempPassword };
   }
 
   update(
@@ -698,7 +757,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     if (patch.phone !== undefined) u.phone = patch.phone.trim() || undefined;
     if (patch.grade !== undefined) u.grade = patch.grade.trim() || undefined;
     this.persist();
-    return toPublic(u);
+    return this.publicOf(u);
   }
 
   remove(actorRole: Role, actorUsername: string, id: string): void {
@@ -707,13 +766,16 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     if (u.matricule === actorUsername) throw new ForbiddenException("Impossible de supprimer son propre compte.");
     const idx = this.users.findIndex((x) => x.id === id);
     this.users.splice(idx, 1);
+    // Le compte quitte le registre, donc la présence : rien ne reste de sa session.
+    this.lastSeen.delete(u.id);
     this.persist();
   }
 
   /**
    * Activation forcée / suspension. Un Administrateur peut DÉSACTIVER un compte
    * (matrice : M sur Utilisateurs) mais jamais le supprimer — et un compte
-   * Super Administrateur lui reste introuvable.
+   * Super Administrateur lui reste introuvable. Un compte suspendu sort de la
+   * présence : il ne se reconnectera pas, il n'est donc plus « en ligne ».
    */
   setActive(actorRole: Role, id: string, active: boolean): ManagedUserPublic {
     const u = this.findVisible(actorRole, id);
@@ -723,9 +785,10 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       u.disabled = false;
     } else {
       u.disabled = true;
+      u.online = false;
     }
     this.persist();
-    return toPublic(u);
+    return this.publicOf(u);
   }
 
   resetCode(actorRole: Role, id: string): { tempPassword: string } {
@@ -854,7 +917,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   listDeployedOn(incidentId: string, viewer: Role = "superadmin"): ManagedUserPublic[] {
     return this.users
       .filter((u) => u.assignments?.incident === incidentId && this.isVisibleTo(viewer, u))
-      .map(toPublic);
+      .map((u) => this.publicOf(u));
   }
 
   /**
@@ -893,7 +956,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   listDeployable(viewer: Role = "superadmin"): ManagedUserPublic[] {
     return this.users
       .filter((u) => u.roles.some(isDeployableRole) && this.isVisibleTo(viewer, u))
-      .map(toPublic);
+      .map((u) => this.publicOf(u));
   }
 
   // --- cycle de vie / authentification -------------------------------------
@@ -914,6 +977,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     // Aucun passe-partout, y compris pour le compte système.
     if (!this.credentialMatches(u, password)) return null;
     u.online = true;
+    this.lastSeen.set(u.id, Date.now());
     u.lastLogin = new Date().toISOString();
     // Le compte s'est reconnecté de lui-même : sa demande d'aide est sans objet.
     u.resetRequestedAt = null;
@@ -969,13 +1033,39 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return { nom: displayName(u), photo: u.photo };
   }
 
-  changePassword(matricule: string, newPassword: string): void {
+  /**
+   * Pose le mot de passe du compte.
+   *
+   * Premier login (le code provisoire a encore cours) : la session vient
+   * d'être ouverte avec ce code, il n'est pas redemandé — mais le nouveau mot
+   * de passe ne peut pas être le code lui-même. Ensuite : le mot de passe
+   * actuel est exigé, et le nouveau doit en différer. Une session laissée
+   * ouverte sur un poste ne suffit donc pas à s'approprier le compte.
+   *
+   * Le secret actuel, quand il est présenté, doit toujours être le bon. Absent
+   * là où il est exigé ou faux, il reçoit la même réponse.
+   *
+   * La suspension n'est pas touchée : seul un administrateur réactive un
+   * compte (`setActive`), pas le compte lui-même depuis un jeton encore valide.
+   */
+  changePassword(matricule: string, newPassword: string, currentPassword?: string): void {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
+    const currentRefused = currentPassword ? !this.credentialMatches(u, currentPassword) : u.passwordChanged;
+    if (currentRefused) {
+      throw new PasswordChangeRefused("current_password_invalid", "Mot de passe actuel incorrect.");
+    }
+    if (this.credentialMatches(u, newPassword)) {
+      throw new PasswordChangeRefused(
+        "password_unchanged",
+        u.passwordChanged
+          ? "Le nouveau mot de passe doit être différent du mot de passe actuel."
+          : "Le nouveau mot de passe doit être différent du code provisoire.",
+      );
+    }
     u.passwordChanged = true;
     u.password = hashPassword(newPassword);
     u.tempPassword = null;
-    u.disabled = false;
     u.resetRequestedAt = null;
     this.persist();
   }
@@ -990,6 +1080,16 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return u?.assignments;
   }
 
+  /**
+   * Le compte est-il suspendu (implémente `ScopeResolver`) ? Relu par la garde
+   * JWT à chaque requête : une suspension coupe les sessions ouvertes sans
+   * attendre l'expiration de leur jeton. Un compte absent du registre (jeton de
+   * développement, compte du fournisseur d'identité) n'est pas suspendu.
+   */
+  isSuspended(username: string): boolean {
+    return this.users.some((x) => x.matricule.toLowerCase() === username.toLowerCase() && x.disabled);
+  }
+
   /** Entité affectée pour une nature donnée, ou `undefined`. */
   assignedEntity(username: string, kind: ResponsibilityKind): string | undefined {
     return this.resolveScope(username)?.[kind];
@@ -1000,8 +1100,15 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return !!u && u.roles.includes(role);
   }
 
+  /**
+   * Fin de session : le compte sort de la présence. Sans effet sur un compte
+   * déjà hors ligne ou inconnu de ce registre. Rien n'est enregistré : la
+   * présence est un état de session, pas une donnée du compte.
+   */
   markOffline(matricule: string): void {
     const u = this.byMatricule(matricule);
-    if (u) { u.online = false; this.persist(); }
+    if (!u) return;
+    u.online = false;
+    this.lastSeen.delete(u.id);
   }
 }

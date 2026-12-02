@@ -1,21 +1,25 @@
-export type Tone = "red" | "amber" | "gold" | "green" | "blue" | "gray" | "purple";
+export type Tone = "red" | "orange" | "amber" | "gold" | "green" | "blue" | "gray" | "purple";
 export type PillSize = "sm" | "md";
 
+// `gold` est l'accent de l'interface : il distingue (« Meilleure option »,
+// un mode actif), il ne dit jamais un état — un état prend une des autres
+// teintes. `orange` sert le troisième cran des échelles à quatre niveaux.
 const TONES: Record<Tone, string> = {
-  red: "bg-danger-500/15 text-danger-500",
-  amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  gold: "bg-or-500/15 text-or-500",
-  green: "bg-green-500/15 text-green-600 dark:text-green-400",
-  blue: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
-  gray: "bg-gray-400/20 text-gray-500 dark:text-rdia-200",
-  purple: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
+  red: "bg-danger-500/15 text-red-700 dark:text-danger-400",
+  orange: "bg-orange-500/15 text-orange-800 dark:text-orange-400",
+  amber: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+  gold: "bg-accent-fill/15 text-accent",
+  green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  blue: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+  gray: "bg-surface-3 text-fg-2",
+  purple: "bg-purple-500/15 text-purple-700 dark:text-purple-400",
 };
 
-// Un cran plus grand sur téléphone (9 px ne se lit pas au bras tendu) ;
-// densité d'origine à partir de sm.
+// Jamais sous 11 px : une pastille en capitales plus petite ne se lit pas.
+// `sm` ne resserre que la marge.
 const SIZES: Record<PillSize, string> = {
-  sm: "px-1.5 py-px text-[10px] sm:text-[9px]",
-  md: "px-2 py-0.5 text-[11px] sm:text-[10px]",
+  sm: "px-1.5 py-px text-[11px]",
+  md: "px-2 py-0.5 text-[11px]",
 };
 
 /** Petite pastille de statut colorée pour les statuts hors des six types de Badge. */

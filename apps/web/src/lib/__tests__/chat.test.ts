@@ -73,9 +73,9 @@ describe("conversations flottantes", () => {
   });
 
   it("place les fenêtres à partir de la colonne des boutons, sans se chevaucher", () => {
-    expect(windowOffset(0, 1440)).toBe(92);
-    expect(windowOffset(1, 1440)).toBe(92 + 332);
-    expect(windowOffset(0, 375)).toBe(84);
+    expect(windowOffset(0, 1440)).toBe(84);
+    expect(windowOffset(1, 1440)).toBe(84 + 332);
+    expect(windowOffset(0, 375)).toBe(76);
     // Sans Copilot, le bouton des conversations prend le coin : les fenêtres s'alignent sur la marge.
     expect(windowOffset(0, 1440, false)).toBe(24);
     expect(windowOffset(0, 375, false)).toBe(16);

@@ -38,7 +38,12 @@ export const DEFAULT_DELTAS: WhatIfDeltas = {
   addAffected: 0,
 };
 
+// Le moteur ne rédige rien : il rend des CLÉS et des valeurs (facteur, lecture
+// d'une échéance, action recommandée, paramètres modifiés). Les phrases sont
+// composées par `texts.ts` à partir du dictionnaire de la langue affichée.
+
 export interface WhatIfSubMetric {
+  /** Le facteur mesuré ; son nom se lit dans le dictionnaire (`factor`). */
   key:
     | "severity"
     | "casualties"
@@ -47,29 +52,79 @@ export interface WhatIfSubMetric {
     | "weatherImpact"
     | "seismicImpact"
     | "duration";
-  label: string;
   value: number; // 0..100
   delta: number; // ± points vs baseline
 }
 
+/** Lecture d'une échéance : le risque s'aggrave (Δ > 0), reste un risque résiduel (Δ < 0), ou ne bouge pas. */
+export type WhatIfProbabilityKind = "worsening" | "residual" | "future";
+
 export interface WhatIfHorizon {
   score: number; // 0..100 (comme incidentEvolution score risque)
   probability: number; // 0..100 % valeur numérique brute (sigmoïde centrée 45)
-  probabilityLabel: string; // label affiché : "Prob. aggravation" si Δ>0, "Risque résiduel" si Δ<0, "Risque futur" si 0
+  probabilityKind: WhatIfProbabilityKind;
   deltaScore: number; // ± baseline
 }
 
 export interface WhatIfRegionImpact {
-  region: string;
+  /** Nom de la zone fourni par le contexte ; `null` quand il n'y en a pas — le rang nomme alors la couronne. */
+  region: string | null;
+  /** Rang de la zone, de la plus proche (0) à la plus éloignée (3). */
+  rank: number;
   score: number; // 0..100 (métrique risque pour cette région)
   delta: number;
 }
 
+/** Actions que le moteur sait recommander ; leur libellé se lit dans le dictionnaire (`action`). */
+export type WhatIfActionKey =
+  | "deploy_units"
+  | "open_beds"
+  | "air_assets"
+  | "evacuate_basins"
+  | "orsec_quake"
+  | "road_closures"
+  | "health_plan"
+  | "safety_perimeter"
+  | "landslide_evacuation"
+  | "storm_power"
+  | "sitrep"
+  | "field_awareness"
+  | "crisis_cells"
+  | "supply_points"
+  | "public_guidance";
+
 export interface WhatIfAction {
-  label: string;
+  key: WhatIfActionKey;
   priority: 1 | 2 | 3;
   /** Estimation d'impact ± points (indicatif) */
   estimatedImpact: number;
+}
+
+/** Un levier écarté de sa valeur de base, tel qu'on le cite : « vent ×1,80 », « sévérité atténuée de 20 pts ». */
+export type WhatIfMentionKind =
+  | "units"
+  | "beds"
+  | "wind"
+  | "rain"
+  | "quake"
+  | "casualties"
+  | "affected"
+  | "severityEased"
+  | "severityWorsened";
+
+export interface WhatIfMention {
+  kind: WhatIfMentionKind;
+  /** Valeur du levier (toujours positive pour la sévérité : le sens est dans `kind`). */
+  value: number;
+}
+
+/** Précision propre au type d'incident ou à l'ampleur d'un levier, ajoutée à la lecture d'ensemble. */
+export type WhatIfHintKey = "fire_wind" | "flood_rain" | "quake_magnitude" | "road_weather" | "mass_deployment" | "extended_beds";
+
+/** Ce qui compose la lecture d'ensemble, en plus de la classe d'impact. */
+export interface WhatIfInterpretation {
+  hint: WhatIfHintKey | null;
+  mentions: WhatIfMention[];
 }
 
 export interface WhatIfBaseline {
@@ -94,14 +149,21 @@ export interface WhatIfImpact {
   deltaScore: number; // simulated.score - baseline.score
   /** Classement interprété pour l'UI */
   impactClass: "fort_amelioration" | "amelioration" | "neutre" | "degradation" | "forte_degradation";
-  interpret: string;
+  interpret: WhatIfInterpretation;
   topActions: WhatIfAction[];
 }
 
+/** Scénarios prédéfinis ; leur nom se lit dans le dictionnaire (`preset`). */
+export type WhatIfPresetId =
+  | "weather_storm_dbl"
+  | "earthquake_plus_flood"
+  | "deploy_massive"
+  | "hospital_surcharge"
+  | "violent_wildfire"
+  | "rapid_containment";
+
 export interface WhatIfPreset {
-  id: string;
-  name: string;
-  description: string;
+  id: WhatIfPresetId;
   deltas: Partial<WhatIfDeltas>;
 }
 
@@ -128,6 +190,6 @@ export interface WhatIfContext {
   rain24Mm: number;
   /** séismes proche (0..1 magnitude effective) */
   seismicEffectiveMag: number;
-  /** Liste régions limitrophes optionnelle (défaut : 4 classes aléatoires) */
+  /** Zones voisines, de la plus proche à la plus éloignée (à défaut : quatre couronnes sans nom) */
   nearbyRegions?: string[];
 }

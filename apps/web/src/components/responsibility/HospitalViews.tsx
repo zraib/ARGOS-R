@@ -1,24 +1,32 @@
 "use client";
 
 // Vues « Ma responsabilité » pour l'HÔPITAL MILITAIRE : tableau de bord + gestion.
-// Extraites des pages pour être réutilisables — la supervision (/responsabilites)
+// Extraites des pages pour être réutilisables — la supervision (/capacite/supervision)
 // affiche les MÊMES tableaux de bord, sur une entité choisie plutôt que sur
 // l'entité affectée. Écriture cantonnée côté API (@RequireScope("hospital")).
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { StatTile } from "@/components/ui/StatTile";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Modal } from "@/components/ui/Modal";
+import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
 import { Icon } from "@/components/ui/Icon";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { loadBarClass } from "@/lib/responsibility";
 import { icuOccupancyPct, isReported, occupancyPct } from "@/lib/hospitals";
-import { useSupervision, WARD_STATUSES, WARD_TONES, type Ward } from "@/components/responsibility/Shared";
+import { whenShort } from "@/lib/victims";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import {
+  FIELD, FormError, Gauge, HINT, IconButton, IncidentRows, LABEL, LOAD_TONE, Loading, RespHeader, ROW, Section,
+  WARD_STATUSES, WARD_TONES, type LoadLevel, type Ward,
+} from "@/components/responsibility/Shared";
+import { occLabelKey, occLevel } from "@/components/health/parts/shared";
 import type { Hospital } from "@/lib/types";
+import { StatTile } from "@/components/ui/StatTile";
+
+/** Teinte de tuile au palier de charge. */
+const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
 /** L'établissement visé : celui de la session, ou celui choisi en supervision. */
 function useHospital(hid: string): Hospital | null {
@@ -26,13 +34,17 @@ function useHospital(hid: string): Hospital | null {
   return hospitals.find((h) => h.id === hid) ?? null;
 }
 
-export function HospitalDashboard({ hid }: { hid: string }) {
+/**
+ * Tableau de bord de l'établissement. `children` s'insère entre l'identité et
+ * les chiffres : la page y place ce qui attend un geste (ordres, compte rendu).
+ */
+export function HospitalDashboard({ hid, children }: { hid: string; children?: ReactNode }) {
   const m = useModules();
   const t = useDict();
-  const supervised = useSupervision();
+  const s = m.sante;
   const hosp = useHospital(hid);
-  const fieldHosps = useArgos((s) => s.fieldHosps);
-  const incidents = useArgos((s) => s.incidents);
+  const fieldHosps = useArgos((st) => st.fieldHosps);
+  const incidents = useArgos((st) => st.incidents);
   const [wards, setWards] = useState<Ward[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -51,13 +63,7 @@ export function HospitalDashboard({ hid }: { hid: string }) {
   }, [load]);
 
   // L'établissement peut ne pas être encore chargé dans le store.
-  if (!hosp) {
-    return (
-      <section className="animate-fade-in">
-        <div className="carte p-6 text-sm text-gray-500 dark:text-rdia-300">{m.resp.loading}</div>
-      </section>
-    );
-  }
+  if (!hosp) return <Loading>{children}</Loading>;
 
   // Tant que l'établissement n'a rien déclaré (`reportedAt`), ses chiffres
   // valent zéro et ne disent rien : « non renseigné », pas des lits libres.
@@ -68,151 +74,128 @@ export function HospitalDashboard({ hid }: { hid: string }) {
   const myFields = fieldHosps.filter((f) => f.hid === hid);
   // Incidents ayant explicitement engagé cet établissement.
   const myIncidents = incidents.filter((i) => !i.archived && i.responders?.hospitals?.includes(hid));
+  const declaredAt = whenShort(hosp.reportedAt);
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      <Header hosp={{ nom: hosp.nom, ville: hosp.ville, type: hosp.type }} />
+    <section className="flex animate-fade-in flex-col gap-4">
+      <RespHeader
+        icon={NAV_ICONS.hospitals}
+        title={hosp.nom}
+        subtitle={`${hosp.ville}${hosp.type ? ` · ${hosp.type}` : ""}`}
+        badge={declare ? <Pill tone={LOAD_TONE[occLevel(occPct)]} label={m.hospinet[occLabelKey(occPct)]} /> : <Pill tone="gray" label={nr} />}
+        sitrep={{ kind: "hospital", entityId: hid }}
+        meta={
+          // Des chiffres jamais déclarés laissent l'établissement hors des
+          // capacités du réseau : c'est le premier retard à rattraper.
+          declare && declaredAt ? (
+            <li className="text-fg-2">{tpl(s.rs_declared_at, { d: declaredAt })}</li>
+          ) : declare ? null : (
+            <li className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-400">
+              <Icon path={UI_ICONS.alert} size={13} />
+              {s.rs_not_declared}
+            </li>
+          )
+        }
+      />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label={m.resp.beds_free} value={declare ? hosp.lits - hosp.occ : "—"} sub={declare ? `/ ${hosp.lits}` : nr} icon={KPI_ICONS.beds} tint={occPct >= 90 ? "danger" : "green"} />
-        <StatTile label={m.resp.icu_free} value={declare ? hosp.rea - hosp.reaOcc : "—"} sub={declare ? `/ ${hosp.rea}` : nr} icon={KPI_ICONS.incidents} tint={reaPct >= 90 ? "danger" : "or"} />
-        <StatTile label={m.resp.staff} value={declare ? hosp.staff : "—"} sub={declare ? undefined : nr} icon={KPI_ICONS.personnel} tint="blue" />
-        <StatTile label={m.resp.vehicles} value={declare ? `${hosp.amb} + ${hosp.heli}` : "—"} sub={declare ? m.resp.amb_heli : nr} icon={KPI_ICONS.units} tint="rdia" />
+      {children}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile
+          label={m.resp.beds_free}
+          value={declare ? hosp.lits - hosp.occ : "—"}
+          sub={declare ? tpl(s.rs_of_total, { t: hosp.lits }) : nr}
+          icon={KPI_ICONS.beds}
+          tint={declare ? LEVEL_TINT[occLevel(occPct)] : "gray"}
+        />
+        <StatTile
+          label={m.resp.icu_free}
+          value={declare ? hosp.rea - hosp.reaOcc : "—"}
+          sub={declare ? tpl(s.rs_of_total, { t: hosp.rea }) : nr}
+          icon={UI_ICONS.heart}
+          tint={declare ? LEVEL_TINT[occLevel(reaPct)] : "gray"}
+        />
+        <StatTile label={m.resp.staff} value={declare ? hosp.staff : "—"} sub={declare ? undefined : nr} icon={KPI_ICONS.personnel} tint="gray" />
+        {/* Ambulances en valeur, hélicoptères en complément : « 24 + 3 » ne
+            tenait pas sur une ligne dans une tuile étroite. */}
+        <StatTile label={m.hospinet.ambulances} value={declare ? hosp.amb : "—"} sub={declare ? tpl(s.rs_heli_n, { n: hosp.heli }) : nr} icon={UI_ICONS.ambulance} tint="gray" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="carte flex flex-col gap-4 p-5">
-          <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.load}</h3>
+        <Section title={m.resp.load}>
           {declare ? (
             <>
-              <Gauge label={m.resp.beds_overall} occ={hosp.occ} total={hosp.lits} pct={occPct} />
-              <Gauge label={m.resp.icu} occ={hosp.reaOcc} total={hosp.rea} pct={reaPct} />
+              <Gauge label={m.resp.beds_overall} value={hosp.occ} total={hosp.lits} pct={occPct} level={occLevel(occPct)} height="h-2.5" />
+              <Gauge label={m.resp.icu} value={hosp.reaOcc} total={hosp.rea} pct={reaPct} level={occLevel(reaPct)} height="h-2.5" />
             </>
           ) : (
-            <Empty label={nr} />
+            <EmptyState label={nr} />
           )}
-        </div>
+        </Section>
 
-        <div className="carte flex flex-col gap-3 p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.field_hosp}</h3>
-            <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{myFields.length}</span>
-          </div>
-          {myFields.length === 0 && <Empty label={m.resp.no_field} />}
-          {myFields.map((f) => {
-            const pct = f.cap > 0 ? Math.round((f.occ / f.cap) * 100) : 0;
-            return (
-              <div key={f.nom}>
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-700 dark:text-rdia-100">{f.nom}</span>
-                  <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{f.occ} / {f.cap} · {f.depuis}</span>
-                </div>
-                <ProgressBar value={pct} fill={loadBarClass(pct)} height="h-2" />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="carte flex flex-col gap-3 p-5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.wards}</h3>
-          {!supervised && <Link href="/ma-responsabilite/gestion" className="cible-tactile btn-secondaire shrink-0 text-xs">{m.resp.manage}</Link>}
-        </div>
-        {loading && <Empty label={m.resp.loading} />}
-        {!loading && wards.length === 0 && <Empty label={m.resp.no_ward} />}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {wards.map((w) => {
-            const pct = w.lits > 0 ? Math.round((w.occ / w.lits) * 100) : 0;
-            return (
-              <div key={w.id} className="rounded-lg border border-gray-100 p-3 dark:border-rdia-700/60">
-                <div className="mb-1.5 flex items-start justify-between gap-2">
-                  <span className="text-xs font-semibold leading-snug text-gray-800 dark:text-rdia-50">{w.nom}</span>
-                  <Pill tone={WARD_TONES[w.statut]} label={m.resp.ward_status[w.statut]} />
-                </div>
-                <div className="mb-1 flex items-center justify-between text-[10px] text-gray-400 dark:text-rdia-400">
-                  <span>{w.chef ?? "—"}</span>
-                  <span className="font-mono">{w.occ} / {w.lits} · {pct} %</span>
-                </div>
-                <ProgressBar value={pct} fill={loadBarClass(pct)} height="h-2" />
-              </div>
-            );
-          })}
-        </div>
+        <Section title={m.resp.field_hosp} count={myFields.length}>
+          {myFields.length === 0 ? (
+            <EmptyState label={m.resp.no_field} />
+          ) : (
+            myFields.map((f) => {
+              const pct = f.cap > 0 ? Math.round((f.occ / f.cap) * 100) : 0;
+              return (
+                <Gauge
+                  key={f.nom}
+                  label={
+                    <>
+                      {f.nom} <span className="font-normal text-fg-3">· {f.depuis}</span>
+                    </>
+                  }
+                  value={f.occ}
+                  total={f.cap}
+                  pct={pct}
+                  level={occLevel(pct)}
+                />
+              );
+            })
+          )}
+        </Section>
       </div>
 
-      <div className="carte flex flex-col gap-3 p-5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.incidents}</h3>
-          <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{myIncidents.length}</span>
-        </div>
-        {myIncidents.length === 0 && <Empty label={m.resp.no_incident} />}
-        {myIncidents.map((i) => (
-          <div key={i.id} className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2 dark:bg-rdia-800/50">
-            <Icon path={KPI_ICONS.incidents} size={14} />
-            <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{i.id}</span>
-            <span className="min-w-0 flex-1 truncate text-xs text-gray-700 dark:text-rdia-100">{i.titre}</span>
-            <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{i.time}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Header({ hosp }: { hosp: { nom: string; ville: string; type?: string } }) {
-  const m = useModules();
-  const supervised = useSupervision();
-  return (
-    <div className="carte flex flex-wrap items-center gap-2 p-3 sm:gap-3 sm:p-4">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-or-500/15 text-or-500">
-        <Icon path={NAV_ICONS.hospitals} size={20} />
-      </div>
-      {/* `basis-32` : le titre RÉCLAME de la place, sinon (basis 0) la pastille
-          et le bouton restent sur la première ligne et l'écrasent. */}
-      <div className="min-w-0 flex-1 basis-32 sm:basis-40">
-        <h2 className="truncate text-sm font-bold text-rdia-600 dark:text-rdia-50">{hosp.nom}</h2>
-        <p className="truncate text-xs text-gray-500 dark:text-rdia-300">
-          {hosp.ville}{hosp.type ? ` · ${hosp.type}` : ""}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-or-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-or-500">
-          {m.resp.my_responsibility}
-        </span>
-        {!supervised && (
-          <Link href="/ma-responsabilite/gestion" className="cible-tactile btn-primaire flex items-center gap-1.5 text-sm">
-            <Icon path={UI_ICONS.edit} size={14} />
-            {m.resp.manage}
-          </Link>
+      <Section title={m.resp.wards} count={loading ? undefined : wards.length}>
+        {loading ? (
+          <EmptyState label={m.resp.loading} />
+        ) : wards.length === 0 ? (
+          <EmptyState label={m.resp.no_ward} />
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {wards.map((w) => {
+              const pct = w.lits > 0 ? Math.round((w.occ / w.lits) * 100) : 0;
+              return (
+                <li key={w.id} className="flex flex-col gap-2 rounded-xl border border-line bg-surface-2 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="break-words text-[13px] font-semibold leading-snug text-fg">{w.nom}</h3>
+                      <p className="truncate text-xs text-fg-3">{w.chef ?? "—"}</p>
+                    </div>
+                    <span className="shrink-0">
+                      <Pill tone={WARD_TONES[w.statut]} label={m.resp.ward_status[w.statut]} />
+                    </span>
+                  </div>
+                  <Gauge label={t.occupancy} value={w.occ} total={w.lits} pct={pct} level={occLevel(pct)} />
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </div>
-    </div>
-  );
-}
+      </Section>
 
-function Gauge({ label, occ, total, pct }: { label: string; occ: number; total: number; pct: number }) {
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between text-xs">
-        <span className="font-medium text-gray-700 dark:text-rdia-100">{label}</span>
-        <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{occ} / {total} · {pct} %</span>
-      </div>
-      <ProgressBar value={pct} fill={loadBarClass(pct)} height="h-2.5" />
-    </div>
-  );
-}
-
-function Empty({ label }: { label: string }) {
-  return (
-    <div className="rounded-lg border border-dashed border-gray-200 py-4 text-center text-[11px] text-gray-400 dark:border-rdia-700 dark:text-rdia-400">
-      {label}
-    </div>
+      <Section title={m.resp.incidents} count={myIncidents.length}>
+        {myIncidents.length === 0 ? <EmptyState label={m.resp.no_incident} /> : <IncidentRows items={myIncidents} />}
+      </Section>
+    </section>
   );
 }
 
 export function HospitalManagement({ hid }: { hid: string }) {
   const m = useModules();
+  const t = useDict();
   const hosp = useHospital(hid);
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -231,13 +214,7 @@ export function HospitalManagement({ hid }: { hid: string }) {
     void loadWards();
   }, [loadWards]);
 
-  if (!hosp) {
-    return (
-      <section className="animate-fade-in">
-        <div className="carte p-6 text-sm text-gray-500 dark:text-rdia-300">{m.resp.loading}</div>
-      </section>
-    );
-  }
+  if (!hosp) return <Loading />;
 
   const removeWard = async (w: Ward) => {
     const res = await api.deleteWard(hid, w.id);
@@ -248,62 +225,50 @@ export function HospitalManagement({ hid }: { hid: string }) {
   };
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
-      <div className="carte flex flex-wrap items-center gap-2 p-3 sm:gap-3 sm:p-4">
-        <Link href="/ma-responsabilite" className="cible-tactile flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600">
-          {/* La flèche de retour suit le sens de lecture (RTL en arabe). */}
-          <Icon path={UI_ICONS.arrowLeft} size={16} strokeWidth={2} className="rtl:rotate-180" />
-        </Link>
-        <div className="min-w-0 flex-1 basis-32 sm:basis-40">
-          <h2 className="truncate text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.manage_title}</h2>
-          <p className="truncate text-xs text-gray-500 dark:text-rdia-300">{hosp.nom} — {hosp.ville}</p>
-        </div>
-      </div>
+    <section className="flex animate-fade-in flex-col gap-4">
+      <RespHeader back icon={NAV_ICONS.hospitals} title={m.resp.manage_title} subtitle={`${hosp.nom} — ${hosp.ville}`} />
 
       <CapacityForm hid={hid} onSaved={() => { showToast(m.resp.saved); void loadDomain(); }} />
 
-      <div className="carte flex flex-col gap-3 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="flex-1 text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.wards}</h3>
-          <button className="btn-primaire flex items-center gap-1.5 text-xs" onClick={() => setAdding(true)}>
+      <Section
+        title={m.resp.wards}
+        count={wards.length}
+        actions={
+          <button type="button" className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]" onClick={() => setAdding(true)}>
             <Icon path={UI_ICONS.plus} size={14} />
             {m.resp.add_ward}
           </button>
-        </div>
-
-        {wards.length === 0 && (
-          <div className="rounded-lg border border-dashed border-gray-200 py-6 text-center text-[11px] text-gray-400 dark:border-rdia-700 dark:text-rdia-400">
-            {m.resp.no_ward}
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2">
-          {wards.map((w) => {
-            const pct = w.lits > 0 ? Math.round((w.occ / w.lits) * 100) : 0;
-            return (
-              // Les largeurs figées (200 px / 150 px) débordaient sous 375 px :
-              // remplacées par des bases souples qui se replient.
-              <div key={w.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-gray-100 p-3 dark:border-rdia-700/60">
-                <div className="min-w-0 flex-1 basis-40">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-xs font-semibold text-gray-800 dark:text-rdia-50">{w.nom}</span>
-                    <Pill tone={WARD_TONES[w.statut]} label={m.resp.ward_status[w.statut]} />
+        }
+      >
+        {wards.length === 0 ? (
+          <EmptyState label={m.resp.no_ward} />
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {wards.map((w) => {
+              const pct = w.lits > 0 ? Math.round((w.occ / w.lits) * 100) : 0;
+              return (
+                // Bases souples : des largeurs figées débordaient sous 375 px.
+                <li key={w.id} className={ROW}>
+                  <div className="min-w-0 flex-1 basis-40">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-0 break-words text-[13px] font-semibold text-fg">{w.nom}</span>
+                      <Pill tone={WARD_TONES[w.statut]} label={m.resp.ward_status[w.statut]} />
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-fg-3">{w.chef ?? "—"}</p>
                   </div>
-                  <div className="mt-0.5 truncate text-[10px] text-gray-400 dark:text-rdia-400">{w.chef ?? "—"}</div>
-                </div>
-                <div className="min-w-0 flex-1 basis-32 sm:max-w-[150px] sm:flex-none sm:basis-[150px]">
-                  <div className="mb-1 text-end font-mono text-[10px] text-gray-400 dark:text-rdia-400">{w.occ} / {w.lits} · {pct} %</div>
-                  <ProgressBar value={pct} fill={loadBarClass(pct)} height="h-2" />
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <IconButton icon={UI_ICONS.edit} title={m.resp.edit} onClick={() => setEditing(w)} />
-                  <IconButton icon={UI_ICONS.trash} title={m.resp.delete} danger onClick={() => setConfirmDel(w)} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+                  <div className="min-w-0 flex-1 basis-40 sm:max-w-[220px] sm:flex-none sm:basis-[220px]">
+                    <Gauge label={t.occupancy} value={w.occ} total={w.lits} pct={pct} level={occLevel(pct)} />
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <IconButton icon={UI_ICONS.edit} label={labelValue(t, m.resp.edit, w.nom)} onClick={() => setEditing(w)} />
+                    <IconButton icon={UI_ICONS.trash} label={labelValue(t, m.resp.delete, w.nom)} danger onClick={() => setConfirmDel(w)} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
 
       {(adding || editing) && (
         <WardForm
@@ -314,17 +279,14 @@ export function HospitalManagement({ hid }: { hid: string }) {
         />
       )}
 
-      <Modal open={!!confirmDel} onClose={() => setConfirmDel(null)} title={m.resp.delete_ward_title}>
+      <Modal open={!!confirmDel} onClose={() => setConfirmDel(null)} size="sm" title={m.resp.delete_ward_title}>
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-gray-600 dark:text-rdia-200">
-            {m.resp.delete_ward_text} <strong>{confirmDel?.nom}</strong> ?
+          <p className="text-sm leading-relaxed text-fg-2">
+            {m.resp.delete_ward_text} <strong className="font-semibold text-fg">{confirmDel?.nom}</strong> ?
           </p>
           <div className="flex flex-wrap justify-end gap-2">
-            <button className="cible-tactile btn-secondaire text-sm" onClick={() => setConfirmDel(null)}>{m.resp.cancel}</button>
-            <button
-              className="cible-tactile rounded-lg bg-danger-500 px-3 py-1.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              onClick={() => confirmDel && void removeWard(confirmDel)}
-            >
+            <button type="button" className="btn-discret cible-tactile text-sm" onClick={() => setConfirmDel(null)}>{m.resp.cancel}</button>
+            <button type="button" className="btn-danger cible-tactile text-sm" onClick={() => confirmDel && void removeWard(confirmDel)}>
               {m.resp.delete}
             </button>
           </div>
@@ -352,7 +314,8 @@ function CapacityForm({ hid, onSaved }: { hid: string; onSaved: () => void }) {
     setForm((f) => ({ ...f, [k]: Math.max(0, parseInt(v, 10) || 0) }));
   };
 
-  const save = async () => {
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
     if (form.occ > form.lits) { setError(m.resp.err_occ); return; }
     if (form.reaOcc > form.rea) { setError(m.resp.err_rea); return; }
     setBusy(true);
@@ -365,37 +328,37 @@ function CapacityForm({ hid, onSaved }: { hid: string; onSaved: () => void }) {
     }
   };
 
-  const fields: [keyof typeof form, string][] = [
-    ["lits", m.resp.f_beds], ["occ", m.resp.f_occ],
-    ["rea", m.resp.f_icu], ["reaOcc", m.resp.f_icu_occ],
-    ["staff", m.resp.f_staff], ["amb", m.resp.f_amb], ["heli", m.resp.f_heli],
+  // Trois groupes qui se lisent ensemble : un total et ce qui en est occupé.
+  const groups: [keyof typeof form, string][][] = [
+    [["lits", m.resp.f_beds], ["occ", m.resp.f_occ]],
+    [["rea", m.resp.f_icu], ["reaOcc", m.resp.f_icu_occ]],
+    [["staff", m.resp.f_staff], ["amb", m.resp.f_amb], ["heli", m.resp.f_heli]],
   ];
 
   return (
-    <div className="carte flex flex-col gap-4 p-5">
-      <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.capacities}</h3>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-7">
-        {fields.map(([k, label]) => (
-          <div key={k}>
-            <label className="mb-1 block text-[11px] font-semibold text-gray-600 dark:text-rdia-200">{label}</label>
-            {/* 16 px sur mobile (pas de zoom iOS au focus) et hauteur ≥ 44 px. */}
-            <input
-              className="input-champ font-mono text-base md:text-sm"
-              type="number"
-              min={0}
-              value={form[k]}
-              onChange={(e) => num(k)(e.target.value)}
-            />
-          </div>
-        ))}
-      </div>
-      {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
-      <div className="flex justify-end">
-        <button className="btn-primaire text-sm disabled:opacity-60" disabled={busy} onClick={() => void save()}>
-          {busy ? m.resp.saving : m.resp.save}
-        </button>
-      </div>
-    </div>
+    <Panel title={m.resp.capacities} subtitle={m.sante.rs_figures}>
+      <form className="flex flex-col gap-4" onSubmit={(e) => void save(e)} noValidate>
+        <p className={`${HINT} mt-0`}>{m.sante.rs_figures_hint}</p>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-[2fr_2fr_3fr]">
+          {groups.map((g, i) => (
+            <div key={i} className={`grid gap-3 ${g.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+              {g.map(([k, label]) => (
+                <label key={k} className="block min-w-0">
+                  <span className={`${LABEL} truncate`} title={label}>{label}</span>
+                  <input className={`${FIELD} px-3 tabular-nums`} type="number" min={0} inputMode="numeric" value={form[k]} onChange={(e) => num(k)(e.target.value)} />
+                </label>
+              ))}
+            </div>
+          ))}
+        </div>
+        <FormError>{error}</FormError>
+        <div className="flex justify-end">
+          <button type="submit" className="btn-primaire text-sm max-sm:w-full" disabled={busy}>
+            {busy ? m.resp.saving : m.resp.save}
+          </button>
+        </div>
+      </form>
+    </Panel>
   );
 }
 
@@ -412,7 +375,8 @@ function WardForm({ hid, ward, onClose, onDone }: { hid: string; ward?: Ward; on
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const submit = async () => {
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
     if (!nom.trim()) { setError(m.resp.err_name); return; }
     if (occ > lits) { setError(m.resp.err_occ); return; }
     setBusy(true);
@@ -427,62 +391,43 @@ function WardForm({ hid, ward, onClose, onDone }: { hid: string; ward?: Ward; on
     }
   };
 
-  const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
-
   return (
     <Modal open onClose={onClose} title={editing ? m.resp.edit_ward : m.resp.add_ward}>
-      <div className="flex flex-col gap-4">
-        {/* Champs à 16 px sur mobile : sous ce seuil iOS zoome au focus. */}
-        <div>
-          <label className={labelCls}>{m.resp.f_ward_name}</label>
-          <input className="input-champ text-base md:text-sm" placeholder={m.resp.f_ward_name_ph} value={nom} onChange={(e) => { setNom(e.target.value); setError(null); }} />
+      <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
+        <label className="block">
+          <span className={LABEL}>{m.resp.f_ward_name}</span>
+          <input className={FIELD} placeholder={m.resp.f_ward_name_ph} value={nom} onChange={(e) => { setNom(e.target.value); setError(null); }} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className={LABEL}>{m.resp.f_beds}</span>
+            <input className={`${FIELD} tabular-nums`} type="number" min={0} inputMode="numeric" value={lits} onChange={(e) => { setLits(Math.max(0, parseInt(e.target.value, 10) || 0)); setError(null); }} />
+          </label>
+          <label className="block">
+            <span className={LABEL}>{m.resp.f_occ}</span>
+            <input className={`${FIELD} tabular-nums`} type="number" min={0} inputMode="numeric" value={occ} onChange={(e) => { setOcc(Math.max(0, parseInt(e.target.value, 10) || 0)); setError(null); }} />
+          </label>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <div>
-            <label className={labelCls}>{m.resp.f_beds}</label>
-            <input className="input-champ font-mono text-base md:text-sm" type="number" min={0} value={lits} onChange={(e) => { setLits(Math.max(0, parseInt(e.target.value, 10) || 0)); setError(null); }} />
-          </div>
-          <div>
-            <label className={labelCls}>{m.resp.f_occ}</label>
-            <input className="input-champ font-mono text-base md:text-sm" type="number" min={0} value={occ} onChange={(e) => { setOcc(Math.max(0, parseInt(e.target.value, 10) || 0)); setError(null); }} />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className={labelCls}>{m.resp.f_status}</label>
-            <select className="input-champ text-base md:text-sm" value={statut} onChange={(e) => setStatut(e.target.value as Ward["statut"])}>
-              {WARD_STATUSES.map((s) => <option key={s} value={s}>{m.resp.ward_status[s]}</option>)}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className={LABEL}>{m.resp.f_status}</span>
+            <select className={FIELD} value={statut} onChange={(e) => setStatut(e.target.value as Ward["statut"])}>
+              {WARD_STATUSES.map((st) => <option key={st} value={st}>{m.resp.ward_status[st]}</option>)}
             </select>
-          </div>
-          <div>
-            <label className={labelCls}>{m.resp.f_chief}</label>
-            <input className="input-champ text-base md:text-sm" placeholder={m.resp.f_chief_ph} value={chef} onChange={(e) => setChef(e.target.value)} />
-          </div>
+          </label>
+          <label className="block">
+            <span className={LABEL}>{m.resp.f_chief}</span>
+            <input className={FIELD} placeholder={m.resp.f_chief_ph} value={chef} onChange={(e) => setChef(e.target.value)} />
+          </label>
         </div>
-        {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <button className="btn-secondaire text-sm" onClick={onClose}>{m.resp.cancel}</button>
-          <button className="btn-primaire text-sm disabled:opacity-60" disabled={busy} onClick={() => void submit()}>
+        <FormError>{error}</FormError>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose}>{m.resp.cancel}</button>
+          <button type="submit" className="btn-primaire cible-tactile text-sm" disabled={busy}>
             {busy ? m.resp.saving : m.resp.save}
           </button>
         </div>
-      </div>
+      </form>
     </Modal>
-  );
-}
-
-function IconButton({ icon, title, onClick, danger = false }: { icon: string; title: string; onClick: () => void; danger?: boolean }) {
-  return (
-    <button
-      title={title}
-      onClick={onClick}
-      className={`cible-tactile flex items-center justify-center rounded-lg p-1.5 transition-colors ${
-        danger
-          ? "text-gray-400 hover:bg-danger-500/10 hover:text-danger-500"
-          : "text-gray-400 hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600"
-      }`}
-    >
-      <Icon path={icon} size={14} />
-    </button>
   );
 }

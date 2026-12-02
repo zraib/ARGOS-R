@@ -12,6 +12,7 @@
 
 import maplibregl from "maplibre-gl";
 import { gridCorners, pixelLngLat } from "@/lib/flood/grid";
+import { framePadding, screenIsRtl } from "@/lib/map/vue";
 import { frameAt, frameBox, headProgress, paintSpread, unionBox, type PixelBox, type SpreadPalette, type SpreadRun } from "@/lib/sim/spread";
 
 /** Durée de lecture de tout l'horizon (s) : six heures simulées défilent en une demi-minute. */
@@ -189,7 +190,7 @@ export function focusSpreadStart(map: maplibregl.Map | null, seed: [number, numb
   map.easeTo({ center: seed, zoom: 11, duration: 900 });
 }
 
-/** À la fin : si l'emprise est sortie du champ, la carte l'encadre — le panneau, à gauche, ne la cache pas. */
+/** À la fin : si l'emprise est sortie du champ, la carte l'encadre — le panneau, au départ de la lecture, ne la cache pas. */
 export function fitSpreadExtent(map: maplibregl.Map | null, run: SpreadRun | null): void {
   if (!map || !run) return;
   const box = frameBox(run.frames[run.head] ?? null);
@@ -200,5 +201,5 @@ export function fitSpreadExtent(map: maplibregl.Map | null, run: SpreadRun | nul
   const vue = map.getBounds();
   if (vue.contains(bounds.getNorthEast()) && vue.contains(bounds.getSouthWest())) return;
   const large = map.getContainer().clientWidth >= 1100;
-  map.fitBounds(bounds, { padding: { top: 96, bottom: 120, left: large ? 620 : 24, right: 48 }, maxZoom: 13, duration: 1200 });
+  map.fitBounds(bounds, { padding: framePadding({ top: 96, bottom: 120, start: large ? 620 : 24, end: 48 }, screenIsRtl()), maxZoom: 13, duration: 1200 });
 }

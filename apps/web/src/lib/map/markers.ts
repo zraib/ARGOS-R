@@ -11,12 +11,37 @@ import type {
   Unit,
   VehRoute,
 } from "@/lib/types";
-import { incidentFill } from "@/lib/helpers";
-import { fieldKind, hospKind, kindDef } from "@/lib/hospitals";
+import { dispoLabel, incidentFill, sevBadge, stBadge } from "@/lib/helpers";
+import { fieldKind, hospKind, hospitalTypeLabel, kindDef, kindLong, type KindWording } from "@/lib/hospitals";
 import { FAMILY_PICTOGRAM, hazardSvgString } from "@/lib/hazard/pictograms";
+import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
+import { tpl } from "@/lib/i18n/format";
+import type { Dict } from "@/lib/i18n/translations";
+import {
+  AIRCRAFT_ROLE_COLOR,
+  MAP_BRAND,
+  MAP_GOLD,
+  MAP_GOLD_SOFT,
+  MAP_INK,
+  MAP_LABEL_STYLE,
+  MAP_PAPER,
+  MAP_SELECT_RING,
+  MAP_STATE,
+} from "@/lib/map/palette";
 
-export function selRing(sel: boolean): string {
-  return sel ? "box-shadow: 0 0 0 3px #C9A84C, 0 0 12px rgba(201,168,76,0.8); border-radius: 9999px;" : "";
+/**
+ * Anneau de sélection. Il épouse le symbole : rond par défaut, mais un carré
+ * (unité) ou un losange (convoi) gardent leurs angles — c'est leur forme qui
+ * dit ce qu'ils sont.
+ */
+export function selRing(sel: boolean, round = true): string {
+  if (!sel) return "";
+  return round ? `${MAP_SELECT_RING}border-radius:9999px;` : MAP_SELECT_RING;
+}
+
+/** L'étiquette sous un symbole : même pastille pour tous les marqueurs. */
+function labelHTML(text: string, extra = ""): string {
+  return `<span style="${MAP_LABEL_STYLE}${extra}">${text}</span>`;
 }
 
 /**
@@ -27,10 +52,8 @@ export function selRing(sel: boolean): string {
 export function postMarkerHTML(code: string, fill: string, sel: boolean, caption?: string): string {
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' +
-    `<div style="padding:2px 6px;border-radius:6px;background:${fill};border:2px solid #0f1f14;color:#fff;font:800 9px Inter,sans-serif;letter-spacing:.04em;text-shadow:0 1px 1px rgba(0,0,0,.5);white-space:nowrap;${selRing(sel)}">${esc(code)}</div>` +
-    (caption
-      ? `<span style="font:700 9px Inter,sans-serif;color:#fff;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.7);padding:0 4px;border-radius:4px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(caption)}</span>`
-      : "") +
+    `<div style="padding:2px 6px;border-radius:6px;background:${fill};border:2px solid ${MAP_INK};color:${MAP_PAPER};font:800 9px Inter,system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 1px 1px rgba(0,0,0,.55);white-space:nowrap;${selRing(sel, false)}">${esc(code)}</div>` +
+    (caption ? labelHTML(esc(caption), "max-width:140px;overflow:hidden;text-overflow:ellipsis;") : "") +
     "</div>"
   );
 }
@@ -38,8 +61,8 @@ export function postMarkerHTML(code: string, fill: string, sel: boolean, caption
 export function unitMarkerHTML(u: Unit, sel: boolean): string {
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">' +
-    `<div style="width:16px;height:16px;background:#C9A84C;border:2px solid #0f1f14;${selRing(sel)}"></div>` +
-    `<span style="font:700 9px Inter,sans-serif;color:#fff;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.7);padding:0 4px;border-radius:4px;">${u.id}</span></div>`
+    `<div style="width:16px;height:16px;background:${MAP_GOLD};border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);${selRing(sel, false)}"></div>` +
+    `${labelHTML(esc(u.id))}</div>`
   );
 }
 
@@ -63,7 +86,7 @@ function tentSVG(color: string, w = 15): string {
   return (
     `<svg width="${w}" height="${w}" viewBox="0 0 20 20" aria-hidden="true">` +
     `<path fill="${color}" d="M10 3.2 2.4 15.6h4.9L10 10.4l2.7 5.2h4.9z"/>` +
-    `<path fill="#fff" d="M9.2 11.2h1.6v1.5h1.5v1.6h-1.5v1.5H9.2v-1.5H7.7v-1.6h1.5z"/></svg>`
+    `<path fill="${MAP_PAPER}" d="M9.2 11.2h1.6v1.5h1.5v1.6h-1.5v1.5H9.2v-1.5H7.7v-1.6h1.5z"/></svg>`
   );
 }
 
@@ -78,17 +101,20 @@ export function healthMarkerHTML(kind: HospitalKind, title: string, sel: boolean
   const d = kindDef(kind);
   const mil = d.reseau === "militaire";
   const dash = d.campagne ? "dashed" : "solid";
-  const glyph = d.campagne ? tentSVG(mil ? "#F5DE9B" : "#EF4444", 15) : crossCrescentSVG(mil ? "#F5DE9B" : d.color, 15);
-  const bg = mil ? "#1B4D2E" : "#ffffff";
+  const glyph = d.campagne ? tentSVG(mil ? MAP_GOLD_SOFT : MAP_STATE.danger, 15) : crossCrescentSVG(mil ? MAP_GOLD_SOFT : d.color, 15);
+  const bg = mil ? MAP_BRAND : MAP_PAPER;
   const size = mil ? 24 : 22;
   // Militaire : hexagone vert armée cerclé d'or. Un hexagone ne peut pas
   // porter de bordure en CSS avec clip-path → on superpose deux hexagones
   // (l'extérieur fait office de liseré).
   if (mil) {
     return (
-      `<div title="${esc(title)}" style="width:${size}px;height:${size}px;clip-path:${HEX_CLIP};background:${d.color};display:flex;align-items:center;justify-content:center;${selRing(sel)}">` +
+      // L'anneau de sélection est porté par une enveloppe : `clip-path` rogne
+      // toute ombre posée sur l'hexagone lui-même.
+      `<div title="${esc(title)}" style="width:${size}px;height:${size}px;${selRing(sel)}">` +
+      `<div style="width:${size}px;height:${size}px;clip-path:${HEX_CLIP};background:${d.color};display:flex;align-items:center;justify-content:center;">` +
       `<div style="width:${size - 5}px;height:${size - 5}px;clip-path:${HEX_CLIP};background:${bg};display:flex;align-items:center;justify-content:center;` +
-      `${d.campagne ? `outline:1.5px ${dash} ${d.color};outline-offset:-2px;` : ""}">${glyph}</div></div>`
+      `${d.campagne ? `outline:1.5px ${dash} ${d.color};outline-offset:-2px;` : ""}">${glyph}</div></div></div>`
     );
   }
   // Civil : pastille blanche cerclée selon l'échelon (violet CHU, bleu CHR,
@@ -104,18 +130,29 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function hospMarkerHTML(h: Hospital, sel: boolean): string {
-  return healthMarkerHTML(hospKind(h), h.type ? `${h.nom} — ${h.type}` : h.nom, sel);
+export function hospMarkerHTML(h: Hospital, sel: boolean, w: MarkerWording): string {
+  return healthMarkerHTML(hospKind(h), hospMarkerName(h, w), sel);
 }
 
-export function fieldMarkerHTML(f: FieldHospital, sel: boolean): string {
-  const k = fieldKind(f);
-  return healthMarkerHTML(k, `${f.nom} — ${kindDef(k).long}`, sel);
+export function fieldMarkerHTML(f: FieldHospital, sel: boolean, w: MarkerWording): string {
+  return healthMarkerHTML(fieldKind(f), fieldMarkerName(f, w), sel);
 }
+
+/**
+ * Chiffre de gravité d'un incident : 3 critique, 2 modérée, 1 faible. Le repère
+ * le porte en toutes lettres : la gravité se lit sans la couleur du symbole.
+ */
+export function sevDigit(sev: Incident["sev"]): 1 | 2 | 3 {
+  return sev === "high" ? 3 : sev === "medium" ? 2 : 1;
+}
+
+/** Coche d'un incident clôturé, tracée dans une boîte de 10 unités de côté. */
+const CHECK_PATH = "M2 5.4l2 2 4-4.6";
 
 export function incMarkerHTML(i: Incident, sel: boolean): string {
-  const fill = incidentFill(i.sev, i.st === "closed");
-  const ping = i.st !== "closed"
+  const closed = i.st === "closed";
+  const fill = incidentFill(i.sev, closed);
+  const ping = !closed
     ? `<div style="position:absolute;inset:-4px;border-radius:9999px;background:${fill};opacity:.5;animation:cgc-ping 1.8s ease-out infinite;"></div>`
     : "";
 
@@ -127,31 +164,84 @@ export function incMarkerHTML(i: Incident, sel: boolean): string {
   // du sens d'approche — l'information la plus coûteuse à ne pas voir.
   //
   // L'anneau reste teinté par la GRAVITÉ : le symbole dit de quoi il s'agit,
-  // l'anneau dit à quel point c'est grave. Les deux se lisent d'un coup d'œil
-  // sans se gêner.
+  // l'anneau dit à quel point c'est grave. Une pastille en coin porte le
+  // chiffre de gravité (ou la coche d'un incident clôturé) : la gravité ne
+  // repose pas sur la seule couleur.
   const kind = i.nrbc ? FAMILY_PICTOGRAM[i.nrbc.family] : undefined;
   if (kind) {
     const glyph = hazardSvgString(kind, 22);
+    const mark = closed
+      ? `<svg width="9" height="9" viewBox="0 0 10 10" style="display:block;margin:2px;"><path d="${CHECK_PATH}" fill="none" stroke="${MAP_PAPER}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`
+      : String(sevDigit(i.sev));
     return (
       `<div style="position:relative;width:30px;height:30px;${selRing(sel)}">${ping}` +
       `<div style="position:relative;width:30px;height:30px;border-radius:9999px;background:${fill};` +
-      "border:2px solid #0f1f14;box-sizing:border-box;display:flex;align-items:center;justify-content:center;" +
-      `box-shadow:0 1px 4px rgba(0,0,0,.6);">${glyph}</div></div>`
+      `border:2px solid ${MAP_INK};box-sizing:border-box;display:flex;align-items:center;justify-content:center;` +
+      `box-shadow:0 1px 4px rgba(0,0,0,.6);">${glyph}</div>` +
+      `<span data-sev style="position:absolute;top:-5px;right:-5px;width:13px;height:13px;border-radius:9999px;background:${MAP_INK};color:${MAP_PAPER};` +
+      `font:800 9px/13px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 1px rgba(255,255,255,.7);">${mark}</span></div>`
     );
   }
 
+  // Triangle d'incident : le chiffre de gravité en son centre, la coche quand
+  // l'incident est clôturé. La teinte redouble le chiffre, elle ne le remplace pas.
+  const mark = closed
+    ? `<path data-sev transform="translate(6 9.4)" d="${CHECK_PATH}" fill="none" stroke="${MAP_INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>`
+    : `<text data-sev x="11" y="16.6" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900" fill="${MAP_INK}">${sevDigit(i.sev)}</text>`;
   return (
     `<div style="position:relative;width:22px;height:20px;${selRing(sel)}">${ping}` +
-    `<svg width="22" height="20" viewBox="0 0 22 20" style="position:relative;"><path d="M11,1 L21,19 L1,19 Z" fill="${fill}" stroke="#0f1f14" stroke-width="1.5"></path>` +
-    '<text x="11" y="16" text-anchor="middle" font-size="10" font-weight="900" fill="#0f1f14">!</text></svg></div>'
+    `<svg width="22" height="20" viewBox="0 0 22 20" style="position:relative;overflow:visible;filter:drop-shadow(0 0 1px rgba(255,255,255,.55));"><path d="M11,1 L21,19 L1,19 Z" fill="${fill}" stroke="${MAP_INK}" stroke-width="1.5" stroke-linejoin="round"></path>` +
+    `${mark}</svg></div>`
   );
+}
+
+// --- Noms des repères, lus par les lecteurs d'écran --------------------------
+// Chaque repère porte un nom : ce qu'il est, comment il s'appelle, dans quel
+// état il est. Les libellés viennent des dictionnaires reçus : le nom suit la
+// langue de l'écran.
+
+/** Les dictionnaires dont les noms de repères ont besoin. */
+export interface MarkerWording {
+  t: Dict;
+  c: CarteDict;
+  sante: KindWording;
+}
+
+export function incidentMarkerName(i: Incident, w: MarkerWording): string {
+  return tpl(w.c.mk_incident, { nom: i.titre || i.id, sev: sevBadge(i.sev, w.t).label, etat: stBadge(i.st, w.t).label });
+}
+
+export function unitMarkerName(u: Unit, w: MarkerWording): string {
+  return tpl(w.c.mk_unit, { nom: u.nom || u.id, etat: dispoLabel(u.dispo, w.t) });
+}
+
+export function hospMarkerName(h: Hospital, w: MarkerWording): string {
+  return tpl(w.c.mk_health, { nom: h.nom, type: hospitalTypeLabel(h, w.sante) });
+}
+
+export function fieldMarkerName(f: FieldHospital, w: MarkerWording): string {
+  return tpl(w.c.mk_health, { nom: f.nom, type: kindLong(fieldKind(f), w.sante) });
+}
+
+/** Un poste se nomme par son code (OPCOM, ABRI…) et, s'il en a un, son libellé. */
+export function postMarkerName(code: string, caption: string | undefined, w: MarkerWording): string {
+  return tpl(w.c.mk_post, { nom: caption ? `${code} ${caption}` : code });
+}
+
+export function vehMarkerName(v: VehRoute, w: MarkerWording): string {
+  return tpl(w.c.mk_vehicle, { nom: v.label || v.id });
+}
+
+export function acftMarkerName(label: string, status: TrackingStatus, w: MarkerWording): string {
+  const etat = status === "airborne" ? w.c.acft_airborne : status === "ground" ? w.c.acft_ground : w.t.acft_no_signal;
+  return tpl(w.c.mk_aircraft, { nom: label, etat });
 }
 
 export function vehMarkerHTML(v: VehRoute, sel: boolean): string {
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    `<div style="width:14px;height:14px;background:#3B82F6;border:2px solid #0f1f14;transform:rotate(45deg);${selRing(sel)}"></div>` +
-    `<span style="font:700 8px Inter,sans-serif;color:#BFDBFE;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.7);padding:0 3px;border-radius:3px;">${v.id}</span></div>`
+    `<div style="width:14px;height:14px;background:${MAP_STATE.info};border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);transform:rotate(45deg);${selRing(sel, false)}"></div>` +
+    `${labelHTML(esc(v.id), "margin-top:2px;")}</div>`
   );
 }
 
@@ -173,8 +263,8 @@ export function acftMarkerHTML(
   /** Dernier contact réel trop ancien : la position affichée n'engage plus. */
   stale = false,
 ): string {
-  const fill = status === "no_signal" ? "none" : ACFT_FILL[role];
-  const stroke = ACFT_FILL[role];
+  const fill = status === "no_signal" ? "none" : AIRCRAFT_ROLE_COLOR[role];
+  const stroke = AIRCRAFT_ROLE_COLOR[role];
   // Contact périmé : la silhouette s'estompe. Un appareil dont on n'a plus de
   // nouvelles depuis une minute ne doit pas s'afficher aussi franchement qu'un
   // appareil suivi en continu.
@@ -190,20 +280,12 @@ export function acftMarkerHTML(
 
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    `<div style="width:24px;height:24px;opacity:${opacity};transform:rotate(${rot}deg);${selRing(sel)}">` +
+    // Le cerne d'encre détache la silhouette d'un fond clair comme de l'imagerie.
+    `<div style="width:24px;height:24px;opacity:${opacity};transform:rotate(${rot}deg);filter:drop-shadow(0 0 1.5px ${MAP_INK}) drop-shadow(0 0 1px ${MAP_INK});${selRing(sel)}">` +
     `<svg width="24" height="24" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="1.4">${glyph}</svg></div>` +
-    `<span style="font:700 8px Inter,sans-serif;color:#FDE68A;text-shadow:0 1px 2px #000;background:rgba(15,31,20,.75);padding:0 3px;border-radius:3px;white-space:nowrap;">${escapeHtml(label)}</span></div>`
+    `${labelHTML(escapeHtml(label))}</div>`
   );
 }
-
-/** Couleur par rôle opérationnel — cohérente avec la palette `or` / `danger`. */
-const ACFT_FILL: Record<AircraftRole, string> = {
-  waterbomber: "#F59E0B",
-  helicopter: "#38BDF8",
-  observation: "#A3E635",
-  transport: "#C4B5FD",
-  medevac: "#F87171",
-};
 
 /** Le libellé vient d'une saisie opérateur : il est inséré dans du HTML. */
 function escapeHtml(s: string): string {

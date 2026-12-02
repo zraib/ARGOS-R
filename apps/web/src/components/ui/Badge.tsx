@@ -1,6 +1,9 @@
-// Recrée le <Badge type label /> d'AminDesign utilisé dans tout le prototype.
-// L'union `type` couvre la gravité (high/medium/low) et le statut de workflow
-// (active/on_hold/completed) : un seul composant sert toutes les tables et cartes.
+// Pastille d'état des tables et des cartes. L'union `type` couvre la gravité
+// (high / medium / low) et l'avancement (on_hold : à traiter · info : en cours
+// · active : nominal, prêt · completed : clos).
+//
+// Chaque teinte est une couleur d'ÉTAT : l'or de l'insigne est l'accent de
+// l'interface et ne dit jamais un état.
 
 export type BadgeType =
   | "high"
@@ -8,23 +11,23 @@ export type BadgeType =
   | "low"
   | "active"
   | "on_hold"
+  | "info"
   | "completed";
 
 const STYLES: Record<BadgeType, string> = {
-  high: "bg-danger-500/15 text-danger-500",
-  medium: "bg-or-500/15 text-or-500",
-  low: "bg-slate-400/20 text-slate-500 dark:text-slate-300",
-  active: "bg-green-500/15 text-green-600 dark:text-green-400",
-  on_hold: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  completed: "bg-gray-400/20 text-gray-500 dark:text-rdia-200",
+  high: "bg-danger-500/15 text-red-700 dark:text-danger-400",
+  medium: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+  low: "bg-surface-3 text-fg-2",
+  active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  on_hold: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+  info: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+  completed: "bg-surface-3 text-fg-2",
 };
 
 export function Badge({ type, label }: { type: BadgeType; label: string }) {
   return (
-    // 11 px sur téléphone : à 10 px, une pastille en majuscules devient
-    // illisible à bout de bras. Densité d'origine à partir de sm.
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide sm:text-[10px] ${STYLES[type]}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${STYLES[type]}`}
     >
       {label}
     </span>

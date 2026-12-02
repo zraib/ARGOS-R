@@ -9,8 +9,12 @@ describe("helpers", () => {
     expect(lng).toBeCloseTo(-7.59, 1);
     expect(lat).toBeCloseTo(33.57, 1);
   });
-  it("les classes d'occupation changent aux seuils", () => {
-    expect(occBarClass(50)).not.toBe(occBarClass(95));
+  it("les classes d'occupation changent aux seuils (75 % tendu, 92 % saturé)", () => {
+    expect(occBarClass(74)).toBe(occBarClass(0));
+    expect(occBarClass(75)).not.toBe(occBarClass(74));
+    expect(occBarClass(91)).toBe(occBarClass(75));
+    expect(occBarClass(92)).not.toBe(occBarClass(91));
+    expect(occBarClass(100)).toBe(occBarClass(92));
   });
   it("chaque gravité et chaque statut a un libellé non vide", () => {
     for (const s of ["high", "medium", "low"] as const) expect(sevBadge(s, FR_DICT).label).not.toBe("");

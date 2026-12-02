@@ -44,9 +44,3 @@ export function isResponsibleRole(role: Role): boolean {
   return RESPONSIBILITY_OF_ROLE[role] !== undefined;
 }
 
-/** Classe de barre selon le taux d'occupation (seuils opérationnels partagés). */
-export function loadBarClass(pct: number): string {
-  if (pct >= 90) return "bg-danger-500";
-  if (pct >= 75) return "bg-or-500";
-  return "bg-green-500";
-}

@@ -29,8 +29,8 @@ export interface Dict {
   dash_undated: string;
   /** Tuile « moyens » sans aucune unité enregistrée. */
   dash_moyens_empty: string;
-  sa_loading: string; sa_init: string; sa_hotspots: string; sa_zones: string;
-  sa_anticip: string; sa_horizons: string; sa_factors: string; sa_detected: string; sa_risks: string;
+  sa_loading: string; sa_init: string; sa_hotspots: string; 
+  sa_anticip: string; sa_horizons: string; sa_factors: string; sa_risks: string;
   // --- Copilot : chrome de l'assistant ---
   cp_title: string; cp_subtitle: string; cp_open: string; cp_ready: string; cp_det_only: string;
   cp_checking: string; cp_settings: string; cp_settings_show: string; cp_settings_hide: string;
@@ -48,8 +48,8 @@ export interface Dict {
   cp_pdf_export: string; cp_pdf_download: string; cp_pdf_generating: string; cp_pdf_failed: string;
   // --- suivi aérien (feux de forêt) ---
   acft_panel: string; acft_code: string; acft_code_ph: string; acft_label: string; acft_label_ph: string;
-  acft_role: string; acft_track: string; acft_untrack: string; acft_empty: string; acft_no_signal: string;
-  acft_feed: string; acft_last_contact: string; fam_air: string; lg_aircraft: string;
+  acft_role: string; acft_track: string; acft_untrack: string; acft_empty: string; acft_no_signal: string; acft_feed_down: string; acft_add_refused: string;
+  acft_last_contact: string; fam_air: string; lg_aircraft: string;
   acft_role_waterbomber: string; acft_role_helicopter: string; acft_role_observation: string;
   acft_role_transport: string; acft_role_medevac: string;
   nav_weather: string;
@@ -65,7 +65,7 @@ export interface Dict {
   kpi_inc: string;
   kpi_pers: string;
   kpi_beds: string;
-  kpi_units: string;
+  
   layoutA: string;
   layoutB: string;
   overview: string;
@@ -160,9 +160,9 @@ export interface Dict {
   pick_map: string;
   prev: string;
   next: string;
-  submit: string;
+  
   cancel: string;
-  toast_ok: string;
+  
   toast_field: string;
   not_provided: string;
   roster_not_provided: string;
@@ -200,7 +200,7 @@ export interface Dict {
   post_coords: string;
   post_search: string;
   post_available: string;
-  post_available_many: string;
+  
   post_deployed_on: string;
   post_placed_on: string;
   post_none_kind: string;
@@ -276,6 +276,7 @@ export interface Dict {
   lg_btn: string;
   lg_restricted: string;
   lg_footer: string;
+  /** `{v}` : nom du compte qui vient d'ouvrir la session. */
   lg_toast: string;
   lg_badpass: string; lg_fill: string;
   lg_api_down: string;
@@ -299,7 +300,7 @@ export interface Dict {
   pr_name: string;
   pr_photo: string;
   pr_photo_remove: string;
-  pr_photo_err: string;
+  
   pr_profile_saved: string;
   pr_pw_submit: string;
   pr_saved: string;
@@ -332,7 +333,7 @@ export interface Dict {
   save: string;
   det_responders: string;
   flt_clear: string;
-  tab_active: string;
+  
   tab_archived: string;
   act_unarchive: string;
   st_change_title: string;
@@ -503,7 +504,7 @@ export interface Dict {
   rq_high: string;
   rq_sent: string;
   rq_failed: string;
-  rq_pending: string;
+  
   rq_queue_field: string;
   sit_title: string;
   sit_publish: string;
@@ -544,7 +545,7 @@ export interface Dict {
   dep_fail: string;
   dep_hint: string;
   dep_offline: string;
-  toast_fail: string;
+  toast_fail: string; toast_fail_why: string;
   // --- tableau de bord par incident (lot V-3) ---
   idash_title: string;
   idash_open: string;
@@ -559,7 +560,7 @@ export interface Dict {
   idash_beds_free: string;
   idash_saturation: string;
   idash_reserved: string;
-  idash_denied: string;
+  
   idash_units: string;
   idash_hospitals: string;
   idash_loading: string;
@@ -589,31 +590,33 @@ export interface Dict {
   // OPSnet — réseau opérationnel (lot OPSnet)
   nav_opsnet: string; nav_morgue: string; lg_morgues: string; ops_title: string; ops_tab_overview: string; ops_tab_units: string;
   ops_tab_shelters: string; ops_kpi_units: string; ops_kpi_available: string;
-  ops_kpi_shelters: string; ops_kpi_sheltered: string; ops_engagement_rate: string; ops_available_now: string;
-  ops_shelter_saturation: string; ops_places_left: string; ops_availability: string; ops_readiness_low: string;
+  ops_kpi_shelters: string; ops_engagement_rate: string; 
+  ops_shelter_saturation: string; ops_availability: string; ops_readiness_low: string;
   ops_saturation: string; ops_supplies_state: string; ops_composition: string; ops_no_census: string;
-  ops_ready: string; ops_standby: string; ops_deployed: string; ops_unit: string;
+  ops_ready: string; ops_deployed: string; ops_unit: string;
   ops_shelter: string; ops_commander: string; ops_strength: string; ops_status: string;
   ops_readiness: string; ops_capacity: string; ops_occupants: string; ops_occupancy: string;
   ops_staff: string; ops_supplies: string; ops_needs: string; ops_needs_ph: string;
   ops_adults: string; ops_children: string; ops_elderly: string; ops_no_units: string;
-  ops_no_shelters: string; ops_add_unit: string;
+  ops_no_shelters: string; 
   ops_search: string;
   ops_add_shelter: string; ops_open_shelter: string; ops_shelter_name: string; ops_shelter_city: string;
   ops_shelter_created: string; ops_city_help: string; ops_city_known: string; ops_city_unknown: string;
   ops_position: string; ops_pos_from_city: string; ops_pos_unresolved: string; ops_pos_unknown: string;
-  ops_critical_one: string; ops_critical_many: string; ops_affect_title: string; ops_mode_engage: string;
+  ops_affect_title: string; ops_mode_engage: string;
   ops_mode_shelter: string; ops_affect_engage_help: string; ops_affect_shelter_help: string; ops_need_strength: string;
   ops_need_people: string; ops_radius: string; ops_from_incident: string; ops_include_deployed: string;
-  ops_need_point: string; ops_no_candidate: string; ops_covered_at: string; ops_not_covered: string;
-  ops_rank: string; ops_ranks: string; ops_personnel: string; ops_people: string;
+  ops_need_point: string; ops_no_candidate: string; 
+  /** « Libellé : valeur » avec la ponctuation de la langue ({l}, {v}). */
+  label_value: string;
+  nav_admin_home: string; ops_rank: string; ops_ranks: string; ops_rank_shelter: string; ops_ranks_shelter: string; 
   ops_eta: string; ops_distance: string; ops_free: string; ops_cumulative: string;
   ops_score: string; ops_part_travel: string; ops_part_strength: string; ops_part_readiness: string;
-  ops_part_capacity: string; ops_part_supplies: string; ops_excluded: string; ops_excluded_why: string;
-  ops_excluded_shelter_why: string; ops_no_position_note: string;
+  ops_part_capacity: string; ops_part_supplies: string; 
+  
   // Formes du singulier — « 1 écarté », pas « 1 écartés »
-  ops_excluded_one: string; ops_excluded_why_one: string;
-  ops_excluded_shelter_why_one: string; ops_no_position_note_one: string;
+  
+  
   // Centre de communication temps réel (lot COMMS)
   notif_title: string; notif_none: string;
   notif_incident_declared: string;
@@ -621,7 +624,7 @@ export interface Dict {
   notif_alert_many: string;
   notif_open_map: string; notif_unread_one: string; notif_unread_many: string;
   notif_live: string; notif_connecting: string; notif_offline: string; cm_online_real: string;
-  cm_offline_real: string; cm_sessions: string; cm_since: string; cm_admin: string;
+  cm_offline_real: string; cm_since: string; cm_admin: string;
   cm_rename: string; cm_delete: string; cm_new_channel: string; cm_channel_name: string;
   cm_chan_members: string; cm_chan_members_count: string; cm_chan_open: string;
   cm_chan_members_search: string; cm_chan_members_none: string; cm_chan_members_hint: string;
@@ -654,10 +657,10 @@ export interface Dict {
   flood_derived_volume: string; flood_derived_q: string; flood_derived_dam: string; sim_extent: string; sim_extent_25: string; sim_extent_50: string;
   sim_run: string; sim_running: string; sim_clear: string;
   flood_area: string; flood_depth: string; flood_seed_elev: string; sim_cells: string; sim_partial: string;
-  sim_clock: string; sim_computing: string; flood_volume_ground: string; flood_volume_in: string; flood_volume_out: string; sim_reached_at: string;
+  sim_clock: string; flood_volume_ground: string; flood_volume_in: string; flood_volume_out: string; 
   sim_impacts: string; sim_none_hit: string; sim_hospitals: string; sim_units: string; sim_shelters: string; sim_cities: string;
   sim_err_seed: string; sim_err_dem: string; sim_err_elevation: string;
-  sim_play: string; sim_pause: string; sim_replay: string; sim_progress: string; flood_legend: string; flood_shallow: string; flood_deep: string;
+  sim_play: string; sim_pause: string; sim_replay: string; flood_legend: string; flood_shallow: string; flood_deep: string;
   fire_panel: string; fire_sim: string; fire_sim_hint: string; fire_fuel: string; fire_fuel_grass: string; fire_fuel_shrub: string; fire_fuel_conifer: string; fire_fuel_broadleaf: string; fire_fuel_sparse: string;
   fire_wind: string; fire_wind_from: string; fire_compass: string; fire_humidity: string; fire_temp: string; fire_weather_btn: string; fire_weather_at: string; fire_weather_fail: string;
   fire_head_ros: string; fire_lb: string; fire_area: string; fire_burning: string; fire_legend: string; fire_legend_new: string; fire_legend_old: string; fire_truncated: string;
@@ -672,9 +675,9 @@ export interface Dict {
   cl_erg_table: string; cl_spill: string; cl_spill_small: string; cl_spill_large: string;
   cl_isolation: string; cl_protect_day: string; cl_protect_night: string;
   cl_erg_missing_long: string; cl_sheet_none: string; cl_sheet_failed: string;
-  cl_none_hint: string; cl_capped: string;
+  cl_none_hint: string; 
   cl_search: string;
-  cl_count: string; cl_count_one: string;
+  
   cl_none: string;
   cl_sheet_unverified: string;
   cl_erg_missing: string;
@@ -700,5 +703,35 @@ export interface Dict {
   cl_isolation_advice: string;
   cl_idlh: string;
   cl_flash: string;
+  // --- quatre sections : accueil, aires et groupes de la navigation ---
+  nav_home: string;
+  nav_inc_list: string;
+  nav_watch: string;
+  nav_prediction: string;
+  nav_capacity: string;
+  nav_mosaic: string;
+  nav_simulators: string;
+  nav_sim_nrbc: string;
+  nav_sim_fire: string;
+  nav_sim_flood: string;
+  nav_sim_air: string;
+  nav_admin: string;
+  sec_anticipation: string;
+  sec_capacite: string;
+  sec_operations: string;
+  sec_simulation: string;
+  grp_veille: string;
+  grp_prevision: string;
+  grp_planification: string;
+  grp_forces: string;
+  grp_sante: string;
+  grp_soutien: string;
+  grp_responsabilites: string;
+  grp_incidents: string;
+  grp_conduite: string;
+  grp_suivi: string;
+  grp_liaison: string;
+  grp_scenarios: string;
+  grp_referentiels: string;
+  grp_comptes: string;
 }
-

@@ -3,17 +3,19 @@
 // Vues « Ma responsabilité » pour l'ABRI : tableau de bord + gestion.
 // Écriture via PATCH /shelters/:id, route cantonnée (@RequireScope("shelter")).
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { useArgos, useModules } from "@/lib/store";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { StatTile } from "@/components/ui/StatTile";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Icon } from "@/components/ui/Icon";
+import { Panel } from "@/components/ui/Panel";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { loadBarClass } from "@/lib/responsibility";
-import { Loading, useSupervision, RespHeader, Section } from "@/components/responsibility/Shared";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { StatTile } from "@/components/ui/StatTile";
+import {
+  FIELD, FormError, Gauge, HINT, LABEL, Loading, RespHeader, Section, loadLevel, type LoadLevel,
+} from "@/components/responsibility/Shared";
 
 /** Abri tel que servi par l'API (GET /shelters). */
 export interface Shelter {
@@ -33,6 +35,8 @@ export interface Shelter {
 export const SUPPLY_LEVELS = ["ok", "low", "critical"] as const;
 
 const SUPPLY_TONES: Record<Shelter["supplies"], Tone> = { ok: "green", low: "amber", critical: "red" };
+const SUPPLY_TINT: Record<Shelter["supplies"], "green" | "amber" | "danger"> = { ok: "green", low: "amber", critical: "danger" };
+const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
 /** Charge l'abri affecté depuis l'API (les abris ne sont pas dans le store). */
 function useShelter(sid: string): { shelter: Shelter | null; reload: () => void } {
@@ -48,11 +52,16 @@ function useShelter(sid: string): { shelter: Shelter | null; reload: () => void 
   return { shelter, reload: () => void load() };
 }
 
-export function ShelterDashboard({ sid }: { sid: string }) {
+/**
+ * Tableau de bord de l'abri. `children` s'insère entre l'identité et les
+ * chiffres : la page y place ce qui attend un geste (ordres, compte rendu).
+ */
+export function ShelterDashboard({ sid, children }: { sid: string; children?: ReactNode }) {
+  const t = useDict();
   const m = useModules();
-  const supervised = useSupervision();
+  const { n: nf, pct: pourcent } = useFormat();
   const { shelter } = useShelter(sid);
-  if (!shelter) return <Loading />;
+  if (!shelter) return <Loading>{children}</Loading>;
 
   const pct = shelter.capacity > 0 ? Math.round((shelter.occupants / shelter.capacity) * 100) : 0;
   const demo: [string, number][] = [
@@ -63,28 +72,33 @@ export function ShelterDashboard({ sid }: { sid: string }) {
   const total = demo.reduce((a, [, n]) => a + n, 0);
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
+    <section className="flex animate-fade-in flex-col gap-4">
       <RespHeader
         icon={NAV_ICONS.shelters}
         title={shelter.nom}
         subtitle={shelter.ville}
-        badge={m.resp.supply[shelter.supplies]}
+        badge={<Pill tone={SUPPLY_TONES[shelter.supplies]} label={labelValue(t, m.resp.s_supplies, m.resp.supply[shelter.supplies])} />}
+        sitrep={{ kind: "shelter", entityId: sid }}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label={m.resp.s_places_free} value={shelter.capacity - shelter.occupants} sub={`/ ${shelter.capacity}`} icon={KPI_ICONS.beds} tint={pct >= 90 ? "danger" : "green"} />
-        <StatTile label={m.resp.s_occupants} value={shelter.occupants} icon={KPI_ICONS.personnel} tint="blue" />
-        <StatTile label={m.resp.s_staff} value={shelter.staff} icon={KPI_ICONS.units} tint="rdia" />
-        <StatTile label={m.resp.s_supplies} value={m.resp.supply[shelter.supplies]} icon={UI_ICONS.shield} tint={shelter.supplies === "critical" ? "danger" : shelter.supplies === "low" ? "amber" : "green"} />
+      {children}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile
+          label={m.resp.s_places_free}
+          value={nf(shelter.capacity - shelter.occupants)}
+          sub={tpl(m.sante.rs_of_total, { t: nf(shelter.capacity) })}
+          icon={KPI_ICONS.beds}
+          tint={LEVEL_TINT[loadLevel(pct)]}
+        />
+        <StatTile label={m.resp.s_occupants} value={nf(shelter.occupants)} icon={KPI_ICONS.personnel} tint="gray" />
+        <StatTile label={m.resp.s_staff} value={nf(shelter.staff)} icon={UI_ICONS.users} tint="gray" />
+        <StatTile label={m.resp.s_supplies} value={<span className="text-lg">{m.resp.supply[shelter.supplies]}</span>} icon={UI_ICONS.package} tint={SUPPLY_TINT[shelter.supplies]} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title={m.resp.s_occupancy}>
-          <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="font-medium text-gray-700 dark:text-rdia-100">{m.resp.s_occupants}</span>
-            <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{shelter.occupants} / {shelter.capacity} · {pct} %</span>
-          </div>
-          <ProgressBar value={pct} fill={loadBarClass(pct)} height="h-2.5" />
+          <Gauge label={m.resp.s_occupants} value={shelter.occupants} total={shelter.capacity} pct={pct} height="h-2.5" />
         </Section>
 
         <Section title={m.resp.s_demography}>
@@ -92,11 +106,14 @@ export function ShelterDashboard({ sid }: { sid: string }) {
             const share = total > 0 ? Math.round((n / total) * 100) : 0;
             return (
               <div key={label}>
-                <div className="mb-1 flex items-center justify-between text-xs">
-                  <span className="font-medium text-gray-700 dark:text-rdia-100">{label}</span>
-                  <span className="font-mono text-[10px] text-gray-400 dark:text-rdia-400">{n} · {share} %</span>
+                <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
+                  <span className="font-medium text-fg">{label}</span>
+                  <span className="tabular-nums text-fg-2">
+                    {nf(n)} · <span className="font-semibold text-fg">{pourcent(share)}</span>
+                  </span>
                 </div>
-                <ProgressBar value={share} fill="bg-or-500" height="h-2" />
+                {/* Une part de population n'est pas un état : teinte neutre d'information. */}
+                <ProgressBar value={share} fill="bg-blue-500" height="h-2" />
               </div>
             );
           })}
@@ -104,20 +121,11 @@ export function ShelterDashboard({ sid }: { sid: string }) {
       </div>
 
       <Section title={m.resp.s_needs}>
-        <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2.5 dark:bg-rdia-800/50">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
           <Pill tone={SUPPLY_TONES[shelter.supplies]} label={m.resp.supply[shelter.supplies]} />
-          <span className="min-w-0 flex-1 text-xs text-gray-700 dark:text-rdia-100">{shelter.needs || "—"}</span>
+          <p dir="auto" className="min-w-0 flex-1 basis-40 text-[13px] text-fg [text-align:match-parent]">{shelter.needs || "—"}</p>
         </div>
       </Section>
-
-      {!supervised && (
-        <div className="flex justify-end">
-          <Link href="/ma-responsabilite/gestion" className="cible-tactile btn-primaire flex items-center gap-1.5 text-sm">
-            <Icon path={UI_ICONS.edit} size={14} />
-            {m.resp.manage}
-          </Link>
-        </div>
-      )}
     </section>
   );
 }
@@ -135,7 +143,8 @@ export function ShelterManagement({ sid }: { sid: string }) {
   const set = (patch: Partial<Shelter>) => { setError(null); setForm({ ...f, ...patch }); };
   const num = (v: string) => Math.max(0, parseInt(v, 10) || 0);
 
-  const save = async () => {
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
     const capacity = f.capacity ?? 0;
     const occupants = f.occupants ?? 0;
     if (occupants > capacity) { setError(m.resp.err_occupants); return; }
@@ -154,61 +163,75 @@ export function ShelterManagement({ sid }: { sid: string }) {
     }
   };
 
-  const labelCls = "mb-1 block text-xs font-semibold text-gray-600 dark:text-rdia-200";
-  // 16 px sur mobile : sous ce seuil iOS zoome au focus et décale la page.
   const numField = (key: keyof Shelter, label: string) => (
-    <div key={key}>
-      <label className={labelCls}>{label}</label>
+    <label key={key} className="block min-w-0">
+      <span className={`${LABEL} truncate`} title={label}>{label}</span>
       <input
-        className="input-champ font-mono text-base md:text-sm"
+        className={`${FIELD} px-3 tabular-nums`}
         type="number"
         min={0}
+        inputMode="numeric"
         value={(f[key] as number) ?? 0}
         onChange={(e) => set({ [key]: num(e.target.value) } as Partial<Shelter>)}
       />
-    </div>
+    </label>
+  );
+  const group = (title: string, body: ReactNode) => (
+    <fieldset className="min-w-0">
+      <legend className="surtitre mb-2">{title}</legend>
+      {body}
+    </fieldset>
   );
 
   return (
-    <section className="flex flex-col gap-4 animate-fade-in">
+    <section className="flex animate-fade-in flex-col gap-4">
       <RespHeader back icon={NAV_ICONS.shelters} title={m.resp.manage_shelter} subtitle={`${shelter.nom} — ${shelter.ville}`} />
 
-      <div className="carte flex flex-col gap-4 p-5">
-        <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.s_capacity_block}</h3>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-          {numField("capacity", m.resp.s_capacity)}
-          {numField("occupants", m.resp.s_occupants)}
-          {numField("staff", m.resp.s_staff)}
-        </div>
-
-        <h3 className="mt-2 text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.s_demography}</h3>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
-          {numField("adults", m.resp.s_adults)}
-          {numField("children", m.resp.s_children)}
-          {numField("elderly", m.resp.s_elderly)}
-        </div>
-
-        <h3 className="mt-2 text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.s_needs}</h3>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label className={labelCls}>{m.resp.s_supplies}</label>
-            <select className="input-champ text-base md:text-sm" value={f.supplies ?? "ok"} onChange={(e) => set({ supplies: e.target.value as Shelter["supplies"] })}>
-              {SUPPLY_LEVELS.map((lvl) => <option key={lvl} value={lvl}>{m.resp.supply[lvl]}</option>)}
-            </select>
+      <Panel title={m.sante.rs_figures} subtitle={shelter.nom}>
+        <form className="flex flex-col gap-5" onSubmit={(e) => void save(e)} noValidate>
+          <p className={`${HINT} mt-0`}>{m.sante.rs_figures_hint}</p>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
+            {group(
+              m.resp.s_capacity_block,
+              <div className="grid grid-cols-3 gap-3">
+                {numField("capacity", m.resp.s_capacity)}
+                {numField("occupants", m.resp.s_occupants)}
+                {numField("staff", m.resp.s_staff)}
+              </div>,
+            )}
+            {group(
+              m.resp.s_demography,
+              <div className="grid grid-cols-3 gap-3">
+                {numField("adults", m.resp.s_adults)}
+                {numField("children", m.resp.s_children)}
+                {numField("elderly", m.resp.s_elderly)}
+              </div>,
+            )}
           </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls}>{m.resp.s_needs_field}</label>
-            <input className="input-champ text-base md:text-sm" placeholder={m.resp.s_needs_ph} value={f.needs ?? ""} onChange={(e) => set({ needs: e.target.value })} />
-          </div>
-        </div>
+          {group(
+            m.resp.s_needs,
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <label className="block">
+                <span className={LABEL}>{m.resp.s_supplies}</span>
+                <select className={FIELD} value={f.supplies ?? "ok"} onChange={(e) => set({ supplies: e.target.value as Shelter["supplies"] })}>
+                  {SUPPLY_LEVELS.map((lvl) => <option key={lvl} value={lvl}>{m.resp.supply[lvl]}</option>)}
+                </select>
+              </label>
+              <label className="block sm:col-span-2">
+                <span className={LABEL}>{m.resp.s_needs_field}</span>
+                <input className={FIELD} placeholder={m.resp.s_needs_ph} value={f.needs ?? ""} onChange={(e) => set({ needs: e.target.value })} />
+              </label>
+            </div>,
+          )}
 
-        {error && <p className="text-xs font-semibold text-danger-500">{error}</p>}
-        <div className="flex justify-end">
-          <button className="cible-tactile btn-primaire text-sm disabled:opacity-60" disabled={busy} onClick={() => void save()}>
-            {busy ? m.resp.saving : m.resp.save}
-          </button>
-        </div>
-      </div>
+          <FormError>{error}</FormError>
+          <div className="flex justify-end">
+            <button type="submit" className="btn-primaire text-sm max-sm:w-full" disabled={busy}>
+              {busy ? m.resp.saving : m.resp.save}
+            </button>
+          </div>
+        </form>
+      </Panel>
     </section>
   );
 }

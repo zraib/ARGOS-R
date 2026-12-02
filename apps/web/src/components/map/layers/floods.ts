@@ -16,6 +16,7 @@ import { useArgos } from "@/lib/store";
 import type { FloodGauge, FloodInundationMap, FloodPolygon } from "@/lib/types";
 import { floodPalette } from "@/lib/flood/frames";
 import type { FloodRun } from "@/lib/flood/run";
+import { FLOOD_MAP_COLOR, FLOOD_SEVERITY_COLOR, MAP_PAPER, SEED_COLOR } from "@/lib/map/palette";
 import {
   SpreadRuntime,
   applySpreadSim,
@@ -26,15 +27,6 @@ import {
   type SpreadPlayback,
 } from "@/components/map/layers/spread";
 
-/** Une couleur par gravité — la même dans le panneau ; le libellé la double toujours. */
-export const FLOOD_SEVERITY_COLOR: Record<FloodGauge["severity"], string> = {
-  extreme: "#dc2626",
-  severe: "#f97316",
-  above_normal: "#eab308",
-  no_flooding: "#2563eb",
-  unknown: "#9ca3af",
-};
-
 const VIDE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export function setupFloodLayers(map: maplibregl.Map): void {
@@ -44,9 +36,9 @@ export function setupFloodLayers(map: maplibregl.Map): void {
     id: "flood-maps-fill",
     type: "fill",
     source: "flood-maps",
-    paint: { "fill-color": ["match", ["get", "level"], "high", "#1d4ed8", "medium", "#3b82f6", "#93c5fd"], "fill-opacity": 0.35 },
+    paint: { "fill-color": ["match", ["get", "level"], "high", FLOOD_MAP_COLOR.high, "medium", FLOOD_MAP_COLOR.medium, FLOOD_MAP_COLOR.low], "fill-opacity": 0.35 },
   });
-  map.addLayer({ id: "flood-maps-line", type: "line", source: "flood-maps", paint: { "line-color": "#1d4ed8", "line-width": 1, "line-opacity": 0.7 } });
+  map.addLayer({ id: "flood-maps-line", type: "line", source: "flood-maps", paint: { "line-color": FLOOD_MAP_COLOR.high, "line-width": 1, "line-opacity": 0.7 } });
 
   map.addSource("flood-gauges", { type: "geojson", data: VIDE });
   map.addLayer({
@@ -66,7 +58,7 @@ export function setupFloodLayers(map: maplibregl.Map): void {
     paint: {
       "circle-radius": ["case", ["boolean", ["get", "selected"], false], 8, 6],
       "circle-color": ["get", "color"],
-      "circle-stroke-color": "#ffffff",
+      "circle-stroke-color": MAP_PAPER,
       "circle-stroke-width": 1.5,
     },
   });
@@ -76,7 +68,7 @@ export function setupFloodLayers(map: maplibregl.Map): void {
     id: "flood-seed-circle",
     type: "circle",
     source: "flood-seed",
-    paint: { "circle-radius": 7, "circle-color": "#2563eb", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 },
+    paint: { "circle-radius": 7, "circle-color": SEED_COLOR.flood, "circle-stroke-color": MAP_PAPER, "circle-stroke-width": 2 },
   });
 
   // Une jauge se clique : le curseur le dit — sauf quand la carte attend un

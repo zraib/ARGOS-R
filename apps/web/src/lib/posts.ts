@@ -6,6 +6,7 @@ import { distKm } from "@/lib/geo";
 import type { Dict } from "@/lib/i18n/translations";
 import type { Shelter } from "@/lib/data/modules";
 import type { DeployableAccount, Incident, IncidentPost, PostKind, Responsible, Unit } from "@/lib/types";
+import { MAP_GOLD } from "@/lib/map/palette";
 
 export const POST_KINDS: readonly PostKind[] = ["opcom", "tacom", "bluecell", "greencell", "orangecell", "shelter", "equipment"];
 
@@ -98,7 +99,7 @@ export function pickGroups(
 
 /** Couleur de chaque nature — la palette des cellules est celle de leur nom. */
 export const POST_FILL: Record<PostKind, string> = {
-  opcom: "#C9A84C",
+  opcom: MAP_GOLD,
   tacom: "#8B6B2A",
   bluecell: "#3B82F6",
   greencell: "#22C55E",

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { useDict } from "@/lib/store";
 
 // Largeurs maximales appliquées seulement à partir de `sm` : sous ce seuil la
 // modale occupe toute la largeur de l'écran (feuille ancrée en bas).
@@ -46,6 +47,7 @@ const PILE: symbol[] = [];
  * ouverte passe au-dessus.
  */
 export function Modal({ open, title, onClose, size = "lg", children }: ModalProps) {
+  const t = useDict();
   const panneau = useRef<HTMLDivElement>(null);
   const id = useRef<symbol>(Symbol("modal"));
   // Le portail n'a de cible qu'après le montage : au rendu serveur, rien.
@@ -67,8 +69,12 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
   const fermer = useRef(onClose);
   fermer.current = onClose;
 
+  // L'installation attend le portail (`monte`) : une modale montée déjà
+  // ouverte — `{ouvert && <Modal open … />}`, ou un composant chargé à la
+  // demande — n'a pas encore de panneau à son premier effet, et le focus
+  // resterait sur le bouton qu'elle recouvre.
   useEffect(() => {
-    if (!open) return;
+    if (!open || !monte) return;
     const moi = id.current;
     PILE.push(moi);
     const auDessus = () => PILE[PILE.length - 1] === moi;
@@ -105,13 +111,26 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
       if (f.length === 0) return;
       const premier = f[0];
       const dernier = f[f.length - 1];
-      const actif = document.activeElement;
-      if (e.shiftKey && (actif === premier || !panneau.current?.contains(actif))) {
-        e.preventDefault();
-        dernier.focus();
+      const actif = document.activeElement as HTMLElement | null;
+      const dedans = actif !== null && panneau.current?.contains(actif) === true;
+      let cible: HTMLElement | null = null;
+      if (!dedans) {
+        // Le focus est sorti de la boîte (retombé sur <body>) : on l'y ramène.
+        cible = e.shiftKey ? dernier : premier;
+      } else if (e.shiftKey && actif === premier) {
+        cible = dernier;
       } else if (!e.shiftKey && actif === dernier) {
+        cible = premier;
+      } else if (!f.includes(actif)) {
+        // Le focus est sur un élément qui n'est plus tabulable (un bouton que
+        // l'étape vient de désactiver, la boîte elle-même) : la tabulation
+        // repart de sa place dans la boîte, sans jamais en sortir.
+        const apres = (el: HTMLElement) => (actif.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        cible = e.shiftKey ? ([...f].reverse().find((el) => !apres(el)) ?? dernier) : (f.find(apres) ?? premier);
+      }
+      if (cible) {
         e.preventDefault();
-        premier.focus();
+        cible.focus();
       }
     };
 
@@ -129,18 +148,31 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(t);
       document.body.style.overflow = overflow;
-      // Le focus ne revient au déclencheur que s'il était encore DANS la boîte ;
-      // s'il est déjà ailleurs (un champ en cours de saisie), on ne le vole pas.
-      if (panneau.current?.contains(document.activeElement)) declencheur?.focus?.();
+      // Le focus ne revient au déclencheur que s'il était encore DANS la boîte,
+      // ou retombé sur <body> quand elle a disparu ; s'il est déjà ailleurs (un
+      // champ en cours de saisie), on ne le vole pas.
+      const actif = document.activeElement;
+      if (!actif || actif === document.body || panneau.current?.contains(actif)) {
+        if (declencheur?.isConnected) declencheur.focus();
+      }
     };
-  }, [open]);
+  }, [open, monte]);
+
+  // Un bouton qui tient le focus et que l'étape suivante retire (« Suivant »
+  // remplacé par « Enregistrer ») laisse le focus sur <body> : il est ramené
+  // sur la boîte, pour que lecteur d'écran et tabulation y restent.
+  useEffect(() => {
+    if (!open || PILE[PILE.length - 1] !== id.current) return;
+    const actif = document.activeElement;
+    if (!actif || actif === document.body) panneau.current?.focus();
+  });
 
   if (!open || !monte) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px] animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -150,14 +182,15 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-gray-100 bg-white shadow-2xl animate-fade-in-up sm:rounded-2xl dark:border-rdia-600 dark:bg-rdia-700 ${SIZES[size]}`}
+        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-overlay animate-fade-in-up sm:rounded-2xl ${SIZES[size]}`}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 pb-3 pt-4 sm:border-b-0 sm:px-6 sm:pb-5 sm:pt-6 dark:border-rdia-600">
-          <h2 className="min-w-0 truncate text-base font-bold text-rdia-600 dark:text-rdia-50">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pb-3 pt-4 sm:border-b-0 sm:px-6 sm:pb-5 sm:pt-6">
+          {/* Deux lignes au plus : un titre long (nom d'établissement) reste lisible. */}
+          <h2 className="line-clamp-2 min-w-0 text-base font-semibold leading-snug text-fg">{title}</h2>
           <button
-            className="cible-tactile -me-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600"
+            className="cible-tactile -me-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t.cp_close}
           >
             <Icon path={UI_ICONS.close} size={16} strokeWidth={2} />
           </button>
@@ -167,7 +200,7 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
             large ouvrait un défilement horizontal au lieu d'être contenu.
             `overscroll-contain` empêche l'entraînement de la page derrière la
             modale sur mobile. */}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6 sm:pb-6">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 pt-3 sm:px-6 sm:pb-6 sm:pt-0">
           {children}
         </div>
       </div>

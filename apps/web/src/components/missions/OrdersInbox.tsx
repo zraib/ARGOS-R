@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
+import { Pill, type Tone } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
+import { tpl } from "@/lib/i18n/format";
+import { ageLabel } from "@/components/incidents/incidentView";
 import type { Mission, MissionMilestoneKey, MissionState } from "@/lib/types";
 
 // ============================================================================
@@ -30,34 +33,31 @@ import type { Mission, MissionMilestoneKey, MissionState } from "@/lib/types";
 const MILESTONE_ORDER: MissionMilestoneKey[] = ["en_route", "on_site", "handover"];
 
 /** Pastille d'état : la couleur dit l'urgence du geste attendu. */
+const STATE_TONE: Record<MissionState, Tone> = {
+  issued: "amber",
+  accepted: "blue",
+  in_progress: "blue",
+  declined: "red",
+  completed: "gray",
+  cancelled: "gray",
+};
+
 function StateChip({ state }: { state: MissionState }) {
   const t = useDict();
-  const map: Record<MissionState, { label: string; cls: string }> = {
-    issued: { label: t.ms_state_issued, cls: "bg-or-500/15 text-or-600 dark:text-or-400" },
-    accepted: { label: t.ms_state_accepted, cls: "bg-blue-500/10 text-blue-600 dark:text-blue-400" },
-    in_progress: { label: t.ms_state_progress, cls: "bg-green-500/10 text-green-600 dark:text-green-400" },
-    declined: { label: t.ms_state_declined, cls: "bg-danger-500/10 text-danger-500" },
-    completed: { label: t.ms_state_completed, cls: "bg-gray-500/10 text-gray-500 dark:text-rdia-300" },
-    cancelled: { label: t.ms_state_cancelled, cls: "bg-gray-500/10 text-gray-500 dark:text-rdia-300" },
+  const label: Record<MissionState, string> = {
+    issued: t.ms_state_issued,
+    accepted: t.ms_state_accepted,
+    in_progress: t.ms_state_progress,
+    declined: t.ms_state_declined,
+    completed: t.ms_state_completed,
+    cancelled: t.ms_state_cancelled,
   };
-  const s = map[state];
-  return (
-    <span className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${s.cls}`}>
-      {s.label}
-    </span>
-  );
-}
-
-/** Âge d'une boucle, en clair. Un ordre émis qui vieillit est un signal. */
-function since(iso: string): string {
-  const min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000));
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  return `${h} h ${String(min % 60).padStart(2, "0")}`;
+  return <Pill tone={STATE_TONE[state]} label={label[state]} />;
 }
 
 function MissionRow({ m }: { m: Mission }) {
   const t = useDict();
+  const age = useModules().operations.age;
   const act = useArgos((s) => s.actOnMission);
   const busy = useArgos((s) => s.missionBusy);
   const [declining, setDeclining] = useState(false);
@@ -72,20 +72,26 @@ function MissionRow({ m }: { m: Mission }) {
     on_site: t.ms_on_site,
     handover: t.ms_handover,
   };
+  // Âge de la boucle, en clair. Un ordre émis qui vieillit est un signal.
+  const emis = new Date(m.issuedAt);
+  const depuis = Number.isNaN(emis.getTime()) ? null : ageLabel(emis, Math.max(Date.now(), emis.getTime()), age);
 
   return (
-    <div className="carte flex flex-col gap-2 p-3">
+    <li className="carte flex flex-col gap-2.5 p-3">
       <div className="flex items-start gap-2">
-        <span className="font-mono text-[11px] font-bold text-gray-400 dark:text-rdia-400">{m.id}</span>
-        <span className="min-w-0 flex-1 text-sm font-semibold text-gray-800 dark:text-rdia-50">{m.label}</span>
+        <div className="min-w-0 flex-1">
+          <div className="font-mono text-[11px] text-fg-3">{m.id}</div>
+          <div className="break-words text-sm font-semibold text-fg">{m.label}</div>
+        </div>
         <StateChip state={m.state} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-rdia-300">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-2">
         <span className="font-mono">{m.incidentId}</span>
-        <span>{t.ms_since} {since(m.issuedAt)}</span>
+        {depuis && <span className="tabular-nums">{tpl(age.since, { age: depuis })}</span>}
         {m.milestones.length > 0 && (
-          <span className="text-green-600 dark:text-green-400">
+          <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+            <Icon path={UI_ICONS.check} size={12} strokeWidth={2.5} />
             {m.milestones.map((x) => milestoneLabel[x.key]).join(" · ")}
           </span>
         )}
@@ -94,7 +100,7 @@ function MissionRow({ m }: { m: Mission }) {
       {/* Saisie du motif — le refus n'est armé qu'une fois le motif écrit. */}
       {declining ? (
         <div className="flex flex-col gap-2">
-          <label className="text-[11px] font-semibold text-gray-600 dark:text-rdia-200" htmlFor={`r-${m.id}`}>
+          <label className="text-xs font-semibold text-fg-2" htmlFor={`r-${m.id}`}>
             {t.ms_decline_reason}
           </label>
           <input
@@ -102,13 +108,14 @@ function MissionRow({ m }: { m: Mission }) {
             className="input-champ text-base md:text-sm"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder={t.ms_decline_reason}
+            aria-describedby={`r-${m.id}-aide`}
             autoFocus
           />
-          <p className="text-[10.5px] text-gray-400 dark:text-rdia-400">{t.ms_reason_required}</p>
+          <p id={`r-${m.id}-aide`} className="text-xs text-fg-3">{t.ms_reason_required}</p>
           <div className="flex flex-wrap gap-2">
             <button
-              className="btn-primaire cible-tactile text-xs"
+              type="button"
+              className="btn-danger cible-tactile text-xs"
               disabled={busy || reason.trim().length === 0}
               onClick={async () => {
                 if (await act(m.id, "decline", reason.trim())) setDeclining(false);
@@ -116,7 +123,7 @@ function MissionRow({ m }: { m: Mission }) {
             >
               {t.ms_decline}
             </button>
-            <button className="btn-secondaire cible-tactile text-xs" onClick={() => setDeclining(false)}>
+            <button type="button" className="btn-discret cible-tactile text-xs" onClick={() => setDeclining(false)}>
               {t.cancel}
             </button>
           </div>
@@ -125,10 +132,10 @@ function MissionRow({ m }: { m: Mission }) {
         <div className="flex flex-wrap gap-2">
           {m.state === "issued" && (
             <>
-              <button className="btn-primaire cible-tactile text-xs" disabled={busy} onClick={() => act(m.id, "accept")}>
+              <button type="button" className="btn-secondaire cible-tactile text-xs" disabled={busy} onClick={() => act(m.id, "accept")}>
                 <Icon path={UI_ICONS.check} size={13} strokeWidth={2.5} /> {t.ms_accept}
               </button>
-              <button className="btn-secondaire cible-tactile text-xs" disabled={busy} onClick={() => setDeclining(true)}>
+              <button type="button" className="btn-discret cible-tactile text-xs" disabled={busy} onClick={() => setDeclining(true)}>
                 {t.ms_decline}
               </button>
             </>
@@ -137,21 +144,22 @@ function MissionRow({ m }: { m: Mission }) {
             <>
               {nextMilestone && (
                 <button
-                  className="btn-primaire cible-tactile text-xs"
+                  type="button"
+                  className="btn-secondaire cible-tactile text-xs"
                   disabled={busy}
                   onClick={() => act(m.id, "milestone", nextMilestone)}
                 >
                   {milestoneLabel[nextMilestone]}
                 </button>
               )}
-              <button className="btn-secondaire cible-tactile text-xs" disabled={busy} onClick={() => act(m.id, "complete")}>
+              <button type="button" className="btn-discret cible-tactile text-xs" disabled={busy} onClick={() => act(m.id, "complete")}>
                 {t.ms_complete}
               </button>
             </>
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -167,15 +175,15 @@ export function OrdersInbox() {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <Icon path={UI_ICONS.shield} size={15} className="text-or-500" />
-        <h2 className="text-sm font-bold uppercase tracking-wider text-rdia-600 dark:text-rdia-50">{t.ms_inbox}</h2>
-        <span className="rounded-full bg-or-500 px-2 py-0.5 text-[10px] font-bold text-rdia-900">{inbox.length}</span>
+        <Icon path={UI_ICONS.shield} size={15} className="text-fg-3" />
+        <h2 className="text-sm font-semibold text-fg">{t.ms_inbox}</h2>
+        <span className="rounded-full bg-accent-fill px-2 py-0.5 text-[11px] font-bold tabular-nums text-accent-on">{inbox.length}</span>
       </div>
-      <div className="grid gap-2 md:grid-cols-2">
+      <ul className="grid gap-2 md:grid-cols-2">
         {inbox.map((m) => (
           <MissionRow key={m.id} m={m} />
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

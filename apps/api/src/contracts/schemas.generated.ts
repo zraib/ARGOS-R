@@ -2869,7 +2869,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "boolean"
       },
       "online": {
-        "type": "boolean"
+        "type": "boolean",
+        "description": "Session ouverte ET compte actif dans les dernières minutes (voir `PRESENCE_WINDOW_MS`)."
       },
       "photo": {
         "type": "string"

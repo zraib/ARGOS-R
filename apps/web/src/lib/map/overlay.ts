@@ -1,11 +1,24 @@
-// Style commun des surcouches posées sur la carte. Neutre (ardoise très
-// sombre) et non teinté vert : sur de l'imagerie satellite, le vert du thème
-// se confondait avec le terrain et rendait les panneaux peu lisibles.
-export const OVERLAY_STYLE = {
-  background: "rgba(11,15,20,0.92)",
-  backdropFilter: "blur(8px)",
-  border: "1px solid rgba(255,255,255,0.14)",
-} as const;
+// Habillage commun de tout ce qui flotte sur la carte : rail d'outils,
+// commutateurs de vue, panneaux, lecture des coordonnées, rose des vents.
+//
+// Une seule surface, tirée des tokens du thème : elle change donc seule entre
+// sombre et clair. Presque opaque et floutée — sur de l'imagerie satellite, un
+// panneau translucide laisserait le relief passer sous le texte.
+export const MAP_SURFACE = "border border-line-strong bg-surface/95 shadow-raised backdrop-blur-md";
 
-/** Interrupteur éteint : gris neutre (l'état allumé garde l'or de la charte). */
-export const SWITCH_OFF = "bg-white/25";
+/** Tuile en retrait à l'intérieur d'un panneau (résultat, relevé, encart). */
+export const MAP_WELL = "rounded-lg border border-line bg-surface-2";
+
+/**
+ * Bouton d'icône posé sur la carte : 40 px au bureau, 44 px au doigt. L'anneau
+ * de focus est rentré de 2 px — les boutons vivent dans des groupes à coins
+ * arrondis qui rognent tout ce qui dépasse.
+ */
+export const MAP_ICON_BTN =
+  "flex h-11 w-11 shrink-0 items-center justify-center text-fg-2 transition-colors duration-150 hover:bg-surface-3 hover:text-fg focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40 lg:h-10 lg:w-10";
+
+/** État actif d'une commande de carte : l'accent, en fond teinté et en texte. */
+export const MAP_BTN_ON = "bg-accent-fill/20 text-accent hover:bg-accent-fill/25 hover:text-accent";
+
+/** Champ compact d'un panneau : 36 px au bureau ; 44 px et 16 px de corps au doigt (en deçà, iOS zoome à la mise au point). */
+export const MAP_FIELD = "input-champ h-11 px-3 py-0 text-base lg:h-9 lg:text-[13px]";

@@ -3,35 +3,55 @@
 import { useEffect, type ReactNode } from "react";
 import { warmModel } from "@/lib/ai/provider";
 import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useArgos, useModules, type Role } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
-import { keyForPath } from "@/lib/nav";
-import { api, getStoredToken, loadSessionContext } from "@/lib/api";
+import Image from "next/image";
+import Link from "next/link";
+import { HOME_HREF, areaForPath, documentTitle, gateForPath, itemVisible, moduleEnabled } from "@/lib/nav";
+import { useNavContext } from "@/lib/useNavContext";
+import { api, getStoredToken } from "@/lib/api";
+import { hasPermission } from "@/lib/permissions";
+import { useMyPermissions } from "@/lib/usePermissions";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { LoginScreen } from "@/components/shell/LoginScreen";
 import { ChangePasswordScreen } from "@/components/shell/ChangePasswordScreen";
 import { RoleChooserScreen } from "@/components/shell/RoleChooserScreen";
-import { Sidebar } from "@/components/shell/Sidebar";
-import { Header } from "@/components/shell/Header";
+import { TopBar } from "@/components/shell/TopBar";
+import { SectionRail } from "@/components/shell/SectionRail";
+import { ContextBar } from "@/components/shell/ContextBar";
 import { Toast } from "@/components/shell/Toast";
 import { Copilot } from "@/components/shell/Copilot";
 import { ChatDock } from "@/components/shell/chat/ChatDock";
 import { primeAudio } from "@/lib/sound";
-import { IncidentWizard } from "@/components/incidents/IncidentWizard";
 import { QuakeAlert } from "@/components/flux/QuakeAlert";
 
-/** Écran de blocage quand un module est désactivé par un feature flag. */
-function DisabledNotice() {
+// L'assistant de déclaration (formulaire en quatre étapes, brouillon rédigé par
+// l'IA) n'est téléchargé qu'à sa première ouverture, puis monté le temps de
+// la saisie : il n'alourdit pas chaque écran.
+const IncidentWizard = dynamic(() => import("@/components/incidents/IncidentWizard").then((mod) => mod.IncidentWizard), {
+  ssr: false,
+});
+
+/**
+ * Écran de blocage. Deux raisons, deux messages : le module est désactivé pour
+ * toute la station (`station`), ou l'écran n'est pas ouvert au rôle actif.
+ */
+function DisabledNotice({ station }: { station: boolean }) {
   const m = useModules();
   return (
-    <div className="flex items-center justify-center" style={{ minHeight: "60vh" }}>
-      <div className="carte flex flex-col items-center gap-3 p-8 text-center" style={{ maxWidth: 420 }}>
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-400/15 text-gray-400">
+    <div className="flex flex-1 items-center justify-center p-4" style={{ minHeight: "60vh" }}>
+      <div className="carte flex max-w-[420px] flex-col items-center gap-3 p-8 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-3 text-fg-3">
           <Icon path={UI_ICONS.stub} size={22} />
         </div>
-        <p className="text-sm text-gray-500 dark:text-rdia-300">{m.settings.module_disabled}</p>
+        <h2 className="text-base font-semibold text-fg">{station ? m.shell.disabled_title : m.shell.locked_title}</h2>
+        <p className="text-sm text-fg-2">{station ? m.shell.disabled_body : m.shell.locked_body}</p>
+        <Link href={HOME_HREF} className="btn-secondaire mt-1 text-sm">
+          {m.shell.locked_back}
+        </Link>
       </div>
     </div>
   );
@@ -40,37 +60,47 @@ function DisabledNotice() {
 /**
  * Coquille cliente de premier niveau. Gère l'hydratation des préférences, la
  * boucle de simulation en direct, la direction RTL/police et la porte d'auth.
- * Chaque écran se rend dans <main> via le routage de Next (`children`).
+ *
+ * Une fois la session ouverte : la barre du haut (les quatre sections), le
+ * menu de la section courante, le bandeau de contexte, puis l'écran — rendu
+ * dans <main> par le routage de Next (`children`).
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const authed = useArgos((s) => s.authed);
+  const prefsReady = useArgos((s) => s.prefsReady);
   const mustChangePassword = useArgos((s) => s.mustChangePassword);
   const mustChooseRole = useArgos((s) => s.mustChooseRole);
   const lang = useArgos((s) => s.lang);
   const flags = useArgos((s) => s.flags);
-  const role = useArgos((s) => s.role);
-  const roleFeatures = useArgos((s) => s.roleFeatures);
   const hydratePrefs = useArgos((s) => s.hydratePrefs);
   const setSession = useArgos((s) => s.setSession);
-  const setFlags = useArgos((s) => s.setFlags);
-  const setRoleFeatures = useArgos((s) => s.setRoleFeatures);
   const loadDomain = useArgos((s) => s.loadDomain);
   const rtConnect = useArgos((s) => s.rtConnect);
   const rtDisconnect = useArgos((s) => s.rtDisconnect);
   const simTick = useArgos((s) => s.simTick);
   const toggleCopilot = useArgos((s) => s.toggleCopilot);
   const navOpen = useArgos((s) => s.navOpen);
+  const wizOpen = useArgos((s) => s.wizOpen);
   const closeNav = useArgos((s) => s.closeNav);
-  const aiVisible = flags["assistant"] !== false;
-  // Le dock des conversations suit le module de communication : coupé
-  // globalement ou pour le rôle, il disparaît avec lui.
-  const commsVisible = flags["comms"] !== false && roleFeatures[role]?.["comms"] !== false;
+  const m = useModules();
+  const t = useDict();
+  const navCtx = useNavContext();
+  const permissions = useMyPermissions();
+  // L'assistant et le dock des conversations suivent leur module : coupé
+  // globalement ou fermé au rôle actif, ils disparaissent avec lui.
+  const aiVisible = moduleEnabled("assistant", navCtx);
+  const commsVisible = moduleEnabled("comms", navCtx);
   const ready = authed && !mustChangePassword && !mustChooseRole;
   const pathname = usePathname();
-  const moduleKey = keyForPath(pathname);
-  // Module verrouillé si coupé globalement (flag) ou non autorisé pour le rôle actif.
-  const moduleDisabled =
-    moduleKey !== null && (flags[moduleKey] === false || roleFeatures[role]?.[moduleKey] === false);
+  const areaKey = areaForPath(pathname);
+  const screen = gateForPath(pathname);
+  // Écran verrouillé par la MÊME règle que le menu (`itemVisible`) : son module
+  // (ou celui dont il dépend : un simulateur suit la carte) est coupé
+  // globalement ou fermé au rôle actif, ou l'écran est réservé à d'autres
+  // rôles. Une adresse tapée à la main n'ouvre pas ce que le menu ne montre pas.
+  const moduleDisabled = screen !== null && !itemVisible(screen, navCtx);
+  // Un écran « plein cadre » (la carte) occupe toute la surface : ni marge ni défilement.
+  const bleed = screen?.bleed === true && !moduleDisabled;
 
   useEffect(() => {
     hydratePrefs();
@@ -84,13 +114,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         if (resolved) setSession(token, resolved);
       })
       .catch(() => {});
-    loadSessionContext()
-      .then((ctx) => {
-        if (ctx.flags) setFlags(ctx.flags);
-        if (ctx.roleFeatures) setRoleFeatures(ctx.roleFeatures as Record<Role, Record<string, boolean>>);
-      })
-      .catch(() => {});
-  }, [hydratePrefs, setSession, setFlags, setRoleFeatures]);
+  }, [hydratePrefs, setSession]);
 
   // Charge le domaine (incidents, unités, hôpitaux, fil) dès que la session est
   // prête — après le login comme après une restauration de session.
@@ -116,16 +140,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
     if (ready) primeAudio();
   }, [ready]);
 
-  // Flux temps réel : ouvert avec la session, fermé avec elle. C'est CE FLUX
-  // qui fait la présence — un compte est en ligne tant qu'il est ouvert. Le
-  // brancher ici plutôt que sur l'écran de communication est délibéré : la
-  // cloche doit compter les messages même quand on regarde la carte, et un
-  // officier reste joignable où qu'il soit dans l'application.
+  // Flux temps réel : ouvert avec la session, fermé avec elle. Le brancher ici
+  // plutôt que sur l'écran de communication est délibéré : la cloche doit
+  // compter les messages même quand on regarde la carte, et un officier reste
+  // joignable où qu'il soit dans l'application. Il appartient au centre de
+  // communication : un rôle qui n'y a pas accès ne l'ouvre pas.
+  const canConverse = hasPermission(permissions, "comms:view");
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !canConverse) return;
     rtConnect();
     return () => rtDisconnect();
-  }, [ready, rtConnect, rtDisconnect]);
+  }, [ready, canConverse, rtConnect, rtDisconnect]);
 
   // Boucles ouvertes : effet PROPRE, lié à la session et non à la simulation.
   // Les greffer sur le tick de simulation les aurait éteintes avec elle —
@@ -165,12 +190,54 @@ export function AppFrame({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, aiVisible, toggleCopilot]);
 
+  // Le tiroir n'existe que sous 1024 px. Revenu en grand écran, il se referme :
+  // l'écran ne reste pas inerte derrière un tiroir qui n'est plus là.
+  useEffect(() => {
+    const large = window.matchMedia("(min-width: 1024px)");
+    const refermer = () => {
+      if (large.matches) closeNav();
+    };
+    large.addEventListener("change", refermer);
+    return () => large.removeEventListener("change", refermer);
+  }, [closeNav]);
+
   const dir = lang === "ar" ? "rtl" : "ltr";
-  const fontCls = lang === "ar" ? "font-arabe" : "";
+
+  // Langue et sens d'écriture se posent AUSSI sur <html> : une boîte de
+  // dialogue est rendue dans <body>, hors de ce cadre, et resterait de gauche à
+  // droite quand l'interface est en arabe ; un lecteur d'écran choisit sa voix
+  // d'après `lang` à la racine.
+  useEffect(() => {
+    // Avant que la langue du poste soit relue, `lang` vaut encore le français
+    // par défaut : on laisse ce que le script d'amorçage a posé.
+    if (!prefsReady) return;
+    const racine = document.documentElement;
+    racine.lang = lang;
+    racine.dir = dir;
+  }, [prefsReady, lang, dir]);
+
+  // L'onglet du navigateur porte le nom de l'écran : plusieurs onglets IRIS
+  // ouverts se distinguent, et un lecteur d'écran annonce où l'on arrive.
+  const marque = `${t.app} — ${m.shell.hub_eyebrow}`;
+  const titreOnglet = ready && pathname !== HOME_HREF ? `${documentTitle(pathname, t)} — ${t.app}` : marque;
+  useEffect(() => {
+    if (prefsReady) document.title = titreOnglet;
+  }, [prefsReady, titreOnglet]);
+
+  // Tant que la session de l'onglet n'est pas relue, on ne sait pas qui est
+  // là : montrer l'écran de connexion à quelqu'un de déjà connecté (à chaque
+  // rechargement) ferait croire à une déconnexion. On attend sur un fond neutre.
+  if (!prefsReady) {
+    return (
+      <div className="flex h-dvh w-full items-center justify-center bg-app" aria-busy="true">
+        <Image src="/iris-logo.png" alt="" width={72} height={72} className="h-[72px] w-[72px] animate-pulse opacity-80 motion-reduce:animate-none" style={{ objectFit: "contain" }} priority />
+      </div>
+    );
+  }
 
   if (!authed) {
     return (
-      <div dir={dir} className={fontCls}>
+      <div dir={dir}>
         <LoginScreen />
         <Toast />
       </div>
@@ -181,7 +248,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // du rôle pour les comptes multi-rôles, avant l'accès à la plateforme.
   if (mustChangePassword) {
     return (
-      <div dir={dir} className={fontCls}>
+      <div dir={dir}>
         <ChangePasswordScreen />
         <Toast />
       </div>
@@ -189,7 +256,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   }
   if (mustChooseRole) {
     return (
-      <div dir={dir} className={fontCls}>
+      <div dir={dir}>
         <RoleChooserScreen />
         <Toast />
       </div>
@@ -201,28 +268,52 @@ export function AppFrame({ children }: { children: ReactNode }) {
       dir={dir}
       // `h-dvh` et non `h-screen` : sur mobile la barre d'adresse se rétracte et
       // `100vh` déborde alors de l'écran, coupant le bas de la page.
-      className={`flex h-dvh w-full overflow-hidden bg-gray-100 font-sans text-gray-800 dark:bg-rdia-900 dark:text-rdia-50 ${fontCls}`}
+      // `data-section` pose la couleur de la section courante (--sec, globals.css).
+      data-section={areaKey ?? undefined}
+      className="flex h-dvh w-full flex-col overflow-hidden bg-app font-sans text-fg"
     >
-      <Sidebar />
-      {/* Voile du tiroir mobile : assombrit le contenu et le referme au toucher.
-          Absent au clavier de la navigation (aria-hidden) car le tiroir offre
-          déjà sa propre fermeture. */}
-      {navOpen && (
-        <div
-          onClick={closeNav}
-          aria-hidden
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] lg:hidden"
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header />
-        {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
-            375 px amputerait le contenu de 13 %. */}
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4 lg:p-6">
-          {moduleDisabled ? <DisabledNotice /> : children}
-        </main>
+      {/* Tiroir de navigation ouvert (sous 1024 px) : tout le reste est inerte,
+          la tabulation et le lecteur d'écran restent dans le tiroir. */}
+      <a href="#contenu" className="lien-evitement" inert={navOpen}>
+        {m.shell.top_skip}
+      </a>
+      <div className="contents" inert={navOpen}>
+        <TopBar />
       </div>
-      <IncidentWizard />
+      <div className="flex min-h-0 flex-1">
+        <SectionRail />
+        {/* Voile du tiroir mobile : assombrit le contenu et le referme au toucher.
+            Absent au clavier de la navigation (aria-hidden) car le tiroir offre
+            déjà sa propre fermeture. Il passe AU-DESSUS des boutons flottants
+            (z-40) et de la carte plein écran (z-45), sous le tiroir (z-50) :
+            menu ouvert, rien d'autre ne doit rester cliquable. */}
+        {navOpen && (
+          <div
+            onClick={closeNav}
+            aria-hidden
+            className="fixed inset-0 z-[46] bg-black/60 backdrop-blur-[1px] lg:hidden"
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col" inert={navOpen}>
+          <ContextBar />
+          {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
+              375 px amputerait le contenu de 13 %. La marge basse laisse le
+              dernier élément d'une page défiler AU-DESSUS des boutons flottants
+              (assistant, conversations) au lieu de rester dessous. `relative` :
+              un texte réservé aux lecteurs d'écran (`sr-only`, en position
+              absolue) doit rester ancré ICI, sinon il allonge le document entier. */}
+          <main
+            id="contenu"
+            tabIndex={-1}
+            className={`flex min-h-0 flex-1 flex-col outline-none ${
+              bleed ? "relative overflow-hidden" : `relative overflow-y-auto p-3 sm:p-4 lg:p-6 ${aiVisible || commsVisible ? "pb-24 sm:pb-24 lg:pb-24" : ""}`
+            }`}
+          >
+            {moduleDisabled ? <DisabledNotice station={screen !== null && flags[screen.gate ?? screen.key] === false} /> : children}
+          </main>
+        </div>
+      </div>
+      {wizOpen && <IncidentWizard />}
       <QuakeAlert />
       <Toast />
       {commsVisible && <ChatDock besideCopilot={aiVisible} />}

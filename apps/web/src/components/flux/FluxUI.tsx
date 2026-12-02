@@ -1,25 +1,28 @@
 "use client";
 
 // ============================================================================
-// ARGOS — primitives partagées des pages de flux (sismologie & météo)
-// Garantissent une cohérence visuelle stricte entre les deux écrans et avec le
-// langage de l'app : tuile d'indicateur (même style que les KPI du tableau de
-// bord), contrôle segmenté, pastille « en direct », pied de source.
+// IRIS — primitives partagées des écrans de flux (sismologie, météo) et du
+// tableau de situation : tuile d'indicateur à sous-ligne, contrôle segmenté,
+// pastille « en direct », interrupteur libellé, pied de source.
+//
+// Tout y est écrit avec les tokens du thème : aucune variante `dark:` à porter.
 // ============================================================================
 
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 
-/** Micro-libellé (majuscules espacées) — style commun de toute l'app. */
-export const MICRO = "text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-rdia-400";
-
 /**
  * Tuile d'indicateur : carré d'icône teinté + libellé + valeur (chiffres
- * tabulaires) + sous-texte optionnel. Reprend le gabarit des KPI du tableau de
- * bord pour une cohérence directe.
+ * tabulaires) + sous-ligne. Même gabarit que `ui/StatTile` ; elle s'en
+ * distingue par sa sous-ligne posée SOUS la valeur, sur deux lignes au plus —
+ * un nom de région ou d'établissement y tient, là où il déborderait à côté du
+ * chiffre.
+ *
+ * `iconWrap`, `valueColor` et `subColor` sont des classes : à réserver aux
+ * couleurs d'état, la valeur par défaut étant l'encre du texte.
  */
 export function StatTile({
-  icon, iconWrap, label, value, sub, subColor = "text-gray-400 dark:text-rdia-400", valueColor = "text-gray-800 dark:text-rdia-50",
+  icon, iconWrap, label, value, sub, subColor = "text-fg-3", valueColor = "text-fg",
 }: {
   icon: string;
   iconWrap: string;
@@ -30,42 +33,31 @@ export function StatTile({
   valueColor?: string;
 }) {
   return (
-    // `.carte` n'a pas de padding : on l'ajoute ici (inset régulier sur tous les bords).
-    <div className="carte flex items-center gap-3.5 p-4">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconWrap}`}>
+    <div className="carte flex items-center gap-3 p-3 sm:p-4">
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconWrap}`}>
         <Icon path={icon} size={20} />
       </span>
       <div className="min-w-0">
-        <div className={`${MICRO} truncate`}>{label}</div>
-        <div className={`text-xl font-bold leading-tight tabular-nums ${valueColor}`}>{value}</div>
-        {sub != null && <div className={`truncate text-[11px] font-medium ${subColor}`}>{sub}</div>}
+        <div className="truncate text-xs text-fg-2">{label}</div>
+        <div className={`mt-0.5 whitespace-nowrap text-2xl font-semibold leading-none tabular-nums ${valueColor}`}>{value}</div>
+        {sub != null && <div className={`mt-1 line-clamp-2 break-words text-[11px] font-medium leading-snug ${subColor}`}>{sub}</div>}
       </div>
     </div>
   );
 }
 
-/** Groupe de boutons segmentés (fond pilule) — style commun des filtres. */
-export function Seg({ children }: { children: ReactNode }) {
-  return <div className="flex items-center gap-1 rounded-xl bg-gray-100 p-1 dark:bg-rdia-800/60">{children}</div>;
-}
-
-export function SegBtn({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${on ? "bg-or-500 text-rdia-600" : "text-gray-500 hover:text-or-500 dark:text-rdia-300"}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** Pastille « en direct » (point pulsé). */
+/**
+ * Pastille « en direct ». Le point vert dit que le flux est suivi ; le rouge
+ * reste aux alertes — une veille qui tourne n'est pas un état critique.
+ */
 export function LivePill({ label }: { label: string }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-full bg-danger-500/10 px-2.5 py-1 text-[11px] font-semibold text-danger-500">
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger-500" /> {label}
+    <span className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-xs font-medium text-fg-2">
+      <span aria-hidden className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:hidden" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+      </span>
+      {label}
     </span>
   );
 }
@@ -75,19 +67,29 @@ export function ToggleChip({ on, onClick, label }: { on: boolean; onClick: () =>
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={on}
       onClick={onClick}
-      aria-pressed={on}
-      className="flex min-h-11 items-center gap-2 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-600 transition-colors hover:border-or-500/40 lg:min-h-0 dark:border-rdia-600 dark:text-rdia-200"
+      className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg max-lg:min-h-11"
     >
-      <span className={`inline-flex h-4 w-7 shrink-0 items-center rounded-full px-0.5 transition-colors ${on ? "bg-or-500" : "bg-gray-300 dark:bg-rdia-600"}`}>
-        <span className={`inline-block h-3 w-3 rounded-full bg-white shadow transition-transform ${on ? "translate-x-3" : ""}`} />
+      <span
+        aria-hidden
+        className={`inline-flex h-[18px] w-8 shrink-0 items-center rounded-full border px-0.5 transition-colors ${
+          on ? "border-transparent bg-accent-fill" : "border-line-strong bg-surface-3"
+        }`}
+      >
+        <span
+          className={`inline-block h-3 w-3 rounded-full transition-transform duration-150 motion-reduce:transition-none ${
+            on ? "translate-x-3.5 bg-accent-on rtl:-translate-x-3.5" : "bg-fg-3"
+          }`}
+        />
       </span>
       {label}
     </button>
   );
 }
 
-/** Pied de page « source du flux » — même style sur les deux écrans. */
+/** Pied de page « source du flux » — même style sur tous les écrans de flux. */
 export function SourceNote({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] text-gray-400 dark:text-rdia-500">{children}</p>;
+  return <p className="text-xs text-fg-3">{children}</p>;
 }

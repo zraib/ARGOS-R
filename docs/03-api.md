@@ -15,7 +15,9 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 - La colonne **Accès** est la permission `ressource:action` exigée par la
   garde `PermissionsGuard` (défaut-refus). Sans cette permission : **403** ;
   sans jeton : **401**. « authentifié (soi-même) » (`@SelfService()`) désigne
-  les routes qui n'agissent que sur la session appelante.
+  les routes ouvertes à tout compte connecté, sans permission de la matrice :
+  celles qui n'agissent que sur la session appelante, et les références que
+  chaque poste lit pour composer son menu.
 - Les permissions sont résolues côté serveur à partir de la matrice
   `shared/permissions.ts` (voir [Sécurité](04-securite.md)). Le test
   `authz-coverage.spec.ts` refuse toute route sans l'un de ces trois marqueurs.
@@ -31,10 +33,11 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/change-password` | authentifié (soi-même) | Changer son mot de passe (1er login) — active le compte |
+| `POST` | `/api/auth/change-password` | authentifié (soi-même) | Changer son mot de passe — au 1er login (active le compte), puis avec le mot de passe actuel |
 | `POST` | `/api/auth/dev-token` | **publique** | Jeton de développement (mode dev, hors production uniquement) |
 | `GET` | `/api/auth/llm-access` | authentifié (soi-même) | Vérifie une session pour le relais /llm (forwardAuth) — 204 si valide |
 | `POST` | `/api/auth/login` | **publique** | Connexion d'un compte géré (matricule + code/mot de passe) |
+| `POST` | `/api/auth/logout` | authentifié (soi-même) | Fermer sa session : le compte passe hors ligne (audité) |
 | `POST` | `/api/auth/password-reset-request` | **publique** | Mot de passe oublié : demander un code provisoire à l'administration (sans session) |
 | `GET` | `/api/auth/profile` | authentifié (soi-même) | Profil du compte connecté (nom, grade, rôles, photo) |
 | `PATCH` | `/api/auth/profile` | authentifié (soi-même) | Modifier son profil : nom affiché et/ou photo (audité) |
@@ -46,7 +49,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `GET` | `/api/iam/me` | authentifié (soi-même) | Profil de l'utilisateur courant + permissions résolues |
 | `GET` | `/api/iam/permissions` | `users:view` | Catalogue des permissions |
-| `GET` | `/api/iam/role-features` | `users:view` | Matrice rôle → fonctionnalités |
+| `GET` | `/api/iam/role-features` | authentifié (soi-même) | Matrice rôle → fonctionnalités (tout compte connecté) |
 | `PATCH` | `/api/iam/role-features/{role}` | `users:update` | Activer/désactiver une fonctionnalité pour un rôle (Super Admin) |
 | `GET` | `/api/iam/roles` | `users:view` | Catalogue des rôles et de leurs permissions |
 | `GET` | `/api/iam/users` | `users:view` | Lister les utilisateurs (Admin/Super Admin) |
@@ -61,7 +64,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/flags` | `settings:view` | Lire la matrice des feature flags |
+| `GET` | `/api/flags` | authentifié (soi-même) | Lire la matrice des feature flags (tout compte connecté) |
 | `PATCH` | `/api/flags/{key}` | `settings:update` | Activer/désactiver un module (Super Admin) — audité |
 
 ## Audit — `/api/audit`
@@ -77,7 +80,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `GET` | `/api/alert-level` | `missions:view` | Niveau d'alerte national courant (1 à 4). |
 | `PATCH` | `/api/alert-level` | `orsec:update` | Changer le niveau d'alerte national — décision de commandement. |
-| `GET` | `/api/catalog` | `dashboard:view` | Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) |
+| `GET` | `/api/catalog` | authentifié (soi-même) | Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide |
 | `GET` | `/api/comms` | `comms:view` | Centre de communication : canaux, messages, présence |
 | `POST` | `/api/comms/categories` | `comms_admin:create` | Créer un groupe de canaux — ADMINISTRATION (audité) |
 | `POST` | `/api/comms/channels` | `comms_admin:create` | Créer un canal texte dans un groupe — ADMINISTRATION (audité). |
@@ -255,7 +258,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-125 chemins · 156 opérations · 13 groupes.
+126 chemins · 157 opérations · 13 groupes.
 
 ## Modifier le contrat
 

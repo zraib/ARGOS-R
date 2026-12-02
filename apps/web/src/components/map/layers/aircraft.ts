@@ -10,11 +10,11 @@
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { extrapolate } from "@/lib/map/deadReckoning";
-import { acftMarkerHTML } from "@/lib/map/markers";
+import { acftMarkerHTML, acftMarkerName } from "@/lib/map/markers";
 import { ACFT_STALE_S } from "@/lib/map/canvas/weather-render";
-import { mkEl } from "./markers";
+import { markerWording, mkEl, nameMarker } from "./markers";
 
-export type AircraftRegistry = Map<string, { mk: maplibregl.Marker; el: HTMLElement; html: string }>;
+export type AircraftRegistry = Map<string, { mk: maplibregl.Marker; el: HTMLElement; html: string; nom: string }>;
 
 /** Retire tous les marqueurs d'aéronefs. */
 export function dropAircraft(registry: AircraftRegistry): void {
@@ -27,6 +27,7 @@ export function renderAircraft(map: maplibregl.Map, registry: AircraftRegistry):
   const now = Date.now();
   const st = useArgos.getState();
   const sel = st.selMarker;
+  const w = markerWording();
   const vus = new Set<string>();
 
   st.aircraft.forEach((a) => {
@@ -41,8 +42,15 @@ export function renderAircraft(map: maplibregl.Map, registry: AircraftRegistry):
     if (!entry) {
       const el = mkEl("", "acft", id);
       const mk = new maplibregl.Marker({ element: el }).setLngLat(est.ll).addTo(map);
-      entry = { mk, el, html: "" };
+      entry = { mk, el, html: "", nom: "" };
       registry.set(id, entry);
+    }
+
+    // Le nom lu par les lecteurs d'écran suit l'état de l'appareil et la langue.
+    const nom = acftMarkerName(a.aircraft.label, a.status, w);
+    if (nom !== entry.nom) {
+      nameMarker(entry.mk, nom);
+      entry.nom = nom;
     }
 
     // Le balisage n'est réécrit que s'il change réellement (cap, état,

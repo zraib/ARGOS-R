@@ -20,6 +20,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { pickDesc, pickTitle, type DescriptionProposalInput } from "@/lib/ai/draft";
+import { tpl } from "@/lib/i18n/format";
+import { useDict, useModules } from "@/lib/store";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -103,28 +105,30 @@ export function useDraftProposal(
 }
 
 /* ====================== COMPOSANTS BOUTONS INTÉGRÉS DANS LES CHAMPS ====================== */
-const BTN_BASE = "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors";
+const BTN_BASE = "cible-tactile inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-40";
 
 function AssistButtons(props: {
   label: string; onApply: () => void; onRegen: () => void; applied: boolean; disabled?: boolean;
 }): ReactNode {
   const { label, onApply, onRegen, applied, disabled } = props;
+  const wz = useModules().operations.wizard;
+  const applyLabel = tpl(applied ? wz.assist_applied : wz.assist_apply, { field: label });
+  const regenLabel = tpl(wz.assist_regen, { field: label });
   return (
-    <div className="flex shrink-0 items-center gap-1" aria-label={`Assistant IA · ${label}`}>
+    <div role="group" className="flex shrink-0 items-center gap-1" aria-label={tpl(wz.assist_group, { field: label })}>
       <button
         type="button" onClick={onApply} disabled={disabled || applied}
-        title={applied ? `Proposition ${label} déjà appliquée` : `Appliquer la proposition IA · ${label}`}
+        title={applyLabel} aria-label={applyLabel}
         className={cn(BTN_BASE, applied
-          ? "border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400"
-          : "border-or-500/25 bg-or-500/8 text-or-700 hover:bg-or-500/16 dark:text-or-300",
-          disabled ? "cursor-not-allowed opacity-40" : "")}
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          : "border-accent/40 bg-accent-fill/10 text-accent hover:bg-accent-fill/20")}
       >
         <Icon path={applied ? UI_ICONS.check : UI_ICONS.sparkles} className="h-3.5 w-3.5" />
       </button>
       <button
         type="button" onClick={onRegen} disabled={disabled}
-        title={`Régénérer la proposition IA · ${label} — uniquement ${label.toLowerCase()}`}
-        className={cn(BTN_BASE, "border-gray-300/80 bg-white/90 text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:bg-white/[0.06] dark:text-rdia-200 dark:hover:bg-white/[0.12]", disabled ? "cursor-not-allowed opacity-40" : "")}
+        title={regenLabel} aria-label={regenLabel}
+        className={cn(BTN_BASE, "border-line-strong bg-surface text-fg-2 hover:bg-surface-3 hover:text-fg")}
       >
         <Icon path={UI_ICONS.refresh} className="h-3 w-3" />
       </button>
@@ -133,10 +137,12 @@ function AssistButtons(props: {
 }
 
 export function TitleAssistButtons(props: { onApply: () => void; onRegen: () => void; applied: boolean; disabled?: boolean; }): ReactNode {
-  return <AssistButtons label="Titre" {...props} />;
+  const t = useDict();
+  return <AssistButtons label={t.f_title} {...props} />;
 }
 export function DescAssistButtons(props: { onApply: () => void; onRegen: () => void; applied: boolean; disabled?: boolean; }): ReactNode {
-  return <AssistButtons label="Description" {...props} />;
+  const t = useDict();
+  return <AssistButtons label={t.f_desc} {...props} />;
 }
 
 /* ====================== RETRO-COMPAT (ancien composant → affiche RIEN) ====================== */

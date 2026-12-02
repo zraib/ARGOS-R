@@ -17,10 +17,11 @@ import { createFireSlice, type FireSlice } from "@/lib/store/slices/fire";
 import { createWardsSlice, type WardsSlice } from "@/lib/store/slices/wards";
 import type { Dict } from "@/lib/i18n/translations";
 import type { ModulesDict } from "@/lib/i18n/modules";
+import { setFormatLang } from "@/lib/i18n/format";
 
 // Les types publics du magasin vivent dans lib/store/shared.ts ; ré-exportés ici
 // pour les importateurs existants.
-export type { CommMembers, SessionUser, SessionInit, LayerState, NavGroups, Engagement, AiMessage } from "@/lib/store/shared";
+export type { CommMembers, SessionUser, SessionInit, LayerState, Engagement, AiMessage } from "@/lib/store/shared";
 export type { Role } from "@/lib/store/shared";
 
 /**
@@ -46,6 +47,11 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createFireSlice(...a),
   ...createWardsSlice(...a),
 }));
+
+// Les formateurs de nombres et de dates suivent la langue de l'interface, y
+// compris dans le code hors React (lib/i18n/format.ts).
+setFormatLang(useArgos.getState().lang);
+useArgos.subscribe((s) => setFormatLang(s.lang));
 
 /** Hook pratique : dictionnaire courant pour la langue active. */
 export function useDict(): Dict {

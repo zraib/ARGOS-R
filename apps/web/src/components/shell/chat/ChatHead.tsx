@@ -14,7 +14,7 @@ export function ChatHead({
   name: string;
   online: boolean;
   unread: number;
-  /** Sa fenêtre est ouverte : anneau doré. */
+  /** Sa fenêtre est ouverte : anneau d'accent. */
   active: boolean;
   leaving: boolean;
   delayMs: number;
@@ -30,23 +30,24 @@ export function ChatHead({
       title={`${name} — ${etat}`}
       aria-label={`${name} — ${etat}${nonLus}`}
       aria-pressed={active}
-      className={`relative shrink-0 rounded-full shadow-lg ring-2 transition-transform duration-200 hover:scale-110 active:scale-95 ${
-        active ? "ring-or-500" : "ring-white dark:ring-rdia-800"
+      // Le survol passe par l'anneau : l'animation d'entrée garde la main sur
+      // `transform`, un agrandissement n'aurait aucun effet.
+      className={`relative shrink-0 rounded-full shadow-raised ring-2 transition-shadow duration-150 ${
+        active ? "ring-accent" : "ring-app hover:ring-fg-3"
       } ${leaving ? "anim-tete-out" : "anim-tete-in"}`}
       style={{ animationDelay: `${delayMs}ms` }}
     >
       <Avatar nom={name} size={44} />
-      {/* Présence : propriété logique, la pastille reste du bon côté en RTL. */}
+      {/* Présence : propriété logique, la pastille reste du bon côté en RTL.
+          Pleine = connecté, creuse = absent : la forme le dit sans la teinte. */}
       <span
         aria-hidden="true"
-        className={`absolute h-3 w-3 rounded-full border-2 border-white dark:border-rdia-800 ${online ? "bg-green-500" : "bg-gray-400"}`}
-        style={{ bottom: 0, insetInlineEnd: 0 }}
+        className={`absolute bottom-0 end-0 h-3 w-3 rounded-full ring-2 ring-app ${online ? "bg-emerald-500" : "border-2 border-fg-3 bg-surface"}`}
       />
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white bg-danger-500 px-1 font-mono text-[10px] font-bold leading-none text-white dark:border-rdia-800"
-          style={{ insetInlineEnd: -4 }}
+          className="absolute -end-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger-600 px-1 font-mono text-[10px] font-bold leading-none text-white ring-2 ring-app"
         >
           {unread > 99 ? "99+" : unread}
         </span>
