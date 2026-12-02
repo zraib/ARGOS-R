@@ -10,6 +10,9 @@ import { CAPACITE_AR } from "@/lib/i18n/areas/capacite.ar";
 import { OPERATIONS_AR } from "@/lib/i18n/areas/operations.ar";
 import { SIMULATION_AR } from "@/lib/i18n/areas/simulation.ar";
 import { ADMIN_AR } from "@/lib/i18n/areas/admin.ar";
+import { SANTE_AR } from "@/lib/i18n/areas/sante.ar";
+import { CONDUITE_AR } from "@/lib/i18n/areas/conduite.ar";
+import { CARTE_AR } from "@/lib/i18n/areas/carte.ar";
 
 export const AR_MODULES: ModulesDict = {
   common: { search: "بحث…", results: "نتائج", all: "الكل", none: "لا توجد نتائج", new: "جديد", export: "تصدير", date: "التاريخ", ref: "مرجع", status: "الحالة", actions: "إجراءات", priority: "الأولوية", unit: "الوحدة", zone: "المنطقة", updated: "آخر تحديث", author: "المحرر", total: "المجموع", view: "فتح" },
@@ -457,4 +460,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   operations: OPERATIONS_AR,
   simu: SIMULATION_AR,
   admin: ADMIN_AR,
+  sante: SANTE_AR,
+  conduite: CONDUITE_AR,
+  carte: CARTE_AR,
 };

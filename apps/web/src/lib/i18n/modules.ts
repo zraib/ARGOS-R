@@ -12,6 +12,9 @@ import type { CapaciteDict } from "@/lib/i18n/areas/capacite.fr";
 import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
 import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
 import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
+import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
+import type { ConduiteDict } from "@/lib/i18n/areas/conduite.fr";
+import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 
 export interface ModulesDict {
   common: {
@@ -909,4 +912,10 @@ export interface ModulesDict {
   operations: OperationsDict;
   simu: SimulationDict;
   admin: AdminDict;
+  /** Capacité, volet santé : Hospinet, morgue, responsabilités. */
+  sante: SanteDict;
+  /** Opérations, volet conduite : répartition, triage, suivi, communication. */
+  conduite: ConduiteDict;
+  /** Carte opérationnelle et simulateurs posés dessus. */
+  carte: CarteDict;
 }

@@ -10,6 +10,9 @@ import { CAPACITE_EN } from "@/lib/i18n/areas/capacite.en";
 import { OPERATIONS_EN } from "@/lib/i18n/areas/operations.en";
 import { SIMULATION_EN } from "@/lib/i18n/areas/simulation.en";
 import { ADMIN_EN } from "@/lib/i18n/areas/admin.en";
+import { SANTE_EN } from "@/lib/i18n/areas/sante.en";
+import { CONDUITE_EN } from "@/lib/i18n/areas/conduite.en";
+import { CARTE_EN } from "@/lib/i18n/areas/carte.en";
 
 export const EN_MODULES: ModulesDict = {
   common: { search: "Search…", results: "results", all: "All", none: "No results", new: "New", export: "Export", date: "Date", ref: "Ref.", status: "Status", actions: "Actions", priority: "Priority", unit: "Unit", zone: "Zone", updated: "Updated", author: "Author", total: "Total", view: "Open" },
@@ -457,4 +460,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   operations: OPERATIONS_EN,
   simu: SIMULATION_EN,
   admin: ADMIN_EN,
+  sante: SANTE_EN,
+  conduite: CONDUITE_EN,
+  carte: CARTE_EN,
 };
