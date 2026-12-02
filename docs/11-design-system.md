@@ -137,7 +137,31 @@ Composants de `components/ui/` :
 | `SearchBox`, `Avatar`, `Icon`, `HazardIcon` | recherche avec suggestions, portrait, pictogrammes |
 
 Composants de structure : `components/sections/SectionLanding` (page d'accueil
-d'une section), `components/emblems/SectionEmblem` (emblème d'une section).
+d'une section ; `screens={false}` quand la section présente elle-même ses
+écrans, `header={false}` quand l'accueil est un écran de travail, comme la
+mosaïque des Opérations), `components/emblems/SectionEmblem` (emblème d'une
+section).
+
+### Emblèmes des sections
+
+Chaque section a sa maquette posée sur un socle : un radar (Anticipation), un
+camp de base (Capacité), une mosaïque d'incidents (Opérations), un bac à sable
+de scénario (Simulation). `SectionEmblem` en donne deux rendus du même objet :
+
+- **le dessin fixe** (`EmblemArt`, SVG écrit à la main, couleurs tirées des
+  tokens) : partout, sans script, et rendu côté serveur ;
+- **la maquette animée** (`live`, sur l'accueil seulement) : une scène three.js
+  qui prend la place du dessin en fondu une fois sa première image rendue.
+
+`LiveEmblem` ne charge la scène (`import("./scene")`) que si elle a une raison
+d'exister : emblème proche de l'écran, WebGL disponible, pas de « mouvement
+réduit » demandé. Sinon le dessin reste. Les cotes des quatre maquettes vivent
+une seule fois dans `model.ts`, lu par le dessin et par la scène : le fondu ne
+déplace rien. La scène tourne sur une seule boucle partagée, se met en pause
+hors champ ou onglet masqué, et rend ses ressources au démontage.
+
+Règle : three.js n'est importé **que** sous `components/emblems/scene/`. Un
+écran qui veut un emblème passe par `SectionEmblem`.
 
 Avant d'écrire un composant, chercher s'il existe. S'il manque et qu'il servira
 à plusieurs écrans, il va dans `components/ui/` avec son commentaire d'en-tête.
