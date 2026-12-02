@@ -235,10 +235,12 @@ export function resolveIncidentRegion(incId: string, inc?: { region?: string; ti
 }
 export const INCIDENT_PLACE = INCIDENT_PLACE_SEED;
 
-export const SEV_LABEL: Record<string, string> = { high: "élevée", medium: "moyenne", low: "faible" };
-export const ST_LABEL: Record<string, string> = { open: "ouverte", prog: "en cours", closed: "fermée" };
-export const DISPO_LABEL: Record<string, string> = { ready: "opérationnelle", deployed: "déployée", standby: "en attente" };
-export const COND_LABEL: Record<string, string> = { ok: "OK", repair: "en réparation", oos: "HS" };
+// Mêmes mots que les écrans (gravité, statut, disponibilité d'une unité) :
+// l'assistant ne nomme pas autrement ce que l'opérateur lit à côté.
+export const SEV_LABEL: Record<string, string> = { high: "critique", medium: "modérée", low: "faible" };
+export const ST_LABEL: Record<string, string> = { open: "ouvert", prog: "en cours", closed: "clôturé" };
+export const DISPO_LABEL: Record<string, string> = { ready: "prête", deployed: "déployée", standby: "en alerte" };
+export const COND_LABEL: Record<string, string> = { ok: "OK", repair: "en réparation", oos: "hors service" };
 
 // --- TEMPORAL ---------------------------------------------------------------
 export const sevRank: Record<string, number> = { critique: 3, high: 3, elevé: 2, moyen: 1, medium: 1, faible: 0, low: 0 };

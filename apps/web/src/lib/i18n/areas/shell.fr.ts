@@ -76,7 +76,12 @@ export const SHELL_FR = {
   top_account: "Compte",
   top_active_incidents: "Incidents actifs : {n}",
   locked_title: "Écran non ouvert à votre rôle",
+  locked_body: "Votre rôle ne donne pas accès à cet écran. Un administrateur peut l'ouvrir dans les rôles et fonctionnalités.",
+  disabled_title: "Écran désactivé",
+  disabled_body: "Ce module est désactivé pour toute la station. Un administrateur peut le réactiver dans les paramètres.",
   locked_back: "Revenir à l'accueil",
+  notfound_title: "Écran introuvable",
+  notfound_body: "Cette adresse ne mène à aucun écran d'IRIS. Vérifiez-la, ou repartez de l'accueil.",
   // --- menu de section ---
   rail_collapse: "Replier le menu",
   rail_expand: "Déplier le menu",

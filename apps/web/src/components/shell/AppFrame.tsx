@@ -9,7 +9,7 @@ import { useArgos, useDict, useModules, type Role } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
 import Image from "next/image";
 import Link from "next/link";
-import { HOME_HREF, areaForPath, documentTitle, gateForPath, moduleEnabled } from "@/lib/nav";
+import { HOME_HREF, areaForPath, documentTitle, gateForPath, itemVisible } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { api, getStoredToken, loadSessionContext } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -33,8 +33,11 @@ const IncidentWizard = dynamic(() => import("@/components/incidents/IncidentWiza
   ssr: false,
 });
 
-/** Écran de blocage quand un module est coupé (interrupteur) ou fermé au rôle actif. */
-function DisabledNotice() {
+/**
+ * Écran de blocage. Deux raisons, deux messages : le module est désactivé pour
+ * toute la station (`station`), ou l'écran n'est pas ouvert au rôle actif.
+ */
+function DisabledNotice({ station }: { station: boolean }) {
   const m = useModules();
   return (
     <div className="flex flex-1 items-center justify-center p-4" style={{ minHeight: "60vh" }}>
@@ -42,8 +45,8 @@ function DisabledNotice() {
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-3 text-fg-3">
           <Icon path={UI_ICONS.stub} size={22} />
         </div>
-        <h2 className="text-base font-semibold text-fg">{m.shell.locked_title}</h2>
-        <p className="text-sm text-fg-2">{m.settings.module_disabled}</p>
+        <h2 className="text-base font-semibold text-fg">{station ? m.shell.disabled_title : m.shell.locked_title}</h2>
+        <p className="text-sm text-fg-2">{station ? m.shell.disabled_body : m.shell.locked_body}</p>
         <Link href={HOME_HREF} className="btn-secondaire mt-1 text-sm">
           {m.shell.locked_back}
         </Link>
@@ -92,10 +95,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const areaKey = areaForPath(pathname);
   const screen = gateForPath(pathname);
-  // Écran verrouillé si son module (ou celui dont il dépend : un simulateur
-  // suit la carte) est coupé globalement ou fermé au rôle actif. Les
-  // restrictions de rôle fines restent à l'écran et à l'API.
-  const moduleDisabled = screen !== null && !moduleEnabled(screen.gate ?? screen.key, navCtx);
+  // Écran verrouillé par la MÊME règle que le menu (`itemVisible`) : son module
+  // (ou celui dont il dépend : un simulateur suit la carte) est coupé
+  // globalement ou fermé au rôle actif, ou l'écran est réservé à d'autres
+  // rôles. Une adresse tapée à la main n'ouvre pas ce que le menu ne montre pas.
+  const moduleDisabled = screen !== null && !itemVisible(screen, navCtx);
   // Un écran « plein cadre » (la carte) occupe toute la surface : ni marge ni défilement.
   const bleed = screen?.bleed === true && !moduleDisabled;
 
@@ -311,7 +315,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
               bleed ? "relative overflow-hidden" : `relative overflow-y-auto p-3 sm:p-4 lg:p-6 ${aiVisible || commsVisible ? "pb-24 sm:pb-24 lg:pb-24" : ""}`
             }`}
           >
-            {moduleDisabled ? <DisabledNotice /> : children}
+            {moduleDisabled ? <DisabledNotice station={screen !== null && flags[screen.gate ?? screen.key] === false} /> : children}
           </main>
         </div>
       </div>

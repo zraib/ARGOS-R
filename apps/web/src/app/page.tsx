@@ -13,6 +13,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { SectionEmblem } from "@/components/emblems/SectionEmblem";
 import { isActiveIncident, isPlumeCandidate } from "@/lib/derive";
 import { isResponsibleRole } from "@/lib/responsibility";
+import { canReportIncident } from "@/lib/roles";
 import {
   HREF,
   SECTIONS,
@@ -184,7 +185,7 @@ export default function Home() {
 
   const admin = areaDef("admin");
   const title = sessionUser?.nom ? sh.hub_title.replace("{nom}", sessionUser.nom) : sh.hub_title_anon;
-  const canDeclare = moduleEnabled("incidents", ctx);
+  const canDeclare = moduleEnabled("incidents", ctx) && canReportIncident(role);
   const shortcut = "flex min-h-[36px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg max-lg:min-h-[44px]";
 
   return (

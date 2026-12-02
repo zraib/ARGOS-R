@@ -388,7 +388,6 @@ export interface ModulesDict {
     llm_model_list_hint: string; llm_model_manual: string;
     flags_title: string;
     flags_hint: string;
-    module_disabled: string;
     types_title: string;
     types_hint: string;
     type_id: string;
