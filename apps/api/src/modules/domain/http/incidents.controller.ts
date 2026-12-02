@@ -7,7 +7,7 @@
 // et `authz-coverage.spec.ts` en font foi.
 // ============================================================================
 
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { AlertLevelDto, AssignMorgueDto, CreateVictimDto, PublishSitrepDto, CreateIncidentDto, CreateSubIncidentDto, RegisterIncidentTypeDto, UpdateIncidentDto, UpdateVictimDto, DeployPostDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
@@ -198,7 +198,12 @@ export class IncidentsController {
   @ApiReturns("Incident")
   @RequirePermission("incidents:update")
   @ApiOperation({ summary: "Modifier ou archiver un incident (audité)" })
-  updateIncident(@Param("id") id: string, @Body() dto: UpdateIncidentDto) {
+  updateIncident(@Param("id") id: string, @Body() dto: UpdateIncidentDto, @CurrentUser() user: AuthUser) {
+    // Archiver ou désarchiver est un droit à part (`incidents:archive`) : le
+    // droit de modifier la fiche ne le donne pas.
+    if (dto.archived !== undefined && user.permissions !== "*" && !user.permissions.includes("incidents:archive")) {
+      throw new ForbiddenException("Permission requise : incidents:archive");
+    }
     if (dto.type && !this.incidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Type d'incident inconnu : ${dto.type}`);
     }
