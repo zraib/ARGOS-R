@@ -13,6 +13,7 @@ import { FLUX_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { isActiveIncident } from "@/lib/derive";
 import { sevBadge, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF, incidentHref } from "@/lib/nav";
 import { canReportIncident } from "@/lib/roles";
 import type { Severity } from "@/lib/types";
@@ -51,7 +52,7 @@ export function IncidentMosaic() {
   const [type, setType] = useState("");
 
   const active = useMemo(() => incidents.filter(isActiveIncident).sort(mosaicOrder), [incidents]);
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const n = useFormat().n;
 
   const figures = useMemo(() => {
     const recent = active.filter((i) => {
@@ -111,10 +112,10 @@ export function IncidentMosaic() {
           label={t.st_prog}
           value={n(figures.prog)}
           icon={FLUX_ICONS.activity}
-          tint="green"
+          tint="blue"
           sub={figures.waiting > 0 ? tpl(mo.kpi_waiting, { n: n(figures.waiting) }) : undefined}
         />
-        <StatTile label={mo.kpi_recent} value={n(figures.recent)} icon={UI_ICONS.clock} tint="blue" />
+        <StatTile label={mo.kpi_recent} value={n(figures.recent)} icon={UI_ICONS.clock} tint="gray" />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -154,7 +155,7 @@ export function IncidentMosaic() {
 
       {/* Annoncé aux lecteurs d'écran à chaque changement de filtre. */}
       <p role="status" className="sr-only">
-        {tpl(mo.shown, { n: shown.length, total: active.length })}
+        {tpl(mo.shown, { n: n(shown.length), total: n(active.length) })}
       </p>
 
       {!domainLoaded && active.length === 0 ? (
@@ -185,8 +186,9 @@ export function IncidentMosaic() {
           </ul>
           {filtered && (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
-              {tpl(mo.shown, { n: shown.length, total: active.length })}
-              <button type="button" className="font-medium text-accent hover:underline" onClick={clear}>
+              <span className="tabular-nums">{tpl(mo.shown, { n: n(shown.length), total: n(active.length) })}</span>
+              {/* La marge négative garde la ligne à sa hauteur : la cible tactile déborde sans la pousser. */}
+              <button type="button" className="cible-tactile -my-3.5 inline-flex items-center font-medium text-accent hover:underline" onClick={clear}>
                 {mo.clear_filters}
               </button>
             </p>

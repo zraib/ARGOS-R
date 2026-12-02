@@ -143,6 +143,20 @@ export default function RapportsPage() {
     return <Pill tone="red" label={label} />;
   };
   const lastAt = (x: MissingSitrep) => (x.lastAt === null ? "—" : sitrepPublished({ publishedAt: x.lastAt }));
+  /**
+   * « Libellé : valeur » d'une carte, avec la ponctuation de la langue : le
+   * libellé s'efface devant la valeur, texte saisi qui garde son sens d'écriture.
+   */
+  const ligne = (label: string, value: string) => {
+    const [avant, apres = ""] = tpl(t.label_value, { l: label }).split("{v}");
+    return (
+      <span className="block w-full text-[13px] text-fg-2">
+        <span className="text-fg-3">{avant}</span>
+        <bdi>{value}</bdi>
+        {apres}
+      </span>
+    );
+  };
   const clearButton = filtered && (
     <button className="btn-discret mx-auto mt-2 text-xs max-lg:min-h-[44px]" onClick={clear}>
       {m.conduite.clear_filters}
@@ -240,7 +254,7 @@ export default function RapportsPage() {
           {/* Tableau : à partir de `md`, la densité redevient lisible. */}
           {matched.length > 0 && (
             <div className="hidden md:block">
-              <Table headers={[m.reports.col_number, m.reports.col_entity, m.reports.col_state, m.reports.col_needs, m.reports.col_next, m.common.author, m.reports.col_published]}>
+              <Table caption={c.caption_published} headers={[m.reports.col_number, m.reports.col_entity, m.reports.col_state, m.reports.col_needs, m.reports.col_next, m.common.author, m.reports.col_published]}>
                 {matched.map((r) => {
                   const st = STATE[r.state];
                   return (
@@ -252,12 +266,12 @@ export default function RapportsPage() {
                           {sitrepRef(r)}
                         </button>
                       </td>
-                      <td className={TD_STRONG}>{entity(r)}</td>
+                      <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{entity(r)}</td>
                       <td className={TD}><Pill tone={st.tone} label={m.reports[st.key]} /></td>
-                      <td className={`${TD_MUTED} max-w-[260px]`}><span className="line-clamp-2">{r.needs || "—"}</span></td>
-                      <td className={`${TD_MUTED} max-w-[200px]`}><span className="line-clamp-2">{r.nextPoint || "—"}</span></td>
+                      <td dir="auto" className={`${TD_MUTED} max-w-[260px] [text-align:match-parent]`}><span className="line-clamp-2">{r.needs || "—"}</span></td>
+                      <td dir="auto" className={`${TD_MUTED} max-w-[200px] [text-align:match-parent]`}><span className="line-clamp-2">{r.nextPoint || "—"}</span></td>
                       <td className={TD_MONO}>{r.author}</td>
-                      <td className={`${TD_MONO} whitespace-nowrap`}>{sitrepPublished(r)}</td>
+                      <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{sitrepPublished(r)}</td>
                     </tr>
                   );
                 })}
@@ -273,25 +287,15 @@ export default function RapportsPage() {
                 <li key={r.id}>
                   <button type="button" onClick={() => setOpenId(r.id)} className="carte flex w-full flex-col gap-2 p-3 text-start transition-colors hover:border-line-strong">
                     <span className="flex w-full items-start justify-between gap-2">
-                      <span className="min-w-0 break-words text-sm font-semibold text-fg">{entity(r)}</span>
+                      <span dir="auto" className="min-w-0 break-words text-sm font-semibold text-fg">{entity(r)}</span>
                       <span className="shrink-0"><Pill tone={st.tone} label={m.reports[st.key]} /></span>
                     </span>
-                    <span className="flex w-full flex-wrap items-center justify-between gap-x-3 font-mono text-xs text-fg-2">
-                      <span>{sitrepRef(r)}</span>
-                      <span>{sitrepPublished(r)}</span>
+                    <span className="flex w-full flex-wrap items-center justify-between gap-x-3 text-xs text-fg-2">
+                      <span className="font-mono">{sitrepRef(r)}</span>
+                      <span className="tabular-nums">{sitrepPublished(r)}</span>
                     </span>
-                    {r.needs && (
-                      <span className="block w-full text-[13px] text-fg-2">
-                        <span className="text-fg-3">{m.reports.col_needs} : </span>
-                        {r.needs}
-                      </span>
-                    )}
-                    {r.nextPoint && (
-                      <span className="block w-full text-[13px] text-fg-2">
-                        <span className="text-fg-3">{m.reports.col_next} : </span>
-                        {r.nextPoint}
-                      </span>
-                    )}
+                    {r.needs && ligne(m.reports.col_needs, r.needs)}
+                    {r.nextPoint && ligne(m.reports.col_next, r.nextPoint)}
                     <span className="block w-full font-mono text-xs text-fg-3">{r.author}</span>
                   </button>
                 </li>
@@ -309,12 +313,12 @@ export default function RapportsPage() {
 
           {late.length > 0 && (
             <div className="hidden md:block">
-              <Table headers={[m.reports.col_entity, c.kind_label, c.col_last, c.col_overdue]}>
+              <Table caption={c.caption_late} headers={[m.reports.col_entity, c.kind_label, c.col_last, c.col_overdue]}>
                 {late.map((x) => (
                   <tr key={`${x.entityKind}:${x.entityId}`} className={TR}>
-                    <td className={TD_STRONG}>{x.nom}</td>
+                    <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{x.nom}</td>
                     <td className={TD_MUTED}>{kindLabel(x.entityKind)}</td>
-                    <td className={`${TD_MONO} whitespace-nowrap`}>{lastAt(x)}</td>
+                    <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{lastAt(x)}</td>
                     <td className={TD}>{overdue(x)}</td>
                   </tr>
                 ))}
@@ -326,9 +330,9 @@ export default function RapportsPage() {
             {late.map((x) => (
               <li key={`${x.entityKind}:${x.entityId}`} className="carte flex items-center justify-between gap-3 p-3">
                 <div className="min-w-0">
-                  <div className="break-words text-sm font-semibold text-fg">{x.nom}</div>
+                  <div dir="auto" className="break-words text-sm font-semibold text-fg [text-align:match-parent]">{x.nom}</div>
                   <div className="text-xs text-fg-2">{kindLabel(x.entityKind)}</div>
-                  {x.lastAt !== null && <div className="mt-0.5 font-mono text-xs text-fg-3">{lastAt(x)}</div>}
+                  {x.lastAt !== null && <div className="mt-0.5 text-xs tabular-nums text-fg-3">{lastAt(x)}</div>}
                 </div>
                 <span className="shrink-0">{overdue(x)}</span>
               </li>
@@ -345,10 +349,10 @@ export default function RapportsPage() {
               <Pill tone="gray" label={kindLabel(opened.entityKind)} />
             </div>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-[13px]">
-              <Champ label={m.reports.col_published} value={sitrepPublished(opened)} mono />
+              <Champ label={m.reports.col_published} value={sitrepPublished(opened)} />
               <Champ label={m.common.author} value={opened.author} mono />
-              <Champ label={m.reports.col_needs} value={opened.needs || "—"} wide />
-              <Champ label={m.reports.col_next} value={opened.nextPoint || "—"} wide />
+              <Champ label={m.reports.col_needs} value={opened.needs || "—"} wide donnee />
+              <Champ label={m.reports.col_next} value={opened.nextPoint || "—"} wide donnee />
             </dl>
             {opened.snapshot && Object.keys(opened.snapshot).length > 0 && (
               <section aria-labelledby={`${id}-chiffres`} className="border-t border-line pt-4">
@@ -374,12 +378,12 @@ export default function RapportsPage() {
   );
 }
 
-/** Couple libellé/valeur d'une fiche. */
-function Champ({ label, value, mono, wide }: { label: string; value: string; mono?: boolean; wide?: boolean }) {
+/** Couple libellé/valeur d'une fiche. `donnee` marque un texte saisi, qui garde son sens d'écriture. */
+function Champ({ label, value, mono, wide, donnee }: { label: string; value: string; mono?: boolean; wide?: boolean; donnee?: boolean }) {
   return (
     <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
       <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd className={`whitespace-pre-wrap break-words text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
+      <dd dir={donnee ? "auto" : undefined} className={`whitespace-pre-wrap break-words text-fg [text-align:match-parent] ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }

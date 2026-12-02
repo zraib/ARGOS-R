@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useModules } from "@/lib/store";
 import type { IncidentEvolution, EvolutionTrend } from "@/lib/ai/risk/incidentEvolution";
 import type { RiskLevel } from "@/lib/ai/risk/types";
@@ -38,6 +39,7 @@ const SUBHEAD = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg
  */
 export function IncidentEvolutionCard({ ev, compact }: { ev: IncidentEvolution; compact?: boolean }) {
   const m = useModules();
+  const fmt = useFormat();
   const e = m.operations.evolution;
   const age = m.operations.age;
   const lv = LEVEL[ev.level];
@@ -90,9 +92,9 @@ export function IncidentEvolutionCard({ ev, compact }: { ev: IncidentEvolution; 
         </div>
         <dl className="grid grid-cols-[auto_auto] items-baseline gap-x-4 gap-y-1 text-sm">
           <dt className="text-xs text-fg-3">{e.probability}</dt>
-          <dd className="text-end font-mono font-bold tabular-nums text-fg">{tpl(e.pct, { n: prob })}</dd>
+          <dd className="text-end font-mono font-bold tabular-nums text-fg">{fmt.pct(prob)}</dd>
           <dt className="text-xs text-fg-3">{e.horizon}</dt>
-          <dd className="text-end font-mono font-semibold tabular-nums text-fg">{horizon}</dd>
+          <dd className="text-end font-semibold tabular-nums text-fg">{horizon}</dd>
         </dl>
       </div>
 
@@ -115,7 +117,7 @@ export function IncidentEvolutionCard({ ev, compact }: { ev: IncidentEvolution; 
                   <span className="w-[100px]">
                     <ProgressBar value={Math.max(2, pct)} fill={factorBar(pct)} />
                   </span>
-                  <span className="w-10 text-end font-mono text-xs tabular-nums text-fg-2">{tpl(e.pct, { n: pct })}</span>
+                  <span className="w-10 text-end font-mono text-xs tabular-nums text-fg-2">{fmt.pct(pct)}</span>
                 </span>
               </li>
             );

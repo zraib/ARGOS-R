@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
@@ -9,11 +9,17 @@ import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
 import { stBadge } from "@/lib/helpers";
 import type { Incident, IncidentStatus } from "@/lib/types";
+import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 
-
-/** Confirmation d'un changement de statut par mot de passe (step-up). */
+/**
+ * Confirmation d'un changement de statut par mot de passe (step-up). Si le
+ * serveur refuse le changement, la fenêtre reste ouverte et le refus est dit :
+ * `onDone` n'est appelé que lorsque le statut a réellement changé.
+ */
 export function StatusConfirm({ inc, newSt, matricule, onClose, onDone }: { inc: Incident; newSt: IncidentStatus; matricule: string; onClose: () => void; onDone: (inc: Incident, newSt: IncidentStatus) => Promise<void> }) {
   const t = useDict();
+  const op = useModules().operations;
+  const showToast = useArgos((s) => s.showToast);
   const [pass, setPass] = useState("");
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,7 +35,11 @@ export function StatusConfirm({ inc, newSt, matricule, onClose, onDone }: { inc:
       // Vérification du mot de passe : re-connexion (ne modifie pas la session).
       const res = await api.login({ matricule, password: pass });
       if (res.error || !res.data) { setErr(true); return; }
-      await api.updateIncident(inc.id, { st: newSt });
+      const outcome = await apiOutcome(api.updateIncident(inc.id, { st: newSt }));
+      if (outcome !== "ok") {
+        showToast(failureMessage(op.failure, outcome, op.register.status_action));
+        return;
+      }
       await onDone(inc, newSt);
     } finally {
       setBusy(false);

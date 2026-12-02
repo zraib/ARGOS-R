@@ -11,6 +11,7 @@ import { Pill } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { sevBadge, stBadge, typeLabel, hazardLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, WeatherForecast } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
@@ -25,7 +26,7 @@ import { formatIncidentTime } from "@/lib/derive";
 import { incidentHref } from "@/lib/nav";
 
 /** Modale de détails enrichie (bilan humain, moyens, personnel, véhicules, sous-incidents + IA évolution). */
-export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddSub, onVictims }: { incident: Incident; onClose: () => void; onMap: (id: string) => void; onEdit: (inc: Incident) => void; onAddSub: (inc: Incident) => void; onVictims?: (inc: Incident) => void }) {
+export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddSub, onVictims }: { incident: Incident; onClose: () => void; onMap: (id: string) => void; onEdit?: (inc: Incident) => void; onAddSub: (inc: Incident) => void; onVictims?: (inc: Incident) => void }) {
   const t = useDict();
   const m = useModules();
   const dt = m.operations.detail;
@@ -93,7 +94,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
 
   const sev = sevBadge(incident.sev, t);
   const st = stBadge(incident.st, t);
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const n = useFormat().n;
   const famille = incident.nrbc
     ? incident.nrbc.family === "N" ? t.nrbc_fam_n : incident.nrbc.family === "R" ? t.nrbc_fam_r : incident.nrbc.family === "B" ? t.nrbc_fam_b : t.nrbc_fam_c
     : "";
@@ -112,7 +113,9 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
             {onVictims && (
               <button type="button" className={second} onClick={() => onVictims(incident)}><Icon path={UI_ICONS.users} size={14} /> {m.victims.refine}</button>
             )}
-            <button type="button" className={second} onClick={() => onEdit(incident)}><Icon path={UI_ICONS.edit} size={14} /> {t.act_edit}</button>
+            {onEdit && (
+              <button type="button" className={second} onClick={() => onEdit(incident)}><Icon path={UI_ICONS.edit} size={14} /> {t.act_edit}</button>
+            )}
             <Link href={incidentHref(incident.id)} className="btn-primaire cible-tactile text-xs"><Icon path={NAV_ICONS.dashboard} size={14} /> {t.idash_open}</Link>
           </div>
         </div>
@@ -188,7 +191,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
                   value={
                     <span>
                       {nrbcSub.labels[lang]}{" "}
-                      <span className="font-mono text-xs text-fg-2">
+                      <span className="text-xs tabular-nums text-fg-2">
                         {tpl(dt.nrbc_codes, { un: nrbcSub.un ?? "—", guide: nrbcSub.ergGuide ?? "—" })}
                       </span>
                     </span>

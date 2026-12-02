@@ -179,7 +179,7 @@ export function IncidentsPanel({
               </div>
               {rows[0] && (
                 <p className="mt-1 text-center text-xs leading-snug text-fg-2">
-                  {tpl(bl.top_category, { name: rows[0].label, pct: share(rows[0].n) })}
+                  {tpl(bl.top_category, { name: rows[0].label, pct: fmt.pct(share(rows[0].n)) })}
                 </p>
               )}
             </>

@@ -15,15 +15,17 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Table, TD, TD_MONO, TD_MUTED, TR } from "@/components/ui/Table";
 import { KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
-import { canReportIncident, isSuperAdmin } from "@/lib/roles";
+import { canArchiveIncident, canEditIncident, canReportIncident, isSuperAdmin } from "@/lib/roles";
 import { compareIncidentDate, formatIncidentHour, isActiveIncident } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, IncidentStatus } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
 import { VictimsModal } from "@/components/incidents/VictimsModal";
 import { DeleteIncidentModal } from "@/components/incidents/DeleteIncidentModal";
 import { fold } from "@/components/incidents/incidentView";
+import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 import { MICRO, SEV_ORDER, SEVS, STATUSES, FilterSpec } from "@/app/operations/incidents/_parts/shared";
 import { ColumnFilter } from "@/app/operations/incidents/_parts/ColumnFilter";
 import { DetailsModal } from "@/app/operations/incidents/_parts/DetailsModal";
@@ -39,6 +41,7 @@ export default function IncidentsPage() {
   const t = useDict();
   const m = useModules();
   const rg = m.operations.register;
+  const f = useFormat();
   const router = useRouter();
   const incidents = useArgos((s) => s.incidents);
   const incidentTypes = useArgos((s) => s.incidentTypes);
@@ -78,6 +81,9 @@ export default function IncidentsPage() {
   // Suppression définitive : la modale porte le code de confirmation (N-5).
   const [deletePrompt, setDeletePrompt] = useState<Incident | null>(null);
 
+  // Le premier onglet tient tout ce qui n'est pas archivé, incidents clos
+  // compris : son libellé le dit, et la tuile « Incidents actifs » ne compte,
+  // elle, que les incidents non clos.
   const activeList = useMemo(() => incidents.filter((i) => !i.archived), [incidents]);
   const archivedList = useMemo(() => incidents.filter((i) => i.archived), [incidents]);
   const base = tab === "active" ? activeList : archivedList;
@@ -125,12 +131,18 @@ export default function IncidentsPage() {
   }, [incidents, hospitals, units, dashStats, quakes]);
 
   const toMap = (id: string) => { select("inc", id); router.push(HREF.map); };
+  // Archivage et désarchivage : le message dit le geste accompli ; un refus du
+  // serveur est dit lui aussi, et la liste n'est relue qu'après un succès.
   const setArchived = async (id: string, archived: boolean) => {
     setBusy(true);
     try {
-      await api.updateIncident(id, { archived });
+      const outcome = await apiOutcome(api.updateIncident(id, { archived }));
+      if (outcome !== "ok") {
+        showToast(failureMessage(m.operations.failure, outcome, archived ? t.act_archive : t.act_unarchive));
+        return;
+      }
       await loadDomain();
-      showToast(t.toast_ok);
+      showToast(archived ? rg.archived : rg.unarchived);
     } finally {
       setBusy(false);
     }
@@ -161,7 +173,12 @@ export default function IncidentsPage() {
   const regionOptions = regions.map((r) => ({ value: r, label: r }));
   const statusOptions = STATUSES.map((s) => ({ value: s, label: stBadge(s, t).label }));
   const sortOptions: [SortKey, string][] = [["time", t.sort_time], ["sev", t.sort_sev], ["type", t.flt_type]];
-  const canEdit = canReportIncident(role);
+  // Trois gestes, trois droits, miroirs de la matrice serveur : déclarer
+  // (`incidents:create`), modifier la fiche ou le statut (`incidents:update`),
+  // archiver ou désarchiver (`incidents:archive`, mêmes rôles que la déclaration).
+  const canDeclare = canReportIncident(role);
+  const canEdit = canEditIncident(role);
+  const canArchive = canArchiveIncident(role);
   // `incidents:delete` n'est accordé à personne dans la matrice : seul le
   // joker du Super Administrateur la détient.
   const canDelete = isSuperAdmin(role);
@@ -173,7 +190,7 @@ export default function IncidentsPage() {
     { key: "sev", label: t.col_sev, options: sevOptions, selected: fSev, onToggle: toggleIn(setFSev), onClear: () => setFSev([]) },
     { key: "st", label: t.col_status, options: statusOptions, selected: fStatus, onToggle: toggleIn(setFStatus), onClear: () => setFStatus([]) },
   ];
-  const filtered = q.trim() !== "" || filterSpecs.some((f) => f.selected.length > 0);
+  const filtered = q.trim() !== "" || filterSpecs.some((spec) => spec.selected.length > 0);
   const clearAll = () => {
     setQ("");
     setFType([]);
@@ -182,22 +199,29 @@ export default function IncidentsPage() {
     setFStatus([]);
     setOpenFilter(null);
   };
-  const columnFilter = (f: FilterSpec): ReactNode => (
+  const columnFilter = (spec: FilterSpec): ReactNode => (
     <ColumnFilter
-      label={f.label}
-      options={f.options}
-      selected={f.selected}
-      open={openFilter === f.key}
-      onToggleOpen={toggleFilter(f.key)}
-      onClose={() => setOpenFilter((cur) => (cur === f.key ? null : cur))}
-      onToggle={f.onToggle}
-      onClear={f.onClear}
+      label={spec.label}
+      options={spec.options}
+      selected={spec.selected}
+      open={openFilter === spec.key}
+      onToggleOpen={toggleFilter(spec.key)}
+      onClose={() => setOpenFilter((cur) => (cur === spec.key ? null : cur))}
+      onToggle={spec.onToggle}
+      onClear={spec.onClear}
       clearLabel={t.flt_clear}
     />
   );
 
   const actifs = incidents.filter(isActiveIncident);
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const n = f.n;
+  // Registre vide : dire quoi faire à qui peut déclarer ; un onglet vide alors
+  // que des incidents existent le dit aussi, pour ne pas laisser croire à un registre vide.
+  const emptyLabel =
+    tab === "archived" ? rg.empty_archived
+    : incidents.length > 0 ? rg.empty_current
+    : canDeclare ? tpl(rg.empty, { action: m.shell.hub_declare })
+    : m.operations.blocks.none;
 
   // Actions et sélecteur de statut décrits une seule fois : la ligne du tableau
   // (≥ md) et la carte (< md) doivent proposer exactement les mêmes commandes.
@@ -206,7 +230,7 @@ export default function IncidentsPage() {
       <button className={iconBtn} title={t.act_view} aria-label={`${t.act_view} — ${i.id}`} onClick={() => setViewInc(i)}><Icon path={UI_ICONS.eye} size={16} /></button>
       {canEdit && <button className={iconBtn} title={t.act_edit} aria-label={`${t.act_edit} — ${i.id}`} onClick={() => openWizardEdit(i)}><Icon path={UI_ICONS.edit} size={15} /></button>}
       <button className={iconBtn} title={t.to_map} aria-label={`${t.to_map} — ${i.id}`} onClick={() => toMap(i.id)}><Icon path={UI_ICONS.map} size={16} /></button>
-      {canEdit && (
+      {canArchive && (
         i.archived
           ? <button className={iconBtn} title={t.act_unarchive} aria-label={`${t.act_unarchive} — ${i.id}`} disabled={busy} onClick={() => void setArchived(i.id, false)}><Icon path={UI_ICONS.archive} size={15} /></button>
           : <button className={iconBtn} title={t.act_archive} aria-label={`${t.act_archive} — ${i.id}`} disabled={busy} onClick={() => void setArchived(i.id, true)}><Icon path={UI_ICONS.archive} size={15} /></button>
@@ -273,9 +297,9 @@ export default function IncidentsPage() {
       ) : (
         <span className="w-3.5 shrink-0" aria-hidden="true" />
       )}
-      <span className="min-w-0 break-words underline-offset-2 group-hover:underline">{i.titre}</span>
+      <span dir="auto" className="min-w-0 break-words underline-offset-2 [text-align:match-parent] group-hover:underline">{i.titre}</span>
       {subCount > 0 && (
-        <span title={tpl(m.operations.mosaic.subs, { n: subCount })} className="mt-px inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-fg-2">
+        <span title={tpl(m.operations.mosaic.subs, { n: subCount })} className="mt-px inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-3 px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums text-fg-2">
           <Icon path={UI_ICONS.branch} size={10} strokeWidth={2.5} />
           <span aria-hidden>{subCount}</span>
           <span className="sr-only">{tpl(m.operations.mosaic.subs, { n: subCount })}</span>
@@ -311,7 +335,7 @@ export default function IncidentsPage() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: "active", label: t.tab_active, count: activeList.length },
+            { value: "active", label: rg.tab_current, count: activeList.length },
             { value: "archived", label: t.tab_archived, count: archivedList.length },
           ]}
         />
@@ -338,7 +362,7 @@ export default function IncidentsPage() {
               <option key={v} value={v}>{tpl(rg.sort_option, { by: label })}</option>
             ))}
           </select>
-          {canEdit && (
+          {canDeclare && (
             <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm max-sm:w-full" onClick={() => openWizard()}>
               <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
               {m.shell.hub_declare}
@@ -350,22 +374,23 @@ export default function IncidentsPage() {
       {/* Sous md, les filtres de colonne n'ont plus d'en-tête où vivre : ils
           deviennent des puces, deux par ligne. */}
       <div className="grid grid-cols-2 gap-2 md:hidden">
-        {filterSpecs.map((f) => (
+        {filterSpecs.map((spec) => (
           <div
-            key={f.key}
+            key={spec.key}
             className={`flex min-w-0 items-center justify-between rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${
-              f.selected.length > 0 ? "border-accent/60 bg-accent-fill/10 text-fg" : "border-line text-fg-2"
+              spec.selected.length > 0 ? "border-accent/60 bg-accent-fill/10 text-fg" : "border-line text-fg-2"
             }`}
           >
-            {columnFilter(f)}
+            {columnFilter(spec)}
           </div>
         ))}
       </div>
 
       <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
-        <span className="tabular-nums">{tpl(m.operations.mosaic.shown, { n: rows.length, total: base.length })}</span>
+        <span className="tabular-nums">{tpl(m.operations.mosaic.shown, { n: n(rows.length), total: n(base.length) })}</span>
         {filtered && (
-          <button type="button" className="font-medium text-accent hover:underline" onClick={clearAll}>
+          // La marge négative garde la ligne à sa hauteur : la cible tactile déborde sans la pousser.
+          <button type="button" className="cible-tactile -my-3.5 inline-flex items-center font-medium text-accent hover:underline" onClick={clearAll}>
             {m.operations.mosaic.clear_filters}
           </button>
         )}
@@ -375,7 +400,7 @@ export default function IncidentsPage() {
         !domainLoaded && incidents.length === 0 ? (
           <EmptyState carte label={m.operations.mosaic.loading} />
         ) : base.length === 0 ? (
-          <EmptyState carte label={tab === "archived" ? rg.empty_archived : rg.empty} />
+          <EmptyState carte label={emptyLabel} />
         ) : (
           <EmptyState carte label={rg.no_match}>
             <span className="mt-3 block">
@@ -390,9 +415,10 @@ export default function IncidentsPage() {
           {/* Tableau : à partir de md, la densité redevient lisible. */}
           <div className="hidden md:block">
             <Table
+              caption={rg.caption}
               headers={[
                 t.col_incident,
-                ...filterSpecs.map((f) => <Fragment key={f.key}>{columnFilter(f)}</Fragment>),
+                ...filterSpecs.map((spec) => <Fragment key={spec.key}>{columnFilter(spec)}</Fragment>),
                 <span key="evo" className="whitespace-nowrap">{t.col_evo}</span>,
                 t.col_time,
                 <span key="actions" className="block text-end">{t.col_actions}</span>,
@@ -485,7 +511,7 @@ export default function IncidentsPage() {
 
       {/* Détails masqués tant que la modale d'ajout de sous-incident est ouverte : une seule modale à la fois (pas d'imbrication). */}
       {victimsFor && <VictimsModal incident={victimsFor} onClose={() => setVictimsFor(null)} />}
-      {viewInc && !addSubFor && !victimsFor && <DetailsModal incident={viewInc} onClose={() => setViewInc(null)} onMap={toMap} onVictims={(inc) => setVictimsFor(inc)} onEdit={(inc) => { openWizardEdit(inc); setViewInc(null); }} onAddSub={(inc) => setAddSubFor(inc)} />}
+      {viewInc && !addSubFor && !victimsFor && <DetailsModal incident={viewInc} onClose={() => setViewInc(null)} onMap={toMap} onVictims={(inc) => setVictimsFor(inc)} onEdit={canEdit ? (inc) => { openWizardEdit(inc); setViewInc(null); } : undefined} onAddSub={(inc) => setAddSubFor(inc)} />}
       {addSubFor && <SubIncidentWizard incident={addSubFor} onClose={() => setAddSubFor(null)} />}
       {stChange && (
         <StatusConfirm
@@ -496,7 +522,8 @@ export default function IncidentsPage() {
           onDone={async (inc, newSt) => {
             await loadDomain();
             setStChange(null);
-            if (newSt === "closed") setArchivePrompt(inc);
+            // L'archivage n'est proposé qu'à qui peut archiver.
+            if (newSt === "closed" && canArchive) setArchivePrompt(inc);
           }}
         />
       )}
@@ -513,7 +540,7 @@ export default function IncidentsPage() {
           <div className="flex flex-col gap-4">
             <p className="text-sm text-fg-2">{t.arch_body}</p>
             <div className="flex flex-wrap justify-end gap-2">
-              <button className="btn-secondaire cible-tactile text-sm" onClick={() => setArchivePrompt(null)}>{t.no}</button>
+              <button className="btn-discret cible-tactile text-sm" onClick={() => setArchivePrompt(null)}>{t.no}</button>
               <button className="btn-primaire cible-tactile text-sm" disabled={busy} onClick={async () => { const inc = archivePrompt; setArchivePrompt(null); await setArchived(inc.id, true); }}>{t.yes}</button>
             </div>
           </div>

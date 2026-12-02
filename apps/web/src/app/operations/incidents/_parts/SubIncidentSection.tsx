@@ -3,7 +3,7 @@
 import { useArgos, useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { canReportIncident } from "@/lib/roles";
+import { canManageSubIncidents } from "@/lib/roles";
 import type { Incident } from "@/lib/types";
 import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
 import { MICRO } from "@/app/operations/incidents/_parts/shared";
@@ -12,7 +12,8 @@ import { MICRO } from "@/app/operations/incidents/_parts/shared";
 export function SubIncidentSection({ incident, onAdd }: { incident: Incident; onAdd: () => void }) {
   const t = useDict();
   const role = useArgos((s) => s.role);
-  const canEdit = canReportIncident(role);
+  // Ajouter un sous-incident : administrateurs, OPCOM, TACOM et cellule bleue (`subincidents:create`).
+  const canAdd = canManageSubIncidents(role);
   const subs = incident.subIncidents ?? [];
 
   return (
@@ -21,7 +22,7 @@ export function SubIncidentSection({ incident, onAdd }: { incident: Incident; on
         <h3 className={MICRO}>
           {t.si_title} <span className="tabular-nums">({subs.length})</span>
         </h3>
-        {canEdit && (
+        {canAdd && (
           <button type="button" className="btn-secondaire cible-tactile text-xs" onClick={onAdd}>
             <Icon path={UI_ICONS.plus} size={13} /> {t.si_add}
           </button>

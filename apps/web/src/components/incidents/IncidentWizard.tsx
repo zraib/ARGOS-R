@@ -5,11 +5,14 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Modal } from "@/components/ui/Modal";
 import type { DescriptionProposalInput } from "@/lib/ai/draft";
+import { tpl } from "@/lib/i18n/format";
 import { LAST_STEP, buildIncidentBody, canNext, formFromIncident, rankByDistance, type GeoRef } from "@/lib/incidents/wizard";
+import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 import { StepCasualties } from "@/components/incidents/wizard/StepCasualties";
 import { StepDetails } from "@/components/incidents/wizard/StepDetails";
 import { StepLocation } from "@/components/incidents/wizard/StepLocation";
 import { StepType } from "@/components/incidents/wizard/StepType";
+import { StepRegion } from "@/components/incidents/wizard/StepRegion";
 import { Stepper } from "@/components/incidents/wizard/Stepper";
 import { footerCls } from "@/components/incidents/wizard/styles";
 import { useDraftGeneration } from "@/components/incidents/wizard/useDraftGeneration";
@@ -17,7 +20,7 @@ import { useLocationFields } from "@/components/incidents/wizard/useLocationFiel
 import { useWizardForm } from "@/components/incidents/wizard/useWizardForm";
 
 /**
- * Assistant « Signaler un incident » en 4 étapes :
+ * Assistant « Déclarer un incident » en 4 étapes :
  *   1. Type d'incident
  *   2. Localisation (région/province/ville + carte) → point géo obligatoire
  *   3. Victimes (bilan humain) + Moyens (unités, hôpitaux)
@@ -33,7 +36,8 @@ import { useWizardForm } from "@/components/incidents/wizard/useWizardForm";
  */
 export function IncidentWizard() {
   const t = useDict();
-  const wz = useModules().operations.wizard;
+  const op = useModules().operations;
+  const wz = op.wizard;
   const lang = useArgos((s) => s.lang);
   const open = useArgos((s) => s.wizOpen);
   const initLL = useArgos((s) => s.wizInitLL);
@@ -159,35 +163,40 @@ export function IncidentWizard() {
       if (!body) {
         // Région non résolvable : le référentiel géographique n'est pas chargé,
         // la création échouerait de toute façon — on le dit au lieu d'envoyer.
-        showToast(t.toast_fail);
+        showToast(`${wz.geo_missing} ${op.failure.kept}`);
         return;
       }
       // Édition : PATCH (conserve gravité/statut). Sinon création (auditée).
-      if (wizEdit) {
-        await api.updateIncident(wizEdit.id, body as never);
-      } else {
-        await api.createIncident({ ...body, sev: "medium", st: "open" } as never);
+      const outcome = await apiOutcome(
+        wizEdit ? api.updateIncident(wizEdit.id, body as never) : api.createIncident({ ...body, sev: "medium", st: "open" } as never),
+      );
+      if (outcome !== "ok") {
+        // Refus ou panne : la fenêtre reste ouverte avec la saisie intacte, et
+        // le message dit ce qui s'est passé et quoi faire. Rien n'a été créé.
+        showToast(`${failureMessage(op.failure, outcome, wizEdit ? t.edit_title : t.wiz_title)} ${op.failure.kept}`);
+        return;
       }
       await loadDomain();
-      showToast(t.toast_ok);
+      showToast(wizEdit ? wz.saved : wz.declared);
       onClose();
-    } catch (err: unknown) {
-      // Un refus de l'API (validation, droits) est dit à l'opérateur, avec son motif.
-      showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);
     }
   };
 
+  const stepLabels = [t.wz1, t.wz2, t.wz3, t.wz4];
+
   return (
     <Modal open={open} title={wizEdit ? t.edit_title : t.wiz_title} onClose={onClose} size="xl">
       <div className="flex flex-col gap-5">
-        <Stepper steps={[t.wz1, t.wz2, t.wz3, t.wz4]} step={step} />
+        <Stepper steps={stepLabels} step={step} />
 
-        {step === 1 && <StepType types={incidentTypes} lang={lang} value={form.type} onSelect={(id) => actions.patch({ type: id })} />}
-        {step === 2 && <StepLocation form={form} cities={cities} loc={loc} />}
-        {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} />}
-        {step === 4 && <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />}
+        <StepRegion step={step} label={tpl(wz.step_named, { n: step, total: stepLabels.length, label: stepLabels[step - 1] })}>
+          {step === 1 && <StepType types={incidentTypes} lang={lang} value={form.type} onSelect={(id) => actions.patch({ type: id })} />}
+          {step === 2 && <StepLocation form={form} cities={cities} loc={loc} />}
+          {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} />}
+          {step === 4 && <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />}
+        </StepRegion>
 
         {/* Navigation. Un « Suivant » éteint dit pourquoi : le motif est écrit à
             côté, et lu par les lecteurs d'écran quand il change. La barre reste
@@ -214,7 +223,7 @@ export function IncidentWizard() {
               )}
               {step === LAST_STEP && (
                 <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => void submit()} disabled={!canSubmit || busy} aria-busy={busy}>
-                  {busy ? "…" : t.submit}
+                  {busy ? "…" : wizEdit ? t.save : wz.submit}
                 </button>
               )}
             </div>

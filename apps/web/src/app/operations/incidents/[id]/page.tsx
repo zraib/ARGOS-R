@@ -22,8 +22,10 @@ import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
 import { formatIncidentTime } from "@/lib/derive";
 import { hazardLabel, occBarClass, sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
-import { canReportIncident } from "@/lib/roles";
+import { canEditIncident } from "@/lib/roles";
+import { failureMessage } from "@/components/incidents/apiResult";
 
 // ============================================================================
 // Tableau de bord d'UNE opération (lot V-3)
@@ -38,19 +40,27 @@ import { canReportIncident } from "@/lib/roles";
 // dans le navigateur aurait été plus simple, mais n'aurait rien gardé du tout —
 // il aurait suffi d'un identifiant deviné.
 //
-// Un 404 n'est donc PAS une erreur technique ici : c'est une opération hors
-// périmètre. On le dit dans ces termes, plutôt que d'afficher « introuvable »
-// et de laisser l'officier croire à une panne.
+// Un 404 n'est donc PAS une erreur technique ici : l'API le rend pour une
+// opération inconnue ou supprimée comme pour une opération hors périmètre, sans
+// dire laquelle. Le message couvre les deux cas ; un refus du rôle (403) et un
+// serveur injoignable ont chacun le leur, avec le geste qui convient.
 // ============================================================================
 
 /** Agrégat servi par `GET /api/incidents/{id}/dashboard` (contrat OpenAPI). */
 type Dash = components["schemas"]["IncidentDashboard"];
 
-/** L'état d'une boucle se lit à sa teinte autant qu'à son libellé. */
+/** Ce qui empêche d'afficher le tableau de bord : opération introuvable, rôle refusé, serveur en défaut. */
+type Issue = "missing" | "denied" | "failed";
+
+/**
+ * L'état d'une boucle se lit à sa teinte autant qu'à son libellé : ambre tant
+ * qu'une réponse est attendue, bleu quand elle est en main ou en cours, rouge
+ * si elle est refusée, neutre une fois close.
+ */
 const STATE_TONE: Record<string, Tone> = {
   issued: "amber",
   accepted: "blue",
-  in_progress: "green",
+  in_progress: "blue",
   declined: "red",
   completed: "gray",
   cancelled: "gray",
@@ -59,6 +69,8 @@ const STATE_TONE: Record<string, Tone> = {
 /** Rangée d'une liste de panneau : même gabarit pour unités, hôpitaux, boucles, sous-incidents. */
 const ROW = "rounded-lg bg-surface-2 px-3 py-2";
 const SUBHEAD = "mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg-3";
+/** Événements du fil montrés avant « voir tout » : la page défile, pas le panneau. */
+const TIMELINE_CAP = 10;
 
 export default function IncidentDashboardPage() {
   const { id } = useParams<{ id: string }>();
@@ -67,6 +79,7 @@ export default function IncidentDashboardPage() {
   const m = useModules();
   const op = m.operations;
   const d = op.incident;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
   const incidentTypes = useArgos((s) => s.incidentTypes);
@@ -81,7 +94,8 @@ export default function IncidentDashboardPage() {
   const now = useNow(60_000);
 
   const [dash, setDash] = useState<Dash | null>(null);
-  const [denied, setDenied] = useState(false);
+  const [issue, setIssue] = useState<Issue | null>(null);
+  const [filEntier, setFilEntier] = useState(false);
 
   // L'assistant de modification se referme une fois la fiche enregistrée :
   // l'agrégat est relu à ce moment, pour que titre, bilan et gravité suivent.
@@ -100,16 +114,25 @@ export default function IncidentDashboardPage() {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const { data, error } = await api.getIncidentDashboard(id);
+      let data: Dash | undefined;
+      let status = 0;
+      try {
+        const res = await api.getIncidentDashboard(id);
+        status = res.response.status;
+        if (res.response.ok) data = res.data;
+      } catch {
+        // Serveur injoignable : pas de réponse, le code reste à 0 (ni 404 ni 403).
+      }
       if (!alive) return;
-      if (data && !error) {
+      if (data) {
         lu.current = id;
+        setIssue(null);
         setDash(data);
       } else if (lu.current !== id) {
         // L'API renvoie 404 aussi bien pour « inconnu » que pour « hors portée » —
         // délibérément : distinguer les deux apprendrait qu'une opération existe.
         // Une relecture qui échoue garde ce qui est affiché.
-        setDenied(true);
+        setIssue(status === 404 ? "missing" : status === 403 ? "denied" : "failed");
       }
     })();
     return () => {
@@ -117,27 +140,33 @@ export default function IncidentDashboardPage() {
     };
   }, [id, relecture]);
 
-  const backLinks = (
-    <nav aria-label={d.nav_label} className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
-      <Link href={HREF.mosaic} className="btn-discret cible-tactile -ms-3 py-1.5 text-sm">
-        <Icon path={UI_ICONS.arrowLeft} size={14} className="rtl:rotate-180" />
-        {d.back_mosaic}
-      </Link>
-      <span aria-hidden className="text-fg-3">·</span>
-      <Link href={HREF.incidents} className="btn-discret cible-tactile py-1.5 text-sm">
-        {t.nav_inc}
-      </Link>
-    </nav>
-  );
-
-  if (denied) {
+  if (issue) {
+    // Chaque empêchement a son message : introuvable (inconnue, supprimée ou
+    // hors périmètre), refusée au rôle, ou serveur en défaut — seul ce dernier
+    // se réessaie. Le retour vers la mosaïque et le registre reste offert.
+    const message =
+      issue === "missing" ? d.missing
+      : issue === "denied" ? failureMessage(op.failure, "denied", t.idash_title)
+      : m.conduite.load_failed;
     return (
       <section className="mx-auto flex max-w-md flex-col items-center justify-center gap-4 py-20 text-center animate-fade-in">
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-3 text-fg-3">
-          <Icon path={UI_ICONS.shield} size={26} />
+          <Icon path={issue === "missing" ? UI_ICONS.search : issue === "denied" ? UI_ICONS.shield : UI_ICONS.alert} size={26} />
         </span>
-        <p role="alert" className="text-sm text-fg-2">{t.idash_denied}</p>
+        <p role="alert" className="text-sm text-fg-2">{message}</p>
         <div className="flex flex-wrap justify-center gap-2">
+          {issue === "failed" && (
+            <button
+              type="button"
+              className="btn-primaire cible-tactile text-sm"
+              onClick={() => {
+                setIssue(null);
+                setRelecture((k) => k + 1);
+              }}
+            >
+              {m.conduite.retry}
+            </button>
+          )}
           <Link href={HREF.mosaic} className="btn-secondaire cible-tactile text-sm">{d.back_mosaic}</Link>
           <Link href={HREF.incidents} className="btn-discret cible-tactile text-sm">{t.idash_back}</Link>
         </div>
@@ -146,12 +175,7 @@ export default function IncidentDashboardPage() {
   }
 
   if (!dash) {
-    return (
-      <div className="flex flex-col gap-4">
-        {backLinks}
-        <p role="status" className="carte py-16 text-center text-sm text-fg-3">{t.idash_loading}</p>
-      </div>
-    );
+    return <p role="status" className="carte py-16 text-center text-sm text-fg-3">{t.idash_loading}</p>;
   }
 
   const i = dash.incident;
@@ -160,7 +184,7 @@ export default function IncidentDashboardPage() {
   const st = stBadge(i.st, t);
   const at = declaredAt(i);
   const age = i.st === "closed" ? null : ageLabel(at, now, op.age);
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const n = f.n;
   const stateLabel: Record<string, string> = {
     issued: t.ms_state_issued,
     accepted: t.ms_state_accepted,
@@ -174,11 +198,11 @@ export default function IncidentDashboardPage() {
     router.push(HREF.map);
   };
   const noMeans = dash.engagement.units.length + dash.engagement.hospitals.length === 0;
+  const timeline = filEntier ? dash.timeline : dash.timeline.slice(0, TIMELINE_CAP);
 
+  // Le retour vers la mosaïque et le registre est porté par le fil d'Ariane de la coquille.
   return (
     <div className="flex flex-col gap-4 animate-fade-in">
-      {backLinks}
-
       {/* --- en-tête : ce qu'est l'opération, et les gestes pour la conduire --- */}
       <header className="carte relative overflow-hidden p-4 sm:p-5">
         {critical && <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-danger-500" />}
@@ -198,7 +222,7 @@ export default function IncidentDashboardPage() {
                     tenue : elle appartient à l'en-tête, pas à un volet plus bas. */}
                 {i.nrbc && <HazardIcon kind={FAMILY_PICTOGRAM[i.nrbc.family]} size={24} label={hazardLabel(FAMILY_PICTOGRAM[i.nrbc.family], t)} />}
               </div>
-              <h2 className="mt-1 break-words text-xl font-semibold leading-tight tracking-tight text-fg sm:text-2xl">{i.titre}</h2>
+              <h2 dir="auto" className="mt-1 break-words text-xl font-semibold leading-tight tracking-tight text-fg [text-align:match-parent] sm:text-2xl">{i.titre}</h2>
               <p className="mt-1 break-words text-sm text-fg-2">
                 {i.region}
                 {i.adresse && <span className="text-fg-3"> · {i.adresse}</span>}
@@ -241,7 +265,7 @@ export default function IncidentDashboardPage() {
                 {t.nrbc_see_plume}
               </button>
             )}
-            {stored && canReportIncident(role) && (
+            {stored && canEditIncident(role) && (
               <button type="button" className="btn-discret cible-tactile whitespace-nowrap text-sm" onClick={() => openWizardEdit(stored)}>
                 <Icon path={UI_ICONS.edit} size={15} />
                 {t.act_edit}
@@ -251,19 +275,20 @@ export default function IncidentDashboardPage() {
         </div>
       </header>
 
-      {/* --- les chiffres qui décident ---------------------------------- */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      {/* --- les chiffres qui décident : deux de front sur téléphone, trois ensuite, cinq sur grand écran --- */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label={t.wz_dead} value={n(dash.casualties.dead)} icon={UI_ICONS.alert} tint="danger" />
         <StatTile label={t.wz_injured} value={n(dash.casualties.injured)} icon={UI_ICONS.hospitals} tint="amber" />
         <StatTile label={t.wz_missing} value={n(dash.casualties.missing)} icon={UI_ICONS.users} tint="gray" />
         <StatTile label={t.det_personnel} value={n(dash.engagement.personnel)} icon={UI_ICONS.shield} tint="blue" />
-        <div className="col-span-2 lg:col-span-1">
+        {/* La cinquième tuile finit sa rangée tant que la grille n'a pas cinq colonnes. */}
+        <div className="col-span-2 grid xl:col-span-1">
           <StatTile
             label={t.idash_loops}
             value={n(dash.missions.total)}
             icon={UI_ICONS.send}
             tint="gray"
-            sub={tpl(d.loops_open, { n: dash.missions.open })}
+            sub={tpl(d.loops_open, { n: n(dash.missions.open) })}
           />
         </div>
       </div>
@@ -271,7 +296,7 @@ export default function IncidentDashboardPage() {
       {/* --- la prose : le seul récit de la fiche ------------------------ */}
       {i.desc && (
         <Panel title={t.idash_situation}>
-          <p className="max-w-[90ch] whitespace-pre-line text-sm leading-relaxed text-fg">{i.desc}</p>
+          <p dir="auto" className="max-w-[90ch] whitespace-pre-line text-sm leading-relaxed text-fg [text-align:match-parent]">{i.desc}</p>
         </Panel>
       )}
 
@@ -279,10 +304,10 @@ export default function IncidentDashboardPage() {
         {/* --- moyens engagés ------------------------------------------- */}
         <Panel
           title={t.idash_engagement}
-          subtitle={tpl(d.vehicles, { amb: dash.engagement.ambulances, heli: dash.engagement.helicopteres })}
+          subtitle={tpl(d.vehicles, { amb: n(dash.engagement.ambulances), heli: n(dash.engagement.helicopteres) })}
         >
           {noMeans ? (
-            <EmptyState label={d.means_none} />
+            <EmptyState label={tpl(d.means_none, { screen: t.nav_dispatch })} />
           ) : (
             <div className="flex flex-col gap-4">
               {dash.engagement.units.length > 0 && (
@@ -291,9 +316,9 @@ export default function IncidentDashboardPage() {
                   <ul className="flex flex-col gap-1.5">
                     {dash.engagement.units.map((u) => (
                       <li key={u.id} className={`${ROW} flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5`}>
-                        <span className="min-w-0 truncate text-sm font-medium text-fg">{u.nom}</span>
+                        <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">{u.nom}</span>
                         <span className="shrink-0 text-xs tabular-nums text-fg-2">
-                          {tpl(d.unit_line, { eff: n(u.eff), pct: u.readiness })}
+                          {tpl(d.unit_line, { eff: n(u.eff), pct: f.pct(u.readiness) })}
                         </span>
                       </li>
                     ))}
@@ -307,7 +332,7 @@ export default function IncidentDashboardPage() {
                     {dash.engagement.hospitals.map((h) => (
                       <li key={h.id} className={ROW}>
                         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                          <span className="min-w-0 truncate text-sm font-medium text-fg">{h.nom}</span>
+                          <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">{h.nom}</span>
                           <span className="shrink-0 text-xs tabular-nums text-fg-2">
                             {/* Sans déclaration de l'établissement : ni lits libres ni saturation. */}
                             {h.libres === null ? t.hosp_not_reported : tpl(d.beds_free, { n: n(h.libres) })}
@@ -322,7 +347,7 @@ export default function IncidentDashboardPage() {
                             <ProgressBar value={h.saturation} fill={occBarClass(h.saturation)} />
                             <span className="shrink-0 text-[11px] tabular-nums text-fg-3">
                               <span className="sr-only">{t.idash_saturation} </span>
-                              {tpl(d.pct, { n: Math.round(h.saturation) })}
+                              {f.pct(Math.round(h.saturation))}
                             </span>
                           </div>
                         )}
@@ -338,7 +363,7 @@ export default function IncidentDashboardPage() {
         {/* --- boucles opérationnelles ---------------------------------- */}
         <Panel
           title={t.idash_loops}
-          actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.loops_open, { n: dash.missions.open })} /> : undefined}
+          actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.loops_open, { n: n(dash.missions.open) })} /> : undefined}
         >
           {dash.missions.latest.length === 0 ? (
             <EmptyState label={t.idash_loops_none} />
@@ -348,7 +373,7 @@ export default function IncidentDashboardPage() {
                 <li key={ms.id} className={`${ROW} flex items-center justify-between gap-3`}>
                   <div className="min-w-0">
                     <div className="font-mono text-[11px] text-fg-3">{ms.id}</div>
-                    <div className="break-words text-sm text-fg">{ms.label}</div>
+                    <div dir="auto" className="break-words text-sm text-fg [text-align:match-parent]">{ms.label}</div>
                   </div>
                   <Pill tone={STATE_TONE[ms.state] ?? "gray"} label={stateLabel[ms.state] ?? ms.state} />
                 </li>
@@ -365,17 +390,31 @@ export default function IncidentDashboardPage() {
           {dash.timeline.length === 0 ? (
             <EmptyState label={t.idash_timeline_none} />
           ) : (
-            <ol className="-me-1 flex max-h-[320px] flex-col overflow-y-auto pe-1">
-              {dash.timeline.map((f, k) => (
-                <li key={`${f.time}-${k}`} className="relative flex items-start gap-3 pb-3 last:pb-0">
-                  {/* Le trait relie les événements ; la pastille garde la couleur d'état posée par le serveur. */}
-                  {k < dash.timeline.length - 1 && <span aria-hidden className="absolute bottom-0 start-[3px] top-3 w-px bg-line" />}
-                  <span aria-hidden className={`relative mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ${f.c}`} />
-                  <span className="w-11 shrink-0 pt-px font-mono text-xs tabular-nums text-fg-3">{f.time}</span>
-                  <span className="min-w-0 break-words text-sm leading-snug text-fg">{f.txt}</span>
-                </li>
-              ))}
-            </ol>
+            <div className="flex flex-col gap-2">
+              <ol id="fil-operation" className="flex flex-col">
+                {timeline.map((e, k) => (
+                  <li key={`${e.time}-${k}`} className="relative flex items-start gap-3 pb-3 last:pb-0">
+                    {/* Le trait relie les événements ; la pastille garde la couleur d'état posée par le serveur. */}
+                    {k < timeline.length - 1 && <span aria-hidden className="absolute bottom-0 start-[3px] top-3 w-px bg-line" />}
+                    <span aria-hidden className={`relative mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ${e.c}`} />
+                    <span className="w-11 shrink-0 pt-px font-mono text-xs tabular-nums text-fg-3">{e.time}</span>
+                    <span dir="auto" className="min-w-0 flex-1 break-words text-sm leading-snug text-fg [text-align:match-parent]">{e.txt}</span>
+                  </li>
+                ))}
+              </ol>
+              {/* Un fil long montre ses premiers événements ; le bouton le déplie sur place. */}
+              {dash.timeline.length > TIMELINE_CAP && (
+                <button
+                  type="button"
+                  aria-expanded={filEntier}
+                  aria-controls="fil-operation"
+                  onClick={() => setFilEntier((v) => !v)}
+                  className="btn-discret -ms-2 self-start px-2 text-xs max-lg:min-h-11"
+                >
+                  {filEntier ? d.timeline_less : tpl(d.timeline_all, { n: n(dash.timeline.length) })}
+                </button>
+              )}
+            </div>
           )}
         </Panel>
       </div>
@@ -390,7 +429,7 @@ export default function IncidentDashboardPage() {
                 <li key={sub.id} className={`${ROW} flex flex-wrap items-center gap-x-2 gap-y-1`}>
                   <Badge type={sb.type} label={sb.label} />
                   <span className="min-w-0 break-words text-sm font-medium text-fg">{subTypeLabel(sub.type, subCatalog.types, lang)}</span>
-                  {sub.note && <span className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
+                  {sub.note && <span dir="auto" className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
                   <span className="ms-auto shrink-0 font-mono text-xs tabular-nums text-fg-3">{sub.time}</span>
                 </li>
               );

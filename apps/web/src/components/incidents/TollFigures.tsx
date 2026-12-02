@@ -1,6 +1,7 @@
 "use client";
 
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useDict, useModules } from "@/lib/store";
+import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident } from "@/lib/types";
 import { tollOf } from "@/components/incidents/incidentView";
 
@@ -25,9 +26,9 @@ export function TollFigures({
 }) {
   const t = useDict();
   const m = useModules();
-  const lang = useArgos((s) => s.lang);
+  const f = useFormat();
   const toll = tollOf(incident, m.wizard);
-  const count = (n: number) => (toll.declared ? n.toLocaleString(lang === "ar" ? "ar-MA" : lang) : "—");
+  const count = (n: number) => (toll.declared ? f.n(n) : "—");
   const figures: [string, number][] = [
     [m.wizard.dead, toll.dead],
     [toll.secondLabel, toll.second],

@@ -3,7 +3,7 @@
 import { useArgos, useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { canReportIncident } from "@/lib/roles";
+import { canManageSubIncidents } from "@/lib/roles";
 import type { Incident } from "@/lib/types";
 import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
 import { MICRO } from "@/app/operations/incidents/_parts/shared";
@@ -15,7 +15,8 @@ import { MICRO } from "@/app/operations/incidents/_parts/shared";
 export function SubIncidentTree({ incident, onAddSub }: { incident: Incident; onAddSub: () => void }) {
   const t = useDict();
   const role = useArgos((s) => s.role);
-  const canEdit = canReportIncident(role);
+  // Ajouter un sous-incident : administrateurs, OPCOM, TACOM et cellule bleue (`subincidents:create`).
+  const canAdd = canManageSubIncidents(role);
   const subs = incident.subIncidents ?? [];
 
   // Indentation réduite sous md : à 375 px chaque pixel d'indentation est pris
@@ -33,7 +34,7 @@ export function SubIncidentTree({ incident, onAddSub }: { incident: Incident; on
             <SubIncidentCard incident={incident} sub={s} />
           </li>
         ))}
-        {canEdit && (
+        {canAdd && (
           <li className="relative">
             <span aria-hidden="true" className="absolute -start-3 top-1/2 h-px w-2.5 bg-line-strong md:-start-4 md:w-3.5" />
             <button type="button" className="btn-secondaire cible-tactile text-xs" onClick={onAddSub}>

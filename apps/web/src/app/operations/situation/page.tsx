@@ -14,12 +14,13 @@ import { LineAreaChart } from "@/components/charts/LineAreaChart";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { SERIE } from "@/components/charts/palette";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { occBarClass, sevBadge, typeLabel } from "@/lib/helpers";
+import { dispoLabel, occBarClass, sevBadge, typeLabel } from "@/lib/helpers";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { aggregateCasualties, filterActiveIncidents, incidentColor, semanticChipsForType } from "@/lib/derive";
 import { freeBeds, isReported } from "@/lib/hospitals";
-import { tpl } from "@/lib/i18n/format";
-import type { HospitalKind, Incident, Lang } from "@/lib/types";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import type { HospitalKind, Incident, Lang, UnitReadiness } from "@/lib/types";
 import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
@@ -30,6 +31,9 @@ import { casualtyLabelOf, casualtyLabels } from "@/components/incidents/incident
 //
 // - les chiffres clés prennent `StatTile`, le panneau `Panel` : les mêmes
 //   pièces que le reste de la plateforme ;
+// - chaque tuile prend la hauteur de son contenu : c'est la page qui défile,
+//   jamais une tuile dans la page. Une liste longue montre ses premières
+//   lignes, puis « Voir tout » ouvre la tuile agrandie ;
 // - chaque tuile garde son bouton « Agrandir » : la miniature montre la forme,
 //   la modale montre le DÉTAIL — graphique plus grand + table des valeurs
 //   exactes (un graphique seul n'est pas lisible par un lecteur d'écran, la
@@ -46,9 +50,16 @@ function cn(...parts: Array<string | false | null | undefined>) {
 
 type TileId = "evolution" | "casualties" | "moyens" | "hospitals" | "severity" | "feed" | "incidents";
 
+/** Lignes montrées dans une tuile avant « Voir tout ». */
+const CAP = { casualties: 4, hospitals: 6, feed: 10 } as const;
+/** Disponibilités dans l'ordre de lecture, et leur couleur de série (celle de `DISPO_FILL`). */
+const DISPOS: UnitReadiness[] = ["ready", "standby", "deployed"];
+const DISPO_SERIE: Record<UnitReadiness, string> = { ready: SERIE.nominal, standby: SERIE.tendu, deployed: SERIE.info };
+
 export default function DashboardPage() {
   const t = useDict();
   const m = useModules();
+  const f = useFormat();
   const si = m.operations.situation;
   const incidents = useArgos((s) => s.incidents);
   const hospitals = useArgos((s) => s.hospitals);
@@ -79,10 +90,10 @@ export default function DashboardPage() {
   const bedsField = fieldHosps.reduce((a, f) => a + Math.max(0, f.cap - f.occ), 0);
   const hasBeds = reported.length > 0 || fieldHosps.length > 0;
   // Unités et effectifs : le registre des unités, rien d'autre.
-  const deployedUnits = units.filter((u) => u.dispo === "deployed");
-  const effDeployed = deployedUnits.reduce((a, u) => a + u.eff, 0);
+  const effDeployed = units.reduce((a, u) => a + (u.dispo === "deployed" ? u.eff : 0), 0);
   const effTotal = units.reduce((a, u) => a + u.eff, 0);
-  const fmtInt = (n: number) => n.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const byDispo = DISPOS.map((d) => ({ d, n: units.filter((u) => u.dispo === d).length }));
+  const fmtInt = f.n;
   const dimLabels = useMemo(() => casualtyLabels(m), [m]);
 
   // 5e KPI : niveau global de conscience situationnelle (IA + repli).
@@ -122,12 +133,13 @@ export default function DashboardPage() {
       </>
     ) : value;
 
-  // Moyens : les unités du registre selon leur disponibilité.
-  const chartMoyens: ChartDatum[] = units.length === 0 ? [] : [
-    { label: t.u_deployed, value: deployedUnits.length, couleur: SERIE.info },
-    { label: t.u_ready, value: units.filter((u) => u.dispo === "ready").length, couleur: SERIE.nominal },
-    { label: t.u_standby, value: units.filter((u) => u.dispo === "standby").length, couleur: SERIE.tendu },
-  ].filter((d) => d.value > 0);
+  // Moyens : les unités du registre selon leur disponibilité, avec le
+  // vocabulaire et les couleurs communs à tous les écrans.
+  const chartMoyens: ChartDatum[] = byDispo
+    .filter((x) => x.n > 0)
+    .map((x) => ({ label: dispoLabel(x.d, t), value: x.n, couleur: DISPO_SERIE[x.d] }));
+  // Sous le nombre d'unités : sa répartition par disponibilité.
+  const unitsSplit = byDispo.map((x) => labelValue(t, dispoLabel(x.d, t), fmtInt(x.n))).join(" · ");
 
   // ===== Bilan humain · un seul useMemo via le helper source unique (derive.ts)
   const { casualtiesByType, topImpactIncidents, semKpis } = useMemo(() => {
@@ -150,9 +162,26 @@ export default function DashboardPage() {
   };
 
   /**
+   * « Voir tout » : sous une liste écourtée, ouvre la tuile agrandie où elle
+   * est entière. Rien n'est rendu quand la liste tient déjà dans la tuile.
+   */
+  const seeAll = (id: TileId, total: number, shown: number, title: string) =>
+    total > shown ? (
+      <button
+        type="button"
+        onClick={() => setExpanded(id)}
+        aria-label={tpl(si.see_all_named, { n: fmtInt(total), title })}
+        className="btn-discret -ms-2 self-start px-2 text-xs max-lg:min-h-11"
+      >
+        {tpl(si.see_all, { n: fmtInt(total) })}
+      </button>
+    ) : null;
+
+  /**
    * Corps d'une tuile. `detail` = rendu dans la modale agrandie : même donnée,
    * mais PLUS d'information — graphique à l'aise + table des valeurs exactes
-   * pour les vues agrégées (un lecteur d'écran lit la table, pas le SVG).
+   * pour les vues agrégées (un lecteur d'écran lit la table, pas le SVG), et
+   * les listes en entier.
    */
   const body = (id: TileId, detail = false): ReactNode => {
     switch (id) {
@@ -167,12 +196,16 @@ export default function DashboardPage() {
           <LineAreaChart bare titre={t.dash_evolution} data={dashStats.evolution} labelOpened={t.dash_opened} labelClosed={t.dash_closed} />
         );
         if (!detail) {
+          // Une grille étire la courbe : elle remplit la tuile quand ses
+          // voisines de rangée sont plus hautes, et garde 220 px seule.
           return undated ? (
-            <div className="flex h-full min-h-0 flex-col gap-1">
-              <div className="min-h-0 flex-1">{chart}</div>
+            <div className="grid h-full min-h-[244px] grid-rows-[minmax(0,1fr)_auto] gap-1">
+              <div className="grid min-h-0">{chart}</div>
               {undated}
             </div>
-          ) : chart;
+          ) : (
+            <div className="grid h-full min-h-[220px]">{chart}</div>
+          );
         }
         return (
           <div className="flex flex-col gap-3">
@@ -187,8 +220,12 @@ export default function DashboardPage() {
         );
       }
       case "casualties": {
+        // Dans la tuile, les premières lignes de chaque liste ; agrandie, tout, et chaque colonne défile.
+        const byTypeShown = detail ? casualtiesByType : casualtiesByType.slice(0, CAP.casualties);
+        const topShown = detail ? topImpactIncidents : topImpactIncidents.slice(0, CAP.casualties);
+        const list = detail ? LIST_SCROLL : LIST;
         return (
-          <div className="flex h-full min-h-0 w-full flex-col gap-3">
+          <div className={cn("flex w-full flex-col gap-3", detail && "h-full min-h-0")}>
             {/* ==== Dimensions systématiques · Décès · Contaminés · Infectés · Blessés · Disparus · Secourus (+ Exposés si > 0) ==== */}
             <dl className="grid shrink-0 grid-cols-3 gap-1.5 lg:grid-cols-6">
               {semKpis.map((k) => (
@@ -203,21 +240,22 @@ export default function DashboardPage() {
             </dl>
 
             {/* ==== Répartition par catégorie + incidents les plus lourds (2 colonnes) ==== */}
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2">
-              {/* Colonne gauche · répartition par type (défile) */}
-              <section className="flex min-h-0 flex-col gap-1.5">
+            <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-2", detail && "min-h-0 flex-1")}>
+              {/* Colonne gauche · répartition par type */}
+              <section className={cn("flex flex-col gap-1.5", detail && "min-h-0")}>
                 <div className="flex min-h-[24px] items-center justify-between gap-2">
                   <h3 className={SUBHEAD}>{t.dash_by_type}</h3>
                   {filterType && (
-                    <button type="button" onClick={() => setFilterType(null)} className="text-xs font-medium text-accent underline-offset-2 hover:underline">
+                    // La marge négative garde la ligne à 24 px : la cible tactile déborde sans la pousser.
+                    <button type="button" onClick={() => setFilterType(null)} className="cible-tactile -my-2.5 inline-flex items-center justify-end text-xs font-medium text-accent underline-offset-2 hover:underline">
                       {m.operations.mosaic.clear_filters}
                     </button>
                   )}
                 </div>
-                <ul className={LIST}>
+                <ul className={list}>
                   {casualtiesByType.length === 0 ? (
-                    <li className="flex h-full items-center justify-center text-xs text-fg-3">{si.no_toll}</li>
-                  ) : casualtiesByType.map((r) => {
+                    <li className={LIST_EMPTY}>{si.no_toll}</li>
+                  ) : byTypeShown.map((r) => {
                     const active = filterType === r.type;
                     const { main, secondary } = semanticChipsForType(r);
                     const chips = main ? [main, ...secondary] : secondary;
@@ -233,9 +271,9 @@ export default function DashboardPage() {
                           <span className="flex w-full items-center gap-2">
                             <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: incidentColor(r.type) }} />
                             <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{typeLabel(r.type, incidentTypes, lang)}</span>
-                            <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg" title={tpl(si.total_victims, { n: r.total })}>
+                            <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg" title={tpl(si.total_victims, { n: fmtInt(r.total) })}>
                               <span aria-hidden>{fmtInt(r.total)}</span>
-                              <span className="sr-only">{tpl(si.total_victims, { n: r.total })}</span>
+                              <span className="sr-only">{tpl(si.total_victims, { n: fmtInt(r.total) })}</span>
                             </span>
                           </span>
                           {/* Ligne 2 · détail par dimension (contaminés, exposés…) */}
@@ -253,17 +291,18 @@ export default function DashboardPage() {
                     );
                   })}
                 </ul>
+                {seeAll("casualties", casualtiesByType.length, byTypeShown.length, t.dash_by_type)}
               </section>
 
-              {/* Colonne droite · incidents au bilan le plus lourd (défile) */}
-              <section className="flex min-h-0 flex-col gap-1.5">
+              {/* Colonne droite · incidents au bilan le plus lourd */}
+              <section className={cn("flex flex-col gap-1.5", detail && "min-h-0")}>
                 <div className="flex min-h-[24px] items-center">
                   <h3 className={SUBHEAD}>{si.top_impact}</h3>
                 </div>
-                <ol className={LIST}>
+                <ol className={list}>
                   {topImpactIncidents.length === 0 ? (
-                    <li className="flex h-full items-center justify-center text-xs text-fg-3">{si.no_toll}</li>
-                  ) : topImpactIncidents.map(({ i: inc, impact }, idx) => {
+                    <li className={LIST_EMPTY}>{si.no_toll}</li>
+                  ) : topShown.map(({ i: inc, impact }, idx) => {
                     const sev = sevBadge(inc.sev, t);
                     return (
                       <li key={inc.id}>
@@ -271,13 +310,13 @@ export default function DashboardPage() {
                           <span aria-hidden className="w-4 shrink-0 text-center text-xs tabular-nums text-fg-3">{idx + 1}</span>
                           <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", SEV_DOT[inc.sev])} />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-medium text-fg">{inc.titre}</span>
+                            <span dir="auto" className="block truncate text-[13px] font-medium text-fg [text-align:match-parent]">{inc.titre}</span>
                             <span className="block truncate text-xs text-fg-2">{sev.label} · {inc.region}</span>
                           </span>
                           {/* Le total se lit d'abord : encre inversée, la seule de la tuile. */}
-                          <span className="shrink-0 rounded-md bg-fg px-1.5 py-0.5 text-xs font-semibold tabular-nums text-app" title={tpl(si.total_victims, { n: impact })}>
+                          <span className="shrink-0 rounded-md bg-fg px-1.5 py-0.5 text-xs font-semibold tabular-nums text-app" title={tpl(si.total_victims, { n: fmtInt(impact) })}>
                             <span aria-hidden>{fmtInt(impact)}</span>
-                            <span className="sr-only">{tpl(si.total_victims, { n: impact })}</span>
+                            <span className="sr-only">{tpl(si.total_victims, { n: fmtInt(impact) })}</span>
                           </span>
                           <Icon path={UI_ICONS.chevronRight} size={12} className="shrink-0 text-fg-3 transition-colors group-hover:text-fg rtl:rotate-180" />
                         </button>
@@ -285,6 +324,7 @@ export default function DashboardPage() {
                     );
                   })}
                 </ol>
+                {seeAll("casualties", topImpactIncidents.length, topShown.length, si.top_impact)}
               </section>
             </div>
           </div>
@@ -293,7 +333,8 @@ export default function DashboardPage() {
       case "moyens": {
         if (chartMoyens.length === 0) return <Empty label={t.dash_moyens_empty} />;
         const chart = <DonutChart compact bare titre={t.chart_moyens} data={chartMoyens} />;
-        if (!detail) return chart;
+        // L'anneau se centre dans la tuile quand sa voisine de rangée est plus haute.
+        if (!detail) return <div className="grid h-full">{chart}</div>;
         const total = chartMoyens.reduce((a, d) => a + d.value, 0);
         return (
           <div className="flex flex-col gap-4">
@@ -302,44 +343,50 @@ export default function DashboardPage() {
             <DetailTable
               caption={t.chart_moyens}
               cols={[si.col_state, si.col_count, si.col_share]}
-              rows={chartMoyens.map((d) => [d.label, String(d.value), tpl(si.pct, { n: Math.round((d.value / Math.max(1, total)) * 100) })])}
+              rows={chartMoyens.map((d) => [d.label, fmtInt(d.value), f.pct(Math.round((d.value / Math.max(1, total)) * 100))])}
               swatches={chartMoyens.map((d) => d.couleur)}
             />
           </div>
         );
       }
-      case "hospitals":
-        return dashStats ? (
-          // Réseau militaire en tête, puis le civil trié par saturation
-          // décroissante (tri effectué par l'API) — la liste défile. En mode
-          // agrandi, la ville suit le nom.
-          <ul className="flex flex-col gap-3">
-            {dashStats.hospitals.map((h) => (
-              // Le nom sur sa ligne, la jauge dessous : tous commencent par
-              // « Hôpital Militaire », et coupés à une demi-largeur ils ne se
-              // distinguaient plus.
-              <li key={h.id} className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <HealthGlyph kind={(h.kind ?? "civ") as HospitalKind} size={15} />
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-fg" title={`${h.nom} · ${h.ville}`}>
-                    {detail ? `${h.nom} · ${h.ville}` : h.nom}
-                  </span>
-                  {h.occPct === null ? (
-                    // Aucune déclaration : ni barre ni pourcentage, un libellé.
-                    <span className="shrink-0 text-xs italic text-fg-3">{t.hosp_not_reported}</span>
-                  ) : (
-                    <span className="shrink-0 font-mono text-xs tabular-nums text-fg-2">{tpl(si.pct, { n: h.occPct })}</span>
-                  )}
-                </div>
-                {h.occPct !== null && (
-                  <div className="mt-1.5">
-                    <ProgressBar value={h.occPct} fill={occBarClass(h.occPct)} />
+      case "hospitals": {
+        if (!dashStats) return <Empty label={m.operations.mosaic.loading} />;
+        // Réseau militaire en tête, puis le civil trié par saturation
+        // décroissante (tri effectué par l'API). La tuile montre les premiers ;
+        // agrandie, la liste est entière et la ville suit le nom.
+        const shown = detail ? dashStats.hospitals : dashStats.hospitals.slice(0, CAP.hospitals);
+        return (
+          <div className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-3">
+              {shown.map((h) => (
+                // Le nom sur sa ligne, la jauge dessous : tous commencent par
+                // « Hôpital Militaire », et coupés à une demi-largeur ils ne se
+                // distinguaient plus.
+                <li key={h.id} className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <HealthGlyph kind={(h.kind ?? "civ") as HospitalKind} size={15} />
+                    <span dir="auto" className="min-w-0 flex-1 truncate text-[13px] text-fg [text-align:match-parent]" title={`${h.nom} · ${h.ville}`}>
+                      {detail ? `${h.nom} · ${h.ville}` : h.nom}
+                    </span>
+                    {h.occPct === null ? (
+                      // Aucune déclaration : ni barre ni pourcentage, un libellé.
+                      <span className="shrink-0 text-xs italic text-fg-3">{t.hosp_not_reported}</span>
+                    ) : (
+                      <span className="shrink-0 font-mono text-xs tabular-nums text-fg-2">{f.pct(h.occPct)}</span>
+                    )}
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : <Empty label={m.operations.mosaic.loading} />;
+                  {h.occPct !== null && (
+                    <div className="mt-1.5">
+                      <ProgressBar value={h.occPct} fill={occBarClass(h.occPct)} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {seeAll("hospitals", dashStats.hospitals.length, shown.length, t.dash_hosp)}
+          </div>
+        );
+      }
       case "severity": {
         if (!dashStats) return <Empty label={m.operations.mosaic.loading} />;
         const data: ChartDatum[] = [
@@ -356,26 +403,30 @@ export default function DashboardPage() {
             <DetailTable
               caption={m.analytics.severity_dist}
               cols={[t.col_sev, si.col_count, si.col_share]}
-              rows={data.map((d) => [d.label, String(d.value), tpl(si.pct, { n: Math.round((d.value / Math.max(1, total)) * 100) })])}
+              rows={data.map((d) => [d.label, fmtInt(d.value), f.pct(Math.round((d.value / Math.max(1, total)) * 100))])}
               swatches={data.map((d) => d.couleur)}
             />
           </div>
         );
       }
-      case "feed":
-        return feed.length === 0 ? (
-          <Empty label={t.idash_timeline_none} />
-        ) : (
-          <ol className="flex flex-col">
-            {feed.map((f, i) => (
-              <li key={`${f.time}-${i}`} className="flex items-center gap-2.5 border-b border-line py-1.5 last:border-b-0">
-                <span className="w-10 shrink-0 font-mono text-xs tabular-nums text-fg-3">{f.time}</span>
-                <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${f.c}`} />
-                <span className={cn("min-w-0 flex-1 text-[13px] text-fg", !detail && "truncate")} title={detail ? undefined : f.txt}>{f.txt}</span>
-              </li>
-            ))}
-          </ol>
+      case "feed": {
+        if (feed.length === 0) return <Empty label={t.idash_timeline_none} />;
+        const shown = detail ? feed : feed.slice(0, CAP.feed);
+        return (
+          <div className="flex flex-col gap-2">
+            <ol className="flex flex-col">
+              {shown.map((e, i) => (
+                <li key={`${e.time}-${i}`} className="flex items-center gap-2.5 border-b border-line py-1.5 last:border-b-0">
+                  <span className="w-10 shrink-0 font-mono text-xs tabular-nums text-fg-3">{e.time}</span>
+                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${e.c}`} />
+                  <span dir="auto" className={cn("min-w-0 flex-1 text-[13px] text-fg [text-align:match-parent]", !detail && "truncate")} title={detail ? undefined : e.txt}>{e.txt}</span>
+                </li>
+              ))}
+            </ol>
+            {seeAll("feed", feed.length, shown.length, t.feed)}
+          </div>
         );
+      }
       case "incidents":
         return (
           <IncidentsPanel
@@ -393,19 +444,17 @@ export default function DashboardPage() {
 
   const today = useMemo(() => new Date(), []);
   const expand = (id: TileId) => <ExpandButton label={tpl(si.expand_named, { title: titleOf[id] })} hint={t.dash_expand} onClick={() => setExpanded(id)} />;
+  // Une tuile prend la hauteur de son contenu ; dans une rangée, la plus haute donne la sienne aux autres.
   const tile = (id: TileId, className = "") => (
-    <Panel title={titleOf[id]} actions={expand(id)} className={cn("min-h-0", className)}>
-      {/* Le panneau garde sa hauteur de rangée : c'est son corps qui défile. */}
-      <div className="h-full min-h-0 overflow-y-auto overscroll-contain">{body(id)}</div>
+    <Panel title={titleOf[id]} actions={expand(id)} className={className}>
+      {body(id)}
     </Panel>
   );
 
   return (
-    // La page remplit l'écran quand il est assez haut (mur d'images) ; en
-    // dessous, les rangées gardent une hauteur lisible et c'est `<main>` qui défile.
-    <div className="flex flex-col gap-4 animate-fade-in lg:shrink-0 lg:grow">
-      {/* 1. Chiffres clés */}
-      <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-5">
+    <div className="flex flex-col gap-4 animate-fade-in">
+      {/* 1. Chiffres clés : deux de front sur téléphone, trois ensuite, cinq sur grand écran. */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label={t.kpi_inc} value={fmtInt(activeInc)} icon={KPI_ICONS.incidents} tint="gray" />
         <StatTile
           label={t.kpi_pers}
@@ -420,16 +469,17 @@ export default function DashboardPage() {
           tint="green"
         />
         <StatTile
-          label={t.kpi_units}
-          value={units.length > 0 ? withDetail(fmtInt(units.length), tpl(si.units_deployed, { n: deployedUnits.length })) : fmtInt(units.length)}
+          label={t.nav_units}
+          value={units.length > 0 ? withDetail(fmtInt(units.length), unitsSplit) : fmtInt(units.length)}
           icon={KPI_ICONS.units}
           tint="gray"
         />
-        <div className="col-span-2 grid lg:col-span-1">
+        {/* La cinquième tuile finit sa rangée tant que la grille n'a pas cinq colonnes. */}
+        <div className="col-span-2 grid xl:col-span-1">
           {kpiSA ? (
             <StatTile
               label={t.dash_tab_ai}
-              value={withDetail(tpl(si.score_short, { n: kpiSA.score }), kpiSA.label, kpiSA.text)}
+              value={withDetail(tpl(si.score_short, { n: fmtInt(kpiSA.score) }), kpiSA.label, kpiSA.text)}
               icon={UI_ICONS.sparkles}
               tint={kpiSA.tint}
             />
@@ -440,7 +490,7 @@ export default function DashboardPage() {
       </div>
 
       {/* 2. Barre d'outils : la vue à gauche, la date de la situation à droite */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Segmented<"ops" | "ia">
           label={t.nav_dash}
           value={view}
@@ -451,7 +501,7 @@ export default function DashboardPage() {
           ]}
         />
         <time dateTime={today.toISOString().slice(0, 10)} className="text-xs tabular-nums text-fg-3">
-          {tpl(si.as_of, { date: today.toLocaleDateString(lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR", { day: "2-digit", month: "long", year: "numeric" }) })}
+          {tpl(si.as_of, { date: f.dateLong(today) })}
         </time>
       </div>
 
@@ -461,29 +511,26 @@ export default function DashboardPage() {
           title={t.dash_ai_title}
           subtitle={kpiSA ? `${kpiSA.label} · ${kpiSA.context}` : undefined}
           // Sur téléphone, le score est déjà dans la tuile au-dessus : la place revient au titre.
-          actions={kpiSA ? <span className="max-sm:hidden"><Pill tone={kpiSA.tone} label={tpl(si.score, { n: kpiSA.score })} /></span> : undefined}
+          actions={kpiSA ? <span className="max-sm:hidden"><Pill tone={kpiSA.tone} label={tpl(si.score, { n: fmtInt(kpiSA.score) })} /></span> : undefined}
         >
           <SituationalAwarenessPanel bare />
         </Panel>
       ) : (
-        /* Grille des tuiles :
-           - téléphone : 1 colonne, hauteurs naturelles ;
+        /* Grille des tuiles, à hauteur naturelle :
+           - téléphone : 1 colonne ;
            - tablette (md) : 2 colonnes ;
-           - bureau (lg) : 3 colonnes × 3 rangées, chacune avec une hauteur
-             plancher — R1 bilan humain (2) + moyens (1) ; R2 évolution,
-             hôpitaux, gravité ; R3 fil (1) + incidents (2). La grille part
-             d'une base nulle et d'une hauteur minimale égale à la somme des
-             planchers et des deux gouttières : laissée à sa hauteur naturelle,
-             une rangée en `fr` s'étirerait à la taille de sa plus longue liste
-             au lieu de la faire défiler. */
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:min-h-[1062px] lg:flex-[1_1_0px] lg:grid-cols-3 lg:grid-rows-[minmax(340px,1fr)_minmax(250px,1fr)_minmax(440px,1.3fr)]">
+           - bureau (lg) : 3 colonnes — R1 bilan humain (2) + moyens (1) ;
+             R2 évolution, hôpitaux, gravité ; R3 fil (1) + incidents (2).
+           Aucune tuile ne défile : les listes longues s'arrêtent à leurs
+           premières lignes et mènent à la tuile agrandie. */
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {tile("casualties", "md:col-span-2")}
           {tile("moyens", "md:col-span-2 lg:col-span-1")}
-          {tile("evolution", "max-lg:h-[280px]")}
-          {tile("hospitals", "max-lg:h-[320px]")}
+          {tile("evolution")}
+          {tile("hospitals")}
           {tile("severity")}
-          {tile("feed", "max-lg:h-[320px]")}
-          {tile("incidents", "max-lg:h-[680px] md:col-span-2")}
+          {tile("feed")}
+          {tile("incidents", "md:col-span-2")}
         </div>
       )}
 
@@ -506,16 +553,20 @@ export default function DashboardPage() {
 }
 
 /**
- * Tuiles dont le corps défile par colonnes : agrandies, il leur faut une hauteur
- * fixe. Les autres (graphique + table) prennent la hauteur de leur contenu, sans
- * laisser un grand vide sous trois lignes de valeurs.
+ * Tuiles dont le corps défile par colonnes une fois agrandies : il leur faut
+ * alors une hauteur fixe. Les autres (graphique + table) prennent la hauteur de
+ * leur contenu, sans laisser un grand vide sous trois lignes de valeurs.
  */
 const FULL_HEIGHT: ReadonlySet<TileId> = new Set<TileId>(["casualties", "incidents"]);
 const SUBHEAD = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
-/** Liste défilante d'une colonne de tuile ; le rembourrage laisse voir l'anneau de focus. */
-const LIST = "flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0.5 pe-1";
+/** Liste d'une colonne de tuile, à hauteur naturelle. */
+const LIST = "flex flex-col gap-1.5";
+/** La même liste dans la tuile agrandie : elle défile ; le rembourrage laisse voir l'anneau de focus. */
+const LIST_SCROLL = "flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0.5 pe-1";
+/** Ligne unique d'une liste sans donnée. */
+const LIST_EMPTY = "flex min-h-[72px] items-center justify-center text-xs text-fg-3";
 /** Ligne cliquable d'une liste de tuile. */
-const ROW_BTN = "flex w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-start transition-colors hover:border-line-strong hover:bg-surface-3";
+const ROW_BTN = "flex w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-start transition-colors hover:border-line-strong hover:bg-surface-3 max-lg:min-h-11";
 /** Pastille de gravité : doublée du libellé écrit sur la même ligne. */
 const SEV_DOT: Record<Incident["sev"], string> = { high: "bg-danger-500", medium: "bg-amber-500", low: "bg-line-strong" };
 

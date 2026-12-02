@@ -7,8 +7,11 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
 import { sevBadge, subTypeLabel } from "@/lib/helpers";
+import { tpl } from "@/lib/i18n/format";
 import type { Incident, Severity } from "@/lib/types";
 import { SEVS } from "@/app/operations/incidents/_parts/shared";
+import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
+import { StepRegion } from "@/components/incidents/wizard/StepRegion";
 import { Stepper } from "@/components/incidents/wizard/Stepper";
 import { choiceCls, fieldCls, footerCls, hintCls, labelCls, sectionCls } from "@/components/incidents/wizard/styles";
 
@@ -20,7 +23,8 @@ import { choiceCls, fieldCls, footerCls, hintCls, labelCls, sectionCls } from "@
  */
 export function SubIncidentWizard({ incident, onClose }: { incident: Incident; onClose: () => void }) {
   const t = useDict();
-  const wz = useModules().operations.wizard;
+  const op = useModules().operations;
+  const wz = op.wizard;
   const lang = useArgos((s) => s.lang);
   const subCatalog = useArgos((s) => s.subCatalog);
   const units = useArgos((s) => s.units);
@@ -62,24 +66,31 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
       const d = parseInt(dead, 10) || 0, inj = parseInt(injured, 10) || 0, mis = parseInt(missing, 10) || 0;
       const hasCasualties = d > 0 || inj > 0 || mis > 0;
       const hasResp = selUnits.length > 0 || selHosps.length > 0;
-      await api.addSubIncident(incident.id, {
-        type,
-        sev,
-        note: note.trim() || undefined,
-        ll: Number.isFinite(latN) && Number.isFinite(lngN) ? [lngN, latN] : undefined,
-        casualties: hasCasualties ? { dead: d, injured: inj, missing: mis } : undefined,
-        responders: hasResp ? { units: selUnits, hospitals: selHosps } : undefined,
-      });
+      const outcome = await apiOutcome(
+        api.addSubIncident(incident.id, {
+          type,
+          sev,
+          note: note.trim() || undefined,
+          ll: Number.isFinite(latN) && Number.isFinite(lngN) ? [lngN, latN] : undefined,
+          casualties: hasCasualties ? { dead: d, injured: inj, missing: mis } : undefined,
+          responders: hasResp ? { units: selUnits, hospitals: selHosps } : undefined,
+        }),
+      );
+      if (outcome !== "ok") {
+        // Refus ou panne : la fenêtre reste ouverte avec la saisie intacte. Rien n'a été rattaché.
+        showToast(`${failureMessage(op.failure, outcome, t.si_add)} ${op.failure.kept}`);
+        return;
+      }
       await loadDomain();
       showToast(t.si_added);
       onClose();
-    } catch (err: unknown) {
-      // Un refus de l'API (validation, droits) est dit à l'opérateur, avec son motif.
-      showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusy(false);
     }
   };
+
+  // Un libellé par étape, dans l'ordre : type et gravité, localisation, victimes et moyens.
+  const stepLabels = [t.si_type, t.wz2, t.wz3];
 
   const uid = useId();
   const chip = (on: boolean) =>
@@ -97,103 +108,105 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
   return (
     <Modal open title={`${t.si_add} — ${incident.id}`} onClose={onClose} size="lg">
       <div className="flex flex-col gap-5">
-        <Stepper steps={[t.si_type, t.wz3, t.wz4]} step={step} />
+        <Stepper steps={stepLabels} step={step} />
 
-        {/* Étape 1 — type & gravité + précision */}
-        {step === 1 && (
-          <div className="flex flex-col gap-4">
-            <fieldset>
-              <legend className={labelCls}>{t.si_type}</legend>
-              {/* Tuiles compactes : deux colonnes tiennent à 375 px, trois dès sm. */}
-              <div className="grid max-h-[36dvh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
-                {options.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    aria-pressed={type === o.value}
-                    onClick={() => setType(o.value)}
-                    className={`${choiceCls(type === o.value)} px-3 py-3 text-start leading-tight`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className={labelCls}>{t.col_sev}</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {SEVS.map((s) => (
-                  <button key={s} type="button" aria-pressed={sev === s} onClick={() => setSev(s)} className={choiceCls(sev === s)}>
-                    {sevBadge(s, t).label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <div>
-              <label htmlFor={`${uid}-note`} className={labelCls}>{t.si_note}</label>
-              <input id={`${uid}-note`} className={fieldCls} value={note} onChange={(e) => setNote(e.target.value)} />
-            </div>
-          </div>
-        )}
-
-        {/* Étape 2 — localisation (pré-remplie depuis l'incident parent) */}
-        {step === 2 && (
-          <div className="flex flex-col gap-3">
-            <p className={hintCls}>{t.si_loc_hint}</p>
-            <div className="grid grid-cols-2 gap-3">
+        <StepRegion step={step} label={tpl(wz.step_named, { n: step, total: stepLabels.length, label: stepLabels[step - 1] })}>
+          {/* Étape 1 — type & gravité + précision */}
+          {step === 1 && (
+            <div className="flex flex-col gap-4">
+              <fieldset>
+                <legend className={labelCls}>{t.si_type}</legend>
+                {/* Tuiles compactes : deux colonnes tiennent à 375 px, trois dès sm. */}
+                <div className="grid max-h-[36dvh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
+                  {options.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={type === o.value}
+                      onClick={() => setType(o.value)}
+                      className={`${choiceCls(type === o.value)} px-3 py-3 text-start leading-tight`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className={labelCls}>{t.col_sev}</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {SEVS.map((s) => (
+                    <button key={s} type="button" aria-pressed={sev === s} onClick={() => setSev(s)} className={choiceCls(sev === s)}>
+                      {sevBadge(s, t).label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <div>
-                <label htmlFor={`${uid}-lat`} className={labelCls}>{t.wz_lat}</label>
-                <input id={`${uid}-lat`} className={`${fieldCls} font-mono`} type="number" inputMode="decimal" step="0.0001" value={lat} onChange={(e) => setLat(e.target.value)} />
-              </div>
-              <div>
-                <label htmlFor={`${uid}-lng`} className={labelCls}>{t.wz_lng}</label>
-                <input id={`${uid}-lng`} className={`${fieldCls} font-mono`} type="number" inputMode="decimal" step="0.0001" value={lng} onChange={(e) => setLng(e.target.value)} />
+                <label htmlFor={`${uid}-note`} className={labelCls}>{t.si_note}</label>
+                <input id={`${uid}-note`} dir="auto" className={fieldCls} value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
             </div>
-            <dl className="flex flex-wrap items-baseline gap-x-2 rounded-lg bg-surface-2 px-3 py-2 text-xs">
-              <dt className="text-fg-3">{t.f_coords}</dt>
-              <dd className="font-mono text-fg-2">{lat || "—"}, {lng || "—"}</dd>
-            </dl>
-          </div>
-        )}
+          )}
 
-        {/* Étape 3 — victimes & moyens */}
-        {step === 3 && (
-          <div className="flex flex-col gap-5">
-            <fieldset>
-              <legend className={sectionCls}>
-                {t.wz_casualties} <span className="normal-case tracking-normal">({t.si_optional})</span>
-              </legend>
-              <div className="grid grid-cols-3 gap-2">
-                {count("dead", t.wz_dead, dead, setDead)}
-                {count("injured", t.wz_injured, injured, setInjured)}
-                {count("missing", t.wz_missing, missing, setMissing)}
+          {/* Étape 2 — localisation (pré-remplie depuis l'incident parent) */}
+          {step === 2 && (
+            <div className="flex flex-col gap-3">
+              <p className={hintCls}>{t.si_loc_hint}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor={`${uid}-lat`} className={labelCls}>{t.wz_lat}</label>
+                  <input id={`${uid}-lat`} className={`${fieldCls} font-mono`} type="number" inputMode="decimal" step="0.0001" value={lat} onChange={(e) => setLat(e.target.value)} />
+                </div>
+                <div>
+                  <label htmlFor={`${uid}-lng`} className={labelCls}>{t.wz_lng}</label>
+                  <input id={`${uid}-lng`} className={`${fieldCls} font-mono`} type="number" inputMode="decimal" step="0.0001" value={lng} onChange={(e) => setLng(e.target.value)} />
+                </div>
               </div>
-            </fieldset>
-            <fieldset>
-              <legend className={sectionCls}>{t.lg_units}</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {units.map((u) => (
-                  <button key={u.id} type="button" aria-pressed={selUnits.includes(u.id)} className={chip(selUnits.includes(u.id))} onClick={() => toggle(setSelUnits, u.id)}>
-                    {tick(selUnits.includes(u.id))}
-                    {u.nom}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className={sectionCls}>{t.lg_hosp}</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {hospitals.map((h) => (
-                  <button key={h.id} type="button" aria-pressed={selHosps.includes(h.id)} className={chip(selHosps.includes(h.id))} onClick={() => toggle(setSelHosps, h.id)}>
-                    {tick(selHosps.includes(h.id))}
-                    {h.nom}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-        )}
+              <dl className="flex flex-wrap items-baseline gap-x-2 rounded-lg bg-surface-2 px-3 py-2 text-xs">
+                <dt className="text-fg-3">{t.f_coords}</dt>
+                <dd className="font-mono text-fg-2"><bdi dir="ltr">{lat || "—"}, {lng || "—"}</bdi></dd>
+              </dl>
+            </div>
+          )}
+
+          {/* Étape 3 — victimes & moyens */}
+          {step === 3 && (
+            <div className="flex flex-col gap-5">
+              <fieldset>
+                <legend className={sectionCls}>
+                  {t.wz_casualties} <span className="normal-case tracking-normal">({t.si_optional})</span>
+                </legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {count("dead", t.wz_dead, dead, setDead)}
+                  {count("injured", t.wz_injured, injured, setInjured)}
+                  {count("missing", t.wz_missing, missing, setMissing)}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className={sectionCls}>{t.lg_units}</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {units.map((u) => (
+                    <button key={u.id} type="button" aria-pressed={selUnits.includes(u.id)} className={chip(selUnits.includes(u.id))} onClick={() => toggle(setSelUnits, u.id)}>
+                      {tick(selUnits.includes(u.id))}
+                      {u.nom}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className={sectionCls}>{t.lg_hosp}</legend>
+                <div className="flex flex-wrap gap-1.5">
+                  {hospitals.map((h) => (
+                    <button key={h.id} type="button" aria-pressed={selHosps.includes(h.id)} className={chip(selHosps.includes(h.id))} onClick={() => toggle(setSelHosps, h.id)}>
+                      {tick(selHosps.includes(h.id))}
+                      {h.nom}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          )}
+        </StepRegion>
 
         {/* Navigation de l'assistant : la raison d'un « Suivant » éteint est dite, pas devinée. */}
         <div className={footerCls}>
@@ -205,7 +218,7 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
             {step < 3 ? (
               <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => setStep(step + 1)} disabled={step === 1 && !type}>{t.next}</button>
             ) : (
-              <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={submit} disabled={!type || busy} aria-busy={busy}>{t.si_add}</button>
+              <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => void submit()} disabled={!type || busy} aria-busy={busy}>{t.si_add}</button>
             )}
           </div>
         </div>

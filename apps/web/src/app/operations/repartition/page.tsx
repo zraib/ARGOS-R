@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useArgos, useModules, useDict, type Engagement } from "@/lib/store";
 import { type QueueItem, type QueueKind, type Urgency } from "@/lib/data/dispatch";
 import { recommend, needFromIncident, capsFor, DEFAULT_WEIGHTS, type Need, type Suggestion, type Weights } from "@/lib/reco";
@@ -15,7 +15,8 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { dispoBadge, sevBadge } from "@/lib/helpers";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
 
 type View = "desk" | "engaged" | "moves";
@@ -26,27 +27,37 @@ const URGENCY: Record<Urgency, Tone> = { urgent: "red", high: "amber", medium: "
 const URGENCY_KEY: Record<Urgency, "urg_urgent" | "urg_high" | "urg_medium"> = { urgent: "urg_urgent", high: "urg_high", medium: "urg_medium" };
 
 // Les trois temps d'un engagement, toujours dits ET colorés : l'ordre attend
-// son accusé (ambre : quelqu'un doit agir), l'unité l'a accepté (bleu : c'est
-// en main), elle fait route (vert : cela se déroule).
+// son accusé (ambre : quelqu'un doit agir), puis l'unité l'a accepté ou fait
+// route (bleu : c'est en main, en cours). Le libellé distingue les deux temps
+// bleus ; le vert reste réservé à un état nominal ou terminé.
 const ENG_STATE: Record<Engagement["state"], { tone: Tone; key: "st_issued" | "st_accepted" | "st_in_progress" }> = {
   issued: { tone: "amber", key: "st_issued" },
   accepted: { tone: "blue", key: "st_accepted" },
-  in_progress: { tone: "green", key: "st_in_progress" },
+  in_progress: { tone: "blue", key: "st_in_progress" },
 };
 
 const WKEYS: (keyof Weights)[] = ["travel", "capability", "readiness", "availability"];
 
-/** Jauge de score 0–100 : verte au-dessus de 70, ambre au-dessus de 45, neutre en dessous. Le chiffre l'accompagne toujours. */
-function ScoreBar({ value }: { value: number }) {
-  return <ProgressBar value={value} fill={value >= 70 ? "bg-emerald-500" : value >= 45 ? "bg-amber-500" : "bg-fg-3"} />;
+/**
+ * Jauge de score 0–100 : verte au-dessus de 70, ambre au-dessus de 45, neutre
+ * en dessous. Quand le score est écrit à côté, la jauge est décorative ; quand
+ * elle le porte seule, `label` la nomme pour un lecteur d'écran.
+ */
+function ScoreBar({ value, label }: { value: number; label?: string }) {
+  return <ProgressBar value={value} label={label} fill={value >= 70 ? "bg-emerald-500" : value >= 45 ? "bg-amber-500" : "bg-fg-3"} />;
 }
 
-/** Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du tableau). */
-function Champ({ label, value, mono, wide }: { label: string; value: string; mono?: boolean; wide?: boolean }) {
+/**
+ * Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du
+ * tableau). `chiffres` aligne les chiffres sans changer de police : la valeur
+ * peut porter une unité écrite dans la langue de l'écran. `donnee` marque un
+ * texte saisi, qui garde son propre sens d'écriture.
+ */
+function Champ({ label, value, chiffres, wide, donnee }: { label: string; value: string; chiffres?: boolean; wide?: boolean; donnee?: boolean }) {
   return (
     <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
       <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd className={`break-words text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
+      <dd dir={donnee ? "auto" : undefined} className={`break-words text-fg [text-align:match-parent] ${chiffres ? "tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }
@@ -70,6 +81,7 @@ export default function RepartitionPage() {
   const m = useModules();
   const c = m.conduite.dispatch;
   const t = useDict();
+  const f = useFormat();
   const incidents = useArgos((s) => s.incidents);
   const engagements = useArgos((s) => s.engagements);
   const movements = useArgos((s) => s.movements);
@@ -175,7 +187,7 @@ export default function RepartitionPage() {
     setReason("");
     void engageUnit(sug.unit.id, incidentId, reason.trim(), sug.etaMin).then((ok) => {
       if (!ok) return;
-      showToast(`${sug.unit.id} — ${m.dispatch.engaged.toLowerCase()} · ${incidentId}`);
+      showToast(tpl(c.engaged_toast, { unit: sug.unit.id, incident: incidentId }));
       if (queueId) void resolveQueueItem(queueId);
     });
   };
@@ -191,12 +203,16 @@ export default function RepartitionPage() {
   const engagedOn = (incidentId: string) => engagements.filter((e) => e.incidentId === incidentId).length;
   const stateOf = (eng: Engagement) => <Pill tone={ENG_STATE[eng.state].tone} label={c[ENG_STATE[eng.state].key]} />;
 
-  const criteria = best
+  const duree = (min: number) => `${f.n(min)} ${m.dispatch.min}`;
+  const ratio = (a: number, b: number) => tpl(c.ratio, { a: f.n(a), b: f.n(b) });
+  // La mesure écrite à côté de chaque jauge : la jauge dit la note du critère,
+  // le texte dit la grandeur dont elle vient.
+  const criteria: { label: string; v: number; extra: ReactNode }[] = best
     ? [
-        { label: m.dispatch.b_travel, v: best.breakdown.travel, extra: `${best.etaMin} ${m.dispatch.min}` },
-        { label: m.dispatch.b_cap, v: best.breakdown.capability, extra: `${best.capMatched}/${best.capRequired}` },
-        { label: m.dispatch.b_readiness, v: best.breakdown.readiness, extra: `${best.unit.readiness}%` },
-        { label: m.dispatch.b_avail, v: best.breakdown.availability, extra: `${best.breakdown.availability}` },
+        { label: m.dispatch.b_travel, v: best.breakdown.travel, extra: duree(best.etaMin) },
+        { label: m.dispatch.b_cap, v: best.breakdown.capability, extra: ratio(best.capMatched, best.capRequired) },
+        { label: m.dispatch.b_readiness, v: best.breakdown.readiness, extra: f.pct(best.unit.readiness) },
+        { label: m.dispatch.b_avail, v: best.breakdown.availability, extra: f.n(best.breakdown.availability) },
       ]
     : [];
   const bestEngagement = best ? engagementFor(best.unit.id) : undefined;
@@ -204,6 +220,8 @@ export default function RepartitionPage() {
   const rowBase = "group flex w-full items-start gap-3 border-s-2 px-4 py-2.5 text-start transition-colors max-lg:min-h-[44px]";
   const rowCls = (active: boolean) => `${rowBase} ${active ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2"}`;
   const groupHead = "sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-surface-2 px-4 py-1.5";
+  // Texte de second rang d'une ligne : un cran plus foncé sur la ligne choisie, dont le fond est teinté.
+  const sub = (active: boolean) => (active ? "text-fg-2" : "text-fg-3");
   const chevron = (active: boolean) => (
     <Icon path={UI_ICONS.chevronRight} size={14} strokeWidth={2.2} className={`mt-1 shrink-0 rtl:rotate-180 ${active ? "text-accent" : "text-fg-3"}`} />
   );
@@ -243,7 +261,7 @@ export default function RepartitionPage() {
               <section aria-labelledby="besoins-demandes">
                 <div className={groupHead}>
                   <h3 id="besoins-demandes" className="surtitre">{c.grp_requests}</h3>
-                  {queue.length > 0 && <Pill tone="amber" size="sm" label={`${queue.length} · ${c.waiting}`} />}
+                  {queue.length > 0 && <Pill tone="amber" size="sm" label={labelValue(t, c.waiting, f.n(queue.length))} />}
                 </div>
                 {queue.length === 0 ? (
                   <p className="px-4 py-3 text-xs text-fg-3">{c.no_requests}</p>
@@ -259,8 +277,8 @@ export default function RepartitionPage() {
                                 <Pill tone={URGENCY[q.urgency]} label={m.dispatch[URGENCY_KEY[q.urgency]]} />
                                 <span className="text-xs text-fg-2">{c.kinds[q.kind as QueueKind]}</span>
                               </span>
-                              <span className="mt-1 block text-[13px] font-medium leading-snug text-fg">{q.label}</span>
-                              <span className="mt-0.5 block font-mono text-[11px] text-fg-3">{q.incidentId}</span>
+                              <span dir="auto" className="mt-1 block text-[13px] font-medium leading-snug text-fg [text-align:match-parent]">{q.label}</span>
+                              <span className={`mt-0.5 block font-mono text-[11px] ${sub(active)}`}>{q.incidentId}</span>
                             </span>
                             {chevron(active)}
                           </button>
@@ -289,12 +307,12 @@ export default function RepartitionPage() {
                           <button type="button" aria-pressed={active} onClick={() => pick({ kind: "incident", id: i.id })} className={rowCls(active)}>
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <span className="font-mono text-[11px] text-fg-3">{i.id}</span>
+                                <span className={`font-mono text-[11px] ${sub(active)}`}>{i.id}</span>
                                 <Badge type={sev.type} label={sev.label} />
                               </span>
-                              <span className="mt-1 block text-[13px] font-medium leading-snug text-fg">{i.titre}</span>
-                              <span className="mt-1 block text-xs text-fg-3">
-                                {n > 0 ? <Pill tone="blue" size="sm" label={tpl(c.engaged_count, { n })} /> : c.none_engaged}
+                              <span dir="auto" className="mt-1 block text-[13px] font-medium leading-snug text-fg [text-align:match-parent]">{i.titre}</span>
+                              <span className={`mt-1 block text-xs ${sub(active)}`}>
+                                {n > 0 ? <Pill tone="blue" size="sm" label={tpl(c.engaged_count, { n: f.n(n) })} /> : c.none_engaged}
                               </span>
                             </span>
                             {chevron(active)}
@@ -312,7 +330,7 @@ export default function RepartitionPage() {
           <div ref={moyens} className="flex min-w-0 scroll-mt-3 flex-col gap-4">
             <Panel
               title={m.dispatch.reco_title}
-              subtitle={need ? need.label : m.dispatch.select_need}
+              subtitle={need ? <span dir="auto">{need.label}</span> : m.dispatch.select_need}
               actions={best ? <Pill tone="gold" label={m.dispatch.best} /> : undefined}
             >
               {!need ? (
@@ -324,14 +342,14 @@ export default function RepartitionPage() {
                   <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                     <div className="min-w-0 flex-1 basis-64">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg font-semibold tracking-tight text-fg">{best.unit.nom}</h3>
+                        <h3 dir="auto" className="text-lg font-semibold tracking-tight text-fg">{best.unit.nom}</h3>
                         <Badge {...dispoBadge(best.unit.dispo, t)} />
                         {bestEngagement && stateOf(bestEngagement)}
                       </div>
-                      <p className="mt-0.5 text-[13px] text-fg-2">{best.unit.ville}</p>
+                      <p dir="auto" className="mt-0.5 text-[13px] text-fg-2 [text-align:match-parent]">{best.unit.ville}</p>
                       {/* L'explication en clair : pourquoi cette unité, avant les jauges. */}
                       <p className="mt-2 max-w-prose text-[13px] leading-relaxed text-fg-2">
-                        {tpl(c.reco_why, { eta: best.etaMin, m: best.capMatched, r: best.capRequired, p: best.unit.readiness })}
+                        {tpl(c.reco_why, { eta: f.n(best.etaMin), m: f.n(best.capMatched), r: f.n(best.capRequired), p: f.pct(best.unit.readiness) })}
                       </p>
                     </div>
                     <div className="ms-auto shrink-0 text-end">
@@ -342,10 +360,10 @@ export default function RepartitionPage() {
 
                   <dl className="grid gap-x-8 gap-y-2.5 rounded-xl border border-line bg-surface-2 p-3 sm:grid-cols-2">
                     {criteria.map((r) => (
-                      <div key={r.label} className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.25rem] items-center gap-2 text-xs">
+                      <div key={r.label} className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_4.5rem] items-center gap-2 text-xs">
                         <dt className="truncate text-fg-2">{r.label}</dt>
-                        <dd aria-hidden="true"><ScoreBar value={r.v} /></dd>
-                        <dd className="text-end font-mono tabular-nums text-fg">{r.extra}</dd>
+                        <dd><ScoreBar value={r.v} label={tpl(c.crit_score, { label: r.label })} /></dd>
+                        <dd className="text-end tabular-nums text-fg">{r.extra}</dd>
                       </div>
                     ))}
                   </dl>
@@ -363,8 +381,8 @@ export default function RepartitionPage() {
                               strokeWidth={2.6}
                               className={ok ? "text-emerald-700 dark:text-emerald-400" : "text-fg-3"}
                             />
-                            <span className="sr-only">{ok ? c.cap_ok : c.cap_missing} : </span>
-                            {c.caps[cap]}
+                            <span className="sr-only">{labelValue(t, ok ? c.cap_ok : c.cap_missing, c.caps[cap])}</span>
+                            <span aria-hidden="true">{c.caps[cap]}</span>
                           </span>
                         );
                       })}
@@ -390,7 +408,7 @@ export default function RepartitionPage() {
               flush
               actions={
                 <>
-                  {isSim && <Pill tone="gold" label={m.dispatch.sim_active} />}
+                  {isSim && <Pill tone="blue" label={m.dispatch.sim_active} />}
                   <button
                     type="button"
                     onClick={() => setSimOpen((v) => !v)}
@@ -436,7 +454,7 @@ export default function RepartitionPage() {
                             onChange={(e) => setWeights((w) => ({ ...w, [k]: Number(e.target.value) / 100 }))}
                             className="h-1.5 min-w-0 flex-1 cursor-pointer accent-accent-fill max-lg:h-6"
                           />
-                          <span className="w-10 shrink-0 text-end font-mono text-xs font-semibold tabular-nums text-fg">{share}%</span>
+                          <span className="w-11 shrink-0 text-end font-mono text-xs font-semibold tabular-nums text-fg">{f.pct(share)}</span>
                         </div>
                       );
                     })}
@@ -483,19 +501,19 @@ export default function RepartitionPage() {
                         </span>
                         <div className="min-w-0 flex-1 basis-40">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className={`truncate text-sm font-semibold ${s.excluded ? "text-fg-2" : "text-fg"}`}>{s.unit.nom}</span>
+                            <span dir="auto" className={`truncate text-sm font-semibold ${s.excluded ? "text-fg-2" : "text-fg"}`}>{s.unit.nom}</span>
                             {!s.excluded && best?.unit.id === s.unit.id && <Pill tone="gold" label={m.dispatch.best} />}
                             {eng && stateOf(eng)}
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
-                            <span>{s.unit.ville}</span>
+                            <span dir="auto">{s.unit.ville}</span>
                             <Badge {...dispoBadge(s.unit.dispo, t)} />
                             {/* Les colonnes ETA et correspondance n'existent pas sous
                                 `sm`/`md` : on replie leur valeur ici pour ne rien perdre. */}
                             {!s.excluded && (
                               <>
-                                <span className="font-mono tabular-nums sm:hidden">{m.dispatch.eta} {s.etaMin} {m.dispatch.min}</span>
-                                <span className="font-mono tabular-nums md:hidden">{m.dispatch.match} {s.capMatched}/{s.capRequired}</span>
+                                <span className="tabular-nums sm:hidden">{labelValue(t, m.dispatch.eta, duree(s.etaMin))}</span>
+                                <span className="tabular-nums md:hidden">{labelValue(t, m.dispatch.match, ratio(s.capMatched, s.capRequired))}</span>
                               </>
                             )}
                             {s.excluded && <Pill tone="gray" label={`${m.dispatch.excluded} · ${s.exclusionReason}`} />}
@@ -504,11 +522,11 @@ export default function RepartitionPage() {
                         {!s.excluded && (
                           <>
                             <div className="hidden w-16 shrink-0 text-center sm:block">
-                              <div className="font-mono text-sm font-semibold tabular-nums text-fg">{s.etaMin}</div>
+                              <div className="font-mono text-sm font-semibold tabular-nums text-fg">{f.n(s.etaMin)}</div>
                               <div className="text-[11px] text-fg-3">{m.dispatch.eta} · {m.dispatch.min}</div>
                             </div>
                             <div className="hidden w-20 shrink-0 text-center md:block">
-                              <div className="font-mono text-sm font-semibold tabular-nums text-fg">{s.capMatched}/{s.capRequired}</div>
+                              <div className="text-sm font-semibold tabular-nums text-fg">{ratio(s.capMatched, s.capRequired)}</div>
                               <div className="text-[11px] text-fg-3">{m.dispatch.match}</div>
                             </div>
                             <div className="w-24 shrink-0">
@@ -534,23 +552,23 @@ export default function RepartitionPage() {
 
       {view === "engaged" && (
         <>
-          {engagements.length === 0 && <EmptyState carte label={c.eng_empty} />}
+          {engagements.length === 0 && <EmptyState carte label={tpl(c.eng_empty, { view: c.view_desk })} />}
 
           {/* Tableau : à partir de md, la densité des colonnes redevient lisible. */}
           {engagements.length > 0 && (
             <div className="hidden md:block">
-              <Table headers={[m.common.unit, c.col_incident, c.col_state, m.dispatch.eta, c.col_issued, c.col_reason, m.common.actions]}>
+              <Table caption={c.view_engaged} headers={[m.common.unit, c.col_incident, c.col_state, m.dispatch.eta, c.col_issued, c.col_reason, m.common.actions]}>
                 {engagements.map((e) => (
                   <tr key={e.id} className={TR}>
-                    <td className={TD_STRONG}>{unitName(e.unitId)}</td>
+                    <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{unitName(e.unitId)}</td>
                     <td className={TD}>
                       <span className="font-mono text-xs text-fg-2">{e.incidentId}</span>
-                      <span className="block max-w-[260px] truncate text-xs text-fg-3">{incidentTitle(e.incidentId)}</span>
+                      <span dir="auto" className="block max-w-[260px] truncate text-xs text-fg-3 [text-align:match-parent]">{incidentTitle(e.incidentId)}</span>
                     </td>
                     <td className={TD}>{stateOf(e)}</td>
-                    <td className={TD_MONO}>{e.etaMin === undefined ? "—" : `${e.etaMin} ${m.dispatch.min}`}</td>
+                    <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{e.etaMin === undefined ? "—" : duree(e.etaMin)}</td>
                     <td className={TD_MONO}>{e.time}</td>
-                    <td className={`${TD_MUTED} max-w-[320px]`}>{e.reason}</td>
+                    <td dir="auto" className={`${TD_MUTED} max-w-[320px] [text-align:match-parent]`}>{e.reason}</td>
                     <td className={TD}>
                       {canRelieve(e) ? (
                         <button className="btn-danger px-3 py-1.5 text-xs max-lg:min-h-[44px]" aria-label={tpl(c.relieve_named, { nom: unitName(e.unitId) })} onClick={() => void relieveUnit(e.unitId)}>
@@ -572,15 +590,15 @@ export default function RepartitionPage() {
               <li key={e.id} className="carte flex flex-col gap-2 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-fg">{unitName(e.unitId)}</div>
+                    <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{unitName(e.unitId)}</div>
                     <div className="font-mono text-xs text-fg-2">{e.incidentId}</div>
                   </div>
                   <span className="shrink-0">{stateOf(e)}</span>
                 </div>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                  <Champ label={m.dispatch.eta} value={e.etaMin === undefined ? "—" : `${e.etaMin} ${m.dispatch.min}`} mono />
-                  <Champ label={c.col_issued} value={e.time} mono />
-                  <Champ label={c.col_reason} value={e.reason} wide />
+                  <Champ label={m.dispatch.eta} value={e.etaMin === undefined ? "—" : duree(e.etaMin)} chiffres />
+                  <Champ label={c.col_issued} value={e.time} chiffres />
+                  <Champ label={c.col_reason} value={e.reason} wide donnee />
                 </dl>
                 {canRelieve(e) && (
                   <button className="btn-danger min-h-[44px] w-full text-sm" aria-label={tpl(c.relieve_named, { nom: unitName(e.unitId) })} onClick={() => void relieveUnit(e.unitId)}>
@@ -600,21 +618,21 @@ export default function RepartitionPage() {
           {/* Tableau : à partir de md, la densité de 8 colonnes redevient lisible. */}
           {movements.length > 0 && (
             <div className="hidden md:block">
-              <Table headers={[m.common.ref, m.dispatch.mv_mission, m.dispatch.mv_vehicles, m.dispatch.mv_dest, m.dispatch.mv_cargo, m.dispatch.mv_progress, m.dispatch.eta, m.dispatch.mv_delay]}>
+              <Table caption={c.view_moves} headers={[m.common.ref, m.dispatch.mv_mission, m.dispatch.mv_vehicles, m.dispatch.mv_dest, m.dispatch.mv_cargo, m.dispatch.mv_progress, m.dispatch.eta, m.dispatch.mv_delay]}>
                 {movements.map((mv) => (
                   <tr key={mv.id} className={TR}>
                     <td className={TD_MONO}>{mv.id}</td>
-                    <td className={TD_STRONG}>{mv.mission}</td>
-                    <td className={TD_MUTED}>{mv.vehicles}</td>
+                    <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{mv.mission}</td>
+                    <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{mv.vehicles}</td>
                     <td className={TD_MUTED}><Trajet de={mv.origin} vers={mv.destination} /></td>
-                    <td className={TD_MUTED}>{mv.cargo}</td>
+                    <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{mv.cargo}</td>
                     <td className={TD}>
                       <div className="flex items-center gap-2">
                         <div className="w-20"><ProgressBar value={mv.progress} fill="bg-accent-fill" /></div>
-                        <span className="font-mono text-xs tabular-nums text-fg-2">{mv.progress}%</span>
+                        <span className="font-mono text-xs tabular-nums text-fg-2">{f.pct(mv.progress)}</span>
                       </div>
                     </td>
-                    <td className={TD_MONO}>{mv.etaMin} {m.dispatch.min}</td>
+                    <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{duree(mv.etaMin)}</td>
                     <td className={TD}><Ponctualite retard={mv.delayMin} /></td>
                   </tr>
                 ))}
@@ -629,23 +647,23 @@ export default function RepartitionPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="font-mono text-xs text-fg-2">{mv.id}</div>
-                    <div className="text-sm font-semibold text-fg">{mv.mission}</div>
+                    <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{mv.mission}</div>
                   </div>
                   <div className="shrink-0"><Ponctualite retard={mv.delayMin} /></div>
                 </div>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                  <Champ label={m.dispatch.mv_vehicles} value={mv.vehicles} />
-                  <Champ label={m.dispatch.eta} value={`${mv.etaMin} ${m.dispatch.min}`} mono />
+                  <Champ label={m.dispatch.mv_vehicles} value={mv.vehicles} donnee />
+                  <Champ label={m.dispatch.eta} value={duree(mv.etaMin)} chiffres />
                   <div className="col-span-2 min-w-0">
                     <dt className="text-[11px] text-fg-3">{m.dispatch.mv_dest}</dt>
                     <dd className="text-fg"><Trajet de={mv.origin} vers={mv.destination} /></dd>
                   </div>
-                  <Champ label={m.dispatch.mv_cargo} value={mv.cargo} wide />
+                  <Champ label={m.dispatch.mv_cargo} value={mv.cargo} wide donnee />
                 </dl>
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs text-fg-3">
                     <span>{m.dispatch.mv_progress}</span>
-                    <span className="font-mono tabular-nums text-fg-2">{mv.progress}%</span>
+                    <span className="font-mono tabular-nums text-fg-2">{f.pct(mv.progress)}</span>
                   </div>
                   <ProgressBar value={mv.progress} fill="bg-accent-fill" />
                 </div>
@@ -660,20 +678,20 @@ export default function RepartitionPage() {
         {confirm && (
           <div className="flex flex-col gap-4">
             <div className="rounded-xl border border-line bg-surface-2 p-3">
-              <div className="text-sm font-semibold text-fg">{confirm.s.unit.nom}</div>
+              <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{confirm.s.unit.nom}</div>
               <div className="mt-1 flex items-center gap-1.5 text-xs text-fg-2">
                 <Icon path={UI_ICONS.arrowLeft} size={12} strokeWidth={2.2} className="shrink-0 rotate-180 text-fg-3 rtl:rotate-0" />
                 <span className="font-mono">{selectedIncidentId}</span>
-                <span className="min-w-0 truncate text-fg-3">{incidentTitle(selectedIncidentId)}</span>
+                <span dir="auto" className="min-w-0 truncate text-fg-3">{incidentTitle(selectedIncidentId)}</span>
               </div>
-              <div className="mt-2 font-mono text-xs tabular-nums text-fg-2">
-                {m.dispatch.eta} {confirm.s.etaMin} {m.dispatch.min} · {m.dispatch.score} {confirm.s.score}
+              <div className="mt-2 text-xs tabular-nums text-fg-2">
+                {labelValue(t, m.dispatch.eta, duree(confirm.s.etaMin))} · {labelValue(t, m.dispatch.score, tpl(m.operations.evolution.score, { n: f.n(confirm.s.score) }))}
               </div>
             </div>
             <div>
               <label htmlFor="motif-engagement" className="mb-1 block text-xs font-medium text-fg-2">{m.dispatch.reason}</label>
               {/* 16 px sur mobile : sous ce seuil iOS zoome au focus et décale la page. */}
-              <textarea id="motif-engagement" className="input-champ text-base md:text-sm" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={m.dispatch.reason_ph} autoFocus />
+              <textarea id="motif-engagement" dir="auto" className="input-champ text-base md:text-sm" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={m.dispatch.reason_ph} autoFocus />
             </div>
             <p className="text-xs text-fg-3">{m.dispatch.audit_note}</p>
             <div className="flex flex-wrap justify-end gap-2">
@@ -691,9 +709,9 @@ export default function RepartitionPage() {
 function Trajet({ de, vers }: { de: string; vers: string }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5">
-      <span>{de}</span>
+      <span dir="auto">{de}</span>
       <Icon path={UI_ICONS.arrowLeft} size={12} strokeWidth={2.2} className="shrink-0 rotate-180 text-fg-3 rtl:rotate-0" />
-      <span>{vers}</span>
+      <span dir="auto">{vers}</span>
     </span>
   );
 }

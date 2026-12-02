@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useArgos, useModules } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { type IcsStatus } from "@/lib/data/modules";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
@@ -34,6 +34,7 @@ export default function IcsPage() {
   const incidents = useArgos((s) => s.incidents);
   const ICS_FORMS = catalog.ics;
   const m = useModules();
+  const t = useDict();
   const c = m.conduite.ics;
   const [filtre, setFiltre] = useState<Filtre>("all");
   const [query, setQuery] = useState("");
@@ -96,10 +97,10 @@ export default function IcsPage() {
                     key={id}
                     href={incidentHref(id)}
                     aria-label={tpl(c.open_incident, { id })}
-                    className="inline-flex max-w-full items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-fg-2 transition-colors hover:border-sec/50 hover:bg-sec/10 hover:text-fg max-lg:min-h-[36px]"
+                    className="inline-flex max-w-full items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-fg-2 transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-fg max-lg:min-h-11"
                   >
-                    <span className="shrink-0 font-mono font-semibold text-sec">{id}</span>
-                    {inc && <span className="min-w-0 truncate">{inc.titre}</span>}
+                    <span className="shrink-0 font-mono font-semibold text-accent">{id}</span>
+                    {inc && <span dir="auto" className="min-w-0 truncate">{inc.titre}</span>}
                   </Link>
                 );
               })}
@@ -125,7 +126,7 @@ export default function IcsPage() {
           {/* Tableau : à partir de `md`, la densité redevient lisible. */}
           {matched.length > 0 && (
             <div className="hidden md:block">
-              <Table headers={[m.ics.col_code, m.ics.col_title, ...(multi ? [m.ics.col_incident] : []), m.common.status, m.common.updated, m.common.author]}>
+              <Table caption={t.nav_ics} headers={[m.ics.col_code, m.ics.col_title, ...(multi ? [m.ics.col_incident] : []), m.common.status, m.common.updated, m.common.author]}>
                 {matched.map((f) => {
                   const st = STATUS[f.status];
                   return (
@@ -135,7 +136,7 @@ export default function IcsPage() {
                       {multi && <td className={TD_MONO}>{f.incident}</td>}
                       <td className={TD}><Pill tone={st.tone} label={m.ics[st.key]} /></td>
                       <td className={TD_MONO}>{f.updated}</td>
-                      <td className={TD_MUTED}>{f.author}</td>
+                      <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{f.author}</td>
                     </tr>
                   );
                 })}
@@ -158,7 +159,7 @@ export default function IcsPage() {
                   </div>
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
                     <Champ label={m.common.updated} value={f.updated} mono />
-                    <Champ label={m.common.author} value={f.author} />
+                    <Champ label={m.common.author} value={f.author} donnee />
                     {multi && <Champ label={m.ics.col_incident} value={f.incident} mono />}
                   </dl>
                 </li>
@@ -171,12 +172,12 @@ export default function IcsPage() {
   );
 }
 
-/** Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du tableau). */
-function Champ({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+/** Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du tableau). `donnee` marque un texte saisi, qui garde son sens d'écriture. */
+function Champ({ label, value, mono, donnee }: { label: string; value: string; mono?: boolean; donnee?: boolean }) {
   return (
     <div className="min-w-0">
       <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd className={`break-words text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
+      <dd dir={donnee ? "auto" : undefined} className={`break-words text-fg [text-align:match-parent] ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }

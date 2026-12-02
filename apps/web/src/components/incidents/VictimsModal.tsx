@@ -9,6 +9,7 @@ import { Pill, type Tone } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { nearestSites } from "@/lib/morgue";
+import { canEditIncident } from "@/lib/roles";
 import { fromLocalInput, isAnonymous, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
 import { EMPTY_IDENTITY, IdentityFields, identityBody, identityDraftOf, inputCls, labelCls, type IdentityDraft } from "@/components/morgue/IdentityFields";
 import type { Incident, IncidentVictim, MortuaryRecord, VictimKind } from "@/lib/types";
@@ -47,6 +48,8 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
 
   // Qui affine : l'API le dit (matrice `victims`) ; l'écran masque ce qu'elle refuserait.
   const canWrite = ["superadmin", "admin", "opcom", "tacom", "bluecell", "greencell", "resp_unit", "resp_hospital"].includes(role);
+  // Les trois compteurs appartiennent à la fiche de l'incident : seul qui peut la modifier les enregistre.
+  const canCount = canEditIncident(role);
 
   const load = useCallback(async () => {
     const [v, r] = await Promise.all([api.getVictims(incident.id), api.getMortuaryRegistry(incident.id)]);
@@ -152,7 +155,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
     const rec = recordOf(v);
     const nom = personName(v) ?? m.victims.unidentified;
     const details = [
-      v.cni ? `CNI ${v.cni}` : null,
+      v.cni ? `${m.victims.f_cni} ${v.cni}` : null,
       m.resp.dvi_sex[v.sex ?? "unknown"],
       v.age === undefined ? m.victims.age_unknown : `${v.age} ${m.victims.years}`,
       v.kind === "dead" ? `${m.victims.death_at} ${whenShort(v.deathAt) ?? m.victims.time_unknown}` : null,
@@ -163,7 +166,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
       <li key={v.id} className="flex flex-wrap items-start gap-2 rounded-lg border border-line p-2.5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`text-[13px] font-semibold ${isAnonymous(v) ? "italic text-fg-2" : "text-fg"}`}>{nom}</span>
+            <span dir="auto" className={`text-[13px] font-semibold ${isAnonymous(v) ? "italic text-fg-2" : "text-fg"}`}>{nom}</span>
             <span className="font-mono text-[11px] text-fg-3">{v.id}</span>
             {v.kind === "dead" && (
               v.recordId ? (
@@ -183,7 +186,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
               {rec ? ` · ${rec.reference}` : ""}
             </div>
           )}
-          {v.note && <div className="mt-0.5 text-xs italic text-fg-3">{v.note}</div>}
+          {v.note && <div dir="auto" className="mt-0.5 text-xs italic text-fg-3 [text-align:match-parent]">{v.note}</div>}
         </div>
         {canWrite && (
           <div className="flex shrink-0 flex-wrap items-center gap-1">
@@ -216,10 +219,10 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
           {(["dead", "injured", "missing"] as VictimKind[]).map((k) => (
             <div key={k} className="min-w-[110px] flex-1">
               <label htmlFor={`${uid}-n-${k}`} className={labelCls}>{kindLabel[k]}</label>
-              <input id={`${uid}-n-${k}`} type="number" inputMode="numeric" min={0} className={`${inputCls} font-mono`} value={counts[k]} disabled={!canWrite} onChange={(e) => setCounts((c) => ({ ...c, [k]: e.target.value }))} />
+              <input id={`${uid}-n-${k}`} type="number" inputMode="numeric" min={0} className={`${inputCls} font-mono`} value={counts[k]} disabled={!canCount} onChange={(e) => setCounts((c) => ({ ...c, [k]: e.target.value }))} />
             </div>
           ))}
-          {canWrite && (
+          {canCount && (
             <button type="button" className="cible-tactile btn-primaire text-sm" disabled={busy} onClick={() => void saveCounts()}>
               {m.victims.save_counts}
             </button>
@@ -233,7 +236,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
             <section key={k} className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <Pill tone={KIND_TONE[k]} label={kindLabel[k]} size="sm" />
-                <span className="font-mono text-xs tabular-nums text-fg-3">{liste.length} / {counts[k] || 0}</span>
+                <span className="text-xs tabular-nums text-fg-3">{tpl(m.operations.toll.named, { n: liste.length, total: counts[k] || 0 })}</span>
                 {k === "dead" && <span className="text-xs text-fg-2">{m.victims.dead_hint}</span>}
                 {canWrite && (
                   <button type="button" onClick={() => startAdd(k)} aria-label={`${m.victims.add} — ${kindLabel[k]}`} className="btn-discret cible-tactile ms-auto border border-line px-2 py-1 text-xs">

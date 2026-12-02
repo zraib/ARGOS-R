@@ -11,6 +11,7 @@ import { Attachment } from "@/components/comms/Attachment";
 import { Receipt } from "@/components/comms/Receipt";
 import { TypingIndicator } from "@/components/comms/TypingIndicator";
 import { DeployedShortcut } from "@/components/comms/DeployedShortcut";
+import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { ATTACHMENT_ACCEPT, uploadAttachment } from "@/lib/comms/attachments";
@@ -56,7 +57,9 @@ function Presence({ online, label, className = "" }: { online: boolean; label: s
 
 export default function CommunicationPage() {
   const t = useDict();
-  const c = useModules().conduite.comms;
+  const mods = useModules();
+  const c = mods.conduite.comms;
+  const failure = mods.operations.failure;
   const comCats = useArgos((s) => s.comCats);
   const comMembers = useArgos((s) => s.comMembers);
   // --- temps réel (lot COMMS) ---
@@ -161,19 +164,28 @@ export default function CommunicationPage() {
     }
   };
 
+  // Un refus du serveur est dit, et la boîte reste ouverte avec le nom saisi.
   const renommer = async () => {
     if (!renomme || !nouveauNom.trim()) return;
-    const res = await api.renameCommsChannel(renomme, nouveauNom.trim());
+    const outcome = await apiOutcome(api.renameCommsChannel(renomme, nouveauNom.trim()));
+    if (outcome !== "ok") {
+      showToast(failureMessage(failure, outcome, t.cm_rename));
+      return;
+    }
     setRenomme(null);
-    if (!res.error) await loadDomain();
+    await loadDomain();
   };
 
   const supprimer = async (id: string) => {
     // Confirmation NATIVE plutôt qu'une modale de plus : la suppression d'un
     // canal emporte sa conversation, et le geste doit s'interrompre net.
     if (!window.confirm(t.cm_delete_confirm)) return;
-    const res = await api.deleteCommsChannel(id);
-    if (!res.error) await loadDomain();
+    const outcome = await apiOutcome(api.deleteCommsChannel(id));
+    if (outcome !== "ok") {
+      showToast(failureMessage(failure, outcome, t.cm_delete));
+      return;
+    }
+    await loadDomain();
   };
   // Sur téléphone, choisir un canal bascule aussitôt sur son fil ; au-dessus de
   // `lg` les colonnes restent affichées et l'état n'a aucun effet visible.
@@ -322,7 +334,7 @@ export default function CommunicationPage() {
 
           {/* La liste défile seule ; sa marge basse laisse le dernier canal sortir de sous le bouton de l'assistant. */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-20 pt-1 lg:pb-3">
-            {comCats.length === 0 && <p className="px-2 py-6 text-center text-xs text-fg-3">{c.no_channel}</p>}
+            {comCats.length === 0 && <p className="px-2 py-6 text-center text-xs text-fg-3">{tpl(c.no_channel, { action: t.cm_new_cat })}</p>}
             {comCats.length > 0 && groupes.length === 0 && <p className="px-2 py-6 text-center text-xs text-fg-3">{c.no_match}</p>}
             {groupes.map((cat) => {
               const open = !!filtre.trim() || !comCollapsed[cat.id];
@@ -341,7 +353,7 @@ export default function CommunicationPage() {
                       <Icon path={UI_ICONS.plus} size={13} strokeWidth={2} />
                     </button>
                   </div>
-                  {open && cat.chans.length === 0 && <p className="px-2 py-1.5 text-xs text-fg-3">{c.group_empty}</p>}
+                  {open && cat.chans.length === 0 && <p className="px-2 py-1.5 text-xs text-fg-3">{tpl(c.group_empty, { action: t.cm_new_channel })}</p>}
                   {open && cat.chans.length > 0 && (
                     <ul className="mt-0.5 flex flex-col gap-0.5">
                       {cat.chans.map((ch) => {
@@ -474,7 +486,7 @@ export default function CommunicationPage() {
 
           {!selChan && (
             <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-              <EmptyState label={comCats.length === 0 ? c.no_channel : c.pick_channel} />
+              <EmptyState label={comCats.length === 0 ? tpl(c.no_channel, { action: t.cm_new_cat }) : c.pick_channel} />
             </div>
           )}
 
@@ -564,7 +576,7 @@ export default function CommunicationPage() {
                     }}
                     onKeyDown={onMsgKey}
                   />
-                  <button className="btn-primaire h-[42px] shrink-0 px-3.5 max-lg:h-11" onClick={send} title={t.send} aria-label={t.send} disabled={envoiPJ || !msg.trim()}>
+                  <button className="btn-primaire h-10 shrink-0 px-3.5 max-lg:h-11" onClick={send} title={t.send} aria-label={t.send} disabled={envoiPJ || !msg.trim()}>
                     <Icon path={UI_ICONS.send} size={16} strokeWidth={2} />
                   </button>
                 </div>
@@ -665,7 +677,7 @@ export default function CommunicationPage() {
                           {u.role}
                           {/* Deux onglets d'un même officier font UN présent : on le dit
                               plutôt que de le compter deux fois. */}
-                          {u.sessions > 1 && ` · ${u.sessions} ${t.cm_sessions}`}
+                          {u.sessions > 1 && ` · ${tpl(c.sessions, { n: u.sessions })}`}
                         </span>
                       </span>
                       {!isSelf(u.matricule) && (

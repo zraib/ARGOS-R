@@ -28,7 +28,8 @@ function Means({ icon, n, label }: { icon: string; n: number; label: string }) {
 
 /**
  * Tuile d'un incident dans la mosaïque. Toute la tuile est le lien vers la
- * fiche de l'opération.
+ * fiche de l'opération ; la fiche n'est chargée qu'au clic, pas pour chaque
+ * tuile affichée.
  *
  * L'ordre de lecture est celui d'une prise de poste : quoi et à quel point
  * (type, gravité), où, combien de victimes, qui est engagé, depuis quand.
@@ -54,6 +55,7 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
   return (
     <Link
       href={incidentHref(i.id)}
+      prefetch={false}
       className="carte group relative flex h-full flex-col gap-2.5 overflow-hidden p-3.5 text-fg transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-line-strong hover:shadow-raised motion-reduce:hover:translate-y-0"
     >
       {critical && <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-danger-500" />}
@@ -79,8 +81,8 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
 
       <div className="min-w-0">
         {/* Deux lignes réservées : d'une tuile à l'autre, le bilan reste aligné. */}
-        <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-fg">{i.titre}</h3>
-        <p className="mt-0.5 truncate text-xs text-fg-2">
+        <h2 dir="auto" className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-fg [text-align:match-parent]">{i.titre}</h2>
+        <p dir="auto" className="mt-0.5 truncate text-xs text-fg-2 [text-align:match-parent]">
           {i.region}
           {i.adresse && <span className="text-fg-3"> · {i.adresse}</span>}
         </p>

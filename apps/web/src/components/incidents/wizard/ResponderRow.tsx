@@ -34,8 +34,9 @@ export function ResponderRow({
         {selected && <Icon path={UI_ICONS.check} size={11} strokeWidth={3} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-fg lg:text-[13px]">{item.nom}</span>
-        <span className="block truncate text-xs text-fg-3">
+        <span dir="auto" className="block truncate text-sm font-medium text-fg [text-align:match-parent] lg:text-[13px]">{item.nom}</span>
+        {/* Sur la ligne cochée, dont le fond est teinté, le second rang passe un cran plus foncé. */}
+        <span className={`block truncate text-xs ${selected ? "text-fg-2" : "text-fg-3"}`}>
           {item.km != null ? tpl(wz.place_km, { place: item.ville, km: item.km }) : item.ville}
         </span>
       </span>

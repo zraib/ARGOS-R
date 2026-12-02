@@ -91,13 +91,13 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
                 {/* La présence se dit aussi en clair : une pastille grise seule ne se lit pas. */}
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${p.online ? "bg-emerald-500" : "bg-line-strong"}`} />
                 {!p.online && <span className="sr-only">{t.dep_offline}</span>}
-                <span className="truncate text-sm font-medium text-fg">{p.nom}</span>
+                <span dir="auto" className="truncate text-sm font-medium text-fg">{p.nom}</span>
                 <span className="truncate text-xs text-fg-2">{p.roles.map(roleLabel).join(" · ")}</span>
               </div>
               {canDeploy && (
                 <button
                   type="button"
-                  className="cible-tactile rounded-md px-2 py-1 text-xs font-semibold text-red-700 dark:text-danger-400 transition-colors hover:bg-danger-500/10 disabled:opacity-40 dark:text-danger-400"
+                  className="cible-tactile rounded-md px-2 py-1 text-xs font-semibold text-red-700 transition-colors hover:bg-danger-500/10 disabled:opacity-40 dark:text-danger-400"
                   disabled={busy}
                   aria-label={`${t.dep_withdraw} — ${p.nom}`}
                   onClick={() => act(() => api.withdrawPost(incidentId, p.matricule), t.dep_out)}

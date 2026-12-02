@@ -114,17 +114,17 @@ export default function DommagesPage() {
               <section aria-label={c.list_title} className="min-w-0">
                 {/* Tableau : à partir de `md`, la densité redevient lisible. */}
                 <div className="hidden md:block">
-                  <Table headers={[m.common.ref, m.damage.col_building, m.common.zone, m.damage.col_grade, m.damage.col_habitability, m.damage.col_assessor]}>
+                  <Table caption={c.list_title} headers={[m.common.ref, m.damage.col_building, m.common.zone, m.damage.col_grade, m.damage.col_habitability, m.damage.col_assessor]}>
                     {matched.map((d) => {
                       const h = HAB[d.habitability];
                       return (
                         <tr key={d.id} className={TR}>
                           <td className={`${TD_MONO} whitespace-nowrap`}>{d.id}</td>
-                          <td className={TD_STRONG}>{d.building}</td>
-                          <td className={TD_MUTED}>{d.zone}</td>
+                          <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{d.building}</td>
+                          <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{d.zone}</td>
                           <td className={TD}><Pill tone={GRADE_TONE[d.grade]} label={m.damage[GRADE_KEY[d.grade - 1]]} /></td>
                           <td className={TD}><Pill tone={h.tone} label={m.damage[h.key]} /></td>
-                          <td className={TD_MUTED}>{d.assessor}</td>
+                          <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{d.assessor}</td>
                         </tr>
                       );
                     })}
@@ -138,7 +138,7 @@ export default function DommagesPage() {
                     return (
                       <li key={d.id} className="carte flex flex-col gap-2 p-3">
                         <div className="flex items-start justify-between gap-2">
-                          <span className="min-w-0 break-words text-sm font-semibold text-fg">{d.building}</span>
+                          <span dir="auto" className="min-w-0 break-words text-sm font-semibold text-fg">{d.building}</span>
                           <span className="shrink-0"><Pill tone={h.tone} label={m.damage[h.key]} /></span>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -147,8 +147,8 @@ export default function DommagesPage() {
                         </div>
                         <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
                           <Champ label={m.common.ref} value={d.id} mono />
-                          <Champ label={m.common.zone} value={d.zone} />
-                          <Champ label={m.damage.col_assessor} value={d.assessor} />
+                          <Champ label={m.common.zone} value={d.zone} donnee />
+                          <Champ label={m.damage.col_assessor} value={d.assessor} donnee />
                         </dl>
                       </li>
                     );
@@ -163,12 +163,12 @@ export default function DommagesPage() {
   );
 }
 
-/** Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du tableau). */
-function Champ({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+/** Couple libellé/valeur d'une carte mobile (équivalent d'une cellule du tableau). `donnee` marque un texte saisi, qui garde son sens d'écriture. */
+function Champ({ label, value, mono, donnee }: { label: string; value: string; mono?: boolean; donnee?: boolean }) {
   return (
     <div className="min-w-0">
       <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd className={`break-words text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
+      <dd dir={donnee ? "auto" : undefined} className={`break-words text-fg [text-align:match-parent] ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }

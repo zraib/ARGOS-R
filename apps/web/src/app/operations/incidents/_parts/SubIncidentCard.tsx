@@ -8,10 +8,12 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { sevBadge, subTypeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
-import { canReportIncident } from "@/lib/roles";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { canRemoveSubIncident } from "@/lib/roles";
 import type { Incident, SubIncident } from "@/lib/types";
 import { llTxt } from "@/app/operations/incidents/_parts/shared";
 import { formatIncidentHour } from "@/lib/derive";
+import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 
 
 /**
@@ -20,7 +22,9 @@ import { formatIncidentHour } from "@/lib/derive";
  */
 export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: SubIncident }) {
   const t = useDict();
-  const sd = useModules().operations.detail;
+  const op = useModules().operations;
+  const sd = op.detail;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
   const subCatalog = useArgos((s) => s.subCatalog);
@@ -28,7 +32,8 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
   const hospitals = useArgos((s) => s.hospitals);
   const loadDomain = useArgos((s) => s.loadDomain);
   const showToast = useArgos((s) => s.showToast);
-  const canEdit = canReportIncident(role);
+  // La cellule bleue, qui peut ajouter un sous-incident, ne peut pas en retirer.
+  const canRemove = canRemoveSubIncident(role);
   const [busy, setBusy] = useState(false);
 
   const sb = sevBadge(sub.sev, t);
@@ -36,14 +41,19 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
   const sh = hospitals.filter((h) => sub.responders?.hospitals.includes(h.id));
   const typeName = subTypeLabel(sub.type, subCatalog.types, lang);
   const c = sub.casualties;
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const n = f.n;
   const chip = "rounded-md bg-surface-3 px-1.5 py-0.5 text-[11px] font-medium text-fg";
 
   const remove = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      await api.removeSubIncident(incident.id, sub.id);
+      const outcome = await apiOutcome(api.removeSubIncident(incident.id, sub.id));
+      if (outcome !== "ok") {
+        // Refus ou panne : le sous-incident reste rattaché, et on le dit.
+        showToast(failureMessage(op.failure, outcome, sd.remove));
+        return;
+      }
       await loadDomain();
       showToast(t.si_removed);
     } finally {
@@ -58,9 +68,9 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Badge type={sb.type} label={sb.label} />
         <span className="min-w-0 break-words text-sm font-medium text-fg">{typeName}</span>
-        {sub.note && <span className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
+        {sub.note && <span dir="auto" className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
         <span className="ms-auto font-mono text-[11px] text-fg-3">{formatIncidentHour(sub)}</span>
-        {canEdit && (
+        {canRemove && (
           <button
             type="button"
             onClick={() => void remove()}
@@ -92,8 +102,8 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
       )}
       {(su.length > 0 || sh.length > 0) && (
         <ul aria-label={t.det_responders} className="flex flex-wrap gap-1">
-          {su.map((u) => <li key={u.id} className={chip}>{u.nom}</li>)}
-          {sh.map((h) => <li key={h.id} className={chip}>{h.nom}</li>)}
+          {su.map((u) => <li key={u.id} dir="auto" className={chip}>{u.nom}</li>)}
+          {sh.map((h) => <li key={h.id} dir="auto" className={chip}>{h.nom}</li>)}
         </ul>
       )}
     </div>

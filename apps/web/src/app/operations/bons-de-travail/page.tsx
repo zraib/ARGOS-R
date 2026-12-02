@@ -58,7 +58,7 @@ const inputCls = "input-champ w-full text-base md:text-sm";
 
 /**
  * Bons de travail — lus et pilotés par l'API `/orders` (module orders) : la
- * liste, les tuiles (`/orders/summary`) et chaque geste (ouverture, exécutant,
+ * liste, les tuiles (`/orders/summary`) et chaque geste (création, exécutant,
  * étape suivante, annulation) passent par le serveur, qui tient le cycle de vie.
  *
  * Deux vues des mêmes bons : le tableau par étape (les bons en cours), et la
@@ -123,15 +123,16 @@ export default function WorkOrdersPage() {
             <Pill tone={p.tone} label={m.workorders[p.key]} />
           </span>
         </span>
-        <span className="block break-words text-[13px] font-medium leading-snug text-fg">{w.subject}</span>
+        <span dir="auto" className="block break-words text-[13px] font-medium leading-snug text-fg [text-align:match-parent]">{w.subject}</span>
         <span className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs text-fg-2">
-          <span className="min-w-0 break-words">{w.unit}</span>
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-fg-3">
+          <span dir="auto" className="min-w-0 break-words">{w.unit}</span>
+          {/* L'échéance est un texte saisi (« Aujourd'hui 14:00 ») : la police courante, dans son propre sens d'écriture. */}
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-fg-3">
             <Icon path={FLUX_ICONS.clock} size={11} />
-            {w.sla}
+            <span dir="auto">{w.sla}</span>
           </span>
         </span>
-        <span className={`block w-full truncate text-xs ${w.assignee ? "text-fg-2" : "text-fg-3"}`}>{w.assignee || c.unassigned}</span>
+        <span dir="auto" className={`block w-full truncate text-xs [text-align:match-parent] ${w.assignee ? "text-fg-2" : "text-fg-3"}`}>{w.assignee || c.unassigned}</span>
       </button>
     );
   };
@@ -195,7 +196,8 @@ export default function WorkOrdersPage() {
         </EmptyState>
       )}
       {orders !== null && !failed && matched.length === 0 && (
-        <EmptyState carte label={query.trim() ? m.conduite.no_match : m.workorders.empty}>
+        // Aucun bon : à qui peut en créer, dire par où commencer.
+        <EmptyState carte label={query.trim() ? m.conduite.no_match : canCreate ? tpl(c.empty_create, { action: c.open_order }) : m.workorders.empty}>
           {query.trim() && (
             <button className="btn-discret mx-auto mt-2 text-xs max-lg:min-h-[44px]" onClick={() => setQuery("")}>
               {m.conduite.clear_filters}
@@ -242,7 +244,7 @@ export default function WorkOrdersPage() {
       {view === "list" && matched.length > 0 && (
         <>
           <div className="hidden md:block">
-            <Table headers={[m.common.ref, m.workorders.col_subject, m.common.unit, m.common.priority, m.common.status, m.workorders.col_assignee, m.workorders.col_sla, m.workorders.col_created]}>
+            <Table caption={c.caption} headers={[m.common.ref, m.workorders.col_subject, m.common.unit, m.common.priority, m.common.status, m.workorders.col_assignee, m.workorders.col_sla, m.workorders.col_created]}>
               {matched.map((o) => {
                 const p = PRIORITY[o.priority];
                 const st = STATUS[o.status];
@@ -253,12 +255,12 @@ export default function WorkOrdersPage() {
                         {o.id}
                       </button>
                     </td>
-                    <td className={`${TD_STRONG} max-w-[340px]`}>{o.subject}</td>
-                    <td className={TD_MUTED}>{o.unit}</td>
+                    <td dir="auto" className={`${TD_STRONG} max-w-[340px] [text-align:match-parent]`}>{o.subject}</td>
+                    <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{o.unit}</td>
                     <td className={TD}><Pill tone={p.tone} label={m.workorders[p.key]} /></td>
                     <td className={TD}><Pill tone={st.tone} label={m.workorders[st.key]} /></td>
-                    <td className={TD_MUTED}>{o.assignee || c.unassigned}</td>
-                    <td className={TD_MONO}>{o.sla}</td>
+                    <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{o.assignee || c.unassigned}</td>
+                    <td dir="auto" className={`${TD_MUTED} tabular-nums [text-align:match-parent]`}>{o.sla}</td>
                     <td className={TD_MONO}>{o.created}</td>
                   </tr>
                 );
@@ -278,7 +280,7 @@ export default function WorkOrdersPage() {
         onClose={() => setCreating(false)}
         onCreated={() => {
           setCreating(false);
-          showToast(m.workorders.created);
+          showToast(c.created);
           void load();
         }}
       />
@@ -297,9 +299,10 @@ export default function WorkOrdersPage() {
   );
 }
 
-/** Ouverture d'un bon : le serveur le crée à l'état « demandé ». */
+/** Création d'un bon : le serveur l'enregistre à l'état « demandé ». Le titre de la fenêtre reprend le libellé du bouton qui l'ouvre. */
 function CreateOrderModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
   const m = useModules();
+  const c = m.conduite.orders;
   const t = useDict();
   const id = useId();
   const units = useArgos((s) => s.units);
@@ -344,11 +347,11 @@ function CreateOrderModal({ open, onClose, onCreated }: { open: boolean; onClose
   };
 
   return (
-    <Modal open={open} title={m.workorders.new_order} onClose={onClose} size="sm">
+    <Modal open={open} title={c.open_order} onClose={onClose} size="sm">
       <div className="flex flex-col gap-3">
         <div>
           <label htmlFor={`${id}-objet`} className={labelCls}>{m.workorders.col_subject}</label>
-          <input id={`${id}-objet`} className={inputCls} value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} autoFocus />
+          <input id={`${id}-objet`} dir="auto" className={inputCls} value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} autoFocus />
         </div>
         <div>
           <label htmlFor={`${id}-unite`} className={labelCls}>{m.common.unit}</label>
@@ -390,7 +393,7 @@ function CreateOrderModal({ open, onClose, onCreated }: { open: boolean; onClose
         )}
         <div className="mt-1 flex flex-wrap justify-end gap-2">
           <button className="btn-discret text-sm max-lg:min-h-[44px]" onClick={onClose}>{t.cancel}</button>
-          <button className="btn-primaire text-sm" disabled={!ok || busy} onClick={() => void submit()}>{m.workorders.create}</button>
+          <button className="btn-primaire text-sm" disabled={!ok || busy} onClick={() => void submit()}>{c.create_submit}</button>
         </div>
       </div>
     </Modal>
@@ -445,18 +448,18 @@ function OrderModal({
     <Modal open title={order.id} onClose={onClose} size="sm">
       <div className="flex flex-col gap-4">
         {/* Le titre de la fenêtre tient sur une ligne et couperait un objet long : la référence va au titre, l'objet ici, en entier. */}
-        <p className="break-words text-[15px] font-semibold leading-snug text-fg">{order.subject}</p>
+        <p dir="auto" className="break-words text-[15px] font-semibold leading-snug text-fg [text-align:match-parent]">{order.subject}</p>
         <div className="-mt-2 flex flex-wrap items-center gap-2">
           <Pill tone={st.tone} label={statusLabel(order.status)} />
           <Pill tone={p.tone} label={`${m.common.priority} · ${m.workorders[p.key]}`} />
         </div>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-xl border border-line bg-surface-2 p-3 text-[13px]">
-          <Champ label={m.common.unit} value={order.unit} />
-          <Champ label={m.workorders.col_sla} value={order.sla} mono />
-          <Champ label={m.workorders.col_assignee} value={order.assignee || c.unassigned} />
+          <Champ label={m.common.unit} value={order.unit} donnee />
+          <Champ label={m.workorders.col_sla} value={order.sla} donnee />
+          <Champ label={m.workorders.col_assignee} value={order.assignee || c.unassigned} donnee />
           <Champ label={m.workorders.col_created} value={order.created} mono />
           {order.incidentId && <Champ label={t.post_incident} value={order.incidentId} mono />}
-          {order.cancelReason && <Champ label={m.workorders.cancel_reason} value={order.cancelReason} />}
+          {order.cancelReason && <Champ label={m.workorders.cancel_reason} value={order.cancelReason} donnee />}
         </dl>
 
         {closed && <p className="text-xs text-fg-3">{m.workorders.closed}</p>}
@@ -491,7 +494,7 @@ function OrderModal({
                         title={blocked ? m.workorders.assign_first : undefined}
                         onClick={() => void act(() => api.changeOrderStatus(order.id, next))}
                       >
-                        {m.workorders.move_to} « {statusLabel(next)} »
+                        {tpl(c.move_to, { step: statusLabel(next) })}
                       </button>
                     );
                   })}
@@ -522,12 +525,15 @@ function OrderModal({
   );
 }
 
-/** Couple libellé/valeur de la fiche. */
-function Champ({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+/**
+ * Couple libellé/valeur de la fiche. `mono` sert une référence ou une date
+ * chiffrée ; `donnee` marque un texte saisi, qui garde son sens d'écriture.
+ */
+function Champ({ label, value, mono, donnee }: { label: string; value: string; mono?: boolean; donnee?: boolean }) {
   return (
     <div className="min-w-0">
       <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd className={`break-words text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
+      <dd dir={donnee ? "auto" : undefined} className={`break-words text-fg [text-align:match-parent] ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }
