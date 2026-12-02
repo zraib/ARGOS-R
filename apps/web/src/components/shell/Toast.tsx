@@ -1,11 +1,13 @@
 "use client";
 
-import { useArgos } from "@/lib/store";
+import { useArgos, useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 
 /**
- * Toast de confirmation (auto-fermé par le store après 4 s).
+ * Toast : le compte rendu bref d'un geste. Le store le referme seul, après un
+ * délai proportionné à la longueur du texte ; le bouton de fermeture le retire
+ * tout de suite.
  *
  * EN HAUT, centré, sous l'en-tête. Le bas de l'écran appartient à la rangée
  * des boutons flottants (Copilot, conversations) et aux fenêtres qui montent
@@ -21,6 +23,8 @@ import { UI_ICONS } from "@/lib/icons";
 export function Toast() {
   const toast = useArgos((s) => s.toast);
   const alerte = useArgos((s) => s.quakeAlert !== null);
+  const dismiss = useArgos((s) => s.dismissToast);
+  const t = useDict();
   if (!toast) return null;
   return (
     <div
@@ -31,7 +35,16 @@ export function Toast() {
       aria-live="polite"
     >
       <Icon path={UI_ICONS.info} size={17} className="mt-px shrink-0 text-accent" />
-      <span className="min-w-0 break-words text-sm font-medium leading-snug text-fg">{toast}</span>
+      <span className="min-w-0 flex-1 break-words text-sm font-medium leading-snug text-fg">{toast}</span>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label={t.cp_close}
+        title={t.cp_close}
+        className="-my-1 -me-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg max-lg:h-11 max-lg:w-11 max-lg:-my-2.5"
+      >
+        <Icon path={UI_ICONS.close} size={15} />
+      </button>
     </div>
   );
 }

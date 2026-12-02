@@ -23,7 +23,8 @@ import {
   DEFAULT_SOUNDS,
   SoundPrefs,
   toastTimerRef,
-  } from "@/lib/store/shared";
+  toastDuration,
+} from "@/lib/store/shared";
 
 export interface UiSlice {
   lang: Lang;
@@ -66,6 +67,8 @@ export interface UiSlice {
   toggleNav: () => void;
   closeNav: () => void;
   showToast: (msg: string) => void;
+  /** Referme le toast affiché, sans attendre son délai. */
+  dismissToast: () => void;
   openWizard: (initLL?: [number, number]) => void;
   /** Ouvre l'assistant en mode édition (pré-rempli depuis un incident existant). */
   openWizardEdit: (inc: Incident) => void;
@@ -118,7 +121,11 @@ export const createUiSlice: StateCreator<ArgosState, [], [], UiSlice> = (set, ge
   showToast: (msg) => {
     clearTimeout(toastTimerRef.current);
     set({ toast: msg });
-    toastTimerRef.current = setTimeout(() => set({ toast: null }), 4000);
+    toastTimerRef.current = setTimeout(() => set({ toast: null }), toastDuration(msg));
+  },
+  dismissToast: () => {
+    clearTimeout(toastTimerRef.current);
+    set({ toast: null });
   },
   openWizard: (initLL) => set({ wizOpen: true, wizInitLL: initLL ?? null, wizEdit: null }),
   openWizardEdit: (inc) => set({ wizOpen: true, wizInitLL: null, wizEdit: inc }),

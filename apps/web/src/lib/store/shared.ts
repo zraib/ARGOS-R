@@ -211,6 +211,15 @@ export interface AiMessage {
 export const toastTimerRef: { current: ReturnType<typeof setTimeout> | undefined } = { current: undefined };
 
 /**
+ * Durée d'affichage d'un toast, en millisecondes : le temps de le lire. Quatre
+ * secondes pour une confirmation courte, davantage pour une phrase qui explique
+ * un refus et ce qu'il faut faire, douze secondes au plus.
+ */
+export function toastDuration(msg: string): number {
+  return Math.min(12000, Math.max(4000, 1500 + msg.length * 65));
+}
+
+/**
  * Poignée du flux temps réel — DEHORS de l'état.
  *
  * Elle porte un `AbortController` et des minuteurs : la ranger dans le store la
