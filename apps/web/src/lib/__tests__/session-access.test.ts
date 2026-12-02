@@ -412,6 +412,27 @@ describe("session — ce que le serveur règle parvient au poste", () => {
     expect(appelsVers("/api/iam/role-features")).toHaveLength(1);
   });
 
+  it("onglet restauré : la confirmation du rôle, arrivée après la relecture, garde les permissions lues", async () => {
+    const jeton = poserJeton();
+    serveurNominal({ permissions: { [jeton]: ["incidents:view"] } });
+    useArgos.getState().hydratePrefs();
+    await vi.waitFor(() => expect(useArgos.getState().permissions).toEqual(["incidents:view"]));
+    useArgos.getState().setSession(jeton, "resp_hospital");
+    await souffle();
+    expect(useArgos.getState().permissions).toEqual(["incidents:view"]);
+  });
+
+  it("setSession avec un autre jeton remet les permissions à l'inconnu, puis relit celles du nouveau", async () => {
+    const premier = poserJeton();
+    const second = nouveauJeton();
+    serveurNominal({ permissions: { [premier]: ["incidents:view"], [second]: ["shelters:view"] } });
+    useArgos.getState().hydratePrefs();
+    await vi.waitFor(() => expect(useArgos.getState().permissions).toEqual(["incidents:view"]));
+    useArgos.getState().setSession(second, "resp_shelter");
+    expect(useArgos.getState().permissions).toBeNull();
+    await vi.waitFor(() => expect(useArgos.getState().permissions).toEqual(["shelters:view"]));
+  });
+
   it("sans session serveur, le poste garde ses interrupteurs locaux et n'appelle rien", async () => {
     poste.local.set("argos_flags", JSON.stringify({ comms: false }));
     useArgos.getState().hydratePrefs();

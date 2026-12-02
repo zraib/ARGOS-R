@@ -18,6 +18,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
 import { api } from "@/lib/api";
+import { tpl } from "@/lib/i18n/format";
 import { SECTIONS, areaLabel, type SectionKey } from "@/lib/nav";
 
 // ============================================================================
@@ -329,7 +330,7 @@ export function LoginScreen() {
         mustChooseRole: d.mustChooseRole,
       });
       await refreshAccess();
-      showToast(t.lg_toast);
+      showToast(tpl(t.lg_toast, { v: d.nom }));
     } catch (e) {
       // Trace développeur : sans elle, toute exception (réseau, code, URL) se
       // déguise en « API injoignable » et devient indiagnosticable.

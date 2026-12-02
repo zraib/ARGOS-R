@@ -158,7 +158,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     role_features_title: "Fonctionnalités par rôle", role_features_hint: "Activez ou désactivez les modules autorisés pour chaque rôle. Ces droits complètent l'application côté API.",
     feature: "Fonctionnalité", reset_role: "Réinitialiser", locked_all: "Accès total (verrouillé)",
     select_role: "Choisir un rôle", empty: "Aucun utilisateur.",
-    cp_title: "Changer le mot de passe", cp_hint: "Premier login : définissez votre mot de passe personnel pour activer le compte.",
+    cp_title: "Changer le mot de passe", cp_hint: "Première connexion : définissez votre mot de passe personnel pour activer le compte.",
     cp_new: "Nouveau mot de passe", cp_confirm: "Confirmer le mot de passe", cp_submit: "Définir et continuer", cp_skip: "Ignorer pour l'instant",
     cp_mismatch: "Les mots de passe ne correspondent pas.", cp_weak: "8 caractères minimum.", cp_same: "Choisissez un mot de passe différent du code provisoire.", cp_failed: "Le mot de passe n'a pas pu être enregistré. Réessayez.", cp_done: "Mot de passe défini — compte activé",
     rc_title: "Sélection du rôle", switch_role: "Changer de rôle", role_switched: "Rôle actif : ", copy_code: "Copier le code", copied_toast: "Code copié dans le presse-papiers", rc_hint: "Vous disposez de plusieurs rôles. Choisissez celui à activer pour cette session.", rc_enter: "Accéder à la plateforme",

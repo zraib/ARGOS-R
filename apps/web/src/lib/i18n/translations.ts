@@ -276,6 +276,7 @@ export interface Dict {
   lg_btn: string;
   lg_restricted: string;
   lg_footer: string;
+  /** `{v}` : nom du compte qui vient d'ouvrir la session. */
   lg_toast: string;
   lg_badpass: string; lg_fill: string;
   lg_api_down: string;

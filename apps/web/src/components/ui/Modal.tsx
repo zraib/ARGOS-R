@@ -69,8 +69,12 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
   const fermer = useRef(onClose);
   fermer.current = onClose;
 
+  // L'installation attend le portail (`monte`) : une modale montée déjà
+  // ouverte — `{ouvert && <Modal open … />}`, ou un composant chargé à la
+  // demande — n'a pas encore de panneau à son premier effet, et le focus
+  // resterait sur le bouton qu'elle recouvre.
   useEffect(() => {
-    if (!open) return;
+    if (!open || !monte) return;
     const moi = id.current;
     PILE.push(moi);
     const auDessus = () => PILE[PILE.length - 1] === moi;
@@ -152,7 +156,7 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
         if (declencheur?.isConnected) declencheur.focus();
       }
     };
-  }, [open]);
+  }, [open, monte]);
 
   // Un bouton qui tient le focus et que l'étape suivante retire (« Suivant »
   // remplacé par « Enregistrer ») laisse le focus sur <body> : il est ramené

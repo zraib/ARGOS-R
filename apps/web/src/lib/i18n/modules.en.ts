@@ -158,7 +158,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
     role_features_title: "Features per role", role_features_hint: "Enable or disable the modules allowed for each role. These rights complement API-side enforcement.",
     feature: "Feature", reset_role: "Reset", locked_all: "Full access (locked)",
     select_role: "Pick a role", empty: "No users.",
-    cp_title: "Change password", cp_hint: "First login: set your personal password to activate the account.",
+    cp_title: "Change password", cp_hint: "First sign-in: set your personal password to activate the account.",
     cp_new: "New password", cp_confirm: "Confirm password", cp_submit: "Set and continue", cp_skip: "Skip for now",
     cp_mismatch: "Passwords do not match.", cp_weak: "8 characters minimum.", cp_same: "Choose a password different from the temporary code.", cp_failed: "The password could not be saved. Try again.", cp_done: "Password set — account activated",
     rc_title: "Role selection", switch_role: "Switch role", role_switched: "Active role: ", copy_code: "Copy code", copied_toast: "Code copied to clipboard", rc_hint: "You hold several roles. Pick the one to activate for this session.", rc_enter: "Enter the platform",

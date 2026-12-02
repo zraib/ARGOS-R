@@ -177,6 +177,10 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       sessionStorage.setItem(TOKEN_KEY, token);
       sessionStorage.setItem(SESSION_ROLE_KEY, role);
     }
+    // Onglet restauré : la relecture de ce jeton est déjà partie
+    // (`hydratePrefs`), ses permissions sont lues ou en route — elles restent.
+    // Un autre jeton porte peut-être un autre rôle : les siennes sont à relire.
+    const autreJeton = accessToken !== token;
     // Pas de sessionUser précisée ici : on charge l'historique du compte déjà
     // en mémoire (ou demo) pour préserver la continuité du chat en cours.
     set({
@@ -187,11 +191,9 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       mustChangePassword: false,
       mustChooseRole: false,
       aiLog: loadAiLogFor(get().sessionUser?.matricule),
-      // Un autre jeton porte peut-être un autre rôle : ses permissions sont à relire.
-      ...(get().token !== token ? { permissions: null } : {}),
+      ...(autreJeton ? { permissions: null } : {}),
     });
-    // Onglet restauré : la relecture de ce jeton est déjà partie (`hydratePrefs`).
-    if (accessToken !== token) void get().refreshAccess();
+    if (autreJeton) void get().refreshAccess();
   },
   setFlags: (flags) => set({ flags }),
   setRoleFeatures: (rf) => set({ roleFeatures: rf }),
