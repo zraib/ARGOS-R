@@ -7,6 +7,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, parsePostPick } from "@/lib/posts";
 import { FLUX } from "@/lib/i18n/flux";
 import { canReportIncident } from "@/lib/roles";
+import { mayRead } from "@/lib/permissions";
 import { MAP_CENTER, MAP_STYLE, MAP_ZOOM } from "@/lib/map/style";
 import { TILES_MODE } from "@/lib/map/tiles";
 import { installPlanStyle, loadPlanStyle } from "@/lib/map/plan";
@@ -161,6 +162,7 @@ export function MapCanvas() {
   const wxWorld = useArgos((s) => s.wxWorld);
   const wxLayers = useArgos((s) => s.wxLayers);
   const lang = useArgos((s) => s.lang);
+  const permissions = useArgos((s) => s.permissions);
   const t = useDict();
   const c = useModules().carte;
   const f = useFormat();
@@ -752,20 +754,23 @@ export function MapCanvas() {
                 {t.report}
               </button>
             )}
-            <button
-              type="button"
-              role="menuitem"
-              className={menuItem}
-              onClick={() => {
-                // Si le clic tombe dans la zone d'une ville (≤ 35 km), la
-                // pop-up est titrée de son nom plutôt que des coordonnées.
-                setWxPopup({ ll: ctxMenu.ll, place: nearestCity(ctxMenu.ll[0], ctxMenu.ll[1])?.name ?? null });
-                setCtxMenu(null);
-              }}
-            >
-              <Icon path={NAV_ICONS.weather} size={16} className="shrink-0 text-accent" />
-              {FLUX[lang].wx_here}
-            </button>
+            {/* La météo du point est servie sous `seismic:view`. */}
+            {mayRead(permissions, "seismic:view") && (
+              <button
+                type="button"
+                role="menuitem"
+                className={menuItem}
+                onClick={() => {
+                  // Si le clic tombe dans la zone d'une ville (≤ 35 km), la
+                  // pop-up est titrée de son nom plutôt que des coordonnées.
+                  setWxPopup({ ll: ctxMenu.ll, place: nearestCity(ctxMenu.ll[0], ctxMenu.ll[1])?.name ?? null });
+                  setCtxMenu(null);
+                }}
+              >
+                <Icon path={NAV_ICONS.weather} size={16} className="shrink-0 text-accent" />
+                {FLUX[lang].wx_here}
+              </button>
+            )}
             {/* Latitude puis longitude, en chiffres : l'ordre ne se retourne pas en arabe. */}
             <div dir="ltr" className="mt-1 border-t border-line px-3.5 pb-1 pt-1.5 font-mono text-[11px] tabular-nums text-fg-3 rtl:text-right">
               {ctxMenu.ll[1].toFixed(4)}, {ctxMenu.ll[0].toFixed(4)}

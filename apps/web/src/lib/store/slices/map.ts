@@ -14,7 +14,8 @@ import type {
   WeatherGridSeries,
 } from "@/lib/types";
 import type { PostPick } from "@/lib/posts";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import {
   LayerState,
   } from "@/lib/store/shared";
@@ -116,6 +117,7 @@ export const createMapSlice: StateCreator<ArgosState, [], [], MapSlice> = (set, 
   // INDÉPENDANTS (allSettled) : l'échec de l'un ne prive pas de l'autre, et la
   // carte re-tente périodiquement tant qu'une grille manque.
   loadWxGrid: async () => {
+    if (!mayRead(await loadMyPermissions(), "seismic:view")) return;
     const [res, resW] = await Promise.allSettled([api.getWeatherGrid(), api.getWeatherGridWorld()]);
     if (res.status === "fulfilled") {
       const g = res.value.data;

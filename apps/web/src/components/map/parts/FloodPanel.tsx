@@ -15,6 +15,7 @@ import { frameAt } from "@/lib/sim/spread";
 import { FLOOD_DEFAULT_PARAMS } from "@/lib/store/slices/flood";
 import type { FloodGauge, FloodSeverity, FloodTrend, FloodUnit } from "@/lib/types";
 import { MAP_FIELD, MAP_WELL } from "@/lib/map/overlay";
+import { mayRead } from "@/lib/permissions";
 import { PanelBody, PanelFooter, PanelSection } from "@/components/map/parts/Panel";
 import { SwitchRow } from "@/components/map/parts/Switch";
 import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, fixe, lbl, nombre } from "@/components/map/parts/simui";
@@ -78,13 +79,17 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
   const setFloodPlaying = useArgos((s) => s.setFloodPlaying);
   const setMapCenter = useArgos((s) => s.setMapCenter);
 
-  const [view, setView] = useState<FloodView>(defaultView);
+  // Les prévisions sont servies avec la météo, sous `seismic:view`. Sans
+  // elle, le panneau se réduit au simulateur, calculé sur le poste.
+  const previsions = useArgos((s) => mayRead(s.permissions, "seismic:view"));
+  const [vueChoisie, setView] = useState<FloodView>(defaultView);
+  const view: FloodView = previsions ? vueChoisie : "sim";
   const corps = useRef<HTMLDivElement>(null);
 
   // Le statut du flux se lit dès l'ouverture : il dit quel fournisseur sert.
   useEffect(() => {
-    if (!status) void loadFloodGauges();
-  }, [status, loadFloodGauges]);
+    if (previsions && !status) void loadFloodGauges();
+  }, [previsions, status, loadFloodGauges]);
 
   // Une jauge cliquée SUR LA CARTE ouvre sa fiche : elle vit dans les prévisions.
   // Seul un CHANGEMENT de jauge bascule la vue — une jauge restée choisie d'une
@@ -142,17 +147,19 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
 
   return (
     <>
-      <div className="shrink-0 border-b border-line px-3 py-2">
-        <Segmented
-          label={c.flood_views}
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "feed", label: c.flood_view_feed, count: gauges.length || undefined },
-            { value: "sim", label: c.flood_view_sim },
-          ]}
-        />
-      </div>
+      {previsions && (
+        <div className="shrink-0 border-b border-line px-3 py-2">
+          <Segmented
+            label={c.flood_views}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "feed", label: c.flood_view_feed, count: gauges.length || undefined },
+              { value: "sim", label: c.flood_view_sim },
+            ]}
+          />
+        </div>
+      )}
 
       {view === "feed" ? (
         <PanelBody>

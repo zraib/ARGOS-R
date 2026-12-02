@@ -660,3 +660,42 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(useArgos.getState().incidents).toHaveLength(1);
   });
 });
+
+describe("flux de la carte et des simulateurs — pas de lecture vouée au refus", () => {
+  /** Les lectures que la carte et les simulateurs lancent d'eux-mêmes, hors chargement du domaine. */
+  const lireLesFlux = async () => {
+    const s = useArgos.getState();
+    s.setFireSeed([-7.6, 33.6]);
+    await Promise.all([s.loadAircraft(), s.loadFloodGauges(), s.loadWxGrid(), s.loadQuakes(), s.fetchFireWeather(), s.ensureNrbcSubstances()]);
+    return chemins().filter((p) => /^\/api\/(aviation|floods|weather|seismic|nrbc)\//.test(p)).sort();
+  };
+
+  it("un responsable d'hôpital (carte, sans suivi aérien, météo ni NRBC) n'en envoie aucune", async () => {
+    const jeton = nouveauJeton();
+    serveurNominal({ permissions: { [jeton]: ["map:view", "incidents:view", "hospinet:view"] } });
+    ouvrirSession("resp_hospital", jeton);
+    expect(await lireLesFlux()).toEqual([]);
+  });
+
+  it("une cellule verte (suivi aérien et NRBC, sans la météo) n'envoie que celles-là", async () => {
+    const jeton = nouveauJeton();
+    serveurNominal({ permissions: { [jeton]: ["map:view", "aviation:view", "nrbc:view"] } });
+    ouvrirSession("greencell", jeton);
+    expect(await lireLesFlux()).toEqual(["/api/aviation/states", "/api/nrbc/substances"]);
+  });
+
+  it("le Super Administrateur les envoie toutes", async () => {
+    serveurNominal({ surcharge: (a) => (a.path === "/api/seismic/events" ? { status: 200, body: [] } : undefined) });
+    ouvrirSession("superadmin");
+    expect(await lireLesFlux()).toEqual([
+      "/api/aviation/states",
+      "/api/floods/gauges",
+      "/api/floods/status",
+      "/api/nrbc/substances",
+      "/api/seismic/events",
+      "/api/weather/forecast",
+      "/api/weather/grid",
+      "/api/weather/grid-world",
+    ]);
+  });
+});

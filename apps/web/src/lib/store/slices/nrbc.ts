@@ -11,7 +11,8 @@ import type {
   NrbcPlume,
   NrbcSubstance,
   } from "@/lib/types";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 
 export interface NrbcSlice {
   // --- capacité NRBC : catalogue de substances + panache carte (ADR 0005) ---
@@ -95,6 +96,7 @@ export const createNrbcSlice: StateCreator<ArgosState, [], [], NrbcSlice> = (set
   // --- capacité NRBC (ADR 0005) ---
   ensureNrbcSubstances: async () => {
     if (get().nrbcSubstances.length > 0) return;
+    if (!mayRead(await loadMyPermissions(), "nrbc:view")) return;
     const { data } = await api.getNrbcSubstances();
     if (data?.substances) set({ nrbcSubstances: data.substances });
   },
@@ -126,6 +128,7 @@ export const createNrbcSlice: StateCreator<ArgosState, [], [], NrbcSlice> = (set
   loadPlumeSteps: async () => {
     const { plumeIncidentId, plumeModels } = get();
     if (!plumeIncidentId) return;
+    if (!mayRead(await loadMyPermissions(), "nrbc:view")) return;
     const models = [plumeModels.atp45 ? "atp45" : null, plumeModels.erg ? "erg" : null].filter(Boolean).join(",");
     // Les 7 échéances en parallèle : l'API les sert depuis son cache météo,
     // donc c'est une seule fenêtre d'attente et non sept.
@@ -145,6 +148,7 @@ export const createNrbcSlice: StateCreator<ArgosState, [], [], NrbcSlice> = (set
   loadPlume: async () => {
     const { plumeIncidentId, plumeModels, plumeHour } = get();
     if (!plumeIncidentId) return;
+    if (!mayRead(await loadMyPermissions(), "nrbc:view")) return;
     const models = [plumeModels.atp45 ? "atp45" : null, plumeModels.erg ? "erg" : null].filter(Boolean).join(",");
     set({ plumeBusy: true });
     try {

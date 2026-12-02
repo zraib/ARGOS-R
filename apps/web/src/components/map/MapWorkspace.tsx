@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { UI_ICONS, TYPE_ICONS } from "@/lib/icons";
 import { canEditMap } from "@/lib/roles";
+import { mayRead } from "@/lib/permissions";
 import { isPlumeCandidate } from "@/lib/derive";
 import { AircraftPanel } from "@/components/map/AircraftPanel";
 import { PlacePostModal } from "@/components/map/PlacePostModal";
@@ -56,6 +57,7 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
   const c = useModules().carte;
   const etroit = useEtroit();
   const role = useArgos((s) => s.role);
+  const permissions = useArgos((s) => s.permissions);
   const incidents = useArgos((s) => s.incidents);
   const selMarker = useArgos((s) => s.selMarker);
   const clearSelection = useArgos((s) => s.clearSelection);
@@ -214,14 +216,19 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
     edit: { icon: UI_ICONS.edit, label: t.map_edit_mode },
     nrbc: { icon: UI_ICONS.nrbc, label: t.nrbc_panel },
   };
-  const cles: MapPanelKey[] = ["layers", "air", "legend", "flood", "fire"];
+  // Un outil dont le serveur refuserait la lecture n'est pas proposé : le
+  // suivi aérien (`aviation:view`), le panache (`nrbc:view`). Les simulateurs
+  // de crue et de feu, calculés sur le poste, restent à qui voit la carte.
+  const cles: MapPanelKey[] = ["layers"];
+  if (mayRead(permissions, "aviation:view")) cles.push("air");
+  cles.push("legend", "flood", "fire");
   // Le mode édition n'existe que pour qui peut poser un poste : l'API le
   // refuserait de toute façon aux autres.
   if (canEditMap(role)) cles.push("edit");
   // Le bouton NRBC existe dès qu'un incident chimique est en cours (ou qu'un
   // panache est déjà affiché) : la capacité se découvre depuis la carte, sans
   // passer par la fiche incident.
-  if (plumeIncidentId || nrbcIncidents.length > 0 || initialPanel === "nrbc") cles.push("nrbc");
+  if (mayRead(permissions, "nrbc:view") && (plumeIncidentId || nrbcIncidents.length > 0 || initialPanel === "nrbc")) cles.push("nrbc");
   const outils: RailTool<RailKey>[] = cles.map((k) => ({ key: k, ...OUTILS[k] }));
   // Au doigt, la fiche de sélection partage la feuille avec les outils : elle a son bouton.
   if (sel) outils.push({ key: "selection", icon: UI_ICONS.target, label: labelValue(t, c.selection, sel.titre), className: "lg:hidden" });

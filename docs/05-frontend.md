@@ -24,6 +24,14 @@ n'est pas réutilisé).
    de nouvelles couleurs, ne pas écrire de couleur en dur.**
 5. **Le masquage n'est pas de la sécurité.** Le frontend cache ce que l'API
    refuse déjà — voir [04-securite.md](04-securite.md).
+6. **Une lecture que le serveur refuserait ne part pas.** Les permissions du
+   rôle actif (`/iam/me`) sont lues à l'ouverture de la session et tenues dans
+   la tranche `session` (`permissions`). Un écran déclare celle qu'il exige
+   dans `lib/nav.ts` (`needs`) ; une lecture s'abstient par
+   `mayRead(await loadMyPermissions(), "…:view")` ; un outil ou une couche de
+   la carte s'efface par `mayRead(permissions, …)`. Tant que les permissions
+   ne sont pas connues, tout est tenté et le serveur tranche. Le parcours de
+   chaque rôle ne doit montrer **aucun 403**.
 
 ## 2. Structure
 
@@ -177,7 +185,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 
 | Tranche | Porte |
 | --- | --- |
-| `session` | jeton, rôle actif, profil, drapeaux, matrice rôle→fonctionnalités |
+| `session` | jeton, rôle actif, profil, drapeaux, matrice rôle→fonctionnalités, permissions du rôle |
 | `ui` | langue et dictionnaires, thème, navigation, toasts, assistant de déclaration, Copilot |
 | `domain` | incidents, unités, hôpitaux, fil, catalogue, statistiques — chargés depuis l'API |
 | `seismic` | flux EMSC, alerte globale, focus séisme |
@@ -279,8 +287,11 @@ Variable d'environnement : `NEXT_PUBLIC_API_URL` (défaut
    `MODULE_FEATURES` côté API et à la matrice rôle→fonctionnalités ; côté
    poste, à `API_FEATURE_OF` (clé de l'écran → nom d'API), `MODULE_FEATURES`
    et `DEFAULT_ROLE_FEATURES` de `lib/data/users.ts`.
-5. Consommer les données via le store, jamais par un `fetch` direct.
-6. Vérifier dans le navigateur — le typecheck ne suffit pas.
+5. Consommer les données via le store, jamais par un `fetch` direct. Si la
+   route est gardée par une permission que tous les rôles de l'écran n'ont
+   pas, la lecture s'abstient sans elle (règle 6).
+6. Vérifier dans le navigateur — le typecheck ne suffit pas — avec au moins
+   un rôle qui n'est pas administrateur.
 
 ## 10. Tests
 

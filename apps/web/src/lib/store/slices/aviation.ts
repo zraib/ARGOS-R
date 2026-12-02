@@ -11,7 +11,8 @@ import type {
   AircraftRole,
   TrackedAircraftState,
   } from "@/lib/types";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 
 export interface AviationSlice {
   /** Recharge les séismes (EMSC) et détecte les nouveaux (→ alerte). */
@@ -41,6 +42,7 @@ export const createAviationSlice: StateCreator<ArgosState, [], [], AviationSlice
    * inscrits : le trafic aérien non désigné n'atteint jamais le navigateur.
    */
   loadAircraft: async () => {
+    if (!mayRead(await loadMyPermissions(), "aviation:view")) return;
     const { data } = await api.getAircraftStates();
     if (!data) return;
     // Une liste vide se lit « aucun appareil dans l'emprise » ; ce peut être

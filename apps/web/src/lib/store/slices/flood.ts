@@ -15,7 +15,8 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import type { FloodFeedStatus, FloodForecast, FloodGauge, FloodInundationMap, FloodPolygon } from "@/lib/types";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import { loadDemGrid } from "@/lib/flood/dem";
 import { cellSizeMeters, gridPixel } from "@/lib/flood/grid";
 import { scenarioOf, type FloodScenarioParams, type FloodSource } from "@/lib/flood/hydro";
@@ -100,8 +101,10 @@ export const createFloodSlice: StateCreator<ArgosState, [], [], FloodSlice> = (s
   floodProgress: 0,
   floodPlaying: false,
 
+  // Les prévisions de crue sont servies sous la même permission que la météo.
   loadFloodGauges: async () => {
     if (get().floodBusy) return;
+    if (!mayRead(await loadMyPermissions(), "seismic:view")) return;
     set({ floodBusy: true });
     try {
       const [status, gauges] = await Promise.all([api.getFloodStatus(), api.getFloodGauges()]);

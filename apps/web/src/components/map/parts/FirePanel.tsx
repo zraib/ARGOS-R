@@ -10,6 +10,7 @@ import { FIRE_EMBER_RGB, FIRE_NEW_RGB, FIRE_OLD_RGB } from "@/lib/fire/palette";
 import { FUEL_KINDS, headRos, lengthToBreadth, type FuelKind } from "@/lib/fire/spread";
 import { frameAt } from "@/lib/sim/spread";
 import { MAP_FIELD, MAP_WELL } from "@/lib/map/overlay";
+import { mayRead } from "@/lib/permissions";
 import { PanelBody, PanelFooter, PanelSection } from "@/components/map/parts/Panel";
 import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, fixe, lbl, nombre } from "@/components/map/parts/simui";
 
@@ -34,6 +35,9 @@ export function FirePanel() {
   const c = useModules().carte;
   const f = useFormat();
   const seed = useArgos((s) => s.fireSeed);
+  // La météo du point est servie sous `seismic:view` ; sans elle, les
+  // conditions se règlent à la main.
+  const meteoServie = useArgos((s) => mayRead(s.permissions, "seismic:view"));
   const arming = useArgos((s) => s.fireArming);
   const params = useArgos((s) => s.fireParams);
   const weatherAt = useArgos((s) => s.fireWeatherAt);
@@ -142,15 +146,17 @@ export function FirePanel() {
         <PanelSection
           title={c.sec_weather}
           action={
-            <button
-              type="button"
-              className="btn-discret min-h-11 shrink-0 gap-1.5 px-2 py-0 text-[12px] text-accent hover:text-accent lg:min-h-7"
-              onClick={() => void fetchFireWeather()}
-              disabled={!seed || weatherBusy}
-            >
-              <Icon path={UI_ICONS.refresh} size={12} className={weatherBusy ? "animate-spin motion-reduce:animate-none" : ""} />
-              {t.fire_weather_btn}
-            </button>
+            meteoServie ? (
+              <button
+                type="button"
+                className="btn-discret min-h-11 shrink-0 gap-1.5 px-2 py-0 text-[12px] text-accent hover:text-accent lg:min-h-7"
+                onClick={() => void fetchFireWeather()}
+                disabled={!seed || weatherBusy}
+              >
+                <Icon path={UI_ICONS.refresh} size={12} className={weatherBusy ? "animate-spin motion-reduce:animate-none" : ""} />
+                {t.fire_weather_btn}
+              </button>
+            ) : undefined
           }
         >
           {weatherAt && <p className="text-[11.5px] text-fg-3">{tpl(t.fire_weather_at, { at: f.time(weatherAt) })}</p>}

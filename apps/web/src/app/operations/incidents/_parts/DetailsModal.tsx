@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -67,7 +68,10 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
   if (!wxTried && incident?.ll) {
     setWxTried(true);
     setWxLoading(true);
-    void api.getWeatherForecast(incident.ll[1], incident.ll[0])
+    const [lng, lat] = incident.ll;
+    // La météo du point est servie sous `seismic:view` : sans elle, pas d'appel.
+    void loadMyPermissions()
+      .then((perms) => (mayRead(perms, "seismic:view") ? api.getWeatherForecast(lat, lng) : null))
       .then((res) => {
         if (res && res.data) setWeather(res.data);
       })

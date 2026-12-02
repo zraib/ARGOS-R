@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
 import { hospKind } from "@/lib/hospitals";
+import { mayRead } from "@/lib/permissions";
 import { postCaption } from "@/lib/posts";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import { TreeFamily } from "@/components/map/parts/shared";
@@ -40,6 +41,10 @@ export function LayersPanel() {
   const setQuakesOn = useArgos((s) => s.setQuakesOn);
   const wxLayers = useArgos((s) => s.wxLayers);
   const toggleWxLayer = useArgos((s) => s.toggleWxLayer);
+  // Une couche que le serveur ne servirait pas au rôle n'a pas d'interrupteur.
+  const permissions = useArgos((s) => s.permissions);
+  const voitAerien = mayRead(permissions, "aviation:view");
+  const voitFlux = mayRead(permissions, "seismic:view");
   /** Ordres en cours tracés sur la carte (inbox + outbox, sans doublon). */
   const missionInbox = useArgos((s) => s.missionInbox);
   const missionOutbox = useArgos((s) => s.missionOutbox);
@@ -51,6 +56,21 @@ export function LayersPanel() {
       return true;
     });
   }, [missionInbox, missionOutbox]);
+
+  const aerien: TreeFamily = {
+    label: t.fam_air,
+    layers: [
+      {
+        key: "aircraft",
+        label: t.lg_aircraft,
+        leaves: aircraft.map((a) => ({
+          id: a.aircraft.id,
+          label: `${a.aircraft.label} · ${a.aircraft.code}`,
+          kind: "acft" as const,
+        })),
+      },
+    ],
+  };
 
   // Arbre : famille → couche (interrupteur) → éléments réellement créés.
   const families: TreeFamily[] = [
@@ -92,20 +112,7 @@ export function LayersPanel() {
         },
       ],
     },
-    {
-      label: t.fam_air,
-      layers: [
-        {
-          key: "aircraft",
-          label: t.lg_aircraft,
-          leaves: aircraft.map((a) => ({
-            id: a.aircraft.id,
-            label: `${a.aircraft.label} · ${a.aircraft.code}`,
-            kind: "acft" as const,
-          })),
-        },
-      ],
-    },
+    ...(voitAerien ? [aerien] : []),
     {
       label: t.nav_inc,
       layers: [
@@ -134,6 +141,7 @@ export function LayersPanel() {
       {/* Flux externes — indépendants de l'état des couches : séismes (EMSC)
           et grille météo, dont les trois couches se superposent. */}
       {/* Le filet au-dessus est celui de la dernière famille de couches. */}
+      {voitFlux && (
       <section>
         <h3 className="surtitre flex min-h-8 items-center ps-1.5">{m.carte.layers_feeds}</h3>
         <div className="flex flex-col ps-1.5 pe-1">
@@ -152,6 +160,7 @@ export function LayersPanel() {
           ))}
         </div>
       </section>
+      )}
     </PanelBody>
   );
 }
