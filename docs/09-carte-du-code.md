@@ -71,17 +71,16 @@ des `ports` ; `infrastructure` implémente les ports ; `http` n'appelle que
 
 | Route | Écran |
 | --- | --- |
-| `/` · `/dashboard` | connexion, tableau de bord national |
-| `/incidents` · `/incidents/[id]/dashboard` | liste et déclaration ; tableau de bord d'une opération |
-| `/map` | carte opérationnelle (2D/3D, satellite, couches, météo, panache, suivi aérien) |
-| `/seismologie` · `/repartition` · `/triage` | sismologie, répartiteur, triage de masse |
-| `/traceurs` · `/substances` | traceurs GPS (N-2), substances dangereuses (N-3/N-5) |
-| `/hospinet` · `/opsnet` · `/abris` · `/dommages` | réseau hospitalier, réseau opérationnel, abris, dommages |
-| `/ics` · `/orsec` · `/plans` · `/equipes` · `/personnel` · `/inventaire` · `/bons-de-travail` | commandement et ressources |
-| `/communication` | centre de communication temps réel (COMMS) |
-| `/rapports` · `/analytique` · `/simulation` | rapports, analytique, simulation What-If |
-| `/responsabilites` · `/ma-responsabilite(/gestion)` | rattachements ABAC, périmètre du responsable |
-| `/utilisateurs` · `/parametres` · `/profil` | administration (Super Admin), profil |
+| `/` | connexion, puis accueil à quatre sections |
+| `/anticipation/…` | veille, sismologie, prédiction, analytique, ORSEC, plans |
+| `/capacite/…` | unités, personnel, OPSnet, traceurs GPS (N-2), Hospinet, morgue, moyens, abris, ma-responsabilité(/gestion), supervision |
+| `/operations` · `/operations/incidents` · `/operations/incidents/[id]` | mosaïque des incidents ; registre et déclaration ; tableau de bord d'une opération |
+| `/operations/…` | situation nationale, carte (2D/3D, satellite, couches, météo), répartition, triage, bons de travail, dommages, ICS, rapports, communication temps réel |
+| `/simulation/…` | simulateurs sur la carte (NRBC, feux, crues, trafic aérien), What-If, substances dangereuses (N-3/N-5) |
+| `/administration/…` · `/profil` | utilisateurs, paramètres (Super Admin) ; profil |
+
+Le détail est dans [05-frontend.md § 3](05-frontend.md#3-écrans). Les adresses
+d'avant le rangement en sections sont redirigées (`apps/web/legacy-routes.mjs`).
 
 ### Les couches
 
@@ -134,8 +133,8 @@ l'API que par le client généré.
 | une nouvelle route API | le module concerné, `http/` ; déclarer `@RequirePermission` (ou `@SelfService`/`@Public`) — sinon `authz-coverage` échoue ; puis le chemin du §4 |
 | une règle métier côté API | `domain/` du module (hexagonal) ou une fonction pure à côté du service, avec sa suite jest |
 | une permission | `shared/permissions.ts` (une ligne, 15 rôles) et `04-securite.md` |
-| un écran | `app/<route>/page.tsx` + `lib/nav.ts` + trois fichiers i18n ; sous-composants dans `_parts/` |
+| un écran | `app/<section>/<route>/page.tsx` + `lib/nav.ts` + trois fichiers i18n ; sous-composants dans `_parts/` ; présentation selon [11-design-system.md](11-design-system.md) |
 | un calcul pour l'écran | `lib/<domaine>/` avec un test dans `__tests__/` — pas dans le composant |
 | de l'état client | la tranche existante de `lib/store/slices/`, ou une nouvelle tranche déclarée dans `lib/store.ts` |
-| une chaîne affichée | `lib/i18n/translations.{fr,en,ar}.ts` (cœur) ou `modules.{fr,en,ar}.ts` — les trois, ou `i18n.test` échoue |
+| une chaîne affichée | `lib/i18n/areas/<aire>.{fr,en,ar}.ts` pour un écran ; `translations.{fr,en,ar}.ts` (cœur) ou `modules.{fr,en,ar}.ts` pour le commun — les trois langues, ou le typage et `i18n.test` échouent |
 | une dépendance runtime | un ADR d'abord (`docs/adr/`) |

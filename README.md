@@ -191,6 +191,7 @@ développement doit être remplacé en production.
 | [Développement](docs/06-developpement.md) | commandes, variables, tests, dépannage |
 | [Carte du code](docs/09-carte-du-code.md) | où se trouve quoi, règles de dépendance |
 | [Qualité et audit](docs/10-qualite-et-audit.md) | la gate, le nettoyage, la refonte, le registre des risques |
+| [Design system](docs/11-design-system.md) | couleurs, composants, gabarit d'un écran, accessibilité |
 | [ADR](docs/adr/README.md) | décisions d'architecture |
 | [MASTER_PLAN.md](MASTER_PLAN.md) | vision produit, architecture cible, phases |
 

@@ -787,7 +787,7 @@ avec V-1 : déployé, le compte voit exactement une opération ; retiré, plus a
 Le tableau de bord national répond à « comment va le pays ? ». Un OPCOM qui
 prend son poste ne pose pas cette question : il veut le bilan, qui est engagé,
 ce qui est en vol, et ce qui s'est passé depuis. D'où une page par opération,
-`/incidents/[id]/dashboard`.
+`/operations/incidents/[id]`.
 
 ### 16.1 La double garde — enfin utilisée
 

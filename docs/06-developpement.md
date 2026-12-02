@@ -268,7 +268,8 @@ Règles permanentes de travail de l'équipe (fichier local, hors dépôt). L'ess
 - Pas de `any`, pas de `any` implicite, gestion exhaustive des énumérations,
   `strict: true`.
 - Toutes les chaînes affichées passent par `lib/i18n/`.
-- Tokens de design uniquement — ne pas inventer de couleurs.
+- Tokens de design uniquement — ne pas inventer de couleurs (voir
+  [11-design-system.md](11-design-system.md)).
 - Ressources auto-hébergées ; aucune nouvelle dépendance runtime sans
   [ADR](adr/README.md).
 - **Rien d'inutilisé** : `noUnusedLocals` et `noUnusedParameters` sont actifs

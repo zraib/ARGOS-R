@@ -63,7 +63,7 @@ existant :
 
 ```bash
 grep -rn "workorder\|bons" apps/web/src/lib/nav.ts apps/api/src/modules/domain/catalog.data.ts
-# → apps/web/src/lib/nav.ts:52:  workorders: "/bons-de-travail"
+# → apps/web/src/lib/nav.ts:  workorders: "/operations/bons-de-travail"
 # → catalog.data.ts:96: export const WORK_ORDERS: WorkOrder[] = [...]
 ```
 
