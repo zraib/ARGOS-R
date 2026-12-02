@@ -38,7 +38,7 @@ export const AR_MODULES: ModulesDict = {
     note_posture: "الوضعية العملياتية", note_fop: "FOP نشطة", note_watch: "مراقبة", note_posture_high: "الحوادث عالية الخطورة المفتوحة: {h}. قيد المعالجة: {p}؛ المغلقة: {c}.", note_posture_ok: "لا حادث ذا خطورة عالية مفتوحًا. {p} حوادث جارية و{c} أُغلقت. نسبة الإغلاق {r} %.", lbl_open: "مفتوحة", lbl_ongoing: "جارية", lbl_closed: "مغلقة", not_tracked: "غير متتبَّع حاليًا", ch_measured: "الوحدات المنتشرة · العتاد الصالح · الأسرّة المشغولة في المؤسسات المصرِّحة", note_no_reports: "لم تصرّح أي مؤسسة بنسبة إشغالها بعد." },
   dispatch: { strip_ops: "العمليات النشطة", strip_units: "الوحدات المعبأة", strip_movements: "التنقلات الجارية", strip_queue: "قائمة التوزيع", strip_available: "الوحدات المتاحة", need: "الحاجة المطلوب معالجتها", select_need: "اختر عملية أو طلبا", units_board: "الوحدات", eta: "الوصول المقدر", score: "النقطة", match: "الملاءمة", engage: "تعبئة", relieve: "إنهاء التعبئة", engaged: "معبأة", reco_title: "التوصيات", reco_hint: "محرك التوصية — القرب × القدرات × التوفر", apply: "تطبيق", best: "الخيار الأفضل", excluded: "مستبعدة", b_travel: "زمن التنقل", b_cap: "القدرات", b_readiness: "الجاهزية العملياتية", b_avail: "التوفر", caps_required: "القدرات المطلوبة", mv_mission: "المهمة", mv_vehicles: "المركبات", mv_origin: "المصدر", mv_dest: "الوجهة", mv_cargo: "الحمولة", mv_progress: "التقدم", mv_delay: "التأخير", mv_ontime: "في الوقت", queue_title: "قائمة التوزيع", treat: "معالجة", urg_urgent: "عاجل", urg_high: "ذو أولوية", urg_medium: "عادي", confirm_engage: "تأكيد التعبئة", reason: "المبرر (إلزامي)", reason_ph: "مبرر القرار…", confirm: "تأكيد التعبئة", audit_note: "كل قرار مؤكد ومبرر ومدقق.", min: "دقيقة", sim: "الأولويات", sim_hint: "اضبط أولويات التصنيف للمقارنة دون تعبئة", sim_reset: "إعادة تعيين", sim_active: "أولويات معدلة", weights_title: "معايير التصنيف", weights_eta_unit: "دقيقة", mv_empty: "لا توجد حركة نقل جارية.", relieved: "أُلغي الأمر: تم سحب الوحدة.", relieve_failed: "رُفض السحب: وحده مُصدر الأمر يمكنه إلغاؤه.", queue_failed: "لم تُغلق الطلبية: وحده المرسل إليه يمكنه إغلاقها." },
   ai: { subtitle: "مساعد عملياتي — استعلامات باللغة الطبيعية", guardrail: "قراءة فقط: يستعلم المساعد محرك الطبقة 1 ويحرر ؛ لا ينفذ أي إجراء وكل تبادل مُسجَّل.", provider_local: "نموذج محلي", provider_online: "متصل", provider_offline: "غير متصل — إجابات حتمية", mode_llm: "أعاد صياغته النموذج المحلي", mode_det: "إجابة حتمية (الطبقة 1)", layer1: "استعلام الطبقة 1", placeholder: "اطرح سؤالا عملياتيا…", send: "إرسال", clear: "مسح", examples: "أمثلة", ex_reach: "ما الوحدات التي يمكنها بلوغ الحوز في أقل من ساعة بمولدات كهربائية؟", ex_reach2: "وحدات الهندسة القابلة للتعبئة لانزلاق الحسيمة في أقل من 3 ساعات", ex_sitrep: "أنشئ مسودة تقرير وضع", ex_anomaly: "لخّص شذوذات التنقلات الجارية", thinking: "جارٍ التحليل…", empty: "اطرح سؤالا أو اختر مثالا.", model: "النموذج", no_models: "لا نموذج مكتشف", configure: "إعداد" },
-  settings: { reserved: "مخصص للمدير الأعلى", ai_title: "المساعد الذكي — نموذج اللغة (LLM)", provider: "المزود", endpoint: "نقطة الوصول (URL)", model: "النموذج", model_ph: "اسم النموذج (مثال llama3.1:8b)", detect: "كشف / اختبار", detected: "نموذج مكتشف", status_connected: "متصل", status_offline: "غير متصل", status_checking: "اختبار…", note: "في الإنتاج، يدير المدير الأعلى هذه الإعدادات وتُنشر إلى جميع المحطات عبر واجهة IRIS ؛ يُنفَّذ نداء LLM من جهة الخادم.", future_title: "إعدادات أخرى", future_hint: "سجل الأجهزة، الهوية البصرية، مدة حفظ السجلات… (قريبا)", reset: "القيم الافتراضية", modified: "معدّل",
+  settings: { reserved: "مخصص للمدير الأعلى", ai_title: "المساعد الذكي — نموذج اللغة (LLM)", provider: "المزود", endpoint: "نقطة الوصول (URL)", model: "النموذج", model_ph: "اسم النموذج (مثال llama3.1:8b)", detect: "كشف / اختبار", status_connected: "متصل", status_offline: "غير متصل", status_checking: "اختبار…", note: "في الإنتاج، يدير المدير الأعلى هذه الإعدادات وتُنشر إلى جميع المحطات عبر واجهة IRIS ؛ يُنفَّذ نداء LLM من جهة الخادم.", future_title: "إعدادات أخرى", future_hint: "سجل الأجهزة، الهوية البصرية، مدة حفظ السجلات… (قريبا)", reset: "القيم الافتراضية", modified: "معدّل",
     llm_temp: "درجة الحرارة", llm_temp_hint: "0 = إجابات حتمية، 2 = إبداعية. الافتراضي: 0.2 — الموصى به للاستعمال العملياتي.",
     llm_sysprompt: "موجه النظام", llm_sysprompt_hint: "التعليمات الدائمة للمساعد. فارغ = موجه IRIS الافتراضي (بما فيه قواعد الأمان).",
     llm_sysprompt_reset: "استعادة الموجه الافتراضي",
@@ -96,7 +96,7 @@ export const AR_MODULES: ModulesDict = {
     recall: "سحب", recalled: "سُحبت الوحدة.", recall_confirm: "سحب هذه المشرحة المتنقلة؟ يجب أن تكون خالية من أي جثمان.",
     registry: "سجل الجثامين", filter_site: "كل المواقع", filter_incident: "كل الحوادث", filter_pending: "استلامات معلقة", search_ph: "مرجع، هوية، مصدر…", no_record: "لا ملفات.",
     col_ref: "المرجع", col_site: "الموقع", col_status: "الحالة", col_identity: "الهوية", col_origin: "المصدر", col_last: "آخر خطوة", col_actions: "إجراءات",
-    origin_field: "الميدان", origin_hospital: "مستشفى", unknown: "مجهول",
+    origin_field: "الميدان", origin_hospital: "مستشفى", unknown: "هوية مجهولة",
     receive: "استلام", received: "تم تأكيد الاستلام.", transfer: "نقل", transferred: "أُعلن النقل — يُؤكَّد الاستلام في موقع الوجهة.", transfer_title: "نقل الجثمان", t_to: "موقع الوجهة", t_note: "السبب / ملاحظة", t_note_ph: "مثال: تقريب العائلات", t_free: "شاغرة",
     detail: "سلسلة الحيازة", custody_none: "ملف سابق لسجل الحيازة — أُدخل في", by: "بواسطة", pending_badge: "استلام يُؤكَّد", map: "عرض على الخريطة", open_site: "إدارة موقعي",
     h_death: "التصريح بوفاة", h_death_title: "وفاة في المؤسسة — نقل إلى موقع جنائزي", h_hint: "يُنقل الجثمان إلى الموقع المختار (الأقرب أولًا، مع أماكنه الشاغرة)؛ ويُؤكَّد استلامه هناك. كل خطوة مؤرخة وموقعة.", h_to: "موقع الوجهة", h_identity: "هوية المريض", h_identity_ph: "الاسم واللقب — إن عُرفا", h_incident: "الحادث المرتبط", h_note: "الظروف، القسم", h_declared: "صُرّح بالوفاة — أُعلن النقل إلى", h_pending: "في انتظار الاستلام من", h_none: "لا نقل معلقًا من هذه المؤسسة.",
@@ -118,7 +118,7 @@ export const AR_MODULES: ModulesDict = {
   victims: {
     title: "حصيلة الضحايا", hint: "الأعداد تقول كم؛ الأشخاص المسمّون يقولون من، حين يعرف المتدخلون. يُخصص المتوفى لمشرحة: يُفتح ملفه هناك، استلام يُؤكَّد، وهوية تؤكدها المشرحة.", refine: "تدقيق الحصيلة", counts_saved: "حُدّثت الحصيلة.", save_counts: "حفظ الأعداد", add: "إضافة", added: "أُضيفت الضحية.", saved: "حُدّثت الضحية.", none: "لا شخص مسمّى.", remove_confirm: "إزالة هذه الضحية من الحصيلة المسماة؟",
     dead_hint: "تحديد أولي للهوية، تؤكده المشرحة", prelim_hint: "تحديد أولي في الميدان: ما هو معروف، لا أكثر — المشرحة تؤكد.", fields_hint: "ما هو معروف عن الشخص، لا أكثر.", unidentified: "غير محدد الهوية", age_unknown: "العمر غير معروف", years: "سنة", time_unknown: "غير معروفة", death_at: "ساعة الوفاة", death_at_hint: "إن كانت معروفة؛ وإلا اتركها فارغة — «غير معروفة».",
-    f_name: "الاسم", f_last: "اللقب", f_first: "الاسم الشخصي", f_cni: "البطاقة الوطنية", f_cni_ph: "إن وُجدت", f_age: "العمر", f_age_ph: "غير معروف", f_hospital: "مؤسسة الإجلاء", f_hospital_none: "— غير مُجلى / غير معروف —", last_seen: "شوهد آخر مرة",
+    f_name: "الاسم", f_last: "اللقب", f_first: "الاسم الشخصي", f_cni: "البطاقة الوطنية", f_cni_ph: "إن وُجدت", f_age: "العمر", f_age_ph: "غير معروف", f_hospital: "مؤسسة الإجلاء", f_hospital_none: "— غير مُجلى / غير معروف —", last_seen: "آخر مشاهدة",
     assign: "تخصيص لمشرحة", assign_hint: "المشرحة المربوطة عند التصريح تُقترح أولًا (★)، ثم مواقع الجهة والأقرب، مع أماكنها الشاغرة.", assigned: "خُصص المتوفى — فُتح الملف في", no_morgue: "بلا مشرحة", at_morgue: "في المشرحة", confirmed: "هوية مؤكدة", no_site: "لا موقع جنائزيًا مفتوحًا.",
   },
   roles: { superadmin: "المدير الأعلى", admin: "المدير", strategic: "المستخدم الاستراتيجي", place_arme: "ساحة السلاح", wali: "الوالي / العامل", opcom: "أوبكوم OPCOM", tacom: "تاكوم TACOM", bluecell: "الخلية الزرقاء — العمليات", greencell: "الخلية الخضراء — اللوجستيك", orangecell: "الخلية البرتقالية — الأمن", resp_hospital: "مسؤول المستشفى", resp_shelter: "مسؤول الملجأ", resp_morgue: "مسؤول المشرحة", resp_unit: "مسؤول الوحدة", resp_equipment: "مسؤول المعدات" },
@@ -156,7 +156,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     entity_missing: "الكيان غير موجود بعد؟ أنشئه هنا وسيُسند فوراً.",
     responsibility: { hospital: "مستشفى عسكري", unit: "وحدة", shelter: "ملجأ", morgue: "مشرحة", equipment: "حظيرة المعدات" },
     role_features_title: "الوظائف حسب الدور", role_features_hint: "فعّل أو عطّل المكوّنات المسموح بها لكل دور. تكمّل هذه الحقوق التطبيق من جهة الواجهة.",
-    feature: "الوظيفة", allowed: "مسموح", reset_role: "إعادة تعيين", locked_all: "وصول كامل (مقفل)",
+    feature: "الوظيفة", reset_role: "إعادة تعيين", locked_all: "وصول كامل (مقفل)",
     select_role: "اختر دورا", empty: "لا مستخدمون.",
     cp_title: "تغيير كلمة السر", cp_hint: "أول اتصال: عيّن كلمة سرك الشخصية لتفعيل الحساب.",
     cp_new: "كلمة سر جديدة", cp_confirm: "تأكيد كلمة السر", cp_submit: "تعيين ومتابعة", cp_skip: "تجاهل الآن",
@@ -298,7 +298,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     casualties_line: "وفيات {d} · مصابون {b} · مفقودون {m}",
     affected_suffix: " · متأثرون {a}",
     type_sev: "{type} · الخطورة {sev}",
-    hosp_sat_line: "التشبّع {p}٪ · المستشفيات على أقل من 60 كم: {n}",
+    
     no_quake: "لا زلزال معتبر",
     dur_recent: "حديث (درجة خطر ضعيفة)",
     dur_deploying: "الانتشار جارٍ",
@@ -315,13 +315,13 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     slider_casualties: "ضحايا إضافيون (مصابون + مفقودون)",
     slider_affected: "أشخاص متأثرون / مُرحَّلون إضافيون",
     unit_pts: " نقطة",
-    unit_units: " وحدة",
-    unit_beds: " سرير",
+    
+    
     unit_times: " ×",
-    unit_mm: " مم",
+    
     unit_mw: " Mw",
-    unit_people: " شخص",
-    disabled: "الشاشة معطّلة من طرف الإدارة. اطلب من مسؤول إعادة تفعيلها.",
+    
+    
     title: "سيناريو «ماذا لو»",
     subtitle: "سيناريوهات الأزمة · الأثر على الوضع العام",
     choose_incident: "اختيار حادث",
@@ -335,7 +335,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     baseline: "الوضع الأساسي",
     reset: "إعادة تعيين",
     presets: "سيناريوهات جاهزة",
-    levers: "روافع السيناريو",
+    
     apply_view: "تطبيق وعرض",
     select_hint: "اختر حادثًا من الزر أعلاه لبدء السيناريو.",
     risk_evolution: "تطور الخطر",
@@ -350,7 +350,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     m_risk: "الخطر",
     m_duration: "المدة",
     m_units: "الوحدات",
-    m_hosp60: "مستشفيات <60 كم",
+    m_hosp60: "مستشفيات على أقل من 60 كم",
     m_hosp_sat: "تشبّع المستشفيات",
     m_wind: "الرياح",
     m_rain24: "أمطار 24 س",

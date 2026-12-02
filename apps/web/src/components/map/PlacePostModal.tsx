@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { nearestIncident } from "@/lib/posts";
-import { labelValue, tpl } from "@/lib/i18n/format";
+import { tpl } from "@/lib/i18n/format";
 import { postKindLabel } from "@/components/map/PostToolbox";
 
 // ============================================================================
@@ -54,7 +54,7 @@ export function PlacePostModal() {
       showToast(t.post_placed);
       setPending(null);
     } catch (err: unknown) {
-      showToast(labelValue(t, t.toast_fail, err instanceof Error ? err.message : String(err)));
+      showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy(false);
     }

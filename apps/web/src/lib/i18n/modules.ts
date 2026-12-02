@@ -370,7 +370,7 @@ export interface ModulesDict {
     model: string;
     model_ph: string;
     detect: string;
-    detected: string;
+    
     status_connected: string;
     status_offline: string;
     status_checking: string;
@@ -586,7 +586,7 @@ export interface ModulesDict {
     role_features_title: string;
     role_features_hint: string;
     feature: string;
-    allowed: string;
+    
     reset_role: string;
     locked_all: string;
     select_role: string;
@@ -748,7 +748,7 @@ export interface ModulesDict {
     casualties_line: string;
     affected_suffix: string;
     type_sev: string;
-    hosp_sat_line: string;
+    
     no_quake: string;
     dur_recent: string;
     dur_deploying: string;
@@ -765,13 +765,13 @@ export interface ModulesDict {
     slider_casualties: string;
     slider_affected: string;
     unit_pts: string;
-    unit_units: string;
-    unit_beds: string;
+    
+    
     unit_times: string;
-    unit_mm: string;
+    
     unit_mw: string;
-    unit_people: string;
-    disabled: string;
+    
+    
     title: string;
     subtitle: string;
     choose_incident: string;
@@ -785,7 +785,7 @@ export interface ModulesDict {
     baseline: string;
     reset: string;
     presets: string;
-    levers: string;
+    
     apply_view: string;
     select_hint: string;
     risk_evolution: string;

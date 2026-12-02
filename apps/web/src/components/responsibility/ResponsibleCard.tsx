@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { tpl } from "@/lib/i18n/format";
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { deployedOn, incidentChannelId, isOnlineAs, responsibleOf, type ResponsibleKind } from "@/lib/responsibles";
@@ -93,7 +94,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
       await startChatWith(r.matricule);
       afterContact?.();
     } catch (err: unknown) {
-      showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
+      showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy(false);
     }

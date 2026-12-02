@@ -5,7 +5,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { formatIncidentTime } from "@/lib/derive";
 import { dispoBadge, sevBadge, stBadge, typeLabel } from "@/lib/helpers";
 import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
-import { labelValue, tpl } from "@/lib/i18n/format";
+import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
 import { postCaption } from "@/lib/posts";
@@ -137,7 +137,7 @@ export function useSelection(): SelInfo | null {
                   clearSelection();
                   showToast(t.post_removed);
                 })
-                .catch((err: unknown) => showToast(labelValue(t, t.toast_fail, err instanceof Error ? err.message : String(err))));
+                .catch((err: unknown) => showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) })));
             }
           : undefined,
     };

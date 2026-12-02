@@ -243,7 +243,7 @@ export default function CommunicationPage() {
     if (isSelf(matricule)) return;
     void openDirect(matricule)
       .then(() => setMobileView("chat"))
-      .catch((err: unknown) => showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`));
+      .catch((err: unknown) => showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) })));
   };
   const basculerMembre = (matricule: string) =>
     setNewChanMembres((l) => (l.includes(matricule) ? l.filter((m) => m !== matricule) : [...l, matricule]));

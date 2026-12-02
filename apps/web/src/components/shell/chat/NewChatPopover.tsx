@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { tpl } from "@/lib/i18n/format";
 import { useArgos, useDict } from "@/lib/store";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/ui/Icon";
@@ -60,7 +61,7 @@ export function NewChatPopover({
       await startChatWith(matricule, limit);
       onClose();
     } catch (err: unknown) {
-      showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
+      showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy(null);
     }

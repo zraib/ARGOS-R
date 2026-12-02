@@ -29,8 +29,8 @@ export interface Dict {
   dash_undated: string;
   /** Tuile « moyens » sans aucune unité enregistrée. */
   dash_moyens_empty: string;
-  sa_loading: string; sa_init: string; sa_hotspots: string; sa_zones: string;
-  sa_anticip: string; sa_horizons: string; sa_factors: string; sa_detected: string; sa_risks: string;
+  sa_loading: string; sa_init: string; sa_hotspots: string; 
+  sa_anticip: string; sa_horizons: string; sa_factors: string; sa_risks: string;
   // --- Copilot : chrome de l'assistant ---
   cp_title: string; cp_subtitle: string; cp_open: string; cp_ready: string; cp_det_only: string;
   cp_checking: string; cp_settings: string; cp_settings_show: string; cp_settings_hide: string;
@@ -48,8 +48,8 @@ export interface Dict {
   cp_pdf_export: string; cp_pdf_download: string; cp_pdf_generating: string; cp_pdf_failed: string;
   // --- suivi aérien (feux de forêt) ---
   acft_panel: string; acft_code: string; acft_code_ph: string; acft_label: string; acft_label_ph: string;
-  acft_role: string; acft_track: string; acft_untrack: string; acft_empty: string; acft_no_signal: string;
-  acft_feed: string; acft_last_contact: string; fam_air: string; lg_aircraft: string;
+  acft_role: string; acft_track: string; acft_untrack: string; acft_empty: string; acft_no_signal: string; acft_feed_down: string; acft_add_refused: string;
+  acft_last_contact: string; fam_air: string; lg_aircraft: string;
   acft_role_waterbomber: string; acft_role_helicopter: string; acft_role_observation: string;
   acft_role_transport: string; acft_role_medevac: string;
   nav_weather: string;
@@ -200,7 +200,7 @@ export interface Dict {
   post_coords: string;
   post_search: string;
   post_available: string;
-  post_available_many: string;
+  
   post_deployed_on: string;
   post_placed_on: string;
   post_none_kind: string;
@@ -503,7 +503,7 @@ export interface Dict {
   rq_high: string;
   rq_sent: string;
   rq_failed: string;
-  rq_pending: string;
+  
   rq_queue_field: string;
   sit_title: string;
   sit_publish: string;
@@ -544,7 +544,7 @@ export interface Dict {
   dep_fail: string;
   dep_hint: string;
   dep_offline: string;
-  toast_fail: string;
+  toast_fail: string; toast_fail_why: string;
   // --- tableau de bord par incident (lot V-3) ---
   idash_title: string;
   idash_open: string;
@@ -656,10 +656,10 @@ export interface Dict {
   flood_derived_volume: string; flood_derived_q: string; flood_derived_dam: string; sim_extent: string; sim_extent_25: string; sim_extent_50: string;
   sim_run: string; sim_running: string; sim_clear: string;
   flood_area: string; flood_depth: string; flood_seed_elev: string; sim_cells: string; sim_partial: string;
-  sim_clock: string; sim_computing: string; flood_volume_ground: string; flood_volume_in: string; flood_volume_out: string; sim_reached_at: string;
+  sim_clock: string; flood_volume_ground: string; flood_volume_in: string; flood_volume_out: string; 
   sim_impacts: string; sim_none_hit: string; sim_hospitals: string; sim_units: string; sim_shelters: string; sim_cities: string;
   sim_err_seed: string; sim_err_dem: string; sim_err_elevation: string;
-  sim_play: string; sim_pause: string; sim_replay: string; sim_progress: string; flood_legend: string; flood_shallow: string; flood_deep: string;
+  sim_play: string; sim_pause: string; sim_replay: string; flood_legend: string; flood_shallow: string; flood_deep: string;
   fire_panel: string; fire_sim: string; fire_sim_hint: string; fire_fuel: string; fire_fuel_grass: string; fire_fuel_shrub: string; fire_fuel_conifer: string; fire_fuel_broadleaf: string; fire_fuel_sparse: string;
   fire_wind: string; fire_wind_from: string; fire_compass: string; fire_humidity: string; fire_temp: string; fire_weather_btn: string; fire_weather_at: string; fire_weather_fail: string;
   fire_head_ros: string; fire_lb: string; fire_area: string; fire_burning: string; fire_legend: string; fire_legend_new: string; fire_legend_old: string; fire_truncated: string;
@@ -674,9 +674,9 @@ export interface Dict {
   cl_erg_table: string; cl_spill: string; cl_spill_small: string; cl_spill_large: string;
   cl_isolation: string; cl_protect_day: string; cl_protect_night: string;
   cl_erg_missing_long: string; cl_sheet_none: string; cl_sheet_failed: string;
-  cl_none_hint: string; cl_capped: string;
+  cl_none_hint: string; 
   cl_search: string;
-  cl_count: string; cl_count_one: string;
+  
   cl_none: string;
   cl_sheet_unverified: string;
   cl_erg_missing: string;
