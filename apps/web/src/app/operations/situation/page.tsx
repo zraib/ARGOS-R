@@ -175,8 +175,8 @@ export default function DashboardPage() {
           ) : chart;
         }
         return (
-          <div className="flex h-full min-h-0 flex-col gap-3">
-            <div className="min-h-0 flex-1">{chart}</div>
+          <div className="flex flex-col gap-3">
+            <div className="h-[38dvh] min-h-[220px]">{chart}</div>
             {undated}
             <DetailTable
               caption={t.dash_evolution}
@@ -292,12 +292,13 @@ export default function DashboardPage() {
       }
       case "moyens": {
         if (chartMoyens.length === 0) return <Empty label={t.dash_moyens_empty} />;
-        const chart = <DonutChart compact={!detail} bare titre={t.chart_moyens} data={chartMoyens} />;
+        const chart = <DonutChart compact bare titre={t.chart_moyens} data={chartMoyens} />;
         if (!detail) return chart;
         const total = chartMoyens.reduce((a, d) => a + d.value, 0);
         return (
-          <div className="flex h-full min-h-0 flex-col gap-3">
-            <div className="min-h-0 flex-1">{chart}</div>
+          <div className="flex flex-col gap-4">
+            {/* Largeur bornée : sur une modale de 1 100 px, l'anneau et sa légende se perdraient de vue. */}
+            <div className="mx-auto w-full max-w-lg py-2">{chart}</div>
             <DetailTable
               caption={t.chart_moyens}
               cols={[si.col_state, si.col_count, si.col_share]}
@@ -343,8 +344,8 @@ export default function DashboardPage() {
         if (!detail) return chart;
         const total = data.reduce((a, d) => a + d.value, 0);
         return (
-          <div className="flex h-full min-h-0 flex-col gap-3">
-            <div className="min-h-0 flex-1">{chart}</div>
+          <div className="flex flex-col gap-4">
+            <div>{chart}</div>
             <DetailTable
               caption={m.analytics.severity_dist}
               cols={[t.col_sev, si.col_count, si.col_share]}
@@ -480,8 +481,10 @@ export default function DashboardPage() {
 
       {/* Tuile agrandie : même donnée, PLUS de détail (graphique à l'aise +
           table des valeurs). `dvh` et non `vh` pour la barre d'adresse mobile. */}
-      <Modal open={expanded !== null} size="2xl" title={expanded ? titleOf[expanded] : ""} onClose={() => setExpanded(null)}>
-        <div className="h-[65dvh] overflow-y-auto sm:h-[72dvh] lg:h-[80dvh]">{expanded && body(expanded, true)}</div>
+      <Modal open={expanded !== null} size={expanded && FULL_HEIGHT.has(expanded) ? "2xl" : "xl"} title={expanded ? titleOf[expanded] : ""} onClose={() => setExpanded(null)}>
+        <div className={cn("overflow-y-auto", expanded && FULL_HEIGHT.has(expanded) ? "h-[65dvh] sm:h-[72dvh] lg:h-[80dvh]" : "max-h-[65dvh] sm:max-h-[72dvh] lg:max-h-[80dvh]")}>
+          {expanded && body(expanded, true)}
+        </div>
       </Modal>
 
       {/* Modale détail d'incident (clic sur une ligne / une catégorie) */}
@@ -494,6 +497,12 @@ export default function DashboardPage() {
   );
 }
 
+/**
+ * Tuiles dont le corps défile par colonnes : agrandies, il leur faut une hauteur
+ * fixe. Les autres (graphique + table) prennent la hauteur de leur contenu, sans
+ * laisser un grand vide sous trois lignes de valeurs.
+ */
+const FULL_HEIGHT: ReadonlySet<TileId> = new Set<TileId>(["casualties", "incidents"]);
 const SUBHEAD = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 /** Liste défilante d'une colonne de tuile ; le rembourrage laisse voir l'anneau de focus. */
 const LIST = "flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-0.5 pe-1";

@@ -2,20 +2,19 @@ export type Tone = "red" | "amber" | "gold" | "green" | "blue" | "gray" | "purpl
 export type PillSize = "sm" | "md";
 
 const TONES: Record<Tone, string> = {
-  red: "bg-danger-500/15 text-danger-500",
-  amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  red: "bg-danger-500/15 text-red-700 dark:text-danger-400",
+  amber: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
   gold: "bg-or-500/15 text-or-500",
-  green: "bg-green-500/15 text-green-600 dark:text-green-400",
-  blue: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
-  gray: "bg-gray-400/20 text-gray-500 dark:text-rdia-200",
-  purple: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
+  green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  blue: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+  gray: "bg-surface-3 text-fg-2",
+  purple: "bg-purple-500/15 text-purple-700 dark:text-purple-400",
 };
 
-// Un cran plus grand sur téléphone (9 px ne se lit pas au bras tendu) ;
-// densité d'origine à partir de sm.
+// Jamais sous 10 px : une pastille en capitales plus petite ne se lit pas.
 const SIZES: Record<PillSize, string> = {
-  sm: "px-1.5 py-px text-[10px] sm:text-[9px]",
-  md: "px-2 py-0.5 text-[11px] sm:text-[10px]",
+  sm: "px-1.5 py-px text-[10px]",
+  md: "px-2 py-0.5 text-[11px]",
 };
 
 /** Petite pastille de statut colorée pour les statuts hors des six types de Badge. */

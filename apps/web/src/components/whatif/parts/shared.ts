@@ -161,9 +161,13 @@ export function signed(delta: number): string {
   return delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
 }
 
-/** Durée écoulée, compacte : « 45 min », « 3 h 07 ». */
+/**
+ * Durée écoulée, compacte : « 45 min », « 3 h 07 ». Les isolats de direction
+ * (U+2066 … U+2069) gardent l'ordre des chiffres dans une phrase en arabe.
+ */
 export function fmtDuration(min: number): string {
-  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
+  const d = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
+  return `\u2066${d}\u2069`;
 }
 
 // Flèches de sens d'un écart. La forme porte l'information ; la couleur ne

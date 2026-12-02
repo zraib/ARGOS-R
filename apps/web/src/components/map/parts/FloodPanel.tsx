@@ -147,7 +147,6 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
       <div className="shrink-0 border-b border-line px-3 py-2">
         <Segmented
           label={c.flood_views}
-          className="w-full [&>button]:flex-1 [&>button]:justify-center"
           value={view}
           onChange={setView}
           options={[

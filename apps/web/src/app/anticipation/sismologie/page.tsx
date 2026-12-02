@@ -268,7 +268,7 @@ export default function SeismologiePage() {
                         <Detail label={f.seis_col_time} value={fmtUTC(q.time)} mono />
                         {open && details(q)}
                       </dl>
-                      <button type="button" className="btn-secondaire min-h-[44px] text-sm" onClick={() => seeOnMap(q)}>
+                      <button type="button" className="btn-discret min-h-[44px] border border-line text-sm" onClick={() => seeOnMap(q)}>
                         <Icon path={UI_ICONS.map} size={14} /> {f.seis_on_map}
                       </button>
                     </div>

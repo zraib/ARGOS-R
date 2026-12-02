@@ -240,11 +240,15 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <ContextBar />
           {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
-              375 px amputerait le contenu de 13 %. */}
+              375 px amputerait le contenu de 13 %. La marge basse laisse le
+              dernier élément d'une page défiler AU-DESSUS des boutons flottants
+              (assistant, conversations) au lieu de rester dessous. */}
           <main
             id="contenu"
             tabIndex={-1}
-            className={`flex min-h-0 flex-1 flex-col outline-none ${bleed ? "relative overflow-hidden" : "overflow-y-auto p-3 sm:p-4 lg:p-6"}`}
+            className={`flex min-h-0 flex-1 flex-col outline-none ${
+              bleed ? "relative overflow-hidden" : `overflow-y-auto p-3 sm:p-4 lg:p-6 ${aiVisible || commsVisible ? "pb-24 sm:pb-24 lg:pb-24" : ""}`
+            }`}
           >
             {moduleDisabled ? <DisabledNotice /> : children}
           </main>

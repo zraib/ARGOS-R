@@ -211,7 +211,7 @@ export function IncidentsPanel({
             <>
               <DonutChart titre={t.dash_by_type} data={donut} bare />
               {rows[0] && (
-                <p className="mt-1 truncate text-center text-xs text-fg-2" title={tpl(bl.top_category, { name: rows[0].label, pct: share(rows[0].n) })}>
+                <p className="mt-1 text-center text-xs leading-snug text-fg-2">
                   {tpl(bl.top_category, { name: rows[0].label, pct: share(rows[0].n) })}
                 </p>
               )}

@@ -38,7 +38,7 @@ export const ANTICIPATION_EN: AnticipationDict = {
     list_title: "Recorded earthquakes",
     list_count: "{n} event(s)",
     loading: "Reading the seismic feed…",
-    depth_avg: "Average depth",
+    depth_avg: "Avg. depth",
     details_show: "Show details",
     details_hide: "Hide details",
     legend: "Magnitude scale",

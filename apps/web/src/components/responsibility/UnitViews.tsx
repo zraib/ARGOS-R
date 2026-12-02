@@ -7,7 +7,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { StatTile } from "@/components/ui/StatTile";
+import { KpiTile } from "@/components/responsibility/KpiTile";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Panel } from "@/components/ui/Panel";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -62,10 +62,10 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
       {children}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={m.resp.u_effectif} value={unit.eff} icon={KPI_ICONS.personnel} tint="gray" />
-        <StatTile label={m.resp.u_readiness} value={`${unit.readiness} %`} icon={UI_ICONS.activity} tint={LEVEL_TINT[level]} />
-        <StatTile label={m.resp.u_posture} value={<span className="text-lg">{m.resp.unit_dispo[unit.dispo]}</span>} icon={UI_ICONS.shield} tint="gray" />
-        <StatTile label={m.resp.u_missions} value={myIncidents.length} icon={KPI_ICONS.incidents} tint={myIncidents.length > 0 ? "blue" : "gray"} />
+        <KpiTile label={m.resp.u_effectif} value={unit.eff} icon={KPI_ICONS.personnel} tint="gray" />
+        <KpiTile label={m.resp.u_readiness} value={`${unit.readiness} %`} icon={UI_ICONS.activity} tint={LEVEL_TINT[level]} />
+        <KpiTile label={m.resp.u_posture} value={<span className="text-lg">{m.resp.unit_dispo[unit.dispo]}</span>} icon={UI_ICONS.shield} tint="gray" />
+        <KpiTile label={m.resp.u_missions} value={myIncidents.length} icon={KPI_ICONS.incidents} tint={myIncidents.length > 0 ? "blue" : "gray"} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

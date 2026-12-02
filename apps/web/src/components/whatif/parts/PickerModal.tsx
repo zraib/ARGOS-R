@@ -44,7 +44,8 @@ export function PickerModal({
 
   return (
     <Modal open title={w.picker_title} onClose={onClose} size="lg">
-      <div className="flex flex-col gap-3 max-sm:pt-3.5">
+      {/* La modale s'ouvre hors du cadre de l'application : le sens de lecture se redonne ici. */}
+      <div dir={lang === "ar" ? "rtl" : "ltr"} className="flex flex-col gap-3 max-sm:pt-3.5">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />

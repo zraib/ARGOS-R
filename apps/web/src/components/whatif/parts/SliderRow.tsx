@@ -60,21 +60,23 @@ export function SliderRow({ cfg, value, onChange }: { cfg: SliderCfg; value: num
           {fmt(value)}
         </output>
       </div>
-      <div className="relative flex h-7 items-center max-lg:my-1 max-lg:h-11">
+      {/* Le rail va toujours de gauche à droite, comme l'échelle chiffrée : le
+          libellé d'un levier peut ainsi dire « à droite » dans les trois langues. */}
+      <div dir="ltr" className="relative flex h-7 items-center max-lg:my-1 max-lg:h-11">
         <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-surface-3" />
         {changed && (
           <span
             aria-hidden
             className="pointer-events-none absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-sec/70"
-            style={{ insetInlineStart: at(lo), insetInlineEnd: `calc(100% - ${at(hi)})` }}
+            style={{ left: at(lo), right: `calc(100% - ${at(hi)})` }}
           />
         )}
         {/* Repère de la valeur de base : on voit d'où l'on est parti. */}
         <span
           aria-hidden
           title={md.simu.whatif.lever_default}
-          className="pointer-events-none absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-line-strong rtl:translate-x-1/2"
-          style={{ insetInlineStart: at(origin) }}
+          className="pointer-events-none absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-line-strong"
+          style={{ left: at(origin) }}
         />
         <input
           id={id}
@@ -88,7 +90,7 @@ export function SliderRow({ cfg, value, onChange }: { cfg: SliderCfg; value: num
           className={RANGE}
         />
       </div>
-      <div dir="ltr" className="flex justify-between font-mono text-[11px] tabular-nums text-fg-3 rtl:flex-row-reverse" aria-hidden>
+      <div dir="ltr" className="flex justify-between font-mono text-[11px] tabular-nums text-fg-3" aria-hidden>
         <span>{fmt(cfg.min)}</span>
         <span>{fmt(cfg.max)}</span>
       </div>

@@ -265,7 +265,9 @@ function CartesClassement({ candidats }: { candidats: Candidat[] }) {
   return (
     <ol className="flex flex-col gap-2 md:hidden">
       {candidats.map((k, i) => (
-        <li key={k.id} className={`flex flex-col gap-2.5 rounded-xl border p-3 ${k.couvre ? "border-accent/40 bg-accent-fill/10" : "border-line bg-surface"}`}>
+        // Qui couvre le besoin porte un liseré d'accent, pas un fond teinté : les
+        // libellés discrets y perdraient leur contraste.
+        <li key={k.id} className={`flex flex-col gap-2.5 rounded-xl border bg-surface p-3 ${k.couvre ? "border-accent/50 border-s-[3px] border-s-accent" : "border-line"}`}>
           <div className="flex items-start gap-2.5">
             <span className="mt-px w-5 shrink-0 font-mono text-[13px] font-semibold tabular-nums text-fg-2">{i + 1}</span>
             <div className="min-w-0 flex-1">

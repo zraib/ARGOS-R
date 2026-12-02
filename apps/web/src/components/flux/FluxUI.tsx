@@ -17,8 +17,9 @@ export const MICRO = "surtitre";
 /**
  * Tuile d'indicateur : carré d'icône teinté + libellé + valeur (chiffres
  * tabulaires) + sous-ligne. Même gabarit que `ui/StatTile` ; elle s'en
- * distingue par sa sous-ligne posée SOUS la valeur et tronquée — un nom de
- * région ou d'établissement y tient, là où il déborderait à côté du chiffre.
+ * distingue par sa sous-ligne posée SOUS la valeur, sur deux lignes au plus —
+ * un nom de région ou d'établissement y tient, là où il déborderait à côté du
+ * chiffre.
  *
  * `iconWrap`, `valueColor` et `subColor` sont des classes : à réserver aux
  * couleurs d'état, la valeur par défaut étant l'encre du texte.
@@ -41,8 +42,8 @@ export function StatTile({
       </span>
       <div className="min-w-0">
         <div className="truncate text-xs text-fg-2">{label}</div>
-        <div className={`mt-0.5 text-2xl font-semibold leading-none tabular-nums ${valueColor}`}>{value}</div>
-        {sub != null && <div className={`mt-1 truncate text-[11px] font-medium ${subColor}`}>{sub}</div>}
+        <div className={`mt-0.5 whitespace-nowrap text-2xl font-semibold leading-none tabular-nums ${valueColor}`}>{value}</div>
+        {sub != null && <div className={`mt-1 line-clamp-2 break-words text-[11px] font-medium leading-snug ${subColor}`}>{sub}</div>}
       </div>
     </div>
   );

@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { StatTile } from "@/components/ui/StatTile";
+import { KpiTile } from "@/components/responsibility/KpiTile";
 import { Modal } from "@/components/ui/Modal";
 import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
@@ -101,24 +101,24 @@ export function HospitalDashboard({ hid, children }: { hid: string; children?: R
       {children}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
+        <KpiTile
           label={m.resp.beds_free}
           value={declare ? hosp.lits - hosp.occ : "—"}
           sub={declare ? tpl(s.rs_of_total, { t: hosp.lits }) : nr}
           icon={KPI_ICONS.beds}
           tint={declare ? LEVEL_TINT[occLevel(occPct)] : "gray"}
         />
-        <StatTile
+        <KpiTile
           label={m.resp.icu_free}
           value={declare ? hosp.rea - hosp.reaOcc : "—"}
           sub={declare ? tpl(s.rs_of_total, { t: hosp.rea }) : nr}
           icon={UI_ICONS.heart}
           tint={declare ? LEVEL_TINT[occLevel(reaPct)] : "gray"}
         />
-        <StatTile label={m.resp.staff} value={declare ? hosp.staff : "—"} sub={declare ? undefined : nr} icon={KPI_ICONS.personnel} tint="gray" />
+        <KpiTile label={m.resp.staff} value={declare ? hosp.staff : "—"} sub={declare ? undefined : nr} icon={KPI_ICONS.personnel} tint="gray" />
         {/* Ambulances en valeur, hélicoptères en complément : « 24 + 3 » ne
             tenait pas sur une ligne dans une tuile étroite. */}
-        <StatTile label={m.hospinet.ambulances} value={declare ? hosp.amb : "—"} sub={declare ? tpl(s.rs_heli_n, { n: hosp.heli }) : nr} icon={UI_ICONS.ambulance} tint="gray" />
+        <KpiTile label={m.hospinet.ambulances} value={declare ? hosp.amb : "—"} sub={declare ? tpl(s.rs_heli_n, { n: hosp.heli }) : nr} icon={UI_ICONS.ambulance} tint="gray" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

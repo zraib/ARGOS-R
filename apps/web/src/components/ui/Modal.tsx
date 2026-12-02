@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { useDict } from "@/lib/store";
 
 // Largeurs maximales appliquées seulement à partir de `sm` : sous ce seuil la
 // modale occupe toute la largeur de l'écran (feuille ancrée en bas).
@@ -46,6 +47,7 @@ const PILE: symbol[] = [];
  * ouverte passe au-dessus.
  */
 export function Modal({ open, title, onClose, size = "lg", children }: ModalProps) {
+  const t = useDict();
   const panneau = useRef<HTMLDivElement>(null);
   const id = useRef<symbol>(Symbol("modal"));
   // Le portail n'a de cible qu'après le montage : au rendu serveur, rien.
@@ -153,11 +155,12 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
         className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-overlay animate-fade-in-up sm:rounded-2xl ${SIZES[size]}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pb-3 pt-4 sm:border-b-0 sm:px-6 sm:pb-5 sm:pt-6">
-          <h2 className="min-w-0 truncate text-base font-semibold text-fg">{title}</h2>
+          {/* Deux lignes au plus : un titre long (nom d'établissement) reste lisible. */}
+          <h2 className="line-clamp-2 min-w-0 text-base font-semibold leading-snug text-fg">{title}</h2>
           <button
             className="cible-tactile -me-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t.cp_close}
           >
             <Icon path={UI_ICONS.close} size={16} strokeWidth={2} />
           </button>

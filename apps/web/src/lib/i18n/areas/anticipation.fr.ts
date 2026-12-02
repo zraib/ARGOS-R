@@ -42,7 +42,7 @@ export const ANTICIPATION_FR = {
     list_title: "Séismes enregistrés",
     list_count: "{n} événement(s)",
     loading: "Lecture du flux sismique…",
-    depth_avg: "Profondeur moyenne",
+    depth_avg: "Prof. moyenne",
     details_show: "Afficher le détail",
     details_hide: "Masquer le détail",
     legend: "Échelle de magnitude",

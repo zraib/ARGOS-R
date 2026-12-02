@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { StatTile } from "@/components/ui/StatTile";
+import { KpiTile } from "@/components/responsibility/KpiTile";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -88,16 +88,16 @@ export function MorgueDashboard({ mid, children }: { mid: string; children?: Rea
       {children}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
+        <KpiTile
           label={m.resp.g_places_free}
           value={site.capacity - open.length}
           sub={tpl(m.sante.rs_of_total, { t: site.capacity })}
           icon={KPI_ICONS.beds}
           tint={LEVEL_TINT[loadLevel(pct)]}
         />
-        <StatTile label={m.resp.g_unidentified} value={byStatus("unidentified")} icon={UI_ICONS.users} tint={byStatus("unidentified") > 0 ? "amber" : "gray"} />
-        <StatTile label={m.resp.g_in_progress} value={byStatus("in_progress")} icon={UI_ICONS.clock} tint={byStatus("in_progress") > 0 ? "blue" : "gray"} />
-        <StatTile label={m.resp.g_released} value={byStatus("released")} icon={UI_ICONS.check} tint="gray" />
+        <KpiTile label={m.resp.g_unidentified} value={byStatus("unidentified")} icon={UI_ICONS.users} tint={byStatus("unidentified") > 0 ? "amber" : "gray"} />
+        <KpiTile label={m.resp.g_in_progress} value={byStatus("in_progress")} icon={UI_ICONS.clock} tint={byStatus("in_progress") > 0 ? "blue" : "gray"} />
+        <KpiTile label={m.resp.g_released} value={byStatus("released")} icon={UI_ICONS.check} tint="gray" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { StatTile } from "@/components/ui/StatTile";
+import { KpiTile } from "@/components/responsibility/KpiTile";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Panel } from "@/components/ui/Panel";
 import { Pill, type Tone } from "@/components/ui/Pill";
@@ -81,16 +81,16 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
       {children}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
+        <KpiTile
           label={m.resp.s_places_free}
           value={shelter.capacity - shelter.occupants}
           sub={tpl(m.sante.rs_of_total, { t: shelter.capacity })}
           icon={KPI_ICONS.beds}
           tint={LEVEL_TINT[loadLevel(pct)]}
         />
-        <StatTile label={m.resp.s_occupants} value={shelter.occupants} icon={KPI_ICONS.personnel} tint="gray" />
-        <StatTile label={m.resp.s_staff} value={shelter.staff} icon={UI_ICONS.users} tint="gray" />
-        <StatTile label={m.resp.s_supplies} value={<span className="text-lg">{m.resp.supply[shelter.supplies]}</span>} icon={UI_ICONS.package} tint={SUPPLY_TINT[shelter.supplies]} />
+        <KpiTile label={m.resp.s_occupants} value={shelter.occupants} icon={KPI_ICONS.personnel} tint="gray" />
+        <KpiTile label={m.resp.s_staff} value={shelter.staff} icon={UI_ICONS.users} tint="gray" />
+        <KpiTile label={m.resp.s_supplies} value={<span className="text-lg">{m.resp.supply[shelter.supplies]}</span>} icon={UI_ICONS.package} tint={SUPPLY_TINT[shelter.supplies]} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

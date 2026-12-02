@@ -6,6 +6,7 @@ import { tpl } from "@/lib/i18n/format";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { StatTile } from "@/components/ui/StatTile";
+import { StatTile as FluxStatTile } from "@/components/flux/FluxUI";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { Avatar } from "@/components/ui/Avatar";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -76,8 +77,10 @@ export default function OrsecPage() {
   return (
     <div className="flex animate-fade-in flex-col gap-4">
       {/* État du plan — le niveau est celui que sert `/alert-level`. */}
+      {/* Le bloc du niveau garde une largeur plancher : en dessous, l'activation
+          et le bouton passent à la ligne au lieu de le recouvrir. */}
       <section aria-label={m.orsec.plan_level} className="carte flex flex-wrap items-center gap-x-6 gap-y-4 p-4">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
+        <div className="flex min-w-[15rem] flex-1 items-center gap-4">
           <div aria-hidden className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-[30px] font-semibold leading-none tabular-nums ${ls.chip}`}>
             {b.planLevel}
           </div>
@@ -99,7 +102,7 @@ export default function OrsecPage() {
         )}
         <button
           type="button"
-          className="btn-secondaire min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]"
+          className="btn-secondaire ms-auto min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]"
           title={a.orsec.fullscreen_hint}
           onClick={toggleFullscreen}
         >
@@ -115,7 +118,13 @@ export default function OrsecPage() {
           <StatTile label={m.orsec.n_dead} value={b.casualties.dead} icon={KPI_ICONS.incidents} tint="danger" />
           <StatTile label={m.orsec.n_injured} value={b.casualties.injured} icon={UI_ICONS.ambulance} tint="amber" />
           <StatTile label={m.orsec.n_missing} value={b.casualties.missing} icon={UI_ICONS.search} tint="gray" />
-          <StatTile label={m.orsec.n_rescued} value={dash(b.casualties.rescued)} icon={UI_ICONS.shield} tint="green" sub={b.casualties.rescued === null ? m.orsec.not_provided : undefined} />
+          <FluxStatTile
+            label={m.orsec.n_rescued}
+            value={dash(b.casualties.rescued)}
+            icon={UI_ICONS.shield}
+            iconWrap="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+            sub={b.casualties.rescued === null ? m.orsec.not_provided : undefined}
+          />
         </div>
       </section>
 

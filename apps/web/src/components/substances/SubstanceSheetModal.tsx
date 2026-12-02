@@ -153,8 +153,9 @@ export function SubstanceSheetModal({ summary, onClose }: Props) {
 
   return (
     <Modal open title={nom} onClose={onClose} size="xl">
-      {/* Sur téléphone l'en-tête de la modale est souligné : le contenu s'en détache. */}
-      <div className="flex flex-col gap-5 max-sm:pt-3.5">
+      {/* La modale s'ouvre hors du cadre de l'application : le sens de lecture
+          se redonne ici. Sur téléphone son en-tête est souligné, le contenu s'en détache. */}
+      <div dir={lang === "ar" ? "rtl" : "ltr"} className="flex flex-col gap-5 max-sm:pt-3.5">
         {/* --- identité : ce qui est lu sur la citerne ---------------------- */}
         <section aria-label={c.ident} className="flex flex-col gap-3">
           <div className="flex items-start gap-4">

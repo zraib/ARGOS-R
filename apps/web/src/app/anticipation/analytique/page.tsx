@@ -2,13 +2,12 @@
 
 import { useMemo, type ReactNode } from "react";
 import { useArgos, useModules, useDict } from "@/lib/store";
-import { StatTile } from "@/components/ui/StatTile";
 import { Panel } from "@/components/ui/Panel";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { ChartCard, type ChartDatum } from "@/components/charts/ChartCard";
 import { DonutChart } from "@/components/charts/DonutChart";
 import { SERIE } from "@/components/charts/palette";
-import { LivePill } from "@/components/flux/FluxUI";
+import { LivePill, StatTile } from "@/components/flux/FluxUI";
 import { KPI_ICONS, NAV_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 
@@ -20,6 +19,14 @@ import { tpl } from "@/lib/i18n/format";
 // qui se lit est le chiffre : il reste dans l'encre du texte, la couleur ne
 // sert qu'à signaler un état (pastille, gravité haute).
 // ============================================================================
+
+/** Pastille d'icône d'un indicateur : une couleur d'état, ou le neutre. */
+const TEINTE = {
+  info: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  neutre: "bg-surface-3 text-fg-2",
+  nominal: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  tendu: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+} as const;
 
 /** Un petit chiffre libellé — le même gabarit que les chiffres de l'accueil. */
 function Chiffre({ label, value, unit, alert }: { label: string; value: string | number; unit?: string; alert?: boolean }) {
@@ -95,15 +102,18 @@ export default function AnalytiquePage() {
 
   // Délais d'intervention et utilisation globale : ARGOS ne les mesure pas
   // encore (l'API rend `null`). La tuile le dit au lieu d'afficher un chiffre.
-  const minutes = (v: number | null) => (v === null ? "—" : `${v} ${ma.minutes}`);
-  const kpis: { label: string; value: string; icon: string; tint: "or" | "danger" | "green" | "blue"; sub: string }[] = [
-    { label: ma.kpi_response, value: minutes(a.kpis.avgResponse), icon: KPI_ICONS.incidents, tint: "blue", sub: ma.not_tracked },
-    { label: ma.kpi_evac_admit, value: minutes(a.kpis.evacAdmit), icon: KPI_ICONS.beds, tint: "or", sub: ma.not_tracked },
+  const minutes = (v: number | null) => (v === null ? "—" : `${v}\u00a0${ma.minutes}`);
+  const pourcent = (v: number | null) => (v === null ? "—" : `${v}\u00a0%`);
+  // La sous-ligne se pose SOUS la valeur (tuile de `FluxUI`) : à côté du
+  // chiffre, « Non suivi pour l'instant » se brisait en trois lignes au téléphone.
+  const kpis: { label: string; value: string; icon: string; teinte: string; sub: string }[] = [
+    { label: ma.kpi_response, value: minutes(a.kpis.avgResponse), icon: KPI_ICONS.incidents, teinte: TEINTE.info, sub: ma.not_tracked },
+    { label: ma.kpi_evac_admit, value: minutes(a.kpis.evacAdmit), icon: KPI_ICONS.beds, teinte: TEINTE.neutre, sub: ma.not_tracked },
     {
-      label: ma.kpi_closed, value: a.kpis.closedRate === null ? "—" : `${a.kpis.closedRate} %`, icon: KPI_ICONS.units,
-      tint: (a.kpis.closedRate ?? 0) >= 50 ? "green" : "or", sub: tpl(ma.kpi_remaining, { n: openCount }),
+      label: ma.kpi_closed, value: pourcent(a.kpis.closedRate), icon: KPI_ICONS.units,
+      teinte: (a.kpis.closedRate ?? 0) >= 50 ? TEINTE.nominal : TEINTE.tendu, sub: tpl(ma.kpi_remaining, { n: openCount }),
     },
-    { label: ma.kpi_util, value: a.kpis.util === null ? "—" : `${a.kpis.util} %`, icon: NAV_ICONS.res, tint: "blue", sub: ma.not_tracked },
+    { label: ma.kpi_util, value: pourcent(a.kpis.util), icon: NAV_ICONS.res, teinte: TEINTE.info, sub: ma.not_tracked },
   ];
 
   // Seuls les graphiques qui ont une source : temps de réponse et issues du
@@ -156,7 +166,7 @@ export default function AnalytiquePage() {
       {/* 1. Indicateurs. Un indicateur sans source affiche « — » et le dit. */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k) => (
-          <StatTile key={k.label} label={k.label} value={k.value} icon={k.icon} tint={k.tint} sub={k.sub} />
+          <StatTile key={k.label} label={k.label} value={k.value} icon={k.icon} iconWrap={k.teinte} sub={k.sub} />
         ))}
       </div>
 
@@ -197,7 +207,7 @@ export default function AnalytiquePage() {
               title={g.titre}
               subtitle={g.eyebrow}
               actions={g.pill ? <Pill tone={g.tone} label={g.pill} size="sm" /> : undefined}
-              className="min-h-[19rem]"
+              className="md:min-h-[19rem]"
             >
               {g.node}
             </Panel>

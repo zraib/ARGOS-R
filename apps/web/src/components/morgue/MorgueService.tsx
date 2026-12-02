@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
 import { Segmented } from "@/components/ui/Segmented";
-import { StatTile } from "@/components/ui/StatTile";
+import { KpiTile } from "@/components/responsibility/KpiTile";
 import { Table, TD, TD_MUTED, TR } from "@/components/ui/Table";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
@@ -240,16 +240,16 @@ export function MorgueService() {
     <section className="flex animate-fade-in flex-col gap-4">
       {/* --- chiffres clés du service ----------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={m.morgue.sites} value={actifs.length} sub={tpl(s.mg_sites_open, { n: ouverts.length })} icon={NAV_ICONS.morgue} tint="gray" />
-        <StatTile
+        <KpiTile label={m.morgue.sites} value={actifs.length} sub={tpl(s.mg_sites_open, { n: ouverts.length })} icon={NAV_ICONS.morgue} tint="gray" />
+        <KpiTile
           label={m.morgue.places_free}
           value={libres}
           sub={tpl(s.rs_of_total, { t: totalPlaces })}
           icon={KPI_ICONS.beds}
           tint={totalPlaces > 0 ? LEVEL_TINT[loadLevel(occGlobale, 85)] : "gray"}
         />
-        <StatTile label={m.morgue.unidentified} value={nonIdentifies} icon={UI_ICONS.users} tint={nonIdentifies > 0 ? "amber" : "gray"} />
-        <StatTile label={m.morgue.pending} value={enAttente} icon={UI_ICONS.clock} tint={enAttente > 0 ? "amber" : "gray"} />
+        <KpiTile label={m.morgue.unidentified} value={nonIdentifies} icon={UI_ICONS.users} tint={nonIdentifies > 0 ? "amber" : "gray"} />
+        <KpiTile label={m.morgue.pending} value={enAttente} icon={UI_ICONS.clock} tint={enAttente > 0 ? "amber" : "gray"} />
       </div>
 
       {/* --- barre d'outils : vue à gauche, actions à droite --------------------- */}
@@ -263,16 +263,21 @@ export function MorgueService() {
             { value: "bodies", label: m.morgue.tab_bodies, count: records.length },
           ]}
         />
-        <div className="ms-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+        {/* Au téléphone, l'actualisation reste sur la ligne des onglets et les
+            deux actions s'empilent en pleine largeur : côte à côte, leurs
+            libellés se coupaient sur deux lignes. */}
+        <span className="ms-auto">
           <IconButton icon={UI_ICONS.refresh} label={m.morgue.refresh} onClick={refresh} />
+        </span>
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:flex-col max-sm:items-stretch">
           {canCreate && (
-            <button type="button" className="btn-secondaire text-sm max-sm:flex-1" onClick={() => setAdding(true)}>
+            <button type="button" className="btn-secondaire text-sm" onClick={() => setAdding(true)}>
               <Icon path={UI_ICONS.plus} size={15} />
               {m.morgue.add}
             </button>
           )}
           {canWrite && (
-            <button type="button" className="btn-primaire text-sm max-sm:flex-1" onClick={() => setDeploying(true)}>
+            <button type="button" className="btn-primaire text-sm" onClick={() => setDeploying(true)}>
               <Icon path={UI_ICONS.truck} size={15} />
               {m.morgue.deploy}
             </button>
