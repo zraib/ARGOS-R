@@ -109,6 +109,9 @@ export const ADMIN_AR: AdminDict = {
   // --- المساعد Copilot ---
   cp_quick: "أسئلة سريعة",
   cp_size_gb: "{n} غيغابايت",
+  cp_weight_light: "خفيف",
+  cp_weight_medium: "متوسط",
+  cp_weight_heavy: "ثقيل",
   cp_model_typed: "{nom} (مُدخل يدويًا)",
   cp_local: "محلي",
   cp_col_id: "المعرّف",

@@ -11,3 +11,8 @@ export const choiceCls = (selected: boolean) =>
   `rounded-lg border px-2 py-2 text-xs font-semibold transition-colors max-lg:min-h-[44px] ${
     selected ? "border-accent bg-accent-fill/15 text-fg" : "border-line-strong text-fg-2 hover:border-accent/60 hover:text-fg"
   }`;
+// Barre d'actions d'un assistant, collée au bas du corps de la modale. Les
+// marges négatives reprennent le rembourrage de ce corps : la barre couvre
+// toute sa largeur et masque ce qui défile dessous.
+export const footerCls =
+  "sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line bg-surface px-4 pb-4 pt-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 sm:pt-4";

@@ -8,7 +8,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { KpiTile } from "@/components/responsibility/KpiTile";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -16,6 +15,7 @@ import { Pill, type Tone } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { FIELD, FormError, IconButton, LABEL, Loading, RespHeader, ROW, Section } from "@/components/responsibility/Shared";
 import type { components } from "@/lib/api-client/openapi";
+import { StatTile } from "@/components/ui/StatTile";
 
 /** Article du parc d'équipement (contrat OpenAPI). */
 export type EquipItem = components["schemas"]["EquipItem"];
@@ -78,9 +78,9 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
       {children}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <KpiTile label={m.resp.e_articles} value={items.length} icon={UI_ICONS.package} tint="gray" />
-        <KpiTile label={m.resp.e_below} value={belowThreshold.length} icon={UI_ICONS.alert} tint={belowThreshold.length > 0 ? "danger" : "green"} />
-        <KpiTile label={m.resp.e_oos} value={outOfService.length} icon={UI_ICONS.power} tint={outOfService.length > 0 ? "amber" : "green"} />
+        <StatTile label={m.resp.e_articles} value={items.length} icon={UI_ICONS.package} tint="gray" />
+        <StatTile label={m.resp.e_below} value={belowThreshold.length} icon={UI_ICONS.alert} tint={belowThreshold.length > 0 ? "danger" : "green"} />
+        <StatTile label={m.resp.e_oos} value={outOfService.length} icon={UI_ICONS.power} tint={outOfService.length > 0 ? "amber" : "green"} />
       </div>
 
       <Section title={m.resp.e_inventory} count={items.length}>

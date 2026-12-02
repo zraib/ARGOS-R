@@ -11,8 +11,7 @@ export function StepType({ types, lang, value, onSelect }: { types: IncidentType
   return (
     <fieldset>
       <legend className="sr-only">{t.wz1}</legend>
-      {/* Le rembourrage laisse la place à l'anneau de focus, que le défilement rognerait. */}
-      <div className="grid max-h-[46dvh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
         {types.map((def) => {
           const on = value === def.id;
           return (

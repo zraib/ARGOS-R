@@ -40,7 +40,7 @@ export function SuggestionChips({
             type="button"
             onClick={() => (isMapFocus ? onFocus(mapAction) : onAsk(qquery))}
             disabled={busy}
-            className={`rounded-full border px-2.5 py-1.5 text-start text-xs transition-colors hover:border-accent/60 hover:text-fg disabled:opacity-40 max-lg:min-h-[36px] ${
+            className={`rounded-full border px-2.5 py-1.5 text-start text-xs transition-colors hover:border-accent/60 hover:text-fg disabled:opacity-40 max-lg:min-h-[44px] ${
               prio || isMapFocus ? "border-accent/50 font-medium text-accent" : "border-line-strong text-fg-2"
             }`}
           >

@@ -1,6 +1,5 @@
 "use client";
 
-import { tpl } from "@/lib/i18n/format";
 import { useModules } from "@/lib/store";
 import type { SituationalAwareness } from "@/lib/ai/situational/types";
 import { BADGE, SEV_TONE, TONE_CLS, TUILE } from "@/components/dashboard/situational/shared";
@@ -17,7 +16,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
  */
 export function HotspotsBars({ data, totalIncidents }: { data: SituationalAwareness["pointsChauds"]; totalIncidents: number }) {
   const m = useModules();
-  const a = m.anticipation;
   if (!data.length) return <EmptyState label={m.situational.no_hotspot} />;
 
   const max = Math.max(...data.map((d) => d.poids), 0.3);
@@ -35,7 +33,7 @@ export function HotspotsBars({ data, totalIncidents }: { data: SituationalAwaren
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span
-                  aria-label={tpl(a.pred.rank, { n: i + 1 })}
+                  aria-hidden
                   className={`flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs font-semibold tabular-nums ${c.chip}`}
                 >
                   {i + 1}

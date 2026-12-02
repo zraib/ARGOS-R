@@ -3,7 +3,7 @@ export type PillSize = "sm" | "md";
 
 const TONES: Record<Tone, string> = {
   red: "bg-danger-500/15 text-red-700 dark:text-danger-400",
-  amber: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  amber: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
   gold: "bg-or-500/15 text-or-500",
   green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
   blue: "bg-blue-500/15 text-blue-700 dark:text-blue-400",

@@ -12,7 +12,7 @@ export function StatTile({
   label: string;
   value: ReactNode;
   icon: string;
-  tint?: "or" | "danger" | "green" | "blue" | "rdia" | "amber" | "gray";
+  tint?: "or" | "danger" | "green" | "blue" | "rdia" | "amber" | "gray" | "sec";
   sub?: ReactNode;
 }) {
   const tints: Record<string, string> = {
@@ -23,6 +23,8 @@ export function StatTile({
     rdia: "bg-surface-3 text-fg-2",
     amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
     gray: "bg-surface-3 text-fg-2",
+    // Couleur de la section courante : un chiffre de contexte, pas un état.
+    sec: "bg-sec/10 text-sec",
   };
   return (
     // Rembourrage réduit sur téléphone : dans une grille à deux colonnes à
@@ -32,11 +34,16 @@ export function StatTile({
         <Icon path={icon} size={20} />
       </div>
       <div className="min-w-0">
-        {/* Deux lignes au plus : tronqué, un libellé de chiffre clé ne dit plus rien. */}
-        <div className="line-clamp-2 text-xs leading-tight text-fg-2">{label}</div>
-        <div className="mt-0.5 flex items-end gap-2">
-          <span className="text-2xl font-semibold leading-none tabular-nums text-fg">{value}</span>
-          {sub && <span className="text-[11px] font-medium text-fg-3">{sub}</span>}
+        {/* Deux lignes au plus : tronqué, un libellé de chiffre clé ne dit plus
+            rien. La césure sert au libellé d'un seul mot plus large que la tuile
+            (« Approvisionnement » dans une grille à deux colonnes à 390 px). */}
+        <div className="line-clamp-2 break-words text-xs leading-tight text-fg-2">{label}</div>
+        {/* La valeur et son complément sont chacun insécables et se replient l'un
+            SOUS l'autre : « 77 % » ou « sur 30 287 » ne se coupent jamais au
+            milieu du nombre. */}
+        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="whitespace-nowrap text-2xl font-semibold leading-none tabular-nums text-fg">{value}</span>
+          {sub && <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-fg-3">{sub}</span>}
         </div>
       </div>
     </div>

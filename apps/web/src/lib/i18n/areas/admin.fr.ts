@@ -110,6 +110,9 @@ export const ADMIN_FR = {
   // --- Copilot ---
   cp_quick: "Questions rapides",
   cp_size_gb: "{n} Go",
+  cp_weight_light: "léger",
+  cp_weight_medium: "moyen",
+  cp_weight_heavy: "lourd",
   cp_model_typed: "{nom} (saisi)",
   cp_local: "local",
   cp_col_id: "ID",

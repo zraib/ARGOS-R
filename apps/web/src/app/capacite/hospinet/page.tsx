@@ -9,7 +9,6 @@ import { Pill } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Segmented } from "@/components/ui/Segmented";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { KpiTile } from "@/components/responsibility/KpiTile";
 import { tpl } from "@/lib/i18n/format";
 import { hospitalDetail } from "@/lib/derive";
 import { useHospitalWards } from "@/lib/useHospitalWards";
@@ -28,6 +27,7 @@ import { freePlaces, nearestSites, sitesOfHospital } from "@/lib/morgue";
 import { api } from "@/lib/api";
 import type { HospitalKind, MortuaryRecord } from "@/lib/types";
 import { HREF } from "@/lib/nav";
+import { StatTile } from "@/components/ui/StatTile";
 
 type Tab = "staff" | "beds" | "veh" | "field";
 type Vue = "apercu" | "etabs";
@@ -129,22 +129,22 @@ export default function HospinetPage() {
     <div className="flex animate-fade-in flex-col gap-4">
       {/* --- chiffres clés du réseau ---------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile label={t.hn_facilities} value={nf(hospitals.length)} icon={NAV_ICONS.hospitals} tint="gray" />
-        <KpiTile
+        <StatTile label={t.hn_facilities} value={nf(hospitals.length)} icon={NAV_ICONS.hospitals} tint="gray" />
+        <StatTile
           label={t.beds_free}
           value={declares.length ? nf(litsLibres) : "—"}
           icon={UI_ICONS.beds}
           tint={occPct === null ? "gray" : LEVEL_TINT[occLevel(occPct)]}
           sub={declares.length ? tpl(s.hn_free_of, { t: nf(litsTot) }) : sousTitre}
         />
-        <KpiTile
+        <StatTile
           label={t.icu}
           value={declares.length ? nf(reaLibres) : "—"}
           icon={UI_ICONS.heart}
           tint={reaPct === null ? "gray" : LEVEL_TINT[occLevel(reaPct)]}
           sub={declares.length ? tpl(s.hn_free_of, { t: nf(reaTot) }) : sousTitre}
         />
-        <KpiTile
+        <StatTile
           label={t.occupancy}
           value={occPct === null ? "—" : `${occPct} %`}
           icon={UI_ICONS.activity}

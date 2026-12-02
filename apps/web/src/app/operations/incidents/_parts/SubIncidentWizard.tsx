@@ -10,7 +10,7 @@ import { sevBadge, subTypeLabel } from "@/lib/helpers";
 import type { Incident, Severity } from "@/lib/types";
 import { SEVS } from "@/app/operations/incidents/_parts/shared";
 import { Stepper } from "@/components/incidents/wizard/Stepper";
-import { choiceCls, fieldCls, hintCls, labelCls, sectionCls } from "@/components/incidents/wizard/styles";
+import { choiceCls, fieldCls, footerCls, hintCls, labelCls, sectionCls } from "@/components/incidents/wizard/styles";
 
 
 /**
@@ -196,7 +196,7 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
         )}
 
         {/* Navigation de l'assistant : la raison d'un « Suivant » éteint est dite, pas devinée. */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+        <div className={footerCls}>
           <button type="button" className="btn-discret cible-tactile text-sm" onClick={() => (step > 1 ? setStep(step - 1) : onClose())}>
             {step > 1 ? t.prev : t.cancel}
           </button>

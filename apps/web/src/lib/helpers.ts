@@ -62,11 +62,16 @@ export function dispoBadge(dispo: UnitReadiness, t: Dict): { type: BadgeType; la
   return map[dispo];
 }
 
-/** Couleur de la barre d'occupation : vert < 75 %, or 75–89 %, rouge ≥ 90 %. */
+/**
+ * Couleur de la barre d'occupation : vert < 75 %, ambre 75–91 %, rouge ≥ 92 %.
+ * Mêmes seuils que les états écrits d'Hospinet et d'OPSnet (« tendu »,
+ * « saturé ») : une barre ne doit pas virer au rouge avant le mot. L'or est
+ * l'accent de l'interface, jamais un état.
+ */
 export function occBarClass(pct: number): string {
-  if (pct >= 90) return "bg-danger-500";
-  if (pct >= 75) return "bg-or-500";
-  return "bg-green-500";
+  if (pct >= 92) return "bg-danger-500";
+  if (pct >= 75) return "bg-amber-500";
+  return "bg-emerald-500";
 }
 
 /**

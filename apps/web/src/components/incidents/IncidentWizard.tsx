@@ -11,6 +11,7 @@ import { StepDetails } from "@/components/incidents/wizard/StepDetails";
 import { StepLocation } from "@/components/incidents/wizard/StepLocation";
 import { StepType } from "@/components/incidents/wizard/StepType";
 import { Stepper } from "@/components/incidents/wizard/Stepper";
+import { footerCls } from "@/components/incidents/wizard/styles";
 import { useDraftGeneration } from "@/components/incidents/wizard/useDraftGeneration";
 import { useLocationFields } from "@/components/incidents/wizard/useLocationFields";
 import { useWizardForm } from "@/components/incidents/wizard/useWizardForm";
@@ -189,8 +190,10 @@ export function IncidentWizard() {
         {step === 4 && <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />}
 
         {/* Navigation. Un « Suivant » éteint dit pourquoi : le motif est écrit à
-            côté, et lu par les lecteurs d'écran quand il change. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-4">
+            côté, et lu par les lecteurs d'écran quand il change. La barre reste
+            collée au bas de la modale : sur une étape longue, avancer ne demande
+            pas de faire défiler jusqu'au bout. */}
+        <div className={footerCls}>
           <button type="button" className="btn-discret cible-tactile -ms-3 text-sm" onClick={onClose}>
             {t.cancel}
           </button>

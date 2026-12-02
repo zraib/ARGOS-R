@@ -59,7 +59,7 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
   const commande =
     "cible-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40";
   const champ =
-    "min-h-9 w-full min-w-0 truncate bg-transparent px-1 font-mono text-xs text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none disabled:opacity-60 max-md:text-base";
+    "min-h-9 w-full max-lg:min-h-[44px] min-w-0 truncate bg-transparent px-1 font-mono text-xs text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none disabled:opacity-60 max-md:text-base";
   return (
     <div id={COPILOT_SETTINGS_ID} className="shrink-0 animate-fade-in border-b border-line bg-surface-2 px-4 py-3 motion-reduce:animate-none">
       <label htmlFor="copilot-model-select" className="surtitre mb-1.5 flex items-center gap-1.5">
@@ -67,7 +67,7 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
         {m.copilot.model}
       </label>
       {/* L'anneau de focus est porté par le cadre : le champ n'a pas de bord propre. */}
-      <div className="flex items-center gap-0.5 rounded-lg border border-line-strong bg-surface pe-1 ps-2 transition-colors focus-within:border-transparent focus-within:ring-2 focus-within:ring-or-500 dark:border-line">
+      <div className="flex items-center gap-0.5 rounded-lg border border-line-strong bg-surface pe-1 ps-2 transition-colors focus-within:border-transparent focus-within:ring-2 focus-within:ring-accent-fill dark:border-line">
         {!manualModelMode ? (
           <select
             id="copilot-model-select"
@@ -85,10 +85,12 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
             {ollamaTags.map((t) => {
               const gb = (t.size ?? 0) / (1024 * 1024 * 1024);
               const label = gb > 0.1 ? `${t.name} · ${tpl(a.cp_size_gb, { n: gb.toFixed(1) })}` : t.name;
-              const warn = gb >= 8 ? " 🔴" : gb >= 5.5 ? " 🟠" : gb <= 5 ? " 🟢" : "";
+              // Le poids en mémoire s'écrit : une option de liste native ne
+              // porte ni pictogramme ni couleur fiable.
+              const poids = gb >= 8 ? a.cp_weight_heavy : gb >= 5.5 ? a.cp_weight_medium : gb <= 5 ? a.cp_weight_light : "";
               return (
                 <option key={t.digest || t.name} value={t.name}>
-                  {label}{warn}
+                  {poids ? `${label} · ${poids}` : label}
                 </option>
               );
             })}

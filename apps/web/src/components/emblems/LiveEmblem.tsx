@@ -25,29 +25,32 @@ export function LiveEmblem({ section, children }: { section: SectionKey; childre
     let teardown: (() => void) | null = null;
 
     const boot = () => {
-      let cancelled = false;
+      let released = false;
       let unmount: (() => void) | null = null;
       // Le canevas est créé ici, pas par React : un contexte WebGL rendu au
       // démontage ne se rouvre pas sur le même élément.
       const canvas = document.createElement("canvas");
       canvas.className = "block h-full w-full";
       const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, depth: true, stencil: false, premultipliedAlpha: true, powerPreference: "low-power" });
+      // Pas de WebGL : on s'en tient au dessin, sans charger la scène ni rien signaler.
       if (!gl) return () => {};
       stage.appendChild(canvas);
-      import("./scene")
-        .then(({ mountEmblem }) => {
-          if (cancelled) return;
-          unmount = mountEmblem({ canvas, gl, root, section, onShow: () => setShown(true), onHide: () => setShown(false) });
-        })
-        // Module introuvable ou scène impossible à monter : le dessin fixe suffit.
-        .catch(() => {});
-      return () => {
-        cancelled = true;
+      const release = () => {
+        if (released) return;
+        released = true;
         setShown(false);
         if (unmount) unmount();
         else gl.getExtension("WEBGL_lose_context")?.loseContext();
         canvas.remove();
       };
+      import("./scene")
+        .then(({ mountEmblem }) => {
+          if (released) return;
+          unmount = mountEmblem({ canvas, gl, root, section, onShow: () => setShown(true), onHide: () => setShown(false) });
+        })
+        // Module introuvable ou scène impossible à monter : le dessin fixe suffit.
+        .catch(release);
+      return release;
     };
 
     // On n'ouvre un contexte graphique que pour un emblème qui va être vu.

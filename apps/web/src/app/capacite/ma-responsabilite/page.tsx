@@ -6,7 +6,7 @@
 // Aiguillage pur : l'entité est résolue depuis la portée ABAC servie par l'API
 // à la connexion, puis la vue de la nature correspondante est rendue.
 // Route jumelle : /ma-responsabilite/gestion (édition).
-// Vue de supervision (superadmin) : /responsabilites.
+// Vue de supervision (superadmin) : /capacite/supervision.
 // ============================================================================
 
 import { useResponsibility } from "@/lib/responsibility";

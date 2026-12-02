@@ -14,19 +14,15 @@ export const SANTE_FR = {
   hn_shown: "{n} sur {total} établissements",
   hn_none_match: "Aucun établissement ne correspond à cette recherche.",
   hn_reset_filters: "Effacer les filtres",
-  hn_open_record: "Ouvrir la fiche",
   hn_state_unknown: "Non renseigné",
   hn_free_beds: "Lits libres",
   hn_icu_free: "Réanimation libre",
   hn_free_of: "sur {t}",
   hn_detail_tabs: "Rubriques de la fiche",
-  hn_close: "Fermer",
-  hn_transfers: "Transferts annoncés",
   hn_loading: "Chargement du réseau…",
   hn_empty: "Aucun établissement enregistré dans le réseau.",
 
   // --- Hospinet : synthèse et graphiques ---
-  ia_panel_title: "Synthèse du réseau",
   ia_source_ai: "Rédigée par l'IA locale",
   ia_source_local: "Calcul direct",
   ia_offline_title: "IA locale hors ligne",
@@ -99,7 +95,6 @@ export const SANTE_FR = {
   rs_sitrep_never: "Aucun compte rendu publié",
   rs_of_total: "sur {t}",
   rs_heli_n: "hélicoptères : {n}",
-  rs_stock: "En parc",
   rs_figures: "Chiffres à tenir à jour",
   rs_figures_hint: "Ces valeurs alimentent Hospinet, OPSnet et la carte : elles ne valent que si elles sont à jour.",
 

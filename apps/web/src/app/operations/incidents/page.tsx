@@ -244,15 +244,21 @@ export default function IncidentsPage() {
     );
   };
   // Référence : le lien vers le tableau de bord de l'opération.
-  const refLink = (i: Incident): ReactNode => (
-    <Link href={incidentHref(i.id)} title={t.idash_title} className="whitespace-nowrap font-mono text-xs text-fg-2 underline-offset-2 hover:text-accent hover:underline">
+  // Dans la carte (téléphone), le lien garde sa taille mais sa zone de toucher
+  // déborde de 15 px au-dessus et au-dessous : 44 px sans agrandir la carte.
+  const refLink = (i: Incident, touch = false): ReactNode => (
+    <Link
+      href={incidentHref(i.id)}
+      title={t.idash_title}
+      className={`whitespace-nowrap font-mono text-xs text-fg-2 underline-offset-2 hover:text-accent hover:underline ${touch ? "-my-[15px] inline-block py-[15px]" : ""}`}
+    >
       {i.id}
     </Link>
   );
   // Nom : avec sous-incidents → déplie l'arborescence ; sinon → fiche détaillée.
   const nameButton = (i: Incident, subCount: number, isOpen: boolean): ReactNode => (
     <button
-      className="group flex min-w-0 items-start gap-1.5 text-start text-sm font-medium text-fg"
+      className="group flex min-w-0 items-start gap-1.5 text-start text-sm font-medium text-fg max-lg:-my-3 max-lg:py-3"
       aria-expanded={subCount > 0 ? isOpen : undefined}
       onClick={() => (subCount > 0 ? toggleExpand(i.id) : setViewInc(i))}
     >
@@ -308,9 +314,11 @@ export default function IncidentsPage() {
             { value: "archived", label: t.tab_archived, count: archivedList.length },
           ]}
         />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+        {/* Sur téléphone, les outils passent sous les onglets, sur toute la largeur :
+            à côté d'eux, il ne leur resterait qu'une demi-colonne. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-sm:basis-full">
           <SearchBox
-            className="min-w-[12rem] flex-1 sm:max-w-xs"
+            className="min-w-[9rem] flex-1 sm:min-w-[12rem] sm:max-w-xs"
             value={q}
             onChange={setQ}
             onPick={(s) => { const inc = rows.find((i) => i.id === s.id); if (inc) setViewInc(inc); }}
@@ -443,7 +451,7 @@ export default function IncidentsPage() {
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
                     <div className="min-w-0">
                       <dt className={MICRO}>{t.col_id}</dt>
-                      <dd className="truncate">{refLink(i)}</dd>
+                      <dd>{refLink(i, true)}</dd>
                     </div>
                     <div className="min-w-0">
                       <dt className={MICRO}>{t.col_time}</dt>

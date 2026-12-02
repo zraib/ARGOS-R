@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Table, TR, TD, TD_STRONG } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
+import { tpl } from "@/lib/i18n/format";
 import { Champ, ETAT_TEXTE, useNombre } from "@/components/opsnet/OpsnetParts";
 import { rankShelters, rankUnits, type ShelterRow, type UnitRow } from "@/lib/ai/opsnetAffecteur";
 
@@ -206,7 +207,7 @@ function Couverture({ rang, besoin, unite }: { rang: number | null; besoin: numb
       <span>
         {rang === null
           ? `${t.ops_not_covered} ${n(besoin)} ${unite}.`
-          : `${t.ops_covered_at} ${rang} ${rang > 1 ? t.ops_ranks : t.ops_rank} — ${n(besoin)} ${unite}.`}
+          : `${rang > 1 ? tpl(t.ops_ranks, { n: n(rang) }) : t.ops_rank} — ${n(besoin)} ${unite}.`}
       </span>
     </p>
   );

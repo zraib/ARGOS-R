@@ -10,19 +10,15 @@ export const SANTE_AR: SanteDict = {
   hn_shown: "{n} من {total} مؤسسة",
   hn_none_match: "لا توجد مؤسسة مطابقة لهذا البحث.",
   hn_reset_filters: "مسح عوامل التصفية",
-  hn_open_record: "فتح البطاقة",
   hn_state_unknown: "غير مصرَّح به",
   hn_free_beds: "الأسرّة الشاغرة",
   hn_icu_free: "أسرّة الإنعاش الشاغرة",
   hn_free_of: "من {t}",
   hn_detail_tabs: "أقسام البطاقة",
-  hn_close: "إغلاق",
-  hn_transfers: "التحويلات المعلنة",
   hn_loading: "جارٍ تحميل الشبكة…",
   hn_empty: "لا توجد أي مؤسسة مسجّلة في الشبكة.",
 
   // --- Hospinet : الخلاصة والرسوم ---
-  ia_panel_title: "خلاصة الشبكة",
   ia_source_ai: "صياغة الذكاء الاصطناعي المحلي",
   ia_source_local: "حساب مباشر",
   ia_offline_title: "الذكاء الاصطناعي المحلي غير متصل",
@@ -95,7 +91,6 @@ export const SANTE_AR: SanteDict = {
   rs_sitrep_never: "لم يُنشر أي تقرير وضعية",
   rs_of_total: "من {t}",
   rs_heli_n: "المروحيات: {n}",
-  rs_stock: "في المخزون",
   rs_figures: "أرقام يجب تحيينها",
   rs_figures_hint: "هذه القيم تغذّي Hospinet و OPSnet والخريطة: لا قيمة لها إلا إذا كانت محيَّنة.",
 

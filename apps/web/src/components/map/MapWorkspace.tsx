@@ -221,11 +221,10 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
       )}
 
       <div className="relative min-h-0 flex-1">
-        <MapCanvas />
-        <PlacePostModal />
-
-        {/* Surcouches : tout ce qui flotte sur la carte. Le conteneur ne fixe
-            pas d'ordre d'empilement — la feuille doit pouvoir passer devant
+        {/* Surcouches : tout ce qui flotte sur la carte. Elles précèdent la
+            carte dans le document — au clavier, on atteint les outils et leur
+            panneau avant le canevas — et chacune porte son rang d'empilement :
+            le conteneur n'en fixe pas, la feuille doit pouvoir passer devant
             les boutons flottants de la coquille. */}
         <div className="pointer-events-none absolute inset-0">
           {/* Rail d'outils : colonne au bord de départ (≥ lg), rangée en haut de la carte en dessous. */}
@@ -237,29 +236,6 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
               folded={etroit && openPanel !== null && feuille !== openPanel ? openPanel : null}
               onPick={choisir}
             />
-          </div>
-
-          {/* Commandes de vue : relief, fond de carte, plein écran. */}
-          <div className="absolute start-2 top-[60px] z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-start gap-1.5 lg:start-auto lg:end-3 lg:top-3 lg:gap-2">
-            <Segments
-              label={c.view_group}
-              value={map3d ? "3d" : "2d"}
-              onChange={(v) => setMap3d(v === "3d")}
-              options={[
-                { value: "2d", label: c.view_2d, hint: c.view_2d_hint },
-                { value: "3d", label: c.view_3d, hint: c.view_3d_hint },
-              ]}
-            />
-            <Segments
-              label={c.basemap}
-              value={mapSat ? "sat" : "plan"}
-              onChange={(v) => setMapSat(v === "sat")}
-              options={[
-                { value: "sat", label: t.base_sat },
-                { value: "plan", label: t.base_plan },
-              ]}
-            />
-            <ChromeButton label={full ? t.wz_exit_full : t.wz_fullscreen} icon={full ? UI_ICONS.close : UI_ICONS.expand} active={full} onClick={() => setFull((f) => !f)} />
           </div>
 
           {/* Panneau de l'outil ouvert. `key` rejoue l'ouverture à chaque changement d'outil. */}
@@ -292,6 +268,29 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
               )}
             </MapPanel>
           )}
+
+          {/* Commandes de vue : relief, fond de carte, plein écran. */}
+          <div className="absolute start-2 top-[60px] z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-start gap-1.5 lg:start-auto lg:end-3 lg:top-3 lg:gap-2">
+            <Segments
+              label={c.view_group}
+              value={map3d ? "3d" : "2d"}
+              onChange={(v) => setMap3d(v === "3d")}
+              options={[
+                { value: "2d", label: c.view_2d, hint: c.view_2d_hint },
+                { value: "3d", label: c.view_3d, hint: c.view_3d_hint },
+              ]}
+            />
+            <Segments
+              label={c.basemap}
+              value={mapSat ? "sat" : "plan"}
+              onChange={(v) => setMapSat(v === "sat")}
+              options={[
+                { value: "sat", label: t.base_sat },
+                { value: "plan", label: t.base_plan },
+              ]}
+            />
+            <ChromeButton label={full ? t.wz_exit_full : t.wz_fullscreen} icon={full ? UI_ICONS.close : UI_ICONS.expand} active={full} onClick={() => setFull((f) => !f)} />
+          </div>
 
           {/* Bord de fin : avis de la carte, puis fiche de l'élément sélectionné.
               Au bureau, la colonne s'arrête au-dessus des commandes natives —
@@ -402,6 +401,9 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
               dérive de la fumée a besoin d'être expliquée. */}
           <WindRose />
         </div>
+
+        <MapCanvas />
+        <PlacePostModal />
       </div>
     </section>
   );

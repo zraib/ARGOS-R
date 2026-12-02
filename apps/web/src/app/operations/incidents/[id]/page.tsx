@@ -189,33 +189,32 @@ export default function IncidentDashboardPage() {
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <Badge type={sev.type} label={sev.label} />
                 <Badge type={st.type} label={st.label} />
-                <span className="flex items-center gap-1.5 text-xs text-fg-2">
-                  <Icon path={UI_ICONS.clock} size={13} className="text-fg-3" />
-                  <time dateTime={at?.toISOString()}>{tpl(op.age.declared, { date: formatIncidentTime(at ? { createdAt: at.toISOString() } : i) })}</time>
-                  {age && (
-                    <>
-                      <span aria-hidden className="text-fg-3">·</span>
-                      <span className="font-semibold tabular-nums text-fg">{tpl(op.age.since, { age })}</span>
-                    </>
-                  )}
+                {/* Date et durée passent à la ligne ENTIÈRES : coupées au milieu, elles se lisent mal. */}
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <Icon path={UI_ICONS.clock} size={13} className="text-fg-3" />
+                    <time dateTime={at?.toISOString()}>{tpl(op.age.declared, { date: formatIncidentTime(at ? { createdAt: at.toISOString() } : i) })}</time>
+                  </span>
+                  {age && <span className="whitespace-nowrap font-semibold tabular-nums text-fg">{tpl(op.age.since, { age })}</span>}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 xl:max-w-[26rem] xl:justify-end">
-            <button type="button" className="btn-primaire cible-tactile text-sm max-sm:flex-1" onClick={toMap}>
+          {/* Téléphone : le geste principal sur toute la largeur, les autres deux par ligne. */}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:max-w-[26rem] xl:justify-end">
+            <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm max-sm:col-span-2" onClick={toMap}>
               <Icon path={NAV_ICONS.map} size={15} />
               {d.open_map}
             </button>
-            <Link href={HREF.dispatch} className="btn-secondaire cible-tactile text-sm max-sm:flex-1">
+            <Link href={HREF.dispatch} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
               <Icon path={NAV_ICONS.dispatch} size={15} />
               {t.nav_dispatch}
             </Link>
             {i.nrbc?.family === "C" && (
               <button
                 type="button"
-                className="btn-secondaire cible-tactile text-sm max-sm:flex-1"
+                className="btn-secondaire cible-tactile whitespace-nowrap text-sm"
                 onClick={() => {
                   showPlume(i.id);
                   toMap();
@@ -226,7 +225,7 @@ export default function IncidentDashboardPage() {
               </button>
             )}
             {stored && canReportIncident(role) && (
-              <button type="button" className="btn-discret cible-tactile text-sm" onClick={() => openWizardEdit(stored)}>
+              <button type="button" className="btn-discret cible-tactile whitespace-nowrap text-sm" onClick={() => openWizardEdit(stored)}>
                 <Icon path={UI_ICONS.edit} size={15} />
                 {t.act_edit}
               </button>

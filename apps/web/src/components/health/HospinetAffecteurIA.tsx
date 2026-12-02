@@ -311,7 +311,8 @@ export function HospinetAffecteurIA() {
           <label className="block">
             <span className="mb-1 flex items-baseline justify-between gap-3">
               <span className="text-xs font-medium text-fg-2">{t.af_victims}</span>
-              <span className="text-sm font-semibold tabular-nums text-fg">{fmtInt(Math.max(0, victims | 0))}</span>
+              {/* Le curseur annonce déjà sa valeur : répétée dans son nom, elle serait lue deux fois. */}
+              <span className="text-sm font-semibold tabular-nums text-fg" aria-hidden="true">{fmtInt(Math.max(0, victims | 0))}</span>
             </span>
             <input
               type="range"

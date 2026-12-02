@@ -41,8 +41,9 @@ export function ChromeButton({
       aria-label={label}
       aria-pressed={expanded === undefined ? active : undefined}
       aria-expanded={expanded}
-      // `box-content` : le bord s'ajoute aux 40 px, comme pour un groupe.
-      className={`pointer-events-auto box-content rounded-xl ${MAP_SURFACE} ${MAP_ICON_BTN} ${active || expanded ? MAP_BTN_ON : ""} ${className}`}
+      // `box-content` : le bord s'ajoute aux 40 px, comme pour un groupe. Enfoncé,
+      // le bord prend l'accent : l'état ne tient pas à la seule teinte du fond.
+      className={`pointer-events-auto box-content rounded-xl ${MAP_SURFACE} ${MAP_ICON_BTN} ${active || expanded ? `${MAP_BTN_ON} !border-accent` : ""} ${className}`}
     >
       <Icon path={icon} size={18} strokeWidth={2} />
     </button>
@@ -77,7 +78,7 @@ export function ToolRail<K extends string>({
 }) {
   return (
     <div
-      role="toolbar"
+      role="group"
       aria-label={label}
       className={`pointer-events-auto flex max-w-full overflow-x-auto overflow-y-hidden rounded-xl lg:flex-col lg:overflow-hidden ${MAP_SURFACE}`}
     >
@@ -99,7 +100,7 @@ export function ToolRail<K extends string>({
             {on && (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-2.5 bottom-0 h-[3px] rounded-t-full bg-accent-fill lg:inset-x-auto lg:inset-y-2.5 lg:start-0 lg:h-auto lg:w-[3px] lg:rounded-e-full lg:rounded-s-none"
+                className="absolute inset-x-2.5 bottom-0 h-[3px] rounded-t-full bg-accent lg:inset-x-auto lg:inset-y-2.5 lg:start-0 lg:h-auto lg:w-[3px] lg:rounded-e-full lg:rounded-s-none"
               />
             )}
           </button>
@@ -111,7 +112,8 @@ export function ToolRail<K extends string>({
 
 /**
  * Commutateur à deux ou trois positions (2D / 3D, Satellite / Plan). Ce sont
- * des bascules, pas des onglets : `aria-pressed` porte le choix courant.
+ * des bascules, pas des onglets : `aria-pressed` porte le choix courant, et
+ * un trait d'accent le souligne — la teinte du fond seule se distingue mal.
  */
 export function Segments<T extends string>({
   label,
@@ -139,7 +141,7 @@ export function Segments<T extends string>({
             title={o.hint}
             className={`flex h-11 min-w-[44px] items-center justify-center whitespace-nowrap px-3.5 text-[13px] font-semibold transition-colors duration-150 focus-visible:-outline-offset-2 lg:h-10 lg:min-w-[40px] ${
               i > 0 ? "border-s border-line" : ""
-            } ${on ? "bg-accent-fill/20 text-accent" : "text-fg-2 hover:bg-surface-3 hover:text-fg"}`}
+            } ${on ? "bg-accent-fill/20 text-accent shadow-[inset_0_-2px_0_rgb(var(--accent))]" : "text-fg-2 hover:bg-surface-3 hover:text-fg"}`}
           >
             {o.label}
           </button>

@@ -64,12 +64,16 @@ function Ouvrir({ href, label, title }: { href: string | null; label: string; ti
   );
 }
 
-/** Petit chiffre libellé, dans une rangée de trois. */
+/**
+ * Petit chiffre libellé, dans une rangée de trois. Le libellé précède la valeur
+ * dans le document (un `dt` avant son `dd`) ; la colonne inversée pose le
+ * chiffre au-dessus, là où l'œil le cherche.
+ */
 function Chiffre({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-2">
-      <dd className="text-xl font-semibold leading-none tabular-nums text-fg">{value}</dd>
+    <div className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-surface-2 px-3 py-2">
       <dt className="mt-1.5 truncate text-xs text-fg-2">{label}</dt>
+      <dd className="text-xl font-semibold leading-none tabular-nums text-fg">{value}</dd>
     </div>
   );
 }
@@ -217,9 +221,10 @@ export function WatchOverview() {
                     {q.mag.toFixed(1)}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium text-fg" title={q.region}>{q.region}</span>
+                    {/* `dir="auto"` : un nom de région latin se tronque par la fin, même dans une page en arabe. */}
+                    <span dir="auto" className="block truncate text-[13px] font-medium text-fg rtl:text-right" title={q.region}>{q.region}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
-                      <span className="font-mono tabular-nums">{fmtUTC(q.time)} UTC</span>
+                      <bdi className="font-mono tabular-nums">{fmtUTC(q.time)} UTC</bdi>
                       <span aria-hidden>·</span>
                       <span className="tabular-nums">{tpl(a.watch.quakes_depth, { n: Math.round(Math.abs(q.depth)) })}</span>
                       {i === 0 && <Pill tone="gray" size="sm" label={a.watch.quakes_strongest} />}

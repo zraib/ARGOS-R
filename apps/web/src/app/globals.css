@@ -336,7 +336,7 @@ body {
    mini-carte de la déclaration d'incident garde ses commandes d'origine. */
 .carte-page .maplibregl-ctrl-group:not(:empty) {
   overflow: hidden;
-  border: 1px solid rgb(var(--line));
+  border: 1px solid rgb(var(--line-strong));
   background: rgb(var(--surface) / 0.95);
   box-shadow: var(--shadow-raised);
   backdrop-filter: blur(12px);
@@ -377,7 +377,7 @@ body {
   filter: invert(1) brightness(0.86);
 }
 .carte-page .maplibregl-ctrl-attrib.maplibregl-compact {
-  border: 1px solid rgb(var(--line));
+  border: 1px solid rgb(var(--line-strong));
   background-color: rgb(var(--surface) / 0.95);
   color: rgb(var(--fg-2));
   /* Pleine opacité : à demi transparente, la mention se mêlait aux marqueurs. */
@@ -430,7 +430,7 @@ body {
   cursor: pointer;
 }
 .wx-range-neutre {
-  background: rgb(var(--line-strong));
+  background: rgb(var(--fg-3) / 0.75);
 }
 .wx-range:focus-visible {
   outline: 2px solid rgb(var(--focus));
@@ -466,11 +466,12 @@ body {
   border-radius: 9999px;
   background: transparent;
   cursor: pointer;
-  --piste: linear-gradient(to right, rgb(var(--accent)) var(--pct, 0%), rgb(var(--line-strong)) var(--pct, 0%));
+  /* Piste restante en gris soutenu : un filet pâle ne se voit pas sur la surface. */
+  --piste: linear-gradient(to right, rgb(var(--accent)) var(--pct, 0%), rgb(var(--fg-3) / 0.75) var(--pct, 0%));
 }
 /* Un curseur se lit dans le sens de l'écriture : la part parcourue aussi. */
 [dir="rtl"] .carte-range {
-  --piste: linear-gradient(to left, rgb(var(--accent)) var(--pct, 0%), rgb(var(--line-strong)) var(--pct, 0%));
+  --piste: linear-gradient(to left, rgb(var(--accent)) var(--pct, 0%), rgb(var(--fg-3) / 0.75) var(--pct, 0%));
 }
 .carte-range:disabled {
   cursor: not-allowed;
@@ -738,6 +739,10 @@ body:has(.nav-drawer.est-ouvert) {
 @media (prefers-reduced-motion: reduce) {
   .carte-panneau {
     animation: none;
+  }
+  /* Les marqueurs pulsent par une animation posée en style : même consigne. */
+  .carte-page .maplibregl-marker * {
+    animation: none !important;
   }
 }
 

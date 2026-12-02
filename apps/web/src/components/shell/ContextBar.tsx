@@ -34,7 +34,7 @@ export function ContextBar() {
       <nav aria-label={sh.top_breadcrumb} className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-2 text-[13px]">
           {area && (
-            <li className="flex shrink-0 items-center gap-2 max-sm:hidden">
+            <li className="flex shrink-0 items-center gap-2">
               <Link href={area.href} className="font-medium text-sec hover:underline">
                 {areaLabel(area.key, t)}
               </Link>

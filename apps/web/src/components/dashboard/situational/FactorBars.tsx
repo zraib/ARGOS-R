@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { tpl } from "@/lib/i18n/format";
 import { useModules } from "@/lib/store";
 import type { CriticalFactor } from "@/lib/ai/situational/types";
 import { BADGE, IMPACT_TONE, TONE_CLS, TUILE } from "@/components/dashboard/situational/shared";
@@ -31,7 +30,7 @@ export function FactorBars({ data }: { data: CriticalFactor[] }) {
         return (
           <li key={f.id} className={`flex min-w-0 items-start gap-3 ${TUILE}`}>
             <span
-              aria-label={tpl(a.pred.rank, { n: i + 1 })}
+              aria-hidden
               className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md px-1 text-xs font-semibold tabular-nums ${c.chip}`}
             >
               {i + 1}
@@ -40,7 +39,7 @@ export function FactorBars({ data }: { data: CriticalFactor[] }) {
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0 break-words text-[13px] font-semibold leading-snug text-fg">{f.label}</span>
                 {f.value !== undefined && (
-                  <span className="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{String(f.value)}</span>
+                  <bdi className="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{String(f.value)}</bdi>
                 )}
               </div>
               <div className="mt-2 flex items-center gap-2.5">

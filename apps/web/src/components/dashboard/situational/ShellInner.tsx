@@ -123,9 +123,12 @@ export function ShellInner({
 
         <dl className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-4 xl:col-span-1 xl:grid-cols-2">
           {chiffres.map((c) => (
-            <div key={c.label} className="rounded-xl border border-line bg-surface-2 px-3 py-2.5">
-              <dd className="text-2xl font-semibold leading-none tabular-nums text-fg">{c.value}</dd>
+            // Le libellé précède la valeur dans le document ; la colonne inversée
+            // pose le chiffre au-dessus.
+            <div key={c.label} className="flex flex-col-reverse justify-end rounded-xl border border-line bg-surface-2 px-3 py-2.5">
               <dt className="mt-1.5 text-xs leading-tight text-fg-2">{c.label}</dt>
+              {/* Isolé du sens d'écriture : en arabe, « +7 » s'afficherait « 7+ ». */}
+              <dd className="text-2xl font-semibold leading-none tabular-nums text-fg"><bdi>{c.value}</bdi></dd>
             </div>
           ))}
         </dl>

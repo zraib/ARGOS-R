@@ -170,7 +170,7 @@ export default function ParametresPage() {
                   <Icon path={s.icon} size={16} className={`shrink-0 ${on ? "text-sec" : "text-fg-3"}`} />
                   <span className="min-w-0 flex-1 truncate">{s.label}</span>
                   {s.id === "flags" && coupes > 0 && (
-                    <span className="rounded-full bg-amber-500/15 px-1.5 text-[11px] tabular-nums text-amber-700 dark:text-amber-400" title={a.ov_modules_off}>
+                    <span className="rounded-full bg-amber-500/15 px-1.5 text-[11px] tabular-nums text-amber-800 dark:text-amber-400" title={a.ov_modules_off}>
                       {coupes}
                       <span className="sr-only"> {a.ov_modules_off}</span>
                     </span>
@@ -395,7 +395,7 @@ function AuditPanel({ audit, chain, onRefresh }: { audit: AuditEntry[]; chain: A
               <span className="text-sm font-semibold text-fg first-letter:uppercase">
                 {chain === null ? m.settings.status_checking : chain.valid ? m.settings.audit_intact : m.settings.audit_broken}
               </span>
-              {chain && <span className="font-mono text-xs tabular-nums text-fg-2">{tpl(a.st_audit_count, { n: chain.count })}</span>}
+              {chain && <span className="text-xs tabular-nums text-fg-2">{tpl(a.st_audit_count, { n: chain.count })}</span>}
               {chain && !chain.valid && chain.brokenAt !== undefined && <Pill tone="red" label={tpl(a.st_audit_broken_at, { n: chain.brokenAt })} />}
             </div>
             <p className="mt-1 max-w-2xl text-[13px] leading-snug text-fg-2">{a.st_audit_desc}</p>
@@ -421,9 +421,11 @@ function AuditPanel({ audit, chain, onRefresh }: { audit: AuditEntry[]; chain: A
                     {roleLabel(e.role) && <div className="max-w-[200px] truncate text-[11px] text-fg-3">{roleLabel(e.role)}</div>}
                   </td>
                   <td className={TD}>
-                    <div className="flex items-center gap-2" dir="ltr">
+                    {/* Seule la route est forcée de gauche à droite : la cellule,
+                        elle, suit le sens de lecture et reste sous son en-tête. */}
+                    <div className="flex items-center gap-2">
                       {methode(e)}
-                      <span className="max-w-[340px] truncate font-mono text-xs text-fg" title={e.path}>
+                      <span className="max-w-[340px] truncate font-mono text-xs text-fg" title={e.path} dir="ltr">
                         {e.path}
                       </span>
                     </div>

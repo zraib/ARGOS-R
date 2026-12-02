@@ -84,7 +84,6 @@ export const ANTICIPATION_EN: AnticipationDict = {
     impact: { haut: "High impact", moyen: "Medium impact", faible: "Low impact" },
     trend: { stable: "Stable", up: "Rising", down: "Falling" },
     stock: { ok: "Nominal", attention: "Watch", alerte: "Alert" },
-    rank: "Rank {n}",
   },
 
   analytics: {

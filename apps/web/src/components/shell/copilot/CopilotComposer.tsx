@@ -44,7 +44,7 @@ export function CopilotComposer({
                 type="button"
                 onClick={() => onAsk(ex.query, ex.label)}
                 disabled={busy}
-                className="flex min-h-[28px] items-center whitespace-nowrap rounded-full border border-line px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-40 max-lg:min-h-[36px]"
+                className="flex min-h-[28px] items-center whitespace-nowrap rounded-full border border-line px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-40 max-lg:min-h-[44px]"
               >
                 {ex.label}
               </button>
@@ -55,8 +55,8 @@ export function CopilotComposer({
 
       <footer className="shrink-0 border-t border-line px-3 py-3 sm:px-4">
         <div className="flex items-center gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 transition-colors focus-within:border-transparent focus-within:ring-2 focus-within:ring-or-500 dark:border-line dark:bg-surface-2">
-            <kbd className="hidden shrink-0 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-fg-3 dark:bg-surface-3 dark:text-fg-2 sm:block">⌘K</kbd>
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 transition-colors focus-within:border-transparent focus-within:ring-2 focus-within:ring-accent-fill dark:border-line dark:bg-surface-2">
+            <kbd dir="ltr" className="hidden shrink-0 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-fg-3 dark:bg-surface-3 dark:text-fg-2 sm:block">⌘K</kbd>
             {/* L'anneau de focus est porté par le cadre (`focus-within`) : le
                 champ, sans bord propre, n'en dessine pas un second. */}
             <input

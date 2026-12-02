@@ -119,9 +119,9 @@ export function IncidentMosaic() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Segmented options={sevOptions} value={sev} onChange={setSev} label={mo.filter_sev} />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-sm:basis-full">
           <SearchBox
-            className="min-w-[12rem] flex-1 sm:max-w-xs"
+            className="min-w-[9rem] flex-1 sm:min-w-[12rem] sm:max-w-xs"
             value={q}
             onChange={setQ}
             onPick={(s) => router.push(incidentHref(s.id))}

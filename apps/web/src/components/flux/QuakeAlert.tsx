@@ -114,6 +114,7 @@ export function QuakeAlert() {
           <div className="flex items-start gap-3.5">
             {/* La magnitude : le premier chiffre que l'opérateur cherche. */}
             <div
+              role="img"
               aria-label={tpl(a.seis.magnitude, { m: alert.mag.toFixed(1) })}
               className={`flex h-[60px] w-[60px] shrink-0 flex-col items-center justify-center rounded-xl ${
                 isMa ? "bg-danger-500/15 text-danger-600 dark:text-danger-400" : "bg-accent-fill/15 text-accent"

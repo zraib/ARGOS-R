@@ -135,7 +135,7 @@ export function NotificationBell() {
         {total > 0 && (
           <span
             aria-hidden="true"
-            className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-500 px-1 font-mono text-[10px] font-bold leading-none text-white ring-2 ring-surface dark:ring-surface-2 lg:-end-0.5 lg:-top-0.5"
+            className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-600 px-1 font-mono text-[10px] font-bold leading-none text-white ring-2 ring-surface dark:ring-surface-2 lg:-end-0.5 lg:-top-0.5"
           >
             {total > 99 ? "99+" : total}
           </span>
@@ -193,7 +193,7 @@ export function NotificationBell() {
                           !fraiche
                             ? "bg-surface-2 text-fg-3"
                             : reset
-                              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                              ? "bg-amber-500/15 text-amber-800 dark:text-amber-400"
                               : "bg-danger-500/15 text-danger-600 dark:text-danger-400"
                         }`}
                       >
@@ -219,7 +219,7 @@ export function NotificationBell() {
                       <Icon path={UI_ICONS.hash} size={14} />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">{nomCanal(id)}</span>
-                    <span className="shrink-0 rounded-full bg-danger-500 px-1.5 font-mono text-[11px] font-bold leading-[18px] text-white">{n}</span>
+                    <span className="shrink-0 rounded-full bg-danger-600 px-1.5 font-mono text-[11px] font-bold leading-[18px] text-white">{n}</span>
                   </button>
                 </li>
               ))}

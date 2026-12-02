@@ -28,15 +28,19 @@ const TEINTE = {
   tendu: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
 } as const;
 
-/** Un petit chiffre libellé — le même gabarit que les chiffres de l'accueil. */
+/**
+ * Un petit chiffre libellé — le même gabarit que les chiffres de l'accueil : le
+ * libellé précède la valeur dans le document, la colonne inversée pose le
+ * chiffre au-dessus.
+ */
 function Chiffre({ label, value, unit, alert }: { label: string; value: string | number; unit?: string; alert?: boolean }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+    <div className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+      <dt className="mt-1.5 truncate text-xs text-fg-2">{label}</dt>
       <dd className={`text-xl font-semibold leading-none tabular-nums ${alert ? "text-danger-600 dark:text-danger-400" : "text-fg"}`}>
         {value}
         {unit && <span className="ms-1 text-xs font-medium text-fg-3">{unit}</span>}
       </dd>
-      <dt className="mt-1.5 truncate text-xs text-fg-2">{label}</dt>
     </div>
   );
 }

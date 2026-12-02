@@ -55,11 +55,12 @@ export function LanguageSwitch({ variant = "sidebar" }: { variant?: "sidebar" | 
             lang={l.id}
             tabIndex={active ? 0 : -1}
             onClick={() => setLang(l.id)}
-            className={`flex min-h-[32px] items-center justify-center rounded-[10px] px-2.5 text-[12px] font-semibold transition-colors max-lg:min-h-[40px] max-lg:min-w-[44px] ${
+            className={`flex min-h-[32px] items-center justify-center rounded-[10px] px-2.5 text-[12px] font-semibold transition-colors max-lg:min-h-[44px] max-lg:min-w-[44px] ${
               wide ? "flex-1 gap-2" : ""
             } ${active ? "bg-surface text-fg shadow-card dark:bg-surface-3" : "text-fg-2 hover:text-fg"}`}
           >
-            <span aria-hidden className={wide ? "text-[11px] text-fg-3" : undefined}>
+            {/* Sur le segment actif (fond relevé), le gris le plus discret ne se lit plus. */}
+            <span aria-hidden className={wide ? `text-[11px] ${active ? "text-fg-2" : "text-fg-3"}` : undefined}>
               {l.code}
             </span>
             {wide && <span aria-hidden>{l.name}</span>}

@@ -49,11 +49,29 @@ const BUILDERS: Record<SectionKey, (kit: Kit, parent: Group) => Model> = {
   simulation: buildSandbox,
 };
 
-// Le carré est minuscule : on le rend toujours à 2 pixels par point, plafond
-// compris pour les écrans plus denses. Sur un écran ordinaire c'est un
-// suréchantillonnage qui ne coûte rien et garde les filets nets, y compris
+// Densité de rendu, plafonnée à 2 quel que soit l'écran. Avec une carte
+// graphique, le carré est si petit qu'on le rend toujours à 2 : sur un écran
+// ordinaire c'est un suréchantillonnage gratuit, qui garde les filets nets
 // quand la carte grossit l'emblème au survol.
-const PIXEL_RATIO = 2;
+const MAX_PIXEL_RATIO = 2;
+
+/**
+ * Rendu logiciel : pas de carte graphique (poste virtualisé, bureau à
+ * distance, pilote écarté), chaque pixel est calculé par le processeur. Mesuré
+ * sur SwiftShader avec quatre emblèmes : en qualité pleine la page entière
+ * tombe entre 14 et 24 images par seconde ; sans ombres portées ni
+ * suréchantillonnage elle tient ses 55 à 60. La scène s'en tient alors à
+ * cette qualité-là.
+ */
+function isSoftwareRenderer(gl: WebGL2RenderingContext): boolean {
+  let name = String(gl.getParameter(gl.RENDERER) ?? "");
+  // Chrome et Safari masquent le nom ; Firefox le donne ici et déconseille l'extension.
+  if (/^(webkit webgl|mozilla)$/i.test(name.trim())) {
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? "");
+  }
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
 
 /** Focale longue : presque une vue isométrique, pour coller au dessin fixe. */
 const FOV = 14;
@@ -110,10 +128,10 @@ function contactShadow(): BufferGeometry {
  */
 export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: EmblemMount): () => void {
   const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" });
-  const dbg = (window as unknown as { __em?: { ratio?: number; map?: number; shadows?: boolean } }).__em ?? {};
-  renderer.setPixelRatio(dbg.ratio ?? PIXEL_RATIO);
+  const frugal = isSoftwareRenderer(gl);
+  renderer.setPixelRatio(frugal ? Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1) : MAX_PIXEL_RATIO);
   renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = dbg.shadows ?? true;
+  renderer.shadowMap.enabled = !frugal;
 
   const scene = new Scene();
   const kit = new Kit();
@@ -136,8 +154,9 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   const hemi = new HemisphereLight();
   const key = new DirectionalLight();
   key.position.set(-2.6, 4.9, 2.9);
-  key.castShadow = true;
-  key.shadow.mapSize.set(dbg.map ?? 1024, dbg.map ?? 1024);
+  key.castShadow = !frugal;
+  // 512 texels pour trois unités de large : plus d'un texel par pixel d'écran, inutile d'aller au-delà.
+  key.shadow.mapSize.set(512, 512);
   key.shadow.camera.left = key.shadow.camera.bottom = -1.5;
   key.shadow.camera.right = key.shadow.camera.top = 1.5;
   key.shadow.camera.near = 2;
@@ -193,8 +212,12 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   // --- taille : le carré suit la racine, quelle que soit la prop `size` ---
+  let side = 0;
   const fit = () => {
-    const side = Math.max(1, Math.round(root.clientWidth));
+    const next = Math.max(1, Math.round(root.clientWidth));
+    // Redimensionner efface le canevas : on ne le fait que si la taille a vraiment changé.
+    if (next === side) return;
+    side = next;
     renderer.setSize(side, side, false);
   };
   fit();

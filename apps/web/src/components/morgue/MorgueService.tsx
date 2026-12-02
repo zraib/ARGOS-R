@@ -10,7 +10,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
 import { Segmented } from "@/components/ui/Segmented";
-import { KpiTile } from "@/components/responsibility/KpiTile";
 import { Table, TD, TD_MUTED, TR } from "@/components/ui/Table";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
@@ -28,6 +27,7 @@ import { SearchBox, type Suggestion } from "@/components/ui/SearchBox";
 import { personName } from "@/lib/victims";
 import { DVI_STATUSES, type DviStatus, type MorgueSite, type MortuaryRecord } from "@/lib/types";
 import { HREF } from "@/lib/nav";
+import { StatTile } from "@/components/ui/StatTile";
 
 // ============================================================================
 // Service morgue — la vue d'ensemble de l'état-major sur la gestion des corps
@@ -240,16 +240,16 @@ export function MorgueService() {
     <section className="flex animate-fade-in flex-col gap-4">
       {/* --- chiffres clés du service ----------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile label={m.morgue.sites} value={actifs.length} sub={tpl(s.mg_sites_open, { n: ouverts.length })} icon={NAV_ICONS.morgue} tint="gray" />
-        <KpiTile
+        <StatTile label={m.morgue.sites} value={actifs.length} sub={tpl(s.mg_sites_open, { n: ouverts.length })} icon={NAV_ICONS.morgue} tint="gray" />
+        <StatTile
           label={m.morgue.places_free}
           value={libres}
           sub={tpl(s.rs_of_total, { t: totalPlaces })}
           icon={KPI_ICONS.beds}
           tint={totalPlaces > 0 ? LEVEL_TINT[loadLevel(occGlobale, 85)] : "gray"}
         />
-        <KpiTile label={m.morgue.unidentified} value={nonIdentifies} icon={UI_ICONS.users} tint={nonIdentifies > 0 ? "amber" : "gray"} />
-        <KpiTile label={m.morgue.pending} value={enAttente} icon={UI_ICONS.clock} tint={enAttente > 0 ? "amber" : "gray"} />
+        <StatTile label={m.morgue.unidentified} value={nonIdentifies} icon={UI_ICONS.users} tint={nonIdentifies > 0 ? "amber" : "gray"} />
+        <StatTile label={m.morgue.pending} value={enAttente} icon={UI_ICONS.clock} tint={enAttente > 0 ? "amber" : "gray"} />
       </div>
 
       {/* --- barre d'outils : vue à gauche, actions à droite --------------------- */}

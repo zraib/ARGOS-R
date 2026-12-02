@@ -126,9 +126,11 @@ export function TopBar() {
         })}
       </nav>
 
-      {/* Sous lg, on rappelle au moins dans quelle section l'on se trouve. */}
+      {/* Entre sm et lg, les onglets sont dans le tiroir : on rappelle ici la
+          section courante. Sur téléphone la place manque (le nom se réduisait à
+          une lettre) : c'est le fil d'Ariane, juste dessous, qui la donne. */}
       {area && (
-        <span data-section={area} className="min-w-0 truncate text-sm font-semibold text-sec lg:hidden">
+        <span data-section={area} className="min-w-0 truncate text-sm font-semibold text-sec max-sm:hidden lg:hidden">
           {areaLabel(area, t)}
         </span>
       )}

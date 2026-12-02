@@ -109,6 +109,9 @@ export const ADMIN_EN: AdminDict = {
   // --- Copilot ---
   cp_quick: "Quick questions",
   cp_size_gb: "{n} GB",
+  cp_weight_light: "light",
+  cp_weight_medium: "medium",
+  cp_weight_heavy: "heavy",
   cp_model_typed: "{nom} (typed)",
   cp_local: "local",
   cp_col_id: "ID",

@@ -83,10 +83,10 @@ export function CopilotMessage({
       triggerDownloadPdf(report);
       showToast(t.cp_pdf_download);
     } catch (err) {
-      const detail = err instanceof Error ? err.message : "erreur inattendue";
+      const detail = err instanceof Error ? err.message : m.admin.cp_err_unknown;
       showToast(`${t.cp_pdf_failed} : ${detail}`);
     }
-  }, [canExport, msg, t, showToast, sessionUser]);
+  }, [canExport, msg, t, m, showToast, sessionUser]);
 
   if (msg.role === "user") {
     return (
@@ -113,7 +113,7 @@ export function CopilotMessage({
         <span className="ms-auto font-mono text-[11px] tabular-nums text-fg-3">{msg.at}</span>
       </div>
       {msg.llmError && (
-        <p className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-xs leading-snug text-amber-700 dark:text-amber-400">
+        <p className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-1.5 text-xs leading-snug text-amber-800 dark:text-amber-400">
           <Icon path={UI_ICONS.info} size={13} className="mt-px shrink-0" />
           <span className="min-w-0 break-words">
             {m.copilot.llm_unavailable} {msg.llmError}
@@ -141,7 +141,7 @@ export function CopilotMessage({
             <button
               type="button"
               onClick={onExportPdf}
-              className="flex min-h-[28px] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg max-lg:min-h-[40px]"
+              className="flex min-h-[28px] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg max-lg:min-h-[44px]"
             >
               <Icon path={UI_ICONS.download} size={13} />
               {t.cp_pdf_export}

@@ -420,13 +420,21 @@ export function MapCanvas() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // --- le nom du bouton « recentrer » suit la langue ---
+  // --- le nom des commandes natives suit la langue ---
+  // MapLibre nomme ses boutons en anglais, une fois, à leur création : on les
+  // renomme ici, avec le bouton « recentrer » qui est le nôtre.
   useEffect(() => {
-    const btn = centerBtnRef.current;
-    if (!btn) return;
-    btn.title = c.recenter;
-    btn.setAttribute("aria-label", c.recenter);
-  }, [c.recenter]);
+    const nommer = (btn: Element | null | undefined, nom: string) => {
+      if (!btn) return;
+      btn.setAttribute("title", nom);
+      btn.setAttribute("aria-label", nom);
+    };
+    const host = containerRef.current;
+    nommer(centerBtnRef.current, c.recenter);
+    nommer(host?.querySelector(".maplibregl-ctrl-zoom-in"), c.zoom_in);
+    nommer(host?.querySelector(".maplibregl-ctrl-zoom-out"), c.zoom_out);
+    nommer(host?.querySelector(".maplibregl-ctrl-compass"), c.compass);
+  }, [c.recenter, c.zoom_in, c.zoom_out, c.compass]);
 
   // --- re-synchro des marqueurs si données / sélection / couche changent ---
   useEffect(() => {
@@ -868,7 +876,7 @@ export function MapCanvas() {
             onClick={() => setMeasureOn((o) => !o)}
             aria-pressed={measureOn}
             className={`pointer-events-auto flex h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-semibold transition-colors lg:h-10 ${MAP_SURFACE} ${
-              measureOn ? MAP_BTN_ON : "text-fg-2 hover:bg-surface-3 hover:text-fg"
+              measureOn ? `${MAP_BTN_ON} !border-accent` : "text-fg-2 hover:bg-surface-3 hover:text-fg"
             }`}
           >
             <Icon path={UI_ICONS.scale} size={16} strokeWidth={2} />

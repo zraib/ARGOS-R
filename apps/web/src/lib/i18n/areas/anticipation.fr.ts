@@ -89,7 +89,6 @@ export const ANTICIPATION_FR = {
     impact: { haut: "Impact fort", moyen: "Impact moyen", faible: "Impact faible" },
     trend: { stable: "Stable", up: "En hausse", down: "En baisse" },
     stock: { ok: "Nominal", attention: "Attention", alerte: "Alerte" },
-    rank: "Rang {n}",
   },
 
   // --- Analytique ---

@@ -22,7 +22,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
 import { Segmented } from "@/components/ui/Segmented";
-import { KpiTile } from "@/components/responsibility/KpiTile";
 import { UI_ICONS, NAV_ICONS } from "@/lib/icons";
 import { isSuperAdmin } from "@/lib/roles";
 import type { ResponsibilityKind } from "@/lib/roles";
@@ -34,6 +33,7 @@ import { UnitDashboard } from "@/components/responsibility/UnitViews";
 import { ShelterDashboard, type Shelter } from "@/components/responsibility/ShelterViews";
 import { MorgueDashboard, type MorgueSite } from "@/components/responsibility/MorgueViews";
 import { EquipmentPark } from "@/components/responsibility/EquipmentViews";
+import { StatTile } from "@/components/ui/StatTile";
 
 /** Entité supervisable, réduite à ce qu'il faut pour la lister. */
 interface Entity {
@@ -163,10 +163,10 @@ export default function SupervisionPage() {
   return (
     <section className="flex animate-fade-in flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile label={s.sv_entities} value={total} icon={UI_ICONS.shield} tint="gray" />
-        <KpiTile label={s.sv_late} value={late.length} sub={tpl(s.rs_of_total, { t: total })} icon={UI_ICONS.alert} tint={late.length > 0 ? "danger" : "green"} />
-        <KpiTile label={s.sv_holders} value={holders.length} icon={UI_ICONS.users} tint="gray" />
-        <KpiTile label={s.sv_online} value={holdersOnline} sub={tpl(s.rs_of_total, { t: holders.length })} icon={UI_ICONS.activity} tint={holdersOnline > 0 ? "green" : "gray"} />
+        <StatTile label={s.sv_entities} value={total} icon={UI_ICONS.shield} tint="gray" />
+        <StatTile label={s.sv_late} value={late.length} sub={tpl(s.rs_of_total, { t: total })} icon={UI_ICONS.alert} tint={late.length > 0 ? "danger" : "green"} />
+        <StatTile label={s.sv_holders} value={holders.length} icon={UI_ICONS.users} tint="gray" />
+        <StatTile label={s.sv_online} value={holdersOnline} sub={tpl(s.rs_of_total, { t: holders.length })} icon={UI_ICONS.activity} tint={holdersOnline > 0 ? "green" : "gray"} />
       </div>
 
       {/* Les entités muettes, toutes natures confondues : un silence est un

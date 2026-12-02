@@ -6,7 +6,7 @@ import { useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
-import { fmtInt, fmtPct, occLevel } from "@/components/health/parts/shared";
+import { fmtInt, fmtPct, occLabelKey, occLevel } from "@/components/health/parts/shared";
 
 /**
  * Occupation par service, en barres HORIZONTALES : les intitulés (« Chirurgie
@@ -42,6 +42,8 @@ export function ServicesBars({ services, big = false }: { services: HospinetFact
             <span className="flex items-baseline justify-end gap-2 tabular-nums">
               {big && <span className="hidden truncate text-xs text-fg-3 sm:inline">{tpl(m.sante.hn_svc_free, { f: fmtInt(s.free), t: fmtInt(s.total) })}</span>}
               <span className={`font-semibold ${LOAD_TEXT[level]}`}>{fmtPct(s.pct)}</span>
+              {/* Le palier n'est porté que par la couleur à l'écran : on le dit aux lecteurs d'écran. */}
+              <span className="sr-only">{m.hospinet[occLabelKey(s.pct)]}</span>
             </span>
           </li>
         );

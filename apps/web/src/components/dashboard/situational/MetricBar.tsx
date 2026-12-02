@@ -36,7 +36,7 @@ export function MetricBar({
           <span className="break-words text-xs leading-snug text-fg-2">{subtitle}</span>
         </div>
         <div className="flex shrink-0 flex-col items-end">
-          <span className="text-2xl font-semibold leading-none tabular-nums text-fg">{big}</span>
+          <bdi className="text-2xl font-semibold leading-none tabular-nums text-fg">{big}</bdi>
           {bigUnit && <span className="mt-1 text-[11px] font-medium text-fg-3">{bigUnit}</span>}
         </div>
       </div>

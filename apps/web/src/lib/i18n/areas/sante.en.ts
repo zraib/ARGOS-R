@@ -10,19 +10,15 @@ export const SANTE_EN: SanteDict = {
   hn_shown: "{n} of {total} facilities",
   hn_none_match: "No facility matches this search.",
   hn_reset_filters: "Clear filters",
-  hn_open_record: "Open record",
   hn_state_unknown: "Not reported",
   hn_free_beds: "Free beds",
   hn_icu_free: "Free ICU beds",
   hn_free_of: "of {t}",
   hn_detail_tabs: "Record sections",
-  hn_close: "Close",
-  hn_transfers: "Announced transfers",
   hn_loading: "Loading the network…",
   hn_empty: "No facility is registered in the network.",
 
   // --- Hospinet: summary and charts ---
-  ia_panel_title: "Network summary",
   ia_source_ai: "Written by the local AI",
   ia_source_local: "Direct computation",
   ia_offline_title: "Local AI offline",
@@ -95,7 +91,6 @@ export const SANTE_EN: SanteDict = {
   rs_sitrep_never: "No situation report published",
   rs_of_total: "of {t}",
   rs_heli_n: "helicopters: {n}",
-  rs_stock: "In stock",
   rs_figures: "Figures to keep current",
   rs_figures_hint: "These values feed Hospinet, OPSnet and the map: they are only worth something when up to date.",
 

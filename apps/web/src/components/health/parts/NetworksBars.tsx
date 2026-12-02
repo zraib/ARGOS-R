@@ -5,7 +5,7 @@ import { tpl } from "@/lib/i18n/format";
 import { type HospinetFacts } from "@/lib/ai/llmHospinetSummary";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
-import { fmtInt, fmtPct, occLevel } from "@/components/health/parts/shared";
+import { fmtInt, fmtPct, occLabelKey, occLevel } from "@/components/health/parts/shared";
 
 /**
  * Les deux réseaux, militaire et civil : occupation des lits, puis de la
@@ -39,6 +39,7 @@ export function NetworksBars({
                 </span>
                 <span className="shrink-0 tabular-nums text-fg-2">
                   {tpl(m.hospinet.beds_n, { n: fmtInt(n.lits) })} · <span className={`font-semibold ${LOAD_TEXT[level]}`}>{fmtPct(n.pct)}</span>
+                  <span className="sr-only">{m.hospinet[occLabelKey(n.pct)]}</span>
                 </span>
               </div>
               <span className={`block overflow-hidden rounded-full bg-surface-3 ${big ? "h-2.5" : "h-2"}`} aria-hidden="true">

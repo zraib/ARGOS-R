@@ -84,7 +84,6 @@ export const ANTICIPATION_AR: AnticipationDict = {
     impact: { haut: "أثر قوي", moyen: "أثر متوسط", faible: "أثر ضعيف" },
     trend: { stable: "مستقر", up: "في ارتفاع", down: "في انخفاض" },
     stock: { ok: "عادي", attention: "انتباه", alerte: "إنذار" },
-    rank: "المرتبة {n}",
   },
 
   analytics: {

@@ -137,7 +137,7 @@ export function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={`cible-tactile flex shrink-0 items-center justify-center rounded-lg p-2 text-fg-3 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        danger ? "hover:bg-danger-500/10 hover:text-danger-500" : "hover:bg-surface-3 hover:text-fg"
+        danger ? "hover:bg-danger-500/10 hover:text-danger-500 dark:hover:text-danger-400" : "hover:bg-surface-3 hover:text-fg"
       }`}
     >
       <Icon path={icon} size={15} />

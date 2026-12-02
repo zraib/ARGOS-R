@@ -8,7 +8,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { KpiTile } from "@/components/responsibility/KpiTile";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -26,6 +25,7 @@ import { DVI_SAMPLES, DVI_STATUSES, type DviSample, type DviStatus, type MorgueS
 import { IdentifyModal } from "@/components/morgue/IdentifyModal";
 import { SignatureField } from "@/components/morgue/SignatureField";
 import { personName, whenShort } from "@/lib/victims";
+import { StatTile } from "@/components/ui/StatTile";
 
 export type { MorgueSite, MortuaryRecord, DviStatus, DviSample };
 export { DVI_SAMPLES, DVI_STATUSES };
@@ -88,16 +88,16 @@ export function MorgueDashboard({ mid, children }: { mid: string; children?: Rea
       {children}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiTile
+        <StatTile
           label={m.resp.g_places_free}
           value={site.capacity - open.length}
           sub={tpl(m.sante.rs_of_total, { t: site.capacity })}
           icon={KPI_ICONS.beds}
           tint={LEVEL_TINT[loadLevel(pct)]}
         />
-        <KpiTile label={m.resp.g_unidentified} value={byStatus("unidentified")} icon={UI_ICONS.users} tint={byStatus("unidentified") > 0 ? "amber" : "gray"} />
-        <KpiTile label={m.resp.g_in_progress} value={byStatus("in_progress")} icon={UI_ICONS.clock} tint={byStatus("in_progress") > 0 ? "blue" : "gray"} />
-        <KpiTile label={m.resp.g_released} value={byStatus("released")} icon={UI_ICONS.check} tint="gray" />
+        <StatTile label={m.resp.g_unidentified} value={byStatus("unidentified")} icon={UI_ICONS.users} tint={byStatus("unidentified") > 0 ? "amber" : "gray"} />
+        <StatTile label={m.resp.g_in_progress} value={byStatus("in_progress")} icon={UI_ICONS.clock} tint={byStatus("in_progress") > 0 ? "blue" : "gray"} />
+        <StatTile label={m.resp.g_released} value={byStatus("released")} icon={UI_ICONS.check} tint="gray" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

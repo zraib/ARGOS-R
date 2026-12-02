@@ -100,13 +100,13 @@ export function Segmented<T extends string>({
               aria-selected={active}
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(o.value)}
-              className={`flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[13px] font-medium transition-colors max-lg:min-h-[40px] ${
+              className={`flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[13px] font-medium transition-colors max-lg:min-h-[44px] ${
                 active ? "bg-surface text-fg shadow-card dark:bg-surface-3" : "text-fg-2 hover:text-fg"
               }`}
             >
               {o.label}
               {o.count !== undefined && (
-                <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${active ? "bg-sec/15 text-sec" : "bg-surface-3 text-fg-3"}`}>{o.count}</span>
+                <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${active ? "bg-sec/15 text-fg" : "bg-surface-3 text-fg-2"}`}>{o.count}</span>
               )}
             </button>
           );

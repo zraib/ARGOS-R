@@ -38,7 +38,9 @@ function Detail({ label, value, mono }: { label: string; value: string; mono?: b
   return (
     <div className="min-w-0">
       <dt className="surtitre">{label}</dt>
-      <dd className={`mt-0.5 break-words text-[13px] text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
+      {/* Coordonnées et dates : isolées du sens d'écriture, sinon l'arabe
+          renvoie le signe « − » derrière le nombre et inverse la paire. */}
+      <dd className={`mt-0.5 break-words text-[13px] text-fg ${mono ? "font-mono tabular-nums" : ""}`}>{mono ? <bdi>{value}</bdi> : value}</dd>
     </div>
   );
 }
@@ -199,7 +201,7 @@ export default function SeismologiePage() {
                         </span>
                       </td>
                       <td className={`${TD} whitespace-nowrap font-mono text-xs tabular-nums text-fg-2`}>{Math.round(Math.abs(q.depth))} {f.seis_km}</td>
-                      <td className={`${TD} whitespace-nowrap font-mono text-xs tabular-nums text-fg-2`}>{fmtUTC(q.time)}</td>
+                      <td className={`${TD} whitespace-nowrap font-mono text-xs tabular-nums text-fg-2`}><bdi>{fmtUTC(q.time)}</bdi></td>
                       <td className={TD}>
                         <div className="flex items-center justify-end gap-1.5">
                           <button
