@@ -314,11 +314,16 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
             <div>
               <label htmlFor={`${uid}-site`} className={labelCls}>{m.morgue.h_to}</label>
               <select id={`${uid}-site`} className={inputCls} value={mid} onChange={(e) => setMid(e.target.value)}>
-                {choix.map(({ site, km, free }) => (
-                  <option key={site.id} value={site.id} disabled={free <= 0}>
-                    {live.responders?.morgues?.includes(site.id) ? "★ " : ""}{site.nom} · {km !== null ? `${Math.round(km)} km · ` : ""}{free} {m.morgue.t_free}
-                  </option>
-                ))}
+                {choix.map(({ site, km, free }) => {
+                  const option = km !== null
+                    ? tpl(m.operations.detail.site_option_km, { name: site.nom, km: Math.round(km), free })
+                    : tpl(m.operations.detail.site_option, { name: site.nom, free });
+                  return (
+                    <option key={site.id} value={site.id} disabled={free <= 0}>
+                      {live.responders?.morgues?.includes(site.id) ? tpl(m.operations.detail.site_attached, { option }) : option}
+                    </option>
+                  );
+                })}
               </select>
               {choix.length === 0 && <p role="alert" className="mt-1 text-xs text-danger-600 dark:text-danger-400">{tpl(m.victims.no_site, { n: 0 })}</p>}
             </div>

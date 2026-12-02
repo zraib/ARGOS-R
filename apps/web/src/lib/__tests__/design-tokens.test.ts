@@ -57,7 +57,7 @@ const SURFACES = ["bg", "surface", "surface-2"];
 
 describe.each(THEMES)("thème %s", (theme, tk) => {
   it("déclare tous les tokens", () => {
-    for (const name of [...SURFACES, "surface-3", "line", "line-strong", "fg", "fg-2", "fg-3", "accent", "accent-fill", "accent-on", "focus", "sec"]) {
+    for (const name of [...SURFACES, "surface-3", "line", "line-strong", "field", "fg", "fg-2", "fg-3", "accent", "accent-fill", "accent-on", "focus", "sec"]) {
       expect(tk[name], name).toBeDefined();
     }
     for (const n of [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]) expect(tk[`gray-${n}`], `gray-${n}`).toBeDefined();
@@ -92,6 +92,12 @@ describe.each(THEMES)("thème %s", (theme, tk) => {
       for (const fond of ["surface", "gray-50"]) {
         expect(contrast(tk[`gray-${n}`], tk[fond]), `gray-${n} sur ${fond}`).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  it("le contour d'un champ de saisie se détache de chaque surface", () => {
+    for (const surface of SURFACES) {
+      expect(contrast(tk.field, tk[surface]), `field sur ${surface}`).toBeGreaterThanOrEqual(3);
     }
   });
 

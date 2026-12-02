@@ -8,11 +8,21 @@ import type { Role } from "@/lib/roles";
 import { ROLES } from "@/lib/roles";
 import type { NavKey } from "@/lib/nav";
 
-/** Initiales pour l'avatar (2 lettres). */
+/**
+ * Initiales pour l'avatar (2 lettres). Un grade abrégé en tête (« Cdt. »,
+ * « Lt-Col. » : plusieurs lettres suivies d'un point) n'est pas un prénom et
+ * ne compte pas : « Lt-Col. S. Amrani » → « SA », « Mohammed Zraib » → « MZ ».
+ */
 export function initials(nom: string): string {
-  const parts = nom.replace(/^[A-Za-zÀ-ÿ]+\.?\s*/, "").split(/\s+/).filter(Boolean);
-  const src = parts.length ? parts : nom.split(/\s+/);
-  return src.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || nom.slice(0, 2).toUpperCase();
+  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  const sansGrade = mots.length > 1 && /^[A-Za-zÀ-ÿ-]{2,}\.$/.test(mots[0]) ? mots.slice(1) : mots;
+  const lettres = sansGrade
+    .map((m) => m.replace(/^[^A-Za-zÀ-ÿ]+/, "")[0] ?? "")
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  return lettres || nom.slice(0, 2).toUpperCase();
 }
 
 // --- Matrice rôle → fonctionnalités ----------------------------------------

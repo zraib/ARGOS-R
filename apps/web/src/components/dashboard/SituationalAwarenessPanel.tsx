@@ -49,9 +49,9 @@ export default function SituationalAwarenessPanel({ className, bare }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incidents.length, hospitals.length, units.length, evoHash]);
 
-  // Le magasin ne relance pas le calcul tant que ses entrées n'ont pas changé :
-  // sans un mot, « Actualiser » semblerait ne rien faire. On dit donc que
-  // l'analyse est inchangée, quelques secondes.
+  // « Actualiser » force le calcul, même à entrées inchangées. Il ne reste
+  // sans effet que si un calcul est déjà en cours : sans un mot, le bouton
+  // semblerait alors ne rien faire. On le dit donc, quelques secondes.
   const [unchanged, setUnchanged] = useState(false);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(noteTimer.current), []);
@@ -59,7 +59,7 @@ export default function SituationalAwarenessPanel({ className, bare }: Props) {
     const avant = useArgos.getState().situationalAwareness?.generatedAt;
     clearTimeout(noteTimer.current);
     setUnchanged(false);
-    void recompute().then((res) => {
+    void recompute({ force: true }).then((res) => {
       if (!res || res.generatedAt !== avant) return;
       setUnchanged(true);
       noteTimer.current = setTimeout(() => setUnchanged(false), NOTE_MS);

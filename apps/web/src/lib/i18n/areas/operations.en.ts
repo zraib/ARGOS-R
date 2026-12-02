@@ -64,6 +64,9 @@ export const OPERATIONS_EN: OperationsDict = {
     ai_unavailable: "The evolution forecast could not be computed for this incident.",
     remove: "Remove the sub-incident",
     remove_named: "Remove the sub-incident \"{name}\"",
+    site_option: "{name} · free places: {free}",
+    site_option_km: "{name} · {km} km · free places: {free}",
+    site_attached: "{option} · attached to the incident",
   },
   evolution: {
     trend_worse: "Worsening",

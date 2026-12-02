@@ -203,17 +203,17 @@ export function IncidentWizard() {
             </p>
             <div className="flex gap-2">
               {step > 1 && (
-                <button type="button" className="btn-secondaire cible-tactile text-sm" onClick={() => setStep((s) => Math.max(1, s - 1))}>
+                <button type="button" className="btn-secondaire cible-tactile whitespace-nowrap text-sm" onClick={() => setStep((s) => Math.max(1, s - 1))}>
                   {t.prev}
                 </button>
               )}
               {step < LAST_STEP && (
-                <button type="button" className="btn-primaire cible-tactile text-sm" onClick={() => suivant && setStep((s) => Math.min(LAST_STEP, s + 1))} disabled={!suivant}>
+                <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => suivant && setStep((s) => Math.min(LAST_STEP, s + 1))} disabled={!suivant}>
                   {t.next}
                 </button>
               )}
               {step === LAST_STEP && (
-                <button type="button" className="btn-primaire cible-tactile text-sm" onClick={() => void submit()} disabled={!canSubmit || busy} aria-busy={busy}>
+                <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => void submit()} disabled={!canSubmit || busy} aria-busy={busy}>
                   {busy ? "…" : t.submit}
                 </button>
               )}

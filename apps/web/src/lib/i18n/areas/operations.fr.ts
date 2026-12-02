@@ -70,6 +70,9 @@ export const OPERATIONS_FR = {
     ai_unavailable: "La prévision d'évolution n'a pas pu être calculée pour cet incident.",
     remove: "Retirer le sous-incident",
     remove_named: "Retirer le sous-incident « {name} »",
+    site_option: "{name} · places libres : {free}",
+    site_option_km: "{name} · {km} km · places libres : {free}",
+    site_attached: "{option} · rattachée à l'incident",
   },
   // --- prévision d'évolution d'un incident ---
   evolution: {

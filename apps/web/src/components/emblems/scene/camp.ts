@@ -16,7 +16,7 @@ function triangles(vertices: number[]): BufferGeometry {
 function tentGeometry(): BufferGeometry {
   const { x0, x1, z0, z1, height: h } = CAMP.tent;
   const xm = (x0 + x1) / 2;
-  // prettier-ignore
+  // Un triangle par ligne : pignon avant, pignon arrière, puis les deux pans.
   return triangles([
     x0, 0, z1,  x1, 0, z1,  xm, h, z1,
     x1, 0, z0,  x0, 0, z0,  xm, h, z0,
@@ -54,7 +54,7 @@ export function buildCamp(kit: Kit, parent: Group): Model {
   kit.box(parent, crateTop, accent);
 
   // Aire de poser : un cercle et son H peints au sol, plus une onde qui la balise.
-  const paint = kit.matte(TONE.section, { glow: 0.3 });
+  const paint = accent;
   const ring = kit.mesh(parent, kit.own(new RingGeometry(helipad.radius - helipad.width, helipad.radius, 56)), paint, "receive");
   ring.rotation.x = -Math.PI / 2;
   ring.position.set(helipad.x, 0.004, helipad.z);

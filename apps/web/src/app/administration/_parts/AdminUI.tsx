@@ -37,7 +37,7 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
 const NOTICE_TONES = {
   info: "border-line bg-surface-2 text-fg-2",
   warn: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300",
-  danger: "border-danger-500/30 bg-danger-500/10 text-danger-600 dark:text-danger-400",
+  danger: "border-danger-500/30 bg-danger-500/10 text-red-700 dark:text-danger-400",
 } as const;
 
 /**

@@ -64,6 +64,9 @@ export const OPERATIONS_AR: OperationsDict = {
     ai_unavailable: "تعذّر حساب توقّع التطوّر لهذا الحادث.",
     remove: "حذف الحادث الفرعي",
     remove_named: "حذف الحادث الفرعي « {name} »",
+    site_option: "{name} · الأماكن الشاغرة: {free}",
+    site_option_km: "{name} · {km} كم · الأماكن الشاغرة: {free}",
+    site_attached: "{option} · ملحقة بالحادث",
   },
   evolution: {
     trend_worse: "تفاقم",

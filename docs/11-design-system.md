@@ -40,7 +40,8 @@ Ils changent seuls avec le thème : **pas de variante `dark:` à écrire**.
 | --- | --- | --- |
 | Fond de l'application | `bg-app` | derrière tout |
 | Surfaces | `bg-surface`, `bg-surface-2`, `bg-surface-3` | carte ; zone en retrait (barres, puits) ; survol, puce |
-| Traits | `border-line`, `border-line-strong` | séparateurs ; contour d'un champ |
+| Traits | `border-line`, `border-line-strong` | séparateurs ; contour d'une carte appuyée |
+| Contour de champ | `border-line-field` | bord d'un champ de saisie : garde 3:1 sur chaque surface (`.input-champ` le pose) |
 | Texte | `text-fg`, `text-fg-2`, `text-fg-3` | principal ; secondaire ; discret (libellé, unité) |
 | Accent (or) | `text-accent`, `bg-accent-fill` + `text-accent-on` | lien, sélection ; aplat d'un bouton |
 | Section courante | `text-sec`, `bg-sec/10`, `border-sec/40` | icône, trait d'accent, fil d'Ariane |

@@ -197,7 +197,10 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                       type="button"
                       onClick={() => ouvrir(g)}
                       aria-pressed={g.gaugeId === sel}
-                      className={`flex min-h-11 w-full items-center gap-2.5 px-2.5 py-1.5 text-start transition-colors hover:bg-surface-3 focus-visible:-outline-offset-2 ${g.gaugeId === sel ? "bg-accent-fill/15" : ""}`}
+                      className={`flex min-h-11 w-full items-center gap-2.5 px-2.5 py-1.5 text-start transition-colors hover:bg-surface-3 focus-visible:-outline-offset-2 ${
+                        // La jauge ouverte se marque d'un filet d'accent au bord de départ, pas de la seule teinte.
+                        g.gaugeId === sel ? "bg-accent-fill/15 shadow-[inset_3px_0_0_rgb(var(--accent))] rtl:shadow-[inset_-3px_0_0_rgb(var(--accent))]" : ""
+                      }`}
                     >
                       <Gravite severity={g.severity} />
                       <span className="min-w-0 flex-1">
@@ -376,7 +379,7 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                     onClick={() => setFloodParams({ source: src.value })}
                     aria-pressed={params.source === src.value}
                     className={`min-h-11 flex-1 rounded-[10px] px-2 text-[13px] font-medium transition-colors focus-visible:-outline-offset-2 lg:min-h-8 ${
-                      params.source === src.value ? "bg-accent-fill/20 font-semibold text-accent" : "text-fg-2 hover:bg-surface-3 hover:text-fg"
+                      params.source === src.value ? "bg-accent-fill/20 font-semibold text-accent ring-1 ring-inset ring-accent/60" : "text-fg-2 hover:bg-surface-3 hover:text-fg"
                     }`}
                   >
                     {src.label}

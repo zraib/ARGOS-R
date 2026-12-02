@@ -9,6 +9,7 @@
 // ============================================================================
 
 import type { FieldHospital, Hospital, HospitalKind } from "@/lib/types";
+import { MAP_GOLD } from "@/lib/map/palette";
 
 /** Descripteur visuel et textuel d'une catégorie d'établissement. */
 export interface HospitalKindDef {
@@ -26,8 +27,8 @@ export interface HospitalKindDef {
 }
 
 export const HOSPITAL_KINDS: HospitalKindDef[] = [
-  { kind: "mil", label: "Militaire", long: "Hôpital militaire", color: "#C9A84C", reseau: "militaire", campagne: false },
-  { kind: "mil_field", label: "Campagne militaire", long: "Hôpital de campagne militaire", color: "#C9A84C", reseau: "militaire", campagne: true },
+  { kind: "mil", label: "Militaire", long: "Hôpital militaire", color: MAP_GOLD, reseau: "militaire", campagne: false },
+  { kind: "mil_field", label: "Campagne militaire", long: "Hôpital de campagne militaire", color: MAP_GOLD, reseau: "militaire", campagne: true },
   { kind: "civ_univ", label: "Universitaire (CHU)", long: "Hôpital universitaire civil", color: "#8B5CF6", reseau: "civil", campagne: false },
   { kind: "civ_reg", label: "Régional (CHR)", long: "Hôpital régional civil", color: "#3B82F6", reseau: "civil", campagne: false },
   { kind: "civ", label: "Civil (CHP)", long: "Hôpital civil", color: "#EF4444", reseau: "civil", campagne: false },

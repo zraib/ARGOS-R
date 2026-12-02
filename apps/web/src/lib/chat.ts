@@ -15,13 +15,13 @@ export const CHAT_WINDOW_WIDTH = 320;
 export const CHAT_WINDOW_GAP = 12;
 /**
  * Bord de fin où commencent les fenêtres, en px, quand le Copilot occupe le
- * coin : la colonne des deux boutons flottants reste dégagée. 24 (marge) + 56
- * (bouton) + 12 (respiration) à partir de `sm`, 16 + 56 + 12 en dessous. Sans
+ * coin : la colonne des deux boutons flottants reste dégagée. 24 (marge) + 48
+ * (bouton) + 12 (respiration) à partir de `sm`, 16 + 48 + 12 en dessous. Sans
  * Copilot (module coupé), le bouton des conversations prend le coin et les
  * fenêtres s'alignent sur la marge.
  */
-export const CHAT_WINDOWS_END_SM = 92;
-export const CHAT_WINDOWS_END_XS = 84;
+export const CHAT_WINDOWS_END_SM = 84;
+export const CHAT_WINDOWS_END_XS = 76;
 export const CHAT_MARGIN_SM = 24;
 export const CHAT_MARGIN_XS = 16;
 /** Réserve au bord de départ, jamais recouverte : barre de mesure et coordonnées de la carte. */

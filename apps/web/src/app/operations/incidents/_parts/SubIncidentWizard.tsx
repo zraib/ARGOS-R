@@ -203,9 +203,9 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
           <div className="flex flex-wrap items-center justify-end gap-3">
             {step === 1 && !type && <p className={hintCls}>{wz.need_subtype}</p>}
             {step < 3 ? (
-              <button type="button" className="btn-primaire cible-tactile text-sm" onClick={() => setStep(step + 1)} disabled={step === 1 && !type}>{t.next}</button>
+              <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => setStep(step + 1)} disabled={step === 1 && !type}>{t.next}</button>
             ) : (
-              <button type="button" className="btn-primaire cible-tactile text-sm" onClick={submit} disabled={!type || busy} aria-busy={busy}>{t.si_add}</button>
+              <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={submit} disabled={!type || busy} aria-busy={busy}>{t.si_add}</button>
             )}
           </div>
         </div>

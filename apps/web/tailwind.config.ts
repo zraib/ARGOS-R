@@ -38,6 +38,8 @@ const config: Config = {
         line: {
           DEFAULT: token("line"),
           strong: token("line-strong"),
+          // Contour d'un champ de saisie (3:1 sur chaque surface).
+          field: token("field"),
         },
         fg: {
           DEFAULT: token("fg"),
@@ -52,6 +54,8 @@ const config: Config = {
         // Couleur de la section courante : posée par `data-section` sur un
         // conteneur (coquille, carte de l'accueil).
         sec: token("sec"),
+        // Anneau de focus du thème courant.
+        focus: token("focus"),
         // Vert de l'insigne — identité, bouton primaire du thème clair.
         brand: {
           400: "rgb(63 153 104 / <alpha-value>)",

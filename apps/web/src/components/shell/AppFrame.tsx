@@ -6,6 +6,7 @@ import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
 import { usePathname } from "next/navigation";
 import { useArgos, useModules, type Role } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
+import Image from "next/image";
 import Link from "next/link";
 import { HOME_HREF, areaForPath, gateForPath, moduleEnabled } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
@@ -54,6 +55,7 @@ function DisabledNotice() {
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const authed = useArgos((s) => s.authed);
+  const prefsReady = useArgos((s) => s.prefsReady);
   const mustChangePassword = useArgos((s) => s.mustChangePassword);
   const mustChooseRole = useArgos((s) => s.mustChooseRole);
   const lang = useArgos((s) => s.lang);
@@ -194,6 +196,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
     racine.dir = dir;
     racine.classList.toggle("font-arabe", lang === "ar");
   }, [lang, dir]);
+
+  // Tant que la session de l'onglet n'est pas relue, on ne sait pas qui est
+  // là : montrer l'écran de connexion à quelqu'un de déjà connecté (à chaque
+  // rechargement) ferait croire à une déconnexion. On attend sur un fond neutre.
+  if (!prefsReady) {
+    return (
+      <div className="flex h-dvh w-full items-center justify-center bg-app" aria-busy="true">
+        <Image src="/iris-logo.png" alt="" width={72} height={72} className="h-[72px] w-[72px] animate-pulse opacity-80 motion-reduce:animate-none" style={{ objectFit: "contain" }} priority />
+      </div>
+    );
+  }
 
   if (!authed) {
     return (

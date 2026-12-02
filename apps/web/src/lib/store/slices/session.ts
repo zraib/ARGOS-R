@@ -35,6 +35,12 @@ import {
 export interface SessionSlice {
   // --- session / coquille ---
   authed: boolean;
+  /**
+   * Vrai une fois la session de l'onglet relue (`hydratePrefs`). Avant, on ne
+   * sait pas encore si quelqu'un est connecté : la coquille n'affiche ni
+   * l'écran de connexion ni l'application.
+   */
+  prefsReady: boolean;
   /** rôle actif (pour les gardes UI) ; en multi-rôles, celui choisi à la connexion */
   role: Role;
   /** identité du compte connecté (null pour un login API/démo hors registre) */
@@ -74,6 +80,7 @@ export interface SessionSlice {
 
 export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> = (set, get) => ({
   authed: false,
+  prefsReady: false,
   // Démo : la session est Super Admin pour permettre la configuration de la
   // plateforme. En production, le rôle provient des claims OIDC (Keycloak).
   role: "superadmin",
@@ -235,6 +242,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     set((s) => ({
       dark,
       authed,
+      prefsReady: true,
       aiSettings,
       flags,
       sounds,

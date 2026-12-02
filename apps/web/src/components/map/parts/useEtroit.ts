@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-/** Sous `lg` : le panneau n'est plus une bulle à côté du rail mais une feuille basse. */
+/** Sous `lg`, le panneau est une feuille basse et non une bulle à côté du rail. */
 const REQUETE = "(max-width: 1023px)";
 
 function abonner(surChangement: () => void): () => void {

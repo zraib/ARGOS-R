@@ -417,12 +417,13 @@ export default function CopilotBody() {
     <>
       {!copilotOpen && <CopilotFab unread={unreadBadge} />}
 
-      {/* Voile quand le Copilot est ouvert — clic → fermer */}
+      {/* Voile quand le Copilot est ouvert — clic → fermer. Le même que celui
+          des fenêtres modales : un seul voile dans toute l'application. */}
       {copilotOpen && (
         <div
           onClick={closeCopilot}
           aria-hidden
-          className="fixed inset-0 z-[60] animate-fade-in bg-app/70 backdrop-blur-[2px] motion-reduce:animate-none"
+          className="fixed inset-0 z-[60] animate-fade-in bg-black/55 backdrop-blur-[2px] motion-reduce:animate-none"
           style={{ animationDuration: "180ms" }}
         />
       )}

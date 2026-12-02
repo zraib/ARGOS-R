@@ -26,7 +26,7 @@ import { NewChatPopover } from "@/components/shell/chat/NewChatPopover";
 import { useExitList } from "@/components/shell/chat/useExitList";
 import { useViewportWidth } from "@/components/shell/chat/useViewportWidth";
 import { HREF } from "@/lib/nav";
-import { FAB_BADGE, FAB_DISC, FAB_SIZE, FAB_TIP } from "@/components/shell/copilot/floating";
+import { FAB_BADGE, FAB_DISC, FAB_TIP } from "@/components/shell/copilot/floating";
 
 // ============================================================================
 // ARGOS — conversations à chaud : le dock flottant, façon messagerie instantanée
@@ -49,12 +49,6 @@ import { FAB_BADGE, FAB_DISC, FAB_SIZE, FAB_TIP } from "@/components/shell/copil
 const EXIT_MS = 200;
 /** Échelonnement des têtes depuis le bouton. */
 const STAGGER_MS = 35;
-/**
- * Les réserves de `lib/chat` (bord de fin et bas des fenêtres) sont comptées
- * pour un bouton de 56 px : avec le disque partagé, plus petit, tout ce qui
- * s'aligne sur lui se rapproche du coin d'autant.
- */
-const RETRAIT = 56 - FAB_SIZE;
 
 export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   const t = useDict();
@@ -112,10 +106,10 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   // Le centre de communication montre déjà tout : pas de dock par-dessus.
   if (pathname === HREF.comms) return null;
 
-  const bas = (mobile ? CHAT_WINDOWS_END_XS : CHAT_WINDOWS_END_SM) - RETRAIT;
+  const bas = mobile ? CHAT_WINDOWS_END_XS : CHAT_WINDOWS_END_SM;
   // À côté du Copilot : marge + disque + 12 px de respiration.
   const boutonEnd = besideCopilot ? "end-[4.75rem] sm:end-[5.25rem]" : "end-4 sm:end-6";
-  const decalage = (rang: number) => windowOffset(rang, width, besideCopilot) - (besideCopilot ? RETRAIT : 0);
+  const decalage = (rang: number) => windowOffset(rang, width, besideCopilot);
   const marge = mobile ? CHAT_MARGIN_XS : CHAT_MARGIN_SM;
   const canal = (id: string) => chans.find((c) => c.id === id);
   const libelle = nonLus > 0 ? `${t.ch_open} — ${nonLus} ${nonLus > 1 ? t.notif_unread_many : t.notif_unread_one}` : t.ch_open;

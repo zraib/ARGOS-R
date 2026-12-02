@@ -25,6 +25,10 @@
   --surface-3: 236 240 237;
   --line: 222 228 224;
   --line-strong: 197 206 200;
+  /* Contour d'un champ de saisie : c'est lui qui dit « ici, on écrit ». Il
+     garde 3:1 sur chaque surface (WCAG 1.4.11), ce qu'un trait de séparation
+     n'a pas à faire. */
+  --field: 120 133 126;
 
   /* Texte : principal, secondaire, discret. */
   --fg: 18 25 21;
@@ -70,6 +74,7 @@
   --surface-3: 36 50 45;
   --line: 41 56 50;
   --line-strong: 58 76 68;
+  --field: 104 121 112;
 
   --fg: 238 242 238;
   --fg-2: 171 186 177;
@@ -227,10 +232,10 @@ body {
 
   /* Champ de saisie */
   .input-champ {
-    @apply w-full rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-fg transition-colors duration-150 placeholder:text-fg-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-or-500;
+    @apply w-full rounded-lg border border-line-field bg-surface px-4 py-2.5 text-fg transition-colors duration-150 placeholder:text-fg-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-focus;
   }
   .dark .input-champ {
-    @apply border-line bg-surface-2;
+    @apply bg-surface-2;
   }
   /* Un champ verrouillé se lit encore, mais se voit verrouillé. */
   .input-champ:disabled {
@@ -243,10 +248,14 @@ body {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    padding-right: 2.25rem;
+    padding-inline-end: 2.25rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2356655d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
+  }
+  /* En arabe, le chevron passe du côté où finit le texte. */
+  [dir="rtl"] select.input-champ {
+    background-position: left 10px center;
   }
   .dark select.input-champ {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2390a299' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

@@ -206,7 +206,7 @@ export function AuthAlert({ id, children }: { id?: string; children: ReactNode }
     <p
       id={id}
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2.5 text-[13px] font-medium leading-snug text-danger-600 dark:text-danger-400"
+      className="flex items-start gap-2 rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2.5 text-[13px] font-medium leading-snug text-red-700 dark:text-danger-400"
     >
       <Icon path={UI_ICONS.alert} size={15} className="mt-px shrink-0" />
       <span className="min-w-0">{children}</span>
@@ -251,7 +251,7 @@ export function AuthAccount() {
         <div className="truncate text-[13px] font-semibold text-fg">{sessionUser.nom}</div>
         <div className="truncate font-mono text-xs text-fg-3">{sessionUser.matricule}</div>
       </div>
-      <button type="button" onClick={logout} className="btn-discret shrink-0 px-2.5 text-xs">
+      <button type="button" onClick={logout} className="btn-discret shrink-0 px-2.5 text-xs max-lg:min-h-[44px]">
         {t.logout}
       </button>
     </div>

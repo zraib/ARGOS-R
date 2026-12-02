@@ -75,7 +75,12 @@ export interface AiSlice {
   recomputeRiskPredictionsAI: () => Promise<RiskPrediction[]>;
   // --- Module IA Conscience Situationnelle ---
   /** Recalcule conscience situationnelle IA (Ollama local) · fallback déterministe si échec. */
-  recomputeSituationalAwarenessAI: () => Promise<SituationalAwareness>;
+  /**
+   * `force` : demande explicite de l'opérateur (« Actualiser »). Le calcul
+   * repart même si les entrées n'ont pas changé — le modèle local a pu revenir
+   * depuis la dernière analyse, restée sur le calcul direct.
+   */
+  recomputeSituationalAwarenessAI: (opts?: { force?: boolean }) => Promise<SituationalAwareness>;
 }
 
 export const createAiSlice: StateCreator<ArgosState, [], [], AiSlice> = (set, get) => ({
@@ -256,10 +261,11 @@ export const createAiSlice: StateCreator<ArgosState, [], [], AiSlice> = (set, ge
       aiGarde.riskEnCours = false;
     }
   },
-  recomputeSituationalAwarenessAI: async () => {
+  recomputeSituationalAwarenessAI: async (opts) => {
     const s = get();
     const signature = signatureEntreesIA(s);
-    if (aiGarde.situationEnCours || (signature === aiGarde.situationSignature && s.situationalAwareness)) {
+    const inchangee = signature === aiGarde.situationSignature && !!s.situationalAwareness;
+    if (aiGarde.situationEnCours || (inchangee && !opts?.force)) {
       return s.situationalAwareness as SituationalAwareness;
     }
     aiGarde.situationEnCours = true;

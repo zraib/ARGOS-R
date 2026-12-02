@@ -603,7 +603,7 @@ function SeismicAlertsPanel() {
           <ul className="divide-y divide-line/60">
             {notifs.map((n) => (
               <li key={n.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-[13px]">
-                <span className="shrink-0 rounded-md border border-danger-500/30 bg-danger-500/10 px-1.5 py-px font-mono text-xs font-semibold tabular-nums text-danger-600 dark:text-danger-400">
+                <span className="shrink-0 rounded-md border border-danger-500/30 bg-danger-500/10 px-1.5 py-px font-mono text-xs font-semibold tabular-nums text-red-700 dark:text-danger-400">
                   M{n.mag.toFixed(1)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-fg">{n.region}</span>
