@@ -22,6 +22,8 @@ export const CARTE_AR: CarteDict = {
 
   close: "إغلاق",
   close_panel: "إغلاق لوحة {nom}",
+  fold: "طيّ",
+  fold_panel: "طيّ لوحة {nom} لرؤية الخريطة",
   selection: "التحديد",
   deselect: "إغلاق البطاقة وإلغاء التحديد",
   layer_items: "عناصر طبقة {nom}",

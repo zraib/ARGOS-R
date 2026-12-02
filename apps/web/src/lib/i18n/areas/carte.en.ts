@@ -22,6 +22,8 @@ export const CARTE_EN: CarteDict = {
 
   close: "Close",
   close_panel: "Close the {nom} panel",
+  fold: "Fold",
+  fold_panel: "Fold the {nom} panel to see the map",
   selection: "Selection",
   deselect: "Close the sheet and clear the selection",
   layer_items: "Items of the {nom} layer",

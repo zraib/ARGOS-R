@@ -133,7 +133,8 @@ export function LayersPanel() {
 
       {/* Flux externes — indépendants de l'état des couches : séismes (EMSC)
           et grille météo, dont les trois couches se superposent. */}
-      <section className="border-t border-line pt-2">
+      {/* Le filet au-dessus est celui de la dernière famille de couches. */}
+      <section>
         <h3 className="surtitre flex min-h-8 items-center ps-1.5">{m.carte.layers_feeds}</h3>
         <div className="flex flex-col ps-1.5 pe-1">
           <SwitchRow

@@ -184,6 +184,17 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const dir = lang === "ar" ? "rtl" : "ltr";
   const fontCls = lang === "ar" ? "font-arabe" : "";
 
+  // Langue, sens d'écriture et police arabe se posent AUSSI sur <html> : une
+  // boîte de dialogue est rendue dans <body>, hors de ce cadre, et resterait de
+  // gauche à droite, en police latine, quand l'interface est en arabe ; un
+  // lecteur d'écran choisit sa voix d'après `lang` à la racine.
+  useEffect(() => {
+    const racine = document.documentElement;
+    racine.lang = lang;
+    racine.dir = dir;
+    racine.classList.toggle("font-arabe", lang === "ar");
+  }, [lang, dir]);
+
   if (!authed) {
     return (
       <div dir={dir} className={fontCls}>
@@ -229,12 +240,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <SectionRail />
         {/* Voile du tiroir mobile : assombrit le contenu et le referme au toucher.
             Absent au clavier de la navigation (aria-hidden) car le tiroir offre
-            déjà sa propre fermeture. */}
+            déjà sa propre fermeture. Il passe AU-DESSUS des boutons flottants
+            (z-40) et de la carte plein écran (z-45), sous le tiroir (z-50) :
+            menu ouvert, rien d'autre ne doit rester cliquable. */}
         {navOpen && (
           <div
             onClick={closeNav}
             aria-hidden
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] lg:hidden"
+            className="fixed inset-0 z-[46] bg-black/60 backdrop-blur-[1px] lg:hidden"
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -242,12 +255,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
           {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
               375 px amputerait le contenu de 13 %. La marge basse laisse le
               dernier élément d'une page défiler AU-DESSUS des boutons flottants
-              (assistant, conversations) au lieu de rester dessous. */}
+              (assistant, conversations) au lieu de rester dessous. `relative` :
+              un texte réservé aux lecteurs d'écran (`sr-only`, en position
+              absolue) doit rester ancré ICI, sinon il allonge le document entier. */}
           <main
             id="contenu"
             tabIndex={-1}
             className={`flex min-h-0 flex-1 flex-col outline-none ${
-              bleed ? "relative overflow-hidden" : `overflow-y-auto p-3 sm:p-4 lg:p-6 ${aiVisible || commsVisible ? "pb-24 sm:pb-24 lg:pb-24" : ""}`
+              bleed ? "relative overflow-hidden" : `relative overflow-y-auto p-3 sm:p-4 lg:p-6 ${aiVisible || commsVisible ? "pb-24 sm:pb-24 lg:pb-24" : ""}`
             }`}
           >
             {moduleDisabled ? <DisabledNotice /> : children}

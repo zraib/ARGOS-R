@@ -194,32 +194,44 @@ export default function OpsnetPage() {
         ))}
 
       {/* --- unités : une carte par unité, comme les établissements d'Hospinet --- */}
-      {onglet === "units" &&
-        (enCours ? (
-          <Chargement />
-        ) : unitesVues.length === 0 ? (
-          <EmptyState carte label={units.length === 0 ? t.ops_no_units : m.common.none} />
-        ) : (
-          <ul className={GRILLE_CARTES}>
-            {unitesVues.map((u) => (
-              <UnitCard key={u.id} unit={u} onOpen={() => setDetailU(u)} />
-            ))}
-          </ul>
-        ))}
+      {onglet === "units" && (
+        <section aria-labelledby="opsnet-unites">
+          <h2 id="opsnet-unites" className="sr-only">
+            {t.ops_tab_units}
+          </h2>
+          {enCours ? (
+            <Chargement />
+          ) : unitesVues.length === 0 ? (
+            <EmptyState carte label={units.length === 0 ? t.ops_no_units : m.common.none} />
+          ) : (
+            <ul className={GRILLE_CARTES}>
+              {unitesVues.map((u) => (
+                <UnitCard key={u.id} unit={u} onOpen={() => setDetailU(u)} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* --- abris : même carte, grandeurs d'un lieu d'hébergement ---------- */}
-      {onglet === "shelters" &&
-        (enCours ? (
-          <Chargement />
-        ) : abrisVus.length === 0 ? (
-          <EmptyState carte label={shelters.length === 0 ? t.ops_no_shelters : m.common.none} />
-        ) : (
-          <ul className={GRILLE_CARTES}>
-            {abrisVus.map((a) => (
-              <ShelterCard key={a.id} shelter={a} onOpen={() => setDetailA(a)} />
-            ))}
-          </ul>
-        ))}
+      {onglet === "shelters" && (
+        <section aria-labelledby="opsnet-abris">
+          <h2 id="opsnet-abris" className="sr-only">
+            {t.ops_tab_shelters}
+          </h2>
+          {enCours ? (
+            <Chargement />
+          ) : abrisVus.length === 0 ? (
+            <EmptyState carte label={shelters.length === 0 ? t.ops_no_shelters : m.common.none} />
+          ) : (
+            <ul className={GRILLE_CARTES}>
+              {abrisVus.map((a) => (
+                <ShelterCard key={a.id} shelter={a} onOpen={() => setDetailA(a)} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* --- modales ------------------------------------------------------- */}
       <AddUnitModal open={ajoutUnite} onClose={() => setAjoutUnite(false)} />

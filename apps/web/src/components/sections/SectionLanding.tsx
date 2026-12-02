@@ -7,6 +7,16 @@ import { SectionEmblem } from "@/components/emblems/SectionEmblem";
 import { areaDef, areaLabel, groupLabel, navLabel, visibleGroups, type AreaKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 
+interface SectionLandingProps {
+  area: AreaKey;
+  /**
+   * `false` quand la section présente elle-même ses écrans (la Simulation
+   * décrit chaque simulateur) : la liste générique ferait doublon.
+   */
+  screens?: boolean;
+  children?: ReactNode;
+}
+
 /**
  * Page d'accueil d'une section : son en-tête (emblème, ce qu'on y fait), le
  * contenu propre à la section (`children` : chiffres, vue d'ensemble), puis
@@ -14,7 +24,7 @@ import { useNavContext } from "@/lib/useNavContext";
  *
  * Ne montre que ce que la session voit.
  */
-export function SectionLanding({ area: areaKey, children }: { area: AreaKey; children?: ReactNode }) {
+export function SectionLanding({ area: areaKey, screens = true, children }: SectionLandingProps) {
   const t = useDict();
   const sh = useModules().shell;
   const ctx = useNavContext();
@@ -35,20 +45,22 @@ export function SectionLanding({ area: areaKey, children }: { area: AreaKey; chi
 
       {children}
 
-      <nav aria-label={sh.landing_screens} className="flex flex-col gap-5">
-        {groups.map((g) => (
-          <section key={g.key} aria-labelledby={`groupe-${g.key}`}>
-            <h3 id={`groupe-${g.key}`} className="surtitre mb-2.5">
-              {groupLabel(g.key, t)}
-            </h3>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {g.items.map((it) => (
-                <ScreenCard key={it.key} href={it.href} icon={it.icon} label={navLabel(it.key, t)} desc={sh.desc[it.key]} />
-              ))}
-            </div>
-          </section>
-        ))}
-      </nav>
+      {screens && (
+        <nav aria-label={sh.landing_screens} className="flex flex-col gap-5">
+          {groups.map((g) => (
+            <section key={g.key} aria-labelledby={`groupe-${g.key}`}>
+              <h3 id={`groupe-${g.key}`} className="surtitre mb-2.5">
+                {groupLabel(g.key, t)}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {g.items.map((it) => (
+                  <ScreenCard key={it.key} href={it.href} icon={it.icon} label={navLabel(it.key, t)} desc={sh.desc[it.key]} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

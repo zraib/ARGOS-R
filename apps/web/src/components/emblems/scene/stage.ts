@@ -110,9 +110,10 @@ function contactShadow(): BufferGeometry {
  */
 export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: EmblemMount): () => void {
   const renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(PIXEL_RATIO);
+  const dbg = (window as unknown as { __em?: { ratio?: number; map?: number; shadows?: boolean } }).__em ?? {};
+  renderer.setPixelRatio(dbg.ratio ?? PIXEL_RATIO);
   renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = dbg.shadows ?? true;
 
   const scene = new Scene();
   const kit = new Kit();
@@ -136,7 +137,7 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   const key = new DirectionalLight();
   key.position.set(-2.6, 4.9, 2.9);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(dbg.map ?? 1024, dbg.map ?? 1024);
   key.shadow.camera.left = key.shadow.camera.bottom = -1.5;
   key.shadow.camera.right = key.shadow.camera.top = 1.5;
   key.shadow.camera.near = 2;

@@ -189,9 +189,13 @@ export default function SupervisionPage() {
                     <Icon path={KIND_ICONS[x.entityKind]} size={16} className="shrink-0 text-fg-3" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium text-fg">{x.nom}</span>
-                      <span className="block truncate text-xs text-fg-3">{m.users.responsibility[x.entityKind]}</span>
+                      <span className="block truncate text-xs text-fg-3">
+                        {m.users.responsibility[x.entityKind]}
+                        {/* Au téléphone, le retard passe sous le nom : à droite, il le tronquait. */}
+                        <span className="font-semibold text-danger-500 dark:text-danger-400 sm:hidden"> · {lateness(x.overdueMin, never)}</span>
+                      </span>
                     </span>
-                    <span className="shrink-0 text-xs font-semibold text-danger-500 dark:text-danger-400">{lateness(x.overdueMin, never)}</span>
+                    <span className="shrink-0 text-xs font-semibold text-danger-500 dark:text-danger-400 max-sm:hidden">{lateness(x.overdueMin, never)}</span>
                     <Icon path={UI_ICONS.chevronRight} size={14} className="shrink-0 text-fg-3 rtl:rotate-180" />
                   </button>
                 </li>

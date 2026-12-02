@@ -9,14 +9,19 @@ import { StatTile } from "@/components/ui/StatTile";
  */
 export function KpiTile({ value, sub, ...rest }: ComponentProps<typeof StatTile>) {
   return (
-    <StatTile
-      {...rest}
-      value={
-        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="whitespace-nowrap">{value}</span>
-          {sub && <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-fg-3">{sub}</span>}
-        </span>
-      }
-    />
+    // `contents` : la tuile reste l'élément de grille. La césure, héritée, ne
+    // sert qu'au libellé d'un seul mot plus large que la tuile
+    // (« Approvisionnement » à 390 px), qui était sinon rogné.
+    <div className="contents break-words">
+      <StatTile
+        {...rest}
+        value={
+          <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="whitespace-nowrap">{value}</span>
+            {sub && <span className="whitespace-nowrap text-[11px] font-medium leading-tight text-fg-3">{sub}</span>}
+          </span>
+        }
+      />
+    </div>
   );
 }

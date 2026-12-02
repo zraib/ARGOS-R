@@ -16,10 +16,10 @@ import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenCard } from "@/components/ui/ScreenCard";
-import { SectionEmblem } from "@/components/emblems/SectionEmblem";
+import { SectionLanding } from "@/components/sections/SectionLanding";
 import { UI_ICONS } from "@/lib/icons";
 import { isActiveIncident, isHazmatType } from "@/lib/derive";
-import { HREF, areaLabel, itemVisible, navItem, navLabel, type NavContext, type NavItem, type NavKey } from "@/lib/nav";
+import { HREF, itemVisible, navItem, navLabel, type NavContext, type NavItem, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 
 type SimKey = "nrbc" | "fire" | "flood" | "air";
@@ -315,18 +315,9 @@ export default function SimulationPage() {
 
   const replayable = incidents.filter((i) => !i.archived).length;
   const mosaicOpen = itemVisible(navItem("mosaic")!, ctx);
-  const copy = sh.sections.simulation;
 
   return (
-    <div data-section="simulation" className="relative mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-6">
-      <header className="flex items-center gap-4 sm:gap-5">
-        <SectionEmblem section="simulation" size={72} className="max-sm:hidden" />
-        <div className="min-w-0">
-          <p className="surtitre text-sec">{copy.tagline}</p>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">{areaLabel("simulation", t)}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-fg-2">{copy.desc}</p>
-        </div>
-      </header>
+    <SectionLanding area="simulation" screens={false}>
 
       {/* L'exercice d'un côté, le réel de l'autre : on sait dans quel monde on joue. */}
       <aside aria-label={s.exercise_title} className="flex flex-col gap-4 rounded-card border border-dashed border-sec/50 bg-sec/5 p-4 lg:flex-row lg:items-center lg:gap-6">
@@ -410,6 +401,6 @@ export default function SimulationPage() {
           )}
         </div>
       </section>
-    </div>
+    </SectionLanding>
   );
 }

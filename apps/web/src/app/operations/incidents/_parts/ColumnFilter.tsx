@@ -115,7 +115,7 @@ export function ColumnFilter({
                   <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${on ? "bg-accent-fill text-accent-on" : "border border-line-strong"}`}>
                     {on && <Icon path={UI_ICONS.check} size={11} strokeWidth={3} />}
                   </span>
-                  <span className="truncate">{o.label}</span>
+                  <span className="min-w-0 break-words leading-snug">{o.label}</span>
                 </button>
               );
             })}

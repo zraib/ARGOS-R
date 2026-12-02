@@ -65,11 +65,14 @@ export function ToolRail<K extends string>({
   label,
   tools,
   active,
+  folded = null,
   onPick,
 }: {
   label: string;
   tools: readonly RailTool<K>[];
   active: K | null;
+  /** Outil ouvert mais replié (feuille basse) : un point le rappelle sur son bouton. */
+  folded?: K | null;
   onPick: (key: K) => void;
 }) {
   return (
@@ -91,6 +94,7 @@ export function ToolRail<K extends string>({
             className={`relative ${MAP_ICON_BTN} ${on ? MAP_BTN_ON : ""} ${tool.className ?? ""}`}
           >
             <Icon path={tool.icon} size={20} strokeWidth={on ? 2.1 : 1.8} />
+            {folded === tool.key && !on && <span aria-hidden="true" className="absolute end-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-fill ring-2 ring-surface" />}
             {/* Le trait d'accent double la teinte : l'état actif ne tient pas à la couleur seule. */}
             {on && (
               <span

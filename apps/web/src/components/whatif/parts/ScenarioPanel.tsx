@@ -61,8 +61,14 @@ export function ScenarioPanel({
                     }`}
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[13px] font-semibold leading-snug text-fg">{p.name}</span>
-                      <span className="mt-0.5 block text-xs leading-snug text-fg-2">{p.description}</span>
+                      {/* `dir="auto"` : le moteur rédige en français ; ses chiffres signés
+                          gardent leur ordre dans l'interface en arabe. */}
+                      <span dir="auto" className="block text-[13px] font-semibold leading-snug text-fg rtl:text-right">
+                        {p.name}
+                      </span>
+                      <span dir="auto" className="mt-0.5 block text-xs leading-snug text-fg-2 rtl:text-right">
+                        {p.description}
+                      </span>
                     </span>
                     {active && <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} className="shrink-0 text-sec" />}
                   </button>

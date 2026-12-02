@@ -171,11 +171,13 @@ export function simulateWhatIf(ctx: WhatIfContext, rawDeltas: WhatIfDeltas): Wha
       Math.max(0, deltas.aggravationPct) * 0.16,
   );
 
-  // Météo : impact atténué : windMult (0.85 au lieu de 1, rainAddMm 0.72
+  // Météo : c'est la VARIATION demandée qui est atténuée (vent 0.85, pluie
+  // 0.72), jamais la valeur de départ : curseurs au neutre, le score doit être
+  // exactement celui de la situation de base.
   const weatherImpactVal = clamp100(
     weatherScore(
       ctx.incidentType,
-      (ctx.windKmh * 0.85) * deltas.windMult,
+      ctx.windKmh * (1 + (deltas.windMult - 1) * 0.85),
       ctx.rain24Mm + deltas.rainAddMm * 0.72,
     ) +
       (deltas.aggravationPct < 0 ? -deltas.aggravationPct * 0.14 : 0),

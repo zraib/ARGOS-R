@@ -657,8 +657,8 @@ export function MapCanvas() {
       return n;
     });
   const removePt = (i: number) => setPts((p) => p.filter((_, k) => k !== i));
-  const stepBtn =
-    "flex h-11 w-9 items-center justify-center rounded-md text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent lg:h-6 lg:w-6";
+  const stepBase = "flex h-11 w-9 items-center justify-center rounded-md text-fg-3 transition-colors disabled:opacity-30 disabled:hover:bg-transparent lg:h-6 lg:w-6";
+  const stepBtn = `${stepBase} hover:bg-surface-3 hover:text-fg`;
   const menuItem =
     "flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2 text-start text-[13px] font-medium text-fg transition-colors hover:bg-surface-3 focus-visible:-outline-offset-2";
   const wxOn = (wxLayers.temp || wxLayers.precip || wxLayers.wind) && !!wxGrid && wxGrid.times.length > 1;
@@ -848,7 +848,7 @@ export function MapCanvas() {
                   <button
                     type="button"
                     onClick={() => removePt(i)}
-                    className={`${stepBtn} hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400`}
+                    className={`${stepBase} hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400`}
                     aria-label={tpl(c.point_remove, { n: i + 1 })}
                     title={tpl(c.point_remove, { n: i + 1 })}
                   >

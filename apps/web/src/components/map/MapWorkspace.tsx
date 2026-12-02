@@ -34,11 +34,12 @@ type RailKey = MapPanelKey | "selection";
  * Le MÊME panneau, placé deux fois par le CSS seul : feuille ancrée en bas de
  * la carte sous `lg`, bulle flottante au-delà. La feuille passe devant les
  * boutons flottants de la coquille (`z-40`) — sinon ils se posent au milieu de
- * son contenu — et reste sous les modales (`z-50`). Elle ne monte jamais
- * jusqu'aux trois rangées de commandes du haut de la carte.
+ * son contenu — et reste sous les modales (`z-50`). Elle ne prend pas la
+ * moitié de l'écran — la carte doit rester lisible au-dessus d'elle — et ne
+ * monte jamais jusqu'aux trois rangées de commandes du haut de la carte.
  */
 const FEUILLE =
-  "absolute inset-x-0 bottom-0 z-[45] max-h-[max(45%,min(62dvh,calc(100%_-_170px)))] rounded-t-2xl border-x-0 border-b-0 lg:inset-x-auto lg:bottom-auto lg:z-20 lg:rounded-xl lg:border";
+  "absolute inset-x-0 bottom-0 z-[45] max-h-[max(45%,min(48dvh,calc(100%_-_170px)))] rounded-t-2xl border-x-0 border-b-0 lg:inset-x-auto lg:bottom-auto lg:z-20 lg:rounded-xl lg:border";
 
 /**
  * La carte opérationnelle et ses panneaux. C'est le MÊME espace de travail qui
@@ -229,7 +230,13 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
         <div className="pointer-events-none absolute inset-0">
           {/* Rail d'outils : colonne au bord de départ (≥ lg), rangée en haut de la carte en dessous. */}
           <div className="absolute start-2 top-2 z-20 flex max-w-[calc(100%-1rem)] lg:start-3 lg:top-3">
-            <ToolRail label={c.tools} tools={outils} active={etroit ? feuille : openPanel} onPick={choisir} />
+            <ToolRail
+              label={c.tools}
+              tools={outils}
+              active={etroit ? feuille : openPanel}
+              folded={etroit && openPanel !== null && feuille !== openPanel ? openPanel : null}
+              onPick={choisir}
+            />
           </div>
 
           {/* Commandes de vue : relief, fond de carte, plein écran. */}
@@ -263,6 +270,7 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
               icon={OUTILS[openPanel].icon}
               badge={openPanel === "fire" || openPanel === "nrbc" ? <SimBadge label={c.sim_chip} /> : undefined}
               onClose={() => setOpenPanel(null)}
+              onFold={() => setPliee(true)}
               className={`${FEUILLE} lg:start-[62px] lg:top-3 lg:w-[340px] ${frise ? "lg:max-h-[calc(100%-250px)]" : "lg:max-h-[calc(100%-124px)]"} ${
                 pliee || ficheEnFeuille ? "max-lg:hidden" : ""
               }`}
@@ -353,6 +361,7 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
                 icon={UI_ICONS.target}
                 onClose={clearSelection}
                 closeLabel={c.deselect}
+                onFold={() => setPliee(true)}
                 className={`${FEUILLE} lg:static lg:max-h-full lg:min-h-[200px] lg:w-full ${pliee || !ficheEnFeuille ? "max-lg:hidden" : ""}`}
               >
                 <PanelBody>

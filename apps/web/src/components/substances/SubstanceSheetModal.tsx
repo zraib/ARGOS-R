@@ -91,7 +91,11 @@ function Rubrique({ label, value }: { label: string; value: string }) {
       <h4 className="surtitre">{label}</h4>
       {/* `whitespace-pre-line` : les fiches CAMEO portent des retours à la ligne
           signifiants (listes de consignes) que le rendu écrasait en un pavé. */}
-      <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-fg">{value}</p>
+      {/* `dir="auto"` : une fiche restée en français se lit de gauche à droite,
+          même dans l'interface en arabe. */}
+      <p dir="auto" className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-fg">
+        {value}
+      </p>
     </section>
   );
 }

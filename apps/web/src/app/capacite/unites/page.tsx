@@ -110,17 +110,23 @@ function ListeUnites() {
         </div>
       </div>
 
-      {!loaded && units.length === 0 ? (
-        <Chargement />
-      ) : vues.length === 0 ? (
-        <EmptyState carte label={units.length === 0 ? c.units.empty : m.common.none} />
-      ) : (
-        <ul className={GRILLE_CARTES}>
-          {vues.map((u) => (
-            <UnitCard key={u.id} unit={u} onOpen={() => setSelUnit(u.id)} />
-          ))}
-        </ul>
-      )}
+      {/* Titre de niveau 2, hors écran : les cartes portent des titres de niveau 3. */}
+      <section aria-labelledby="liste-unites">
+        <h2 id="liste-unites" className="sr-only">
+          {t.nav_units}
+        </h2>
+        {!loaded && units.length === 0 ? (
+          <Chargement />
+        ) : vues.length === 0 ? (
+          <EmptyState carte label={units.length === 0 ? c.units.empty : m.common.none} />
+        ) : (
+          <ul className={GRILLE_CARTES}>
+            {vues.map((u) => (
+              <UnitCard key={u.id} unit={u} onOpen={() => setSelUnit(u.id)} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <AddUnitModal open={adding} onClose={() => setAdding(false)} />
     </div>
@@ -222,7 +228,7 @@ function FicheUnite({ unit }: { unit: Unit }) {
                 <tr key={e.id} className={TR}>
                   <td className={TD_STRONG}>{e.desig}</td>
                   <td className={TD_MUTED}>{e.cat}</td>
-                  <td className={`${TD} font-mono text-xs tabular-nums ${low ? "font-semibold text-danger-600 dark:text-danger-400" : "text-fg-2"}`}>{n(e.stock)}</td>
+                  <td className={`${TD} font-mono text-xs tabular-nums ${low ? "font-semibold text-red-700 dark:text-danger-400" : "text-fg-2"}`}>{n(e.stock)}</td>
                   <td className={TD}>
                     <span className="inline-flex flex-wrap items-center gap-1.5">
                       <Pill tone={COND_TONES[e.cond]} label={m.resp.equip_cond[e.cond]} />
@@ -253,7 +259,7 @@ function FicheUnite({ unit }: { unit: Unit }) {
                   <Champ label={t.h_cat}>{e.cat}</Champ>
                   <Champ label={t.h_qty}>
                     <span className="inline-flex flex-wrap items-center gap-1.5">
-                      <span className={`font-mono tabular-nums ${low ? "font-semibold text-danger-600 dark:text-danger-400" : ""}`}>{n(e.stock)}</span>
+                      <span className={`font-mono tabular-nums ${low ? "font-semibold text-red-700 dark:text-danger-400" : ""}`}>{n(e.stock)}</span>
                       {low && <Pill tone="red" label={m.resp.e_low} size="sm" />}
                     </span>
                   </Champ>

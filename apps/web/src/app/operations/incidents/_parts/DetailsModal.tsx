@@ -121,7 +121,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
           <Detail label={t.h_typev} value={typeLabel(incident.type, incidentTypes, lang)} />
           <Detail label={t.col_region} value={incident.region} />
           <Detail label={t.col_time} value={formatIncidentTime(incident)} />
-          {incident.adresse && <Detail label={t.f_addr} value={incident.adresse} />}
+          {incident.adresse && <Detail label={m.operations.blocks.address} value={incident.adresse} />}
           <Detail label={t.f_coords} value={<span className="font-mono text-xs">{llTxt(incident.ll)}</span>} />
         </dl>
 

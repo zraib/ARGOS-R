@@ -36,7 +36,7 @@ export const ETAT_FOND: Record<Etat, string> = { ok: "bg-emerald-500", tendu: "b
 export const ETAT_TEXTE: Record<Etat, string> = {
   ok: "text-emerald-700 dark:text-emerald-400",
   tendu: "text-amber-700 dark:text-amber-400",
-  critique: "text-danger-600 dark:text-danger-400",
+  critique: "text-red-700 dark:text-danger-400",
 };
 export const ETAT_TRAIT: Record<Etat, string> = { ok: "stroke-emerald-500", tendu: "stroke-amber-500", critique: "stroke-danger-500" };
 /** Teinte de la tuile de chiffre clé qui porte cet état. */
@@ -170,7 +170,7 @@ export function Chargement() {
  */
 export function Alerte({ vif, children }: { vif?: boolean; children: ReactNode }) {
   return (
-    <p role={vif ? "alert" : undefined} className="flex items-start gap-2 rounded-xl border border-danger-500/30 bg-danger-500/10 px-3 py-2.5 text-[13px] font-medium leading-snug text-danger-600 dark:text-danger-400">
+    <p role={vif ? "alert" : undefined} className="flex items-start gap-2 rounded-xl border border-danger-500/30 bg-danger-500/10 px-3 py-2.5 text-[13px] font-medium leading-snug text-red-700 dark:text-danger-400">
       <Icon path={UI_ICONS.alert} size={15} className="mt-0.5 shrink-0" />
       <span className="min-w-0">{children}</span>
     </p>

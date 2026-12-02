@@ -11,7 +11,7 @@ import { MAP_SURFACE } from "@/lib/map/overlay";
 // Le panneau de carte : UN gabarit pour les couches, la légende, le suivi
 // aérien, les simulateurs, la boîte à outils et la fiche de sélection.
 //
-//   en-tête   icône de section · titre · pastille éventuelle · fermer
+//   en-tête   icône de section · titre · pastille éventuelle · replier (feuille) · fermer
 //   corps     défile seul (`PanelBody`)
 //   pied      actions, toujours visibles sous le corps (`PanelFooter`)
 //
@@ -26,6 +26,7 @@ export function MapPanel({
   badge,
   onClose,
   closeLabel,
+  onFold,
   className = "",
   children,
 }: {
@@ -36,6 +37,8 @@ export function MapPanel({
   onClose: () => void;
   /** Nom accessible du bouton de fermeture ; par défaut « Fermer le panneau {titre} ». */
   closeLabel?: string;
+  /** Replier la feuille (sous `lg`) sans fermer le panneau : on veut voir la carte, pas perdre ses réglages. */
+  onFold?: () => void;
   /** Position et dimensions — bulle au bureau, feuille au doigt. */
   className?: string;
   children: ReactNode;
@@ -50,6 +53,17 @@ export function MapPanel({
         {icon && <Icon path={icon} size={16} className="shrink-0 text-sec" />}
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</h2>
         {badge}
+        {onFold && (
+          <button
+            type="button"
+            onClick={onFold}
+            aria-label={tpl(c.fold_panel, { nom: title })}
+            title={c.fold}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg focus-visible:-outline-offset-2 lg:hidden"
+          >
+            <Icon path={UI_ICONS.chevronDown} size={17} strokeWidth={2} />
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}

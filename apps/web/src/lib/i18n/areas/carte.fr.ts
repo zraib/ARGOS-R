@@ -25,6 +25,8 @@ export const CARTE_FR = {
   // --- panneaux --------------------------------------------------------------
   close: "Fermer",
   close_panel: "Fermer le panneau {nom}",
+  fold: "Replier",
+  fold_panel: "Replier le panneau {nom} pour voir la carte",
   selection: "Sélection",
   deselect: "Fermer la fiche et désélectionner",
   layer_items: "Éléments de la couche {nom}",
@@ -44,10 +46,10 @@ export const CARTE_FR = {
   // --- simulateurs -----------------------------------------------------------
   /** Pastille permanente d'un écran de simulation. */
   sim_chip: "Simulation",
-  sim_note_fire: "Le front de feu tracé est calculé : une hypothèse de travail, pas une observation.",
-  sim_note_flood: "L'inondation tracée est calculée : une hypothèse de travail, pas une observation.",
-  sim_note_nrbc: "Le panache tracé est un gabarit de planification : une estimation, pas une mesure.",
-  sim_note_air: "Entre deux contacts, la position d'un aéronef est extrapolée : une estimation, pas un relevé.",
+  sim_note_fire: "Le front de feu tracé est calculé : une hypothèse de travail, pas une observation.",
+  sim_note_flood: "L'inondation tracée est calculée : une hypothèse de travail, pas une observation.",
+  sim_note_nrbc: "Le panache tracé est un gabarit de planification : une estimation, pas une mesure.",
+  sim_note_air: "Entre deux contacts, la position d'un aéronef est extrapolée : une estimation, pas un relevé.",
   sim_reset: "Réinitialiser",
   sim_cancel_pick: "Annuler le choix du point",
   sec_results: "Résultats",

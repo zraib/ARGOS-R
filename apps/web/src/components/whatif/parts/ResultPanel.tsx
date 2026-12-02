@@ -132,7 +132,9 @@ export function ResultPanel({
           ) : (
             <p className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-[13px] leading-relaxed text-fg ${verdict.box}`} role="status">
               <Icon path={verdict.icon} size={16} strokeWidth={2} className={`mt-0.5 shrink-0 ${verdict.iconCls}`} />
-              {impact.interpret}
+              <span dir="auto" className="min-w-0 flex-1 rtl:text-right">
+                {impact.interpret}
+              </span>
             </p>
           )}
 
@@ -187,7 +189,9 @@ export function ResultPanel({
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-medium leading-snug text-fg">{a.label}</p>
+                  <p dir="auto" className="text-[13px] font-medium leading-snug text-fg rtl:text-right">
+                    {a.label}
+                  </p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-2">
                     <Pill tone={PRIORITY_TONE[a.priority]} label={tpl(m.priority, { n: a.priority })} />
                     {tpl(m.action_impact, { n: `${a.estimatedImpact > 0 ? "+" : ""}${a.estimatedImpact}` })}

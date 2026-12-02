@@ -102,17 +102,23 @@ export default function AbrisPage() {
         </div>
       </div>
 
-      {enLecture ? (
-        <Chargement />
-      ) : vus.length === 0 ? (
-        <EmptyState carte label={shelters.length === 0 ? c.shelters.empty : m.common.none} />
-      ) : (
-        <ul className={GRILLE_CARTES}>
-          {vus.map((s) => (
-            <ShelterCard key={s.id} shelter={s} onOpen={() => setDetail(s)} />
-          ))}
-        </ul>
-      )}
+      {/* Titre de niveau 2, hors écran : les cartes portent des titres de niveau 3. */}
+      <section aria-labelledby="liste-abris">
+        <h2 id="liste-abris" className="sr-only">
+          {t.nav_shelters}
+        </h2>
+        {enLecture ? (
+          <Chargement />
+        ) : vus.length === 0 ? (
+          <EmptyState carte label={shelters.length === 0 ? c.shelters.empty : m.common.none} />
+        ) : (
+          <ul className={GRILLE_CARTES}>
+            {vus.map((s) => (
+              <ShelterCard key={s.id} shelter={s} onOpen={() => setDetail(s)} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <ShelterDetailModal shelter={detail} onClose={() => setDetail(null)} />
       <AddShelterModal open={ouvrir} onClose={() => setOuvrir(false)} />
