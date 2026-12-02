@@ -3,10 +3,13 @@
 import type { ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
-import { HOSPITAL_KINDS } from "@/lib/hospitals";
+import { incidentFill } from "@/lib/helpers";
+import { HOSPITAL_KINDS, kindLong } from "@/lib/hospitals";
+import { tpl } from "@/lib/i18n/format";
+import { sevDigit } from "@/lib/map/markers";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { POST_FILL } from "@/lib/posts";
-import type { AircraftRole } from "@/lib/types";
+import type { AircraftRole, Severity } from "@/lib/types";
 import {
   AIRCRAFT_ROLE_COLOR,
   FLOOD_SEVERITY_COLOR,
@@ -44,6 +47,25 @@ function Forme({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Triangle d'incident, tel que la carte le pose : le chiffre de gravité en son
+ * centre (3 critique, 2 modérée, 1 faible), la coche quand il est clôturé.
+ */
+function Incident({ sev, closed = false }: { sev: Severity; closed?: boolean }) {
+  return (
+    <Forme>
+      <path d="M0,-6.5 L7,5.5 L-7,5.5 Z" fill={incidentFill(sev, closed)} stroke={MAP_INK} strokeWidth={1.3} strokeLinejoin="round" />
+      {closed ? (
+        <path d="M-2.6,1.6 L-0.9,3.3 L2.6,-0.6" fill="none" stroke={MAP_INK} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <text x={0} y={4.2} textAnchor="middle" fontSize={7.5} fontWeight={900} fill={MAP_INK}>
+          {sevDigit(sev)}
+        </text>
+      )}
+    </Forme>
+  );
+}
+
 /** Point de couleur cerclé : séisme, jauge, site mortuaire. */
 function Point({ color }: { color: string }) {
   return <span aria-hidden="true" className="h-3 w-3 rounded-full ring-1 ring-fg/30" style={{ background: color }} />;
@@ -77,15 +99,10 @@ export function LegendPanel() {
       <PanelSection title={c.lg_symbols}>
         <ul className="flex flex-col gap-0.5">
           <Ligne symbole={<Forme><rect x={-5.5} y={-5.5} width={11} height={11} fill={MAP_GOLD} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_units}</Ligne>
-          <Ligne symbole={<Forme><path d="M0,-6.5 L7,5.5 L-7,5.5 Z" fill={MAP_STATE.danger} stroke={MAP_INK} strokeWidth={1.3} strokeLinejoin="round" /></Forme>}>
-            {t.nav_inc} · {t.sev_high}
-          </Ligne>
-          <Ligne symbole={<Forme><path d="M0,-6.5 L7,5.5 L-7,5.5 Z" fill={MAP_STATE.warn} stroke={MAP_INK} strokeWidth={1.3} strokeLinejoin="round" /></Forme>}>
-            {t.nav_inc} · {t.sev_med}
-          </Ligne>
-          <Ligne symbole={<Forme><path d="M0,-6.5 L7,5.5 L-7,5.5 Z" fill={MAP_STATE.neutral} stroke={MAP_INK} strokeWidth={1.3} strokeLinejoin="round" /></Forme>}>
-            {t.nav_inc} · {t.sev_low}
-          </Ligne>
+          <Ligne symbole={<Incident sev="high" />}>{tpl(c.lg_incident, { etat: t.sev_high })}</Ligne>
+          <Ligne symbole={<Incident sev="medium" />}>{tpl(c.lg_incident, { etat: t.sev_med })}</Ligne>
+          <Ligne symbole={<Incident sev="low" />}>{tpl(c.lg_incident, { etat: t.sev_low })}</Ligne>
+          <Ligne symbole={<Incident sev="low" closed />}>{tpl(c.lg_incident, { etat: t.st_closed })}</Ligne>
           <Ligne symbole={<Forme><path d="M0,-6.5 L6.5,0 L0,6.5 L-6.5,0 Z" fill={MAP_STATE.info} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_veh}</Ligne>
           <Ligne symbole={<Forme><rect x={-7.5} y={-4.5} width={15} height={9} rx={2.2} fill={POST_FILL.opcom} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_posts}</Ligne>
         </ul>
@@ -97,7 +114,7 @@ export function LegendPanel() {
         <ul className="flex flex-col gap-0.5">
           {HOSPITAL_KINDS.map((k) => (
             <Ligne key={k.kind} symbole={<HealthGlyph kind={k.kind} size={18} />}>
-              {k.long}
+              {kindLong(k.kind, m.sante)}
             </Ligne>
           ))}
         </ul>

@@ -6,6 +6,9 @@
 // Même code, déplacé. Voir le composant pour l'orchestration des couches.
 // ============================================================================
 
+import { localeOf } from "@/lib/i18n/format";
+import type { Lang } from "@/lib/types";
+
 // --- carte météo : RASTER interpolé (style carte météo pro) + animation ------
 // La température est interpolée (IDW) depuis la grille API vers une vraie image
 // (source canvas MapLibre) → champ CONTINU comme une carte météo NWS, avec les
@@ -109,8 +112,8 @@ export const WXP_LUT = (() => {
 })();
 
 /** Jours de la ligne de temps : libellé localisé + index du pas de 12 h (saut). */
-export function wxDays(times: string[], lang: string): { date: string; label: string; idx: number }[] {
-  const locale = lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR";
+export function wxDays(times: string[], lang: Lang): { date: string; label: string; idx: number }[] {
+  const locale = localeOf(lang);
   const seen = new Map<string, number>();
   times.forEach((t, i) => { const d = t.slice(0, 10); if (!seen.has(d)) seen.set(d, i); });
   return [...seen.entries()].map(([d, firstIdx]) => {
@@ -124,9 +127,8 @@ export function wxDays(times: string[], lang: string): { date: string; label: st
 }
 
 /** Heure de prévision formatée (les heures de la grille sont en UTC). */
-export function wxFmtTime(iso: string, lang: string): string {
+export function wxFmtTime(iso: string, lang: Lang): string {
   const d = new Date(iso.length === 16 ? `${iso}:00Z` : iso);
   if (Number.isNaN(d.getTime())) return "—";
-  const locale = lang === "ar" ? "ar-MA" : lang === "en" ? "en-GB" : "fr-FR";
-  return d.toLocaleString(locale, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(localeOf(lang), { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }

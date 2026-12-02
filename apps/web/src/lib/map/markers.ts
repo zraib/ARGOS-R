@@ -11,9 +11,12 @@ import type {
   Unit,
   VehRoute,
 } from "@/lib/types";
-import { incidentFill } from "@/lib/helpers";
-import { fieldKind, hospKind, kindDef } from "@/lib/hospitals";
+import { dispoLabel, incidentFill, sevBadge, stBadge } from "@/lib/helpers";
+import { fieldKind, hospKind, hospitalTypeLabel, kindDef, kindLong, type KindWording } from "@/lib/hospitals";
 import { FAMILY_PICTOGRAM, hazardSvgString } from "@/lib/hazard/pictograms";
+import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
+import { tpl } from "@/lib/i18n/format";
+import type { Dict } from "@/lib/i18n/translations";
 import {
   AIRCRAFT_ROLE_COLOR,
   MAP_BRAND,
@@ -127,18 +130,29 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export function hospMarkerHTML(h: Hospital, sel: boolean): string {
-  return healthMarkerHTML(hospKind(h), h.type ? `${h.nom} — ${h.type}` : h.nom, sel);
+export function hospMarkerHTML(h: Hospital, sel: boolean, w: MarkerWording): string {
+  return healthMarkerHTML(hospKind(h), hospMarkerName(h, w), sel);
 }
 
-export function fieldMarkerHTML(f: FieldHospital, sel: boolean): string {
-  const k = fieldKind(f);
-  return healthMarkerHTML(k, `${f.nom} — ${kindDef(k).long}`, sel);
+export function fieldMarkerHTML(f: FieldHospital, sel: boolean, w: MarkerWording): string {
+  return healthMarkerHTML(fieldKind(f), fieldMarkerName(f, w), sel);
 }
+
+/**
+ * Chiffre de gravité d'un incident : 3 critique, 2 modérée, 1 faible. Le repère
+ * le porte en toutes lettres : la gravité se lit sans la couleur du symbole.
+ */
+export function sevDigit(sev: Incident["sev"]): 1 | 2 | 3 {
+  return sev === "high" ? 3 : sev === "medium" ? 2 : 1;
+}
+
+/** Coche d'un incident clôturé, tracée dans une boîte de 10 unités de côté. */
+const CHECK_PATH = "M2 5.4l2 2 4-4.6";
 
 export function incMarkerHTML(i: Incident, sel: boolean): string {
-  const fill = incidentFill(i.sev, i.st === "closed");
-  const ping = i.st !== "closed"
+  const closed = i.st === "closed";
+  const fill = incidentFill(i.sev, closed);
+  const ping = !closed
     ? `<div style="position:absolute;inset:-4px;border-radius:9999px;background:${fill};opacity:.5;animation:cgc-ping 1.8s ease-out infinite;"></div>`
     : "";
 
@@ -150,24 +164,77 @@ export function incMarkerHTML(i: Incident, sel: boolean): string {
   // du sens d'approche — l'information la plus coûteuse à ne pas voir.
   //
   // L'anneau reste teinté par la GRAVITÉ : le symbole dit de quoi il s'agit,
-  // l'anneau dit à quel point c'est grave. Les deux se lisent d'un coup d'œil
-  // sans se gêner.
+  // l'anneau dit à quel point c'est grave. Une pastille en coin porte le
+  // chiffre de gravité (ou la coche d'un incident clôturé) : la gravité ne
+  // repose pas sur la seule couleur.
   const kind = i.nrbc ? FAMILY_PICTOGRAM[i.nrbc.family] : undefined;
   if (kind) {
     const glyph = hazardSvgString(kind, 22);
+    const mark = closed
+      ? `<svg width="9" height="9" viewBox="0 0 10 10" style="display:block;margin:2px;"><path d="${CHECK_PATH}" fill="none" stroke="${MAP_PAPER}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`
+      : String(sevDigit(i.sev));
     return (
       `<div style="position:relative;width:30px;height:30px;${selRing(sel)}">${ping}` +
       `<div style="position:relative;width:30px;height:30px;border-radius:9999px;background:${fill};` +
       `border:2px solid ${MAP_INK};box-sizing:border-box;display:flex;align-items:center;justify-content:center;` +
-      `box-shadow:0 1px 4px rgba(0,0,0,.6);">${glyph}</div></div>`
+      `box-shadow:0 1px 4px rgba(0,0,0,.6);">${glyph}</div>` +
+      `<span data-sev style="position:absolute;top:-5px;right:-5px;width:13px;height:13px;border-radius:9999px;background:${MAP_INK};color:${MAP_PAPER};` +
+      `font:800 9px/13px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 0 0 1px rgba(255,255,255,.7);">${mark}</span></div>`
     );
   }
 
+  // Triangle d'incident : le chiffre de gravité en son centre, la coche quand
+  // l'incident est clôturé. La teinte redouble le chiffre, elle ne le remplace pas.
+  const mark = closed
+    ? `<path data-sev transform="translate(6 9.4)" d="${CHECK_PATH}" fill="none" stroke="${MAP_INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>`
+    : `<text data-sev x="11" y="16.6" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900" fill="${MAP_INK}">${sevDigit(i.sev)}</text>`;
   return (
     `<div style="position:relative;width:22px;height:20px;${selRing(sel)}">${ping}` +
     `<svg width="22" height="20" viewBox="0 0 22 20" style="position:relative;overflow:visible;filter:drop-shadow(0 0 1px rgba(255,255,255,.55));"><path d="M11,1 L21,19 L1,19 Z" fill="${fill}" stroke="${MAP_INK}" stroke-width="1.5" stroke-linejoin="round"></path>` +
-    `<text x="11" y="16" text-anchor="middle" font-size="10" font-weight="900" fill="${MAP_INK}">!</text></svg></div>`
+    `${mark}</svg></div>`
   );
+}
+
+// --- Noms des repères, lus par les lecteurs d'écran --------------------------
+// Chaque repère porte un nom : ce qu'il est, comment il s'appelle, dans quel
+// état il est. Les libellés viennent des dictionnaires reçus : le nom suit la
+// langue de l'écran.
+
+/** Les dictionnaires dont les noms de repères ont besoin. */
+export interface MarkerWording {
+  t: Dict;
+  c: CarteDict;
+  sante: KindWording;
+}
+
+export function incidentMarkerName(i: Incident, w: MarkerWording): string {
+  return tpl(w.c.mk_incident, { nom: i.titre || i.id, sev: sevBadge(i.sev, w.t).label, etat: stBadge(i.st, w.t).label });
+}
+
+export function unitMarkerName(u: Unit, w: MarkerWording): string {
+  return tpl(w.c.mk_unit, { nom: u.nom || u.id, etat: dispoLabel(u.dispo, w.t) });
+}
+
+export function hospMarkerName(h: Hospital, w: MarkerWording): string {
+  return tpl(w.c.mk_health, { nom: h.nom, type: hospitalTypeLabel(h, w.sante) });
+}
+
+export function fieldMarkerName(f: FieldHospital, w: MarkerWording): string {
+  return tpl(w.c.mk_health, { nom: f.nom, type: kindLong(fieldKind(f), w.sante) });
+}
+
+/** Un poste se nomme par son code (OPCOM, ABRI…) et, s'il en a un, son libellé. */
+export function postMarkerName(code: string, caption: string | undefined, w: MarkerWording): string {
+  return tpl(w.c.mk_post, { nom: caption ? `${code} ${caption}` : code });
+}
+
+export function vehMarkerName(v: VehRoute, w: MarkerWording): string {
+  return tpl(w.c.mk_vehicle, { nom: v.label || v.id });
+}
+
+export function acftMarkerName(label: string, status: TrackingStatus, w: MarkerWording): string {
+  const etat = status === "airborne" ? w.c.acft_airborne : status === "ground" ? w.c.acft_ground : w.t.acft_no_signal;
+  return tpl(w.c.mk_aircraft, { nom: label, etat });
 }
 
 export function vehMarkerHTML(v: VehRoute, sel: boolean): string {

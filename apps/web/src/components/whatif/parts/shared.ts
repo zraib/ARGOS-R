@@ -1,10 +1,8 @@
 // Aides partagées par les composants de WhatIfPageShell.tsx (extraites, exportées).
+import { tpl } from "@/lib/i18n/format";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { FLUX_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import {
-  DEFAULT_DELTAS,
-  type WhatIfDeltas,
-  } from "@/lib/ai/whatif/types";
+import { DEFAULT_DELTAS, type WhatIfDeltas } from "@/lib/ai/whatif/types";
 
 export const haversineKm = (a: [number, number], b: [number, number]): number => {
   const R = 6371;
@@ -40,11 +38,8 @@ export interface SliderCfg {
   min: number;
   max: number;
   step: number;
-  /** Clé de l'unité dans `ModulesDict["whatif"]`. */
-  unitKey: keyof ModulesDict["whatif"];
   /** si true, la valeur "max" = empiré, sinon max = améliore */
   higherIsWorse?: boolean;
-  fmt?: (v: number) => string;
 }
 
 export const SLIDERS: SliderCfg[] = [
@@ -56,9 +51,7 @@ export const SLIDERS: SliderCfg[] = [
     min: -50,
     max: 50,
     step: 5,
-    unitKey: "unit_pts",
     higherIsWorse: false,
-    fmt: (v) => (v > 0 ? `+${v}` : `${v}`),
   },
   {
     key: "addUnits",
@@ -68,9 +61,7 @@ export const SLIDERS: SliderCfg[] = [
     min: 0,
     max: 10,
     step: 1,
-    unitKey: "unit_units",
     higherIsWorse: false,
-    fmt: (v) => `+${v}`,
   },
   {
     key: "addHospitalBeds",
@@ -80,9 +71,7 @@ export const SLIDERS: SliderCfg[] = [
     min: 0,
     max: 200,
     step: 10,
-    unitKey: "unit_beds",
     higherIsWorse: false,
-    fmt: (v) => `+${v}`,
   },
   {
     key: "windMult",
@@ -92,9 +81,7 @@ export const SLIDERS: SliderCfg[] = [
     min: 0.5,
     max: 2,
     step: 0.05,
-    unitKey: "unit_times",
     higherIsWorse: true,
-    fmt: (v) => v.toFixed(2),
   },
   {
     key: "rainAddMm",
@@ -104,9 +91,7 @@ export const SLIDERS: SliderCfg[] = [
     min: 0,
     max: 200,
     step: 10,
-    unitKey: "unit_mm",
     higherIsWorse: true,
-    fmt: (v) => `+${v}`,
   },
   {
     key: "seismicAddMag",
@@ -116,21 +101,17 @@ export const SLIDERS: SliderCfg[] = [
     min: 0,
     max: 1,
     step: 0.1,
-    unitKey: "unit_mw",
     higherIsWorse: true,
-    fmt: (v) => (v > 0 ? `+${v.toFixed(1)}` : "0"),
   },
   {
     key: "addCasualties",
     group: "toll",
-    icon: UI_ICONS.alert || UI_ICONS.alert,
+    icon: UI_ICONS.alert,
     labelKey: "slider_casualties",
     min: 0,
     max: 200,
     step: 10,
-    unitKey: "unit_people",
     higherIsWorse: true,
-    fmt: (v) => `+${v}`,
   },
   {
     key: "addAffected",
@@ -140,9 +121,7 @@ export const SLIDERS: SliderCfg[] = [
     min: 0,
     max: 1000,
     step: 50,
-    unitKey: "unit_people",
     higherIsWorse: true,
-    fmt: (v) => `+${v}`,
   },
 ];
 
@@ -158,12 +137,12 @@ export function signed(delta: number): string {
 }
 
 /**
- * Durée écoulée, compacte : « 45 min », « 3 h 07 ». Les isolats de direction
- * (U+2066 … U+2069) gardent l'ordre des chiffres dans une phrase en arabe.
+ * Durée écoulée, compacte : « 45 min », « 3 h 07 ». Les unités viennent du
+ * dictionnaire : en arabe elles sont en lettres arabes, et les deux nombres se
+ * lisent dans l'ordre de la phrase.
  */
-export function fmtDuration(min: number): string {
-  const d = min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`;
-  return `\u2066${d}\u2069`;
+export function fmtDuration(min: number, x: { dur_min: string; dur_hm: string }): string {
+  return min < 60 ? tpl(x.dur_min, { m: min }) : tpl(x.dur_hm, { h: Math.floor(min / 60), m: String(min % 60).padStart(2, "0") });
 }
 
 // Flèches de sens d'un écart. La forme porte l'information ; la couleur ne
@@ -187,7 +166,7 @@ export function beforeAfter(base: number, delta: number): { before: number; afte
   return { before, after: Math.max(0, Math.min(100, before + delta)) };
 }
 
-/** Teinte d'une jauge selon le sens de l'écart ; la couleur de section quand rien ne bouge. */
+/** Teinte d'une jauge selon le sens de l'écart ; un gris neutre quand rien ne bouge. */
 export function deltaFill(delta: number): string {
-  return delta > 0 ? "bg-danger-500" : delta < 0 ? "bg-emerald-500" : "bg-sec/70";
+  return delta > 0 ? "bg-danger-500" : delta < 0 ? "bg-emerald-500" : "bg-fg-3";
 }

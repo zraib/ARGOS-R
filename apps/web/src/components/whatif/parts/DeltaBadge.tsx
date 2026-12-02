@@ -24,10 +24,13 @@ export function DeltaBadge({ delta, suffix = "", size = "sm" }: { delta: number;
   const dir = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
   const spoken = { up: m.dir_up, down: m.dir_down, flat: m.dir_flat }[dir];
   return (
-    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border font-mono font-semibold tabular-nums ${TONES[dir]} ${SIZES[size]}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border font-semibold tabular-nums ${TONES[dir]} ${SIZES[size]}`}>
       <Icon path={DELTA_ICONS[dir]} size={size === "md" ? 13 : 11} strokeWidth={2.6} />
-      <span dir="ltr">
-        {signed(delta)}
+      {/* La police à chasse fixe ne porte que le nombre : l'unité, qui peut être en arabe, reste dans la police du texte. */}
+      <span>
+        <span dir="ltr" className="font-mono">
+          {signed(delta)}
+        </span>
         {suffix}
       </span>
       <span className="sr-only">{spoken}</span>

@@ -14,6 +14,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { ScreenCard } from "@/components/ui/ScreenCard";
 import { SectionLanding } from "@/components/sections/SectionLanding";
@@ -218,7 +219,7 @@ function SimulatorCard({ sim, nav, live, index }: { sim: SimKey; nav: NavKey; li
               href={it.href}
               id={`${id}-lancer`}
               aria-labelledby={`${id}-lancer ${id}-nom`}
-              className="flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-sec/40 bg-sec/10 px-4 text-sm font-semibold text-sec transition-colors after:absolute after:inset-0 after:rounded-card hover:bg-sec/15 group-hover:border-sec group-hover:bg-sec group-hover:text-surface max-lg:min-h-[44px]"
+              className="btn-secondaire min-h-10 text-sm after:absolute after:inset-0 after:rounded-card max-lg:min-h-11"
             >
               <Icon path={UI_ICONS.play} size={13} strokeWidth={2.2} className="rtl:rotate-180" />
               {s.launch}
@@ -259,12 +260,11 @@ export default function SimulationPage() {
   const sh = md.shell;
   const s = md.simu.landing;
   const ctx = useNavContext();
-  const lang = useArgos((st) => st.lang);
   const incidents = useArgos((st) => st.incidents);
   const domainLoaded = useArgos((st) => st.domainLoaded);
   const tracked = useArgos((st) => st.aircraft);
   const feed = useArgos((st) => st.aircraftFeed);
-  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+  const { n } = useFormat();
 
   const whatif = navItem("simulation")!;
   const chemlib = navItem("chemlib")!;

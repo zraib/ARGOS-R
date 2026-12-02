@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useEffect, useMemo, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
@@ -31,7 +32,7 @@ function Notice({ icon, title, body, back }: { icon: string; title: string; body
         <h2 className="text-base font-semibold text-fg">{title}</h2>
         <p className="text-sm leading-relaxed text-fg-2">{body}</p>
         {back && (
-          <Link href={HREF.simulators} className="btn-secondaire mt-1 text-sm">
+          <Link href={HREF.simulators} className="btn-secondaire mt-1 text-sm max-lg:min-h-11">
             {back}
           </Link>
         )}
@@ -41,7 +42,7 @@ function Notice({ icon, title, body, back }: { icon: string; title: string; body
 }
 
 // ============================================================================
-// What-if : partir d'un incident réel, faire varier huit leviers, lire l'effet
+// Scénario « Et si » : partir d'un incident réel, faire varier huit leviers, lire l'effet
 // sur son risque. Trois étapes tenues ensemble à l'écran — situation de base,
 // scénario, effet mesuré — et un calcul refait à chaque réglage, sur le poste.
 // Rien n'est écrit : ni l'incident ni les moyens ne changent.
@@ -49,6 +50,7 @@ function Notice({ icon, title, body, back }: { icon: string; title: string; body
 export function WhatIfPageShell() {
   const md = useModules();
   const m = md.simu.whatif;
+  const f = useFormat();
   const incidents = useArgos((s) => s.incidents);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const hospitals = useArgos((s) => s.hospitals);
@@ -204,7 +206,7 @@ export function WhatIfPageShell() {
   );
 
   if (!AI_ENABLED) {
-    return <Notice icon={UI_ICONS.power} title={m.disabled_title} body={md.whatif.disabled} back={m.back} />;
+    return <Notice icon={UI_ICONS.power} title={m.disabled_title} body={m.disabled_body} back={m.back} />;
   }
 
   if (!incident || !ctx || !baseline || !impact) {
@@ -229,8 +231,12 @@ export function WhatIfPageShell() {
   return (
     <div className="relative mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4">
       <StepNav
-        base={incident.titre}
-        scenario={changed === 0 ? m.levers_none : changed === 1 ? m.levers_one : tpl(m.levers_many, { n: changed })}
+        base={
+          <span dir="auto" className="min-w-0 truncate">
+            {incident.titre}
+          </span>
+        }
+        scenario={changed === 0 ? m.levers_none : changed === 1 ? m.levers_one : tpl(m.levers_many, { n: f.n(changed) })}
         result={<DeltaBadge delta={impact.deltaScore} suffix={md.whatif.unit_pts} />}
       />
 

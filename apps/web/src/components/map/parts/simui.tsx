@@ -1,12 +1,14 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { tpl } from "@/lib/i18n/format";
+import { formatNumber, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { headProgress, type SpreadPoiKind, type SpreadRun } from "@/lib/sim/spread";
 import { MAP_WELL } from "@/lib/map/overlay";
+import { coordText, currentMapCenter, readCoord, readSeed } from "@/lib/map/vue";
 
 // ============================================================================
 // Pièces communes aux panneaux de simulation de la carte (crues, feux,
@@ -19,11 +21,19 @@ import { MAP_WELL } from "@/lib/map/overlay";
 /** Libellé d'un champ dans un panneau. */
 export const lbl = "text-[12px] font-medium text-fg-2";
 
-/** « 13 500 », « 245 », « 36.3 » — un nombre lisible selon sa taille (espace fine insécable aux milliers). */
+/**
+ * « 13 500 », « 245 », « 36,3 » — un nombre lisible selon sa taille : entier
+ * au-delà de cent, une décimale en dessous. Séparateurs de la langue de l'écran.
+ */
 export function nombre(n: number): string {
   if (!Number.isFinite(n)) return "—";
-  if (Math.abs(n) >= 100) return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return n.toFixed(1);
+  return Math.abs(n) >= 100 ? formatNumber(Math.round(n)) : fixe(n, 1);
+}
+
+/** Un nombre à décimales fixes (« 12,40 »), séparateurs de la langue de l'écran. */
+export function fixe(n: number, decimales: number): string {
+  if (!Number.isFinite(n)) return "—";
+  return formatNumber(n, { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
 }
 
 /** Heures et minutes d'une durée simulée, pour l'horloge « t + 2 h 35 ». */
@@ -108,28 +118,128 @@ export function Reglage({
   );
 }
 
+/** Champ d'une coordonnée du point de départ. */
+const CHAMP_COORD = "input-champ h-11 min-w-0 px-2 py-0 font-mono text-base tabular-nums lg:h-8 lg:text-[13px]";
+const BOUTON_POINT = "min-h-11 flex-1 rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors lg:min-h-8";
+
 /**
- * Le point de départ d'une simulation : ses coordonnées, et le bouton qui arme
- * la carte — le prochain clic pose le point.
+ * Le point de départ d'une simulation. Trois façons de le poser : taper sa
+ * latitude et sa longitude, prendre le centre de la vue affichée, ou armer la
+ * carte — le prochain clic pose le point. Les deux premières se font au clavier.
  */
-export function PointDepart({ seed, arming, onArm }: { seed: [number, number] | null; arming: boolean; onArm: () => void }) {
+export function PointDepart({
+  seed, arming, onArm, onSeed,
+}: {
+  seed: [number, number] | null;
+  arming: boolean;
+  onArm: () => void;
+  /** Pose le point sans clic sur la carte : coordonnées saisies, ou centre de la vue. */
+  onSeed: (ll: [number, number]) => void;
+}) {
   const t = useDict();
+  const c = useModules().carte;
+  const id = useId();
+  const [lat, setLat] = useState(() => (seed ? coordText(seed[1]) : ""));
+  const [lng, setLng] = useState(() => (seed ? coordText(seed[0]) : ""));
+
+  // Un point posé ailleurs (clic sur la carte, jauge, centre de la vue) remplit
+  // les champs ; une saisie qui dit déjà ce point reste telle qu'elle a été tapée.
+  useEffect(() => {
+    if (!seed) {
+      setLat("");
+      setLng("");
+      return;
+    }
+    setLat((d) => (readCoord(d, 90) === seed[1] ? d : coordText(seed[1])));
+    setLng((d) => (readCoord(d, 180) === seed[0] ? d : coordText(seed[0])));
+  }, [seed]);
+
+  const latFausse = Number.isNaN(readCoord(lat, 90));
+  const lngFausse = Number.isNaN(readCoord(lng, 180));
+
+  /** Chaque frappe est gardée ; le point n'est posé que lorsque les deux champs sont valides. */
+  const saisir = (nextLat: string, nextLng: string) => {
+    setLat(nextLat);
+    setLng(nextLng);
+    const ll = readSeed(nextLat, nextLng);
+    if (ll) onSeed(ll);
+  };
+
+  /** En quittant un champ laissé vide ou faux, on y remet le point en place. */
+  const remettre = () => {
+    if (!seed || readSeed(lat, lng)) return;
+    setLat(coordText(seed[1]));
+    setLng(coordText(seed[0]));
+  };
+
   return (
-    <div className={`flex items-center gap-2 p-2 ${MAP_WELL}`}>
-      <Icon path={UI_ICONS.target} size={16} className={`shrink-0 ${seed ? "text-accent" : "text-fg-3"}`} />
-      <span className={`min-w-0 flex-1 truncate ${seed ? "font-mono text-[12.5px] tabular-nums text-fg" : "text-[12.5px] text-fg-3"}`}>
-        {seed ? `${seed[1].toFixed(4)}, ${seed[0].toFixed(4)}` : t.sim_seed_none}
-      </span>
-      <button
-        type="button"
-        onClick={onArm}
-        aria-pressed={arming}
-        className={`min-h-11 shrink-0 rounded-lg border px-2.5 text-[12.5px] font-semibold transition-colors lg:min-h-8 ${
-          arming ? "border-accent/50 bg-accent-fill/20 text-accent" : "border-line-strong bg-surface text-fg hover:bg-surface-3"
-        }`}
-      >
-        {arming ? t.sim_picking : t.sim_pick}
-      </button>
+    <div role="group" aria-label={c.seed_coords} className={`flex flex-col gap-2 p-2 ${MAP_WELL}`}>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className={lbl}>{t.wz_lat}</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={-90}
+            max={90}
+            step={0.001}
+            value={lat}
+            onChange={(e) => saisir(e.target.value, lng)}
+            onBlur={remettre}
+            aria-invalid={latFausse || undefined}
+            aria-describedby={latFausse || lngFausse ? `${id}-bornes` : undefined}
+            className={CHAMP_COORD}
+          />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className={lbl}>{t.wz_lng}</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={-180}
+            max={180}
+            step={0.001}
+            value={lng}
+            onChange={(e) => saisir(lat, e.target.value)}
+            onBlur={remettre}
+            aria-invalid={lngFausse || undefined}
+            aria-describedby={latFausse || lngFausse ? `${id}-bornes` : undefined}
+            className={CHAMP_COORD}
+          />
+        </label>
+      </div>
+      {latFausse || lngFausse ? (
+        <p id={`${id}-bornes`} role="alert" className="text-[12px] leading-snug text-red-700 dark:text-danger-400">
+          {c.seed_range}
+        </p>
+      ) : (
+        !seed && (
+          <p className="flex items-center gap-1.5 text-[12px] text-fg-3">
+            <Icon path={UI_ICONS.target} size={14} className="shrink-0" />
+            {t.sim_seed_none}
+          </p>
+        )
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => onSeed(currentMapCenter())}
+          title={c.seed_center_hint}
+          className={`${BOUTON_POINT} border-line-strong bg-surface text-fg hover:bg-surface-3`}
+        >
+          {c.seed_center}
+        </button>
+        <button
+          type="button"
+          onClick={onArm}
+          aria-pressed={arming}
+          className={`${BOUTON_POINT} ${
+            arming ? "border-accent/50 bg-accent-fill/20 text-accent" : "border-line-strong bg-surface text-fg hover:bg-surface-3"
+          }`}
+        >
+          {arming ? t.sim_picking : t.sim_pick}
+        </button>
+      </div>
     </div>
   );
 }
@@ -149,6 +259,8 @@ export function Lecteur({
   onSeek: (p: number) => void;
 }) {
   const t = useDict();
+  const c = useModules().carte;
+  const f = useFormat();
   const pct = Math.round(progress * 100);
   const tete = Math.round(headProgress(run) * 100);
   const horloge = tpl(t.sim_clock, hm(progress * run.horizonS));
@@ -165,10 +277,10 @@ export function Lecteur({
       </button>
       <label className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="font-mono text-[15px] font-semibold tabular-nums text-fg">{horloge}</span>
-          <span className="font-mono text-[11px] tabular-nums text-fg-3">{!run.done && !run.aborted ? tpl(t.sim_computing, { pct: tete }) : `${pct} %`}</span>
+          <span className="text-[15px] font-semibold tabular-nums text-fg">{horloge}</span>
+          <span className="text-[11px] tabular-nums text-fg-3">{!run.done && !run.aborted ? tpl(c.sim_computing, { p: f.pct(tete) }) : f.pct(pct)}</span>
         </span>
-        <Curseur value={pct} min={0} max={100} step={1} label={t.sim_progress} onChange={(v) => onSeek(Math.min(v / 100, headProgress(run)))} />
+        <Curseur value={pct} min={0} max={100} step={1} label={c.sim_progress} onChange={(v) => onSeek(Math.min(v / 100, headProgress(run)))} />
       </label>
     </div>
   );
@@ -221,6 +333,7 @@ export function Methode({ children }: { children: ReactNode }) {
 export function Impacts({ run, tSim }: { run: SpreadRun; tSim: number }) {
   const t = useDict();
   const c = useModules().carte;
+  const f = useFormat();
   const kindLabel: Record<SpreadPoiKind, string> = { hospital: t.sim_hospitals, unit: t.sim_units, shelter: t.sim_shelters, city: t.sim_cities };
   const atteints = run.impacts.filter((i) => i.reachedAt <= tSim).length;
   return (
@@ -228,7 +341,7 @@ export function Impacts({ run, tSim }: { run: SpreadRun; tSim: number }) {
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="surtitre">{t.sim_impacts}</h4>
         {run.impacts.length > 0 && (
-          <span className="text-[11px] tabular-nums text-fg-3">{tpl(c.impacts_count, { n: atteints, total: run.impacts.length })}</span>
+          <span className="text-[11px] tabular-nums text-fg-3">{tpl(c.impacts_count, { n: f.n(atteints), total: f.n(run.impacts.length) })}</span>
         )}
       </div>
       {run.impacts.length === 0 ? (
@@ -243,10 +356,13 @@ export function Impacts({ run, tSim }: { run: SpreadRun; tSim: number }) {
                 {/* Atteint ou à venir : la pastille pleine ou creuse le dit, pas seulement l'estompage. */}
                 <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full border ${atteint ? "border-danger-500 bg-danger-500" : "border-fg-3"}`} />
                 <span className={`min-w-0 flex-1 truncate text-[12.5px] ${atteint ? "text-fg" : "text-fg-3"}`}>
-                  <span className="font-semibold">{i.nom}</span>
+                  {/* Le nom vient des données : il garde son sens de lecture dans les trois langues. */}
+                  <bdi className="font-semibold">{i.nom}</bdi>
                   <span className="text-fg-3"> · {kindLabel[i.kind]}</span>
                 </span>
-                <span className={`shrink-0 font-mono text-[11px] tabular-nums ${atteint ? "text-fg-2" : "text-fg-3"}`}>{tpl(t.sim_reached_at, { t: `${h} h ${m}` })}</span>
+                <span className={`shrink-0 text-[11px] tabular-nums ${atteint ? "text-fg-2" : "text-fg-3"}`}>
+                  {tpl(c.sim_reached_at, { t: tpl(c.sim_clock_hm, { h, m }) })}
+                </span>
               </li>
             );
           })}

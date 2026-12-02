@@ -49,7 +49,7 @@ export function StepTitle({ n, children }: { n: number; children: ReactNode }) {
 }
 
 /**
- * Les trois étapes du what-if, toujours sous les yeux : d'où l'on part, ce que
+ * Les trois étapes du scénario, toujours sous les yeux : d'où l'on part, ce que
  * l'on fait varier, ce que cela donne. Chaque étape porte son état du moment —
  * l'écart en cours reste lisible même quand le résultat est hors de l'écran,
  * ce qui est le cas sur un téléphone dès qu'on règle un levier.

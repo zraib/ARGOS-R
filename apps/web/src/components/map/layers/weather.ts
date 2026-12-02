@@ -259,6 +259,8 @@ export function buildCityLabels(rt: WeatherRuntime, map: maplibregl.Map | null) 
     n.textContent = name;
     root.append(t, n);
     const m = new maplibregl.Marker({ element: root, anchor: "bottom", offset: [0, -2] }).setLngLat([lon, lat]).addTo(map);
+    // L'étiquette se lit par son texte (température, ville) : le nom générique que le moteur pose sur tout marqueur est retiré.
+    root.removeAttribute("aria-label");
     rt.cities.push({ mk: m, el: t, lon, lat, minZoom });
   };
   for (const city of WX_CITIES) mkCity(city.name, city.lon, city.lat, city.minZoom);

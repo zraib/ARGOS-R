@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useModules } from "@/lib/store";
@@ -15,6 +15,10 @@ import { MAP_SURFACE } from "@/lib/map/overlay";
 //   corps     défile seul (`PanelBody`)
 //   pied      actions, toujours visibles sous le corps (`PanelFooter`)
 //
+// Le panneau peut recevoir le focus (`panelRef`) : l'appelant l'y amène quand
+// un bouton vient de l'ouvrir. Échap, où que soit le focus dans le panneau, le
+// ferme.
+//
 // Le MÊME panneau est une bulle flottante au bureau et une feuille ancrée en
 // bas au doigt : c'est l'appelant qui le place (classes de position), le
 // gabarit ne change pas — un panneau n'est monté qu'une fois.
@@ -27,6 +31,7 @@ export function MapPanel({
   onClose,
   closeLabel,
   onFold,
+  panelRef,
   className = "",
   children,
 }: {
@@ -39,19 +44,35 @@ export function MapPanel({
   closeLabel?: string;
   /** Replier la feuille (sous `lg`) sans fermer le panneau : on veut voir la carte, pas perdre ses réglages. */
   onFold?: () => void;
+  /** Le panneau lui-même, pour y amener le focus à l'ouverture. */
+  panelRef?: Ref<HTMLElement>;
   /** Position et dimensions — bulle au bureau, feuille au doigt. */
   className?: string;
   children: ReactNode;
 }) {
   const c = useModules().carte;
+  // Échap ferme le panneau. L'événement s'arrête ici : il ne quitte pas aussi
+  // le plein écran de la carte, qui écoute la même touche.
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    e.stopPropagation();
+    onClose();
+  };
   return (
     <section
+      ref={panelRef}
+      tabIndex={-1}
       aria-label={title}
-      className={`carte-panneau pointer-events-auto flex min-h-0 flex-col overflow-hidden text-fg ${MAP_SURFACE} ${className}`}
+      onKeyDown={onKeyDown}
+      className={`carte-panneau pointer-events-auto flex min-h-0 flex-col overflow-hidden text-fg focus:outline-none ${MAP_SURFACE} ${className}`}
     >
       <header className="flex min-h-[48px] shrink-0 items-center gap-2 border-b border-line ps-3 pe-1.5 lg:min-h-[44px]">
         {icon && <Icon path={icon} size={16} className="shrink-0 text-sec" />}
-        <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</h2>
+        {/* Le titre d'une fiche vient des données : `dir="auto"` lui garde son sens de
+            lecture, et l'alignement suit celui de l'interface. */}
+        <h2 dir="auto" className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-fg rtl:text-right">
+          {title}
+        </h2>
         {badge}
         {onFold && (
           <button
@@ -125,7 +146,7 @@ export function PanelSection({
 /** Pastille « Simulation » : la couleur de la section, jamais une couleur d'état. */
 export function SimBadge({ label }: { label: string }) {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-md border border-sec/40 bg-sec/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sec">
+    <span className="inline-flex shrink-0 items-center rounded-md border border-sec/40 bg-sec/10 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sec">
       {label}
     </span>
   );

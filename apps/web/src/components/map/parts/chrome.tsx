@@ -89,6 +89,8 @@ export function ToolRail<K extends string>({
             key={tool.key}
             type="button"
             onClick={() => onPick(tool.key)}
+            // Repère du bouton : le panneau qu'il a ouvert lui rend le focus en se fermant.
+            data-tool={tool.key}
             title={tool.label}
             aria-label={tool.label}
             aria-expanded={on}

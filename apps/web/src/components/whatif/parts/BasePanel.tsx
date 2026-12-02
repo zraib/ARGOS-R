@@ -1,6 +1,7 @@
 "use client";
 
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
@@ -49,6 +50,7 @@ export function BasePanel({
   const md = useModules();
   const w = md.whatif;
   const m = md.simu.whatif;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const sev = sevBadge(incident.sev, t);
@@ -69,14 +71,21 @@ export function BasePanel({
       <div className="flex flex-col gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h3 className="text-base font-semibold text-fg">{incident.titre}</h3>
+            <h3 dir="auto" className="text-base font-semibold text-fg">
+              {incident.titre}
+            </h3>
             <Badge type={sev.type} label={sev.label} />
           </div>
           <p className="mt-1 text-[13px] text-fg-2">
             <span className="font-mono text-xs tabular-nums">{incident.id}</span>
             {" · "}
             {typeLabel(incident.type, incidentTypes, lang)}
-            {incident.region ? ` · ${incident.region}` : ""}
+            {incident.region && (
+              <>
+                {" · "}
+                <bdi>{incident.region}</bdi>
+              </>
+            )}
             {getIncidentDate(incident) && (
               <>
                 {" · "}
@@ -87,20 +96,27 @@ export function BasePanel({
         </div>
 
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-          <BaselineStat label={w.m_risk} value={`${Math.round(baseline.score)} / 100`} />
+          <BaselineStat label={w.m_risk} value={tpl(m.score, { n: f.n(Math.round(baseline.score)) })} />
           <BaselineStat
             label={w.m_victims}
-            value={victims === 0 ? w.none_f : tpl(m.victims_total, { n: victims })}
+            value={victims === 0 ? w.none_f : tpl(m.victims_total, { n: f.n(victims) })}
             sub={tpl(w.casualties_line, { d: c.dead, b: c.injured, m: c.missing })}
           />
-          <BaselineStat label={w.m_affected} value={affectedOf(incident)} />
-          <BaselineStat label={w.m_units} value={ctx.deployedUnits} />
-          <BaselineStat label={w.m_duration} value={fmtDuration(ctx.durationMin)} />
-          <BaselineStat label={w.m_hosp60} value={ctx.nearbyHospitals} />
-          <BaselineStat label={w.m_hosp_sat} value={`${Math.round(ctx.hospitalSatPct)} %`} />
-          <BaselineStat label={w.m_wind} value={`${Math.round(ctx.windKmh)} km/h`} />
-          <BaselineStat label={w.m_rain24} value={`${Math.round(ctx.rain24Mm)} mm`} />
-          <BaselineStat label={w.m_quake} value={ctx.seismicEffectiveMag > 0 ? `M${ctx.seismicEffectiveMag.toFixed(1)}` : "—"} />
+          <BaselineStat label={w.m_affected} value={f.n(affectedOf(incident))} />
+          <BaselineStat label={w.m_units} value={f.n(ctx.deployedUnits)} />
+          <BaselineStat label={w.m_duration} value={fmtDuration(ctx.durationMin, m)} />
+          <BaselineStat label={w.m_hosp60} value={f.n(ctx.nearbyHospitals)} />
+          <BaselineStat label={w.m_hosp_sat} value={f.pct(Math.round(ctx.hospitalSatPct))} />
+          <BaselineStat label={w.m_wind} value={tpl(m.val_kmh, { v: f.n(Math.round(ctx.windKmh)) })} />
+          <BaselineStat label={w.m_rain24} value={tpl(m.val_mm, { v: f.n(Math.round(ctx.rain24Mm)) })} />
+          <BaselineStat
+            label={w.m_quake}
+            value={
+              ctx.seismicEffectiveMag > 0
+                ? tpl(m.val_mag, { v: f.n(ctx.seismicEffectiveMag, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
+                : "—"
+            }
+          />
         </dl>
       </div>
     </Panel>

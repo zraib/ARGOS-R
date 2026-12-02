@@ -9,6 +9,8 @@ import { PanelBody } from "@/components/map/parts/Panel";
 import { Encart } from "@/components/map/parts/simui";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { MAP_FIELD } from "@/lib/map/overlay";
 import type { PostKind } from "@/lib/types";
 
@@ -31,6 +33,7 @@ export function postKindLabel(kind: PostKind, t: ReturnType<typeof useDict>, m: 
 export function PostToolbox() {
   const t = useDict();
   const m = useModules();
+  const f = useFormat();
   const mapEdit = useArgos((s) => s.mapEdit);
   const setMapEdit = useArgos((s) => s.setMapEdit);
   const armedPost = useArgos((s) => s.armedPost);
@@ -64,7 +67,7 @@ export function PostToolbox() {
 
       {mapEdit && armedPost && (
         <Encart role="status">
-          {t.map_edit_armed} — <span className="font-semibold text-fg">{armedPost.title}</span>
+          {t.map_edit_armed} — <bdi className="font-semibold text-fg">{armedPost.title}</bdi>
         </Encart>
       )}
 
@@ -88,7 +91,7 @@ export function PostToolbox() {
                     <span className="h-3 w-3 shrink-0 rounded-sm ring-1 ring-inset ring-fg/30" style={{ background: POST_FILL[g.kind] }} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">{postKindLabel(g.kind, t, m)}</span>
                     <span className="shrink-0 text-[11.5px] tabular-nums text-fg-3">
-                      {libres} {libres > 1 ? t.post_available_many : t.post_available} · {g.items.length}
+                      {tpl(m.carte.post_free, { n: f.n(libres), total: f.n(g.items.length) })}
                     </span>
                   </button>
                   {ouvert && (
@@ -130,7 +133,9 @@ export function PostToolbox() {
                               />
                             )}
                             <span className="min-w-0 flex-1">
-                              <span className={`block truncate text-[13px] font-semibold ${armed ? "text-accent" : "text-fg"}`}>{i.pick.title}</span>
+                              <span dir="auto" className={`block truncate text-left text-[13px] font-semibold rtl:text-right ${armed ? "text-accent" : "text-fg"}`}>
+                                {i.pick.title}
+                              </span>
                               <span className="block truncate text-[11.5px] text-fg-3">
                                 {i.placedOn
                                   ? `${t.post_placed_on} ${i.placedOn}`

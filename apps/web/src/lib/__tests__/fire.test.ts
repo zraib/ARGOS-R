@@ -3,7 +3,7 @@ import { pixelLngLat, type DemGrid } from "@/lib/flood/grid";
 import { FireSpread, headRos, lengthToBreadth, moistureFactor, rosTowards, slopeFactor, windFactor, type FireParams } from "@/lib/fire/spread";
 import { FIRE_BURNT, FireRun, driveFireRun, fireState } from "@/lib/fire/run";
 import { frameValue, paintSpread } from "@/lib/sim/spread";
-import { firePalette } from "@/components/map/layers/fire";
+import { firePalette } from "@/lib/fire/palette";
 
 function grille(w: number, h: number, f: (x: number, y: number) => number): DemGrid {
   const elev = new Float32Array(w * h);

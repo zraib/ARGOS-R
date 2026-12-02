@@ -8,6 +8,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { hazardLabel } from "@/lib/helpers";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { pictogramFor, type Substance, type SubstanceDetail } from "@/lib/nrbc/substance";
 import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
 
@@ -103,7 +104,7 @@ function Rubrique({ label, value }: { label: string; value: string }) {
 function Note({ tone, children }: { tone: "amber" | "danger" | "neutral"; children: ReactNode }) {
   const tones = {
     amber: "border-amber-500/40 bg-amber-500/15 [&>svg]:text-amber-800 dark:[&>svg]:text-amber-400",
-    danger: "border-danger-500/40 bg-danger-500/10 [&>svg]:text-danger-600 dark:[&>svg]:text-danger-400",
+    danger: "border-danger-500/40 bg-danger-500/10 [&>svg]:text-red-700 dark:[&>svg]:text-danger-400",
     neutral: "border-line bg-surface-2 [&>svg]:text-fg-3",
   };
   return (
@@ -117,6 +118,7 @@ function Note({ tone, children }: { tone: "amber" | "danger" | "neutral"; childr
 export function SubstanceSheetModal({ summary, onClose }: Props) {
   const t = useDict();
   const c = useModules().simu.chem;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const ergId = useId();
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
@@ -144,7 +146,7 @@ export function SubstanceSheetModal({ summary, onClose }: Props) {
   const picto = pictogramFor(s);
   const feuille = detail?.sheet;
   // Les distances sont des chiffres qu'on recopie : écrits à la façon de la langue.
-  const nombre = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang, { maximumFractionDigits: 2 });
+  const nombre = (v: number) => f.n(v, { maximumFractionDigits: 2 });
 
   const groupes: { titre: string; rubriques: [string, string | undefined][] }[] = feuille
     ? [
@@ -189,7 +191,7 @@ export function SubstanceSheetModal({ summary, onClose }: Props) {
           {s.synonyms && s.synonyms.length > 0 && (
             <p className="text-[13px] leading-snug text-fg-2">
               <span className="font-semibold text-fg">{t.cl_synonyms} </span>
-              {s.synonyms.slice(0, 8).join(" · ")}
+              <bdi>{s.synonyms.slice(0, 8).join(" · ")}</bdi>
             </p>
           )}
         </section>
@@ -283,9 +285,9 @@ export function SubstanceSheetModal({ summary, onClose }: Props) {
                       alerte={feuille.vaporDensity > 1}
                     />
                   )}
-                  {feuille.idlhPpm !== undefined && <Propriete label={t.cl_idlh} value={`${nombre(feuille.idlhPpm)} ppm`} alerte />}
-                  {feuille.boilingPointC !== undefined && <Propriete label={t.cl_boiling} value={`${nombre(feuille.boilingPointC)} °C`} />}
-                  {feuille.flashPointC !== undefined && <Propriete label={t.cl_flash} value={`${nombre(feuille.flashPointC)} °C`} />}
+                  {feuille.idlhPpm !== undefined && <Propriete label={t.cl_idlh} value={`${nombre(feuille.idlhPpm)}\u00a0ppm`} alerte />}
+                  {feuille.boilingPointC !== undefined && <Propriete label={t.cl_boiling} value={`${nombre(feuille.boilingPointC)}\u00a0°C`} />}
+                  {feuille.flashPointC !== undefined && <Propriete label={t.cl_flash} value={`${nombre(feuille.flashPointC)}\u00a0°C`} />}
                 </dl>
               </section>
             )}

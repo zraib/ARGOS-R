@@ -10,11 +10,12 @@ import { UI_ICONS } from "@/lib/icons";
 import { hazardLabel } from "@/lib/helpers";
 import { isPlumeCandidate } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { NRBC_LEVEL_COLOR } from "@/lib/map/palette";
 import { MAP_WELL } from "@/lib/map/overlay";
 import { PanelBody, PanelFooter, PanelSection } from "@/components/map/parts/Panel";
 import { SwitchRow } from "@/components/map/parts/Switch";
-import { Curseur, Encart } from "@/components/map/parts/simui";
+import { Curseur, Encart, fixe } from "@/components/map/parts/simui";
 
 // ============================================================================
 // Panneau du panache NRBC (ADR 0005).
@@ -35,6 +36,7 @@ const NIVEAUX = ["danger", "protection", "vigilance"] as const;
 export function NrbcPanel() {
   const t = useDict();
   const c = useModules().carte;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const incidents = useArgos((s) => s.incidents);
   const plumeIncidentId = useArgos((s) => s.plumeIncidentId);
@@ -85,10 +87,13 @@ export function NrbcPanel() {
                     ) : (
                       <Icon path={UI_ICONS.nrbc} size={16} className="shrink-0 text-accent" />
                     )}
+                    {/* Titre et région viennent des données : chacun garde son sens de lecture, aligné sur celui de l'écran. */}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-fg">{i.titre}</span>
+                      <span dir="auto" className="block truncate text-left text-[13px] font-semibold text-fg rtl:text-right">
+                        {i.titre}
+                      </span>
                       <span className="block truncate text-[11.5px] text-fg-3">
-                        {i.id} · {i.region}
+                        <bdi>{i.id}</bdi> · <bdi>{i.region}</bdi>
                       </span>
                     </span>
                     <Icon path={UI_ICONS.chevronRight} size={14} className="shrink-0 text-fg-3 transition-colors group-hover:text-accent rtl:rotate-180" />
@@ -115,13 +120,20 @@ export function NrbcPanel() {
         {/* ------------------------------------------------ l'incident et sa substance */}
         <div className={`flex flex-col gap-0.5 px-2.5 py-2 ${MAP_WELL}`}>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="min-w-0 truncate text-[13px] font-semibold text-fg">{incident?.titre ?? plumeIncidentId}</span>
+            <span dir="auto" className="min-w-0 truncate text-[13px] font-semibold text-fg">
+              {incident?.titre ?? plumeIncidentId}
+            </span>
             <span className="shrink-0 font-mono text-[11.5px] text-fg-3">{plumeIncidentId}</span>
           </div>
           {plumeData?.substance && (
             <span className="truncate text-[12px] text-fg-2">
               {plumeData.substance.labels[lang]}
-              {plumeData.substance.un ? ` · UN ${plumeData.substance.un}` : ""}
+              {plumeData.substance.un && (
+                <>
+                  {" · "}
+                  <bdi dir="ltr">UN {plumeData.substance.un}</bdi>
+                </>
+              )}
             </span>
           )}
           {plumeData?.substance && !plumeData.substance.ergVerified && (
@@ -166,7 +178,7 @@ export function NrbcPanel() {
                 // La plus grande distance du niveau : un rayon posé, ou une portée sous le vent.
                 const rayon = Math.max(0, ...z.map((p) => p.radiusKm ?? 0));
                 const portee = Math.max(0, ...z.map((p) => p.reachKm ?? 0));
-                const distance = z.length === 0 ? c.nrbc_zone_none : masquee ? c.nrbc_zone_hidden : portee > 0 ? tpl(c.nrbc_zone_reach, { km: portee.toFixed(1) }) : rayon > 0 ? tpl(c.nrbc_zone_radius, { km: rayon.toFixed(1) }) : "—";
+                const distance = z.length === 0 ? c.nrbc_zone_none : masquee ? c.nrbc_zone_hidden : portee > 0 ? tpl(c.nrbc_zone_reach, { km: fixe(portee, 1) }) : rayon > 0 ? tpl(c.nrbc_zone_radius, { km: fixe(rayon, 1) }) : "—";
                 return (
                   <li key={niveau} className={`flex items-center gap-2.5 px-2.5 py-1.5 ${z.length === 0 || masquee ? "text-fg-3" : "text-fg"}`}>
                     <span
@@ -175,13 +187,24 @@ export function NrbcPanel() {
                       style={{ background: plumeEnvelope ? NRBC_LEVEL_COLOR.danger : NRBC_LEVEL_COLOR[niveau] }}
                     />
                     <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{libelle}</span>
-                    <span className="shrink-0 font-mono text-[12px] tabular-nums">{distance}</span>
+                    <span className="shrink-0 text-[12px] tabular-nums">{distance}</span>
                   </li>
                 );
               })}
             </ul>
-          ) : (
+          ) : plumeBusy ? (
             <p className="text-[12px] text-fg-3">{c.nrbc_loading}</p>
+          ) : (
+            // Le calcul n'a rien rendu : on le dit, avec de quoi le relancer.
+            <>
+              <Encart tone="danger" role="alert">
+                {c.nrbc_failed}
+              </Encart>
+              <button type="button" className="btn-secondaire min-h-11 w-full text-[13px] lg:min-h-9" onClick={() => showPlume(plumeIncidentId)}>
+                <Icon path={UI_ICONS.refresh} size={14} />
+                {c.nrbc_retry}
+              </button>
+            </>
           )}
           {plumeData &&
             (plumeData.wind ? (
@@ -191,9 +214,9 @@ export function NrbcPanel() {
                   <path d="M12 3v18 M6 9l6-6 6 6" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span className="min-w-0 flex-1">
-                  {t.nrbc_wind} {plumeData.wind.speedKmh} km/h · {plumeData.wind.fromDeg}° · {plumeData.wind.isDay ? t.nrbc_day : t.nrbc_night}
+                  {tpl(c.nrbc_wind_line, { v: f.n(plumeData.wind.speedKmh), deg: f.n(plumeData.wind.fromDeg), moment: plumeData.wind.isDay ? t.nrbc_day : t.nrbc_night })}
                 </span>
-                <span className="shrink-0 font-mono text-[11px] tabular-nums text-fg-3">{plumeData.wind.time.slice(11, 16)} UTC</span>
+                <bdi dir="ltr" className="shrink-0 font-mono text-[11px] tabular-nums text-fg-3">{plumeData.wind.time.slice(11, 16)} UTC</bdi>
               </div>
             ) : (
               <Encart>{t.nrbc_wind_na}</Encart>

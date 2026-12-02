@@ -3,14 +3,15 @@
 import { useEffect, useRef } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
-import { FIRE_EMBER_RGB, FIRE_NEW_RGB, FIRE_OLD_RGB } from "@/components/map/layers/fire";
+import { FIRE_EMBER_RGB, FIRE_NEW_RGB, FIRE_OLD_RGB } from "@/lib/fire/palette";
 import { FUEL_KINDS, headRos, lengthToBreadth, type FuelKind } from "@/lib/fire/spread";
 import { frameAt } from "@/lib/sim/spread";
 import { MAP_FIELD, MAP_WELL } from "@/lib/map/overlay";
 import { PanelBody, PanelFooter, PanelSection } from "@/components/map/parts/Panel";
-import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, lbl, nombre } from "@/components/map/parts/simui";
+import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, fixe, lbl, nombre } from "@/components/map/parts/simui";
 
 // ============================================================================
 // Panneau « Feux de forêt » de la carte (ADR 0011) : le simulateur de
@@ -26,17 +27,12 @@ import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, lbl, 
 // résultats viennent se placer EN TÊTE, là où l'œil est déjà.
 // ============================================================================
 
-/** « 12:40 » — l'heure d'un relevé, lisible. */
-function heure(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
 const rgb = (c: readonly [number, number, number]) => `rgb(${c.join(",")})`;
 
 export function FirePanel() {
   const t = useDict();
   const c = useModules().carte;
+  const f = useFormat();
   const seed = useArgos((s) => s.fireSeed);
   const arming = useArgos((s) => s.fireArming);
   const params = useArgos((s) => s.fireParams);
@@ -52,6 +48,7 @@ export function FirePanel() {
   const progress = useArgos((s) => s.fireProgress);
   const playing = useArgos((s) => s.firePlaying);
   const setFireArming = useArgos((s) => s.setFireArming);
+  const setFireSeed = useArgos((s) => s.setFireSeed);
   const setFireParams = useArgos((s) => s.setFireParams);
   const fetchFireWeather = useArgos((s) => s.fetchFireWeather);
   const runFireSim = useArgos((s) => s.runFireSim);
@@ -98,10 +95,10 @@ export function FirePanel() {
               }}
             />
             <dl className="grid grid-cols-2 gap-1.5">
-              <Chiffre fort label={t.fire_area} value={image.area.toFixed(1)} unit="km²" />
-              <Chiffre fort label={t.fire_burning} value={image.burningKm2.toFixed(1)} unit="km²" />
+              <Chiffre fort label={t.fire_area} value={fixe(image.area, 1)} unit="km²" />
+              <Chiffre fort label={t.fire_burning} value={fixe(image.burningKm2, 1)} unit="km²" />
               <Chiffre label={t.fire_head_ros} value={nombre(run.spread.head)} unit="m/min" />
-              <Chiffre label={t.sim_cells} value={String(Math.round(run.spread.dx))} unit="m" />
+              <Chiffre label={t.sim_cells} value={f.n(Math.round(run.spread.dx))} unit="m" />
             </dl>
             {/* Chaque teinte du front porte son libellé : la couleur seule ne dit rien à qui ne la distingue pas. */}
             <ul aria-label={t.legend} className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-fg-2">
@@ -127,13 +124,13 @@ export function FirePanel() {
         {/* ------------------------------------------------ scénario */}
         <PanelSection title={c.sec_scenario}>
           <div className={lbl}>{t.sim_seed}</div>
-          <PointDepart seed={seed} arming={arming} onArm={() => setFireArming(!arming)} />
+          <PointDepart seed={seed} arming={arming} onArm={() => setFireArming(!arming)} onSeed={setFireSeed} />
           <label className="flex flex-col gap-1">
             <span className={lbl}>{t.fire_fuel}</span>
             <select className={MAP_FIELD} value={params.fuel} onChange={(e) => setFireParams({ fuel: e.target.value as FuelKind })}>
-              {FUEL_KINDS.map((f) => (
-                <option key={f} value={f}>
-                  {fuelLabel[f]}
+              {FUEL_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {fuelLabel[k]}
                 </option>
               ))}
             </select>
@@ -156,7 +153,7 @@ export function FirePanel() {
             </button>
           }
         >
-          {weatherAt && <p className="text-[11.5px] text-fg-3">{tpl(t.fire_weather_at, { at: heure(weatherAt) })}</p>}
+          {weatherAt && <p className="text-[11.5px] text-fg-3">{tpl(t.fire_weather_at, { at: f.time(weatherAt) })}</p>}
           {!weatherAt && weatherError && <Encart tone="warn">{t.fire_weather_fail}</Encart>}
           <Reglage label={t.fire_wind} value={params.windKmh} unit="km/h" min={0} max={120} step={1} onChange={(v) => setFireParams({ windKmh: v })} />
           <Reglage label={`${t.fire_wind_from} · ${cardinal}`} value={params.windFromDeg} unit="°" min={0} max={359} step={1} onChange={(v) => setFireParams({ windFromDeg: v })} />
@@ -170,7 +167,7 @@ export function FirePanel() {
             </div>
             <div className="px-2.5 py-1.5">
               <dt className="text-[11px] text-fg-3">{t.fire_lb}</dt>
-              <dd className="text-[13px] font-semibold tabular-nums text-fg">{lb.toFixed(1)}</dd>
+              <dd className="text-[13px] font-semibold tabular-nums text-fg">{fixe(lb, 1)}</dd>
             </div>
           </dl>
         </PanelSection>

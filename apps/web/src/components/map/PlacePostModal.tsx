@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { nearestIncident } from "@/lib/posts";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
 import { postKindLabel } from "@/components/map/PostToolbox";
 
 // ============================================================================
@@ -54,18 +54,18 @@ export function PlacePostModal() {
       showToast(t.post_placed);
       setPending(null);
     } catch (err: unknown) {
-      showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`);
+      showToast(labelValue(t, t.toast_fail, err instanceof Error ? err.message : String(err)));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal open title={`${t.post_place_title} — ${postKindLabel(pending.kind, t, m)}`} onClose={() => setPending(null)} size="md">
+    <Modal open title={tpl(m.carte.post_place_named, { titre: t.post_place_title, poste: postKindLabel(pending.kind, t, m) })} onClose={() => setPending(null)} size="md">
       <div className="flex flex-col gap-4">
         <div>
           <div className={labelCls}>{t.post_picked}</div>
-          <div className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm font-medium text-fg">{pending.title}</div>
+          <div dir="auto" className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-left text-sm font-medium text-fg rtl:text-right">{pending.title}</div>
         </div>
 
         <div>
@@ -93,16 +93,17 @@ export function PlacePostModal() {
 
         <div>
           <div className={labelCls}>{t.post_coords}</div>
-          <div className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 font-mono text-sm tabular-nums text-fg-2">
+          {/* Latitude puis longitude, en chiffres : l'ordre ne se retourne pas en arabe. */}
+          <div dir="ltr" className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 font-mono text-sm tabular-nums text-fg-2 rtl:text-right">
             {pending.ll[1].toFixed(5)}, {pending.ll[0].toFixed(5)}
           </div>
         </div>
 
         <div className="flex justify-end gap-2 border-t border-line pt-3">
-          <button type="button" className="btn-secondaire text-sm" onClick={() => setPending(null)}>
+          <button type="button" className="btn-discret text-sm max-lg:min-h-11" onClick={() => setPending(null)}>
             {t.cancel}
           </button>
-          <button type="button" className="btn-primaire text-sm" onClick={() => void submit()} disabled={!canPlace}>
+          <button type="button" className="btn-primaire text-sm max-lg:min-h-11" onClick={() => void submit()} disabled={!canPlace}>
             {busy ? "…" : t.post_place}
           </button>
         </div>

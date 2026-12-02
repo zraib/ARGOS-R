@@ -1,6 +1,7 @@
 "use client";
 
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useDict, useModules } from "@/lib/store";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -41,6 +42,7 @@ export function PickerModal({
   const md = useModules();
   const w = md.whatif;
   const m = md.simu.whatif;
+  const f = useFormat();
 
   return (
     <Modal open title={w.picker_title} onClose={onClose} size="lg">
@@ -76,7 +78,7 @@ export function PickerModal({
 
         {incidents.length > 0 && (
           <p className="text-xs text-fg-2" aria-live="polite">
-            {incidents.length === 1 ? m.picker_count_one : tpl(m.picker_count_many, { n: incidents.length })}
+            {incidents.length === 1 ? m.picker_count_one : tpl(m.picker_count_many, { n: f.n(incidents.length) })}
           </p>
         )}
 
@@ -94,23 +96,24 @@ export function PickerModal({
                     onClick={() => onPick(i.id)}
                     aria-current={selected ? "true" : undefined}
                     className={`flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors ${
-                      selected ? "border-sec/60 bg-sec/10" : "border-line hover:border-line-strong hover:bg-surface-2"
+                      selected ? "border-accent bg-accent-fill/10" : "border-line hover:border-line-strong hover:bg-surface-2"
                     }`}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-sm font-semibold text-fg">{i.titre}</span>
+                        <bdi className="text-sm font-semibold text-fg">{i.titre}</bdi>
                         <Badge type={sev.type} label={sev.label} />
                       </span>
                       <span className="mt-1 block text-xs text-fg-2">
-                        {typeLabel(i.type, incidentTypes, lang)} · {i.region}
+                        {typeLabel(i.type, incidentTypes, lang)} · <bdi>{i.region}</bdi>
                       </span>
-                      <span className="mt-0.5 block font-mono text-xs tabular-nums text-fg-3">
-                        {i.id} · {formatIncidentTime(i)}
+                      {/* Chasse fixe sur l'identifiant seul : la date peut s'écrire en lettres arabes. */}
+                      <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
+                        <span className="font-mono">{i.id}</span> · {formatIncidentTime(i)}
                       </span>
                     </span>
                     {selected && (
-                      <span className="mt-0.5 flex shrink-0 items-center gap-1 text-xs font-semibold text-sec">
+                      <span className="mt-0.5 flex shrink-0 items-center gap-1 text-xs font-semibold text-accent">
                         <Icon path={UI_ICONS.check} size={14} strokeWidth={2.4} />
                         <span className="max-sm:sr-only">{m.picker_current}</span>
                       </span>

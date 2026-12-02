@@ -2,8 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { formatIncidentTime } from "@/lib/derive";
 import { dispoBadge, sevBadge, stBadge, typeLabel } from "@/lib/helpers";
-import { freeBeds, freeIcuBeds, hospKind, kindDef } from "@/lib/hospitals";
+import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
 import { postCaption } from "@/lib/posts";
 import { canEditMap } from "@/lib/roles";
@@ -18,6 +21,8 @@ import type { SelInfo } from "@/components/map/parts/shared";
 export function useSelection(): SelInfo | null {
   const t = useDict();
   const m = useModules();
+  const c = m.carte;
+  const f = useFormat();
   const router = useRouter();
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
@@ -41,6 +46,8 @@ export function useSelection(): SelInfo | null {
 
   if (!selMarker) return null;
   const { kind, id } = selMarker;
+  /** « 12 sur 40 » — une part et son total, dans la langue de l'écran. */
+  const sur = (n: number, total: number) => tpl(c.impacts_count, { n: f.n(n), total: f.n(total) });
 
   if (kind === "unit") {
     const u = units.find((x) => x.id === id);
@@ -48,7 +55,7 @@ export function useSelection(): SelInfo | null {
     const etat = dispoBadge(u.dispo, t);
     return {
       titre: u.nom, sub: u.ville, badgeType: etat.type, badgeLabel: etat.label,
-      lines: [{ k: t.commander, v: u.cmdt }, { k: t.effectif, v: String(u.eff) }, { k: t.readiness, v: `${u.readiness} %` }],
+      lines: [{ k: t.commander, v: u.cmdt }, { k: t.effectif, v: f.n(u.eff) }, { k: t.readiness, v: f.pct(u.readiness) }],
       responsible: { kind: "unit", entityId: u.id, incidentId: incidents.find((i) => i.responders?.units?.includes(u.id))?.id },
       action: () => { setSelUnit(u.id); clearSelection(); router.push(HREF.units); },
     };
@@ -62,8 +69,8 @@ export function useSelection(): SelInfo | null {
       lines: [
         { k: m.morgue.f_type, v: site.type ? m.morgue.types[site.type] : site.kind === "mobile" ? m.morgue.site_mobile : m.morgue.site_fixed },
         { k: m.morgue.col_status, v: m.resp.morgue_statut[site.statut] },
-        { k: m.morgue.d_capacity, v: String(site.capacity) },
-        { k: m.resp.g_staff, v: String(site.staff) },
+        { k: m.morgue.d_capacity, v: f.n(site.capacity) },
+        { k: m.resp.g_staff, v: f.n(site.staff) },
         ...(site.deployment?.incidentId ? [{ k: m.morgue.d_incident, v: site.deployment.incidentId }] : []),
       ],
       responsible: { kind: "morgue", entityId: site.id },
@@ -75,14 +82,16 @@ export function useSelection(): SelInfo | null {
   if (kind === "hosp") {
     const h = hospitals.find((x) => x.id === id);
     if (!h) return null;
+    const lits = freeBeds(h);
+    const rea = freeIcuBeds(h);
     return {
       titre: h.nom, sub: h.region ? `${h.ville} · ${h.region}` : h.ville, badgeType: "active", badgeLabel: t.op_ok,
       lines: [
-        { k: t.lg_health_kind, v: h.type ?? kindDef(hospKind(h)).long },
+        { k: t.lg_health_kind, v: hospitalTypeLabel(h, m.sante) },
         // Sans déclaration de l'établissement : « non renseigné », pas ses lits armés comme libres.
-        { k: t.beds_free, v: freeBeds(h) === null ? t.hosp_not_reported : `${freeBeds(h)} / ${h.lits}` },
-        { k: t.icu, v: freeIcuBeds(h) === null ? t.hosp_not_reported : `${freeIcuBeds(h)} / ${h.rea}` },
-        { k: t.med_staff, v: h.reportedAt ? String(h.staff) : t.hosp_not_reported },
+        { k: t.beds_free, v: lits === null ? t.hosp_not_reported : sur(lits, h.lits) },
+        { k: t.icu, v: rea === null ? t.hosp_not_reported : sur(rea, h.rea) },
+        { k: t.med_staff, v: h.reportedAt ? f.n(h.staff) : t.hosp_not_reported },
       ],
       responsible: { kind: "hospital", entityId: h.id },
       action: () => { setSelHosp(h.id); clearSelection(); router.push(HREF.hospitals); },
@@ -95,7 +104,7 @@ export function useSelection(): SelInfo | null {
     const sb = sevBadge(i.sev, t);
     return {
       titre: i.titre, sub: i.region, badgeType: sb.type, badgeLabel: sb.label,
-      lines: [{ k: t.col_id, v: i.id }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: i.time }],
+      lines: [{ k: t.col_id, v: i.id }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: formatIncidentTime(i) }],
     };
   }
 
@@ -128,7 +137,7 @@ export function useSelection(): SelInfo | null {
                   clearSelection();
                   showToast(t.post_removed);
                 })
-                .catch((err: unknown) => showToast(`${t.toast_fail} — ${err instanceof Error ? err.message : String(err)}`));
+                .catch((err: unknown) => showToast(labelValue(t, t.toast_fail, err instanceof Error ? err.message : String(err))));
             }
           : undefined,
     };
@@ -140,11 +149,16 @@ export function useSelection(): SelInfo | null {
   }
 
   if (kind === "field") {
-    const f = fieldHosps.find((x) => x.nom === id);
-    if (!f) return null;
+    const fh = fieldHosps.find((x) => x.nom === id);
+    if (!fh) return null;
     return {
-      titre: f.nom, sub: t.field, badgeType: f.statut === "op" ? "active" : "on_hold", badgeLabel: f.statut === "op" ? t.op_ok : t.op_partial,
-      lines: [{ k: t.capacity, v: `${f.cap} ${t.beds.toLowerCase()}` }, { k: t.occupancy, v: `${Math.round((f.occ / f.cap) * 100)} %` }, { k: t.since, v: f.depuis }],
+      titre: fh.nom, sub: t.field, badgeType: fh.statut === "op" ? "active" : "on_hold", badgeLabel: fh.statut === "op" ? t.op_ok : t.op_partial,
+      lines: [
+        { k: t.capacity, v: tpl(c.sel_beds, { n: f.n(fh.cap) }) },
+        // Sans capacité déclarée, le taux n'a pas de sens : un tiret, pas « NaN ».
+        { k: t.occupancy, v: fh.cap > 0 ? f.pct(Math.round((fh.occ / fh.cap) * 100)) : "—" },
+        { k: t.since, v: fh.depuis },
+      ],
     };
   }
 

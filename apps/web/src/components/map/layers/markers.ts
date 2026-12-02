@@ -10,7 +10,23 @@
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { hospKind } from "@/lib/hospitals";
-import { fieldLL, fieldMarkerHTML, hospMarkerHTML, incMarkerHTML, postMarkerHTML, unitMarkerHTML, vehMarkerHTML, vehPos } from "@/lib/map/markers";
+import {
+  fieldLL,
+  fieldMarkerHTML,
+  fieldMarkerName,
+  hospMarkerHTML,
+  hospMarkerName,
+  incMarkerHTML,
+  incidentMarkerName,
+  postMarkerHTML,
+  postMarkerName,
+  unitMarkerHTML,
+  unitMarkerName,
+  vehMarkerHTML,
+  vehMarkerName,
+  vehPos,
+  type MarkerWording,
+} from "@/lib/map/markers";
 import { POST_FILL, postCaption, postCode } from "@/lib/posts";
 import { MAP_GOLD } from "@/lib/map/palette";
 import type { MarkerKind } from "@/lib/types";
@@ -42,11 +58,29 @@ export function mkEl(html: string, kind: MarkerKind, id: string) {
   return el;
 }
 
+/**
+ * Nomme un repère pour les lecteurs d'écran : une image, avec son nom. À
+ * appeler APRÈS `addTo` — MapLibre y écrit son propre nom, le même pour tous
+ * les repères.
+ */
+export function nameMarker(mk: maplibregl.Marker, nom: string): void {
+  const el = mk.getElement();
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", nom);
+}
+
+/** Les dictionnaires courants, pour nommer les repères dans la langue de l'écran. */
+export function markerWording(): MarkerWording {
+  const st = useArgos.getState();
+  return { t: st.dict, c: st.modulesDict.carte, sante: st.modulesDict.sante };
+}
+
 export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   if (!map) return;
   const state = useArgos.getState();
   const L = state.layers;
   const sm = state.selMarker;
+  const w = markerWording();
   const isSel = (kind: MarkerKind, id: string) => !!sm && sm.kind === kind && sm.id === id;
 
   rt.markers.forEach((m) => m.remove());
@@ -54,22 +88,23 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   rt.veh.forEach((v) => v.mk.remove());
   rt.veh = [];
 
-  const add = (ll: [number, number], el: HTMLElement) => {
+  const add = (ll: [number, number], el: HTMLElement, nom: string) => {
     const mk = new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
+    nameMarker(mk, nom);
     rt.markers.push(mk);
   };
 
-  if (L.units) useArgos.getState().units.forEach((u) => add(u.ll, mkEl(unitMarkerHTML(u, isSel("unit", u.id)), "unit", u.id)));
+  if (L.units) useArgos.getState().units.forEach((u) => add(u.ll, mkEl(unitMarkerHTML(u, isSel("unit", u.id)), "unit", u.id), unitMarkerName(u, w)));
   // Santé : deux couches distinctes (militaire / civil) — le réseau civil
   // compte plus de cent établissements et se masque d'un seul interrupteur.
   // Le civil est posé d'abord pour que les hôpitaux militaires, réseau de
   // commandement, restent au-dessus dans les villes où les deux coexistent.
   const hosps = useArgos.getState().hospitals;
-  const addHosp = (h: (typeof hosps)[number]) => add(h.ll, mkEl(hospMarkerHTML(h, isSel("hosp", h.id)), "hosp", h.id));
+  const addHosp = (h: (typeof hosps)[number]) => add(h.ll, mkEl(hospMarkerHTML(h, isSel("hosp", h.id), w), "hosp", h.id), hospMarkerName(h, w));
   if (L.hospitalsCiv) hosps.filter((h) => hospKind(h) !== "mil").forEach(addHosp);
   if (L.hospitals) hosps.filter((h) => hospKind(h) === "mil").forEach(addHosp);
-  if (L.field) state.fieldHosps.forEach((f) => add(fieldLL(f), mkEl(fieldMarkerHTML(f, isSel("field", f.nom)), "field", f.nom)));
-  if (L.incidents) state.incidents.forEach((i) => add(i.ll, mkEl(incMarkerHTML(i, isSel("inc", i.id)), "inc", i.id)));
+  if (L.field) state.fieldHosps.forEach((f) => add(fieldLL(f), mkEl(fieldMarkerHTML(f, isSel("field", f.nom), w), "field", f.nom), fieldMarkerName(f, w)));
+  if (L.incidents) state.incidents.forEach((i) => add(i.ll, mkEl(incMarkerHTML(i, isSel("inc", i.id)), "inc", i.id), incidentMarkerName(i, w)));
 
   // Postes d'opération (lot #12). En mode édition, le marqueur se saisit et se
   // déplace ; lâché, il écrit sa nouvelle position. Hors mode, il se lit.
@@ -77,9 +112,12 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
     const edit = state.mapEdit;
     const ctx = { shelters: state.shelters, units: state.units, responsables: state.responsables };
     state.posts.forEach((p) => {
-      const el = mkEl(postMarkerHTML(postCode(p.kind, state.dict), POST_FILL[p.kind], isSel("post", p.id), postCaption(p, ctx)), "post", p.id);
+      const code = postCode(p.kind, state.dict);
+      const caption = postCaption(p, ctx);
+      const el = mkEl(postMarkerHTML(code, POST_FILL[p.kind], isSel("post", p.id), caption), "post", p.id);
       el.style.cursor = edit ? "grab" : "pointer";
       const mk = new maplibregl.Marker({ element: el, draggable: edit }).setLngLat(p.ll).addTo(map);
+      nameMarker(mk, postMarkerName(code, caption, w));
       if (edit) {
         mk.on("dragend", () => {
           const { lng, lat } = mk.getLngLat();
@@ -98,6 +136,7 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
       rt.vehProg[routeIndex] ??= (0.1 + routeIndex * 0.35) % 1;
       const start = vehPos(v.route, rt.vehProg[routeIndex]);
       const mk = new maplibregl.Marker({ element: el }).setLngLat(start).addTo(map);
+      nameMarker(mk, vehMarkerName(v, w));
       rt.veh.push({ mk, routeIndex });
     });
   }

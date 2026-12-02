@@ -6,6 +6,8 @@ import type { AircraftRole, TrackingStatus } from "@/lib/types";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { UI_ICONS } from "@/lib/icons";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { MAP_FIELD, MAP_WELL } from "@/lib/map/overlay";
 import { PanelBody, PanelSection } from "@/components/map/parts/Panel";
 import { Encart } from "@/components/map/parts/simui";
@@ -40,6 +42,7 @@ const STATUS_DOT: Record<TrackingStatus, string> = {
 export function AircraftPanel() {
   const t = useDict();
   const c = useModules().carte;
+  const f = useFormat();
   const aircraft = useArgos((s) => s.aircraft);
   const feed = useArgos((s) => s.aircraftFeed);
   const busy = useArgos((s) => s.aircraftBusy);
@@ -59,9 +62,12 @@ export function AircraftPanel() {
   const [code, setCode] = useState("");
   const [label, setLabel] = useState("");
   const [role, setRole] = useState<AircraftRole>("waterbomber");
+  /** Libellé de l'appareil dont le retrait n'a pas abouti, le temps de le dire. */
+  const [retraitRate, setRetraitRate] = useState<string | null>(null);
 
   const submit = async () => {
     if (!code.trim() || busy) return;
+    setRetraitRate(null);
     // À défaut de libellé, on affiche le code : un marqueur sans nom serait
     // inexploitable sur la carte.
     const ok = await addAircraft({ code, label: label.trim() || code.trim().toUpperCase(), role });
@@ -69,6 +75,17 @@ export function AircraftPanel() {
       setCode("");
       setLabel("");
     }
+  };
+
+  /** Retire un appareil du suivi. La liste est relue après l'écriture : s'il y figure encore, le retrait n'a pas abouti. */
+  const retirer = async (id: string, nom: string) => {
+    setRetraitRate(null);
+    try {
+      await removeAircraft(id);
+    } catch {
+      // Une liaison coupée se lit comme un refus : la liste, relue ou non, tranche ci-dessous.
+    }
+    if (useArgos.getState().aircraft.some((a) => a.aircraft.id === id)) setRetraitRate(nom);
   };
 
   const statusLabel: Record<TrackingStatus, string> = { airborne: c.acft_airborne, ground: c.acft_ground, no_signal: t.acft_no_signal };
@@ -111,7 +128,7 @@ export function AircraftPanel() {
           lui-même une information. */}
       <PanelSection
         title={t.lg_aircraft}
-        action={aircraft.length > 0 ? <span className="rounded-full bg-surface-3 px-1.5 text-[11px] font-medium tabular-nums text-fg-2">{aircraft.length}</span> : undefined}
+        action={aircraft.length > 0 ? <span className="rounded-full bg-surface-3 px-1.5 text-[11px] font-medium tabular-nums text-fg-2">{f.n(aircraft.length)}</span> : undefined}
       >
         {aircraft.length === 0 ? (
           <EmptyState label={t.acft_empty} />
@@ -132,14 +149,14 @@ export function AircraftPanel() {
                     <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT[a.status]}`} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold text-fg">
-                        {a.aircraft.label}
-                        <span className="ms-1.5 font-mono text-[11.5px] font-normal text-fg-3">{a.aircraft.code}</span>
+                        <bdi>{a.aircraft.label}</bdi>
+                        <bdi className="ms-1.5 font-mono text-[11.5px] font-normal text-fg-3">{a.aircraft.code}</bdi>
                       </span>
                       <span className="flex items-center gap-1.5 text-[11.5px] text-fg-3">
                         <span>{statusLabel[a.status]}</span>
                         {visible && a.position && (
-                          <span className={`font-mono tabular-nums ${perime ? "font-semibold text-amber-800 dark:text-amber-400" : ""}`} title={t.acft_last_contact}>
-                            · {Math.round(a.position.altitude ?? 0)} m · {ageOf(a.position)} s
+                          <span className={`tabular-nums ${perime ? "font-semibold text-amber-800 dark:text-amber-400" : ""}`} title={t.acft_last_contact}>
+                            · {tpl(c.acft_contact, { alt: f.n(Math.round(a.position.altitude ?? 0)), age: f.n(ageOf(a.position)) })}
                           </span>
                         )}
                       </span>
@@ -147,11 +164,11 @@ export function AircraftPanel() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => void removeAircraft(a.aircraft.id)}
+                    onClick={() => void retirer(a.aircraft.id, a.aircraft.label)}
                     disabled={busy}
-                    aria-label={`${t.acft_untrack} ${a.aircraft.label}`}
+                    aria-label={tpl(c.acft_untrack_named, { nom: a.aircraft.label })}
                     title={t.acft_untrack}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400 disabled:opacity-40 dark:hover:text-danger-400 lg:h-8 lg:w-8"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 disabled:opacity-40 dark:hover:text-danger-400 lg:h-8 lg:w-8"
                   >
                     <Icon path={UI_ICONS.close} size={14} strokeWidth={2} />
                   </button>
@@ -160,14 +177,17 @@ export function AircraftPanel() {
             })}
           </ul>
         )}
+        {retraitRate !== null && (
+          <Encart tone="danger" role="alert">
+            {tpl(c.acft_untrack_failed, { nom: retraitRate })}
+          </Encart>
+        )}
       </PanelSection>
 
       {/* Provenance de la donnée : un opérateur doit savoir s'il regarde un flux
           réel ou un exercice avant d'engager une décision. */}
       {feed && (
-        <p className="text-[11.5px] text-fg-3">
-          {t.acft_feed} : <span className="font-medium text-fg-2">{feed}</span>
-        </p>
+        <p className="text-[11.5px] text-fg-3">{tpl(c.acft_feed_line, { v: feed })}</p>
       )}
     </PanelBody>
   );

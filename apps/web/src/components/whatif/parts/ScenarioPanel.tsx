@@ -1,11 +1,13 @@
 "use client";
 
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { UI_ICONS } from "@/lib/icons";
 import { DEFAULT_DELTAS, type WhatIfDeltas, type WhatIfPreset } from "@/lib/ai/whatif/types";
 import { WHAT_IF_PRESETS } from "@/lib/ai/whatif/presets";
+import { presetName, presetSummary } from "@/lib/ai/whatif/texts";
 import { LEVER_GROUPS, SLIDERS, changedLevers } from "@/components/whatif/parts/shared";
 import { SliderRow } from "@/components/whatif/parts/SliderRow";
 import { StepTitle } from "@/components/whatif/parts/StepNav";
@@ -33,6 +35,7 @@ export function ScenarioPanel({
   const md = useModules();
   const w = md.whatif;
   const m = md.simu.whatif;
+  const f = useFormat();
   const changed = changedLevers(deltas);
   const groups = {
     response: { label: m.group_response, hint: m.group_response_hint },
@@ -57,20 +60,15 @@ export function ScenarioPanel({
                     onClick={() => onPreset(p)}
                     aria-pressed={active}
                     className={`flex h-full min-h-[52px] w-full items-center gap-2 rounded-xl border px-3 py-2 text-start transition-colors ${
-                      active ? "border-sec/60 bg-sec/10" : "border-line hover:border-line-strong hover:bg-surface-2"
+                      active ? "border-accent bg-accent-fill/10" : "border-line hover:border-line-strong hover:bg-surface-2"
                     }`}
                   >
                     <span className="min-w-0 flex-1">
-                      {/* `dir="auto"` : le moteur rédige en français ; ses chiffres signés
-                          gardent leur ordre dans l'interface en arabe. */}
-                      <span dir="auto" className="block text-[13px] font-semibold leading-snug text-fg rtl:text-right">
-                        {p.name}
-                      </span>
-                      <span dir="auto" className="mt-0.5 block text-xs leading-snug text-fg-2 rtl:text-right">
-                        {p.description}
-                      </span>
+                      <span className="block text-[13px] font-semibold leading-snug text-fg">{presetName(p, m)}</span>
+                      {/* Le résumé se compose à partir des leviers du scénario : il dit exactement ce que le bouton règle. */}
+                      <span className="mt-0.5 block text-xs leading-snug text-fg-2">{presetSummary(p, m, f)}</span>
                     </span>
-                    {active && <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} className="shrink-0 text-sec" />}
+                    {active && <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} className="shrink-0 text-accent" />}
                   </button>
                 </li>
               );
@@ -81,7 +79,7 @@ export function ScenarioPanel({
         <section aria-labelledby="whatif-leviers">
           <div className="flex min-h-[32px] items-center justify-between gap-3">
             <h3 id="whatif-leviers" className="surtitre">
-              {w.levers}
+              {m.levers_title}
             </h3>
             <button type="button" onClick={onReset} disabled={changed === 0} className="btn-discret -me-1.5 px-2.5 py-1.5 text-[13px] max-lg:min-h-[44px]">
               <Icon path={UI_ICONS.refresh} size={14} />

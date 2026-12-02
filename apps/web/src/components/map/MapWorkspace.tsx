@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { labelValue } from "@/lib/i18n/format";
 import { TILES_AVAILABLE } from "@/lib/map/tiles";
-import { MAP_SURFACE, MAP_WELL } from "@/lib/map/overlay";
+import { MAP_BTN_ON, MAP_SURFACE, MAP_WELL } from "@/lib/map/overlay";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
@@ -37,10 +38,11 @@ type RailKey = MapPanelKey | "selection";
  * boutons flottants de la coquille (`z-40`) — sinon ils se posent au milieu de
  * son contenu — et reste sous les modales (`z-50`). Elle ne prend pas la
  * moitié de l'écran — la carte doit rester lisible au-dessus d'elle — et ne
- * monte jamais jusqu'aux trois rangées de commandes du haut de la carte.
+ * monte jamais jusqu'à la rangée de commandes du haut de la carte ni à l'avis
+ * posé dessous.
  */
 const FEUILLE =
-  "absolute inset-x-0 bottom-0 z-[45] max-h-[max(45%,min(48dvh,calc(100%_-_170px)))] rounded-t-2xl border-x-0 border-b-0 lg:inset-x-auto lg:bottom-auto lg:z-20 lg:rounded-xl lg:border";
+  "absolute inset-x-0 bottom-0 z-[45] max-h-[max(45%,min(48dvh,calc(100%_-_116px)))] rounded-t-2xl border-x-0 border-b-0 lg:inset-x-auto lg:bottom-auto lg:z-20 lg:rounded-xl lg:border";
 
 /**
  * La carte opérationnelle et ses panneaux. C'est le MÊME espace de travail qui
@@ -81,6 +83,15 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
   const [vueFeuille, setVueFeuille] = useState<"outil" | "selection">("outil");
   /** Feuille repliée (sous `lg`) : la carte d'abord, le panneau reste ouvert derrière son bouton. */
   const [pliee, setPliee] = useState(false);
+  /** Sous `lg`, les commandes de vue (relief, fond, plein écran) se rangent derrière le bouton « Plus ». */
+  const [plus, setPlus] = useState(false);
+  const plusId = useId();
+
+  // Le focus suit le panneau d'outil : ouvert depuis le rail, il le reçoit ;
+  // fermé, il le rend au bouton du rail qui l'avait ouvert.
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const panneauRef = useRef<HTMLElement | null>(null);
+  const focusDemande = useRef(false);
 
   // Sous lg, la sélection vit dans la feuille du bas, qui se replie quand une
   // bulle de conversation s'ouvre — c'est depuis elle qu'on vient de presser
@@ -169,9 +180,27 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
       setVueFeuille("selection");
       return;
     }
-    setOpenPanel(outilVisible(k) ? null : k);
+    const ouvre = !outilVisible(k);
+    focusDemande.current = ouvre;
+    setOpenPanel(ouvre ? k : null);
     setVueFeuille("outil");
     setPliee(false);
+  };
+
+  // Le panneau qu'on vient d'ouvrir depuis le rail reçoit le focus : le clavier
+  // et le lecteur d'écran y sont, sans avoir à traverser le reste du rail. Un
+  // panneau ouvert d'office (simulateur, panache demandé ailleurs) ne le prend pas.
+  useEffect(() => {
+    if (!focusDemande.current) return;
+    focusDemande.current = false;
+    panneauRef.current?.focus({ preventScroll: true });
+  }, [openPanel, pliee, vueFeuille]);
+
+  /** Ferme le panneau d'outil et rend le focus à son bouton du rail. */
+  const fermerOutil = () => {
+    const k = openPanel;
+    setOpenPanel(null);
+    if (k) railRef.current?.querySelector<HTMLButtonElement>(`[data-tool="${k}"]`)?.focus({ preventScroll: true });
   };
 
   const OUTILS: Record<MapPanelKey, { icon: string; label: string }> = {
@@ -195,7 +224,7 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
   if (plumeIncidentId || nrbcIncidents.length > 0 || initialPanel === "nrbc") cles.push("nrbc");
   const outils: RailTool<RailKey>[] = cles.map((k) => ({ key: k, ...OUTILS[k] }));
   // Au doigt, la fiche de sélection partage la feuille avec les outils : elle a son bouton.
-  if (sel) outils.push({ key: "selection", icon: UI_ICONS.target, label: `${c.selection} — ${sel.titre}`, className: "lg:hidden" });
+  if (sel) outils.push({ key: "selection", icon: UI_ICONS.target, label: labelValue(t, c.selection, sel.titre), className: "lg:hidden" });
 
   // Un écran de simulation dit ce qui, sur cette carte, est calculé.
   const noteSim =
@@ -235,8 +264,10 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
             le conteneur n'en fixe pas, la feuille doit pouvoir passer devant
             les boutons flottants de la coquille. */}
         <div className="pointer-events-none absolute inset-0">
-          {/* Rail d'outils : colonne au bord de départ (≥ lg), rangée en haut de la carte en dessous. */}
-          <div className="absolute start-2 top-2 z-20 flex max-w-[calc(100%-1rem)] lg:start-3 lg:top-3">
+          {/* Rail d'outils : colonne au bord de départ (≥ lg), rangée en haut de la carte en dessous.
+              Sous lg, c'est la SEULE rangée de commandes : le bouton « Plus » range les commandes
+              de vue, pour laisser la carte visible. */}
+          <div ref={railRef} className="absolute start-2 top-2 z-20 flex max-w-[calc(100%-1rem)] items-start gap-1.5 lg:start-3 lg:top-3">
             <ToolRail
               label={c.tools}
               tools={outils}
@@ -244,6 +275,21 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
               folded={etroit && openPanel !== null && feuille !== openPanel ? openPanel : null}
               onPick={choisir}
             />
+            <button
+              type="button"
+              onClick={() => setPlus((p) => !p)}
+              aria-expanded={plus}
+              aria-controls={plusId}
+              title={c.more_menu}
+              className={`pointer-events-auto relative box-content flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold transition-colors duration-150 lg:hidden ${MAP_SURFACE} ${
+                plus ? `${MAP_BTN_ON} !border-accent` : "text-fg-2 hover:bg-surface-3 hover:text-fg"
+              }`}
+            >
+              {c.more}
+              <Icon path={UI_ICONS.caretDown} size={11} strokeWidth={2.4} className={`transition-transform motion-reduce:transition-none ${plus ? "rotate-180" : ""}`} />
+              {/* Relief ou plein écran actifs derrière le bouton fermé : un point le rappelle. */}
+              {!plus && (map3d || full) && <span aria-hidden="true" className="absolute end-1 top-1 h-2 w-2 rounded-full bg-accent-fill ring-2 ring-surface" />}
+            </button>
           </div>
 
           {/* Panneau de l'outil ouvert. `key` rejoue l'ouverture à chaque changement d'outil. */}
@@ -253,8 +299,9 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
               title={OUTILS[openPanel].label}
               icon={OUTILS[openPanel].icon}
               badge={openPanel === "fire" || openPanel === "nrbc" ? <SimBadge label={c.sim_chip} /> : undefined}
-              onClose={() => setOpenPanel(null)}
+              onClose={fermerOutil}
               onFold={() => setPliee(true)}
+              panelRef={panneauRef}
               className={`${FEUILLE} lg:start-[62px] lg:top-3 lg:w-[340px] ${frise ? "lg:max-h-[calc(100%-250px)]" : "lg:max-h-[calc(100%-124px)]"} ${
                 pliee || ficheEnFeuille ? "max-lg:hidden" : ""
               }`}
@@ -277,37 +324,44 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
             </MapPanel>
           )}
 
-          {/* Commandes de vue : relief, fond de carte, plein écran. */}
-          <div className="absolute start-2 top-[60px] z-20 flex max-w-[calc(100%-1rem)] flex-wrap items-start gap-1.5 lg:start-auto lg:end-3 lg:top-3 lg:gap-2">
-            <Segments
-              label={c.view_group}
-              value={map3d ? "3d" : "2d"}
-              onChange={(v) => setMap3d(v === "3d")}
-              options={[
-                { value: "2d", label: c.view_2d, hint: c.view_2d_hint },
-                { value: "3d", label: c.view_3d, hint: c.view_3d_hint },
-              ]}
-            />
-            <Segments
-              label={c.basemap}
-              value={mapSat ? "sat" : "plan"}
-              onChange={(v) => setMapSat(v === "sat")}
-              options={[
-                { value: "sat", label: t.base_sat },
-                { value: "plan", label: t.base_plan },
-              ]}
-            />
-            <ChromeButton label={full ? t.wz_exit_full : t.wz_fullscreen} icon={full ? UI_ICONS.close : UI_ICONS.expand} active={full} onClick={() => setFull((f) => !f)} />
-          </div>
+          {/* Bord de fin : commandes de vue, avis de la carte, puis fiche de
+              l'élément sélectionné. Au bureau, la colonne s'arrête au-dessus
+              des commandes natives — et plus haut encore quand une bulle de
+              conversation est ouverte : elle monte jusqu'à 532 px du bas, la
+              fiche défile plutôt que de passer dessous. */}
+          <div className={`lg:absolute lg:end-3 lg:top-3 lg:z-20 lg:flex lg:w-[340px] lg:flex-col lg:items-end lg:gap-2 ${chatWindows > 0 ? "lg:bottom-[544px]" : "lg:bottom-[288px]"}`}>
+            {/* Sous lg : une pile sous la rangée du rail. Au bureau, ses éléments sont ceux de la
+                colonne elle-même (`contents`) : absents, ils n'y laissent aucun vide. */}
+            <div className="absolute inset-x-2 top-[60px] z-20 flex flex-col items-start gap-1.5 lg:contents">
+              {/* Commandes de vue : relief, fond de carte, plein écran. Toujours là au bureau ;
+                  sous lg, ouvertes par le bouton « Plus » du rail. */}
+              <div
+                id={plusId}
+                role="group"
+                aria-label={c.more_menu}
+                className={`${plus ? "flex" : "hidden"} max-w-full shrink-0 flex-wrap items-start gap-1.5 lg:flex lg:justify-end lg:gap-2`}
+              >
+                <Segments
+                  label={c.view_group}
+                  value={map3d ? "3d" : "2d"}
+                  onChange={(v) => setMap3d(v === "3d")}
+                  options={[
+                    { value: "2d", label: c.view_2d, hint: c.view_2d_hint },
+                    { value: "3d", label: c.view_3d, hint: c.view_3d_hint },
+                  ]}
+                />
+                <Segments
+                  label={c.basemap}
+                  value={mapSat ? "sat" : "plan"}
+                  onChange={(v) => setMapSat(v === "sat")}
+                  options={[
+                    { value: "sat", label: t.base_sat },
+                    { value: "plan", label: t.base_plan },
+                  ]}
+                />
+                <ChromeButton label={full ? t.wz_exit_full : t.wz_fullscreen} icon={full ? UI_ICONS.close : UI_ICONS.expand} active={full} onClick={() => setFull((f) => !f)} />
+              </div>
 
-          {/* Bord de fin : avis de la carte, puis fiche de l'élément sélectionné.
-              Au bureau, la colonne s'arrête au-dessus des commandes natives —
-              et plus haut encore quand une bulle de conversation est ouverte :
-              elle monte jusqu'à 532 px du bas, la fiche défile plutôt que de
-              passer dessous. */}
-          <div className={`lg:absolute lg:end-3 lg:top-[62px] lg:z-20 lg:flex lg:w-[340px] lg:flex-col lg:items-end lg:gap-2 ${chatWindows > 0 ? "lg:bottom-[544px]" : "lg:bottom-[288px]"}`}>
-            {/* Au bureau, les avis sont des éléments de la colonne elle-même (`contents`) : absents, ils n'y laissent aucun vide. */}
-            <div className="absolute inset-x-2 top-[164px] z-20 flex flex-col items-start gap-1.5 lg:contents">
               {/* Un panache affiché sans son panneau sous les yeux garde sa mention
                   d'honnêteté — un gabarit n'est jamais montré comme une mesure —
                   avec l'accès à ses réglages et son extinction. */}
@@ -374,13 +428,16 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
                 <PanelBody>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Badge type={sel.badgeType} label={sel.badgeLabel} />
-                    <span className="min-w-0 text-fg-2">{sel.sub}</span>
+                    {/* Ville, région, intitulé d'incident : du texte de données, qui garde son sens de lecture. */}
+                    <bdi className="min-w-0 text-fg-2">{sel.sub}</bdi>
                   </div>
                   <dl className={`divide-y divide-line ${MAP_WELL}`}>
                     {sel.lines.map((ln, i) => (
                       <div key={`${i}-${ln.k}`} className="flex items-baseline justify-between gap-3 px-2.5 py-1.5">
                         <dt className="min-w-0 text-fg-2">{ln.k}</dt>
-                        <dd className="min-w-0 text-end font-semibold text-fg">{ln.v}</dd>
+                        <dd className="min-w-0 text-end font-semibold text-fg">
+                          <bdi>{ln.v}</bdi>
+                        </dd>
                       </div>
                     ))}
                   </dl>
@@ -389,7 +446,7 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
                 {(sel.action || sel.remove) && (
                   <PanelFooter>
                     {sel.action && (
-                      <button type="button" className="btn-primaire min-h-11 flex-1 text-[13px] lg:min-h-9" onClick={sel.action}>
+                      <button type="button" className="btn-secondaire min-h-11 flex-1 text-[13px] lg:min-h-9" onClick={sel.action}>
                         {t.view}
                       </button>
                     )}

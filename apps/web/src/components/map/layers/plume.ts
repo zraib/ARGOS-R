@@ -13,6 +13,7 @@ import { SmokeLayer } from "@/lib/map/smoke";
 import { interpolatePlume, PLUME_LEVEL_COLOR } from "@/lib/map/canvas/plume";
 import type { NrbcPlume } from "@/lib/types";
 import { NRBC_LEVEL_COLOR, NRBC_SMOKE_COLOR } from "@/lib/map/palette";
+import { framePadding, screenIsRtl } from "@/lib/map/vue";
 
 export class PlumeRuntime {
   smoke: SmokeLayer | null = null;
@@ -58,8 +59,8 @@ export function applyPlume(rt: PlumeRuntime, map: maplibregl.Map | null) {
           [Math.min(...lons), Math.min(...lats)],
           [Math.max(...lons), Math.max(...lats)],
         ],
-        // Marge à gauche : le rail d'outils et le panneau NRBC (400 px) recouvrent la carte au-delà de `lg`.
-        { padding: { top: 80, bottom: 80, left: map.getContainer().clientWidth >= 1024 ? 420 : 60, right: 60 }, duration: 900, maxZoom: 13 },
+        // Marge du côté du panneau : le rail d'outils et le panneau NRBC (400 px) recouvrent la carte au-delà de `lg`.
+        { padding: framePadding({ top: 80, bottom: 80, start: map.getContainer().clientWidth >= 1024 ? 420 : 60, end: 60 }, screenIsRtl()), duration: 900, maxZoom: 13 },
       );
       rt.fitFor = plumeIncidentId;
     }

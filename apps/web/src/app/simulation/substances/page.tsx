@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { HazardIcon } from "@/components/ui/HazardIcon";
@@ -93,6 +94,7 @@ const TIRET = "M6 12h12";
 export default function SubstancesPage() {
   const t = useDict();
   const c = useModules().simu.chem;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
 
   const [q, setQ] = useState("");
@@ -118,8 +120,8 @@ export default function SubstancesPage() {
   useEffect(() => setRecentes(lireRecentes()), []);
 
   const nom = useCallback((s: Substance) => s.labels[lang] || s.labels.fr, [lang]);
-  /** Accord du dénombrement — « 1 substance », pas « 1 substances ». */
-  const compte = useCallback((n: number) => `${n} ${n === 1 ? t.cl_count_one : t.cl_count}`, [t]);
+  /** « Substances : 12 » — le libellé d'abord : la phrase reste juste à un comme à mille, dans les trois langues. */
+  const compte = useCallback((n: number) => tpl(c.count, { n: f.n(n) }), [c, f]);
 
   // --- chargement ----------------------------------------------------------
   useEffect(() => {
@@ -240,7 +242,7 @@ export default function SubstancesPage() {
 
   const chip = (actif: boolean) =>
     `cible-tactile inline-flex min-w-[36px] shrink-0 items-center justify-center rounded-lg border px-2 text-[13px] font-semibold tabular-nums transition-colors lg:min-h-[30px] ${
-      actif ? "border-sec bg-sec text-surface" : "border-transparent bg-surface-3 text-fg-2 hover:border-sec/50 hover:text-fg"
+      actif ? "border-accent bg-accent-fill text-accent-on" : "border-transparent bg-surface-3 text-fg-2 hover:border-accent/50 hover:text-fg"
     }`;
 
   /** L'état des distances d'une substance : une icône et un libellé, la teinte en renfort. */
@@ -324,9 +326,15 @@ export default function SubstancesPage() {
                           <HazardIcon kind={pictogramFor(s)} size={24} label="" className="shrink-0" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold text-fg">{nom(s)}</span>
-                            <span className="block truncate font-mono text-xs tabular-nums text-fg-2">
-                              {s.un ? `${t.cl_un} ${s.un} · ` : ""}
-                              {t.cl_guide} {s.ergGuide}
+                            {/* La police à chasse fixe ne porte que les numéros : les libellés restent dans celle de l'écran. */}
+                            <span className="block truncate text-xs tabular-nums text-fg-2">
+                              {s.un && (
+                                <>
+                                  {t.cl_un} <span className="font-mono">{s.un}</span>
+                                  {" · "}
+                                </>
+                              )}
+                              {t.cl_guide} <span className="font-mono">{s.ergGuide}</span>
                             </span>
                           </span>
                           {/* La disponibilité des distances se voit AVANT
@@ -377,7 +385,7 @@ export default function SubstancesPage() {
                 // garde sa forme, et l'absence est une information.
                 disabled={n === 0}
                 aria-pressed={lettre === l}
-                aria-label={`${l} — ${compte(n)}`}
+                aria-label={tpl(c.letter_count, { l, n: f.n(n) })}
                 title={compte(n)}
                 className={`${chip(lettre === l)} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-transparent disabled:hover:text-fg-2`}
               >
@@ -396,7 +404,7 @@ export default function SubstancesPage() {
           {chargement ? t.idash_loading : echec ? c.failed_title : compte(matched)}
         </p>
         {lettre && (
-          <span className="rounded-full bg-sec/15 px-2 py-0.5 text-xs font-medium text-sec">{tpl(c.filter_letter, { l: lettre })}</span>
+          <span className="rounded-full bg-accent-fill/15 px-2 py-0.5 text-xs font-medium text-accent">{tpl(c.filter_letter, { l: lettre })}</span>
         )}
         {/* Sans résultat, l'état vide porte déjà ce bouton, là où se pose le regard. */}
         {(q || lettre) && (chargement || echec || list.length > 0) && (
@@ -434,7 +442,7 @@ export default function SubstancesPage() {
         </div>
       ) : list.length === 0 ? (
         // Jamais un écran vide : ce qui a été cherché, et par quoi reprendre.
-        <EmptyState carte label={q.trim() ? `${t.cl_none} « ${q.trim()} »` : t.cl_none}>
+        <EmptyState carte label={q.trim() ? tpl(c.none_for, { q: q.trim() }) : t.cl_none}>
           <span className="mx-auto mt-2 block max-w-md text-[13px] leading-relaxed text-fg-2">{t.cl_none_hint}</span>
           {(q || lettre) && (
             <button type="button" className="btn-secondaire cible-tactile mt-4 text-sm" onClick={toutEffacer}>
@@ -469,7 +477,7 @@ export default function SubstancesPage() {
                     <HazardIcon kind={picto} size={30} label={hazardLabel(picto, t)} className="shrink-0" />
                     <span className="min-w-0 flex-1 md:contents">
                       <span className="block truncate text-sm font-semibold text-fg">{nom(s)}</span>
-                      <span className="mt-0.5 flex flex-wrap gap-x-3 font-mono text-xs tabular-nums text-fg-2 md:contents">
+                      <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs tabular-nums text-fg-2 md:contents">
                         {(
                           [
                             [t.cl_un, s.un],
@@ -480,7 +488,7 @@ export default function SubstancesPage() {
                           value ? (
                             <span key={label} className="md:truncate">
                               <span className="md:sr-only">{label} </span>
-                              <span className="text-fg md:text-[13px]">{value}</span>
+                              <span className="font-mono text-fg md:text-[13px]">{value}</span>
                             </span>
                           ) : (
                             // Sous `md` une valeur absente ne prend pas de place ;
@@ -501,7 +509,7 @@ export default function SubstancesPage() {
                       path={UI_ICONS.chevronRight}
                       size={14}
                       strokeWidth={2.2}
-                      className="mt-1 shrink-0 text-fg-3 transition-colors group-hover:text-sec md:mt-0 rtl:rotate-180"
+                      className="mt-1 shrink-0 text-fg-3 transition-colors group-hover:text-accent md:mt-0 rtl:rotate-180"
                     />
                   </button>
                 </li>
@@ -515,7 +523,7 @@ export default function SubstancesPage() {
           silence se lit comme une liste complète. */}
       {!echec && matched > list.length && (
         <p className="text-center text-[13px] text-fg-2">
-          {`${list.length} / ${matched} — ${t.cl_capped}`}
+          {tpl(c.capped, { n: f.n(list.length), total: f.n(matched) })}
         </p>
       )}
 

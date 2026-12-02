@@ -7,6 +7,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { FLOOD_SEVERITY_COLOR } from "@/lib/map/palette";
 import { FLOOD_COLOR_REF_M, FLOOD_DEEP_RGB, FLOOD_SHALLOW_RGB } from "@/lib/flood/frames";
 import { scenarioOf, type FloodSource } from "@/lib/flood/hydro";
@@ -16,7 +17,7 @@ import type { FloodGauge, FloodSeverity, FloodTrend, FloodUnit } from "@/lib/typ
 import { MAP_FIELD, MAP_WELL } from "@/lib/map/overlay";
 import { PanelBody, PanelFooter, PanelSection } from "@/components/map/parts/Panel";
 import { SwitchRow } from "@/components/map/parts/Switch";
-import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, lbl, nombre } from "@/components/map/parts/simui";
+import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, fixe, lbl, nombre } from "@/components/map/parts/simui";
 
 // ============================================================================
 // Panneau « Crues » de la carte (ADR 0010) — deux vues, volontairement
@@ -34,14 +35,6 @@ import { Chiffre, Encart, Impacts, Lecteur, Methode, PointDepart, Reglage, lbl, 
 
 export type FloodView = "feed" | "sim";
 
-/** « 14/09 06:00 » — l'heure d'émission d'un statut, lisible. */
-function quand(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
 /** La pastille de gravité : toujours à côté de son libellé, jamais seule. */
 function Gravite({ severity, className = "" }: { severity: FloodSeverity; className?: string }) {
   return <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-inset ring-fg/20 ${className}`} style={{ background: FLOOD_SEVERITY_COLOR[severity] }} />;
@@ -50,6 +43,9 @@ function Gravite({ severity, className = "" }: { severity: FloodSeverity; classN
 export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }) {
   const t = useDict();
   const c = useModules().carte;
+  const f = useFormat();
+  /** « 14 sept., 06:00 » — l'heure d'émission d'un statut, dans la langue de l'écran. */
+  const quand = (iso: string | null) => (iso ? f.dayTime(iso) : "—");
   const status = useArgos((s) => s.floodStatus);
   const gauges = useArgos((s) => s.floodGauges);
   const gaugesOn = useArgos((s) => s.floodGaugesOn);
@@ -115,8 +111,10 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
   const trendLabel: Record<FloodTrend, string> = { rise: t.flood_trend_rise, fall: t.flood_trend_fall, no_change: t.flood_trend_flat, unknown: "" };
   const jauge = gauges.find((g) => g.gaugeId === sel) ?? null;
   const unite = (u: FloodUnit) => (u === "m3/s" ? "m³/s" : u === "m" ? "m" : "");
-  /** « 1 240 m³/s » — le pic prévu d'une jauge, dans l'unité de ses seuils (débit GloFAS quand ils manquent encore). */
-  const pic = (g: FloodGauge) => (g.peak === null ? "" : `${nombre(g.peak)} ${unite(g.thresholds?.unit ?? "m3/s")}`);
+  /** « 1 240 m³/s » — une valeur et son unité, tenues ensemble par une espace insécable. */
+  const mesure = (v: number, u: FloodUnit) => `${nombre(v)}\u00a0${unite(u)}`.trim();
+  /** Le pic prévu d'une jauge, dans l'unité de ses seuils (débit GloFAS quand ils manquent encore). */
+  const pic = (g: FloodGauge) => (g.peak === null ? "" : mesure(g.peak, g.thresholds?.unit ?? "m3/s"));
   const ouvrir = (g: FloodGauge) => {
     void selectFloodGauge(g.gaugeId);
     setMapCenter(g.ll, 11, g.siteName);
@@ -127,10 +125,10 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
   const scenario = scenarioOf(params);
   const derive =
     params.source === "river"
-      ? tpl(t.flood_derived_volume, { v: (scenario.volumeM3 / 1e6).toFixed(1) })
+      ? tpl(t.flood_derived_volume, { v: fixe(scenario.volumeM3 / 1e6, 1) })
       : params.source === "lake"
         ? tpl(t.flood_derived_q, { q: nombre(scenario.peakQ) })
-        : tpl(t.flood_derived_dam, { q: nombre(scenario.peakQ), d: (scenario.durationS / 3600).toFixed(1) });
+        : tpl(t.flood_derived_dam, { q: nombre(scenario.peakQ), d: fixe(scenario.durationS / 3600, 1) });
 
   // L'instant lu : son image et ses chiffres.
   const image = run ? run.frames[frameAt(run, progress).k] : null;
@@ -180,7 +178,7 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
             {status?.degraded && gauges.length === 0 && <Encart tone="warn">{t.flood_feed_down}</Encart>}
             {status?.degraded && gauges.length > 0 && <Encart tone="danger">{tpl(t.flood_feed_degraded, { at: quand(status.fetchedAt) })}</Encart>}
 
-            <SwitchRow label={t.flood_show_gauges} hint={String(gauges.length)} on={gaugesOn} onToggle={toggleFloodGauges} />
+            <SwitchRow label={t.flood_show_gauges} hint={f.n(gauges.length)} on={gaugesOn} onToggle={toggleFloodGauges} />
 
             {status && !status.degraded && gauges.length === 0 && !busy && <EmptyState label={t.flood_no_gauges} />}
             {busy && gauges.length === 0 && (
@@ -204,9 +202,14 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                     >
                       <Gravite severity={g.severity} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-semibold text-fg">{g.siteName}</span>
+                        <span dir="auto" className="block truncate text-[13px] font-semibold text-fg">{g.siteName}</span>
                         <span className="block truncate text-[11.5px] text-fg-3">
-                          {g.river ? `${g.river} · ` : ""}
+                          {g.river && (
+                            <>
+                              <bdi>{g.river}</bdi>
+                              {" · "}
+                            </>
+                          )}
                           {sevLabel[g.severity]}
                           {g.trend !== "unknown" ? ` · ${trendLabel[g.trend]}` : ""}
                           {g.peak !== null ? ` · ${pic(g)}` : ""}
@@ -224,7 +227,7 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
               <div className="flex items-start gap-2">
                 <Gravite severity={jauge.severity} className="mt-1.5" />
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[13px] font-semibold text-fg">{jauge.siteName}</h3>
+                  <h3 dir="auto" className="truncate text-[13px] font-semibold text-fg">{jauge.siteName}</h3>
                   <p className="text-[12px] text-fg-2">
                     {sevLabel[jauge.severity]}
                     {jauge.trend !== "unknown" ? ` · ${trendLabel[jauge.trend]}` : ""}
@@ -243,23 +246,23 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
               </div>
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-[12px]">
                 <dt className="text-fg-3">{t.flood_issued}</dt>
-                <dd className="text-end font-mono tabular-nums text-fg">{quand(jauge.issuedTime)}</dd>
+                <dd className="text-end tabular-nums text-fg">{quand(jauge.issuedTime)}</dd>
                 {jauge.peak !== null && (
                   <>
                     <dt className="text-fg-3">{t.flood_peak}</dt>
-                    <dd className="text-end font-mono font-semibold tabular-nums text-fg">{pic(jauge)}</dd>
+                    <dd className="text-end font-semibold tabular-nums text-fg">{pic(jauge)}</dd>
                   </>
                 )}
                 {jauge.thresholds && (
                   <>
                     <dt className="text-fg-3">{t.flood_warning}</dt>
-                    <dd className="text-end font-mono tabular-nums text-fg">{nombre(jauge.thresholds.warning)} {unite(jauge.thresholds.unit)}</dd>
+                    <dd className="text-end tabular-nums text-fg">{mesure(jauge.thresholds.warning, jauge.thresholds.unit)}</dd>
                     <dt className="text-fg-3">{t.flood_danger}</dt>
-                    <dd className="text-end font-mono tabular-nums text-fg">{nombre(jauge.thresholds.danger)} {unite(jauge.thresholds.unit)}</dd>
+                    <dd className="text-end tabular-nums text-fg">{mesure(jauge.thresholds.danger, jauge.thresholds.unit)}</dd>
                     {jauge.thresholds.extreme !== undefined && (
                       <>
                         <dt className="text-fg-3">{t.flood_extreme}</dt>
-                        <dd className="text-end font-mono tabular-nums text-fg">{nombre(jauge.thresholds.extreme)} {unite(jauge.thresholds.unit)}</dd>
+                        <dd className="text-end tabular-nums text-fg">{mesure(jauge.thresholds.extreme, jauge.thresholds.unit)}</dd>
                       </>
                     )}
                   </>
@@ -283,7 +286,7 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                         : null;
                       return (
                         <li key={pt.start} className="flex items-center gap-2 px-2.5 py-1 text-[12px]">
-                          <span className="font-mono tabular-nums text-fg-3">{quand(pt.start)}</span>
+                          <span className="tabular-nums text-fg-3">{quand(pt.start)}</span>
                           <span className="ms-auto flex items-center gap-1.5">
                             {franchi && (
                               <>
@@ -291,8 +294,8 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                                 <span className="sr-only">{sevLabel[franchi]}</span>
                               </>
                             )}
-                            <span className={`font-mono tabular-nums text-fg ${franchi ? "font-semibold" : ""}`} title={franchi ? sevLabel[franchi] : undefined}>
-                              {pt.value.toFixed(2)} {unite(forecast.unit)}
+                            <span className={`tabular-nums text-fg ${franchi ? "font-semibold" : ""}`} title={franchi ? sevLabel[franchi] : undefined}>
+                              {`${fixe(pt.value, 2)}\u00a0${unite(forecast.unit)}`.trim()}
                             </span>
                           </span>
                         </li>
@@ -304,7 +307,7 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                 )}
               </div>
               {jauge.inundationMaps.length > 0 ? (
-                <SwitchRow label={t.flood_maps} hint={`${polygons.length}/${jauge.inundationMaps.length}`} on={mapsOn} onToggle={toggleFloodMaps} />
+                <SwitchRow label={t.flood_maps} hint={tpl(c.impacts_count, { n: f.n(polygons.length), total: f.n(jauge.inundationMaps.length) })} on={mapsOn} onToggle={toggleFloodMaps} />
               ) : (
                 <p className="text-[12px] text-fg-3">{t.flood_maps_none}</p>
               )}
@@ -343,12 +346,12 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                   }}
                 />
                 <dl className="grid grid-cols-2 gap-1.5">
-                  <Chiffre fort label={t.flood_area} value={image.area.toFixed(1)} unit="km²" />
-                  <Chiffre fort label={t.flood_depth} value={image.maxDepth.toFixed(1)} unit="m" />
-                  <Chiffre label={t.flood_volume_ground} value={(image.volume / 1e6).toFixed(2)} unit="hm³" />
-                  <Chiffre label={t.flood_volume_in} value={(image.volumeIn / 1e6).toFixed(2)} unit="hm³" />
-                  {image.volumeOut > 0 && <Chiffre label={t.flood_volume_out} value={(image.volumeOut / 1e6).toFixed(2)} unit="hm³" />}
-                  <Chiffre label={t.sim_cells} value={String(Math.round(run.sim.dx))} unit="m" />
+                  <Chiffre fort label={t.flood_area} value={fixe(image.area, 1)} unit="km²" />
+                  <Chiffre fort label={t.flood_depth} value={fixe(image.maxDepth, 1)} unit="m" />
+                  <Chiffre label={t.flood_volume_ground} value={fixe(image.volume / 1e6, 2)} unit="hm³" />
+                  <Chiffre label={t.flood_volume_in} value={fixe(image.volumeIn / 1e6, 2)} unit="hm³" />
+                  {image.volumeOut > 0 && <Chiffre label={t.flood_volume_out} value={fixe(image.volumeOut / 1e6, 2)} unit="hm³" />}
+                  <Chiffre label={t.sim_cells} value={f.n(Math.round(run.sim.dx))} unit="m" />
                 </dl>
                 {/* L'échelle de la lame d'eau, bornée et nommée aux deux bouts. */}
                 <div className="flex flex-col gap-1 text-[11.5px] text-fg-2">
@@ -358,9 +361,10 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                     style={{ background: `linear-gradient(to right, rgb(${FLOOD_SHALLOW_RGB.join(",")}), rgb(${FLOOD_DEEP_RGB.join(",")}))` }}
                     aria-hidden="true"
                   />
-                  <span className="flex justify-between text-fg-3" dir="ltr">
-                    <span>0.1 m · {t.flood_shallow}</span>
-                    <span>{t.flood_deep} · ≥ {FLOOD_COLOR_REF_M} m</span>
+                  {/* Le dégradé va de gauche à droite dans les trois langues : ses deux bornes aussi. */}
+                  <span className="flex justify-between gap-2 text-fg-3" dir="ltr">
+                    <span dir="auto">{`${fixe(0.1, 1)}\u00a0m · ${t.flood_shallow}`}</span>
+                    <span dir="auto">{`${t.flood_deep} · ≥\u00a0${f.n(FLOOD_COLOR_REF_M)}\u00a0m`}</span>
                   </span>
                 </div>
                 {partial && <Encart tone="warn">{t.sim_partial}</Encart>}
@@ -387,7 +391,7 @@ export function FloodPanel({ defaultView = "feed" }: { defaultView?: FloodView }
                 ))}
               </div>
               <div className={lbl}>{t.sim_seed}</div>
-              <PointDepart seed={seed} arming={arming} onArm={() => setFloodArming(!arming)} />
+              <PointDepart seed={seed} arming={arming} onArm={() => setFloodArming(!arming)} onSeed={setFloodSeed} />
 
               {params.source === "river" && (
                 <>

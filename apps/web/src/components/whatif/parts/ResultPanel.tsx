@@ -1,6 +1,7 @@
 "use client";
 
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
@@ -9,7 +10,8 @@ import { UI_ICONS } from "@/lib/icons";
 import { sevBadge, typeLabel } from "@/lib/helpers";
 import type { Incident } from "@/lib/types";
 import type { WhatIfContext, WhatIfImpact, WhatIfSubMetric } from "@/lib/ai/whatif/types";
-import { DELTA_ICONS, beforeAfter, fmtDuration } from "@/components/whatif/parts/shared";
+import { actionLabel, factorLabel, interpretText, probabilityText, regionName } from "@/lib/ai/whatif/texts";
+import { DELTA_ICONS, beforeAfter, fmtDuration, signed } from "@/components/whatif/parts/shared";
 import { affectedOf, casualtiesOf } from "@/components/whatif/parts/BasePanel";
 import { BeforeAfter } from "@/components/whatif/parts/BeforeAfter";
 import { DeltaBadge } from "@/components/whatif/parts/DeltaBadge";
@@ -49,6 +51,7 @@ export function ResultPanel({
   const md = useModules();
   const w = md.whatif;
   const m = md.simu.whatif;
+  const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes);
 
@@ -73,17 +76,19 @@ export function ResultPanel({
       return tpl(w.type_sev, { type: typeLabel(incident.type, incidentTypes, lang), sev: sevBadge(incident.sev, t).label });
     }
     if (key === "deployedCap") {
-      return tpl(m.units_line, { n: ctx.deployedUnits, b: incident.sev === "high" ? 8 : incident.sev === "medium" ? 4 : 2 });
+      return tpl(m.units_line, { n: f.n(ctx.deployedUnits), b: incident.sev === "high" ? 8 : incident.sev === "medium" ? 4 : 2 });
     }
-    if (key === "hospitalSat") return tpl(w.hosp_sat_line, { p: Math.round(ctx.hospitalSatPct), n: ctx.nearbyHospitals });
-    if (key === "weatherImpact") return tpl(m.weather_line, { w: Math.round(ctx.windKmh), r: Math.round(ctx.rain24Mm) });
+    if (key === "hospitalSat") return tpl(m.hosp_line, { p: f.pct(Math.round(ctx.hospitalSatPct)), n: f.n(ctx.nearbyHospitals) });
+    if (key === "weatherImpact") return tpl(m.weather_line, { w: f.n(Math.round(ctx.windKmh)), r: f.n(Math.round(ctx.rain24Mm)) });
     if (key === "seismicImpact") {
-      return ctx.seismicEffectiveMag > 0 ? tpl(m.quake_line, { m: ctx.seismicEffectiveMag.toFixed(1) }) : w.no_quake;
+      return ctx.seismicEffectiveMag > 0
+        ? tpl(m.quake_line, { m: f.n(ctx.seismicEffectiveMag, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
+        : w.no_quake;
     }
     // Plages indicatives, alignées sur le score de durée du moteur.
     const d = ctx.durationMin;
     const qual = d < 60 ? w.dur_recent : d < 180 ? w.dur_deploying : d < 480 ? w.dur_prolonged : w.dur_critical;
-    return tpl(w.elapsed_line, { d: fmtDuration(d), q: qual });
+    return tpl(w.elapsed_line, { d: fmtDuration(d, m), q: qual });
   };
 
   const horizons = [
@@ -132,9 +137,7 @@ export function ResultPanel({
           ) : (
             <p className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-[13px] leading-relaxed text-fg ${verdict.box}`} role="status">
               <Icon path={verdict.icon} size={16} strokeWidth={2} className={`mt-0.5 shrink-0 ${verdict.iconCls}`} />
-              <span dir="auto" className="min-w-0 flex-1 rtl:text-right">
-                {impact.interpret}
-              </span>
+              <span className="min-w-0 flex-1">{interpretText(impact, m, f)}</span>
             </p>
           )}
 
@@ -145,7 +148,7 @@ export function ResultPanel({
             </div>
             <ul className="mt-2 grid gap-2 sm:grid-cols-3">
               {horizons.map((h) => (
-                <HorizonRow key={h.key} label={h.label} base={h.base.score} sim={h.sim.score} delta={h.sim.deltaScore} probLabel={h.sim.probabilityLabel} />
+                <HorizonRow key={h.key} label={h.label} base={h.base.score} sim={h.sim.score} delta={h.sim.deltaScore} probLabel={probabilityText(h.sim, m, f)} />
               ))}
             </ul>
           </div>
@@ -155,7 +158,13 @@ export function ResultPanel({
       <Panel title={m.factors_title} subtitle={m.factors_sub} flush>
         <ul className="divide-y divide-line">
           {impact.simulated.subMetrics.map((metric, i) => (
-            <MetricBar key={metric.key} metric={metric} base={impact.baseline.subMetrics[i]?.value ?? metric.value} detail={detail(metric.key)} />
+            <MetricBar
+              key={metric.key}
+              label={factorLabel(metric.key, m)}
+              metric={metric}
+              base={impact.baseline.subMetrics[i]?.value ?? metric.value}
+              detail={detail(metric.key)}
+            />
           ))}
         </ul>
       </Panel>
@@ -166,9 +175,12 @@ export function ResultPanel({
             {impact.simulated.regions.map((r) => {
               const base = r.score - r.delta;
               return (
-                <li key={r.region} className="px-4 py-2.5">
+                <li key={r.rank} className="px-4 py-2.5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate text-[13px] font-medium text-fg">{r.region}</span>
+                    {/* Le nom d'une zone vient souvent des données : il garde son sens de lecture. */}
+                    <span dir="auto" className="min-w-0 truncate text-[13px] font-medium text-fg">
+                      {regionName(r, m)}
+                    </span>
                     <span className="flex shrink-0 items-center gap-2.5">
                       <BeforeAfter before={base} after={r.score} className="text-[13px]" />
                       <DeltaBadge delta={r.delta} />
@@ -184,17 +196,16 @@ export function ResultPanel({
         <Panel title={w.recommended_actions} subtitle={m.actions_sub} flush>
           <ol className="divide-y divide-line">
             {impact.topActions.map((a, i) => (
-              <li key={a.label} className="flex items-start gap-3 px-4 py-3">
+              <li key={a.key} className="flex items-start gap-3 px-4 py-3">
                 <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-3 text-xs font-semibold tabular-nums text-fg-2">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p dir="auto" className="text-[13px] font-medium leading-snug text-fg rtl:text-right">
-                    {a.label}
-                  </p>
+                  <p className="text-[13px] font-medium leading-snug text-fg">{actionLabel(a, m)}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-2">
                     <Pill tone={PRIORITY_TONE[a.priority]} label={tpl(m.priority, { n: a.priority })} />
-                    {tpl(m.action_impact, { n: `${a.estimatedImpact > 0 ? "+" : ""}${a.estimatedImpact}` })}
+                    {/* Le nombre signé est isolé de gauche à droite : en arabe, son signe reste devant lui. */}
+                    {tpl(m.action_impact, { n: `\u2066${signed(a.estimatedImpact)}\u2069` })}
                   </p>
                 </div>
               </li>

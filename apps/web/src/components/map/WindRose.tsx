@@ -149,7 +149,7 @@ export function WindRose() {
           direction dominante). Un texte, pas seulement une teinte d'aiguille —
           la couleur seule ne porte jamais une information. */}
       {faible && (
-        <span className="shrink-0 self-start rounded-md bg-surface-3 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-fg-2">
+        <span className="shrink-0 self-start rounded-md bg-surface-3 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-fg-2">
           {t.wind_low}
         </span>
       )}
