@@ -19,6 +19,7 @@ import { loadBarClass } from "@/lib/responsibility";
 import { icuOccupancyPct, isReported, occupancyPct } from "@/lib/hospitals";
 import { useSupervision, WARD_STATUSES, WARD_TONES, type Ward } from "@/components/responsibility/Shared";
 import type { Hospital } from "@/lib/types";
+import { HREF } from "@/lib/nav";
 
 /** L'établissement visé : celui de la session, ou celui choisi en supervision. */
 function useHospital(hid: string): Hospital | null {
@@ -117,7 +118,7 @@ export function HospitalDashboard({ hid }: { hid: string }) {
       <div className="carte flex flex-col gap-3 p-5">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-rdia-600 dark:text-rdia-50">{m.resp.wards}</h3>
-          {!supervised && <Link href="/ma-responsabilite/gestion" className="cible-tactile btn-secondaire shrink-0 text-xs">{m.resp.manage}</Link>}
+          {!supervised && <Link href={HREF.myrespManage} className="cible-tactile btn-secondaire shrink-0 text-xs">{m.resp.manage}</Link>}
         </div>
         {loading && <Empty label={m.resp.loading} />}
         {!loading && wards.length === 0 && <Empty label={m.resp.no_ward} />}
@@ -181,7 +182,7 @@ function Header({ hosp }: { hosp: { nom: string; ville: string; type?: string } 
           {m.resp.my_responsibility}
         </span>
         {!supervised && (
-          <Link href="/ma-responsabilite/gestion" className="cible-tactile btn-primaire flex items-center gap-1.5 text-sm">
+          <Link href={HREF.myrespManage} className="cible-tactile btn-primaire flex items-center gap-1.5 text-sm">
             <Icon path={UI_ICONS.edit} size={14} />
             {m.resp.manage}
           </Link>
@@ -250,7 +251,7 @@ export function HospitalManagement({ hid }: { hid: string }) {
   return (
     <section className="flex flex-col gap-4 animate-fade-in">
       <div className="carte flex flex-wrap items-center gap-2 p-3 sm:gap-3 sm:p-4">
-        <Link href="/ma-responsabilite" className="cible-tactile flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600">
+        <Link href={HREF.myresp} className="cible-tactile flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600">
           {/* La flèche de retour suit le sens de lecture (RTL en arabe). */}
           <Icon path={UI_ICONS.arrowLeft} size={16} strokeWidth={2} className="rtl:rotate-180" />
         </Link>

@@ -20,6 +20,7 @@ import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { pointInMorocco } from "@/lib/map/morocco";
 import { playGlobalAlert, playNationalAlert } from "@/lib/sound";
 import { qLocalTime } from "@/lib/map/canvas/quakes";
+import { HREF } from "@/lib/nav";
 
 const POLL_MS = 60_000; // 1 min
 
@@ -59,7 +60,7 @@ export function QuakeAlert() {
   }, [alert]);
 
   if (!alert) return null;
-  const view = () => { focusQuake(alert); dismiss(); router.push("/map"); };
+  const view = () => { focusQuake(alert); dismiss(); router.push(HREF.map); };
   const nContacts = seisConfig?.contacts.length ?? 0;
 
   return (

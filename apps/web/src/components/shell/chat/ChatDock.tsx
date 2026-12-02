@@ -25,6 +25,7 @@ import { ChatWindow } from "@/components/shell/chat/ChatWindow";
 import { NewChatPopover } from "@/components/shell/chat/NewChatPopover";
 import { useExitList } from "@/components/shell/chat/useExitList";
 import { useViewportWidth } from "@/components/shell/chat/useViewportWidth";
+import { HREF } from "@/lib/nav";
 
 // ============================================================================
 // ARGOS — conversations à chaud : le dock flottant, façon messagerie instantanée
@@ -102,7 +103,7 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   const rendues = useExitList(mobile && nouveau ? [] : fenetres, EXIT_MS);
 
   // Le centre de communication montre déjà tout : pas de dock par-dessus.
-  if (pathname === "/communication") return null;
+  if (pathname === HREF.comms) return null;
 
   const bas = mobile ? CHAT_WINDOWS_END_XS : CHAT_WINDOWS_END_SM;
   const boutonEnd = besideCopilot ? "end-[5.25rem] sm:end-[5.75rem]" : "end-4 sm:end-6";

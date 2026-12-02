@@ -24,6 +24,7 @@ import { useArgos, useDict } from "@/lib/store";
 import { sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
 import { casualtyKind, formatIncidentTime } from "@/lib/derive";
 import type { Incident, Lang, Severity, IncidentStatus, SubIncident, SubIncidentTypeDef } from "@/lib/types";
+import { HREF } from "@/lib/nav";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -214,7 +215,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
             onClick={() => {
               setIncidentFocus({ ...incident });
               onClose();
-              router.push("/map");
+              router.push(HREF.map);
             }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-rdia-500/20 bg-rdia-50/80 px-2.5 py-1.5 text-[11px] font-bold text-rdia-700 transition hover:border-rdia-500/40 hover:bg-rdia-50 dark:bg-rdia-800 dark:text-rdia-200 dark:hover:bg-rdia-700"
           >

@@ -1,0 +1,54 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useDict, useModules } from "@/lib/store";
+import { ScreenCard } from "@/components/ui/ScreenCard";
+import { SectionEmblem } from "@/components/emblems/SectionEmblem";
+import { areaDef, areaLabel, groupLabel, navLabel, visibleGroups, type AreaKey } from "@/lib/nav";
+import { useNavContext } from "@/lib/useNavContext";
+
+/**
+ * Page d'accueil d'une section : son en-tête (emblème, ce qu'on y fait), le
+ * contenu propre à la section (`children` : chiffres, vue d'ensemble), puis
+ * tous ses écrans, rangés par groupes comme dans le menu.
+ *
+ * Ne montre que ce que la session voit.
+ */
+export function SectionLanding({ area: areaKey, children }: { area: AreaKey; children?: ReactNode }) {
+  const t = useDict();
+  const sh = useModules().shell;
+  const ctx = useNavContext();
+  const area = areaDef(areaKey);
+  const groups = visibleGroups(area, ctx);
+  const copy = sh.sections[areaKey];
+
+  return (
+    <div data-section={areaKey} className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-6">
+      <header className="flex items-center gap-4 sm:gap-5">
+        {areaKey !== "admin" && <SectionEmblem section={areaKey} size={72} className="max-sm:hidden" />}
+        <div className="min-w-0">
+          <p className="surtitre text-sec">{copy.tagline}</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg">{areaLabel(areaKey, t)}</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-fg-2">{copy.desc}</p>
+        </div>
+      </header>
+
+      {children}
+
+      <nav aria-label={sh.landing_screens} className="flex flex-col gap-5">
+        {groups.map((g) => (
+          <section key={g.key} aria-labelledby={`groupe-${g.key}`}>
+            <h3 id={`groupe-${g.key}`} className="surtitre mb-2.5">
+              {groupLabel(g.key, t)}
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {g.items.map((it) => (
+                <ScreenCard key={it.key} href={it.href} icon={it.icon} label={navLabel(it.key, t)} desc={sh.desc[it.key]} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </nav>
+    </div>
+  );
+}

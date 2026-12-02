@@ -1,0 +1,158 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import { Icon } from "@/components/ui/Icon";
+import { Avatar } from "@/components/ui/Avatar";
+import { UI_ICONS } from "@/lib/icons";
+import { ROLE_ICONS, type Role } from "@/lib/roles";
+import { AREA_ICONS, PROFILE_HREF, areaDef, areaLabel, areaVisible } from "@/lib/nav";
+import { useNavContext } from "@/lib/useNavContext";
+
+const ITEM =
+  "flex w-full items-center gap-2.5 px-4 py-2 text-[13px] font-medium text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg";
+
+/**
+ * Bloc compte de la barre du haut : avatar, nom et rôle, puis un menu —
+ * bascule de rôle (comptes multi-rôles), administration, profil, déconnexion.
+ * Fermé au clic extérieur et à Échap.
+ */
+export function UserMenu() {
+  const t = useDict();
+  const m = useModules();
+  const sh = m.shell;
+  const ctx = useNavContext();
+  const sessionUser = useArgos((s) => s.sessionUser);
+  const role = useArgos((s) => s.role);
+  const logout = useArgos((s) => s.logout);
+  const switchRole = useArgos((s) => s.switchRole);
+  const showToast = useArgos((s) => s.showToast);
+  const [switching, setSwitching] = useState(false);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const nom = sessionUser?.nom ?? "—";
+  const roles = sessionUser?.roles ?? [];
+  const admin = areaDef("admin");
+  const adminVisible = areaVisible(admin, ctx);
+
+  // Bascule de rôle À CHAUD (comptes multi-rôles) : nouveau jeton via l'API,
+  // contexte rechargé — sans déconnexion.
+  const doSwitch = async (r: Role) => {
+    if (switching || r === role) return;
+    setSwitching(true);
+    try {
+      const ok = await switchRole(r);
+      if (ok) {
+        showToast(m.users.role_switched + m.roles[r]);
+        setOpen(false);
+      }
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        ref={buttonRef}
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-2.5 rounded-lg py-1 pe-1.5 ps-1 transition-colors hover:bg-surface-3"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${sh.top_account} — ${nom}`}
+      >
+        <Avatar nom={nom} photo={sessionUser?.photo} size={32} />
+        <span className="hidden min-w-0 text-start xl:block">
+          <span className="block max-w-[150px] truncate text-xs font-semibold leading-tight text-fg">{nom}</span>
+          <span className="block max-w-[150px] truncate text-[11px] leading-tight text-fg-3">{m.roles[role]}</span>
+        </span>
+        <Icon
+          path={UI_ICONS.chevronDown}
+          size={13}
+          strokeWidth={2.2}
+          className={`hidden shrink-0 text-fg-3 transition-transform duration-150 sm:block ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute end-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-overlay"
+        >
+          <div className="border-b border-line px-4 pb-2.5 pt-1.5">
+            <div className="truncate text-[13px] font-semibold text-fg">{nom}</div>
+            <div className="flex items-center gap-2 text-[11px] text-fg-3">
+              <span className="truncate font-mono">{sessionUser?.matricule}</span>
+              <span aria-hidden>·</span>
+              <span className="truncate">{m.roles[role]}</span>
+            </div>
+          </div>
+          {/* Bascule de rôle (uniquement pour les comptes multi-rôles) */}
+          {roles.length > 1 && (
+            <div className="border-b border-line py-1">
+              <div className="surtitre px-4 pb-1 pt-1.5">{m.users.switch_role}</div>
+              {roles.map((r) => (
+                <button
+                  key={r}
+                  role="menuitemradio"
+                  aria-checked={r === role}
+                  disabled={switching || r === role}
+                  onClick={() => void doSwitch(r)}
+                  className={`flex w-full items-center gap-2.5 px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                    r === role ? "cursor-default text-accent" : "text-fg-2 hover:bg-surface-3 hover:text-fg disabled:opacity-50"
+                  }`}
+                >
+                  <Icon path={ROLE_ICONS[r]} size={15} className={r === role ? "text-accent" : "text-fg-3"} />
+                  <span className="flex-1 truncate text-start">{m.roles[r]}</span>
+                  {r === role && <Icon path={UI_ICONS.check} size={13} strokeWidth={3} />}
+                </button>
+              ))}
+            </div>
+          )}
+          {adminVisible && (
+            <Link role="menuitem" href={admin.href} className={ITEM} onClick={() => setOpen(false)}>
+              <Icon path={AREA_ICONS.admin} size={15} className="text-fg-3" />
+              {areaLabel("admin", t)}
+            </Link>
+          )}
+          <Link role="menuitem" href={PROFILE_HREF} className={ITEM} onClick={() => setOpen(false)}>
+            <Icon path={UI_ICONS.users} size={15} className="text-fg-3" />
+            {t.pr_settings}
+          </Link>
+          <button
+            role="menuitem"
+            className={`${ITEM} hover:!bg-danger-500/10 hover:!text-danger-500`}
+            onClick={() => {
+              setOpen(false);
+              logout();
+            }}
+          >
+            <Icon path={UI_ICONS.logout} size={15} />
+            {t.logout}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,11 +1,7 @@
 "use client";
 
-import { WhatIfPageShell } from "@/components/whatif/WhatIfPageShell";
+import { SectionLanding } from "@/components/sections/SectionLanding";
 
 export default function SimulationPage() {
-  return (
-    <div className="flex flex-col gap-4">
-      <WhatIfPageShell />
-    </div>
-  );
+  return <SectionLanding area="simulation" />;
 }

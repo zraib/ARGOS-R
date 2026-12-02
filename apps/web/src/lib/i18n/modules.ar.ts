@@ -4,6 +4,12 @@
 // ============================================================================
 
 import type { ModulesDict } from "@/lib/i18n/modules";
+import { SHELL_AR } from "@/lib/i18n/areas/shell.ar";
+import { ANTICIPATION_AR } from "@/lib/i18n/areas/anticipation.ar";
+import { CAPACITE_AR } from "@/lib/i18n/areas/capacite.ar";
+import { OPERATIONS_AR } from "@/lib/i18n/areas/operations.ar";
+import { SIMULATION_AR } from "@/lib/i18n/areas/simulation.ar";
+import { ADMIN_AR } from "@/lib/i18n/areas/admin.ar";
 
 export const AR_MODULES: ModulesDict = {
   common: { search: "بحث…", results: "نتائج", all: "الكل", none: "لا توجد نتائج", new: "جديد", export: "تصدير", date: "التاريخ", ref: "مرجع", status: "الحالة", actions: "إجراءات", priority: "الأولوية", unit: "الوحدة", zone: "المنطقة", updated: "آخر تحديث", author: "المحرر", total: "المجموع", view: "فتح" },
@@ -444,4 +450,11 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     justification: "تبرير الذكاء الاصطناعي · أفضل 3",
     place_ex: "مثال : مركز زلزال الحوز · مصنع كيميائي بآسفي",
   },
+  // --- aires de la plateforme (lib/i18n/areas/) ---
+  shell: SHELL_AR,
+  anticipation: ANTICIPATION_AR,
+  capacite: CAPACITE_AR,
+  operations: OPERATIONS_AR,
+  simu: SIMULATION_AR,
+  admin: ADMIN_AR,
 };

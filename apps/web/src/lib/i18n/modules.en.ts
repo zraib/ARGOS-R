@@ -4,6 +4,12 @@
 // ============================================================================
 
 import type { ModulesDict } from "@/lib/i18n/modules";
+import { SHELL_EN } from "@/lib/i18n/areas/shell.en";
+import { ANTICIPATION_EN } from "@/lib/i18n/areas/anticipation.en";
+import { CAPACITE_EN } from "@/lib/i18n/areas/capacite.en";
+import { OPERATIONS_EN } from "@/lib/i18n/areas/operations.en";
+import { SIMULATION_EN } from "@/lib/i18n/areas/simulation.en";
+import { ADMIN_EN } from "@/lib/i18n/areas/admin.en";
 
 export const EN_MODULES: ModulesDict = {
   common: { search: "Search…", results: "results", all: "All", none: "No results", new: "New", export: "Export", date: "Date", ref: "Ref.", status: "Status", actions: "Actions", priority: "Priority", unit: "Unit", zone: "Zone", updated: "Updated", author: "Author", total: "Total", view: "Open" },
@@ -444,4 +450,11 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
     justification: "AI justification · Top 3",
     place_ex: "E.g. Al Haouz epicentre · Safi chemical plant",
   },
+  // --- aires de la plateforme (lib/i18n/areas/) ---
+  shell: SHELL_EN,
+  anticipation: ANTICIPATION_EN,
+  capacite: CAPACITE_EN,
+  operations: OPERATIONS_EN,
+  simu: SIMULATION_EN,
+  admin: ADMIN_EN,
 };

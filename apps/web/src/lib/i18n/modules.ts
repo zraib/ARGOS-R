@@ -6,6 +6,13 @@
 // ============================================================================
 
 
+import type { ShellDict } from "@/lib/i18n/areas/shell.fr";
+import type { AnticipationDict } from "@/lib/i18n/areas/anticipation.fr";
+import type { CapaciteDict } from "@/lib/i18n/areas/capacite.fr";
+import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
+import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
+import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
+
 export interface ModulesDict {
   common: {
     search: string;
@@ -895,4 +902,11 @@ export interface ModulesDict {
     justification: string;
     place_ex: string;
   };
+  // --- aires de la plateforme : un dossier par aire dans lib/i18n/areas/ ---
+  shell: ShellDict;
+  anticipation: AnticipationDict;
+  capacite: CapaciteDict;
+  operations: OperationsDict;
+  simu: SimulationDict;
+  admin: AdminDict;
 }

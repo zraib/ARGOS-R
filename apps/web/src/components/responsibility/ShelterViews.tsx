@@ -14,6 +14,7 @@ import { Pill, type Tone } from "@/components/ui/Pill";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { loadBarClass } from "@/lib/responsibility";
 import { Loading, useSupervision, RespHeader, Section } from "@/components/responsibility/Shared";
+import { HREF } from "@/lib/nav";
 
 /** Abri tel que servi par l'API (GET /shelters). */
 export interface Shelter {
@@ -112,7 +113,7 @@ export function ShelterDashboard({ sid }: { sid: string }) {
 
       {!supervised && (
         <div className="flex justify-end">
-          <Link href="/ma-responsabilite/gestion" className="cible-tactile btn-primaire flex items-center gap-1.5 text-sm">
+          <Link href={HREF.myrespManage} className="cible-tactile btn-primaire flex items-center gap-1.5 text-sm">
             <Icon path={UI_ICONS.edit} size={14} />
             {m.resp.manage}
           </Link>

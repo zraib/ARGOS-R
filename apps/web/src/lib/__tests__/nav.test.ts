@@ -1,55 +1,221 @@
 import { describe, expect, it } from "vitest";
-import { HREF, NAV, keyForPath, screenTitle, type NavEntry } from "@/lib/nav";
-import { ROLES } from "@/lib/roles";
+import {
+  AREAS,
+  FLAGGABLE_KEYS,
+  HREF,
+  NAV_ITEMS,
+  SECTIONS,
+  SECTION_KEYS,
+  areaDef,
+  areaForPath,
+  areaLabel,
+  areaOf,
+  areaVisible,
+  gateForPath,
+  groupLabel,
+  incidentHref,
+  itemVisible,
+  keyForPath,
+  navItem,
+  navLabel,
+  screenTitle,
+  visibleGroups,
+  type NavContext,
+  type NavKey,
+} from "@/lib/nav";
+import { ROLES, type Role } from "@/lib/roles";
+import { DEFAULT_ROLE_FEATURES, MODULE_FEATURES } from "@/lib/data/users";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
+import { LEGACY_ROUTES, legacyRedirects } from "../../../legacy-routes.mjs";
 
 // ============================================================================
-// Navigation — les règles qui décident QUI voit QUOI dans le menu.
+// Navigation — quatre sections, et les règles qui décident QUI voit QUOI.
 // Le masquage n'est pas une sécurité (l'API refuse), mais un menu qui montre
 // un cul-de-sac à un rôle est un défaut d'ergonomie qu'un test attrape.
 // ============================================================================
 
-const items = (entries: NavEntry[]): Extract<NavEntry, { kind: "item" }>[] =>
-  entries.flatMap((e) => (e.kind === "item" ? [e] : e.children));
+const ctx = (role: Role, flags: Record<string, boolean> = {}): NavContext => ({ role, flags, roleFeatures: DEFAULT_ROLE_FEATURES });
+const RESPONSABLES: Role[] = ["resp_hospital", "resp_unit", "resp_shelter", "resp_morgue", "resp_equipment"];
 
-describe("navigation", () => {
+describe("structure", () => {
+  it("la plateforme a quatre sections, dans l'ordre de l'accueil, et l'administration à part", () => {
+    expect(SECTION_KEYS).toEqual(["anticipation", "capacite", "operations", "simulation"]);
+    expect(SECTIONS.map((s) => s.key)).toEqual(SECTION_KEYS);
+    expect(AREAS.map((a) => a.key)).toEqual([...SECTION_KEYS, "admin"]);
+  });
+
   it("chaque chemin est unique", () => {
     const hrefs = Object.values(HREF);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
+  it("chaque écran appartient à une seule section, et à une seule place", () => {
+    const keys = NAV_ITEMS.map((it) => it.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    // Seul l'assistant n'a pas d'écran : c'est la fenêtre flottante.
+    const sansEcran = (Object.keys(HREF) as NavKey[]).filter((k) => !keys.includes(k));
+    expect(sansEcran).toEqual(["assistant"]);
+  });
+
+  it("le chemin d'un écran commence par celui de sa section", () => {
+    for (const area of AREAS) {
+      expect(area.home.href).toBe(area.href);
+      for (const g of area.groups) for (const it of g.items) expect(it.href.startsWith(area.href + "/"), it.key).toBe(true);
+    }
+  });
+
+  it("le rangement suit la demande : veille, prédiction et ORSEC en Anticipation…", () => {
+    expect(areaOf("seismic")).toBe("anticipation");
+    expect(areaOf("prediction")).toBe("anticipation");
+    expect(areaOf("orsec")).toBe("anticipation");
+    for (const k of ["units", "hospitals", "morgue", "equip", "shelters"] as const) expect(areaOf(k), k).toBe("capacite");
+    for (const k of ["mosaic", "incidents", "map", "dispatch", "triage"] as const) expect(areaOf(k), k).toBe("operations");
+    for (const k of ["simNrbc", "simFire", "simFlood", "simAir"] as const) expect(areaOf(k), k).toBe("simulation");
+    for (const k of ["users", "settings"] as const) expect(areaOf(k), k).toBe("admin");
+  });
+
+  it("chaque écran, section et groupe a un libellé", () => {
+    for (const it of NAV_ITEMS) expect(navLabel(it.key, FR_DICT), it.key).toBeTruthy();
+    for (const a of AREAS) {
+      expect(areaLabel(a.key, FR_DICT), a.key).toBeTruthy();
+      for (const g of a.groups) expect(groupLabel(g.key, FR_DICT), g.key).toBeTruthy();
+    }
+  });
+
+  it("les modules pilotables de l'API gardent leur clé", () => {
+    // Ces noms sont ceux de la matrice rôle → fonctionnalités et des
+    // interrupteurs servis par l'API : les renommer couperait le lien.
+    for (const k of MODULE_FEATURES) expect(HREF[k], k).toBeDefined();
+    for (const k of FLAGGABLE_KEYS) expect(HREF[k], k).toBeDefined();
+  });
+});
+
+describe("chemins", () => {
   it("keyForPath retrouve la clé d'un chemin et de ses sous-chemins", () => {
-    expect(keyForPath("/substances")).toBe("chemlib");
-    expect(keyForPath("/traceurs")).toBe("trackers");
-    expect(keyForPath("/opsnet")).toBe("opsnet");
-    expect(keyForPath("/ma-responsabilite/gestion")).toBe("myrespManage");
+    expect(keyForPath("/simulation/substances")).toBe("chemlib");
+    expect(keyForPath("/capacite/traceurs")).toBe("trackers");
+    expect(keyForPath("/capacite/opsnet")).toBe("opsnet");
+    expect(keyForPath("/operations/incidents/INC-7")).toBe("incidents");
     expect(keyForPath("/inconnu")).toBeNull();
+    expect(keyForPath("/")).toBeNull();
   });
 
-  it("screenTitle retombe sur le tableau de bord pour un chemin inconnu", () => {
-    expect(screenTitle("/nulle-part", FR_DICT)).toBe(FR_DICT.nav_dash);
-    expect(screenTitle("/opsnet", FR_DICT)).toBe(FR_DICT.nav_opsnet);
+  it("le chemin le plus long l'emporte", () => {
+    expect(keyForPath("/capacite/ma-responsabilite")).toBe("myresp");
+    expect(keyForPath("/capacite/ma-responsabilite/gestion")).toBe("myrespManage");
+    expect(keyForPath("/operations")).toBe("mosaic");
+    expect(keyForPath("/operations/carte")).toBe("map");
+    expect(keyForPath("/simulation")).toBe("simulators");
+    expect(keyForPath("/simulation/what-if")).toBe("simulation");
   });
 
+  it("areaForPath donne la section d'un chemin, rien pour l'accueil et le profil", () => {
+    expect(areaForPath("/anticipation/orsec")).toBe("anticipation");
+    expect(areaForPath("/capacite")).toBe("capacite");
+    expect(areaForPath("/operations/incidents/INC-7")).toBe("operations");
+    expect(areaForPath("/simulation/feux")).toBe("simulation");
+    expect(areaForPath("/administration/utilisateurs")).toBe("admin");
+    expect(areaForPath("/")).toBeNull();
+    expect(areaForPath("/profil")).toBeNull();
+  });
+
+  it("la fiche d'un incident vit sous la liste des incidents", () => {
+    expect(incidentHref("INC 7/a")).toBe("/operations/incidents/INC%207%2Fa");
+  });
+
+  it("screenTitle nomme l'écran, le profil, et retombe sur l'accueil", () => {
+    expect(screenTitle("/capacite/opsnet", FR_DICT)).toBe(FR_DICT.nav_opsnet);
+    expect(screenTitle("/profil", FR_DICT)).toBe(FR_DICT.pr_title);
+    expect(screenTitle("/nulle-part", FR_DICT)).toBe(FR_DICT.nav_home);
+  });
+
+  it("seuls les écrans posés sur la carte sont en plein cadre", () => {
+    const bleed = NAV_ITEMS.filter((it) => it.bleed).map((it) => it.key).sort();
+    expect(bleed).toEqual(["map", "simAir", "simFire", "simFlood", "simNrbc"]);
+  });
+});
+
+describe("visibilité", () => {
   it("les restrictions de rôle ne citent que des rôles existants", () => {
-    for (const it of items(NAV)) for (const r of it.roles ?? []) expect(ROLES).toContain(r);
+    for (const it of NAV_ITEMS) for (const r of it.roles ?? []) expect(ROLES).toContain(r);
   });
 
   it("les écrans gardés par `nrbc:view` / `tracking:view` sont masqués aux responsables d'entité", () => {
     // Ces cinq rôles n'ont pas la permission côté API : leur montrer l'entrée
     // serait un cul-de-sac (403 puis liste vide).
-    const responsables = ["resp_hospital", "resp_unit", "resp_shelter", "resp_morgue", "resp_equipment"];
-    for (const key of ["chemlib", "trackers"] as const) {
-      const it = items(NAV).find((e) => e.key === key)!;
+    for (const key of ["chemlib", "trackers", "simNrbc"] as const) {
+      const it = navItem(key)!;
       expect(it.roles, key).toBeDefined();
-      for (const r of responsables) expect(it.roles).not.toContain(r);
+      for (const r of RESPONSABLES) expect(it.roles).not.toContain(r);
     }
   });
 
-  it("les substances et les traceurs sont des entrées de PREMIER niveau", () => {
-    const premierNiveau = NAV.filter((e) => e.kind === "item").map((e) => (e as { key: string }).key);
-    expect(premierNiveau).toContain("chemlib");
-    expect(premierNiveau).toContain("trackers");
-    expect(premierNiveau).toContain("opsnet");
+  it("l'administration n'est ouverte qu'aux administrateurs, les paramètres qu'au super administrateur", () => {
+    const admin = areaDef("admin");
+    for (const role of ROLES) expect(areaVisible(admin, ctx(role)), role).toBe(role === "superadmin" || role === "admin");
+    expect(itemVisible(navItem("settings")!, ctx("admin"))).toBe(false);
+    expect(itemVisible(navItem("settings")!, ctx("superadmin"))).toBe(true);
+    expect(itemVisible(navItem("supervision")!, ctx("admin"))).toBe(false);
+  });
+
+  it("« Ma responsabilité » n'apparaît qu'aux responsables d'entité", () => {
+    for (const role of ROLES) expect(itemVisible(navItem("myresp")!, ctx(role)), role).toBe(RESPONSABLES.includes(role));
+  });
+
+  it("chaque rôle garde les quatre sections, et aucune n'est vide", () => {
+    for (const role of ROLES) {
+      for (const section of SECTIONS) {
+        expect(areaVisible(section, ctx(role)), `${role} / ${section.key}`).toBe(true);
+        expect(visibleGroups(section, ctx(role)).every((g) => g.items.length > 0)).toBe(true);
+      }
+    }
+  });
+
+  it("un module coupé disparaît du menu, avec les écrans qui en dépendent", () => {
+    const sansCarte = ctx("superadmin", { map: false });
+    expect(itemVisible(navItem("map")!, sansCarte)).toBe(false);
+    // Les simulateurs se jouent sur la carte : ils la suivent.
+    for (const key of ["simNrbc", "simFire", "simFlood", "simAir"] as const) expect(itemVisible(navItem(key)!, sansCarte), key).toBe(false);
+    expect(itemVisible(navItem("simulation")!, sansCarte)).toBe(true);
+    // La mosaïque montre les incidents : elle suit leur interrupteur.
+    expect(itemVisible(navItem("mosaic")!, ctx("superadmin", { incidents: false }))).toBe(false);
+  });
+
+  it("la matrice rôle → fonctionnalités ferme un écran à un rôle sans le fermer aux autres", () => {
+    // Par défaut, la cellule orange n'a ni Hospinet ni la répartition.
+    expect(itemVisible(navItem("hospitals")!, ctx("orangecell"))).toBe(false);
+    expect(itemVisible(navItem("dispatch")!, ctx("orangecell"))).toBe(false);
+    expect(itemVisible(navItem("hospitals")!, ctx("opcom"))).toBe(true);
+  });
+
+  it("gateForPath rend l'écran qui garde un chemin", () => {
+    expect(gateForPath("/simulation/feux")?.gate).toBe("map");
+    expect(gateForPath("/operations")?.gate).toBe("incidents");
+    expect(gateForPath("/capacite/hospinet")?.key).toBe("hospitals");
+    expect(gateForPath("/profil")).toBeNull();
+  });
+});
+
+describe("anciennes adresses", () => {
+  const vivantes = new Set(Object.values(HREF));
+
+  it("chaque ancienne adresse mène à un écran qui existe", () => {
+    for (const [ancienne, nouvelle] of Object.entries(LEGACY_ROUTES)) expect(vivantes.has(nouvelle), `${ancienne} → ${nouvelle}`).toBe(true);
+  });
+
+  it("aucune ancienne adresse ne masque une adresse vivante", () => {
+    const racines = new Set([...AREAS.map((a) => a.href), "/profil", "/"]);
+    for (const ancienne of Object.keys(LEGACY_ROUTES)) {
+      expect(racines.has(ancienne), ancienne).toBe(false);
+      for (const href of vivantes) expect(href === ancienne || href.startsWith(ancienne + "/"), `${ancienne} masque ${href}`).toBe(false);
+    }
+  });
+
+  it("la fiche d'un incident perd son suffixe avant la règle générale", () => {
+    const regles = legacyRedirects();
+    expect(regles[0]).toEqual({ source: "/incidents/:id/dashboard", destination: "/operations/incidents/:id", permanent: false });
+    // Une règle pour le chemin, une pour ses sous-chemins.
+    expect(regles).toHaveLength(1 + 2 * Object.keys(LEGACY_ROUTES).length);
+    expect(regles.every((r) => r.permanent === false)).toBe(true);
   });
 });

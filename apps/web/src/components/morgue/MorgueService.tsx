@@ -22,6 +22,7 @@ import { IdentifyModal } from "@/components/morgue/IdentifyModal";
 import { SearchBox, type Suggestion } from "@/components/ui/SearchBox";
 import { personName } from "@/lib/victims";
 import { DVI_STATUSES, type DviStatus, type MorgueSite, type MortuaryRecord } from "@/lib/types";
+import { HREF } from "@/lib/nav";
 
 // ============================================================================
 // Service morgue — la vue d'ensemble de l'état-major sur la gestion des corps
@@ -156,7 +157,7 @@ export function MorgueService() {
   const sur = (site: MorgueSite) => {
     if (!site.ll) return;
     setMapCenter(site.ll, 12, site.nom);
-    router.push("/map");
+    router.push(HREF.map);
   };
   const refuse = (res: { error?: unknown; response?: Response }) => {
     const code = res.response?.status;
@@ -345,7 +346,7 @@ export function MorgueService() {
                             </button>
                           )}
                           {role === "resp_morgue" && (
-                            <Link href="/ma-responsabilite/gestion" className="text-[11px] font-semibold text-or-500 hover:underline">
+                            <Link href={HREF.myrespManage} className="text-[11px] font-semibold text-or-500 hover:underline">
                               {m.morgue.open_site}
                             </Link>
                           )}

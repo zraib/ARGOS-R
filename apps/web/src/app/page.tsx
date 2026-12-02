@@ -1,26 +1,231 @@
 "use client";
 
-// Racine de l'application : oriente vers l'écran d'accueil du rôle ACTIF.
-// Un responsable arrive directement sur SA responsabilité ; tous les autres sur
-// le tableau de bord national. La barre latérale reste libre — c'est un point
-// d'entrée, pas un enfermement.
+// Accueil de la plateforme : quatre sections, quatre grandes entrées.
+//
+// Chaque carte dit ce que la section contient, donne deux chiffres vivants et
+// mène à sa page d'accueil. Une section fermée au rôle actif reste affichée,
+// verrouillée : on sait qu'elle existe, on sait qu'on n'y a pas accès.
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useArgos } from "@/lib/store";
+import Link from "next/link";
+import { useArgos, useDict, useModules } from "@/lib/store";
+import { Icon } from "@/components/ui/Icon";
+import { UI_ICONS } from "@/lib/icons";
+import { SectionEmblem } from "@/components/emblems/SectionEmblem";
+import { isActiveIncident, isHazmatType } from "@/lib/derive";
 import { isResponsibleRole } from "@/lib/responsibility";
+import {
+  HREF,
+  SECTIONS,
+  areaDef,
+  areaItems,
+  areaLabel,
+  areaVisible,
+  itemVisible,
+  moduleEnabled,
+  navLabel,
+  visibleGroups,
+  type NavArea,
+  type SectionKey,
+} from "@/lib/nav";
+import { useNavContext } from "@/lib/useNavContext";
+
+interface Figure {
+  value: string;
+  label: string;
+  /** Le chiffre signale une tension (incidents critiques) : il passe au rouge. */
+  alert?: boolean;
+}
+
+/** Les deux chiffres de chaque carte, lus dans l'état déjà chargé. */
+function useFigures(): Record<SectionKey, Figure[]> {
+  const sh = useModules().shell;
+  const ctx = useNavContext();
+  const lang = useArgos((s) => s.lang);
+  const incidents = useArgos((s) => s.incidents);
+  const units = useArgos((s) => s.units);
+  const hospitals = useArgos((s) => s.hospitals);
+  const quakes = useArgos((s) => s.quakes);
+  const n = (v: number) => v.toLocaleString(lang === "ar" ? "ar-MA" : lang);
+
+  const active = incidents.filter(isActiveIncident);
+  const critical = active.filter((i) => i.sev === "high").length;
+  const freeBeds = hospitals.reduce((sum, h) => sum + Math.max(0, h.lits - h.occ), 0);
+  const maxMag = quakes.reduce((max, q) => Math.max(max, q.mag), 0);
+  const simulators = visibleGroups(areaDef("simulation"), ctx).find((g) => g.key === "scenarios")?.items.length ?? 0;
+
+  return {
+    anticipation: [
+      { value: n(quakes.length), label: sh.m_quakes },
+      { value: maxMag > 0 ? maxMag.toFixed(1) : sh.m_none, label: sh.m_mag_max },
+    ],
+    capacite: [
+      { value: n(units.filter((u) => u.dispo === "ready").length), label: sh.m_units_ready },
+      { value: n(freeBeds), label: sh.m_beds_free_short },
+    ],
+    operations: [
+      { value: n(active.length), label: sh.m_active_incidents },
+      { value: n(critical), label: sh.m_critical, alert: critical > 0 },
+    ],
+    simulation: [
+      { value: n(simulators), label: sh.m_simulators },
+      { value: n(active.filter((i) => isHazmatType(i.type)).length), label: sh.m_chem_incidents },
+    ],
+  };
+}
+
+function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[]; index: number }) {
+  const t = useDict();
+  const sh = useModules().shell;
+  const ctx = useNavContext();
+  const key = area.key as SectionKey;
+  const open = areaVisible(area, ctx);
+  const name = areaLabel(key, t);
+  const copy = sh.sections[key];
+  const screens = areaItems(area)
+    .slice(1)
+    .filter((it) => itemVisible(it, ctx));
+
+  return (
+    <article
+      data-section={key}
+      aria-labelledby={`section-${key}`}
+      className={`carte group relative flex animate-fade-in-up flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 ${
+        open ? "hover:-translate-y-1 hover:border-sec/60 hover:shadow-raised motion-reduce:hover:translate-y-0" : "opacity-60"
+      }`}
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
+      {/* Scène de l'emblème : un halo à la couleur de la section, rien d'autre. */}
+      <div className="relative flex h-40 items-center justify-center overflow-hidden border-b border-line bg-surface-2 sm:h-48 xl:h-56">
+        <div
+          aria-hidden
+          className="absolute inset-0 opacity-70"
+          style={{ background: "radial-gradient(60% 70% at 50% 60%, rgb(var(--sec) / 0.22), transparent 70%)" }}
+        />
+        <SectionEmblem section={key} size={132} live={open} className="relative transition-transform duration-300 group-hover:scale-105 motion-reduce:group-hover:scale-100" />
+      </div>
+
+      <div className="flex flex-1 flex-col gap-4 p-5">
+        <div>
+          <p className="surtitre text-sec">{copy.tagline}</p>
+          <h2 id={`section-${key}`} className="mt-1 text-xl font-semibold tracking-tight text-fg">
+            {open ? (
+              // Le lien du titre couvre toute la carte ; les liens d'écran, plus
+              // bas, repassent au-dessus de lui.
+              <Link href={area.href} className="text-fg outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]">
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </h2>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-fg-2">{copy.desc}</p>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-3">
+          {figures.map((f) => (
+            <div key={f.label} className="rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+              <dd className={`text-2xl font-semibold leading-none tabular-nums ${f.alert ? "text-danger-500" : "text-fg"}`}>{f.value}</dd>
+              <dt className="mt-1.5 text-xs leading-tight text-fg-2">{f.label}</dt>
+            </div>
+          ))}
+        </dl>
+
+        {open ? (
+          <>
+            <ul className="relative z-10 flex flex-wrap gap-1.5">
+              {screens.slice(0, 5).map((it) => (
+                <li key={it.key}>
+                  <Link
+                    href={it.href}
+                    className="flex min-h-[28px] items-center rounded-full border border-line px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-sec/50 hover:bg-sec/10 hover:text-fg max-lg:min-h-[36px]"
+                  >
+                    {navLabel(it.key, t)}
+                  </Link>
+                </li>
+              ))}
+              {screens.length > 5 && <li className="flex items-center px-1 text-xs text-fg-3">+{screens.length - 5}</li>}
+            </ul>
+            <div className="mt-auto flex items-center justify-between border-t border-line pt-3.5 text-[13px]">
+              <span className="text-fg-3">{sh.hub_screens.replace("{n}", String(screens.length + 1))}</span>
+              <span aria-hidden className="flex items-center gap-1.5 font-semibold text-sec">
+                {sh.hub_open}
+                <Icon path={UI_ICONS.chevronRight} size={14} strokeWidth={2.4} className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+              </span>
+            </div>
+          </>
+        ) : (
+          <p className="mt-auto flex items-center gap-2 border-t border-line pt-3.5 text-[13px] text-fg-3">
+            <Icon path={UI_ICONS.key} size={14} />
+            {sh.hub_locked}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+}
 
 export default function Home() {
-  const router = useRouter();
-  const authed = useArgos((s) => s.authed);
+  const t = useDict();
+  const sh = useModules().shell;
+  const ctx = useNavContext();
+  const sessionUser = useArgos((s) => s.sessionUser);
   const role = useArgos((s) => s.role);
+  const openWizard = useArgos((s) => s.openWizard);
+  const ticker = useArgos((s) => s.feed[0]);
+  const figures = useFigures();
 
-  useEffect(() => {
-    // Tant que la session n'est pas ouverte, AppFrame affiche l'écran de
-    // connexion : rediriger maintenant enverrait vers la mauvaise page.
-    if (!authed) return;
-    router.replace(isResponsibleRole(role) ? "/ma-responsabilite" : "/dashboard");
-  }, [authed, role, router]);
+  const admin = areaDef("admin");
+  const title = sessionUser?.nom ? sh.hub_title.replace("{nom}", sessionUser.nom) : sh.hub_title_anon;
+  const canDeclare = moduleEnabled("incidents", ctx);
+  const shortcut = "flex min-h-[36px] items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg max-lg:min-h-[44px]";
 
-  return null;
+  return (
+    <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-6 pb-16 lg:gap-8 lg:pt-2">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <p className="surtitre text-accent">{sh.hub_eyebrow}</p>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{title}</h1>
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fg-2">{sh.hub_subtitle}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isResponsibleRole(role) && (
+            <Link href={HREF.myresp} className={shortcut}>
+              <Icon path={UI_ICONS.shield} size={15} className="text-fg-3" />
+              {navLabel("myresp", t)}
+            </Link>
+          )}
+          {areaVisible(admin, ctx) && (
+            <Link href={admin.href} className={shortcut}>
+              <Icon path={admin.icon} size={15} className="text-fg-3" />
+              {areaLabel("admin", t)}
+            </Link>
+          )}
+          {canDeclare && (
+            <button onClick={() => openWizard()} className="btn-primaire flex items-center gap-2 text-[13px]">
+              <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
+              {sh.hub_declare}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <section aria-label={sh.hub_sections} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:gap-5">
+        {SECTIONS.map((area, i) => (
+          <SectionCard key={area.key} area={area} figures={figures[area.key as SectionKey]} index={i} />
+        ))}
+      </section>
+
+      <p className="flex min-w-0 items-center gap-2.5 text-xs text-fg-3" aria-live="off">
+        <span className="surtitre shrink-0">{sh.hub_last_event}</span>
+        {ticker ? (
+          <>
+            <span className="shrink-0 font-mono tabular-nums">{ticker.time}</span>
+            <span className="truncate text-fg-2">{ticker.txt}</span>
+          </>
+        ) : (
+          <span>{sh.hub_no_event}</span>
+        )}
+      </p>
+    </div>
+  );
 }

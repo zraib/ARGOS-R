@@ -6,15 +6,18 @@ import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
 import { usePathname } from "next/navigation";
 import { useArgos, useModules, type Role } from "@/lib/store";
 import { LIVE_SIM, SIM_INTERVAL } from "@/lib/config";
-import { keyForPath } from "@/lib/nav";
+import Link from "next/link";
+import { HOME_HREF, areaForPath, gateForPath, moduleEnabled } from "@/lib/nav";
+import { useNavContext } from "@/lib/useNavContext";
 import { api, getStoredToken, loadSessionContext } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { LoginScreen } from "@/components/shell/LoginScreen";
 import { ChangePasswordScreen } from "@/components/shell/ChangePasswordScreen";
 import { RoleChooserScreen } from "@/components/shell/RoleChooserScreen";
-import { Sidebar } from "@/components/shell/Sidebar";
-import { Header } from "@/components/shell/Header";
+import { TopBar } from "@/components/shell/TopBar";
+import { SectionRail } from "@/components/shell/SectionRail";
+import { ContextBar } from "@/components/shell/ContextBar";
 import { Toast } from "@/components/shell/Toast";
 import { Copilot } from "@/components/shell/Copilot";
 import { ChatDock } from "@/components/shell/chat/ChatDock";
@@ -22,16 +25,20 @@ import { primeAudio } from "@/lib/sound";
 import { IncidentWizard } from "@/components/incidents/IncidentWizard";
 import { QuakeAlert } from "@/components/flux/QuakeAlert";
 
-/** Écran de blocage quand un module est désactivé par un feature flag. */
+/** Écran de blocage quand un module est coupé (interrupteur) ou fermé au rôle actif. */
 function DisabledNotice() {
   const m = useModules();
   return (
-    <div className="flex items-center justify-center" style={{ minHeight: "60vh" }}>
-      <div className="carte flex flex-col items-center gap-3 p-8 text-center" style={{ maxWidth: 420 }}>
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gray-400/15 text-gray-400">
+    <div className="flex flex-1 items-center justify-center p-4" style={{ minHeight: "60vh" }}>
+      <div className="carte flex max-w-[420px] flex-col items-center gap-3 p-8 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-3 text-fg-3">
           <Icon path={UI_ICONS.stub} size={22} />
         </div>
-        <p className="text-sm text-gray-500 dark:text-rdia-300">{m.settings.module_disabled}</p>
+        <h2 className="text-base font-semibold text-fg">{m.shell.locked_title}</h2>
+        <p className="text-sm text-fg-2">{m.settings.module_disabled}</p>
+        <Link href={HOME_HREF} className="btn-secondaire mt-1 text-sm">
+          {m.shell.locked_back}
+        </Link>
       </div>
     </div>
   );
@@ -40,7 +47,10 @@ function DisabledNotice() {
 /**
  * Coquille cliente de premier niveau. Gère l'hydratation des préférences, la
  * boucle de simulation en direct, la direction RTL/police et la porte d'auth.
- * Chaque écran se rend dans <main> via le routage de Next (`children`).
+ *
+ * Une fois la session ouverte : la barre du haut (les quatre sections), le
+ * menu de la section courante, le bandeau de contexte, puis l'écran — rendu
+ * dans <main> par le routage de Next (`children`).
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const authed = useArgos((s) => s.authed);
@@ -61,16 +71,22 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const toggleCopilot = useArgos((s) => s.toggleCopilot);
   const navOpen = useArgos((s) => s.navOpen);
   const closeNav = useArgos((s) => s.closeNav);
+  const m = useModules();
+  const navCtx = useNavContext();
   const aiVisible = flags["assistant"] !== false;
   // Le dock des conversations suit le module de communication : coupé
   // globalement ou pour le rôle, il disparaît avec lui.
   const commsVisible = flags["comms"] !== false && roleFeatures[role]?.["comms"] !== false;
   const ready = authed && !mustChangePassword && !mustChooseRole;
   const pathname = usePathname();
-  const moduleKey = keyForPath(pathname);
-  // Module verrouillé si coupé globalement (flag) ou non autorisé pour le rôle actif.
-  const moduleDisabled =
-    moduleKey !== null && (flags[moduleKey] === false || roleFeatures[role]?.[moduleKey] === false);
+  const areaKey = areaForPath(pathname);
+  const screen = gateForPath(pathname);
+  // Écran verrouillé si son module (ou celui dont il dépend : un simulateur
+  // suit la carte) est coupé globalement ou fermé au rôle actif. Les
+  // restrictions de rôle fines restent à l'écran et à l'API.
+  const moduleDisabled = screen !== null && !moduleEnabled(screen.gate ?? screen.key, navCtx);
+  // Un écran « plein cadre » (la carte) occupe toute la surface : ni marge ni défilement.
+  const bleed = screen?.bleed === true && !moduleDisabled;
 
   useEffect(() => {
     hydratePrefs();
@@ -201,26 +217,38 @@ export function AppFrame({ children }: { children: ReactNode }) {
       dir={dir}
       // `h-dvh` et non `h-screen` : sur mobile la barre d'adresse se rétracte et
       // `100vh` déborde alors de l'écran, coupant le bas de la page.
-      className={`flex h-dvh w-full overflow-hidden bg-gray-100 font-sans text-gray-800 dark:bg-rdia-900 dark:text-rdia-50 ${fontCls}`}
+      // `data-section` pose la couleur de la section courante (--sec, globals.css).
+      data-section={areaKey ?? undefined}
+      className={`flex h-dvh w-full flex-col overflow-hidden bg-app font-sans text-fg ${fontCls}`}
     >
-      <Sidebar />
-      {/* Voile du tiroir mobile : assombrit le contenu et le referme au toucher.
-          Absent au clavier de la navigation (aria-hidden) car le tiroir offre
-          déjà sa propre fermeture. */}
-      {navOpen && (
-        <div
-          onClick={closeNav}
-          aria-hidden
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] lg:hidden"
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header />
-        {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
-            375 px amputerait le contenu de 13 %. */}
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4 lg:p-6">
-          {moduleDisabled ? <DisabledNotice /> : children}
-        </main>
+      <a href="#contenu" className="lien-evitement">
+        {m.shell.top_skip}
+      </a>
+      <TopBar />
+      <div className="flex min-h-0 flex-1">
+        <SectionRail />
+        {/* Voile du tiroir mobile : assombrit le contenu et le referme au toucher.
+            Absent au clavier de la navigation (aria-hidden) car le tiroir offre
+            déjà sa propre fermeture. */}
+        {navOpen && (
+          <div
+            onClick={closeNav}
+            aria-hidden
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[1px] lg:hidden"
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <ContextBar />
+          {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
+              375 px amputerait le contenu de 13 %. */}
+          <main
+            id="contenu"
+            tabIndex={-1}
+            className={`flex min-h-0 flex-1 flex-col outline-none ${bleed ? "relative overflow-hidden" : "overflow-y-auto p-3 sm:p-4 lg:p-6"}`}
+          >
+            {moduleDisabled ? <DisabledNotice /> : children}
+          </main>
+        </div>
       </div>
       <IncidentWizard />
       <QuakeAlert />

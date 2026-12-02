@@ -4,6 +4,12 @@
 // ============================================================================
 
 import type { ModulesDict } from "@/lib/i18n/modules";
+import { SHELL_FR } from "@/lib/i18n/areas/shell.fr";
+import { ANTICIPATION_FR } from "@/lib/i18n/areas/anticipation.fr";
+import { CAPACITE_FR } from "@/lib/i18n/areas/capacite.fr";
+import { OPERATIONS_FR } from "@/lib/i18n/areas/operations.fr";
+import { SIMULATION_FR } from "@/lib/i18n/areas/simulation.fr";
+import { ADMIN_FR } from "@/lib/i18n/areas/admin.fr";
 
 export const FR_MODULES: ModulesDict = {
   common: { search: "Rechercher…", results: "résultats", all: "Tous", none: "Aucun résultat", new: "Nouveau", export: "Exporter", date: "Date", ref: "Réf.", status: "Statut", actions: "Actions", priority: "Priorité", unit: "Unité", zone: "Zone", updated: "Mis à jour", author: "Auteur", total: "Total", view: "Ouvrir" },
@@ -444,4 +450,11 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     justification: "Justification IA · Top 3",
     place_ex: "Ex : Épicentre Al Haouz · Usine chimique Safi",
   },
+  // --- aires de la plateforme (lib/i18n/areas/) ---
+  shell: SHELL_FR,
+  anticipation: ANTICIPATION_FR,
+  capacite: CAPACITE_FR,
+  operations: OPERATIONS_FR,
+  simu: SIMULATION_FR,
+  admin: ADMIN_FR,
 };

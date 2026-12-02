@@ -20,7 +20,7 @@ import type { ModulesDict } from "@/lib/i18n/modules";
 
 // Les types publics du magasin vivent dans lib/store/shared.ts ; ré-exportés ici
 // pour les importateurs existants.
-export type { CommMembers, SessionUser, SessionInit, LayerState, NavGroups, Engagement, AiMessage } from "@/lib/store/shared";
+export type { CommMembers, SessionUser, SessionInit, LayerState, Engagement, AiMessage } from "@/lib/store/shared";
 export type { Role } from "@/lib/store/shared";
 
 /**

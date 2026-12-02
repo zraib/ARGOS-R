@@ -13,7 +13,7 @@ interface ProgressBarProps {
 export function ProgressBar({ value, fill = "bg-or-500", height = "h-1.5" }: ProgressBarProps) {
   const pct = Math.max(0, Math.min(100, value));
   return (
-    <div className={`w-full ${height} overflow-hidden rounded-full bg-gray-100 dark:bg-rdia-600`}>
+    <div className={`w-full ${height} overflow-hidden rounded-full bg-surface-3`}>
       <div className={`h-full rounded-full ${fill}`} style={{ width: `${pct}%` }} />
     </div>
   );

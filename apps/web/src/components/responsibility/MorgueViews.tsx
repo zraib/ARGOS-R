@@ -21,6 +21,7 @@ import { DVI_SAMPLES, DVI_STATUSES, type DviSample, type DviStatus, type MorgueS
 import { IdentifyModal } from "@/components/morgue/IdentifyModal";
 import { SignatureField } from "@/components/morgue/SignatureField";
 import { personName, whenShort } from "@/lib/victims";
+import { HREF } from "@/lib/nav";
 
 export type { MorgueSite, MortuaryRecord, DviStatus, DviSample };
 export { DVI_SAMPLES, DVI_STATUSES };
@@ -161,7 +162,7 @@ export function MorgueDashboard({ mid }: { mid: string }) {
 
       {!supervised && (
         <div className="flex justify-end">
-          <Link href="/ma-responsabilite/gestion" className="btn-primaire flex items-center gap-1.5 text-sm">
+          <Link href={HREF.myrespManage} className="btn-primaire flex items-center gap-1.5 text-sm">
             <Icon path={UI_ICONS.edit} size={14} />
             {m.resp.manage}
           </Link>

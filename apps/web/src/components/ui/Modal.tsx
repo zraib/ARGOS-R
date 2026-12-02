@@ -140,7 +140,7 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-black/55 backdrop-blur-[2px] animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -150,12 +150,12 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-gray-100 bg-white shadow-2xl animate-fade-in-up sm:rounded-2xl dark:border-rdia-600 dark:bg-rdia-700 ${SIZES[size]}`}
+        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-overlay animate-fade-in-up sm:rounded-2xl ${SIZES[size]}`}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-4 pb-3 pt-4 sm:border-b-0 sm:px-6 sm:pb-5 sm:pt-6 dark:border-rdia-600">
-          <h2 className="min-w-0 truncate text-base font-bold text-rdia-600 dark:text-rdia-50">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pb-3 pt-4 sm:border-b-0 sm:px-6 sm:pb-5 sm:pt-6">
+          <h2 className="min-w-0 truncate text-base font-semibold text-fg">{title}</h2>
           <button
-            className="cible-tactile -me-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600"
+            className="cible-tactile -me-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
             onClick={onClose}
             aria-label="Fermer"
           >

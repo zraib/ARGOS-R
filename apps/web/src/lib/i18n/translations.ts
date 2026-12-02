@@ -700,5 +700,35 @@ export interface Dict {
   cl_isolation_advice: string;
   cl_idlh: string;
   cl_flash: string;
+  // --- quatre sections : accueil, aires et groupes de la navigation ---
+  nav_home: string;
+  nav_inc_list: string;
+  nav_watch: string;
+  nav_prediction: string;
+  nav_capacity: string;
+  nav_mosaic: string;
+  nav_simulators: string;
+  nav_sim_nrbc: string;
+  nav_sim_fire: string;
+  nav_sim_flood: string;
+  nav_sim_air: string;
+  nav_admin: string;
+  sec_anticipation: string;
+  sec_capacite: string;
+  sec_operations: string;
+  sec_simulation: string;
+  grp_veille: string;
+  grp_prevision: string;
+  grp_planification: string;
+  grp_forces: string;
+  grp_sante: string;
+  grp_soutien: string;
+  grp_responsabilites: string;
+  grp_incidents: string;
+  grp_conduite: string;
+  grp_suivi: string;
+  grp_liaison: string;
+  grp_scenarios: string;
+  grp_referentiels: string;
+  grp_comptes: string;
 }
-

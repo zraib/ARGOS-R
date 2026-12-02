@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, POST_FILL, pickGroups, type PickItem } from "@/lib/posts";
 import { isOnlineAs } from "@/lib/responsibles";
-import { Switch } from "@/app/map/_parts/Switch";
+import { Switch } from "@/components/map/parts/Switch";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import type { PostKind } from "@/lib/types";

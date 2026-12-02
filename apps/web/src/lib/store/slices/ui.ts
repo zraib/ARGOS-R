@@ -21,7 +21,6 @@ import {
   LANG_KEY,
   SOUNDS_KEY,
   DEFAULT_SOUNDS,
-  NavGroups,
   SoundPrefs,
   toastTimerRef,
   } from "@/lib/store/shared";
@@ -43,14 +42,13 @@ export interface UiSlice {
   /**
    * Tiroir de navigation MOBILE (< lg), distinct de `sbOpen`.
    *
-   * Sur grand écran, `sbOpen` replie la barre latérale sans jamais la masquer.
+   * Sur grand écran, `sbOpen` replie le menu de section sans jamais le masquer.
    * Sur mobile il n'y a pas la place : la navigation devient un tiroir posé
    * PAR-DESSUS le contenu, fermé par défaut. Deux états séparés, car un
    * opérateur qui replie sa barre au bureau ne doit pas retrouver son tiroir
    * ouvert sur téléphone.
    */
   navOpen: boolean;
-  navGroups: NavGroups;
   toast: string | null;
   wizOpen: boolean;
   /** true = la modale Copilot général est ouverte (⌘K / Ctrl+K) */
@@ -67,8 +65,6 @@ export interface UiSlice {
   toggleSidebar: () => void;
   toggleNav: () => void;
   closeNav: () => void;
-  toggleNavGroup: (g: keyof NavGroups) => void;
-  openNavGroup: (g: keyof NavGroups) => void;
   showToast: (msg: string) => void;
   openWizard: (initLL?: [number, number]) => void;
   /** Ouvre l'assistant en mode édition (pré-rempli depuis un incident existant). */
@@ -87,7 +83,6 @@ export const createUiSlice: StateCreator<ArgosState, [], [], UiSlice> = (set, ge
   dark: true,
   sbOpen: true,
   navOpen: false,
-  navGroups: { res: false, dis: false, cmd: false },
   toast: null,
   wizOpen: false,
   copilotOpen: false,
@@ -120,8 +115,6 @@ export const createUiSlice: StateCreator<ArgosState, [], [], UiSlice> = (set, ge
   toggleSidebar: () => set((s) => ({ sbOpen: !s.sbOpen })),
   toggleNav: () => set((s) => ({ navOpen: !s.navOpen })),
   closeNav: () => set({ navOpen: false }),
-  toggleNavGroup: (g) => set((s) => ({ navGroups: { ...s.navGroups, [g]: !s.navGroups[g] } })),
-  openNavGroup: (g) => set((s) => ({ sbOpen: true, navGroups: { ...s.navGroups, [g]: true } })),
   showToast: (msg) => {
     clearTimeout(toastTimerRef.current);
     set({ toast: msg });

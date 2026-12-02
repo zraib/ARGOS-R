@@ -18,6 +18,7 @@ import { RecordDetailModal } from "@/components/morgue/RecordDetailModal";
 import { TransferModal } from "@/components/morgue/TransferModal";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import type { MorgueSite, MorgueStatus, MortuaryRecord } from "@/lib/types";
+import { HREF } from "@/lib/nav";
 
 // ============================================================================
 // La fiche complète d'une morgue : nom, identifiant, type (champ mortuaire,
@@ -86,7 +87,7 @@ export function MorgueDetailModal({
           <Pill tone={echelon === "mobile" ? "amber" : echelon === "regional" ? "gold" : "gray"} label={echelon === "mobile" ? m.morgue.level_mobile : echelon === "regional" ? m.morgue.level_regional : m.morgue.level_city} size="sm" />
           <span className="font-mono text-[11px] text-gray-400 dark:text-rdia-400">{site.id}</span>
           {site.ll && (
-            <button type="button" onClick={() => { setMapCenter(site.ll!, 12, site.nom); router.push("/map"); }} className="ms-auto cible-tactile flex items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1 text-[11px] font-semibold text-gray-600 hover:border-or-500 hover:text-or-500 dark:border-rdia-600 dark:text-rdia-200">
+            <button type="button" onClick={() => { setMapCenter(site.ll!, 12, site.nom); router.push(HREF.map); }} className="ms-auto cible-tactile flex items-center gap-1.5 rounded-lg border border-gray-200 px-2 py-1 text-[11px] font-semibold text-gray-600 hover:border-or-500 hover:text-or-500 dark:border-rdia-600 dark:text-rdia-200">
               <Icon path={NAV_ICONS.map} size={12} />
               {m.morgue.map}
             </button>

@@ -7,6 +7,7 @@ import { deployedOn, incidentChannelId, isOnlineAs, responsibleOf, type Responsi
 import type { Role } from "@/lib/roles";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { HREF } from "@/lib/nav";
 
 // ============================================================================
 // Le titulaire d'une entité et son état de connexion, avec de quoi lui parler.
@@ -81,7 +82,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
   const goTo = (id: string) => {
     selectChannel(id);
     setActive(id);
-    router.push("/communication");
+    router.push(HREF.comms);
   };
 
   /** La conversation directe : ouverte (ou retrouvée) côté serveur, puis sa bulle, ici même. */

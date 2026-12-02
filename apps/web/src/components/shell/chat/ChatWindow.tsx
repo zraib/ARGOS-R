@@ -15,6 +15,7 @@ import { CHAT_WINDOW_WIDTH, correspondentOf, isOnline } from "@/lib/chat";
 import { ATTACHMENT_ACCEPT, uploadAttachment } from "@/lib/comms/attachments";
 import { receiptState } from "@/lib/comms/receipts";
 import type { Channel, CommMessage } from "@/lib/types";
+import { HREF } from "@/lib/nav";
 
 const AUCUN: CommMessage[] = [];
 
@@ -96,7 +97,7 @@ export function ChatWindow({
   const ouvrirCentre = () => {
     selectChannel(channel.id);
     closeAll();
-    router.push("/communication");
+    router.push(HREF.comms);
   };
 
   const iconBtn =

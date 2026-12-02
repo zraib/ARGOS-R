@@ -157,12 +157,6 @@ export interface LayerState {
   morgues: boolean;
 }
 
-export interface NavGroups {
-  res: boolean;
-  dis: boolean;
-  cmd: boolean;
-}
-
 /**
  * Une unité engagée : la mission « ordre » ouverte qui la porte (ADR 0007),
  * relue sur `/missions` — l'état fait foi côté serveur, pas dans le navigateur.

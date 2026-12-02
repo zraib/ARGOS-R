@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { deploymentOf } from "@/lib/responsibles";
+import { HREF } from "@/lib/nav";
 
 /**
  * Un compte déployé sur une opération porte un raccourci devant son nom : la
@@ -37,7 +38,7 @@ export function DeployedShortcut({ matricule, tone = "light" }: { matricule: str
     if (poste) setMapCenter(poste.ll, 13, dep.nom);
     else if (inc) focusIncident(inc);
     closeAll();
-    router.push("/map");
+    router.push(HREF.map);
   };
 
   return (

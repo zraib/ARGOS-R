@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
+import { HREF } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -85,7 +86,7 @@ export function NotificationBell() {
   const allerAuCanal = (id: string) => {
     setActive(id);
     setOuvert(false);
-    router.push("/communication");
+    router.push(HREF.comms);
   };
 
   /** Ouvre une alerte : la carte se centre sur l'incident, ou la gestion des comptes s'ouvre. */
@@ -93,13 +94,13 @@ export function NotificationBell() {
     markSeen(n.id);
     setOuvert(false);
     if (n.kind === "password_reset_requested") {
-      router.push("/utilisateurs");
+      router.push(HREF.users);
       return;
     }
     const inc = incidents.find((i) => i.id === n.incidentId);
     if (inc) focusIncident(inc);
     else setMapCenter(n.ll, 10, n.titre);
-    router.push("/map");
+    router.push(HREF.map);
   };
 
   // Le libellé porte le compte ET l'état de la liaison : lu d'un trait par un
@@ -118,7 +119,7 @@ export function NotificationBell() {
         title={libelle}
         aria-label={libelle}
         aria-expanded={ouvert}
-        className="cible-tactile relative flex shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 lg:p-1.5 dark:text-rdia-200 dark:hover:bg-rdia-700/60 dark:hover:text-or-400"
+        className="cible-tactile relative flex shrink-0 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg lg:h-9 lg:min-w-9 lg:px-1.5"
       >
         <Icon path={UI_ICONS.bell} size={18} />
         {total > 0 && (
@@ -145,7 +146,7 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label={t.notif_title}
-          className="absolute end-0 top-full z-50 mt-1.5 w-[280px] overflow-hidden rounded-xl border border-gray-100 bg-white shadow-2xl dark:border-rdia-600 dark:bg-rdia-700"
+          className="absolute end-0 top-full z-50 mt-1.5 w-[280px] overflow-hidden rounded-xl border border-line bg-surface shadow-overlay"
         >
           <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2 dark:border-rdia-600">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-rdia-300">

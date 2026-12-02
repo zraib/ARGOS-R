@@ -11,6 +11,7 @@ import { UI_ICONS } from "@/lib/icons";
 import type { Tone } from "@/components/ui/Pill";
 import type { ResponsibilityKind } from "@/lib/roles";
 import type { components } from "@/lib/api-client/openapi";
+import { HREF } from "@/lib/nav";
 
 /**
  * Mode SUPERVISION : le tableau de bord est consulté par un superviseur (le
@@ -59,7 +60,7 @@ export function RespHeader({
     <div className="carte flex flex-wrap items-center gap-2 p-3 sm:gap-3 sm:p-4">
       {back ? (
         <Link
-          href="/ma-responsabilite"
+          href={HREF.myresp}
           className="cible-tactile flex shrink-0 items-center justify-center rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-or-500 dark:hover:bg-rdia-600"
         >
           <Icon path={UI_ICONS.arrowLeft} size={16} strokeWidth={2} />

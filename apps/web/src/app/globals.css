@@ -3,44 +3,193 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Base ARGOS
+   IRIS — tokens de design
+
+   Tout ce qui change avec le thème est déclaré ICI, en canaux `r g b` (Tailwind
+   y ajoute l'opacité). `tailwind.config.ts` les expose en classes : `bg-app`,
+   `bg-surface`, `border-line`, `text-fg`, `text-accent`, `text-sec`…
+
+   Le thème sombre est celui du poste de commandement : des surfaces presque
+   neutres, à peine teintées du vert de l'insigne, pour que le rouge, l'ambre
+   et le vert d'un ÉTAT se lisent du premier regard. L'or reste l'accent.
+
+   Contrastes vérifiés par src/lib/__tests__/design-tokens.test.ts (WCAG AA).
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  /* Fond de l'application, surfaces posées dessus, traits. */
+  --bg: 243 245 243;
+  --surface: 255 255 255;
+  --surface-2: 247 249 247;
+  --surface-3: 236 240 237;
+  --line: 222 228 224;
+  --line-strong: 197 206 200;
+
+  /* Texte : principal, secondaire, discret. */
+  --fg: 18 25 21;
+  --fg-2: 67 80 73;
+  --fg-3: 95 110 102;
+
+  /* Accent : l'or. En texte il est assombri pour se lire sur blanc ; en
+     aplat (bouton, jauge) il garde l'or de l'insigne. */
+  --accent: 132 100 16;
+  --accent-fill: 208 171 75;
+  --accent-on: 18 25 21;
+  --or-text-500: 132 100 16;
+  --or-text-600: 112 85 12;
+
+  /* Neutres historiques (`gray-*`) : fonds et traits, puis textes. */
+  --gray-50: 247 249 247;
+  --gray-100: 238 242 239;
+  --gray-200: 222 228 224;
+  --gray-300: 197 206 200;
+  --gray-400: 95 110 102;
+  --gray-500: 80 95 87;
+  --gray-600: 67 80 73;
+  --gray-700: 49 60 54;
+  --gray-800: 31 40 35;
+  --gray-900: 18 25 21;
+
+  /* Couleur de la section courante (posée par `data-section`). */
+  --sec: 132 100 16;
+
+  --focus: 27 77 46;
+
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.05), 0 0 0 1px rgb(16 24 20 / 0.02);
+  --shadow-raised: 0 8px 24px -6px rgb(16 24 20 / 0.12), 0 2px 6px rgb(16 24 20 / 0.05);
+  --shadow-overlay: 0 24px 60px -12px rgb(16 24 20 / 0.28), 0 4px 12px rgb(16 24 20 / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: 11 17 15;
+  --surface: 24 35 31;
+  --surface-2: 17 26 23;
+  --surface-3: 36 50 45;
+  --line: 41 56 50;
+  --line-strong: 58 76 68;
+
+  --fg: 238 242 238;
+  --fg-2: 171 186 177;
+  --fg-3: 123 142 133;
+
+  --accent: 221 187 92;
+  --accent-fill: 208 171 75;
+  --accent-on: 11 17 15;
+  --or-text-500: 208 171 75;
+  --or-text-600: 221 187 92;
+
+  --gray-50: 17 26 23;
+  --gray-100: 30 43 38;
+  --gray-200: 41 56 50;
+  --gray-300: 58 76 68;
+  --gray-400: 123 142 133;
+  --gray-500: 144 162 153;
+  --gray-600: 171 186 177;
+  --gray-700: 209 219 213;
+  --gray-800: 238 242 238;
+  --gray-900: 245 248 245;
+
+  --sec: 221 187 92;
+
+  --focus: 221 187 92;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --shadow-raised: 0 12px 32px -8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-overlay: 0 28px 70px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.04);
+}
+
+/* Les quatre sections ont chacune leur couleur : un repère, pas un décor.
+   Elle sert à l'icône, au trait d'accent et au fil d'Ariane — jamais à un état.
+   Sur fond clair, la teinte est assombrie pour rester lisible en texte. */
+[data-section="anticipation"] { --sec: 11 111 176; }
+[data-section="capacite"] { --sec: 11 122 75; }
+[data-section="operations"] { --sec: 180 83 9; }
+[data-section="simulation"] { --sec: 109 79 216; }
+[data-section="admin"] { --sec: 67 80 73; }
+.dark [data-section="anticipation"] { --sec: 92 184 242; }
+.dark [data-section="capacite"] { --sec: 62 207 142; }
+.dark [data-section="operations"] { --sec: 245 158 75; }
+.dark [data-section="simulation"] { --sec: 169 150 251; }
+.dark [data-section="admin"] { --sec: 171 186 177; }
+
+/* ==========================================================================
+   Base
    ========================================================================== */
 html,
 body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: rgb(15 31 20);
+  background: rgb(var(--bg));
 }
 
-/* Sélection crème pour coller à l'esthétique du poste de commandement */
+body {
+  color: rgb(var(--fg));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
 ::selection {
-  background: rgb(201 168 76 / 0.35);
+  background: rgb(var(--accent-fill) / 0.35);
 }
 
-a {
-  color: #c9a84c;
+/* Un lien nu prend l'accent. `:where()` ramène la spécificité à zéro : la
+   moindre classe de couleur (`text-fg`, `.btn-primaire`…) l'emporte, au repos
+   comme au survol — un bouton-lien ne vire plus à l'or sous le pointeur. */
+:where(a) {
+  color: rgb(var(--accent));
   text-decoration: none;
 }
-a:hover {
-  color: #b8963d;
+:where(a:hover) {
+  color: rgb(var(--or-text-600));
+}
+
+/* Le focus au clavier se VOIT, partout et de la même façon. `:focus-visible`
+   ne s'allume pas au clic de souris : aucun anneau parasite pour qui pointe. */
+:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 2px;
+}
+/* Les champs portent déjà leur anneau (`.input-champ`). */
+.input-champ:focus-visible {
+  outline: none;
 }
 
 /* ==========================================================================
-   Composants du design system (Amin Design / Kanban RDIA — recréés 1:1)
+   Composants du design system
    ========================================================================== */
+/* Lien d'évitement : premier arrêt du clavier, invisible tant qu'il n'a pas le
+   focus — il saute la barre et le menu pour aller droit au contenu. */
+.lien-evitement {
+  position: fixed;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 8px;
+  background: rgb(var(--accent-fill));
+  color: rgb(var(--accent-on));
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.lien-evitement:focus {
+  transform: translateY(0);
+}
+
 @layer components {
-  /* Carte / Panneau */
+  /* Carte / panneau : la surface de base de tous les écrans. */
   .carte {
-    @apply rounded-xl border border-gray-100 bg-white shadow-sm transition-colors duration-200;
-  }
-  .dark .carte {
-    @apply border-rdia-600 bg-rdia-700;
+    @apply rounded-card border border-line bg-surface shadow-card transition-colors duration-200;
   }
 
-  /* Bouton primaire — vert (clair) / or (sombre) */
+  /* Bouton primaire — vert de l'insigne (clair) / or (sombre) */
   .btn-primaire {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-rdia-600 px-4 py-2 font-medium text-white transition-colors duration-200 hover:bg-rdia-500 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .dark .btn-primaire {
     @apply bg-or-500 text-rdia-900 hover:bg-or-300;
@@ -48,7 +197,20 @@ a:hover {
 
   /* Bouton secondaire — bordure or */
   .btn-secondaire {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500 px-4 py-2 font-medium text-or-500 transition-colors duration-200 hover:bg-or-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500/70 px-4 py-2 font-semibold text-or-500 transition-colors duration-150 hover:border-or-500 hover:bg-or-500/10 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Bouton discret — une action de second rang, sans bordure. */
+  .btn-discret {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 font-medium text-fg-2 transition-colors duration-150 hover:bg-surface-3 hover:text-fg disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Bouton de danger — supprimer, clôturer : jamais l'action par défaut. */
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-danger-500/50 px-4 py-2 font-semibold text-danger-600 transition-colors duration-150 hover:bg-danger-500/10 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .dark .btn-danger {
+    @apply text-danger-400;
   }
 
   /* Bouton « Affecteur IA » — dégradé or, forme arrondie, relief au survol.
@@ -56,19 +218,19 @@ a:hover {
      genre d'outil, et un même geste doit se présenter de la même façon. Copié
      dans les deux pages, il aurait divergé au premier retouchage. */
   .btn-affecteur {
-    @apply inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-or-500 to-or-600 px-3.5 py-2 text-[12.5px] font-bold text-rdia-600 transition-all duration-200 hover:from-or-500 hover:to-or-500 hover:scale-[1.02] active:scale-[0.98];
-    box-shadow: 0 4px 12px -2px rgba(234, 140, 14, 0.45);
+    @apply inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-or-400 to-or-600 px-3.5 py-2 text-[12.5px] font-bold text-rdia-900 transition-all duration-200 hover:from-or-300 hover:to-or-500 hover:scale-[1.02] active:scale-[0.98];
+    box-shadow: 0 4px 12px -2px rgb(208 171 75 / 0.4);
   }
   .btn-affecteur:hover {
-    box-shadow: 0 6px 16px -2px rgba(234, 140, 14, 0.6);
+    box-shadow: 0 6px 16px -2px rgb(208 171 75 / 0.55);
   }
 
   /* Champ de saisie */
   .input-champ {
-    @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-800 transition-colors duration-200 placeholder:text-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-or-500;
+    @apply w-full rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-fg transition-colors duration-150 placeholder:text-fg-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-or-500;
   }
   .dark .input-champ {
-    @apply border-rdia-700 bg-rdia-800 text-rdia-50 placeholder:text-rdia-300;
+    @apply border-line bg-surface-2;
   }
   /* Un champ verrouillé se lit encore, mais se voit verrouillé. */
   .input-champ:disabled {
@@ -82,12 +244,17 @@ a:hover {
     -webkit-appearance: none;
     -moz-appearance: none;
     padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2356655d' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
   }
   .dark select.input-champ {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%23a89d7e' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2390a299' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  /* Surtitre : la petite ligne en capitales au-dessus d'un titre ou d'un bloc. */
+  .surtitre {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-3;
   }
 }
 
@@ -124,8 +291,11 @@ a:hover {
   height: 8px;
 }
 .dark *::-webkit-scrollbar-thumb {
-  background: rgb(27 77 46);
+  background: rgb(var(--line-strong));
   border-radius: 9999px;
+}
+.dark *::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--gray-400));
 }
 .dark *::-webkit-scrollbar-track {
   background: transparent;
@@ -152,7 +322,7 @@ a:hover {
 /* Bandeau de détail séisme collé au marqueur + valeur météo au survol */
 .maplibregl-popup.quake-popup .maplibregl-popup-content,
 .maplibregl-popup.wx-popup .maplibregl-popup-content {
-  background: rgb(15 31 20 / 0.94);
+  background: rgb(11 17 15 / 0.94);
   color: #fff;
   padding: 0;
   border: 1px solid rgb(255 255 255 / 0.14);
@@ -180,7 +350,7 @@ a:hover {
   height: 16px;
   border-radius: 9999px;
   background: #fff;
-  border: 2.5px solid #C9A84C;
+  border: 2.5px solid rgb(208 171 75);
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
 }
 .wx-range::-moz-range-thumb {
@@ -188,7 +358,7 @@ a:hover {
   height: 13px;
   border-radius: 9999px;
   background: #fff;
-  border: 2.5px solid #C9A84C;
+  border: 2.5px solid rgb(208 171 75);
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.55);
 }
 
@@ -455,7 +625,7 @@ body:has(.nav-drawer.est-ouvert) {
   }
 }
 .carte-page .panneau-sombre select option {
-  background-color: #1f2937;
+  background-color: rgb(var(--surface));
   color: #fff;
 }
 
