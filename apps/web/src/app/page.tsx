@@ -94,20 +94,24 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
       }`}
       style={{ animationDelay: `${index * 60}ms` }}
     >
-      {/* Scène de l'emblème : un halo à la couleur de la section, rien d'autre. */}
-      <div className="relative flex h-40 items-center justify-center overflow-hidden border-b border-line bg-surface-2 sm:h-48 xl:h-56">
+      {/* Scène de l'emblème : un halo à la couleur de la section, rien d'autre.
+          Sur téléphone la carte se resserre (emblème réduit, nom, un chiffre) :
+          les quatre sections tiennent ensemble à l'écran, sans défiler. */}
+      <div className="relative flex h-28 items-center justify-center overflow-hidden border-b border-line bg-surface-2 sm:h-52 xl:h-56">
         <div
           aria-hidden
           className="absolute inset-0 opacity-70"
           style={{ background: "radial-gradient(60% 70% at 50% 60%, rgb(var(--sec) / 0.22), transparent 70%)" }}
         />
-        <SectionEmblem section={key} size={132} live={open} className="relative transition-transform duration-300 group-hover:scale-105 motion-reduce:group-hover:scale-100" />
+        <div className="relative max-sm:scale-[0.62]">
+          <SectionEmblem section={key} size={164} live={open} className="transition-transform duration-300 group-hover:scale-105 motion-reduce:group-hover:scale-100" />
+        </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 p-5">
+      <div className="flex flex-1 flex-col gap-3 p-3 sm:gap-4 sm:p-5">
         <div>
-          <p className="surtitre text-sec">{copy.tagline}</p>
-          <h2 id={`section-${key}`} className="mt-1 text-xl font-semibold tracking-tight text-fg">
+          <p className="surtitre text-sec max-sm:hidden">{copy.tagline}</p>
+          <h2 id={`section-${key}`} className="text-base font-semibold tracking-tight text-fg sm:mt-1 sm:text-xl">
             {open ? (
               // Le lien du titre couvre toute la carte ; les liens d'écran, plus
               // bas, repassent au-dessus de lui.
@@ -118,12 +122,12 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
               name
             )}
           </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-fg-2">{copy.desc}</p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-fg-2 max-sm:hidden">{copy.desc}</p>
         </div>
 
-        <dl className="grid grid-cols-2 gap-3">
-          {figures.map((f) => (
-            <div key={f.label} className="rounded-xl border border-line bg-surface-2 px-3 py-2.5">
+        <dl className="grid gap-3 sm:grid-cols-2">
+          {figures.map((f, i) => (
+            <div key={f.label} className={`rounded-xl border border-line bg-surface-2 px-3 py-2.5 ${i > 0 ? "max-sm:hidden" : ""}`}>
               <dd className={`text-2xl font-semibold leading-none tabular-nums ${f.alert ? "text-danger-500" : "text-fg"}`}>{f.value}</dd>
               <dt className="mt-1.5 text-xs leading-tight text-fg-2">{f.label}</dt>
             </div>
@@ -132,7 +136,7 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
 
         {open ? (
           <>
-            <ul className="relative z-10 flex flex-wrap gap-1.5">
+            <ul className="relative z-10 flex flex-wrap gap-1.5 max-sm:hidden">
               {screens.slice(0, 5).map((it) => (
                 <li key={it.key}>
                   <Link
@@ -145,7 +149,7 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
               ))}
               {screens.length > 5 && <li className="flex items-center px-1 text-xs text-fg-3">+{screens.length - 5}</li>}
             </ul>
-            <div className="mt-auto flex items-center justify-between border-t border-line pt-3.5 text-[13px]">
+            <div className="mt-auto flex items-center justify-between border-t border-line pt-3.5 text-[13px] max-sm:hidden">
               <span className="text-fg-3">{sh.hub_screens.replace("{n}", String(screens.length + 1))}</span>
               <span aria-hidden className="flex items-center gap-1.5 font-semibold text-sec">
                 {sh.hub_open}
@@ -154,7 +158,7 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
             </div>
           </>
         ) : (
-          <p className="mt-auto flex items-center gap-2 border-t border-line pt-3.5 text-[13px] text-fg-3">
+          <p className="mt-auto flex items-center gap-2 border-t border-line pt-3 text-xs text-fg-3 sm:pt-3.5 sm:text-[13px]">
             <Icon path={UI_ICONS.key} size={14} />
             {sh.hub_locked}
           </p>
@@ -209,7 +213,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section aria-label={sh.hub_sections} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:gap-5">
+      <section aria-label={sh.hub_sections} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 xl:gap-5">
         {SECTIONS.map((area, i) => (
           <SectionCard key={area.key} area={area} figures={figures[area.key as SectionKey]} index={i} />
         ))}

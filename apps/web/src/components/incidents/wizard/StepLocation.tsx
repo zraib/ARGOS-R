@@ -106,7 +106,7 @@ export function StepLocation({ form, cities, loc }: { form: WizardForm; cities: 
         {/* Le point retenu : c'est lui qui sera enregistré, quelle que soit la façon de le dire. */}
         <dl className={`rounded-lg border px-3 py-2 ${form.pt ? "border-line bg-surface-2" : "border-dashed border-line-strong"}`}>
           <dt className={hintCls}>{t.f_coords}</dt>
-          <dd className={`font-mono text-sm ${form.pt ? "text-fg" : "text-fg-3"}`}>{coordsText(form.pt)}</dd>
+          <dd className={`font-mono text-sm ${form.pt ? "text-fg" : "text-fg-3"}`}><bdi dir="ltr">{coordsText(form.pt)}</bdi></dd>
         </dl>
       </div>
 

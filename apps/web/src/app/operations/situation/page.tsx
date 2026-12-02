@@ -312,22 +312,29 @@ export default function DashboardPage() {
         return dashStats ? (
           // Réseau militaire en tête, puis le civil trié par saturation
           // décroissante (tri effectué par l'API) — la liste défile. En mode
-          // agrandi, le nom complet + la ville remplacent le libellé tronqué.
-          <ul className="flex flex-col gap-2.5">
+          // agrandi, la ville suit le nom.
+          <ul className="flex flex-col gap-3">
             {dashStats.hospitals.map((h) => (
-              <li key={h.id} className="flex items-center gap-2 sm:gap-2.5">
-                <HealthGlyph kind={(h.kind ?? "civ") as HospitalKind} size={15} />
-                <span className={cn("shrink-0 truncate text-[13px] text-fg", detail ? "w-40 sm:w-64" : "w-24 sm:w-36")} title={`${h.nom} · ${h.ville}`}>
-                  {detail ? `${h.nom} · ${h.ville}` : h.nom}
-                </span>
-                {h.occPct === null ? (
-                  // Aucune déclaration : ni barre ni pourcentage, un libellé.
-                  <span className="min-w-0 flex-1 truncate text-end text-xs italic text-fg-3">{t.hosp_not_reported}</span>
-                ) : (
-                  <>
-                    <div className="min-w-0 flex-1"><ProgressBar value={h.occPct} fill={occBarClass(h.occPct)} /></div>
-                    <span className="w-11 shrink-0 text-end font-mono text-xs tabular-nums text-fg-2">{tpl(si.pct, { n: h.occPct })}</span>
-                  </>
+              // Le nom sur sa ligne, la jauge dessous : tous commencent par
+              // « Hôpital Militaire », et coupés à une demi-largeur ils ne se
+              // distinguaient plus.
+              <li key={h.id} className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <HealthGlyph kind={(h.kind ?? "civ") as HospitalKind} size={15} />
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-fg" title={`${h.nom} · ${h.ville}`}>
+                    {detail ? `${h.nom} · ${h.ville}` : h.nom}
+                  </span>
+                  {h.occPct === null ? (
+                    // Aucune déclaration : ni barre ni pourcentage, un libellé.
+                    <span className="shrink-0 text-xs italic text-fg-3">{t.hosp_not_reported}</span>
+                  ) : (
+                    <span className="shrink-0 font-mono text-xs tabular-nums text-fg-2">{tpl(si.pct, { n: h.occPct })}</span>
+                  )}
+                </div>
+                {h.occPct !== null && (
+                  <div className="mt-1.5">
+                    <ProgressBar value={h.occPct} fill={occBarClass(h.occPct)} />
+                  </div>
                 )}
               </li>
             ))}

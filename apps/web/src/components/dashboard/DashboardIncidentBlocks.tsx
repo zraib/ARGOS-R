@@ -209,7 +209,11 @@ export function IncidentsPanel({
         <div className="mx-auto w-full max-w-[180px] shrink-0 md:mx-0 md:w-[30%]">
           {donut.length > 0 ? (
             <>
-              <DonutChart titre={t.dash_by_type} data={donut} bare />
+              {/* Enveloppe à hauteur libre : l'anneau s'étire à 100 % de son parent
+                  et, posé directement ici, il chasserait la ligne qui le suit. */}
+              <div>
+                <DonutChart titre={t.dash_by_type} data={donut} bare />
+              </div>
               {rows[0] && (
                 <p className="mt-1 text-center text-xs leading-snug text-fg-2">
                   {tpl(bl.top_category, { name: rows[0].label, pct: share(rows[0].n) })}

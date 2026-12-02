@@ -12,7 +12,7 @@ export const STATUSES: IncidentStatus[] = ["open", "prog", "closed"];
 
 /** Coordonnées lisibles depuis [lng, lat]. */
 export const llTxt = (ll: [number, number]) =>
-  `${ll[1].toFixed(3)}° ${ll[1] >= 0 ? "N" : "S"} · ${Math.abs(ll[0]).toFixed(3)}° ${ll[0] >= 0 ? "E" : "W"}`;
+  `${Math.abs(ll[1]).toFixed(3)}° ${ll[1] >= 0 ? "N" : "S"} · ${Math.abs(ll[0]).toFixed(3)}° ${ll[0] >= 0 ? "E" : "W"}`;
 
 /** Descripteur d'un filtre de colonne — partagé entre l'en-tête du tableau et le bandeau mobile. */
 export interface FilterSpec {

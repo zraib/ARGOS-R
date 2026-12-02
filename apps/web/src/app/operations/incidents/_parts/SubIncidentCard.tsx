@@ -85,7 +85,7 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
           {sub.ll && (
             <div className="flex gap-1">
               <dt className="sr-only">{t.f_coords}</dt>
-              <dd className="font-mono text-[11px] text-fg-3">{llTxt(sub.ll)}</dd>
+              <dd className="font-mono text-[11px] text-fg-3"><bdi dir="ltr">{llTxt(sub.ll)}</bdi></dd>
             </div>
           )}
         </dl>
