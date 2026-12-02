@@ -81,7 +81,7 @@ export const SHELL_FR = {
   // --- menu de section ---
   rail_collapse: "Replier le menu",
   rail_expand: "Déplier le menu",
-  rail_label: "Écrans de la section",
+  rail_label: "Menu de la section",
   // --- pages d'accueil de section ---
   landing_screens: "Écrans de la section",
   landing_open: "Ouvrir",

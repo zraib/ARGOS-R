@@ -261,7 +261,7 @@ export default function CommunicationPage() {
   // Boutons d'icône seule : 44 px de cible tactile sous `lg` (classe `cible-tactile`).
   const iconBtnCls =
     "cible-tactile flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-40";
-  const dangerBtnCls = `${iconBtnCls} hover:!bg-danger-500/10 hover:!text-danger-500`;
+  const dangerBtnCls = `${iconBtnCls} hover:!bg-danger-500/10 hover:!text-red-700 dark:hover:!text-danger-400`;
   const paneHead = "flex min-h-[56px] shrink-0 items-center gap-2 border-b border-line px-3";
   const fieldLabel = "mb-1 block text-xs font-medium text-fg-2";
   const listBox = "overflow-y-auto rounded-lg border border-line";
@@ -276,7 +276,7 @@ export default function CommunicationPage() {
           qui a cessé de recevoir est pire qu'un écran vide — il continue
           d'avoir l'air à jour. */}
       {rtStatus !== "open" && (
-        <p role="status" className="flex shrink-0 items-center justify-center gap-2 border-b border-danger-500/30 bg-danger-500/10 px-3 py-1.5 text-center text-xs font-medium text-danger-600 dark:text-danger-400">
+        <p role="status" className="flex shrink-0 items-center justify-center gap-2 border-b border-danger-500/30 bg-danger-500/10 px-3 py-1.5 text-center text-xs font-medium text-red-700 dark:text-danger-400">
           <Icon path={UI_ICONS.alert} size={14} className="shrink-0" />
           {rtStatus === "connecting" ? t.notif_connecting : t.cm_stream_down}
         </p>
@@ -569,7 +569,7 @@ export default function CommunicationPage() {
                   </button>
                 </div>
                 {(envoiPJ || erreurPJ) && (
-                  <p role={erreurPJ ? "alert" : "status"} className={`px-1 pt-1.5 text-xs font-medium ${erreurPJ ? "text-danger-600 dark:text-danger-400" : "text-fg-2"}`}>
+                  <p role={erreurPJ ? "alert" : "status"} className={`px-1 pt-1.5 text-xs font-medium ${erreurPJ ? "text-red-700 dark:text-danger-400" : "text-fg-2"}`}>
                     {erreurPJ ?? t.cm_attach_sending}
                   </p>
                 )}

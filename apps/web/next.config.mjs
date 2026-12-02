@@ -148,6 +148,16 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
         ],
       },
+      // Les fichiers de police ne changent pas à nom égal : le navigateur les
+      // garde un an. La feuille qui les déclare est revalidée chaque jour.
+      {
+        source: "/fonts/:fichier(.+\\.woff2?)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/fonts/fonts.css",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
     ];
   },
 };

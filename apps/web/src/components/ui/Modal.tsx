@@ -107,13 +107,26 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
       if (f.length === 0) return;
       const premier = f[0];
       const dernier = f[f.length - 1];
-      const actif = document.activeElement;
-      if (e.shiftKey && (actif === premier || !panneau.current?.contains(actif))) {
-        e.preventDefault();
-        dernier.focus();
+      const actif = document.activeElement as HTMLElement | null;
+      const dedans = actif !== null && panneau.current?.contains(actif) === true;
+      let cible: HTMLElement | null = null;
+      if (!dedans) {
+        // Le focus est sorti de la boîte (retombé sur <body>) : on l'y ramène.
+        cible = e.shiftKey ? dernier : premier;
+      } else if (e.shiftKey && actif === premier) {
+        cible = dernier;
       } else if (!e.shiftKey && actif === dernier) {
+        cible = premier;
+      } else if (!f.includes(actif)) {
+        // Le focus est sur un élément qui n'est plus tabulable (un bouton que
+        // l'étape vient de désactiver, la boîte elle-même) : la tabulation
+        // repart de sa place dans la boîte, sans jamais en sortir.
+        const apres = (el: HTMLElement) => (actif.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        cible = e.shiftKey ? ([...f].reverse().find((el) => !apres(el)) ?? dernier) : (f.find(apres) ?? premier);
+      }
+      if (cible) {
         e.preventDefault();
-        premier.focus();
+        cible.focus();
       }
     };
 
@@ -131,11 +144,24 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(t);
       document.body.style.overflow = overflow;
-      // Le focus ne revient au déclencheur que s'il était encore DANS la boîte ;
-      // s'il est déjà ailleurs (un champ en cours de saisie), on ne le vole pas.
-      if (panneau.current?.contains(document.activeElement)) declencheur?.focus?.();
+      // Le focus ne revient au déclencheur que s'il était encore DANS la boîte,
+      // ou retombé sur <body> quand elle a disparu ; s'il est déjà ailleurs (un
+      // champ en cours de saisie), on ne le vole pas.
+      const actif = document.activeElement;
+      if (!actif || actif === document.body || panneau.current?.contains(actif)) {
+        if (declencheur?.isConnected) declencheur.focus();
+      }
     };
   }, [open]);
+
+  // Un bouton qui tient le focus et que l'étape suivante retire (« Suivant »
+  // remplacé par « Enregistrer ») laisse le focus sur <body> : il est ramené
+  // sur la boîte, pour que lecteur d'écran et tabulation y restent.
+  useEffect(() => {
+    if (!open || PILE[PILE.length - 1] !== id.current) return;
+    const actif = document.activeElement;
+    if (!actif || actif === document.body) panneau.current?.focus();
+  });
 
   if (!open || !monte) return null;
 

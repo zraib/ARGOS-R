@@ -127,7 +127,7 @@ export default function SeismologiePage() {
         <StatTile icon={FLUX_ICONS.clock} tint="gray" label={f.seis_last24} value={last24} />
         <FluxStatTile
           icon={FLUX_ICONS.alert}
-          iconWrap={strongest && strongest.mag >= 5 ? "bg-danger-500/15 text-danger-600 dark:text-danger-400" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"}
+          iconWrap={strongest && strongest.mag >= 5 ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-amber-500/15 text-amber-800 dark:text-amber-400"}
           label={f.seis_strongest}
           value={strongest ? `M ${strongest.mag.toFixed(1)}` : "—"}
           sub={strongest ? strongest.region : undefined}

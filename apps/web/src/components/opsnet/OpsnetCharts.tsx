@@ -3,9 +3,10 @@
 import { useMemo, type ReactNode } from "react";
 import { useDict, useModules } from "@/lib/store";
 import { Panel } from "@/components/ui/Panel";
-import { DISPOS, DISPO_FOND, ETAT_FOND, ETAT_TEXTE, ETAT_TRAIT, etatSaturation, useNombre, type Etat } from "@/components/opsnet/OpsnetParts";
+import { DISPOS, ETAT_FOND, ETAT_TEXTE, ETAT_TRAIT, etatSaturation, useNombre, type Etat } from "@/components/opsnet/OpsnetParts";
 import type { Shelter } from "@/lib/data/modules";
 import type { Unit } from "@/lib/types";
+import { DISPO_FILL } from "@/lib/helpers";
 
 // ============================================================================
 // OPSnet — graphes des unités et des abris
@@ -126,7 +127,7 @@ export function DispoUnites({ units }: { units: Unit[] }) {
               <div
                 key={p.k}
                 style={{ width: `${(100 * p.n) / total}%` }}
-                className={`h-full transition-[width] duration-300 motion-reduce:transition-none ${DISPO_FOND[p.k]}`}
+                className={`h-full transition-[width] duration-300 motion-reduce:transition-none ${DISPO_FILL[p.k]}`}
               />
             ))}
           </div>
@@ -146,7 +147,7 @@ export function DispoUnites({ units }: { units: Unit[] }) {
                 <tr key={p.k} className="border-t border-line/60">
                   <th scope="row" className="py-1.5 text-start font-normal text-fg-2">
                     <span className="inline-flex items-center gap-2">
-                      <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${DISPO_FOND[p.k]}`} aria-hidden="true" />
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-sm ${DISPO_FILL[p.k]}`} aria-hidden="true" />
                       {labels[p.k]}
                     </span>
                   </th>

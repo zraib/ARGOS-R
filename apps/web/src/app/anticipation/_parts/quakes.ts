@@ -7,8 +7,8 @@
  */
 export const MAG_SCALE = [
   { key: "mag_minor", min: Number.NEGATIVE_INFINITY, range: "< 3", cls: "bg-surface-3 text-fg-2" },
-  { key: "mag_light", min: 3, range: "≥ 3", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
-  { key: "mag_moderate", min: 4, range: "≥ 4", cls: "bg-orange-500/15 text-orange-700 dark:text-orange-400" },
+  { key: "mag_light", min: 3, range: "≥ 3", cls: "bg-amber-500/15 text-amber-800 dark:text-amber-400" },
+  { key: "mag_moderate", min: 4, range: "≥ 4", cls: "bg-orange-500/15 text-orange-800 dark:text-orange-400" },
   { key: "mag_strong", min: 5, range: "≥ 5", cls: "bg-danger-600 text-white" },
 ] as const;
 

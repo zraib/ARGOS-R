@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import type { ReactNode } from "react";
+import { useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { DISPO_TONE } from "@/lib/helpers";
 import type { Shelter } from "@/lib/data/modules";
 import type { Unit } from "@/lib/types";
 
@@ -35,39 +37,27 @@ export function etatSaturation(pct: number): Etat {
 export const ETAT_FOND: Record<Etat, string> = { ok: "bg-emerald-500", tendu: "bg-amber-500", critique: "bg-danger-500" };
 export const ETAT_TEXTE: Record<Etat, string> = {
   ok: "text-emerald-700 dark:text-emerald-400",
-  tendu: "text-amber-700 dark:text-amber-400",
+  tendu: "text-amber-800 dark:text-amber-400",
   critique: "text-red-700 dark:text-danger-400",
 };
 export const ETAT_TRAIT: Record<Etat, string> = { ok: "stroke-emerald-500", tendu: "stroke-amber-500", critique: "stroke-danger-500" };
 /** Teinte de la tuile de chiffre clé qui porte cet état. */
 export const ETAT_TEINTE: Record<Etat, "green" | "amber" | "danger"> = { ok: "green", tendu: "amber", critique: "danger" };
 
-/**
- * Disponibilité d'une unité. Prête : vert. En alerte : ambre. Déployée : bleu —
- * une information, pas une alerte : l'unité travaille, elle n'est pas en défaut.
- */
-export const DISPO_TON: Record<Unit["dispo"], Tone> = { ready: "green", standby: "amber", deployed: "blue" };
-export const DISPO_FOND: Record<Unit["dispo"], string> = { ready: "bg-emerald-500", standby: "bg-amber-500", deployed: "bg-blue-500" };
 export const DISPOS: Unit["dispo"][] = ["ready", "standby", "deployed"];
 
 const APPRO_TON: Record<Shelter["supplies"], Tone> = { ok: "green", low: "amber", critical: "red" };
 
 /** Nombres dans la langue de l'écran (chiffres latins en arabe, comme au Maroc). */
 export function useNombre(): (v: number) => string {
-  const lang = useArgos((s) => s.lang);
-  // Fonction STABLE tant que la langue ne change pas : elle sert de dépendance
-  // aux calculs mémorisés des écrans.
-  return useMemo(() => {
-    const locale = lang === "ar" ? "ar-MA" : lang;
-    return (v: number) => v.toLocaleString(locale);
-  }, [lang]);
+  return useFormat().n;
 }
 
 // --- pastilles d'état ----------------------------------------------------------
 
 export function EtatUnite({ dispo }: { dispo: Unit["dispo"] }) {
   const c = useModules().capacite;
-  return <Pill tone={DISPO_TON[dispo]} label={c.unit_state[dispo]} />;
+  return <Pill tone={DISPO_TONE[dispo]} label={c.unit_state[dispo]} />;
 }
 
 export function EtatAppro({ niveau }: { niveau: Shelter["supplies"] }) {

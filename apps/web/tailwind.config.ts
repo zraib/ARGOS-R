@@ -125,8 +125,13 @@ const config: Config = {
         },
       },
       fontFamily: {
+        // Une seule pile pour les trois langues : Inter dessine le latin et
+        // les chiffres, Amiri l'arabe (Inter n'en a pas les glyphes). Le
+        // fichier Amiri n'est téléchargé que si la page contient de l'arabe
+        // (plages `unicode-range` de public/fonts/fonts.css).
         sans: [
           "Inter",
+          "Amiri",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
@@ -136,7 +141,6 @@ const config: Config = {
           "Arial",
           "sans-serif",
         ],
-        arabe: ["Amiri", "Inter", "serif"],
         mono: [
           "ui-monospace",
           "SFMono-Regular",

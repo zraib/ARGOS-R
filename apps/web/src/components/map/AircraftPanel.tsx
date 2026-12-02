@@ -138,7 +138,7 @@ export function AircraftPanel() {
                       <span className="flex items-center gap-1.5 text-[11.5px] text-fg-3">
                         <span>{statusLabel[a.status]}</span>
                         {visible && a.position && (
-                          <span className={`font-mono tabular-nums ${perime ? "font-semibold text-amber-700 dark:text-amber-400" : ""}`} title={t.acft_last_contact}>
+                          <span className={`font-mono tabular-nums ${perime ? "font-semibold text-amber-800 dark:text-amber-400" : ""}`} title={t.acft_last_contact}>
                             · {Math.round(a.position.altitude ?? 0)} m · {ageOf(a.position)} s
                           </span>
                         )}
@@ -151,7 +151,7 @@ export function AircraftPanel() {
                     disabled={busy}
                     aria-label={`${t.acft_untrack} ${a.aircraft.label}`}
                     title={t.acft_untrack}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-danger-600 disabled:opacity-40 dark:hover:text-danger-400 lg:h-8 lg:w-8"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400 disabled:opacity-40 dark:hover:text-danger-400 lg:h-8 lg:w-8"
                   >
                     <Icon path={UI_ICONS.close} size={14} strokeWidth={2} />
                   </button>

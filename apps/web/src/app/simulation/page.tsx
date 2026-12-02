@@ -339,7 +339,7 @@ export default function SimulationPage() {
                 <dt className="text-xs text-fg-2">{sh.m_active_incidents}</dt>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <dd className={`text-xl font-semibold leading-none tabular-nums ${critical > 0 ? "text-danger-600 dark:text-danger-400" : "text-fg"}`}>
+                <dd className={`text-xl font-semibold leading-none tabular-nums ${critical > 0 ? "text-red-700 dark:text-danger-400" : "text-fg"}`}>
                   {domainLoaded ? n(critical) : sh.m_none}
                 </dd>
                 <dt className="text-xs text-fg-2">{sh.m_critical}</dt>

@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import type { BadgeType } from "@/components/ui/Badge";
-import { sevBadge, stBadge, typeLabel } from "@/lib/helpers";
+import { dispoBadge, sevBadge, stBadge, typeLabel } from "@/lib/helpers";
 import { freeBeds, freeIcuBeds, hospKind, kindDef } from "@/lib/hospitals";
 import { HREF } from "@/lib/nav";
 import { postCaption } from "@/lib/posts";
@@ -46,13 +45,9 @@ export function useSelection(): SelInfo | null {
   if (kind === "unit") {
     const u = units.find((x) => x.id === id);
     if (!u) return null;
-    const b: Record<string, { type: BadgeType; label: string }> = {
-      ready: { type: "active", label: t.u_ready },
-      deployed: { type: "medium", label: t.u_deployed },
-      standby: { type: "on_hold", label: t.u_standby },
-    };
+    const etat = dispoBadge(u.dispo, t);
     return {
-      titre: u.nom, sub: u.ville, badgeType: b[u.dispo].type, badgeLabel: b[u.dispo].label,
+      titre: u.nom, sub: u.ville, badgeType: etat.type, badgeLabel: etat.label,
       lines: [{ k: t.commander, v: u.cmdt }, { k: t.effectif, v: String(u.eff) }, { k: t.readiness, v: `${u.readiness} %` }],
       responsible: { kind: "unit", entityId: u.id, incidentId: incidents.find((i) => i.responders?.units?.includes(u.id))?.id },
       action: () => { setSelUnit(u.id); clearSelection(); router.push(HREF.units); },
@@ -63,7 +58,7 @@ export function useSelection(): SelInfo | null {
     const site = morgues.find((x) => x.id === id);
     if (!site) return null;
     return {
-      titre: site.nom, sub: site.ville, badgeType: site.statut === "op" ? "active" : site.statut === "partial" ? "medium" : "on_hold", badgeLabel: m.resp.morgue_statut[site.statut],
+      titre: site.nom, sub: site.ville, badgeType: site.statut === "op" ? "active" : site.statut === "partial" ? "on_hold" : site.statut === "full" ? "high" : "completed", badgeLabel: m.resp.morgue_statut[site.statut],
       lines: [
         { k: m.morgue.f_type, v: site.type ? m.morgue.types[site.type] : site.kind === "mobile" ? m.morgue.site_mobile : m.morgue.site_fixed },
         { k: m.morgue.col_status, v: m.resp.morgue_statut[site.statut] },

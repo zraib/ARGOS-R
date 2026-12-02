@@ -25,8 +25,8 @@ export const BT_CAPTION = "text-[11px] font-semibold uppercase tracking-wide tex
 // Couleurs d'ÉTAT d'un chiffre (nominal, tendu, critique) — toujours portées
 // par un nombre ou un libellé, jamais seules.
 export const TONE_OK = "text-emerald-700 dark:text-emerald-400";
-export const TONE_WARN = "text-amber-700 dark:text-amber-400";
-export const TONE_BAD = "text-danger-600 dark:text-danger-400";
+export const TONE_WARN = "text-amber-800 dark:text-amber-400";
+export const TONE_BAD = "text-red-700 dark:text-danger-400";
 
 /** Cadre commun des tableaux structurés d'une réponse. */
 export function BlockTable({

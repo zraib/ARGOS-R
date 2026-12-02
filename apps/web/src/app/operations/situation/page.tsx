@@ -89,8 +89,8 @@ export default function DashboardPage() {
   const kpiSA = useMemo(() => {
     if (!situational) return null;
     const levelMap: Record<Lowercase<typeof situational.niveauGlobal>, { tint: "danger" | "amber" | "green" | "blue"; tone: Tone; text: string; label: string }> = {
-      alerte_rouge: { tint: "danger", tone: "red", text: "text-danger-600 dark:text-danger-400", label: m.situational.level_alerte_rouge },
-      vigilance: { tint: "amber", tone: "amber", text: "text-amber-700 dark:text-amber-400", label: m.situational.level_vigilance },
+      alerte_rouge: { tint: "danger", tone: "red", text: "text-red-700 dark:text-danger-400", label: m.situational.level_alerte_rouge },
+      vigilance: { tint: "amber", tone: "amber", text: "text-amber-800 dark:text-amber-400", label: m.situational.level_vigilance },
       surveillance: { tint: "blue", tone: "blue", text: "text-blue-700 dark:text-blue-400", label: m.situational.level_surveillance },
       calme: { tint: "green", tone: "green", text: "text-emerald-700 dark:text-emerald-400", label: m.situational.level_calme },
     };
@@ -124,9 +124,9 @@ export default function DashboardPage() {
 
   // Moyens : les unités du registre selon leur disponibilité.
   const chartMoyens: ChartDatum[] = units.length === 0 ? [] : [
-    { label: t.u_deployed, value: deployedUnits.length, couleur: SERIE.accent },
+    { label: t.u_deployed, value: deployedUnits.length, couleur: SERIE.info },
     { label: t.u_ready, value: units.filter((u) => u.dispo === "ready").length, couleur: SERIE.nominal },
-    { label: t.u_standby, value: units.filter((u) => u.dispo === "standby").length, couleur: SERIE.info },
+    { label: t.u_standby, value: units.filter((u) => u.dispo === "standby").length, couleur: SERIE.tendu },
   ].filter((d) => d.value > 0);
 
   // ===== Bilan humain · un seul useMemo via le helper source unique (derive.ts)
@@ -195,7 +195,7 @@ export default function DashboardPage() {
                 <div key={k.key} className="flex min-w-0 flex-col-reverse rounded-lg bg-surface-2 px-2 py-1.5 text-center">
                   <dt className="truncate text-[11px] leading-tight text-fg-2" title={dimLabels[k.key]}>{dimLabels[k.key]}</dt>
                   {/* Seuls les décès portent le rouge ; un zéro se lit en retrait. */}
-                  <dd className={cn("text-xl font-semibold leading-tight tabular-nums", k.value === 0 ? "text-fg-3" : k.key === "dead" ? "text-danger-600 dark:text-danger-400" : "text-fg")}>
+                  <dd className={cn("text-xl font-semibold leading-tight tabular-nums", k.value === 0 ? "text-fg-3" : k.key === "dead" ? "text-red-700 dark:text-danger-400" : "text-fg")}>
                     {fmtInt(k.value)}
                   </dd>
                 </div>

@@ -34,7 +34,7 @@ export function CopilotHeader({
     status === "online"
       ? { dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-400", label: t.cp_ready }
       : status === "offline"
-        ? { dot: "bg-amber-500", text: "text-amber-700 dark:text-amber-400", label: t.cp_det_only }
+        ? { dot: "bg-amber-500", text: "text-amber-800 dark:text-amber-400", label: t.cp_det_only }
         : { dot: "bg-fg-3", text: "text-fg-3", label: t.cp_checking };
   // Commandes d'en-tête : 44 px sous lg (à 32 px au doigt, on vise la voisine
   // une fois sur deux).
@@ -71,7 +71,7 @@ export function CopilotHeader({
           disabled={busy || !canClear}
           title={!canClear ? t.cp_clear_empty : t.cp_clear}
           aria-label={t.cp_clear}
-          className={`${commande} text-fg-3 hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400`}
+          className={`${commande} text-fg-3 hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400`}
         >
           <Icon path={UI_ICONS.trash} size={15} />
         </button>

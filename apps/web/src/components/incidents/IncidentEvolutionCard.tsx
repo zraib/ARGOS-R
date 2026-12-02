@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, type BadgeType } from "@/components/ui/Badge";
+import { Pill, type Tone } from "@/components/ui/Pill";
 import { Icon } from "@/components/ui/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { UI_ICONS } from "@/lib/icons";
@@ -9,14 +9,15 @@ import { useModules } from "@/lib/store";
 import type { IncidentEvolution, EvolutionTrend } from "@/lib/ai/risk/incidentEvolution";
 import type { RiskLevel } from "@/lib/ai/risk/types";
 
-// Quatre niveaux, une seule rampe : rouge, ambre, or, vert. La pastille, le
-// chiffre et la jauge d'un même niveau portent la même teinte — et la pastille
-// en écrit toujours le nom, pour qui ne distingue pas les couleurs.
-const LEVEL: Record<RiskLevel, { badge: BadgeType; text: string; bar: string }> = {
-  critique: { badge: "high", text: "text-danger-500 dark:text-danger-400", bar: "bg-danger-500" },
-  eleve: { badge: "on_hold", text: "text-amber-700 dark:text-amber-400", bar: "bg-amber-500" },
-  modere: { badge: "medium", text: "text-accent", bar: "bg-accent-fill" },
-  faible: { badge: "active", text: "text-emerald-700 dark:text-emerald-400", bar: "bg-emerald-500" },
+// Quatre niveaux, la rampe des niveaux d'alerte : rouge, orange, ambre, vert.
+// La pastille, le chiffre et la jauge d'un même niveau portent la même teinte
+// — et la pastille en écrit toujours le nom, pour qui ne distingue pas les
+// couleurs.
+const LEVEL: Record<RiskLevel, { tone: Tone; text: string; bar: string }> = {
+  critique: { tone: "red", text: "text-red-700 dark:text-danger-400", bar: "bg-danger-500" },
+  eleve: { tone: "orange", text: "text-orange-800 dark:text-orange-400", bar: "bg-orange-500" },
+  modere: { tone: "amber", text: "text-amber-800 dark:text-amber-400", bar: "bg-amber-500" },
+  faible: { tone: "green", text: "text-emerald-700 dark:text-emerald-400", bar: "bg-emerald-500" },
 };
 
 const TREND_ICON: Record<EvolutionTrend, string> = {
@@ -26,7 +27,7 @@ const TREND_ICON: Record<EvolutionTrend, string> = {
 };
 
 /** Teinte d'un signal selon son poids dans le score (mêmes seuils que les niveaux). */
-const factorBar = (pct: number) => (pct >= 75 ? "bg-danger-500" : pct >= 50 ? "bg-amber-500" : pct >= 25 ? "bg-accent-fill" : "bg-emerald-500");
+const factorBar = (pct: number) => (pct >= 75 ? "bg-danger-500" : pct >= 50 ? "bg-orange-500" : pct >= 25 ? "bg-amber-500" : "bg-emerald-500");
 
 const SUBHEAD = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 
@@ -60,7 +61,7 @@ export function IncidentEvolutionCard({ ev, compact }: { ev: IncidentEvolution; 
       <div className="flex flex-col gap-1 py-0.5">
         <div className="flex items-center gap-1.5">
           <span className={`font-mono text-xs font-bold tabular-nums ${lv.text}`}>{tpl(e.score, { n: scoreClean })}</span>
-          <Badge type={lv.badge} label={levelLabel[ev.level]} />
+          <Pill tone={lv.tone} label={levelLabel[ev.level]} />
         </div>
         <div className="flex items-center gap-1 text-[11px] text-fg-2">
           <Icon path={TREND_ICON[ev.trend]} size={11} className={lv.text} />
@@ -80,7 +81,7 @@ export function IncidentEvolutionCard({ ev, compact }: { ev: IncidentEvolution; 
             <span className="text-xs font-medium text-fg-3">{e.out_of}</span>
           </div>
           <div className="flex flex-col items-start gap-1.5">
-            <Badge type={lv.badge} label={levelLabel[ev.level]} />
+            <Pill tone={lv.tone} label={levelLabel[ev.level]} />
             <div className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
               <Icon path={TREND_ICON[ev.trend]} size={12} className={lv.text} />
               {trendLabel[ev.trend]}

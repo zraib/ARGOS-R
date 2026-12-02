@@ -185,7 +185,7 @@ export default function IncidentDashboardPage() {
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
           <div className="flex min-w-0 flex-1 items-start gap-3.5">
             <span
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${critical ? "bg-danger-500/15 text-danger-500 dark:text-danger-400" : "bg-surface-3 text-fg-2"}`}
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${critical ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-surface-3 text-fg-2"}`}
             >
               <Icon path={typeIcon(i.type, incidentTypes)} size={24} />
             </span>

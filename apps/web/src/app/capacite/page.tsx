@@ -9,7 +9,8 @@ import { isReported } from "@/lib/hospitals";
 import { itemVisible, navItem, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { DISPO_FOND, ETAT_FOND, ETAT_TEXTE, etatSaturation, useNombre, type Etat } from "@/components/opsnet/OpsnetParts";
+import { DISPO_FILL } from "@/lib/helpers";
+import { ETAT_FOND, ETAT_TEXTE, etatSaturation, useNombre, type Etat } from "@/components/opsnet/OpsnetParts";
 
 // ============================================================================
 // Accueil de la section Capacité — « que puis-je engager maintenant ? »
@@ -85,10 +86,10 @@ function useTuiles(): Tuile[] {
     const repartition = (v: (k: "ready" | "standby" | "deployed") => number, total: number): Mesure => ({
       libre: v("ready"),
       total,
-      parts: (["ready", "standby", "deployed"] as const).map((k) => ({ pct: part(v(k), total), fond: DISPO_FOND[k] })),
+      parts: (["ready", "standby", "deployed"] as const).map((k) => ({ pct: part(v(k), total), fond: DISPO_FILL[k] })),
       faits: [
-        { label: t.ops_standby, value: n(v("standby")), fond: DISPO_FOND.standby },
-        { label: t.ops_deployed, value: n(v("deployed")), fond: DISPO_FOND.deployed },
+        { label: t.ops_standby, value: n(v("standby")), fond: DISPO_FILL.standby },
+        { label: t.ops_deployed, value: n(v("deployed")), fond: DISPO_FILL.deployed },
       ],
     });
 

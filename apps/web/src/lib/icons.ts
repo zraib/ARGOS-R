@@ -216,4 +216,5 @@ export const UI_ICONS = {
   branch: "M6 3a3 3 0 100 6 3 3 0 000-6z M6 9v6 M6 15a3 3 0 100 6 3 3 0 000-6z M18 4a3 3 0 100 6 3 3 0 000-6z M18 10c0 5-4 6-9 6.6",
   // 🎯 Cible / point d'évacuation (croix de visée)
   target: "M12 3a9 9 0 100 18 9 9 0 000-18z M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3",
+  flag: "M4 22V3 M4 4h13l-2.5 4 2.5 4H4",
 } as const;

@@ -10,16 +10,15 @@ import { api } from "@/lib/api";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Panel } from "@/components/ui/Panel";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Pill, type Tone } from "@/components/ui/Pill";
+import { Pill } from "@/components/ui/Pill";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import {
   DT, FIELD, HINT, IncidentRows, LABEL, LOAD_FILL, LOAD_TEXT, Loading, RespHeader, Section, type LoadLevel,
 } from "@/components/responsibility/Shared";
 import type { Unit } from "@/lib/types";
+import { DISPO_TONE } from "@/lib/helpers";
 import { StatTile } from "@/components/ui/StatTile";
 
-// « Déployée » n'est pas une tension : c'est une information, d'où le bleu.
-const DISPO_TONES: Record<Unit["dispo"], Tone> = { ready: "green", deployed: "blue", standby: "gray" };
 
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
@@ -55,7 +54,7 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
         icon={NAV_ICONS.units}
         title={unit.nom}
         subtitle={`${unit.ville} · ${unit.cmdt}`}
-        badge={<Pill tone={DISPO_TONES[unit.dispo]} label={m.resp.unit_dispo[unit.dispo]} />}
+        badge={<Pill tone={DISPO_TONE[unit.dispo]} label={m.resp.unit_dispo[unit.dispo]} />}
         sitrep={{ kind: "unit", entityId: uid }}
       />
 
@@ -126,7 +125,7 @@ export function UnitManagement({ uid }: { uid: string }) {
     <section className="flex animate-fade-in flex-col gap-4">
       <RespHeader back icon={NAV_ICONS.units} title={m.resp.manage_unit} subtitle={`${unit.nom} — ${unit.ville}`} />
 
-      <Panel title={m.resp.u_posture_block} subtitle={m.sante.rs_figures} actions={<Pill tone={DISPO_TONES[form.dispo]} label={m.resp.unit_dispo[form.dispo]} />}>
+      <Panel title={m.resp.u_posture_block} subtitle={m.sante.rs_figures} actions={<Pill tone={DISPO_TONE[form.dispo]} label={m.resp.unit_dispo[form.dispo]} />}>
         <form className="flex flex-col gap-4" onSubmit={(e) => void save(e)} noValidate>
           <p className={`${HINT} mt-0`}>{m.sante.rs_figures_hint}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

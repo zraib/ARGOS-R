@@ -125,7 +125,7 @@ export function NrbcPanel() {
             </span>
           )}
           {plumeData?.substance && !plumeData.substance.ergVerified && (
-            <span className="text-[11.5px] font-medium text-amber-700 dark:text-amber-400">{t.nrbc_unverified}</span>
+            <span className="text-[11.5px] font-medium text-amber-800 dark:text-amber-400">{t.nrbc_unverified}</span>
           )}
           {!plumeData && plumeBusy && (
             <span role="status" className="text-[12px] text-fg-3">

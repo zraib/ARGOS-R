@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 };
 
 // Applique le thème, la langue et le sens d'écriture persistés AVANT
-// l'hydratation : sans cela, un poste réglé en clair ou en arabe s'ouvrait une
+// l'hydratation : un poste réglé en clair ou en arabe ne s'ouvre pas une
 // fraction de seconde en sombre et de gauche à droite.
 const themeBootstrap = `(function(){var r=document.documentElement;try{var t=localStorage.getItem('kanban_rdia_theme');r.classList.toggle('dark',(t||'dark')!=='light');var l=localStorage.getItem('argos_lang');if(l==='ar'||l==='en'){r.lang=l;}if(l==='ar'){r.dir='rtl';}}catch(e){r.classList.add('dark');}})();`;
 

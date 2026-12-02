@@ -74,7 +74,7 @@ function Propriete({ label, value, note, alerte }: { label: string; value: strin
   return (
     <div className={`min-w-0 rounded-xl border px-3 py-2.5 ${alerte ? "border-danger-500/40 bg-danger-500/10" : "border-line bg-surface-2"}`}>
       <dt className="flex items-center gap-1.5 text-xs text-fg-2">
-        {alerte && <Icon path={UI_ICONS.alert} size={12} className="shrink-0 text-danger-600 dark:text-danger-400" />}
+        {alerte && <Icon path={UI_ICONS.alert} size={12} className="shrink-0 text-red-700 dark:text-danger-400" />}
         {label}
       </dt>
       <dd className="mt-1 font-mono text-base font-semibold tabular-nums text-fg">{value}</dd>
@@ -102,7 +102,7 @@ function Rubrique({ label, value }: { label: string; value: string }) {
 
 function Note({ tone, children }: { tone: "amber" | "danger" | "neutral"; children: ReactNode }) {
   const tones = {
-    amber: "border-amber-500/40 bg-amber-500/15 [&>svg]:text-amber-700 dark:[&>svg]:text-amber-400",
+    amber: "border-amber-500/40 bg-amber-500/15 [&>svg]:text-amber-800 dark:[&>svg]:text-amber-400",
     danger: "border-danger-500/40 bg-danger-500/10 [&>svg]:text-danger-600 dark:[&>svg]:text-danger-400",
     neutral: "border-line bg-surface-2 [&>svg]:text-fg-3",
   };
@@ -242,7 +242,7 @@ export function SubstanceSheetModal({ summary, onClose }: Props) {
         {echec ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger-500/40 bg-danger-500/10 px-3 py-2.5">
             <p className="flex min-w-0 flex-1 basis-60 items-start gap-2 text-[13px] font-medium leading-snug text-fg">
-              <Icon path={UI_ICONS.alert} size={15} className="mt-px shrink-0 text-danger-600 dark:text-danger-400" />
+              <Icon path={UI_ICONS.alert} size={15} className="mt-px shrink-0 text-red-700 dark:text-danger-400" />
               {t.cl_sheet_failed}
             </p>
             <button type="button" className="btn-secondaire px-3 py-1.5 text-[13px] max-lg:min-h-[44px]" onClick={() => setEssai((n) => n + 1)}>

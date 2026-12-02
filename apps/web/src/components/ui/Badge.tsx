@@ -1,6 +1,9 @@
-// Recrée le <Badge type label /> d'AminDesign utilisé dans tout le prototype.
-// L'union `type` couvre la gravité (high/medium/low) et le statut de workflow
-// (active/on_hold/completed) : un seul composant sert toutes les tables et cartes.
+// Pastille d'état des tables et des cartes. L'union `type` couvre la gravité
+// (high / medium / low) et l'avancement (on_hold : à traiter · info : en cours
+// · active : nominal, prêt · completed : clos).
+//
+// Chaque teinte est une couleur d'ÉTAT : l'or de l'insigne est l'accent de
+// l'interface et ne dit jamais un état.
 
 export type BadgeType =
   | "high"
@@ -8,14 +11,16 @@ export type BadgeType =
   | "low"
   | "active"
   | "on_hold"
+  | "info"
   | "completed";
 
 const STYLES: Record<BadgeType, string> = {
   high: "bg-danger-500/15 text-red-700 dark:text-danger-400",
-  medium: "bg-or-500/15 text-or-500",
+  medium: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
   low: "bg-surface-3 text-fg-2",
   active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
   on_hold: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+  info: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
   completed: "bg-surface-3 text-fg-2",
 };
 

@@ -218,7 +218,7 @@ export default function IncidentsPage() {
         <>
           <span aria-hidden="true" className="mx-0.5 h-5 w-px self-center bg-line" />
           <button
-            className={`${iconBtn} hover:!bg-danger-500/10 hover:!text-danger-500`}
+            className={`${iconBtn} hover:!bg-danger-500/10 hover:!text-red-700 dark:hover:!text-danger-400`}
             title={t.act_delete}
             aria-label={`${t.act_delete} — ${i.id}`}
             disabled={busy}

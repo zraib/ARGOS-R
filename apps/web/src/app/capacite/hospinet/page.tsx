@@ -190,7 +190,7 @@ export default function HospinetPage() {
               {t.add_hosp}
             </button>
           )}
-          <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-affecteur justify-center max-sm:flex-1">
+          <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
             <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
             <span className="tracking-wide">{t.af_launcher}</span>
           </button>

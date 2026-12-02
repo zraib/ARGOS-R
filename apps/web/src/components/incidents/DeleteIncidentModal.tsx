@@ -73,10 +73,10 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
         {/* Ce qui va disparaître, nommé. Un avertissement qui ne dit pas QUOI
             est supprimé n'apprend rien à celui qui hésite. */}
         <div className="flex gap-3 rounded-lg border border-danger-500/30 bg-danger-500/10 p-3">
-          <Icon path={UI_ICONS.alert} size={18} className="mt-0.5 shrink-0 text-danger-600 dark:text-danger-400" />
+          <Icon path={UI_ICONS.alert} size={18} className="mt-0.5 shrink-0 text-red-700 dark:text-danger-400" />
           <div className="min-w-0 space-y-2">
             <p className="text-[13px] font-semibold leading-snug text-fg">{t.del_warning}</p>
-            <p className="font-mono text-[13px] font-bold text-danger-600 dark:text-danger-400">
+            <p className="font-mono text-[13px] font-bold text-red-700 dark:text-danger-400">
               {incident.id} — <span className="font-sans font-semibold text-fg">{incident.titre}</span>
             </p>
             {/* Les cascades RÉELLES, telles que le serveur les exécute. */}
@@ -123,7 +123,7 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
           {/* `role="alert"` : l'écart est annoncé au lecteur d'écran au moment
               où il apparaît, sans qu'il faille repasser sur le champ. */}
           {invalide && (
-            <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-danger-600 dark:text-danger-400">
+            <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-red-700 dark:text-danger-400">
               <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
               {t.del_code_bad}
             </p>
@@ -132,7 +132,7 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
 
         {/* Échec côté serveur — refus de permission, incident déjà supprimé. */}
         {erreur && (
-          <p role="alert" className="rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2 text-xs font-semibold text-danger-600 dark:text-danger-400">
+          <p role="alert" className="rounded-lg border border-danger-500/30 bg-danger-500/10 px-3 py-2 text-xs font-semibold text-red-700 dark:text-danger-400">
             {erreur}
           </p>
         )}

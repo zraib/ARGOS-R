@@ -185,12 +185,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
   }, [ready, aiVisible, toggleCopilot]);
 
   const dir = lang === "ar" ? "rtl" : "ltr";
-  const fontCls = lang === "ar" ? "font-arabe" : "";
 
-  // Langue, sens d'écriture et police arabe se posent AUSSI sur <html> : une
-  // boîte de dialogue est rendue dans <body>, hors de ce cadre, et resterait de
-  // gauche à droite, en police latine, quand l'interface est en arabe ; un
-  // lecteur d'écran choisit sa voix d'après `lang` à la racine.
+  // Langue et sens d'écriture se posent AUSSI sur <html> : une boîte de
+  // dialogue est rendue dans <body>, hors de ce cadre, et resterait de gauche à
+  // droite quand l'interface est en arabe ; un lecteur d'écran choisit sa voix
+  // d'après `lang` à la racine.
   useEffect(() => {
     // Avant que la langue du poste soit relue, `lang` vaut encore le français
     // par défaut : on laisse ce que le script d'amorçage a posé.
@@ -198,7 +197,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
     const racine = document.documentElement;
     racine.lang = lang;
     racine.dir = dir;
-    racine.classList.toggle("font-arabe", lang === "ar");
   }, [prefsReady, lang, dir]);
 
   // L'onglet du navigateur porte le nom de l'écran : plusieurs onglets IRIS
@@ -222,7 +220,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   if (!authed) {
     return (
-      <div dir={dir} className={fontCls}>
+      <div dir={dir}>
         <LoginScreen />
         <Toast />
       </div>
@@ -233,7 +231,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // du rôle pour les comptes multi-rôles, avant l'accès à la plateforme.
   if (mustChangePassword) {
     return (
-      <div dir={dir} className={fontCls}>
+      <div dir={dir}>
         <ChangePasswordScreen />
         <Toast />
       </div>
@@ -241,7 +239,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   }
   if (mustChooseRole) {
     return (
-      <div dir={dir} className={fontCls}>
+      <div dir={dir}>
         <RoleChooserScreen />
         <Toast />
       </div>
@@ -255,7 +253,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       // `100vh` déborde alors de l'écran, coupant le bas de la page.
       // `data-section` pose la couleur de la section courante (--sec, globals.css).
       data-section={areaKey ?? undefined}
-      className={`flex h-dvh w-full flex-col overflow-hidden bg-app font-sans text-fg ${fontCls}`}
+      className="flex h-dvh w-full flex-col overflow-hidden bg-app font-sans text-fg"
     >
       <a href="#contenu" className="lien-evitement">
         {m.shell.top_skip}

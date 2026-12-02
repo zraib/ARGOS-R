@@ -19,7 +19,7 @@
 // ============================================================================
 
 import type { Dict } from "@/lib/i18n/translations";
-import { NAV_ICONS, UI_ICONS, TYPE_ICONS, KPI_ICONS, FLUX_ICONS } from "@/lib/icons";
+import { NAV_ICONS, UI_ICONS, TYPE_ICONS, KPI_ICONS } from "@/lib/icons";
 import { AI_ENABLED } from "@/lib/ai/config";
 import type { Role } from "@/lib/roles";
 
@@ -181,7 +181,7 @@ const ICONS: Record<NavKey, string> = {
   supervision: UI_ICONS.shield,
   mosaic: NAV_ICONS.dashboard,
   incidents: NAV_ICONS.incidents,
-  dashboard: FLUX_ICONS.activity,
+  dashboard: UI_ICONS.flag,
   map: NAV_ICONS.map,
   dispatch: NAV_ICONS.dispatch,
   triage: NAV_ICONS.triage,
@@ -452,7 +452,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
   simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air",
-  admin: "nav_admin",
+  admin: "nav_admin_home",
 };
 
 const AREA_LABEL_KEYS: Record<AreaKey, keyof Dict> = {

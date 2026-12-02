@@ -40,6 +40,13 @@
   --accent: 132 100 16;
   --accent-fill: 208 171 75;
   --accent-on: 18 25 21;
+  /* Marques de graphique (trait, barre, secteur) : 3:1 au moins sur la surface.
+     Sur blanc, les teintes 500 des états n'y arrivent pas — un cran plus sombre. */
+  --serie-critique: 220 38 38;
+  --serie-tendu: 217 119 6;
+  --serie-nominal: 5 150 105;
+  --serie-info: 37 99 235;
+  --serie-accent: 168 130 30;
   --or-text-500: 132 100 16;
   --or-text-600: 112 85 12;
 
@@ -83,6 +90,11 @@
   --accent: 221 187 92;
   --accent-fill: 208 171 75;
   --accent-on: 11 17 15;
+  --serie-critique: 239 68 68;
+  --serie-tendu: 245 158 11;
+  --serie-nominal: 16 185 129;
+  --serie-info: 59 130 246;
+  --serie-accent: 208 171 75;
   --or-text-500: 208 171 75;
   --or-text-600: 221 187 92;
 
@@ -111,7 +123,7 @@
    Sur fond clair, la teinte est assombrie pour rester lisible en texte. */
 [data-section="anticipation"] { --sec: 11 111 176; }
 [data-section="capacite"] { --sec: 11 122 75; }
-[data-section="operations"] { --sec: 180 83 9; }
+[data-section="operations"] { --sec: 146 64 14; }
 [data-section="simulation"] { --sec: 109 79 216; }
 [data-section="admin"] { --sec: 67 80 73; }
 .dark [data-section="anticipation"] { --sec: 92 184 242; }
@@ -163,6 +175,16 @@ body {
 .input-champ:focus-visible {
   outline: none;
 }
+/* Qui a demandé moins de mouvement n'a ni fondu d'entrée ni pulsation : l'état
+   final s'affiche d'emblée. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-in-up,
+  .animate-pulse,
+  .animate-ping {
+    animation: none !important;
+  }
+}
 
 /* ==========================================================================
    Composants du design system
@@ -192,9 +214,12 @@ body {
     @apply rounded-card border border-line bg-surface shadow-card transition-colors duration-200;
   }
 
+  /* Une barre d'outils aligne recherche, onglets et boutons : par leur marge
+     intérieure, champs, boutons et sélecteurs segmentés font tous 40 px de
+     haut en corps 14 (un bouton compact resserre sa propre marge). */
   /* Bouton primaire — vert de l'insigne (clair) / or (sombre) */
   .btn-primaire {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 font-semibold text-white transition-colors duration-150 hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .dark .btn-primaire {
     @apply bg-or-500 text-rdia-900 hover:bg-or-300;
@@ -202,7 +227,7 @@ body {
 
   /* Bouton secondaire — bordure or */
   .btn-secondaire {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500/70 px-4 py-2 font-semibold text-or-500 transition-colors duration-150 hover:border-or-500 hover:bg-or-500/10 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-or-500/70 px-4 py-2.5 font-semibold text-or-500 transition-colors duration-150 hover:border-or-500 hover:bg-or-500/10 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   /* Bouton discret — une action de second rang, sans bordure. */
@@ -212,27 +237,15 @@ body {
 
   /* Bouton de danger — supprimer, clôturer : jamais l'action par défaut. */
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-danger-500/50 px-4 py-2 font-semibold text-danger-600 transition-colors duration-150 hover:bg-danger-500/10 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-danger-500/50 px-4 py-2.5 font-semibold text-red-700 transition-colors duration-150 hover:bg-danger-500/10 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .dark .btn-danger {
     @apply text-danger-400;
   }
 
-  /* Bouton « Affecteur IA » — dégradé or, forme arrondie, relief au survol.
-     Défini ICI et non dans chaque écran : Hospinet et OPSnet ouvrent le même
-     genre d'outil, et un même geste doit se présenter de la même façon. Copié
-     dans les deux pages, il aurait divergé au premier retouchage. */
-  .btn-affecteur {
-    @apply inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-or-400 to-or-600 px-3.5 py-2 text-[12.5px] font-bold text-rdia-900 transition-all duration-200 hover:from-or-300 hover:to-or-500 hover:scale-[1.02] active:scale-[0.98];
-    box-shadow: 0 4px 12px -2px rgb(208 171 75 / 0.4);
-  }
-  .btn-affecteur:hover {
-    box-shadow: 0 6px 16px -2px rgb(208 171 75 / 0.55);
-  }
-
   /* Champ de saisie */
   .input-champ {
-    @apply w-full rounded-lg border border-line-field bg-surface px-4 py-2.5 text-fg transition-colors duration-150 placeholder:text-fg-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-focus;
+    @apply w-full rounded-lg border border-line-field bg-surface px-4 py-[9px] text-fg transition-colors duration-150 placeholder:text-fg-3 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-focus;
   }
   .dark .input-champ {
     @apply bg-surface-2;
@@ -371,6 +384,11 @@ body {
 }
 .carte-page .maplibregl-ctrl-group button:focus-visible {
   outline: 2px solid rgb(var(--focus));
+  outline-offset: -2px;
+}
+/* La carte elle-même reçoit le clavier (flèches, zoom) : son anneau de focus
+   se trace à l'intérieur du cadre, qui le rognerait sur ses quatre côtés. */
+.carte-page .maplibregl-canvas:focus-visible {
   outline-offset: -2px;
 }
 .carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
@@ -517,9 +535,10 @@ body {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
 }
 @media (max-width: 1023px) {
-  /* Au doigt, un bouton de 18 px ne se saisit pas. */
+  /* Au doigt, un bouton de 18 px ne se saisit pas : la zone de prise fait
+     44 px de haut. */
   .carte-range {
-    height: 32px;
+    height: 44px;
   }
   .carte-range::-webkit-slider-thumb {
     width: 26px;

@@ -202,7 +202,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
                 <Detail label={t.nrbc_protect_day} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectDayKm })}</span>} />
                 <Detail label={t.nrbc_protect_night} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectNightKm })}</span>} />
                 {!nrbcSub.ergVerified && (
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 sm:col-span-2">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-400 sm:col-span-2">
                     <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
                     {t.nrbc_unverified}
                   </p>

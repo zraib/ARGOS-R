@@ -26,11 +26,11 @@ const VERDICT: Record<ImpactClass, { box: string; icon: string; iconCls: string 
   fort_amelioration: { box: "border-emerald-600/40 bg-emerald-500/10", icon: UI_ICONS.check, iconCls: "text-emerald-700 dark:text-emerald-400" },
   amelioration: { box: "border-emerald-600/30 bg-emerald-500/10", icon: UI_ICONS.check, iconCls: "text-emerald-700 dark:text-emerald-400" },
   neutre: { box: "border-line bg-surface-2", icon: UI_ICONS.info, iconCls: "text-fg-3" },
-  degradation: { box: "border-danger-500/30 bg-danger-500/10", icon: UI_ICONS.alert, iconCls: "text-danger-600 dark:text-danger-400" },
-  forte_degradation: { box: "border-danger-500/50 bg-danger-500/10", icon: UI_ICONS.alert, iconCls: "text-danger-600 dark:text-danger-400" },
+  degradation: { box: "border-danger-500/30 bg-danger-500/10", icon: UI_ICONS.alert, iconCls: "text-red-700 dark:text-danger-400" },
+  forte_degradation: { box: "border-danger-500/50 bg-danger-500/10", icon: UI_ICONS.alert, iconCls: "text-red-700 dark:text-danger-400" },
 };
 
-const PRIORITY_TONE: Record<1 | 2 | 3, Tone> = { 1: "red", 2: "gold", 3: "gray" };
+const PRIORITY_TONE: Record<1 | 2 | 3, Tone> = { 1: "red", 2: "amber", 3: "gray" };
 
 /** Étape 3 : ce que le scénario change — le risque global, puis ses échéances, ses facteurs, ses zones. */
 export function ResultPanel({

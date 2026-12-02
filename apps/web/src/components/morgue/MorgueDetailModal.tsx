@@ -120,7 +120,7 @@ export function MorgueDetailModal({
         <div>
           <Gauge label={m.morgue.present} value={presents} total={site.capacity} pct={pct} height="h-2.5" />
           {site.statut === "full" && (
-            <p role="status" className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-danger-500 dark:text-danger-400">
+            <p role="status" className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-red-700 dark:text-danger-400">
               <Icon path={UI_ICONS.alert} size={13} className="mt-px shrink-0" />
               {m.morgue.full_hint}
             </p>

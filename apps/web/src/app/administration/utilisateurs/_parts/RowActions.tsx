@@ -50,7 +50,7 @@ export function RowActions({
           title={m.users.reset_pw}
           aria-label={nomme(m.users.reset_pw)}
           onClick={onReset}
-          className={resetPending ? `${ICON_BTN_BASE} text-amber-700 hover:bg-amber-500/10 dark:text-amber-400` : ICON_BTN}
+          className={resetPending ? `${ICON_BTN_BASE} text-amber-800 hover:bg-amber-500/10 dark:text-amber-400` : ICON_BTN}
         >
           <Icon path={UI_ICONS.key} size={15} />
         </button>
@@ -64,7 +64,7 @@ export function RowActions({
         aria-label={nomme(m.users.delete)}
         disabled={!canDelete}
         onClick={onDelete}
-        className={`${ICON_BTN_BASE} text-fg-3 hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400`}
+        className={`${ICON_BTN_BASE} text-fg-3 hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400`}
       >
         <Icon path={UI_ICONS.trash} size={15} />
       </button>

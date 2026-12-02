@@ -7,6 +7,7 @@
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
+import { formatDateTime } from "@/lib/i18n/format";
 
 /** Compte rendu tel que `/sitreps` le renvoie (contrat OpenAPI). */
 export type Sitrep = components["schemas"]["Sitrep"];
@@ -43,5 +44,5 @@ export function sitrepRef(s: Pick<Sitrep, "number">): string {
 export function sitrepPublished(s: Pick<Sitrep, "publishedAt">): string {
   const d = new Date(s.publishedAt);
   if (Number.isNaN(d.getTime())) return s.publishedAt || "—";
-  return d.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  return formatDateTime(d);
 }

@@ -586,7 +586,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
           <div className="flex flex-col gap-4">
             {cible(confirmReset)}
             {confirmReset.resetRequestedAt && (
-              <p className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+              <p className="flex items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-400">
                 <Icon path={UI_ICONS.key} size={14} className="shrink-0" />
                 {m.users.reset_requested} · {noticeTime(confirmReset.resetRequestedAt)}
               </p>

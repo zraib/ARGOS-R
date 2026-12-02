@@ -20,6 +20,6 @@ describe("comptes rendus de situation", () => {
     expect(sitrepRef({ number: 1234 })).toBe("SITREP-1234");
     expect(sitrepPublished({ publishedAt: "pas une date" })).toBe("pas une date");
     expect(sitrepPublished({ publishedAt: "" })).toBe("—");
-    expect(sitrepPublished({ publishedAt: "2026-11-30T08:15:00.000Z" })).toMatch(/30\/11\/2026/);
+    expect(sitrepPublished({ publishedAt: "2026-11-30T08:15:00.000Z" })).toMatch(/30 nov\. 2026/);
   });
 });

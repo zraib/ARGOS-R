@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { usePopover } from "@/components/shell/usePopover";
 import { useRouter } from "next/navigation";
 import { useArgos, useDict } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
@@ -68,23 +69,7 @@ export function NotificationBell() {
     [unread],
   );
 
-  useEffect(() => {
-    if (!ouvert) return;
-    const hors = (e: MouseEvent) => {
-      if (!zone.current?.contains(e.target as Node)) setOuvert(false);
-    };
-    const echap = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOuvert(false);
-      bouton.current?.focus();
-    };
-    document.addEventListener("mousedown", hors);
-    document.addEventListener("keydown", echap);
-    return () => {
-      document.removeEventListener("mousedown", hors);
-      document.removeEventListener("keydown", echap);
-    };
-  }, [ouvert]);
+  usePopover({ open: ouvert, close: () => setOuvert(false), root: zone, trigger: bouton });
 
   const allerAuCanal = (id: string) => {
     setActive(id);
@@ -166,7 +151,7 @@ export function NotificationBell() {
                 status === "open"
                   ? "text-emerald-700 dark:text-emerald-400"
                   : status === "connecting"
-                    ? "text-amber-700 dark:text-amber-400"
+                    ? "text-amber-800 dark:text-amber-400"
                     : "text-fg-3"
               }`}
             >
@@ -194,7 +179,7 @@ export function NotificationBell() {
                             ? "bg-surface-2 text-fg-3"
                             : reset
                               ? "bg-amber-500/15 text-amber-800 dark:text-amber-400"
-                              : "bg-danger-500/15 text-danger-600 dark:text-danger-400"
+                              : "bg-danger-500/15 text-red-700 dark:text-danger-400"
                         }`}
                       >
                         <Icon path={reset ? UI_ICONS.key : UI_ICONS.alert} size={14} />

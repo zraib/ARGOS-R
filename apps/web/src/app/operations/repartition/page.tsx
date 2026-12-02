@@ -22,7 +22,7 @@ type View = "desk" | "engaged" | "moves";
 /** Le besoin choisi. Une demande garde son incident : soldée, elle quitte la file et la sélection retombe sur lui. */
 type Sel = { kind: "incident"; id: string } | { kind: "queue"; id: string; incidentId: string };
 
-const URGENCY: Record<Urgency, Tone> = { urgent: "red", high: "amber", medium: "gold" };
+const URGENCY: Record<Urgency, Tone> = { urgent: "red", high: "amber", medium: "blue" };
 const URGENCY_KEY: Record<Urgency, "urg_urgent" | "urg_high" | "urg_medium"> = { urgent: "urg_urgent", high: "urg_high", medium: "urg_medium" };
 
 // Les trois temps d'un engagement, toujours dits ET colorés : l'ordre attend

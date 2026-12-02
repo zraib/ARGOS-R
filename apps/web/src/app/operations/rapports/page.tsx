@@ -169,7 +169,7 @@ export default function RapportsPage() {
           ]}
         />
         {/* Mention de diffusion : elle accompagne la liste, où qu'on la lise. */}
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-danger-500/40 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-danger-600 dark:text-danger-400">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-danger-500/40 px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-red-700 dark:text-danger-400">
           <Icon path={UI_ICONS.eyeOff} size={12} strokeWidth={2.2} />
           {m.reports.classification}
         </span>
@@ -220,7 +220,7 @@ export default function RapportsPage() {
           {reports === null && <EmptyState carte label={m.conduite.loading} />}
           {reports !== null && failed && (
             <div role="alert" className="carte flex flex-wrap items-center gap-3 border-danger-500/40 p-4">
-              <Icon path={UI_ICONS.alert} size={18} className="shrink-0 text-danger-500" />
+              <Icon path={UI_ICONS.alert} size={18} className="shrink-0 text-red-700 dark:text-danger-400" />
               <p className="min-w-0 flex-1 basis-56 text-[13px] text-fg">{m.conduite.load_failed}</p>
               <button
                 className="btn-secondaire text-sm"

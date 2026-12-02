@@ -68,7 +68,7 @@ export function StatusConfirm({ inc, newSt, matricule, onClose, onDone }: { inc:
             aria-describedby={err ? `${passId}-err` : undefined}
             onChange={(e) => { setPass(e.target.value); setErr(false); }}
           />
-          {err && <p id={`${passId}-err`} role="alert" className="mt-1 text-xs font-semibold text-danger-600 dark:text-danger-400">{t.lg_badpass}</p>}
+          {err && <p id={`${passId}-err`} role="alert" className="mt-1 text-xs font-semibold text-red-700 dark:text-danger-400">{t.lg_badpass}</p>}
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose}>{t.cancel}</button>

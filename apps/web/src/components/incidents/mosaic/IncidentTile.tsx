@@ -60,7 +60,7 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
 
       <div className="flex items-center gap-2.5">
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${critical ? "bg-danger-500/15 text-danger-500 dark:text-danger-400" : "bg-surface-3 text-fg-2"}`}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${critical ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-surface-3 text-fg-2"}`}
         >
           <Icon path={typeIcon(i.type, incidentTypes)} size={18} />
         </span>

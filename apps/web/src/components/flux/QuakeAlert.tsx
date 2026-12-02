@@ -117,7 +117,7 @@ export function QuakeAlert() {
               role="img"
               aria-label={tpl(a.seis.magnitude, { m: alert.mag.toFixed(1) })}
               className={`flex h-[60px] w-[60px] shrink-0 flex-col items-center justify-center rounded-xl ${
-                isMa ? "bg-danger-500/15 text-danger-600 dark:text-danger-400" : "bg-accent-fill/15 text-accent"
+                isMa ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-accent-fill/15 text-accent"
               }`}
             >
               <span aria-hidden className="text-[11px] font-semibold leading-none">M</span>
@@ -141,7 +141,7 @@ export function QuakeAlert() {
                 path={nContacts > 0 ? UI_ICONS.check : UI_ICONS.alert}
                 size={15}
                 strokeWidth={2.2}
-                className={`mt-0.5 shrink-0 ${nContacts > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}
+                className={`mt-0.5 shrink-0 ${nContacts > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-800 dark:text-amber-400"}`}
               />
               <span>
                 {nContacts > 0 ? (

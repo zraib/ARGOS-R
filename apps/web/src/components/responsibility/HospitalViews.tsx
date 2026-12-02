@@ -90,7 +90,7 @@ export function HospitalDashboard({ hid, children }: { hid: string; children?: R
           declare && declaredAt ? (
             <li className="text-fg-2">{tpl(s.rs_declared_at, { d: declaredAt })}</li>
           ) : declare ? null : (
-            <li className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-400">
+            <li className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-400">
               <Icon path={UI_ICONS.alert} size={13} />
               {s.rs_not_declared}
             </li>

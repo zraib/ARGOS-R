@@ -97,7 +97,7 @@ export function DeployedPosts({ incidentId, variant = "section" }: { incidentId:
               {canDeploy && (
                 <button
                   type="button"
-                  className="cible-tactile rounded-md px-2 py-1 text-xs font-semibold text-danger-600 transition-colors hover:bg-danger-500/10 disabled:opacity-40 dark:text-danger-400"
+                  className="cible-tactile rounded-md px-2 py-1 text-xs font-semibold text-red-700 dark:text-danger-400 transition-colors hover:bg-danger-500/10 disabled:opacity-40 dark:text-danger-400"
                   disabled={busy}
                   aria-label={`${t.dep_withdraw} — ${p.nom}`}
                   onClick={() => act(() => api.withdrawPost(incidentId, p.matricule), t.dep_out)}

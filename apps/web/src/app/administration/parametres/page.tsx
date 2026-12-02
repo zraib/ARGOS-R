@@ -364,7 +364,7 @@ function AuditPanel({ audit, chain, onRefresh }: { audit: AuditEntry[]; chain: A
     e.status === undefined ? (
       <span className="text-fg-3">—</span>
     ) : (
-      <span className={`font-mono text-xs tabular-nums ${e.status >= 400 ? "font-semibold text-danger-600 dark:text-danger-400" : "text-fg-2"}`}>{e.status}</span>
+      <span className={`font-mono text-xs tabular-nums ${e.status >= 400 ? "font-semibold text-red-700 dark:text-danger-400" : "text-fg-2"}`}>{e.status}</span>
     );
 
   return (
@@ -385,7 +385,7 @@ function AuditPanel({ audit, chain, onRefresh }: { audit: AuditEntry[]; chain: A
                 ? "bg-surface-3 text-fg-3"
                 : chain.valid
                   ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                  : "bg-danger-500/10 text-danger-600 dark:text-danger-400"
+                  : "bg-danger-500/10 text-red-700 dark:text-danger-400"
             }`}
           >
             <Icon path={chain === null ? UI_ICONS.loading : chain.valid ? UI_ICONS.shield : UI_ICONS.alert} size={19} className={chain === null ? "animate-spin motion-reduce:animate-none" : ""} />
@@ -572,7 +572,7 @@ function SeismicAlertsPanel() {
                   <input className={`${FIELD} min-w-0 font-mono md:flex-1`} placeholder={m.settings.seis_c_email} aria-label={`${m.settings.seis_c_email} — ${i + 1}`} value={c.email} onChange={(e) => setC(i, "email", e.target.value)} dir="ltr" inputMode="email" />
                   <button
                     type="button"
-                    className={`${ICON_BTN_BASE} self-end text-fg-3 hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400 md:self-auto`}
+                    className={`${ICON_BTN_BASE} self-end text-fg-3 hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400 md:self-auto`}
                     onClick={() => setContacts((liste) => liste.filter((_, j) => j !== i))}
                     aria-label={`${a.st_remove_contact} — ${c.name.trim() || i + 1}`}
                     title={a.st_remove_contact}

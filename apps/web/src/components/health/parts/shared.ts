@@ -45,8 +45,8 @@ export interface KpiProps {
 export const TINT: Record<NonNullable<KpiProps["tint"]>, { chip: string; primary: string }> = {
   neutral: { chip: "bg-surface-3 text-fg-2", primary: "text-fg" },
   green: { chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", primary: "text-emerald-700 dark:text-emerald-400" },
-  orange: { chip: "bg-amber-500/15 text-amber-700 dark:text-amber-400", primary: "text-amber-700 dark:text-amber-400" },
-  red: { chip: "bg-danger-500/15 text-danger-500 dark:text-danger-400", primary: "text-danger-500 dark:text-danger-400" },
+  orange: { chip: "bg-amber-500/15 text-amber-800 dark:text-amber-400", primary: "text-amber-800 dark:text-amber-400" },
+  red: { chip: "bg-danger-500/15 text-red-700 dark:text-danger-400", primary: "text-red-700 dark:text-danger-400" },
 };
 
 /** Graphique dont le détail est ouvert. */

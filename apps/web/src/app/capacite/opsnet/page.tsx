@@ -159,7 +159,7 @@ export default function OpsnetPage() {
             <Icon path={UI_ICONS.plus} size={15} />
             {t.ops_add_shelter}
           </button>
-          <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-affecteur cible-tactile max-sm:basis-full max-sm:justify-center">
+          <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:basis-full">
             <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
             <span className="tracking-wide">{t.af_launcher}</span>
           </button>

@@ -247,7 +247,7 @@ export default function SubstancesPage() {
   const distances = (s: Substance) => {
     if (!s.small || !s.large) return { icon: TIRET, label: c.erg_none, title: t.cl_erg_missing, cls: "text-fg-2" };
     if (s.ergVerified) return { icon: UI_ICONS.check, label: c.erg_ok, title: t.cl_erg_verified, cls: "text-emerald-700 dark:text-emerald-400" };
-    return { icon: UI_ICONS.alert, label: c.erg_check, title: t.cl_erg_unverified, cls: "text-amber-700 dark:text-amber-400" };
+    return { icon: UI_ICONS.alert, label: c.erg_check, title: t.cl_erg_unverified, cls: "text-amber-800 dark:text-amber-400" };
   };
 
   const option = (actif: boolean) =>
@@ -410,7 +410,7 @@ export default function SubstancesPage() {
       {/* ================= résultats ====================================== */}
       {echec && !chargement ? (
         <div role="alert" className="carte flex flex-col items-center gap-3 p-8 text-center">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-500/10 text-danger-600 dark:text-danger-400">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-500/10 text-red-700 dark:text-danger-400">
             <Icon path={UI_ICONS.alert} size={20} />
           </span>
           <h2 className="text-base font-semibold text-fg">{c.failed_title}</h2>

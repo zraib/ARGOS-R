@@ -106,7 +106,7 @@ export function SectionRail() {
           </span>
           {expanded && <span className="min-w-0 flex-1 truncate text-start">{label}</span>}
           {expanded && count > 0 && (
-            <span className="rounded-full bg-danger-500 px-1.5 text-[10px] font-bold leading-[18px] text-white">{count}</span>
+            <span className="rounded-full bg-danger-600 px-1.5 text-[11px] font-bold leading-[18px] text-white">{count}</span>
           )}
         </Link>
       </li>

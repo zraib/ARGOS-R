@@ -25,7 +25,7 @@ const TEINTE = {
   info: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
   neutre: "bg-surface-3 text-fg-2",
   nominal: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  tendu: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  tendu: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
 } as const;
 
 /**
@@ -37,7 +37,7 @@ function Chiffre({ label, value, unit, alert }: { label: string; value: string |
   return (
     <div className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-surface-2 px-3 py-2.5">
       <dt className="mt-1.5 truncate text-xs text-fg-2">{label}</dt>
-      <dd className={`text-xl font-semibold leading-none tabular-nums ${alert ? "text-danger-600 dark:text-danger-400" : "text-fg"}`}>
+      <dd className={`text-xl font-semibold leading-none tabular-nums ${alert ? "text-red-700 dark:text-danger-400" : "text-fg"}`}>
         {value}
         {unit && <span className="ms-1 text-xs font-medium text-fg-3">{unit}</span>}
       </dd>

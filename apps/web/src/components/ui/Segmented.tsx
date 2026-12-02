@@ -71,11 +71,12 @@ export function Segmented<T extends string>({
   }, [value]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") return;
     e.preventDefault();
     const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
     const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
-    const next = (options.findIndex((o) => o.value === value) + step + options.length) % options.length;
+    const next =
+      e.key === "Home" ? 0 : e.key === "End" ? options.length - 1 : (options.findIndex((o) => o.value === value) + step + options.length) % options.length;
     onChange(options[next].value);
     e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
   };
@@ -100,7 +101,9 @@ export function Segmented<T extends string>({
               aria-selected={active}
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(o.value)}
-              className={`flex min-h-[32px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[13px] font-medium transition-colors max-lg:min-h-[44px] ${
+              // L'anneau de focus se trace À L'INTÉRIEUR de l'onglet : le
+              // conteneur défile et rognerait un anneau tracé autour.
+              className={`flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[13px] font-medium transition-colors focus-visible:-outline-offset-2 max-lg:min-h-[44px] ${
                 active ? "bg-surface text-fg shadow-card dark:bg-surface-3" : "text-fg-2 hover:text-fg"
               }`}
             >

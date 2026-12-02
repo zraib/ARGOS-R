@@ -204,7 +204,7 @@ export default function ProfilPage() {
                   {sessionUser?.matricule}
                 </div>
                 {photo && (
-                  <button type="button" className="mt-1 rounded text-xs font-medium text-fg-2 underline-offset-2 hover:text-danger-600 hover:underline dark:hover:text-danger-400 max-lg:min-h-[44px]" onClick={() => setPhoto(undefined)}>
+                  <button type="button" className="mt-1 rounded text-xs font-medium text-fg-2 underline-offset-2 hover:text-red-700 dark:hover:text-danger-400 hover:underline dark:hover:text-danger-400 max-lg:min-h-[44px]" onClick={() => setPhoto(undefined)}>
                     {t.pr_photo_remove}
                   </button>
                 )}

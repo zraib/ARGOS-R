@@ -8,7 +8,7 @@ import { DELTA_ICONS, signed } from "@/components/whatif/parts/shared";
 // l'améliore. Le sens est porté par la flèche et par le signe ; la couleur ne
 // fait que le redoubler.
 const TONES = {
-  up: "border-danger-500/40 text-danger-600 dark:bg-danger-500/15 dark:text-danger-400",
+  up: "border-danger-500/40 text-red-700 dark:bg-danger-500/15 dark:text-danger-400",
   down: "border-emerald-600/40 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400",
   flat: "border-line text-fg-2",
 } as const;

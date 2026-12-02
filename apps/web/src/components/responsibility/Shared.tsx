@@ -86,8 +86,8 @@ export const LOAD_FILL: Record<LoadLevel, string> = {
 
 export const LOAD_TEXT: Record<LoadLevel, string> = {
   ok: "text-emerald-700 dark:text-emerald-400",
-  tight: "text-amber-700 dark:text-amber-400",
-  critical: "text-danger-500 dark:text-danger-400",
+  tight: "text-amber-800 dark:text-amber-400",
+  critical: "text-red-700 dark:text-danger-400",
 };
 
 export const LOAD_TONE: Record<LoadLevel, Tone> = { ok: "green", tight: "amber", critical: "red" };
@@ -118,7 +118,7 @@ export function choiceCls(active: boolean): string {
 export function FormError({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="flex items-start gap-1.5 text-xs font-semibold text-danger-500 dark:text-danger-400">
+    <p role="alert" className="flex items-start gap-1.5 text-xs font-semibold text-red-700 dark:text-danger-400">
       <Icon path={UI_ICONS.alert} size={13} className="mt-px shrink-0" />
       <span>{children}</span>
     </p>
@@ -137,7 +137,7 @@ export function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={`cible-tactile flex shrink-0 items-center justify-center rounded-lg p-2 text-fg-3 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        danger ? "hover:bg-danger-500/10 hover:text-danger-500 dark:hover:text-danger-400" : "hover:bg-surface-3 hover:text-fg"
+        danger ? "hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400" : "hover:bg-surface-3 hover:text-fg"
       }`}
     >
       <Icon path={icon} size={15} />
@@ -198,7 +198,7 @@ function SitrepStatus({ kind, entityId }: { kind: ResponsibilityKind; entityId: 
   if (late) {
     const never = late.lastAt === null || late.overdueMin < 0;
     return (
-      <li className="flex items-center gap-1.5 font-semibold text-danger-500 dark:text-danger-400">
+      <li className="flex items-center gap-1.5 font-semibold text-red-700 dark:text-danger-400">
         <Icon path={UI_ICONS.alert} size={13} />
         {never ? s.rs_sitrep_never : tpl(s.rs_sitrep_late, { h: Math.max(1, Math.round(late.overdueMin / 60)) })}
       </li>

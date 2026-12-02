@@ -42,7 +42,7 @@ export function ContextBar() {
         <ol className="flex min-w-0 items-center gap-2 text-[13px]">
           {area && (
             <li className="flex shrink-0 items-center gap-2">
-              <Link href={areaEntryHref(area, ctx)} className="font-medium text-sec hover:underline">
+              <Link href={areaEntryHref(area, ctx)} className="flex h-11 items-center font-medium text-sec hover:underline">
                 {areaLabel(area.key, t)}
               </Link>
               {separator}

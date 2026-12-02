@@ -100,7 +100,7 @@ export function StepLocation({ form, cities, loc }: { form: WizardForm; cities: 
             <Icon path={UI_ICONS.target} size={14} />
             {t.wz_geo_btn}
           </button>
-          {loc.geoErr && <span role="alert" className="text-xs font-semibold text-danger-600 dark:text-danger-400">{t.wz_geo_err}</span>}
+          {loc.geoErr && <span role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{t.wz_geo_err}</span>}
         </div>
 
         {/* Le point retenu : c'est lui qui sera enregistré, quelle que soit la façon de le dire. */}

@@ -3,7 +3,7 @@
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { type AiMessage, useModules } from "@/lib/store";
-import { tpl } from "@/lib/i18n/format";
+import { formatDayTime, tpl } from "@/lib/i18n/format";
 import {
   BlockTable,
   BT_BOX,
@@ -143,7 +143,7 @@ export function CrossBlock({ cross }: { cross: NonNullable<AiMessage["cross"]> }
               return (
                 <li key={q.id} className="flex justify-between gap-2">
                   <span className="shrink-0 font-mono text-[11px] text-fg-3">
-                    {new Date(q.time).toLocaleString("fr-FR", { hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                    {formatDayTime(q.time)}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-fg-2">{q.region}</span>
                   <span className={`shrink-0 font-mono font-semibold tabular-nums ${mag != null && mag >= 5 ? TONE_BAD : "text-fg"}`}>

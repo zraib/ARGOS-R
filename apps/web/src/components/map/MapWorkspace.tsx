@@ -313,8 +313,8 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
                   avec l'accès à ses réglages et son extinction. */}
               {plumeIncidentId && !outilVisible("nrbc") && (
                 <div className={`pointer-events-auto flex max-w-full items-center gap-1 rounded-xl py-1 pe-1 ps-3 ${MAP_SURFACE}`}>
-                  <Icon path={UI_ICONS.nrbc} size={15} className="shrink-0 text-amber-700 dark:text-amber-400" />
-                  <span className="min-w-0 flex-1 truncate ps-1 text-[12px] font-semibold text-amber-700 dark:text-amber-400">{t.nrbc_estimate}</span>
+                  <Icon path={UI_ICONS.nrbc} size={15} className="shrink-0 text-amber-800 dark:text-amber-400" />
+                  <span className="min-w-0 flex-1 truncate ps-1 text-[12px] font-semibold text-amber-800 dark:text-amber-400">{t.nrbc_estimate}</span>
                   <button
                     type="button"
                     onClick={() => choisir("nrbc")}

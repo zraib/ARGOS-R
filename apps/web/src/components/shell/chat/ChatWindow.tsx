@@ -229,7 +229,7 @@ export function ChatWindow({
       {(envoiPJ || erreurPJ) && (
         <p
           role={erreurPJ ? "alert" : undefined}
-          className={`px-3 pb-2 text-[11px] font-medium ${erreurPJ ? "text-danger-600 dark:text-danger-400" : "text-fg-2"}`}
+          className={`px-3 pb-2 text-[11px] font-medium ${erreurPJ ? "text-red-700 dark:text-danger-400" : "text-fg-2"}`}
         >
           {erreurPJ ?? t.cm_attach_sending}
         </p>

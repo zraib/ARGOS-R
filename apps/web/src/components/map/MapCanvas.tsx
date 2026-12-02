@@ -856,7 +856,7 @@ export function MapCanvas() {
                   <button
                     type="button"
                     onClick={() => removePt(i)}
-                    className={`${stepBase} hover:bg-danger-500/10 hover:text-danger-600 dark:hover:text-danger-400`}
+                    className={`${stepBase} hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400`}
                     aria-label={tpl(c.point_remove, { n: i + 1 })}
                     title={tpl(c.point_remove, { n: i + 1 })}
                   >
@@ -893,7 +893,7 @@ export function MapCanvas() {
             <button
               type="button"
               onClick={() => { setPts([]); setRoute(null); }}
-              className={`pointer-events-auto flex h-11 items-center rounded-xl px-3 text-[13px] font-medium text-danger-600 transition-colors hover:bg-danger-500/10 dark:text-danger-400 lg:h-10 ${MAP_SURFACE}`}
+              className={`pointer-events-auto flex h-11 items-center rounded-xl px-3 text-[13px] font-medium text-red-700 dark:text-danger-400 transition-colors hover:bg-danger-500/10 dark:text-danger-400 lg:h-10 ${MAP_SURFACE}`}
             >
               {t.flt_clear}
             </button>

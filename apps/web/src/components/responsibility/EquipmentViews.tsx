@@ -105,7 +105,7 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
                   </div>
                   <dl className="shrink-0 text-end">
                     <dt className="sr-only">{m.resp.e_stock}</dt>
-                    <dd className={`text-base font-semibold tabular-nums ${low ? "text-danger-500 dark:text-danger-400" : "text-fg"}`}>{it.stock}</dd>
+                    <dd className={`text-base font-semibold tabular-nums ${low ? "text-red-700 dark:text-danger-400" : "text-fg"}`}>{it.stock}</dd>
                     <dd className="text-xs tabular-nums text-fg-3">
                       {m.resp.e_threshold} {it.threshold}
                     </dd>

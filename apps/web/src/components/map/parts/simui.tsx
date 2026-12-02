@@ -191,8 +191,8 @@ export function Chiffre({ label, value, unit, fort = false }: { label: string; v
 export function Encart({ tone = "info", role, children }: { tone?: "info" | "warn" | "danger"; role?: "alert" | "status"; children: ReactNode }) {
   const tones = {
     info: "border-line bg-surface-2 text-fg-2",
-    warn: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    danger: "border-danger-500/30 bg-danger-500/10 text-danger-600 dark:text-danger-400",
+    warn: "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-400",
+    danger: "border-danger-500/30 bg-danger-500/10 text-red-700 dark:text-danger-400",
   } as const;
   return (
     <p role={role} className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[12px] leading-snug ${tones[tone]}`}>

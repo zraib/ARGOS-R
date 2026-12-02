@@ -17,7 +17,7 @@ export const FIELD = "input-champ text-base md:text-sm";
 /** Aide sous un champ. */
 export const HINT = "mt-1.5 text-xs leading-snug text-fg-3";
 /** Erreur sous un champ. */
-const FIELD_ERROR = "mt-1.5 flex items-start gap-1.5 text-xs font-medium leading-snug text-danger-600 dark:text-danger-400";
+const FIELD_ERROR = "mt-1.5 flex items-start gap-1.5 text-xs font-medium leading-snug text-red-700 dark:text-danger-400";
 /** Bouton-pictogramme d'une ligne, sans couleur (44 px au doigt, compact au pointeur). */
 export const ICON_BTN_BASE =
   "cible-tactile flex shrink-0 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 lg:h-8 lg:w-8";

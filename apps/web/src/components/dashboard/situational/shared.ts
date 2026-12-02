@@ -37,16 +37,16 @@ export type ToneFill = "critique" | "tendu" | "nominal" | "neutre";
  */
 export const TONE_CLS: Record<ToneFill, { chip: string; text: string; fill: string; badge: string }> = {
   critique: {
-    chip: "bg-danger-500/15 text-danger-600 dark:text-danger-400",
-    text: "text-danger-600 dark:text-danger-400",
+    chip: "bg-danger-500/15 text-red-700 dark:text-danger-400",
+    text: "text-red-700 dark:text-danger-400",
     fill: "bg-danger-500",
-    badge: "bg-danger-500/15 text-danger-600 dark:text-danger-400",
+    badge: "bg-danger-500/15 text-red-700 dark:text-danger-400",
   },
   tendu: {
-    chip: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-    text: "text-amber-700 dark:text-amber-400",
+    chip: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+    text: "text-amber-800 dark:text-amber-400",
     fill: "bg-amber-500",
-    badge: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+    badge: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
   },
   nominal: {
     chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -88,7 +88,7 @@ export const LEVEL_META: Record<
   },
   surveillance: {
     labelKey: "level_surveillance",
-    text: "text-amber-700 dark:text-amber-400",
+    text: "text-amber-800 dark:text-amber-400",
     dot: "bg-amber-500",
     chip: "bg-amber-500/15",
     stroke: "stroke-amber-500",
@@ -96,7 +96,7 @@ export const LEVEL_META: Record<
   },
   vigilance: {
     labelKey: "level_vigilance",
-    text: "text-orange-700 dark:text-orange-400",
+    text: "text-orange-800 dark:text-orange-400",
     dot: "bg-orange-500",
     chip: "bg-orange-500/15",
     stroke: "stroke-orange-500",
@@ -104,7 +104,7 @@ export const LEVEL_META: Record<
   },
   alerte_rouge: {
     labelKey: "level_alerte_rouge",
-    text: "text-danger-600 dark:text-danger-400",
+    text: "text-red-700 dark:text-danger-400",
     dot: "bg-danger-500",
     chip: "bg-danger-500/15",
     stroke: "stroke-danger-500",

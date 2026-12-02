@@ -31,9 +31,9 @@ import { fmtUTC, magClass } from "@/app/anticipation/_parts/quakes";
  */
 const ALERT: Record<1 | 2 | 3 | 4, { chip: string; text: string; fill: string }> = {
   1: { chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", text: "text-emerald-700 dark:text-emerald-400", fill: "bg-emerald-500" },
-  2: { chip: "bg-amber-500/15 text-amber-700 dark:text-amber-400", text: "text-amber-700 dark:text-amber-400", fill: "bg-amber-500" },
-  3: { chip: "bg-orange-500/15 text-orange-700 dark:text-orange-400", text: "text-orange-700 dark:text-orange-400", fill: "bg-orange-500" },
-  4: { chip: "bg-danger-500/15 text-danger-600 dark:text-danger-400", text: "text-danger-600 dark:text-danger-400", fill: "bg-danger-500" },
+  2: { chip: "bg-amber-500/15 text-amber-800 dark:text-amber-400", text: "text-amber-800 dark:text-amber-400", fill: "bg-amber-500" },
+  3: { chip: "bg-orange-500/15 text-orange-800 dark:text-orange-400", text: "text-orange-800 dark:text-orange-400", fill: "bg-orange-500" },
+  4: { chip: "bg-danger-500/15 text-red-700 dark:text-danger-400", text: "text-red-700 dark:text-danger-400", fill: "bg-danger-500" },
 };
 
 const LEVELS = [1, 2, 3, 4] as const;

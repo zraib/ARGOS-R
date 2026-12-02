@@ -65,7 +65,7 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
             type="button"
             onClick={() => void remove()}
             disabled={busy}
-            className="cible-tactile inline-flex shrink-0 items-center justify-center rounded-md p-1 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-danger-500 disabled:opacity-40"
+            className="cible-tactile inline-flex shrink-0 items-center justify-center rounded-md p-1 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400 disabled:opacity-40"
             title={sd.remove}
             aria-label={tpl(sd.remove_named, { name: typeName })}
           >

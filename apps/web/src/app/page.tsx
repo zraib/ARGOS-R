@@ -129,7 +129,7 @@ function SectionCard({ area, figures, index }: { area: NavArea; figures: Figure[
         <dl className="grid gap-3 sm:grid-cols-2">
           {figures.map((f, i) => (
             <div key={f.label} className={`rounded-xl border border-line bg-surface-2 px-3 py-2.5 ${i > 0 ? "max-sm:hidden" : ""}`}>
-              <dd className={`text-2xl font-semibold leading-none tabular-nums ${f.alert ? "text-danger-500" : "text-fg"}`}>{f.value}</dd>
+              <dd className={`text-2xl font-semibold leading-none tabular-nums ${f.alert ? "text-red-700 dark:text-danger-400" : "text-fg"}`}>{f.value}</dd>
               <dt className="mt-1.5 text-xs leading-tight text-fg-2">{f.label}</dt>
             </div>
           ))}

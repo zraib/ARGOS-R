@@ -113,6 +113,9 @@ export function ScreenSearch() {
     if (!row) return;
     setOpen(false);
     router.push(row.item.href);
+    // La palette disparaît avec le champ qui tenait le focus : il est posé sur
+    // le contenu de l'écran que l'on vient d'ouvrir, pas laissé sur <body>.
+    window.setTimeout(() => document.getElementById("contenu")?.focus(), 0);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -168,6 +171,7 @@ export function ScreenSearch() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={sh.top_search_placeholder}
+                  aria-label={sh.top_search}
                   role="combobox"
                   aria-expanded="true"
                   aria-controls="iris-ecrans"
@@ -177,7 +181,7 @@ export function ScreenSearch() {
                   spellCheck={false}
                   className="h-12 min-w-0 flex-1 border-0 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
                 />
-                <button onClick={close} className="rounded-md border border-line px-1.5 font-mono text-[11px] leading-5 text-fg-3 hover:text-fg" aria-label={t.cp_close}>
+                <button onClick={close} className="flex min-h-[28px] items-center rounded-md border border-line px-1.5 font-mono text-[11px] text-fg-2 hover:text-fg max-lg:min-h-[44px] max-lg:px-2.5" aria-label={t.cp_close}>
                   {sh.top_search_esc}
                 </button>
               </div>
@@ -202,7 +206,7 @@ export function ScreenSearch() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium text-fg">{r.label}</span>
-                        <span className="block truncate text-xs text-fg-3">{r.desc}</span>
+                        <span className={`block truncate text-xs ${active ? "text-fg-2" : "text-fg-3"}`}>{r.desc}</span>
                       </span>
                       <span className="shrink-0 text-[11px] font-medium text-sec">{r.areaName}</span>
                     </li>

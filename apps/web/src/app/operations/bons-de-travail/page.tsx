@@ -33,7 +33,7 @@ type PriorityKey = "pr_low" | "pr_medium" | "pr_high" | "pr_urgent";
 const PRIORITY: Record<OrderPriority, { tone: Tone; key: PriorityKey }> = {
   urgent: { tone: "red", key: "pr_urgent" },
   high: { tone: "amber", key: "pr_high" },
-  medium: { tone: "gold", key: "pr_medium" },
+  medium: { tone: "blue", key: "pr_medium" },
   low: { tone: "gray", key: "pr_low" },
 };
 
@@ -177,7 +177,7 @@ export default function WorkOrdersPage() {
       {orders === null && <EmptyState carte label={m.conduite.loading} />}
       {orders !== null && failed && (
         <div role="alert" className="carte flex flex-wrap items-center gap-3 border-danger-500/40 p-4">
-          <Icon path={UI_ICONS.alert} size={18} className="shrink-0 text-danger-500" />
+          <Icon path={UI_ICONS.alert} size={18} className="shrink-0 text-red-700 dark:text-danger-400" />
           <p className="min-w-0 flex-1 basis-56 text-[13px] text-fg">{m.conduite.load_failed}</p>
           <button className="btn-secondaire text-sm" onClick={() => void load()}>
             <Icon path={UI_ICONS.refresh} size={14} />

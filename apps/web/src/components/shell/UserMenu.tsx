@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Avatar } from "@/components/ui/Avatar";
@@ -9,9 +9,10 @@ import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
 import { AREA_ICONS, PROFILE_HREF, areaDef, areaLabel, areaVisible } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { usePopover } from "@/components/shell/usePopover";
 
 const ITEM =
-  "flex w-full items-center gap-2.5 px-4 py-2 text-[13px] font-medium text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg";
+  "flex w-full items-center gap-2.5 px-4 py-2 text-[13px] font-medium text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg max-lg:min-h-[44px]";
 
 /**
  * Bloc compte de la barre du haut : avatar, nom et rôle, puis un menu —
@@ -36,23 +37,7 @@ export function UserMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      buttonRef.current?.focus();
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  usePopover({ open, close: () => setOpen(false), root: ref, trigger: buttonRef, menu: true });
 
   const nom = sessionUser?.nom ?? "—";
   const roles = sessionUser?.roles ?? [];
@@ -101,6 +86,7 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
+          aria-label={sh.top_account}
           className="absolute end-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-overlay"
         >
           <div className="border-b border-line px-4 pb-2.5 pt-1.5">
@@ -150,7 +136,7 @@ export function UserMenu() {
           </button>
           <button
             role="menuitem"
-            className={`${ITEM} hover:!bg-danger-500/10 hover:!text-danger-500`}
+            className={`${ITEM} hover:!bg-danger-500/10 hover:!text-red-700 dark:hover:!text-danger-400`}
             onClick={() => {
               setOpen(false);
               logout();

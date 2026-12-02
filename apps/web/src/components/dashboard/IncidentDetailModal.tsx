@@ -142,7 +142,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
       <div className="flex flex-col gap-4 text-sm text-fg">
         {/* ==== En-tête : nature, gravité, statut, lieu — et où aller ensuite ==== */}
         <div className="flex flex-wrap items-start gap-3 border-b border-line pb-4">
-          <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", incident.sev === "high" ? "bg-danger-500/15 text-danger-500 dark:text-danger-400" : "bg-surface-3 text-fg-2")}>
+          <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", incident.sev === "high" ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-surface-3 text-fg-2")}>
             <IcoUI path={typeIconPath} size={20} />
           </span>
           <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
@@ -295,7 +295,7 @@ function Kpi({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex min-w-0 flex-col-reverse rounded-lg bg-surface-2 px-3 py-2">
       <dt className="truncate text-xs text-fg-2">{label}</dt>
-      <dd className={cn("text-xl font-semibold leading-tight tabular-nums", strong ? "text-danger-600 dark:text-danger-400" : "text-fg")}>{value}</dd>
+      <dd className={cn("text-xl font-semibold leading-tight tabular-nums", strong ? "text-red-700 dark:text-danger-400" : "text-fg")}>{value}</dd>
     </div>
   );
 }

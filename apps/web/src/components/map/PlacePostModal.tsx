@@ -71,7 +71,7 @@ export function PlacePostModal() {
         <div>
           <label className={labelCls} htmlFor="poste-operation">{t.post_incident}</label>
           {actives.length === 0 ? (
-            <p role="alert" className="text-xs text-danger-600 dark:text-danger-400">{t.post_no_incident}</p>
+            <p role="alert" className="text-xs text-red-700 dark:text-danger-400">{t.post_no_incident}</p>
           ) : (
             <select id="poste-operation" className={fieldCls} value={incidentId} onChange={(e) => setIncidentId(e.target.value)}>
               <option value="">—</option>
@@ -84,7 +84,7 @@ export function PlacePostModal() {
           )}
         </div>
 
-        {note && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">{note}</p>}
+        {note && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-400">{note}</p>}
 
         <div>
           <label className={labelCls} htmlFor="poste-libelle">{t.post_label}</label>

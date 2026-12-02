@@ -196,7 +196,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
               <Icon path={UI_ICONS.edit} size={14} />
             </button>
             {!v.recordId && (
-              <button type="button" title={m.resp.delete} aria-label={`${m.resp.delete} — ${v.id}`} onClick={() => void remove(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-danger-500">
+              <button type="button" title={m.resp.delete} aria-label={`${m.resp.delete} — ${v.id}`} onClick={() => void remove(v)} className="cible-tactile flex items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-danger-500/10 hover:text-red-700 dark:hover:text-danger-400">
                 <Icon path={UI_ICONS.close} size={14} />
               </button>
             )}
@@ -251,7 +251,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
           );
         })}
 
-        {error && !editing && !assigning && <p role="alert" className="text-xs font-semibold text-danger-600 dark:text-danger-400">{error}</p>}
+        {error && !editing && !assigning && <p role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{error}</p>}
       </div>
 
       {/* --- saisie / correction d'une personne ----------------------------------- */}
@@ -297,7 +297,7 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
               <label htmlFor={`${uid}-note`} className={labelCls}>{m.morgue.t_note}</label>
               <input id={`${uid}-note`} className={inputCls} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} />
             </div>
-            {error && <p role="alert" className="text-xs font-semibold text-danger-600 dark:text-danger-400">{error}</p>}
+            {error && <p role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="cible-tactile btn-discret text-sm" onClick={() => setEditing(null)}>{m.resp.cancel}</button>
               <button type="button" className="cible-tactile btn-primaire text-sm" disabled={busy} onClick={() => void saveVictim()}>{busy ? m.resp.saving : m.resp.save}</button>
@@ -325,9 +325,9 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
                   );
                 })}
               </select>
-              {choix.length === 0 && <p role="alert" className="mt-1 text-xs text-danger-600 dark:text-danger-400">{tpl(m.victims.no_site, { n: 0 })}</p>}
+              {choix.length === 0 && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-danger-400">{tpl(m.victims.no_site, { n: 0 })}</p>}
             </div>
-            {error && <p role="alert" className="text-xs font-semibold text-danger-600 dark:text-danger-400">{error}</p>}
+            {error && <p role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{error}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="cible-tactile btn-discret text-sm" onClick={() => setAssigning(null)}>{m.resp.cancel}</button>
               <button type="button" className="cible-tactile btn-primaire text-sm" disabled={busy || !mid} onClick={() => void assign()}>{busy ? m.resp.saving : m.victims.assign}</button>

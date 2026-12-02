@@ -69,7 +69,7 @@ export function NrbcSection({
                 </option>
               ))}
             </select>
-            {sel && !sel.ergVerified && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">{t.nrbc_unverified}</p>}
+            {sel && !sel.ergVerified && <p className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-400">{t.nrbc_unverified}</p>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <fieldset>

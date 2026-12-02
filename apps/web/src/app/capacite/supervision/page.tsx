@@ -192,10 +192,10 @@ export default function SupervisionPage() {
                       <span className="block truncate text-xs text-fg-3">
                         {m.users.responsibility[x.entityKind]}
                         {/* Au téléphone, le retard passe sous le nom : à droite, il le tronquait. */}
-                        <span className="font-semibold text-danger-500 dark:text-danger-400 sm:hidden"> · {lateness(x.overdueMin, never)}</span>
+                        <span className="font-semibold text-red-700 dark:text-danger-400 sm:hidden"> · {lateness(x.overdueMin, never)}</span>
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs font-semibold text-danger-500 dark:text-danger-400 max-sm:hidden">{lateness(x.overdueMin, never)}</span>
+                    <span className="shrink-0 text-xs font-semibold text-red-700 dark:text-danger-400 max-sm:hidden">{lateness(x.overdueMin, never)}</span>
                     <Icon path={UI_ICONS.chevronRight} size={14} className="shrink-0 text-fg-3 rtl:rotate-180" />
                   </button>
                 </li>

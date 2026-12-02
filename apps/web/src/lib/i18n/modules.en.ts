@@ -84,7 +84,7 @@ export const EN_MODULES: ModulesDict = {
     dvi_status: { unidentified: "Unidentified", in_progress: "In progress", identified: "Identified", released: "Released" },
     dvi_sample: { dna: "DNA", dental: "Dental", fingerprint: "Fingerprints" },
     dvi_sex: { m: "Male", f: "Female", unknown: "Undetermined" },
-    unit_dispo: { ready: "Ready", deployed: "Deployed", standby: "Standby" },
+    unit_dispo: { ready: "Ready", deployed: "Deployed", standby: "On alert" },
     supply: { ok: "Sufficient", low: "Low", critical: "Critical" },
     ward_status: { open: "Open", saturated: "Saturated", closed: "Closed" },
   },

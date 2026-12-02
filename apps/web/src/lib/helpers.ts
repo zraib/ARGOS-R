@@ -16,6 +16,7 @@ import type {
   UnitReadiness,
 } from "@/lib/types";
 import type { BadgeType } from "@/components/ui/Badge";
+import type { Tone } from "@/components/ui/Pill";
 import type { HazardKind } from "@/lib/hazard/pictograms";
 
 /** Icône de repli (triangle d'alerte) pour un type absent du catalogue. */
@@ -48,18 +49,29 @@ export function sevBadge(sev: Severity, t: Dict): { type: BadgeType; label: stri
 }
 
 export function stBadge(st: IncidentStatus, t: Dict): { type: BadgeType; label: string } {
-  if (st === "prog") return { type: "active", label: t.st_prog };
+  // « En cours » est une information (bleu) : le vert dit un état nominal, et
+  // un incident en cours à côté d'une gravité critique n'en est pas un.
+  if (st === "prog") return { type: "info", label: t.st_prog };
   if (st === "open") return { type: "on_hold", label: t.st_open };
   return { type: "completed", label: t.st_closed };
 }
 
+/**
+ * Disponibilité d'une unité : UN vocabulaire et UNE palette pour tous les
+ * écrans. Prête : vert. En alerte : ambre. Déployée : bleu — une information,
+ * pas une alerte : l'unité travaille, elle n'est pas en défaut.
+ */
+export const DISPO_TONE: Record<UnitReadiness, Tone> = { ready: "green", standby: "amber", deployed: "blue" };
+/** Aplat de la même palette, pour une barre ou un point. */
+export const DISPO_FILL: Record<UnitReadiness, string> = { ready: "bg-emerald-500", standby: "bg-amber-500", deployed: "bg-blue-500" };
+
+export function dispoLabel(dispo: UnitReadiness, t: Dict): string {
+  return dispo === "ready" ? t.u_ready : dispo === "deployed" ? t.u_deployed : t.u_standby;
+}
+
 export function dispoBadge(dispo: UnitReadiness, t: Dict): { type: BadgeType; label: string } {
-  const map: Record<UnitReadiness, { type: BadgeType; label: string }> = {
-    ready: { type: "active", label: t.u_ready },
-    deployed: { type: "medium", label: t.u_deployed },
-    standby: { type: "on_hold", label: t.u_standby },
-  };
-  return map[dispo];
+  const type: Record<UnitReadiness, BadgeType> = { ready: "active", deployed: "info", standby: "on_hold" };
+  return { type: type[dispo], label: dispoLabel(dispo, t) };
 }
 
 /**

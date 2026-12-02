@@ -191,7 +191,7 @@ export function PasswordField({
         </button>
       </div>
       {caps && (
-        <p id={capsId} className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+        <p id={capsId} className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-400">
           <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
           {a.caps_on}
         </p>

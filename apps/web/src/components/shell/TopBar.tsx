@@ -38,8 +38,8 @@ function Clock() {
 /** Le niveau d'alerte est un ÉTAT : il garde ses couleurs propres, hors section. */
 const ALERT_STYLES: Record<number, string> = {
   1: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  2: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  3: "bg-orange-500/15 text-orange-700 dark:text-orange-400",
+  2: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
+  3: "bg-orange-500/15 text-orange-800 dark:text-orange-400",
   4: "bg-danger-500/15 text-red-700 dark:text-danger-400",
 };
 const ALERT_DOTS: Record<number, string> = {
@@ -111,7 +111,7 @@ export function TopBar() {
               <span>{areaLabel(s.key, t)}</span>
               {s.key === "operations" && activeIncidents > 0 && moduleEnabled("incidents", ctx) && (
                 <span
-                  className="rounded-full bg-danger-500 px-1.5 text-[10px] font-bold leading-[18px] text-white"
+                  className="rounded-full bg-danger-600 px-1.5 text-[11px] font-bold leading-[18px] text-white"
                   aria-label={sh.top_active_incidents.replace("{n}", String(activeIncidents))}
                 >
                   {activeIncidents}

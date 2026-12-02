@@ -330,7 +330,7 @@ function CarteTraceur({
           </button>
           {canDelete && (
             <button
-              className={`${BOUTON_ICONE} hover:!text-danger-500`}
+              className={`${BOUTON_ICONE} hover:!text-red-700 dark:hover:!text-danger-400`}
               title={t.act_delete}
               aria-label={`${t.act_delete} — ${tracker.label}`}
               disabled={busy}
