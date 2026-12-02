@@ -150,6 +150,13 @@ Classes de `globals.css` :
 Boutons, champs et onglets partagent **40 px de haut** : une barre d'outils
 s'aligne sans réglage local.
 
+Le **toast** (`components/shell/Toast`, action `showToast` du store) rend compte
+d'un geste en une ou deux phrases. Il reste le temps d'être lu (quatre secondes
+au moins, davantage pour une phrase longue, douze au plus) et se ferme aussi
+par son bouton. Un écran n'annonce un succès qu'après la réponse du serveur ;
+sur un refus il dit ce qui s'est passé et ce qu'il reste à faire, et garde la
+saisie.
+
 Composants de `components/ui/` :
 
 | Composant | Rôle |
