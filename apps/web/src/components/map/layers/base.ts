@@ -5,6 +5,7 @@
 
 import maplibregl from "maplibre-gl";
 import { planGroupOf } from "@/lib/map/plan";
+import { terrainWanted } from "@/lib/map/globe";
 
 /**
  * Une bascule ne dépend que du STYLE (ses couches), pas des tuiles : elle
@@ -43,16 +44,36 @@ function apply3dNow(map: maplibregl.Map, on: boolean) {
   // complète du style (et un `styledata`) ; un `easeTo` relancé remet la caméra
   // en mouvement et coupe le déplacement à la souris. Rappelée en boucle, cette
   // fonction gelait la carte (2 images/s) — plus jamais.
+  syncTerrainNow(map, on);
   if (on) {
-    // Sans source d'altitude (mode souverain sans MBTiles `dem`), la vue
-    // s'incline mais le relief n'est pas posé — poser un terrain sur une
-    // source absente casserait le style.
-    if (!map.getTerrain() && map.getSource("dem")) map.setTerrain({ source: "dem", exaggeration: 1.4 });
     if (map.getPitch() < 59) map.easeTo({ pitch: 60, duration: 900 });
   } else {
-    if (map.getTerrain()) map.setTerrain(null);
     if (map.getPitch() > 0.5) map.easeTo({ pitch: 0, duration: 700 });
   }
+}
+
+/**
+ * Le relief suit le zoom : vue « 3D » demandée, il n'est posé qu'au zoom où
+ * il se voit (`TERRAIN_MIN_ZOOM`) et retiré en remontant vers l'espace — vu
+ * de loin, il ferait charger le modèle de terrain de tout un hémisphère pour
+ * rien. Appelée à chaque zoom : ne fait quelque chose qu'au franchissement.
+ */
+export function syncTerrain(map: maplibregl.Map | null, map3d: boolean) {
+  if (!map || !map.getStyle()) return;
+  try {
+    syncTerrainNow(map, map3d);
+  } catch {
+    /* style pas encore prêt : la bascule 3D le reposera */
+  }
+}
+
+function syncTerrainNow(map: maplibregl.Map, map3d: boolean) {
+  const voulu = terrainWanted(map3d, map.getZoom());
+  // Sans source d'altitude (mode souverain sans MBTiles `dem`), la vue
+  // s'incline mais le relief n'est pas posé — poser un terrain sur une
+  // source absente casserait le style.
+  if (voulu && !map.getTerrain() && map.getSource("dem")) map.setTerrain({ source: "dem", exaggeration: 1.4 });
+  else if (!voulu && map.getTerrain()) map.setTerrain(null);
 }
 
 // --- bascule du fond (satellite / plan) ---

@@ -1,5 +1,6 @@
 import type { StyleSpecification } from "maplibre-gl";
 import { SOVEREIGN_TILES_URL, TILES_MODE } from "@/lib/map/tiles";
+import { GLOBE_GROUND, GLOBE_LIGHT, GLOBE_PROJECTION, GLOBE_SKY, NATIONAL_VIEW } from "@/lib/map/globe";
 
 // Style de base « poste de commandement ».
 //
@@ -24,7 +25,8 @@ const EXTERNAL_SOURCES: StyleSpecification["sources"] = {
     tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
     tileSize: 256,
     maxzoom: 19,
-    attribution: "Esri, Maxar",
+    // Mention exigée par Esri pour World Imagery, mot pour mot.
+    attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
   },
   dem: {
     type: "raster-dem",
@@ -79,6 +81,38 @@ export const MAP_STYLE: StyleSpecification = {
   ],
 };
 
+/**
+ * Le style de la carte opérationnelle et du globe d'accueil : le même fond,
+ * posé sur la sphère (`lib/map/globe.ts`). Un sol sombre sous l'imagerie :
+ * tant qu'une tuile n'est pas arrivée, le globe reste une sphère pleine au
+ * lieu de s'ouvrir sur l'espace. `MAP_STYLE` reste à plat pour les petites
+ * cartes (aperçu d'une position dans un formulaire).
+ */
+export const GLOBE_MAP_STYLE: StyleSpecification = {
+  ...MAP_STYLE,
+  projection: GLOBE_PROJECTION,
+  sky: GLOBE_SKY,
+  light: GLOBE_LIGHT,
+  layers: [{ id: "globe-ground", type: "background", paint: { "background-color": GLOBE_GROUND } }, ...MAP_STYLE.layers],
+};
 
-export const MAP_CENTER: [number, number] = [-7.6, 31.9];
-export const MAP_ZOOM = 6.3;
+/**
+ * Le globe d'accueil des rôles sans accès à la carte : l'imagerie seule — ni
+ * fond plan, ni repères, aucune donnée. Mêmes sources que la carte, donc même
+ * règle souveraine : en mode souverain sans station, il ne reste que la sphère.
+ */
+export const BACKDROP_STYLE: StyleSpecification = {
+  version: 8,
+  sources: SOURCES.sat ? { sat: SOURCES.sat } : {},
+  projection: GLOBE_PROJECTION,
+  sky: GLOBE_SKY,
+  light: GLOBE_LIGHT,
+  layers: [
+    { id: "globe-ground", type: "background", paint: { "background-color": GLOBE_GROUND } },
+    ...(SOURCES.sat ? [{ id: "sat", type: "raster" as const, source: "sat" }] : []),
+  ],
+};
+
+/** Centre et zoom d'ouverture de la carte : le cadrage national (`NATIONAL_VIEW`). */
+export const MAP_CENTER: [number, number] = NATIONAL_VIEW.center;
+export const MAP_ZOOM = NATIONAL_VIEW.zoom;

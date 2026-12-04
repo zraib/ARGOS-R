@@ -15,25 +15,30 @@ import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import type { MorgueSite } from "@/lib/types";
 import { MAP_PAPER, MORGUE_COLOR } from "@/lib/map/palette";
+import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
 
 const VIDE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
 export function setupMorgueLayers(map: maplibregl.Map): void {
   if (map.getSource("morgues")) return;
   map.addSource("morgues", { type: "geojson", data: VIDE });
+  // Comme les autres repères opérationnels, les sites se retirent vu de
+  // l'espace : sur le Maroc large de quelques pixels, ils ne feraient qu'un amas.
   map.addLayer({
     id: "morgues-halo",
     type: "circle",
     source: "morgues",
+    minzoom: MARKERS_MIN_ZOOM,
     paint: { "circle-radius": 13, "circle-color": ["get", "color"], "circle-opacity": 0.22 },
   });
   map.addLayer({
     id: "morgues-circle",
     type: "circle",
     source: "morgues",
+    minzoom: MARKERS_MIN_ZOOM,
     paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": MAP_PAPER, "circle-stroke-width": 2 },
   });
-  const bulle = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "morgue-bulle" });
+  const bulle = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "morgue-bulle", locationOccludedOpacity: 0 });
   map.on("mouseenter", "morgues-circle", (e) => {
     map.getCanvas().style.cursor = "pointer";
     const f = e.features?.[0];

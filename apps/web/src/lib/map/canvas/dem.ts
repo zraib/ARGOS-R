@@ -5,12 +5,26 @@
 // ============================================================================
 
 import { demTileUrl } from "@/lib/map/tiles";
+import { TERRAIN_MIN_ZOOM } from "@/lib/map/globe";
 
 // --- Altitude : échantillonnage direct du MNT « terrarium » -----------------
 // Indépendant du terrain 3D (queryTerrainElevation n'est fiable que si le mesh
 // de terrain est monté). Encodage terrarium : alt = R*256 + G + B/256 - 32768.
 const DEM_Z = 11;
+/** Finesse du MNT au-delà du zoom de la carte : une tuile d'altitude couvre ainsi ~60 px d'écran, pas 10. */
+const DEM_Z_AVANCE = 2;
 const demCache = new Map<string, ImageData | null>();
+
+/**
+ * Zoom des tuiles d'altitude à lire sous le curseur, selon le zoom de la
+ * carte — `null` en deçà du zoom où le relief se voit : vu de l'espace, chaque
+ * pixel balayé par la souris réclamerait une nouvelle tuile au zoom 11, pour
+ * une altitude qui ne dit rien à cette échelle.
+ */
+export function demZoomFor(mapZoom: number): number | null {
+  if (!(mapZoom >= TERRAIN_MIN_ZOOM)) return null;
+  return Math.min(DEM_Z, Math.floor(mapZoom) + DEM_Z_AVANCE);
+}
 
 function lngLatToTile(lng: number, lat: number, z: number) {
   const n = 2 ** z;
@@ -20,15 +34,15 @@ function lngLatToTile(lng: number, lat: number, z: number) {
   return { xt: Math.floor(fx), yt: Math.floor(fy), px: Math.min(255, Math.floor((fx % 1) * 256)), py: Math.min(255, Math.floor((fy % 1) * 256)) };
 }
 
-export async function demElevation(lng: number, lat: number): Promise<number | null> {
-  const { xt, yt, px, py } = lngLatToTile(lng, lat, DEM_Z);
-  const key = `${DEM_Z}/${xt}/${yt}`;
+export async function demElevation(lng: number, lat: number, z: number = DEM_Z): Promise<number | null> {
+  const { xt, yt, px, py } = lngLatToTile(lng, lat, z);
+  const key = `${z}/${xt}/${yt}`;
   if (!demCache.has(key)) {
     // Tuiles d'altitude : d'où vient le fond de carte (`demTileUrl`) — la
     // station en mode souverain, la source externe en développement. Sans
     // source, l'altitude affichée devient « — » plutôt que de révéler à un
     // tiers les points que l'opérateur interroge (ADR 0006).
-    const url = demTileUrl(DEM_Z, xt, yt);
+    const url = demTileUrl(z, xt, yt);
     if (!url) {
       demCache.set(key, null);
       return null;

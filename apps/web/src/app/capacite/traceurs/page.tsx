@@ -123,7 +123,7 @@ export default function TraceursPage() {
   // n'irait nulle part serait pire que son absence.
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={c.trackers.kpi_declared} value={chiffre(compte.total)} icon={UI_ICONS.tracker} tint="gray" />
         <StatTile label={c.trackers.kpi_located} value={chiffre(compte.localises)} icon={UI_ICONS.target} tint="green" />

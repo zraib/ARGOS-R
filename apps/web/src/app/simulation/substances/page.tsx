@@ -256,7 +256,7 @@ export default function SubstancesPage() {
     `flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 transition-colors max-lg:min-h-[44px] ${actif ? "bg-accent-fill/15" : ""}`;
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4">
+    <div className="relative mx-auto flex w-full max-w-[1400px] flex-col gap-4">
       {/* ================= recherche et index A–Z ========================= */}
       <div className="carte flex flex-col gap-3 p-3 sm:p-4">
         {/* --- la recherche, en combobox ---------------------------------- */}

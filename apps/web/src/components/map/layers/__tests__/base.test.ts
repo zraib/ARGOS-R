@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type maplibregl from "maplibre-gl";
-import { apply3d, applyBase } from "@/components/map/layers/base";
+import { apply3d, applyBase, syncTerrain } from "@/components/map/layers/base";
+import { TERRAIN_MIN_ZOOM } from "@/lib/map/globe";
 
 // ============================================================================
 // Bascules du fond et du terrain — elles ne dépendent que du style, pas des
@@ -20,19 +21,24 @@ const COUCHES = [
   { id: "boundary_2", type: "line", metadata: { "argos:group": "labels" } },
   { id: "routes-line", type: "line" },
 ];
-function fausseCarte(stylePret: boolean) {
+function fausseCarte(stylePret: boolean, zoom = 6.3) {
   const handlers: Record<string, (() => void)[]> = {};
+  let relief: object | null = null;
   const carte = {
+    zoom,
+    getZoom: () => carte.zoom,
     getStyle: () => (stylePret ? { version: 8, layers: COUCHES } : undefined),
     getLayer: (id: string) => COUCHES.find((l) => l.id === id),
     once: (ev: string, cb: () => void) => {
       (handlers[ev] ??= []).push(cb);
     },
     setLayoutProperty: vi.fn(),
-    getTerrain: () => null,
+    getTerrain: () => relief,
     getPitch: () => 0,
     getSource: (id: string) => (id === "dem" ? {} : undefined),
-    setTerrain: vi.fn(),
+    setTerrain: vi.fn((t: object | null) => {
+      relief = t;
+    }),
     easeTo: vi.fn(),
   };
   const idle = () => {
@@ -100,5 +106,38 @@ describe("bascules pendant le chargement", () => {
 
   it("sans carte, aucun appel", () => {
     expect(() => apply3d(null, true)).not.toThrow();
+  });
+});
+
+describe("le relief suit le zoom (globe)", () => {
+  it("vue 3D vue de l'espace : la carte s'incline, aucun relief n'est demandé", () => {
+    const { carte, setTerrain } = fausseCarte(true, TERRAIN_MIN_ZOOM - 3);
+    const easeTo = (carte as unknown as { easeTo: ReturnType<typeof vi.fn> }).easeTo;
+    apply3d(carte, true);
+    expect(setTerrain).not.toHaveBeenCalled();
+    expect(easeTo).toHaveBeenCalledWith({ pitch: 60, duration: 900 });
+  });
+
+  it("en descendant sous le seuil le relief se pose, en remontant il se retire — une fois chacun", () => {
+    const { carte, setTerrain } = fausseCarte(true, 2);
+    const c = carte as unknown as { zoom: number };
+    syncTerrain(carte, true);
+    expect(setTerrain).not.toHaveBeenCalled();
+    c.zoom = TERRAIN_MIN_ZOOM + 0.5;
+    syncTerrain(carte, true);
+    syncTerrain(carte, true);
+    expect(setTerrain).toHaveBeenCalledTimes(1);
+    expect(setTerrain).toHaveBeenLastCalledWith({ source: "dem", exaggeration: 1.4 });
+    c.zoom = 3;
+    syncTerrain(carte, true);
+    syncTerrain(carte, true);
+    expect(setTerrain).toHaveBeenCalledTimes(2);
+    expect(setTerrain).toHaveBeenLastCalledWith(null);
+  });
+
+  it("vue 2D : le zoom ne pose jamais de relief", () => {
+    const { carte, setTerrain } = fausseCarte(true, 9);
+    syncTerrain(carte, false);
+    expect(setTerrain).not.toHaveBeenCalled();
   });
 });

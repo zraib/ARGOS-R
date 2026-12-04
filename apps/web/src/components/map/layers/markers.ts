@@ -29,6 +29,7 @@ import {
 } from "@/lib/map/markers";
 import { POST_FILL, postCaption, postCode } from "@/lib/posts";
 import { MAP_GOLD } from "@/lib/map/palette";
+import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
 import type { MarkerKind } from "@/lib/types";
 
 export interface VehMarker {
@@ -43,8 +44,12 @@ export class MarkersRuntime {
   vehProg: number[] = [0.1, 0.45, 0.7];
 }
 
+/** Classe des repères opérationnels : masqués vus de l'espace (`globe.css`, `MARKERS_MIN_ZOOM`). */
+export const OPERATIONAL_MARKER_CLASS = "carte-repere";
+
 export function mkEl(html: string, kind: MarkerKind, id: string) {
   const el = document.createElement("div");
+  el.className = OPERATIONAL_MARKER_CLASS;
   el.innerHTML = html;
   el.style.cursor = "pointer";
   // Marqueurs agrandis (lisibilité console/terrain) sans casser l'ancrage :
@@ -189,6 +194,8 @@ export function setupRoutesLayer(map: maplibregl.Map): void {
         id: "routes-line",
         type: "line",
         source: "routes",
+        // Les convois se retirent vu de l'espace : leurs itinéraires aussi.
+        minzoom: MARKERS_MIN_ZOOM,
         paint: { "line-color": MAP_GOLD, "line-width": 4.5, "line-dasharray": [2, 2], "line-opacity": 0.95 },
       });
     }

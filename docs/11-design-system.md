@@ -186,8 +186,9 @@ de scénario (Simulation). `SectionEmblem` en donne deux rendus du même objet :
 
 - **le dessin fixe** (`EmblemArt`, SVG écrit à la main, couleurs tirées des
   tokens) : partout, sans script, et rendu côté serveur ;
-- **la maquette animée** (`live`, sur l'accueil seulement) : une scène three.js
-  qui prend la place du dessin en fondu une fois sa première image rendue.
+- **la maquette animée** (`live`, dans la fenêtre des sections posée sur le
+  globe de l'accueil, seulement) : une scène three.js qui prend la place du
+  dessin en fondu une fois sa première image rendue.
 
 `LiveEmblem` ne charge la scène (`import("./scene")`) que si elle a une raison
 d'exister : emblème proche de l'écran, WebGL disponible, pas de « mouvement
@@ -201,6 +202,28 @@ Règle : three.js n'est importé **que** sous `components/emblems/scene/`. Un
 
 Avant d'écrire un composant, chercher s'il existe. S'il manque et qu'il servira
 à plusieurs écrans, il va dans `components/ui/` avec son commentaire d'en-tête.
+
+### L'accueil : le globe et la fenêtre des sections
+
+L'accueil (`/`) est la carte opérationnelle en plein cadre, en projection
+globe ([ADR 0016](adr/0016-globe-accueil.md)). La fenêtre des quatre sections
+(`components/home/SectionLauncher`) se pose dessus :
+
+- **non modale** : le globe reste manipulable à côté d'elle ; Échap et le
+  bouton de fermeture la referment, le bouton « Sections » en bas de l'écran
+  et le logo la rouvrent ; le focus va dans la fenêtre à l'ouverture et
+  revient au bouton à la fermeture ;
+- **ancrée sur le bord de départ de la lecture** sur grand écran (540 px,
+  à droite en arabe), **feuille basse** sous 1024 px, qui passe devant les
+  boutons flottants comme les feuilles de la carte ;
+- **une tuile par section** : emblème 3D, nom, deux chiffres lus dans l'état
+  déjà chargé. Une section fermée au rôle reste visible, verrouillée, avec
+  la raison ;
+- surface `bg-surface/95` avec un léger flou : la seule transparence admise,
+  parce qu'elle est posée sur de l'imagerie ;
+- la carte lit la place qu'elle occupe par `launcherInset` (`lib/launcher.ts`)
+  et garde le Maroc dans la partie visible : aucune largeur n'est recopiée
+  entre le CSS et la caméra.
 
 ## 5. Gabarit d'un écran
 
@@ -275,6 +298,12 @@ export default function MonEcranPage() {
 - **Ton** : phrases courtes, verbe d'action sur les boutons (« Déclarer un
   incident », pas « Nouveau »), pas de jargon technique, pas de point
   d'exclamation. Un message d'erreur dit ce qui s'est passé et quoi faire.
+- **Rien qui présente ou qui vende.** Pas de surtitre au-dessus d'un titre,
+  pas de phrase d'accroche sous un titre pour dire ce qu'est l'écran, pas de
+  description sous le libellé d'une carte d'accès, pas de tiret cadratin
+  décoratif. Le titre, les libellés et les chiffres suffisent. Restent les
+  consignes qui évitent une erreur, les messages d'erreur et les mentions de
+  sécurité (exercice, calcul plutôt qu'observation, doctrine).
 - **Variables** : `{n}`, `{nom}` remplacés à l'affichage ; jamais de phrase
   assemblée par concaténation. « Libellé : valeur » passe par
   `labelValue(t, libellé, valeur)`.
@@ -298,8 +327,9 @@ règles de visibilité. Ajouter un écran, c'est :
 
 1. sa clé dans `NavKey`, son adresse dans `HREF`, son icône dans `ICONS` ;
 2. sa place dans un groupe de `AREAS` (avec `roles`, `gate` ou `bleed` au besoin) ;
-3. son libellé (`nav_*` dans les trois dictionnaires) et sa phrase de
-   présentation (`desc` de `i18n/areas/shell.*`) ;
+3. son libellé (`nav_*` dans les trois dictionnaires) et ses mots de
+   recherche (`desc` de `i18n/areas/shell.*` : quelques mots-clés que la
+   recherche d'écran compare, jamais affichés sous le libellé) ;
 4. sa route sous `src/app/<section>/…`.
 
 Aucun lien n'écrit une adresse en dur : `HREF.hospitals`, `incidentHref(id)`.

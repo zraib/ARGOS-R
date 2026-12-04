@@ -229,7 +229,7 @@ export function WhatIfPageShell() {
   const changed = changedLevers(deltas);
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4">
+    <div className="relative mx-auto flex w-full max-w-[1400px] flex-col gap-4">
       <StepNav
         base={
           <span dir="auto" className="min-w-0 truncate">

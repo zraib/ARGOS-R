@@ -12,12 +12,11 @@ const NOTE_MS = 5_000;
  * Conscience situationnelle : le niveau de risque global et ce qui le fonde.
  *
  * Deux hôtes : l'écran Prédiction (pleine page) et l'onglet d'analyse du
- * tableau de situation, qui l'enchâsse avec `bare` dans sa propre carte. Dans
- * les deux cas le composant ne pose PAS de carte autour de lui : ses blocs sont
- * des panneaux du design system, posés sur la surface de l'hôte. `bare` ne
- * retire que l'animation d'entrée, celle de l'hôte suffisant.
+ * tableau de situation. Dans les deux cas le composant ne pose PAS de carte
+ * autour de lui : ses blocs sont des panneaux du design system, posés sur la
+ * surface de l'hôte.
  */
-export default function SituationalAwarenessPanel({ className, bare }: Props) {
+export default function SituationalAwarenessPanel({ className }: Props) {
   const m = useModules();
   const a = m.anticipation;
   const sa = useArgos((s) => s.situationalAwareness);
@@ -66,7 +65,7 @@ export default function SituationalAwarenessPanel({ className, bare }: Props) {
   };
 
   const shell = (children: ReactNode) => (
-    <div className={cn("flex w-full min-w-0 flex-col gap-4", !bare && "animate-fade-in", className)}>{children}</div>
+    <div className={cn("flex w-full min-w-0 flex-col gap-4", className)}>{children}</div>
   );
 
   if (!sa) {

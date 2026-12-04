@@ -2,9 +2,9 @@
 
 // Accueil de la section Simulation : le pas de tir des quatre simulateurs.
 //
-// Chaque carte dit ce que le simulateur calcule, ce qu'il lui faut et ce qu'il
-// rend, puis le lance. Le chiffre posé au pied de la carte est lu dans la
-// situation réelle : il dit s'il y a, en ce moment, matière à scénario.
+// Chaque carte montre ce que le simulateur trace, les données qu'il lui faut,
+// puis le lance. Le chiffre posé au pied de la carte est lu dans la situation
+// réelle : il dit s'il y a, en ce moment, matière à scénario.
 //
 // La liste générique des écrans de `SectionLanding` répéterait ces six entrées
 // sous une autre forme : la page reprend son en-tête et compose le reste.
@@ -113,15 +113,12 @@ function VignetteAir() {
 
 const VIGNETTES: Record<SimKey, () => ReactNode> = { nrbc: VignetteNrbc, fire: VignetteFeu, flood: VignetteCrue, air: VignetteAir };
 
-/** La scène d'une carte : quadrillage de carte, halo de la section, schéma. */
+/** La scène d'une carte : quadrillage de carte et schéma. */
 function Scene({ sim, icon, open }: { sim: SimKey; icon: string; open: boolean }) {
   const Vignette = VIGNETTES[sim];
   return (
     <div className={`relative aspect-[20/9] max-h-40 shrink-0 overflow-hidden border-b border-line bg-surface-2 ${open ? "text-sec" : "text-fg-3"}`}>
-      {open && (
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_60%,rgb(var(--sec)/0.16),transparent_72%)]" />
-      )}
-      <svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100" aria-hidden="true">
+      <svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <path d="M20 0v72M60 0v72M100 0v72M140 0v72M0 12h160M0 36h160M0 60h160" stroke="currentColor" strokeOpacity={0.09} strokeWidth={1} />
         <Vignette />
       </svg>
@@ -160,7 +157,7 @@ function Bullets({ items }: { items: string[] }) {
   );
 }
 
-function SimulatorCard({ sim, nav, live, index }: { sim: SimKey; nav: NavKey; live: string | null; index: number }) {
+function SimulatorCard({ sim, nav, live }: { sim: SimKey; nav: NavKey; live: string | null }) {
   const t = useDict();
   const s = useModules().simu.landing;
   const ctx = useNavContext();
@@ -173,33 +170,19 @@ function SimulatorCard({ sim, nav, live, index }: { sim: SimKey; nav: NavKey; li
   return (
     <article
       aria-labelledby={`${id}-nom`}
-      className={`carte group relative flex animate-fade-in-up flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 ${
-        open ? "hover:-translate-y-0.5 hover:border-sec/60 hover:shadow-raised motion-reduce:hover:translate-y-0" : ""
-      }`}
-      style={{ animationDelay: `${index * 50}ms` }}
+      className={`carte group relative flex flex-col overflow-hidden transition-colors duration-150 ${open ? "hover:border-sec/60" : ""}`}
     >
       <Scene sim={sim} icon={it.icon} open={open} />
 
       <div className="flex flex-1 flex-col gap-3.5 p-4">
-        <div>
-          <h4 id={`${id}-nom`} className={`text-base font-semibold tracking-tight ${open ? "text-fg" : "text-fg-2"}`}>
-            {name}
-          </h4>
-          <p className="mt-1 text-[13px] leading-relaxed text-fg-2">{copy.what}</p>
-        </div>
-        <dl className="flex flex-col gap-3">
-          <div>
-            <dt className="surtitre">{s.needs}</dt>
-            <dd>
-              <Bullets items={copy.needs} />
-            </dd>
-          </div>
-          <div>
-            <dt className="surtitre">{s.produces}</dt>
-            <dd>
-              <Bullets items={copy.produces} />
-            </dd>
-          </div>
+        <h4 id={`${id}-nom`} className={`text-base font-semibold tracking-tight ${open ? "text-fg" : "text-fg-2"}`}>
+          {name}
+        </h4>
+        <dl>
+          <dt className="surtitre">{s.needs}</dt>
+          <dd>
+            <Bullets items={copy.needs} />
+          </dd>
         </dl>
       </div>
 
@@ -252,7 +235,7 @@ function LockedEntry({ icon, label, reason }: { icon: string; label: string; rea
 }
 
 function Meta({ children }: { children: ReactNode }) {
-  return <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-surface-3 px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2 max-sm:hidden">{children}</span>;
+  return <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-3 px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2 max-sm:hidden">{children}</span>;
 }
 
 export default function SimulationPage() {
@@ -363,15 +346,12 @@ export default function SimulationPage() {
       </aside>
 
       <section aria-labelledby="simulateurs-carte">
-        <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 id="simulateurs-carte" className="surtitre">
-            {s.sims_title}
-          </h3>
-          <p className="text-xs text-fg-3">{s.sims_hint}</p>
-        </div>
+        <h3 id="simulateurs-carte" className="surtitre mb-2.5">
+          {s.sims_title}
+        </h3>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {SIMULATORS.map(({ sim, nav }, i) => (
-            <SimulatorCard key={sim} sim={sim} nav={nav} live={live[sim]} index={i} />
+          {SIMULATORS.map(({ sim, nav }) => (
+            <SimulatorCard key={sim} sim={sim} nav={nav} live={live[sim]} />
           ))}
         </div>
       </section>
@@ -386,7 +366,6 @@ export default function SimulationPage() {
               href={whatif.href}
               icon={whatif.icon}
               label={navLabel("simulation", t)}
-              desc={s.whatif_desc}
               meta={domainLoaded && replayable > 0 ? <Meta>{replayable === 1 ? s.whatif_meta_one : tpl(s.whatif_meta_many, { n: n(replayable) })}</Meta> : undefined}
             />
           ) : (
@@ -397,7 +376,6 @@ export default function SimulationPage() {
               href={chemlib.href}
               icon={chemlib.icon}
               label={navLabel("chemlib", t)}
-              desc={s.chemlib_desc}
               meta={sheets !== null && sheets > 0 ? <Meta>{sheets === 1 ? s.chemlib_meta_one : tpl(s.chemlib_meta_many, { n: n(sheets) })}</Meta> : undefined}
             />
           ) : (

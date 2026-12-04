@@ -292,7 +292,7 @@ function TuileCapacite({ tuile, href, loading }: { tuile: Tuile; href: string | 
     <Link
       href={href}
       aria-busy={loading || undefined}
-      className={`${cls} transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-sec/50 hover:shadow-raised motion-reduce:hover:translate-y-0`}
+      className={`${cls} transition-colors duration-150 hover:border-sec/50`}
     >
       {corps}
     </Link>

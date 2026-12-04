@@ -321,7 +321,7 @@ export default function IncidentsPage() {
     ) : null;
 
   return (
-    <div className="flex animate-fade-in flex-col gap-4 pb-16">
+    <div className="flex flex-col gap-4 pb-16">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={t.kpi_inc} value={n(actifs.length)} icon={KPI_ICONS.incidents} tint="gray" />
         <StatTile label={m.operations.mosaic.kpi_critical} value={n(actifs.filter((i) => i.sev === "high").length)} icon={UI_ICONS.alert} tint="danger" />

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { resolveProvider } from "@/lib/ai/config";
 import { llmHeaders } from "@/lib/ai/llm-auth";
@@ -63,7 +63,6 @@ export function CopilotSettings({ busy }: { busy: boolean }) {
   return (
     <div id={COPILOT_SETTINGS_ID} className="shrink-0 animate-fade-in border-b border-line bg-surface-2 px-4 py-3 motion-reduce:animate-none">
       <label htmlFor="copilot-model-select" className="surtitre mb-1.5 flex items-center gap-1.5">
-        <Icon path={NAV_ICONS.assistant} size={12} />
         {m.copilot.model}
       </label>
       {/* L'anneau de focus est porté par le cadre : le champ n'a pas de bord propre. */}

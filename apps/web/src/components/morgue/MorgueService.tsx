@@ -259,7 +259,7 @@ export function MorgueService() {
   );
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       {/* --- chiffres clés du service ----------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={m.morgue.sites} value={nf(actifs.length)} sub={tpl(s.mg_sites_open, { n: nf(ouverts.length) })} icon={NAV_ICONS.morgue} tint="gray" />

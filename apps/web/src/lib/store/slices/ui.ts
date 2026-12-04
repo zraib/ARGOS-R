@@ -60,6 +60,16 @@ export interface UiSlice {
   wizInitLL: [number, number] | null;
   /** Signatures sonores activées sur ce poste (messages, autres notifications). */
   sounds: SoundPrefs;
+  /**
+   * Fenêtre des quatre sections posée sur le globe de l'accueil.
+   *
+   * Ouverte à l'ouverture de session et à chaque clic sur le logo ; une fois
+   * refermée, elle le reste pour l'onglet : revenir à l'accueil par « Précédent »
+   * retrouve le globe tel qu'on l'a laissé.
+   */
+  launcherOpen: boolean;
+  openLauncher: () => void;
+  closeLauncher: () => void;
   setLang: (lang: Lang) => void;
   setSound: (kind: keyof SoundPrefs, on: boolean) => void;
   toggleTheme: () => void;
@@ -92,6 +102,9 @@ export const createUiSlice: StateCreator<ArgosState, [], [], UiSlice> = (set, ge
   wizEdit: null,
   wizInitLL: null,
   sounds: DEFAULT_SOUNDS,
+  launcherOpen: true,
+  openLauncher: () => set({ launcherOpen: true }),
+  closeLauncher: () => set({ launcherOpen: false }),
   setSound: (kind, on) =>
     set((s) => {
       const sounds = { ...s.sounds, [kind]: on };

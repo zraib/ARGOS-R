@@ -123,7 +123,6 @@ export function HospinetIAPanel() {
       {/* ---------------- synthèse + repères ---------------- */}
       <Panel
         title={t.hn_ia_title}
-        subtitle={t.hn_ia_subtitle}
         actions={
           <>
             {!busy && <Pill tone={isFallback ? "gray" : "blue"} label={isFallback ? s.ia_source_local : s.ia_source_ai} />}

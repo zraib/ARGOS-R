@@ -53,7 +53,7 @@ export default function IcsPage() {
   const filtered = filtre !== "all" || query.trim() !== "";
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={c.kpi_forms} value={ICS_FORMS.length} icon={NAV_ICONS.plans} tint="gray" />
         <StatTile label={c.kpi_approved} value={count("approved")} icon={UI_ICONS.check} tint="green" />

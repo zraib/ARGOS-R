@@ -10,7 +10,6 @@ export const ANTICIPATION_EN: AnticipationDict = {
   watch: {
     region: "Watch overview",
     alert_title: "National alert level",
-    alert_sub: "National posture and ORSEC plan",
     alert_scale: "Level {n} of 4",
     alert_ladder: "Alert level scale",
     orsec_plan: "ORSEC plan",
@@ -28,8 +27,7 @@ export const ANTICIPATION_EN: AnticipationDict = {
       "No earthquake recorded in the monitored area. To widen the watch, change the area or the minimum magnitude in Seismology.",
     quakes_loading: "Reading the seismic feed…",
     feed_title: "Latest events",
-    feed_sub: "Station feed",
-    feed_empty: "No event logged yet. Station events appear here as soon as they are logged.",
+    feed_empty: "No event logged.",
   },
 
   seis: {
@@ -74,7 +72,7 @@ export const ANTICIPATION_EN: AnticipationDict = {
     offline_text:
       "The indicators below are computed by the IRIS rules engine from live data: they remain usable. IRIS calls the AI engine again each time the situation changes.",
     init_title: "First analysis in progress",
-    init_text: "IRIS is gathering incidents, hospital capacity and resources to compute the risk level.",
+    init_text: "Computing the risk level from incidents, hospital capacity and resources.",
     unchanged: "Analysis unchanged: the situation has not moved since the last computation.",
     score_aria: "Risk score: {n} out of 100",
     score_max: "/ 100",

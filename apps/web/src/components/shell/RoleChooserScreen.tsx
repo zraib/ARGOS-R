@@ -68,14 +68,10 @@ export function RoleChooserScreen() {
     <AuthStage>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         <div>
-          <p className="surtitre flex items-center gap-2 text-accent">
-            <Icon path={UI_ICONS.users} size={13} />
-            {a.step_role}
-          </p>
-          <h1 id={titleId} className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-[22px]">
+          <h1 id={titleId} className="text-lg font-semibold tracking-tight text-fg">
             {m.users.rc_title}
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-fg-2">{m.users.rc_hint}</p>
+          <p className="mt-1 text-sm leading-relaxed text-fg-2">{m.users.rc_hint}</p>
         </div>
 
         <AuthAccount />

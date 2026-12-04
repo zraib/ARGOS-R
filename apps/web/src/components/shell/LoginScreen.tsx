@@ -19,7 +19,6 @@ import { UI_ICONS } from "@/lib/icons";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
-import { SECTIONS, areaLabel, type SectionKey } from "@/lib/nav";
 
 // ============================================================================
 // Écrans d'accès : la scène commune et ses pièces de formulaire
@@ -34,22 +33,10 @@ import { SECTIONS, areaLabel, type SectionKey } from "@/lib/nav";
 const AUTH_LABEL = "mb-1.5 block text-[13px] font-medium text-fg-2";
 const AUTH_INPUT = "input-champ h-11 text-base md:text-sm";
 
-/** Trame et halo de la scène : tirés des tokens, ils suivent le thème. */
-const TRAME = {
-  backgroundImage:
-    "linear-gradient(rgb(var(--line) / 0.6) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--line) / 0.6) 1px, transparent 1px)",
-  backgroundSize: "56px 56px",
-  maskImage: "radial-gradient(110% 85% at 30% 42%, rgb(var(--fg)) 15%, transparent 78%)",
-  WebkitMaskImage: "radial-gradient(110% 85% at 30% 42%, rgb(var(--fg)) 15%, transparent 78%)",
-} as const;
-const HALO = {
-  background: "radial-gradient(48% 42% at 26% 36%, rgb(var(--accent-fill) / 0.11), transparent 72%)",
-} as const;
-
 /**
- * Scène des écrans d'accès : l'identité de la plateforme d'un côté, le geste
- * demandé de l'autre. Sur téléphone, l'identité se réduit à une ligne et le
- * geste prend la place.
+ * Scène des écrans d'accès : l'insigne et le nom de la plateforme, puis le
+ * formulaire dans une carte, puis la mention d'accès restreint. Une colonne,
+ * centrée, du téléphone au grand écran.
  *
  * La langue et le thème se règlent AVANT la session : un opérateur arabophone
  * doit pouvoir lire l'écran de connexion lui-même.
@@ -65,7 +52,7 @@ export function AuthStage({ children }: { children: ReactNode }) {
     // `min-h-dvh` et non `h-screen` : sur mobile la barre d'adresse se rétracte
     // et `100vh` déborde alors de l'écran. La page défile si le contenu dépasse
     // (quinze rôles sur un téléphone).
-    <div className="relative flex min-h-dvh w-full flex-col bg-app font-sans text-fg lg:flex-row">
+    <div className="relative flex min-h-dvh w-full flex-col bg-app font-sans text-fg">
       <div className="absolute end-3 top-3 z-10 flex items-center gap-1.5 sm:end-5 sm:top-5">
         <LanguageSwitch variant="login" />
         <button
@@ -79,57 +66,21 @@ export function AuthStage({ children }: { children: ReactNode }) {
         </button>
       </div>
 
-      <header className="relative isolate flex shrink-0 flex-col overflow-hidden px-5 pb-6 pt-[4.5rem] sm:px-10 lg:sticky lg:top-0 lg:h-dvh lg:flex-1 lg:justify-between lg:p-12 xl:p-16">
-        <div aria-hidden className="absolute inset-0 -z-10" style={TRAME} />
-        <div aria-hidden className="absolute inset-0 -z-10" style={HALO} />
-
-        {/* Garde la colonne centrée en hauteur : le pied occupe le bas. */}
-        <span aria-hidden className="hidden lg:block" />
-
-        <div className="w-full lg:max-w-xl">
-          <div className="flex items-center gap-4 lg:block">
-            <Image
-              src="/iris-logo.png"
-              alt=""
-              width={144}
-              height={144}
-              priority
-              className="h-14 w-14 shrink-0 object-contain lg:h-[132px] lg:w-[132px]"
-            />
-            <div className="min-w-0 lg:mt-9">
-              <p className="text-2xl font-semibold leading-none tracking-[0.3em] text-fg lg:text-[44px]">{t.app}</p>
-              <p className="mt-2 text-[13px] leading-snug text-fg-2 lg:mt-5 lg:max-w-md lg:text-base lg:leading-relaxed">{t.appSub}</p>
-            </div>
+      <main className="flex flex-1 flex-col items-center px-4 pb-8 pt-20 sm:justify-center sm:pt-16">
+        <div className="w-full max-w-[400px]">
+          <div className="mb-6 flex items-center justify-center gap-3">
+            <Image src="/iris-logo.png" alt="" width={96} height={96} priority className="h-12 w-12 shrink-0 object-contain" />
+            <p className="text-xl font-semibold tracking-[0.2em] text-fg">{t.app}</p>
           </div>
-
-          {/* Ce que couvre la plateforme : ses quatre sections, à leur couleur. */}
-          <ul aria-label={m.admin.stage_sections} className="mt-10 hidden grid-cols-2 gap-x-8 gap-y-6 border-t border-line pt-9 lg:grid">
-            {SECTIONS.map((s) => (
-              <li key={s.key} data-section={s.key} className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sec/10 text-sec">
-                  <Icon path={s.icon} size={17} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-fg">{areaLabel(s.key, t)}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-fg-2">{m.shell.sections[s.key as SectionKey].tagline}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="carte p-5 sm:p-7">{children}</div>
+          <footer className="mt-5 flex flex-col items-center gap-1 text-center text-xs leading-snug text-fg-3">
+            <p className="flex items-center gap-1.5">
+              <Icon path={UI_ICONS.shield} size={13} className="shrink-0" />
+              <span>{t.lg_restricted}</span>
+            </p>
+            <p>{t.lg_footer}</p>
+          </footer>
         </div>
-
-        <p className="surtitre hidden lg:block">{t.lg_footer}</p>
-      </header>
-
-      <main className="relative flex flex-1 flex-col rounded-t-2xl border-t border-line bg-surface px-5 pb-5 pt-7 sm:px-10 lg:w-[480px] lg:flex-none lg:rounded-none lg:border-s lg:border-t-0 lg:px-12 lg:pb-8 lg:pt-24 xl:w-[540px] xl:px-16">
-        <div className="mx-auto w-full max-w-[400px] animate-fade-in-up motion-reduce:animate-none lg:my-auto">{children}</div>
-        <footer className="mx-auto mt-10 flex w-full max-w-[400px] flex-col gap-1.5 text-xs leading-snug text-fg-3">
-          <p className="flex items-start gap-2">
-            <Icon path={UI_ICONS.shield} size={14} className="mt-px shrink-0" />
-            <span>{t.lg_restricted}</span>
-          </p>
-          <p className="lg:hidden">{t.lg_footer}</p>
-        </footer>
       </main>
     </div>
   );
@@ -381,10 +332,7 @@ export function LoginScreen() {
   return (
     <AuthStage>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-[22px]">{t.lg_welcome}</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-fg-2">{a.login_sub}</p>
-        </div>
+        <h1 className="text-lg font-semibold tracking-tight text-fg">{t.lg_welcome}</h1>
 
         <div className="flex flex-col gap-4">
           <div>

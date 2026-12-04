@@ -123,7 +123,7 @@ function AssistButtons(props: {
           ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
           : "border-accent/40 bg-accent-fill/10 text-accent hover:bg-accent-fill/20")}
       >
-        <Icon path={applied ? UI_ICONS.check : UI_ICONS.sparkles} className="h-3.5 w-3.5" />
+        <Icon path={applied ? UI_ICONS.check : UI_ICONS.edit} className="h-3.5 w-3.5" />
       </button>
       <button
         type="button" onClick={onRegen} disabled={disabled}

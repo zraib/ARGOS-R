@@ -72,7 +72,7 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
   const total = demo.reduce((a, [, n]) => a + n, 0);
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader
         icon={NAV_ICONS.shelters}
         title={shelter.nom}
@@ -184,7 +184,7 @@ export function ShelterManagement({ sid }: { sid: string }) {
   );
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader back icon={NAV_ICONS.shelters} title={m.resp.manage_shelter} subtitle={`${shelter.nom} — ${shelter.ville}`} />
 
       <Panel title={m.sante.rs_figures} subtitle={shelter.nom}>

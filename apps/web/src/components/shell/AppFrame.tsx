@@ -99,8 +99,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // globalement ou fermé au rôle actif, ou l'écran est réservé à d'autres
   // rôles. Une adresse tapée à la main n'ouvre pas ce que le menu ne montre pas.
   const moduleDisabled = screen !== null && !itemVisible(screen, navCtx);
-  // Un écran « plein cadre » (la carte) occupe toute la surface : ni marge ni défilement.
-  const bleed = screen?.bleed === true && !moduleDisabled;
+  // Un écran « plein cadre » (la carte) occupe toute la surface : ni marge ni
+  // défilement. L'accueil en est un : c'est le globe.
+  const home = pathname === HOME_HREF;
+  const bleed = home || (screen?.bleed === true && !moduleDisabled);
 
   useEffect(() => {
     hydratePrefs();
@@ -218,8 +220,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   // L'onglet du navigateur porte le nom de l'écran : plusieurs onglets IRIS
   // ouverts se distinguent, et un lecteur d'écran annonce où l'on arrive.
-  const marque = `${t.app} — ${m.shell.hub_eyebrow}`;
-  const titreOnglet = ready && pathname !== HOME_HREF ? `${documentTitle(pathname, t)} — ${t.app}` : marque;
+  const titreOnglet = !ready ? t.app : home ? `${m.shell.launcher_globe} — ${t.app}` : `${documentTitle(pathname, t)} — ${t.app}`;
   useEffect(() => {
     if (prefsReady) document.title = titreOnglet;
   }, [prefsReady, titreOnglet]);

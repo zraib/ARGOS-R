@@ -301,11 +301,6 @@ body {
     opacity: 0;
   }
 }
-@keyframes cgc-dash {
-  to {
-    stroke-dashoffset: -16;
-  }
-}
 
 /* Barres de défilement personnalisées pour la coquille sombre */
 .dark *::-webkit-scrollbar {
@@ -791,7 +786,6 @@ body:has(.nav-drawer.est-ouvert) {
 [dir="rtl"] { --tete-dx: -18px; }
 @keyframes tete-in {
   0% { opacity: 0; transform: translateX(var(--tete-dx)) scale(0.55); }
-  70% { opacity: 1; transform: translateX(0) scale(1.06); }
   100% { opacity: 1; transform: none; }
 }
 @keyframes tete-out {
@@ -806,9 +800,9 @@ body:has(.nav-drawer.est-ouvert) {
   0% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(16px) scale(0.96); }
 }
-.anim-tete-in { animation: tete-in 0.26s cubic-bezier(0.3, 1.2, 0.5, 1) both; }
+.anim-tete-in { animation: tete-in 0.2s ease-out both; }
 .anim-tete-out { animation: tete-out 0.18s ease-in both; }
-.anim-fenetre-in { animation: fenetre-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.anim-fenetre-in { animation: fenetre-in 0.2s ease-out both; }
 .anim-fenetre-out { animation: fenetre-out 0.18s ease-in both; }
 @media (prefers-reduced-motion: reduce) {
   .anim-tete-in, .anim-tete-out, .anim-fenetre-in, .anim-fenetre-out { animation-duration: 0.01s; animation-delay: 0s !important; }

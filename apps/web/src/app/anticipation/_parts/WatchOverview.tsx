@@ -137,7 +137,7 @@ export function WatchOverview() {
   return (
     <section aria-label={a.watch.region} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {/* ==== Posture nationale + plan ORSEC ==== */}
-      <Panel title={a.watch.alert_title} subtitle={a.watch.alert_sub} actions={ouvrir("orsec")} className="md:col-span-2 xl:col-span-1">
+      <Panel title={a.watch.alert_title} actions={ouvrir("orsec")} className="md:col-span-2 xl:col-span-1">
         <div className="flex h-full flex-col gap-4 md:max-xl:flex-row md:max-xl:items-center md:max-xl:gap-8">
           <div className="flex min-w-0 items-center gap-4 md:max-xl:flex-1">
             <div aria-hidden className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[34px] font-semibold leading-none tabular-nums ${al.chip}`}>
@@ -241,7 +241,7 @@ export function WatchOverview() {
       </Panel>
 
       {/* ==== Derniers événements du fil ==== */}
-      <Panel title={a.watch.feed_title} subtitle={a.watch.feed_sub} actions={ouvrir("dashboard")}>
+      <Panel title={a.watch.feed_title} actions={ouvrir("dashboard")}>
         {feed.length === 0 ? (
           <EmptyState label={a.watch.feed_empty} />
         ) : (

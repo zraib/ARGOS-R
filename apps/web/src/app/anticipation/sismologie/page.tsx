@@ -113,7 +113,7 @@ export default function SeismologiePage() {
     );
 
   return (
-    <div className="flex animate-fade-in flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* 1. Chiffres clés */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={FLUX_ICONS.activity} tint="blue" label={a.watch.quakes_count} value={fmt.n(quakes.length)} />
@@ -160,7 +160,6 @@ export default function SeismologiePage() {
       <Panel
         flush
         title={a.seis.list_title}
-        subtitle={f.seis_sub}
         actions={<span className="text-xs tabular-nums text-fg-3">{tpl(a.seis.list_count, { n: fmt.n(quakes.length) })}</span>}
       >
         {/* Tableau : à partir de `md`, la densité redevient lisible. */}

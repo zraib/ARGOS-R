@@ -53,7 +53,7 @@ export default function PlansPage() {
   const filtreActif = q !== "" || filtre !== "all";
 
   return (
-    <div className="flex animate-fade-in flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* 1. Chiffres clés */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={a.plans.kpi_total} value={fmt.n(PLANS.length)} icon={NAV_ICONS.plans} tint="blue" />

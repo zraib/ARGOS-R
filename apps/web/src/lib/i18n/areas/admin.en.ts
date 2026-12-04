@@ -13,19 +13,15 @@ export const ADMIN_EN: AdminDict = {
     "Nothing was changed: the IRIS server refused (code {code}). Try again; if it is refused again, report this code to the technical team.",
 
   // --- Access screens (sign-in, first password, role choice) ---
-  stage_sections: "What the platform covers",
-  login_sub: "Sign in with the account issued by your administration.",
   login_busy: "Signing in…",
   pw_show: "Show password",
   pw_hide: "Hide password",
   caps_on: "Caps Lock is on.",
-  step_first_login: "First sign-in",
   pw_rules: "Password rules",
   pw_rule_len: "At least 8 characters",
   pw_rule_match: "Both entries match",
   rule_ok: "met",
   rule_ko: "not met yet",
-  step_role: "Account with several roles",
   rc_error: "The role could not be activated. Try again.",
   rc_busy: "Opening…",
 
@@ -50,7 +46,6 @@ export const ADMIN_EN: AdminDict = {
   ov_modules_off: "Disabled modules",
   ov_modules_all_on: "All modules are enabled.",
   ov_n_of_total: "{n} of {total}",
-  ov_audit_desc: "Every administration action is recorded there; the chain verifies itself.",
   ov_audit_open: "Open the log",
 
   // --- Users ---
@@ -97,7 +92,7 @@ export const ADMIN_EN: AdminDict = {
   st_remove_contact: "Remove this authority",
   st_seis_error: "The alert configuration could not be read: it cannot be saved. Check the connection to the IRIS server, then try again.",
   st_seis_recipients: "Authorities notified: {n}",
-  st_audit_desc: "Each entry carries the fingerprint of the previous one: a modified or removed line breaks the chain, and it shows here.",
+  st_audit_desc: "Each entry carries the fingerprint of the previous one: a modified or removed line breaks the chain.",
   st_audit_count: "Entries verified: {n}",
   st_audit_broken_at: "Broken at entry no. {n}",
   st_audit_error: "The log could not be read. Check the connection to the IRIS server, then try again.",
@@ -171,9 +166,7 @@ export const ADMIN_EN: AdminDict = {
   // --- Profile ---
   pf_prefs: "Display preferences",
   pf_prefs_scope: "Specific to this workstation",
-  pf_lang_desc: "Menus, labels and reading direction.",
   pf_theme: "Theme",
-  pf_theme_desc: "Dark for an operations room, light in daylight.",
   pf_theme_light: "Light",
   pf_theme_dark: "Dark",
   pf_photo_err: "This image could not be read. Choose another one.",

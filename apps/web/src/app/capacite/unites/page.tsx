@@ -93,7 +93,7 @@ function ListeUnites() {
   ];
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={c.units.kpi_total} value={loaded ? n(units.length) : "—"} icon={NAV_ICONS.units} tint="gray" />
         <StatTile label={t.ops_ready} value={loaded ? n(compte.ready) : "—"} icon={UI_ICONS.check} tint="green" />
@@ -174,7 +174,7 @@ function FicheUnite({ unit }: { unit: Unit }) {
   ];
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <section className="carte flex flex-col gap-4 p-4" aria-labelledby="fiche-unite">
         <div className="flex items-start gap-3">
           <button

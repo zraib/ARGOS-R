@@ -42,7 +42,7 @@ export const SANTE_EN: SanteDict = {
   ia_source_ai: "Written by the local AI",
   ia_source_local: "Direct computation",
   ia_offline_title: "Local AI offline",
-  ia_offline_text: "The local model is not responding. The summary is computed directly from the reported figures: the values are exact, only the wording is plainer.",
+  ia_offline_text: "The local model is not responding. The summary is computed directly from the reported figures.",
   ia_facts: "Network markers",
   ia_sum: {
     network: "Hospinet network — permanent facilities: {h}; field hospitals: {c}.",
@@ -139,7 +139,7 @@ export const SANTE_EN: SanteDict = {
   rs_of_total: "of {t}",
   rs_heli_n: "helicopters: {n}",
   rs_figures: "Figures to keep current",
-  rs_figures_hint: "These values feed Hospinet, OPSnet and the map: they are only worth something when up to date.",
+  rs_figures_hint: "These values feed Hospinet, OPSnet and the map. Keep them up to date.",
 
   // --- Supervision ---
   sv_kind_label: "Entity type",

@@ -180,7 +180,7 @@ export function Gauge({
 export function Loading({ children }: { children?: ReactNode }) {
   const m = useModules();
   const note = (
-    <div className="carte animate-fade-in p-6 text-sm text-fg-2" role="status" aria-live="polite">
+    <div className="carte p-6 text-sm text-fg-2" role="status" aria-live="polite">
       {m.resp.loading}
     </div>
   );
@@ -274,8 +274,9 @@ export function RespHeader({
       {/* `basis-56` : le titre RÉCLAME de la place, sinon (basis 0) l'action
           reste sur la première ligne et l'écrase à quelques pixels. */}
       <div className="min-w-0 flex-1 basis-56">
-        <p className="surtitre text-sec">{supervised ? m.sup.viewing : m.resp.my_responsibility}</p>
-        <h2 className="mt-0.5 break-words text-xl font-semibold leading-tight tracking-tight text-fg">{title}</h2>
+        {/* En supervision seulement : rappelle que le tableau est celui d'un autre. */}
+        {supervised && <p className="surtitre mb-0.5 text-sec">{m.sup.viewing}</p>}
+        <h2 className="break-words text-xl font-semibold leading-tight tracking-tight text-fg">{title}</h2>
         <p className="mt-0.5 text-[13px] text-fg-2">{subtitle}</p>
         {(badge || sitrep || meta) && (
           <ul className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
@@ -347,7 +348,7 @@ export function IncidentRows({ items }: { items: readonly { id: string; titre: s
 function Notice({ icon, title, text }: { icon: string; title: string; text: string }) {
   return (
     // `dvh` et carte fluide : à 375 px, une largeur figée de 460 px déborderait.
-    <section className="flex min-h-[60dvh] animate-fade-in items-center justify-center">
+    <section className="flex min-h-[60dvh] items-center justify-center">
       <div className="carte flex w-full max-w-[460px] flex-col items-center gap-3 p-6 text-center sm:p-8">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sec/10 text-sec">
           <Icon path={icon} size={22} />

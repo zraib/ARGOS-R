@@ -40,7 +40,7 @@ apps/web/src/
 ├── app/                      les routes (App Router), rangées par section ;
 │   │                         les écrans composés gardent leurs
 │   │                         sous-composants dans _parts/
-│   ├── page.tsx              l'accueil : les quatre sections
+│   ├── page.tsx              l'accueil : le globe et la fenêtre des sections
 │   ├── anticipation/         veille (accueil), sismologie, prédiction,
 │   │                         analytique, ORSEC, plans
 │   ├── capacite/             vue d'ensemble (accueil), unités, personnel,
@@ -65,6 +65,8 @@ apps/web/src/
 │   ├── ui/                   système de composants : Panel, Segmented,
 │   │                         ScreenCard, StatTile, Table, Modal, Badge, Pill,
 │   │                         ProgressBar, EmptyState, SearchBox, Avatar, Icon
+│   ├── home/                 SectionLauncher : la fenêtre des quatre sections
+│   │                         posée sur le globe de l'accueil
 │   ├── sections/             SectionLanding : page d'accueil d'une section
 │   ├── emblems/              emblèmes des quatre sections (3D sur l'accueil,
 │   │                         image vectorielle ailleurs)
@@ -120,16 +122,18 @@ Deux règles de rangement, vérifiées par le typecheck et les tests :
 
 ## 3. Écrans
 
-La plateforme s'ouvre sur un **accueil à quatre sections** ; chaque écran
-appartient à une seule d'entre elles et son adresse commence par elle. Le
-modèle complet (groupes, rôles, modules) est dans `lib/nav.ts` ; la décision
-est expliquée dans l'[ADR 0015](adr/0015-quatre-sections-et-design-system.md).
+La plateforme s'ouvre sur **le globe** : la carte opérationnelle en plein
+cadre, vue de l'espace, avec la fenêtre des quatre sections posée dessus
+([ADR 0016](adr/0016-globe-accueil.md)). Chaque écran appartient à une seule
+section et son adresse commence par elle. Le modèle complet (groupes, rôles,
+modules) est dans `lib/nav.ts` ; la décision est expliquée dans
+l'[ADR 0015](adr/0015-quatre-sections-et-design-system.md).
 Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 (`apps/web/legacy-routes.mjs`).
 
 | Route | Écran |
 | --- | --- |
-| `/` | accueil : les quatre sections, leurs chiffres, l'accès à chacune |
+| `/` | accueil : le globe (carte opérationnelle en projection globe) et la fenêtre des quatre sections, leurs chiffres, l'accès à chacune |
 | **Anticipation** | |
 | `/anticipation` | veille : niveau d'alerte, séismes récents, fil des événements |
 | `/anticipation/sismologie` | activité sismique CSEM/EMSC en direct |

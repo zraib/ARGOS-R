@@ -91,7 +91,7 @@ export function Notice({
 export function AccessNotice({ title, text }: { title: string; text: string }) {
   const sh = useModules().shell;
   return (
-    <section className="flex min-h-[50dvh] animate-fade-in items-center justify-center motion-reduce:animate-none">
+    <section className="flex min-h-[50dvh] items-center justify-center">
       <div className="carte flex w-full max-w-[420px] flex-col items-center gap-3 p-6 text-center sm:p-8">
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-3 text-fg-2">
           <Icon path={UI_ICONS.shield} size={22} />

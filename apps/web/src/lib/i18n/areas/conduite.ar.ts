@@ -28,7 +28,7 @@ export const CONDUITE_AR: ConduiteDict = {
     none_engaged: "لا وسيلة معبَّأة",
     reco_why: "تصل خلال {eta} د، تغطي {m} من أصل {r} من القدرات المطلوبة، الجاهزية العملياتية {p}.",
     reco_none: "لا توجد وحدة تستجيب لهذا الاحتياج.",
-    reco_reason: "تم تطبيق التوصية — النتيجة {score} من 100، الوصول خلال {eta} د",
+    reco_reason: "تم تطبيق التوصية: النتيجة {score} من 100، الوصول خلال {eta} د",
     apply_reco: "تطبيق التوصية",
     score_max: "من 100",
     ratio: "{a} من {b}",

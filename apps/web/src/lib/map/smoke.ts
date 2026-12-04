@@ -1,4 +1,4 @@
-import type { CustomLayerInterface, CustomRenderMethod, Map as MlMap } from "maplibre-gl";
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MlMap } from "maplibre-gl";
 import maplibregl from "maplibre-gl";
 
 // ============================================================================
@@ -26,6 +26,14 @@ import maplibregl from "maplibre-gl";
 //
 // AUCUNE DÉPENDANCE NOUVELLE (MASTER_PLAN §4.3) : WebGL brut dans une
 // `CustomLayerInterface`, deux nuanceurs.
+//
+// SUR LE GLOBE. La carte n'est plus toujours un Mercator à plat : en vue
+// globe, une matrice ne suffit plus à placer un point. Le nuanceur de sommets
+// emprunte donc à MapLibre sa fonction `projectTile`, fournie pour la
+// projection COURANTE (son prélude et ses définitions) ; le programme est
+// compilé une fois par variante de projection et rangé sous son nom. Les
+// positions restent en Mercator [0..1] : c'est ce qu'attend `projectTile`
+// avec les données de projection par défaut d'une couche personnalisée.
 // ============================================================================
 
 const MAX_PARTICLES = 3200;
@@ -44,20 +52,36 @@ const MAX_PARTICLES = 3200;
  */
 const TIME_SCALE = 120;
 
-type ProjectionMatrix = Parameters<CustomRenderMethod>[1];
+/**
+ * Taille à l'écran du gabarit (en px) sous laquelle la fumée s'éteint, et
+ * celle où elle est pleinement visible. Une bouffée a un plancher de taille
+ * à l'écran : quand le gabarit devient plus petit qu'elle — à l'échelle du
+ * pays, et a fortiori vue de l'espace — le nuage déborderait du périmètre et
+ * se lirait comme une tache plus grande que la zone. En deçà, seuls les
+ * contours du gabarit parlent.
+ */
+export const SMOKE_HIDDEN_PX = 40;
+export const SMOKE_FULL_PX = 120;
 
+type ShaderData = CustomRenderMethodInput["shaderData"];
+
+/**
+ * Corps du nuanceur de sommets. `projectTile` vient du prélude de MapLibre
+ * (`shaderData.vertexShaderPrelude`) : Mercator ou globe selon la vue.
+ */
 const VERT = `
 attribute vec2 a_pos;      // position en coordonnées mercator [0..1]
 attribute float a_life;    // 0 = neuve, 1 = dissipée
 attribute float a_seed;    // graine par particule : taille, teinte, turbulence
 attribute float a_edge;    // 1 = au large, 0 = contre le bord du gabarit
-uniform mat4 u_matrix;
 uniform float u_scale;
 varying float v_life;
 varying float v_seed;
 varying float v_edge;
 void main() {
-  gl_Position = u_matrix * vec4(a_pos, 0.0, 1.0);
+  // Sur le globe, un point de la face cachée sort du volume de vue (le
+  // prélude le repousse au-delà du plan de coupe) : il n'est pas dessiné.
+  gl_Position = projectTile(a_pos);
   // GROSSISSEMENT FORT. Une bouffée qui garde sa taille se lit comme un objet
   // qui s'éloigne — un jet. Un gaz se DILATE : le rayon quadruple sur la vie de
   // la particule, et c'est là que se joue la différence entre un filet de
@@ -102,11 +126,89 @@ void main() {
   gl_FragColor = vec4(col, a);
 }`;
 
-function compile(gl: WebGLRenderingContext | WebGL2RenderingContext, type: number, src: string): WebGLShader {
-  const sh = gl.createShader(type)!;
+type GL = WebGLRenderingContext | WebGL2RenderingContext;
+
+function compile(gl: GL, type: number, src: string): WebGLShader | null {
+  const sh = gl.createShader(type);
+  if (!sh) return null;
   gl.shaderSource(sh, src);
   gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+    console.warn("[carte] nuanceur de fumée refusé :", gl.getShaderInfoLog(sh));
+    gl.deleteShader(sh);
+    return null;
+  }
   return sh;
+}
+
+/** Un programme compilé pour une variante de projection, avec ses emplacements. */
+interface SmokeProgram {
+  program: WebGLProgram;
+  attribs: { pos: number; life: number; seed: number; edge: number };
+  uniforms: Record<
+    | "u_projection_matrix"
+    | "u_projection_fallback_matrix"
+    | "u_projection_tile_mercator_coords"
+    | "u_projection_clipping_plane"
+    | "u_projection_transition"
+    | "u_scale"
+    | "u_core"
+    | "u_tail"
+    | "u_opacity",
+    WebGLUniformLocation | null
+  >;
+}
+
+function buildProgram(gl: GL, shaderData: ShaderData): SmokeProgram | null {
+  // Le prélude et les définitions viennent en tête : les directives `#define`
+  // doivent ouvrir leur ligne.
+  const vs = compile(gl, gl.VERTEX_SHADER, `${shaderData.vertexShaderPrelude}\n${shaderData.define}\n${VERT}`);
+  const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+  if (!vs || !fs) return null;
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.warn("[carte] programme de fumée refusé :", gl.getProgramInfoLog(program));
+    gl.deleteProgram(program);
+    return null;
+  }
+  const u = (name: string) => gl.getUniformLocation(program, name);
+  return {
+    program,
+    attribs: {
+      pos: gl.getAttribLocation(program, "a_pos"),
+      life: gl.getAttribLocation(program, "a_life"),
+      seed: gl.getAttribLocation(program, "a_seed"),
+      edge: gl.getAttribLocation(program, "a_edge"),
+    },
+    uniforms: {
+      u_projection_matrix: u("u_projection_matrix"),
+      u_projection_fallback_matrix: u("u_projection_fallback_matrix"),
+      u_projection_tile_mercator_coords: u("u_projection_tile_mercator_coords"),
+      u_projection_clipping_plane: u("u_projection_clipping_plane"),
+      u_projection_transition: u("u_projection_transition"),
+      u_scale: u("u_scale"),
+      u_core: u("u_core"),
+      u_tail: u("u_tail"),
+      u_opacity: u("u_opacity"),
+    },
+  };
+}
+
+/**
+ * Opacité relative de la fumée selon la taille du gabarit à l'écran : nulle
+ * sous `SMOKE_HIDDEN_PX`, pleine au-delà de `SMOKE_FULL_PX`, fondue entre les
+ * deux.
+ */
+export function smokeVisibility(extentPx: number): number {
+  const t = (extentPx - SMOKE_HIDDEN_PX) / (SMOKE_FULL_PX - SMOKE_HIDDEN_PX);
+  const c = Math.min(1, Math.max(0, t));
+  return c * c * (3 - 2 * c);
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -163,9 +265,13 @@ export class SmokeLayer implements CustomLayerInterface {
   readonly renderingMode = "2d" as const;
 
   private map: MlMap | null = null;
-  private gl: WebGLRenderingContext | WebGL2RenderingContext | null = null;
-  private program: WebGLProgram | null = null;
+  private gl: GL | null = null;
+  /** Programmes par variante de projection (Mercator, globe) : `shaderData.variantName`. */
+  private readonly programs = new Map<string, SmokeProgram | null>();
   private buffer: WebGLBuffer | null = null;
+  /** Matrices de projection en simple précision, réutilisées d'une image à l'autre. */
+  private readonly mainMatrix = new Float32Array(16);
+  private readonly fallbackMatrix = new Float32Array(16);
 
   private readonly px = new Float32Array(MAX_PARTICLES);
   private readonly py = new Float32Array(MAX_PARTICLES);
@@ -201,24 +307,19 @@ export class SmokeLayer implements CustomLayerInterface {
 
   constructor(private readonly onNeedsRepaint: () => void) {}
 
-  onAdd(map: MlMap, gl: WebGLRenderingContext | WebGL2RenderingContext): void {
+  onAdd(map: MlMap, gl: GL): void {
     this.map = map;
     this.gl = gl;
-    const p = gl.createProgram()!;
-    gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, VERT));
-    gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, FRAG));
-    gl.linkProgram(p);
-    this.program = p;
     this.buffer = gl.createBuffer();
   }
 
   onRemove(): void {
     const gl = this.gl;
     if (gl) {
-      if (this.program) gl.deleteProgram(this.program);
+      for (const p of this.programs.values()) if (p) gl.deleteProgram(p.program);
       if (this.buffer) gl.deleteBuffer(this.buffer);
     }
-    this.program = null;
+    this.programs.clear();
     this.buffer = null;
     this.gl = null;
     this.map = null;
@@ -384,8 +485,29 @@ export class SmokeLayer implements CustomLayerInterface {
     this.seed[i] = Math.random();
   }
 
-  render(gl: WebGLRenderingContext | WebGL2RenderingContext, matrix: ProjectionMatrix): void {
-    if (!this.program || !this.buffer || this.active === 0 || this.ringLen === 0) return;
+  /** Le programme de la projection courante, compilé à la première image qui le demande. */
+  private programFor(gl: GL, shaderData: ShaderData): SmokeProgram | null {
+    const key = shaderData.variantName;
+    if (!this.programs.has(key)) this.programs.set(key, buildProgram(gl, shaderData));
+    return this.programs.get(key) ?? null;
+  }
+
+  render(gl: GL, options: CustomRenderMethodInput): void {
+    if (!this.buffer || this.active === 0 || this.ringLen === 0) return;
+
+    // TAILLE DU GABARIT À L'ÉCRAN. Une unité mercator vaut 512 × 2^zoom
+    // pixels ; sur le globe, MapLibre garde cette échelle au centre de la vue.
+    // Trop petit, le gabarit ne contiendrait pas les bouffées : la fumée
+    // s'efface, et la carte cesse de se redessiner pour elle.
+    const z = this.map?.getZoom() ?? 10;
+    const extentPx = this.extent * 512 * Math.pow(2, z);
+    const visibility = smokeVisibility(extentPx);
+    if (visibility <= 0) {
+      this.lastFrame = 0;
+      return;
+    }
+    const prog = this.programFor(gl, options.shaderData);
+    if (!prog) return;
 
     const now = performance.now();
     const dt = this.lastFrame ? Math.min((now - this.lastFrame) / 1000, 0.05) : 0.016;
@@ -476,25 +598,36 @@ export class SmokeLayer implements CustomLayerInterface {
     }
 
     if (n > 0) {
-      gl.useProgram(this.program);
+      gl.useProgram(prog.program);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
       gl.bufferData(gl.ARRAY_BUFFER, this.vertexData.subarray(0, n * 5), gl.DYNAMIC_DRAW);
 
       const stride = 5 * 4;
-      const bind = (name: string, size: number, offset: number) => {
-        const loc = gl.getAttribLocation(this.program!, name);
+      const bind = (loc: number, size: number, offset: number) => {
+        if (loc < 0) return;
         gl.enableVertexAttribArray(loc);
         gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
       };
-      bind("a_pos", 2, 0);
-      bind("a_life", 1, 8);
-      bind("a_seed", 1, 12);
-      bind("a_edge", 1, 16);
+      bind(prog.attribs.pos, 2, 0);
+      bind(prog.attribs.life, 1, 8);
+      bind(prog.attribs.seed, 1, 12);
+      bind(prog.attribs.edge, 1, 16);
 
-      gl.uniformMatrix4fv(gl.getUniformLocation(this.program, "u_matrix"), false, matrix as Float32Array);
-      gl.uniform3fv(gl.getUniformLocation(this.program, "u_core"), this.core);
-      gl.uniform3fv(gl.getUniformLocation(this.program, "u_tail"), this.tail);
-      gl.uniform1f(gl.getUniformLocation(this.program, "u_opacity"), this.opacity);
+      // Uniformes de projection attendus par `projectTile` : les données par
+      // défaut d'une couche personnalisée prennent des positions Mercator [0..1].
+      // Une variante qui n'en emploie pas un a un emplacement nul : l'appel est sans effet.
+      const pd = options.defaultProjectionData;
+      const un = prog.uniforms;
+      this.mainMatrix.set(pd.mainMatrix);
+      this.fallbackMatrix.set(pd.fallbackMatrix);
+      gl.uniformMatrix4fv(un.u_projection_matrix, false, this.mainMatrix);
+      gl.uniformMatrix4fv(un.u_projection_fallback_matrix, false, this.fallbackMatrix);
+      gl.uniform4f(un.u_projection_tile_mercator_coords, ...pd.tileMercatorCoords);
+      gl.uniform4f(un.u_projection_clipping_plane, ...pd.clippingPlane);
+      gl.uniform1f(un.u_projection_transition, pd.projectionTransition);
+      gl.uniform3fv(un.u_core, this.core);
+      gl.uniform3fv(un.u_tail, this.tail);
+      gl.uniform1f(un.u_opacity, this.opacity * visibility);
       // TAILLE CALÉE SUR L'EMPRISE DU GABARIT À L'ÉCRAN, pas sur une courbe de
       // zoom arbitraire.
       //
@@ -503,12 +636,9 @@ export class SmokeLayer implements CustomLayerInterface {
       // et les bouffées restaient à 10 px — trois mille grains épars sur une
       // nappe de 400 px, autant dire rien.
       //
-      // Une unité mercator vaut 512 × 2^zoom pixels. La bouffée fait un dixième
-      // de l'emprise : la nappe se couvre à toute échelle, du périmètre de
-      // 300 m au panache de 10 km.
-      const z = this.map?.getZoom() ?? 10;
-      const extentPx = this.extent * 512 * Math.pow(2, z);
-      gl.uniform1f(gl.getUniformLocation(this.program, "u_scale"), Math.max(12, Math.min(220, extentPx / 10)));
+      // La bouffée fait un dixième de l'emprise (calculée plus haut) : la nappe
+      // se couvre à toute échelle, du périmètre de 300 m au panache de 10 km.
+      gl.uniform1f(un.u_scale, Math.max(12, Math.min(220, extentPx / 10)));
 
       gl.enable(gl.BLEND);
       // Mélange classique, NON additif : l'additif vire au blanc lumineux et

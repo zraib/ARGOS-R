@@ -169,7 +169,7 @@ export default function AnalytiquePage() {
   ];
 
   return (
-    <div className="flex animate-fade-in flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* 1. Indicateurs. Un indicateur sans source affiche « — » et le dit. */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map((k) => (
@@ -180,7 +180,6 @@ export default function AnalytiquePage() {
       {/* 2. Synthèse : la posture en une phrase, puis les chiffres de la station. */}
       <Panel
         title={ma.synth_title}
-        subtitle={ma.subtitle}
         actions={
           <>
             <span className="text-xs tabular-nums text-fg-3 max-sm:hidden">{tpl(an.as_of, { d: date })}</span>

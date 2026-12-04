@@ -368,7 +368,6 @@ export function HospinetAffecteurIA() {
 
         <Block
           title={t.af_services}
-          subtitle={t.af_services_sub}
           actions={
             <>
               <button type="button" onClick={() => setServices(TOP_DEFAULT.slice())} className="btn-discret cible-tactile px-2.5 py-1 text-xs">
@@ -411,7 +410,7 @@ export function HospinetAffecteurIA() {
                 </p>
               </div>
               <button type="button" onClick={runJustify} disabled={result.empty || justifying} className="btn-secondaire text-[13px]">
-                <Icon path={justifying ? UI_ICONS.loading : UI_ICONS.sparkles} size={14} className={justifying ? "animate-spin motion-reduce:animate-none" : ""} />
+                <Icon path={justifying ? UI_ICONS.loading : UI_ICONS.edit} size={14} className={justifying ? "animate-spin motion-reduce:animate-none" : ""} />
                 {justifying ? t.af_justifying : t.af_justify}
               </button>
             </header>
@@ -431,7 +430,7 @@ export function HospinetAffecteurIA() {
 
           {/* Justification : le texte du modèle local, ou son équivalent calculé. */}
           {(justification || justFallback || justError) && (
-            <Block title={m.hospinet.justification} subtitle={m.hospinet.neutral_summary}>
+            <Block title={m.hospinet.justification}>
               {(justFallback || justError) && <OfflineNote title={t.af_fallback} detail={justError} />}
               <p dir="auto" className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-fg [text-align:match-parent]">
                 {justification ?? fallbackJustification({ ll: originLL, label: originLabel, victims, services, radiusKm: radius, includeFieldHosps: includeField }, result, wording)}

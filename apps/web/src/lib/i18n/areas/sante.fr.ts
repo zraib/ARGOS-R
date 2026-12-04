@@ -52,7 +52,7 @@ export const SANTE_FR = {
   ia_source_ai: "Rédigée par l'IA locale",
   ia_source_local: "Calcul direct",
   ia_offline_title: "IA locale hors ligne",
-  ia_offline_text: "Le modèle local ne répond pas. La synthèse est calculée directement à partir des chiffres déclarés : les valeurs sont exactes, seule la rédaction est plus sobre.",
+  ia_offline_text: "Le modèle local ne répond pas. La synthèse est calculée directement à partir des chiffres déclarés.",
   ia_facts: "Repères du réseau",
   /**
    * Phrases de la synthèse calculée. Chaque compte suit son libellé : aucune
@@ -158,7 +158,7 @@ export const SANTE_FR = {
   rs_of_total: "sur {t}",
   rs_heli_n: "hélicoptères : {n}",
   rs_figures: "Chiffres à tenir à jour",
-  rs_figures_hint: "Ces valeurs alimentent Hospinet, OPSnet et la carte : elles ne valent que si elles sont à jour.",
+  rs_figures_hint: "Ces valeurs alimentent Hospinet, OPSnet et la carte. Tenez-les à jour.",
 
   // --- Supervision ---
   sv_kind_label: "Type d'entité",

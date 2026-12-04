@@ -78,7 +78,7 @@ export function MorgueDashboard({ mid, children }: { mid: string; children?: Rea
   const samplesOf = (r: MortuaryRecord) => (r.samples.length > 0 ? r.samples.map((s) => m.resp.dvi_sample[s]).join(" · ") : "—");
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader
         icon={NAV_ICONS.morgue}
         title={site.nom}
@@ -199,7 +199,7 @@ export function MorgueManagement({ mid }: { mid: string }) {
   };
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader back icon={NAV_ICONS.morgue} title={m.resp.manage_morgue} subtitle={`${site.nom} — ${site.ville}`} />
 
       <SiteForm site={site} onSaved={() => { showToast(m.resp.saved); reload(); }} />

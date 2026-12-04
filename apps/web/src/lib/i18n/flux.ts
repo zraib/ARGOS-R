@@ -9,7 +9,6 @@ import type { Lang } from "@/lib/types";
 export interface FluxDict {
   // --- sismologie ---
   seis_title: string;
-  seis_sub: string;
   seis_region: string;
   seis_region_world: string;
   seis_region_morocco: string;
@@ -39,7 +38,6 @@ export interface FluxDict {
   alert_dismiss: string;
   // --- météo ---
   wx_title: string;
-  wx_sub: string;
   wx_city: string;
   wx_now: string;
   wx_temp: string;
@@ -83,7 +81,6 @@ export interface FluxDict {
 
 const fr: FluxDict = {
   seis_title: "Situation sismique",
-  seis_sub: "Séismes récents — Centre sismologique euro-méditerranéen (CSEM/EMSC)",
   seis_region: "Périmètre",
   seis_region_world: "Monde",
   seis_region_morocco: "Maroc",
@@ -107,11 +104,10 @@ const fr: FluxDict = {
   alert_ma_title: "ALERTE SISMIQUE NATIONALE",
   alert_ma_body: "Séisme enregistré sur le territoire national.",
   alert_ma_sent: "Autorités notifiées par SMS et e-mail :",
-  alert_ma_none: "Aucune autorité configurée — voir Paramètres.",
+  alert_ma_none: "Aucune autorité configurée. Voir les paramètres.",
   alert_view: "Afficher sur la carte",
   alert_dismiss: "Ignorer",
   wx_title: "Météo",
-  wx_sub: "Prévisions par ville — service Open-Meteo",
   wx_city: "Ville",
   wx_now: "Conditions actuelles",
   wx_temp: "Température",
@@ -151,7 +147,6 @@ const fr: FluxDict = {
 
 const en: FluxDict = {
   seis_title: "Seismic situation",
-  seis_sub: "Recent earthquakes — Euro-Mediterranean Seismological Centre (EMSC)",
   seis_region: "Scope",
   seis_region_world: "World",
   seis_region_morocco: "Morocco",
@@ -175,11 +170,10 @@ const en: FluxDict = {
   alert_ma_title: "NATIONAL SEISMIC ALERT",
   alert_ma_body: "Earthquake recorded on national territory.",
   alert_ma_sent: "Authorities notified by SMS and e-mail:",
-  alert_ma_none: "No authority configured — see Settings.",
+  alert_ma_none: "No authority configured. See Settings.",
   alert_view: "Show on map",
   alert_dismiss: "Dismiss",
   wx_title: "Weather",
-  wx_sub: "Forecasts by city — Open-Meteo service",
   wx_city: "City",
   wx_now: "Current conditions",
   wx_temp: "Temperature",
@@ -219,7 +213,6 @@ const en: FluxDict = {
 
 const ar: FluxDict = {
   seis_title: "الوضع الزلزالي",
-  seis_sub: "الزلازل الأخيرة — المركز الأورومتوسطي لعلم الزلازل (CSEM/EMSC)",
   seis_region: "النطاق",
   seis_region_world: "العالم",
   seis_region_morocco: "المغرب",
@@ -243,11 +236,10 @@ const ar: FluxDict = {
   alert_ma_title: "إنذار زلزالي وطني",
   alert_ma_body: "سُجِّل زلزال على التراب الوطني.",
   alert_ma_sent: "تم إشعار السلطات عبر رسائل نصية وبريد إلكتروني:",
-  alert_ma_none: "لا توجد سلطة مُعدَّة — راجع الإعدادات.",
+  alert_ma_none: "لا توجد سلطة مُعدَّة. راجع الإعدادات.",
   alert_view: "عرض على الخريطة",
   alert_dismiss: "تجاهل",
   wx_title: "الطقس",
-  wx_sub: "توقعات حسب المدينة — خدمة Open-Meteo",
   wx_city: "المدينة",
   wx_now: "الأحوال الحالية",
   wx_temp: "درجة الحرارة",

@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/components/map/globe.css";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { POST_DRAG_MIME, parsePostPick } from "@/lib/posts";
 import { FLUX } from "@/lib/i18n/flux";
 import { canReportIncident } from "@/lib/roles";
 import { mayRead } from "@/lib/permissions";
-import { MAP_CENTER, MAP_STYLE, MAP_ZOOM } from "@/lib/map/style";
+import { GLOBE_MAP_STYLE } from "@/lib/map/style";
+import { GLOBE_SPACE, MARKERS_MIN_ZOOM, NATIONAL_VIEW, NO_INSET, surfaceLngLat } from "@/lib/map/globe";
 import { TILES_MODE } from "@/lib/map/tiles";
 import { installPlanStyle, loadPlanStyle } from "@/lib/map/plan";
 import { routeThrough, type RouteResult } from "@/lib/map/routing";
@@ -20,11 +22,13 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { WeatherPopup } from "@/components/flux/WeatherPopup";
 import { nearestCity } from "@/lib/map/cities";
-import { demElevation } from "@/lib/map/canvas/dem";
+import { demElevation, demZoomFor } from "@/lib/map/canvas/dem";
 import { WX_GRADIENT, WX_T_MAX, WX_T_MIN, wxDays, wxFmtTime } from "@/lib/map/canvas/weather-raster";
 import { ACFT_POLL_MS, ACFT_FRAME_MS } from "@/lib/map/canvas/weather-render";
-import { apply3d, applyBase } from "@/components/map/layers/base";
+import { apply3d, applyBase, syncTerrain } from "@/components/map/layers/base";
 import { MarkersRuntime, animateVehicles, setupRoutesLayer, syncMarkers } from "@/components/map/layers/markers";
+import { initialCamera, useHomeCamera } from "@/components/map/parts/useHomeCamera";
+import { mapLocale } from "@/components/map/parts/mapLocale";
 import { dropAircraft, renderAircraft, type AircraftRegistry } from "@/components/map/layers/aircraft";
 import { pulseQuakes, quakePopup, setupQuakeLayers, syncQuakes } from "@/components/map/layers/quakes";
 import { applyMissions, setupMissionLayers } from "@/components/map/layers/missions";
@@ -53,6 +57,7 @@ import {
   sizeWxsCanvas,
   syncCityVisibility,
   tickWeather,
+  weatherAnimating,
 } from "@/components/map/layers/weather";
 
 /**
@@ -63,12 +68,19 @@ import {
  * boucles opérationnelles, mesure, panache NRBC, météo) sous forme de fonctions
  * impératives qui reçoivent la carte et leur objet d'état — testables et
  * lisibles une par une. Les calculs purs sont dans `lib/map/canvas/`.
+ *
+ * La carte est un GLOBE (`lib/map/globe.ts`). En mode accueil (`home`), elle
+ * part de l'espace tant que la fenêtre des sections est ouverte, et son
+ * habillage (mesure, position du curseur, commandes natives) s'efface
+ * derrière cette fenêtre.
  */
-export function MapCanvas() {
+export function MapCanvas({ home = false }: { home?: boolean }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const readyRef = useRef(false);
   const rafRef = useRef<number>(0);
+  /** Relance la boucle d'animation (elle s'arrête d'elle-même quand plus rien ne bouge). */
+  const relancerRef = useRef<() => void>(() => {});
   // Un objet d'état par couche : ce que le rendu garde entre deux images.
   const markersRt = useRef(new MarkersRuntime());
   const acftRegistry = useRef<AircraftRegistry>(new Map());
@@ -85,6 +97,9 @@ export function MapCanvas() {
   const [wxPopup, setWxPopup] = useState<{ ll: [number, number]; place: string | null } | null>(null);
   const role = useArgos((s) => s.role);
   const openWizard = useArgos((s) => s.openWizard);
+  // Accueil, fenêtre des sections ouverte : l'habillage de la carte s'efface.
+  const launcherOpen = useArgos((s) => s.launcherOpen);
+  const voile = home && launcherOpen;
   // Coordonnées + altitude sous le curseur, écrites directement dans le DOM
   // (aucun re-rendu React à chaque mouvement de souris).
   const latRef = useRef<HTMLSpanElement | null>(null);
@@ -176,30 +191,25 @@ export function MapCanvas() {
   // --- initialisation de la carte (une fois) ---
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    // MapLibre nomme en anglais son canevas, ses repères et ses commandes : on
-    // lui donne ces noms dans la langue de l'écran dès la création.
-    const noms = useArgos.getState().modulesDict.carte;
+    // L'accueil part de l'espace (fenêtre des sections ouverte), le reste du
+    // pays : le cadrage est posé dès la création, sans détour par le pays.
+    const depart = initialCamera(home, containerRef.current);
     const map = new maplibregl.Map({
       container: containerRef.current,
-      locale: {
-        "Map.Title": noms.map_canvas,
-        "Marker.Title": noms.map_marker,
-        "AttributionControl.ToggleAttribution": noms.map_attribution,
-        "AttributionControl.MapFeedback": noms.map_feedback,
-        "NavigationControl.ResetBearing": noms.compass,
-        "NavigationControl.ZoomIn": noms.zoom_in,
-        "NavigationControl.ZoomOut": noms.zoom_out,
-        "Popup.Close": noms.popup_close,
-      },
+      // MapLibre nomme en anglais son canevas, ses repères et ses commandes :
+      // on lui donne ces noms dans la langue de l'écran dès la création.
+      locale: mapLocale(useArgos.getState().modulesDict.carte),
       // Clone profond : MapLibre MUTE l'objet style qu'on lui passe — réutiliser
-      // le module MAP_STYLE tel quel casse toute reconstruction de la carte
-      // (remontage React/Fast Refresh → carte sans style).
-      style: structuredClone(MAP_STYLE),
-      center: MAP_CENTER,
-      zoom: MAP_ZOOM,
-      pitch: 0,
+      // le module tel quel casse toute reconstruction de la carte (remontage
+      // React/Fast Refresh → carte sans style).
+      style: structuredClone(GLOBE_MAP_STYLE),
+      center: depart.view.center,
+      zoom: depart.view.zoom,
+      pitch: depart.view.pitch,
+      bearing: depart.view.bearing,
       attributionControl: { compact: true },
     });
+    map.setPadding(depart.padding);
     mapRef.current = map;
     // Le centre de la vue se lit hors de ce composant (point de départ d'une
     // simulation posé « au centre de la carte »).
@@ -229,32 +239,52 @@ export function MapCanvas() {
         btn.setAttribute("aria-label", nom);
         btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin:auto"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 1.5v3 M12 19.5v3 M1.5 12h3 M19.5 12h3"/></svg>`;
         centerBtnRef.current = btn;
-        btn.addEventListener("click", () => map.easeTo({ center: MAP_CENTER, zoom: MAP_ZOOM, pitch: 0, bearing: 0, duration: 900 }));
+        // Retour au cadrage national, d'où qu'on soit sur le globe : un vol
+        // plutôt qu'un glissé, qui depuis l'autre face traverserait la planète.
+        // La vue « 3D » garde son inclinaison.
+        btn.addEventListener("click", () => {
+          const pitch = useArgos.getState().map3d ? map.getPitch() : NATIONAL_VIEW.pitch;
+          map.flyTo({ ...NATIONAL_VIEW, pitch, padding: NO_INSET, duration: 1400, essential: false });
+        });
         div.appendChild(btn);
         return div;
       },
       onRemove() {},
     };
     map.addControl(centerCtrl, "bottom-right");
+    // Zoom, boussole et recentrage s'effacent derrière la fenêtre des sections
+    // de l'accueil (`globe.css`) ; la mention des sources, elle, reste.
+    map.getContainer().querySelectorAll(".maplibregl-ctrl-group").forEach((el) => el.classList.add("carte-ctrl-voilable"));
 
     // (Maj + clic droit : géré par onContextMenu sur le conteneur React —
     // indépendant du pipeline d'événements interne de MapLibre.)
 
     // Lecture continue de la position du curseur (+ altitude via le MNT).
+    // Dans l'espace, à côté du globe, il n'y a ni position ni altitude.
     map.on("mousemove", (e) => {
-      if (latRef.current) latRef.current.textContent = `${e.lngLat.lat.toFixed(5)}°`;
-      if (lngRef.current) lngRef.current.textContent = `${e.lngLat.lng.toFixed(5)}°`;
-      // Altitude : échantillon MNT (asynchrone, tuiles mises en cache).
+      const ll = surfaceLngLat(map, e.point.x, e.point.y);
+      if (latRef.current) latRef.current.textContent = ll ? `${ll[1].toFixed(5)}°` : "—";
+      if (lngRef.current) lngRef.current.textContent = ll ? `${ll[0].toFixed(5)}°` : "—";
+      // Altitude : échantillon MNT (asynchrone, tuiles mises en cache), à la
+      // finesse que le zoom justifie — rien n'est demandé vu de l'espace.
       const seq = ++altSeqRef.current;
-      void demElevation(e.lngLat.lng, e.lngLat.lat).then((alt) => {
+      const z = demZoomFor(map.getZoom());
+      if (!ll || z === null) {
+        if (altRef.current) altRef.current.textContent = "—";
+        return;
+      }
+      void demElevation(ll[0], ll[1], z).then((alt) => {
         if (seq !== altSeqRef.current || !altRef.current) return; // résultat périmé
         altRef.current.textContent = alt == null ? "—" : tpl(useArgos.getState().modulesDict.carte.val_m, { v: Math.round(alt) });
       });
     });
 
     // Clic sur la carte : en mode mesure → ajoute un point ; sinon → sélectionne
-    // un séisme si le clic tombe sur un marqueur (bandeau de détail).
+    // un séisme si le clic tombe sur un marqueur (bandeau de détail). Un clic
+    // dans l'espace, à côté du globe, ne pose rien : MapLibre le ramènerait
+    // sur l'horizon de la planète.
     map.on("click", (e) => {
+      if (!surfaceLngLat(map, e.point.x, e.point.y)) return;
       // Un chip de la boîte à outils est armé : ce clic pose le poste ici.
       const armed = useArgos.getState().armedPost;
       if (armed) {
@@ -304,28 +334,57 @@ export function MapCanvas() {
     readyRef.current = true;
     syncMarkers(markersRt.current, map);
 
-    // Boucle d'animation : convois, pulsation sismique, étiquettes de villes,
-    // défilement météo. Une seule rAF pour toute la carte.
-    let last = performance.now();
+    // Boucle d'animation : convois, pulsation sismique, défilement météo. Une
+    // seule rAF pour toute la carte — et seulement tant que quelque chose
+    // bouge. Sans convoi, sans séisme affiché, sans météo, elle s'arrête : la
+    // pulsation sismique réécrit un style, et chaque réécriture redessine tout
+    // le globe ; à vide, la carte ne doit plus rien redessiner tant qu'on n'y
+    // touche pas. Un changement du magasin la relance.
+    const anime = () => {
+      const st = useArgos.getState();
+      const convois = st.layers.vehicles && st.vehRoutes.length > 0;
+      const seismes = st.quakesOn && st.quakes.length > 0;
+      return convois || seismes || weatherAnimating(wx, st.wxLayers);
+    };
+    let last = 0;
     let lastPulse = 0;
+    let tourne = false;
     const step = (now: number) => {
-      const dt = (now - last) / 1000;
+      // Première image après une relance : pas de saut des convois ni des heures.
+      const dt = last ? (now - last) / 1000 : 0;
       last = now;
       animateVehicles(markersRt.current, dt);
-      // Pulsation « ping sonar » + étiquettes de villes (throttle ~15 fps).
+      // Pulsation « ping sonar » (throttle ~15 fps).
       if (now - lastPulse > 66) {
         lastPulse = now;
-        const m = mapRef.current;
-        if (m) {
-          pulseQuakes(m, now);
-          syncCityVisibility(wx, m);
-        }
+        const st = useArgos.getState();
+        if (st.quakesOn && st.quakes.length > 0) pulseQuakes(map, now);
       }
-      tickWeather(wx, mapRef.current, dt, now, onWxStep);
+      tickWeather(wx, map, dt, now, onWxStep);
+      if (anime()) rafRef.current = requestAnimationFrame(step);
+      else tourne = false;
+    };
+    const relancer = () => {
+      if (tourne || !anime()) return;
+      tourne = true;
+      last = 0;
       rafRef.current = requestAnimationFrame(step);
     };
+    relancerRef.current = relancer;
+    const desabonner = useArgos.subscribe(relancer);
     cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(step);
+    relancer();
+    // Les étiquettes de villes et les repères opérationnels dépendent du zoom :
+    // suivis au zoom, pas à l'image. Vu de l'espace, les repères se retirent
+    // (une classe sur le conteneur, aucun repère reconstruit).
+    const suivreZoom = () => {
+      syncCityVisibility(wx, map);
+      map.getContainer().classList.toggle("carte-loin", map.getZoom() < MARKERS_MIN_ZOOM);
+    };
+    suivreZoom();
+    map.on("zoom", suivreZoom);
+    // Le relief n'est posé qu'au zoom où il se voit (`TERRAIN_MIN_ZOOM`).
+    map.on("zoom", () => syncTerrain(map, useArgos.getState().map3d));
 
     // La ligne d'itinéraires + terrain + bascules de fond ont besoin du style
     // analysé. On s'accroche au premier signal de disponibilité (`styledata` se
@@ -422,6 +481,8 @@ export function MapCanvas() {
     if (containerRef.current) ro.observe(containerRef.current);
 
     return () => {
+      desabonner();
+      relancerRef.current = () => {};
       retirerCentre();
       ro.disconnect();
       clearInterval(setupTimer);
@@ -442,6 +503,19 @@ export function MapCanvas() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // --- accueil : la caméra suit la fenêtre des sections (après la création de la carte) ---
+  useHomeCamera(mapRef, containerRef, home);
+
+  // --- accueil, fenêtre ouverte : zoom, boussole et recentrage s'effacent (`globe.css`) ---
+  useEffect(() => {
+    const host = containerRef.current;
+    if (!host) return;
+    host.classList.toggle("carte-voile", voile);
+    host.querySelectorAll<HTMLElement>(".carte-ctrl-voilable").forEach((el) => {
+      el.inert = voile;
+    });
+  }, [voile]);
 
   // --- le nom des éléments natifs suit la langue ---
   // MapLibre nomme son canevas et ses boutons une fois, à leur création : quand
@@ -609,15 +683,20 @@ export function MapCanvas() {
   }, [fireDone, fireSim]);
 
   // --- grilles météo : nationale dense, mondiale, visibilité des couches ---
+  // Chacune peut redonner du travail à la boucle d'animation, arrêtée faute
+  // de mouvement : elle est relancée (sans effet si rien n'est à animer).
   useEffect(() => {
     loadNationalSeries(wxRt.current, mapRef.current, wxGrid, onWxStep);
+    relancerRef.current();
   }, [wxGrid]);
   useEffect(() => {
     loadWorldSeries(wxRt.current, mapRef.current, wxWorld);
+    relancerRef.current();
   }, [wxWorld]);
   useEffect(() => {
     const map = mapRef.current;
     if (map && readyRef.current) applyWeatherVisibility(wxRt.current, map, wxLayers);
+    relancerRef.current();
   }, [wxLayers]);
 
   // --- re-tentative des grilles météo : si une couche est active alors qu'une
@@ -713,23 +792,26 @@ export function MapCanvas() {
         if (!pick || !map || !host || !useArgos.getState().mapEdit) return;
         e.preventDefault();
         const rect = host.getBoundingClientRect();
-        const ll = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
-        useArgos.getState().setPendingPost({ ...pick, ll: [ll.lng, ll.lat] });
+        // Lâché dans l'espace, à côté du globe : aucun poste n'est posé.
+        const ll = surfaceLngLat(map, e.clientX - rect.left, e.clientY - rect.top);
+        if (ll) useArgos.getState().setPendingPost({ ...pick, ll });
       }}
       onContextMenu={(e) => {
-        // Maj + clic droit : menu contextuel du point visé.
+        // Maj + clic droit : menu contextuel du point visé — sur la Terre
+        // seulement, et pas derrière la fenêtre des sections de l'accueil.
         if (!e.shiftKey) return;
         e.preventDefault();
         const map = mapRef.current, host = containerRef.current;
-        if (!map || !host) return;
+        if (!map || !host || voile) return;
         const rect = host.getBoundingClientRect();
         const x = e.clientX - rect.left, y = e.clientY - rect.top;
-        const ll = map.unproject([x, y]);
-        setCtxMenu({ x, y, ll: [ll.lng, ll.lat] });
+        const ll = surfaceLngLat(map, x, y);
+        if (ll) setCtxMenu({ x, y, ll });
       }}
     >
-      {/* `h-full` et non `absolute inset-0` : MapLibre impose `position: relative` à son conteneur. */}
-      <div ref={containerRef} className="h-full w-full" />
+      {/* `h-full` et non `absolute inset-0` : MapLibre impose `position: relative` à son conteneur.
+          Le fond est le vide autour du globe : la carte ne le peint pas. */}
+      <div ref={containerRef} className="h-full w-full" style={{ background: GLOBE_SPACE }} />
 
       {/* Menu contextuel (Maj + clic droit) : actions sur le point visé */}
       {ctxMenu && (
@@ -786,7 +868,12 @@ export function MapCanvas() {
           de mesure, outil de mesure, position du curseur. Empilés, ils ne se
           recouvrent à aucune largeur ; le coin bas de fin reste aux commandes
           natives et aux boutons flottants de la coquille. */}
-      <div className="pointer-events-none absolute bottom-2 start-2 z-10 flex w-[calc(100%-1rem)] flex-col items-start gap-1.5 lg:bottom-3 lg:start-3 lg:w-[calc(100%-13rem)]">
+      <div
+        inert={voile}
+        className={`pointer-events-none absolute bottom-2 start-2 z-10 flex w-[calc(100%-1rem)] flex-col items-start gap-1.5 transition-opacity duration-150 motion-reduce:transition-none lg:bottom-3 lg:start-3 lg:w-[calc(100%-13rem)] ${
+          voile ? "opacity-0" : ""
+        }`}
+      >
         {/* Ligne de temps météo : jours cliquables, lecture, curseur sur le
             dégradé de température. */}
         {wxOn && wxGrid && (
@@ -800,7 +887,7 @@ export function MapCanvas() {
                     key={d.date}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => { wxRt.current.anim.idx = d.idx; wxRt.current.anim.lastInt = -2; setWxTimeIdx(d.idx); }}
+                    onClick={() => { wxRt.current.anim.idx = d.idx; wxRt.current.anim.lastInt = -2; setWxTimeIdx(d.idx); relancerRef.current(); }}
                     className={`min-h-11 min-w-0 flex-1 truncate rounded-md px-1 text-[12px] font-semibold transition-colors focus-visible:-outline-offset-2 lg:min-h-7 ${
                       active ? MAP_BTN_ON : "text-fg-2 hover:bg-surface-3 hover:text-fg"
                     }`}
@@ -814,7 +901,7 @@ export function MapCanvas() {
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={() => { const p = !wxPlaying; setWxPlaying(p); wxRt.current.anim.playing = p; }}
+                onClick={() => { const p = !wxPlaying; setWxPlaying(p); wxRt.current.anim.playing = p; relancerRef.current(); }}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-fill text-accent-on transition-opacity hover:opacity-90 lg:h-8 lg:w-8"
                 aria-label={wxPlaying ? FLUX[lang].wx_pause : FLUX[lang].wx_play}
                 title={wxPlaying ? FLUX[lang].wx_pause : FLUX[lang].wx_play}
@@ -833,6 +920,7 @@ export function MapCanvas() {
                     wxRt.current.anim.idx = v;
                     wxRt.current.anim.lastInt = -2; // force la ré-application du pas
                     setWxTimeIdx(v);
+                    relancerRef.current();
                   }}
                   className={`wx-range w-full ${wxLayers.temp ? "" : "wx-range-neutre"}`}
                   style={wxLayers.temp ? { background: WX_GRADIENT } : undefined}

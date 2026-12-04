@@ -156,7 +156,7 @@ export default function ParametresPage() {
 
   // Rubriques (alertes sismiques et audit n'apparaissent qu'avec une session API).
   const sections: { id: Rubrique; label: string; icon: string; hidden?: boolean }[] = [
-    { id: "ai", label: a.st_nav_ai, icon: NAV_ICONS.assistant },
+    { id: "ai", label: a.st_nav_ai, icon: UI_ICONS.copilot },
     { id: "types", label: m.settings.types_title, icon: NAV_ICONS.incidents },
     { id: "flags", label: a.st_nav_flags, icon: NAV_ICONS.dashboard },
     { id: "seis", label: m.settings.seis_title, icon: NAV_ICONS.seismic, hidden: !apiConnected },
@@ -170,7 +170,7 @@ export default function ParametresPage() {
   return (
     // Marge basse : les boutons d'enregistrement, en fin de panneau, doivent
     // pouvoir défiler au-dessus des boutons flottants.
-    <section className="mx-auto flex w-full max-w-[1400px] animate-fade-in flex-col gap-4 motion-reduce:animate-none">
+    <section className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
       {/* Disposition « réglages » : liste des rubriques à gauche, contenu à
           droite. Sous `lg`, la liste devient une barre horizontale défilante. */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[232px_minmax(0,1fr)]">
@@ -347,7 +347,7 @@ export default function ParametresPage() {
                   const on = flags[k] !== false;
                   // L'assistant n'a pas d'écran, donc pas d'entrée de navigation :
                   // c'est le seul module réglable sans pictogramme de menu.
-                  const icone = navItem(k)?.icon ?? NAV_ICONS.assistant;
+                  const icone = navItem(k)?.icon ?? UI_ICONS.copilot;
                   return (
                     <li key={k} className="flex items-center gap-3 border-b border-line/60 px-4 py-2.5">
                       <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-3 ${on ? "text-fg-2" : "text-fg-3"}`}>

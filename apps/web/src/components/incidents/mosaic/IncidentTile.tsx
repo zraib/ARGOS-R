@@ -56,7 +56,7 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
     <Link
       href={incidentHref(i.id)}
       prefetch={false}
-      className="carte group relative flex h-full flex-col gap-2.5 overflow-hidden p-3.5 text-fg transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-line-strong hover:shadow-raised motion-reduce:hover:translate-y-0"
+      className="carte group relative flex h-full flex-col gap-2.5 overflow-hidden p-3.5 text-fg transition-colors duration-150 hover:border-line-strong"
     >
       {critical && <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-danger-500" />}
 

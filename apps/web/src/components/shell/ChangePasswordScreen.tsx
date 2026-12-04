@@ -71,12 +71,8 @@ export function ChangePasswordScreen() {
     <AuthStage>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
         <div>
-          <p className="surtitre flex items-center gap-2 text-accent">
-            <Icon path={UI_ICONS.key} size={13} />
-            {a.step_first_login}
-          </p>
-          <h1 className="mt-2 text-xl font-semibold tracking-tight text-fg sm:text-[22px]">{m.users.cp_title}</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-fg-2">{m.users.cp_hint}</p>
+          <h1 className="text-lg font-semibold tracking-tight text-fg">{m.users.cp_title}</h1>
+          <p className="mt-1 text-sm leading-relaxed text-fg-2">{m.users.cp_hint}</p>
         </div>
 
         <AuthAccount />

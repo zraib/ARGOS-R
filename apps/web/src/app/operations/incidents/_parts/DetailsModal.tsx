@@ -227,7 +227,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h3 className={`flex items-center gap-1.5 ${MICRO}`}>
-              <Icon path={UI_ICONS.sparkles} size={13} className="text-accent" />
+              <Icon path={UI_ICONS.activity} size={13} className="text-fg-3" />
               {dt.ai_title}
             </h3>
             <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-fg-3" aria-live="polite">

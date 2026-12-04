@@ -132,7 +132,7 @@ export default function HospinetPage() {
   };
 
   return (
-    <div className="flex animate-fade-in flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* --- chiffres clés du réseau ---------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={t.hn_facilities} value={nf(hospitals.length)} icon={NAV_ICONS.hospitals} tint="gray" />

@@ -8,6 +8,7 @@
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { MAP_GOLD, MAP_STATE } from "@/lib/map/palette";
+import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
 
 /**
  * Trace les boucles ouvertes : un segment de l'unité engagée vers son
@@ -75,6 +76,8 @@ export function setupMissionLayers(map: maplibregl.Map): void {
         id: "missions-line",
         type: "line",
         source: "missions",
+        // Comme les repères qu'elles relient, les boucles se retirent vu de l'espace.
+        minzoom: MARKERS_MIN_ZOOM,
         filter: ["!=", ["get", "state"], "issued"],
         paint: { "line-color": stateColor, "line-width": 3, "line-opacity": 0.9 },
       });
@@ -82,6 +85,7 @@ export function setupMissionLayers(map: maplibregl.Map): void {
         id: "missions-line-pending",
         type: "line",
         source: "missions",
+        minzoom: MARKERS_MIN_ZOOM,
         filter: ["==", ["get", "state"], "issued"],
         paint: { "line-color": stateColor, "line-width": 2.5, "line-dasharray": [1.5, 1.5], "line-opacity": 0.85 },
       });

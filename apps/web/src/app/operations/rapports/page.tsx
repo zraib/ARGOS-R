@@ -164,7 +164,7 @@ export default function RapportsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={m.reports.kpi_published} value={reports === null ? "—" : rows.length} icon={NAV_ICONS.reports} tint="gray" />
         <StatTile label={m.reports.kpi_overdue} value={missing.length} icon={FLUX_ICONS.clock} tint={missing.length > 0 ? "danger" : "gray"} />

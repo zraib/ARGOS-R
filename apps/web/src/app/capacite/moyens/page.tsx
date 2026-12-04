@@ -63,7 +63,7 @@ export default function InventairePage() {
   const bas = `font-semibold ${ETAT_TEXTE.critique}`;
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={m.equip.kpi_refs} value={chiffre(refs)} icon={NAV_ICONS.res} tint="gray" />
         <StatTile label={m.equip.kpi_ok} value={chiffre(okCount)} icon={UI_ICONS.check} tint="green" />

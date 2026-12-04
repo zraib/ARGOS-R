@@ -210,7 +210,7 @@ export default function ProfilPage() {
   return (
     // Marge basse : le dernier bouton doit pouvoir défiler au-dessus des
     // boutons flottants.
-    <section className="mx-auto grid w-full max-w-5xl animate-fade-in grid-cols-1 items-start gap-4 motion-reduce:animate-none lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+    <section className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-4">
         {/* Identité éditable : photo + nom affiché */}
         <Panel title={m.users.identity}>
@@ -286,12 +286,12 @@ export default function ProfilPage() {
         {/* Préférences d'affichage : propres à ce poste */}
         <Panel title={a.pf_prefs} subtitle={a.pf_prefs_scope} flush>
           <div className="divide-y divide-line/60">
-            <SettingRow label={a.lang_label} description={a.pf_lang_desc}>
+            <SettingRow label={a.lang_label}>
               <div className="w-full sm:w-80">
                 <LanguageSwitch variant="sidebar" />
               </div>
             </SettingRow>
-            <SettingRow label={a.pf_theme} description={a.pf_theme_desc}>
+            <SettingRow label={a.pf_theme}>
               <Segmented
                 label={a.pf_theme}
                 value={dark ? "dark" : "light"}

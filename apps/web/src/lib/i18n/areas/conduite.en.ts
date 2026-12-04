@@ -28,7 +28,7 @@ export const CONDUITE_EN: ConduiteDict = {
     none_engaged: "No unit committed",
     reco_why: "Arrives in {eta} min, covers {m} of {r} required capabilities, operational readiness {p}.",
     reco_none: "No unit fits this need.",
-    reco_reason: "Recommendation applied — score {score} out of 100, arrival in {eta} min",
+    reco_reason: "Recommendation applied: score {score} out of 100, arrival in {eta} min",
     apply_reco: "Apply the recommendation",
     score_max: "out of 100",
     ratio: "{a} of {b}",

@@ -25,7 +25,7 @@ export function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
-export type Props = { className?: string; bare?: boolean };
+export type Props = { className?: string };
 
 // ---------- tons ----------
 export type ToneFill = "critique" | "tendu" | "nominal" | "neutre";

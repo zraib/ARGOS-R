@@ -130,7 +130,7 @@ export default function SupervisionPage() {
   if (!isSuperAdmin(role)) {
     return (
       // `dvh` et carte fluide : à 375 px, une largeur figée déborderait.
-      <section className="flex min-h-[60dvh] animate-fade-in items-center justify-center">
+      <section className="flex min-h-[60dvh] items-center justify-center">
         <div className="carte flex w-full max-w-[420px] flex-col items-center gap-3 p-6 text-center sm:p-8">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-3 text-fg-2">
             <Icon path={UI_ICONS.shield} size={22} />
@@ -145,7 +145,7 @@ export default function SupervisionPage() {
   // --- entité ouverte : on rend le tableau de bord DU responsable ----------
   if (selected) {
     return (
-      <section className="flex animate-fade-in flex-col gap-4">
+      <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => setSelected(null)} className="btn-discret cible-tactile -ms-2 text-[13px]">
             {/* La flèche de retour suit le sens de lecture (RTL en arabe). */}
@@ -171,7 +171,7 @@ export default function SupervisionPage() {
   const lateness = (overdueMin: number, never: boolean) => (never ? t.sit_never : tpl(s.sv_late_by, { h: Math.max(1, Math.round(overdueMin / 60)) }));
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={s.sv_entities} value={n(total)} icon={UI_ICONS.shield} tint="gray" />
         <StatTile label={s.sv_late} value={n(late.length)} sub={tpl(s.rs_of_total, { t: n(total) })} icon={UI_ICONS.alert} tint={late.length > 0 ? "danger" : "green"} />

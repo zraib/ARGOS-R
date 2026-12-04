@@ -2,7 +2,7 @@
 
 import { Suspense, lazy, useCallback, useMemo } from "react";
 import { Icon } from "@/components/ui/Icon";
-import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { UI_ICONS } from "@/lib/icons";
 import { Pill } from "@/components/ui/Pill";
 import { useDict, type AiMessage, useModules, useArgos } from "@/lib/store";
 import type { Incident } from "@/lib/types";
@@ -102,7 +102,7 @@ export function CopilotMessage({
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-fill/15 text-accent">
-          <Icon path={NAV_ICONS.assistant} size={13} />
+          <Icon path={UI_ICONS.copilot} size={13} />
         </span>
         {msg.provider && (
           <span className="max-w-[60%] truncate font-mono text-[11px] text-fg-3" title={msg.provider}>

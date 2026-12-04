@@ -142,10 +142,7 @@ export function ResultPanel({
           )}
 
           <div>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <h3 className="surtitre">{w.horizons}</h3>
-              <p className="text-xs text-fg-3">{m.horizons_sub}</p>
-            </div>
+            <h3 className="surtitre">{w.horizons}</h3>
             <ul className="mt-2 grid gap-2 sm:grid-cols-3">
               {horizons.map((h) => (
                 <HorizonRow key={h.key} label={h.label} base={h.base.score} sim={h.sim.score} delta={h.sim.deltaScore} probLabel={probabilityText(h.sim, m, f)} />
@@ -170,7 +167,7 @@ export function ResultPanel({
       </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-        <Panel title={w.impact_zones} subtitle={m.zones_sub} flush>
+        <Panel title={w.impact_zones} flush>
           <ul className="divide-y divide-line">
             {impact.simulated.regions.map((r) => {
               const base = r.score - r.delta;
@@ -193,7 +190,7 @@ export function ResultPanel({
           </ul>
         </Panel>
 
-        <Panel title={w.recommended_actions} subtitle={m.actions_sub} flush>
+        <Panel title={w.recommended_actions} flush>
           <ol className="divide-y divide-line">
             {impact.topActions.map((a, i) => (
               <li key={a.key} className="flex items-start gap-3 px-4 py-3">

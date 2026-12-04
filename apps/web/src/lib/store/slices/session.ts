@@ -164,6 +164,8 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       sessionUser: init.sessionUser,
       mustChangePassword: init.mustChangePassword,
       mustChooseRole: init.mustChooseRole,
+      // Une session neuve arrive sur le globe, fenêtre des sections ouverte.
+      launcherOpen: true,
       // Séparateur inter-comptes : CHAQUE utilisateur voit SON historique
       // Copilot (et personne d'autre). Si le compte n'a pas encore utilisé
       // le Copilot → [], c'est un chat NEUF, pas l'historique du précédent.

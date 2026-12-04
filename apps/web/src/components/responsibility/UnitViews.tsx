@@ -52,7 +52,7 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
   const level = readinessLevel(unit.readiness);
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader
         icon={NAV_ICONS.units}
         title={unit.nom}
@@ -133,7 +133,7 @@ function UnitForm({ unit }: { unit: Unit }) {
   };
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader back icon={NAV_ICONS.units} title={m.resp.manage_unit} subtitle={`${unit.nom} — ${unit.ville}`} />
 
       <Panel title={m.resp.u_posture_block} subtitle={m.sante.rs_figures} actions={<Pill tone={DISPO_TONE[form.dispo]} label={dispoLabel(form.dispo, t)} />}>

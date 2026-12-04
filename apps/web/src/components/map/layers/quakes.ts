@@ -8,7 +8,7 @@ import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
 import { formatNumber, labelValue } from "@/lib/i18n/format";
-import { qLocalTime, esc, qMagHex, QUAKE_COLOR, QUAKE_HALO_R, QUAKE_DOT_R } from "@/lib/map/canvas/quakes";
+import { qLocalTime, esc, qMagHex, QUAKE_COLOR, QUAKE_HALO_R, QUAKE_DOT_R, quakePulseRadius } from "@/lib/map/canvas/quakes";
 import type { Lang } from "@/lib/types";
 import type { ArgosState } from "@/lib/store";
 
@@ -79,7 +79,7 @@ export function syncQuakes(map: maplibregl.Map, quakes: Quake[], quakesOn: boole
 export function pulseQuakes(map: maplibregl.Map, now: number): void {
   if (!map.getLayer("quakes-pulse")) return;
   const tt = (now % 1800) / 1800; // 0 → 1
-  map.setPaintProperty("quakes-pulse", "circle-radius", ["*", 1 + tt * 1.6, QUAKE_HALO_R]);
+  map.setPaintProperty("quakes-pulse", "circle-radius", quakePulseRadius(1 + tt * 1.6));
   map.setPaintProperty("quakes-pulse", "circle-opacity", 0.4 * (1 - tt));
 }
 
@@ -114,7 +114,8 @@ export function quakePopup(map: maplibregl.Map, q: Quake, lang: Lang): maplibreg
       </button>
     </div>`;
   el.querySelector("[data-close]")?.addEventListener("click", () => useArgos.getState().selectQuake(null));
-  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 20, maxWidth: "320px", className: "quake-popup" })
+  // Séisme passé de l'autre côté du globe : son bandeau disparaît avec lui.
+  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 20, maxWidth: "320px", className: "quake-popup", locationOccludedOpacity: 0 })
     .setLngLat(q.ll)
     .setDOMContent(el)
     .addTo(map);

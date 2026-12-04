@@ -170,7 +170,7 @@ export function incidentHref(id: string): string {
 const ICONS: Record<NavKey, string> = {
   watch: UI_ICONS.eye,
   seismic: NAV_ICONS.seismic,
-  prediction: NAV_ICONS.assistant,
+  prediction: UI_ICONS.target,
   analytics: NAV_ICONS.analytics,
   orsec: NAV_ICONS.cmd,
   plans: NAV_ICONS.plans,
@@ -202,12 +202,12 @@ const ICONS: Record<NavKey, string> = {
   simFire: TYPE_ICONS.wildfire,
   simFlood: TYPE_ICONS.flood,
   simAir: UI_ICONS.plane,
-  simulation: NAV_ICONS.assistant,
+  simulation: UI_ICONS.sliders,
   chemlib: NAV_ICONS.chemlib,
   admin: NAV_ICONS.settings,
   users: UI_ICONS.users,
   settings: NAV_ICONS.settings,
-  assistant: NAV_ICONS.assistant,
+  assistant: UI_ICONS.copilot,
 };
 
 type ItemOptions = Omit<NavItem, "key" | "href" | "icon">;

@@ -35,7 +35,7 @@ export const CONDUITE_FR = {
     none_engaged: "Aucun moyen engagé",
     reco_why: "Arrive en {eta} min, couvre {m} des {r} capacités requises, disponibilité opérationnelle de {p}.",
     reco_none: "Aucune unité ne répond à ce besoin.",
-    reco_reason: "Recommandation appliquée — score {score} sur 100, arrivée en {eta} min",
+    reco_reason: "Recommandation appliquée : score {score} sur 100, arrivée en {eta} min",
     apply_reco: "Appliquer la recommandation",
     score_max: "sur 100",
     ratio: "{a} sur {b}",
