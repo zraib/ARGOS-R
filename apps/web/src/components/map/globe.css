@@ -35,3 +35,39 @@
     transition: none;
   }
 }
+
+/* Sous lg, les commandes natives forment une rangée en haut de la carte
+   (`globals.css`). Voilées, elles n'y gardent pas leur place : la mention des
+   sources, seule restée, prend le coin de départ — et, le rail d'outils voilé
+   lui aussi, le haut de la carte. Le globe nu des rôles sans carte n'a jamais
+   de rail : sa mention est toujours dans ce coin. */
+@media (max-width: 1023px) {
+  .carte-page .carte-voile .maplibregl-ctrl-bottom-right .carte-ctrl-voilable {
+    display: none;
+  }
+  .carte-page .carte-voile .maplibregl-ctrl-bottom-right,
+  .carte-page.carte-nue .maplibregl-ctrl-bottom-right {
+    top: 8px;
+  }
+
+  /* Au doigt, le bouton de la mention fait 44 px, comme les autres commandes.
+     Repliée, la mention n'est que ce bouton ; dépliée, le texte se range à
+     côté de lui. L'icône native reste à sa taille, centrée. */
+  .carte-page .maplibregl-ctrl-attrib.maplibregl-compact {
+    min-height: 44px;
+    padding: 0 44px 0 0;
+    border-radius: 22px;
+  }
+  .carte-page .maplibregl-ctrl-attrib.maplibregl-compact-show {
+    padding: 0 48px 0 12px;
+    display: flex;
+    align-items: center;
+  }
+  .carte-page .maplibregl-ctrl-attrib-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+}

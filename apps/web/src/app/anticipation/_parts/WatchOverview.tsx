@@ -140,12 +140,12 @@ export function WatchOverview() {
       <Panel title={a.watch.alert_title} actions={ouvrir("orsec")} className="md:col-span-2 xl:col-span-1">
         <div className="flex h-full flex-col gap-4 md:max-xl:flex-row md:max-xl:items-center md:max-xl:gap-8">
           <div className="flex min-w-0 items-center gap-4 md:max-xl:flex-1">
-            <div aria-hidden className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[34px] font-semibold leading-none tabular-nums ${al.chip}`}>
-              {alertLevel}
+            {/* Le chiffre se lit « Niveau 3 sur 4 » : l'échelle n'est plus écrite en surtitre. */}
+            <div role="img" aria-label={tpl(a.watch.alert_scale, { n: alertLevel })} className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[34px] font-semibold leading-none tabular-nums ${al.chip}`}>
+              <span aria-hidden>{alertLevel}</span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className="surtitre">{tpl(a.watch.alert_scale, { n: alertLevel })}</p>
-              <p className={`mt-0.5 text-lg font-semibold leading-snug lowercase first-letter:uppercase ${al.text}`}>{levelName}</p>
+              <p className={`text-lg font-semibold leading-snug lowercase first-letter:uppercase ${al.text}`}>{levelName}</p>
               <div aria-hidden className="mt-2 flex max-w-[220px] gap-1 xl:hidden">
                 {LEVELS.map((n) => (
                   <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= alertLevel ? al.fill : "bg-surface-3"}`} />

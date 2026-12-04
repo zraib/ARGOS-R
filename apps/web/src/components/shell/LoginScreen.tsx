@@ -222,7 +222,7 @@ export function LoginScreen() {
   const beginSession = useArgos((s) => s.beginSession);
   const refreshAccess = useArgos((s) => s.refreshAccess);
   const showToast = useArgos((s) => s.showToast);
-  const [user, setUser] = useState("m.zraib");
+  const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

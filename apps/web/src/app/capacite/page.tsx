@@ -323,10 +323,7 @@ function VueCapacite() {
   const rienDeclare = loaded && vues.every(({ tuile }) => tuile.mesure === null);
 
   return (
-    <section aria-labelledby="capacite-engageable">
-      <h3 id="capacite-engageable" className="surtitre mb-2.5">
-        {o.heading}
-      </h3>
+    <div>
       {rienDeclare && <p className="mb-3 max-w-2xl text-[13px] leading-relaxed text-fg-2">{o.nothing}</p>}
       <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {vues.map(({ tuile, href }) => (
@@ -335,7 +332,7 @@ function VueCapacite() {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 

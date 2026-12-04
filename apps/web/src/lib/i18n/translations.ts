@@ -280,7 +280,6 @@ export interface Dict {
   lg_api_down: string;
   /** 429 sur la connexion : trop d'échecs récents sur ce compte. */
   lg_too_many: string;
-  lg_role_demo: string;
   logout: string;
   add_unit: string;
   add_hosp: string;
@@ -383,7 +382,6 @@ export interface Dict {
   dash_incidents: string;
   hn_ia_title: string;
   af_launcher: string;
-  hn_title: string;
   hn_tab_overview: string;
   hn_facilities: string;
   hn_ia_regenerate: string;
@@ -584,7 +582,7 @@ export interface Dict {
   trk_saving: string; trk_save_failed: string; trk_load_failed: string;
   trk_no_fix: string; trk_last_seen: string; trk_never_seen: string; trk_sats: string;
   // OPSnet — réseau opérationnel (lot OPSnet)
-  nav_opsnet: string; nav_morgue: string; lg_morgues: string; ops_title: string; ops_tab_overview: string; ops_tab_units: string;
+  nav_opsnet: string; nav_morgue: string; lg_morgues: string; ops_tab_overview: string; ops_tab_units: string;
   ops_tab_shelters: string; ops_kpi_units: string; ops_kpi_available: string;
   ops_kpi_shelters: string; ops_engagement_rate: string; 
   ops_shelter_saturation: string; ops_availability: string; ops_readiness_low: string;

@@ -381,10 +381,22 @@ body {
   outline: 2px solid rgb(var(--focus));
   outline-offset: -2px;
 }
-/* La carte elle-même reçoit le clavier (flèches, zoom) : son anneau de focus
-   se trace à l'intérieur du cadre, qui le rognerait sur ses quatre côtés. */
+/* La carte elle-même reçoit le clavier (flèches, zoom). Son anneau se trace à
+   l'intérieur du cadre, qui le rognerait sur ses quatre côtés, et en deux tons
+   (couleur de focus, puis un liseré de surface) : posé sur l'imagerie, un seul
+   ton se perdait sur les terres claires comme sur l'espace sombre. */
 .carte-page .maplibregl-canvas:focus-visible {
-  outline-offset: -2px;
+  outline: none;
+}
+.carte-page .maplibregl-map:has(.maplibregl-canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 2px rgb(var(--focus)),
+    inset 0 0 0 4px rgb(var(--surface));
 }
 .carte-page .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
   background-size: 24px 24px;

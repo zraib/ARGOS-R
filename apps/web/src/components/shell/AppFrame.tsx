@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { warmModel } from "@/lib/ai/provider";
 import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
 import dynamic from "next/dynamic";
@@ -103,6 +103,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
   // défilement. L'accueil en est un : c'est le globe.
   const home = pathname === HOME_HREF;
   const bleed = home || (screen?.bleed === true && !moduleDisabled);
+
+  // Quitter l'accueil, par quelque lien que ce soit, vaut atterrissage : au
+  // retour, le globe ne repart pas de l'espace (`homeLanded`).
+  const etaitAccueil = useRef(home);
+  useEffect(() => {
+    if (etaitAccueil.current && !home) useArgos.getState().markHomeLanded();
+    etaitAccueil.current = home;
+  }, [home]);
 
   useEffect(() => {
     hydratePrefs();

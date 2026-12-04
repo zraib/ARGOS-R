@@ -102,7 +102,7 @@ export default function CopilotBody() {
     () => [
       { label: t.cp_sugg_situation, query: "Quelle est la situation actuelle ?" },
       { label: t.cp_sugg_critical, query: "Quels sont les incidents critiques ?" },
-      { label: t.cp_sugg_last24, query: "Résume-moi les incidents des dernières 24 heures" },
+      { label: t.cp_sugg_last24, query: "Résumez les incidents des dernières 24 heures" },
     ],
     [t],
   );

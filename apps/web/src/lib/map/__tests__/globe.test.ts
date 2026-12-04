@@ -6,6 +6,7 @@ import {
   MARKERS_MIN_ZOOM,
   NATIONAL_VIEW,
   NO_INSET,
+  RELIEF_PITCH,
   SPACE_FILL,
   SPACE_VIEW,
   TERRAIN_MIN_ZOOM,
@@ -13,14 +14,17 @@ import {
   globeDiscRadius,
   globeRadiusPx,
   greatCircleLine,
+  homeStartView,
+  sameCamera,
   sameInset,
   spaceView,
   spaceZoom,
+  startsInSpace,
   surfaceLngLat,
   terrainWanted,
   worldSize,
   type LngLat,
-  type ScreenProjector,
+  type SurfaceProbe,
 } from "@/lib/map/globe";
 import { demZoomFor } from "@/lib/map/canvas/dem";
 import { QUAKE_FAR_SCALE, QUAKE_FAR_ZOOM, QUAKE_NEAR_ZOOM, quakePulseRadius, quakeRadius } from "@/lib/map/canvas/quakes";
@@ -65,8 +69,13 @@ describe("atmosphère", () => {
 });
 
 describe("cadrages", () => {
-  it("l'espace et le pays visent le même centre", () => {
-    expect(SPACE_VIEW.center).toEqual(NATIONAL_VIEW.center);
+  it("l'espace vise le Maroc, de biais, sous le seuil des repères", () => {
+    // Le centre de l'espace reste dans le pays (au sud-ouest du centre national,
+    // pour embrasser les Provinces du Sud) ; vu de biais, jamais à la verticale.
+    expect(Math.abs(SPACE_VIEW.center[0] - NATIONAL_VIEW.center[0])).toBeLessThan(2);
+    expect(Math.abs(SPACE_VIEW.center[1] - NATIONAL_VIEW.center[1])).toBeLessThan(2);
+    expect(SPACE_VIEW.pitch).toBeGreaterThan(0);
+    expect(SPACE_VIEW.pitch).toBeLessThan(RELIEF_PITCH);
     expect(SPACE_VIEW.zoom).toBeLessThan(MARKERS_MIN_ZOOM);
     expect(NATIONAL_VIEW.zoom).toBeGreaterThan(TERRAIN_MIN_ZOOM);
   });
@@ -83,11 +92,31 @@ describe("cadrages", () => {
     expect(globeDiscRadius(2, 31.9, 900)).toBeGreaterThan(0.5 * r);
   });
 
-  it("le zoom de l'espace fait tenir le globe dans la partie libre (inverse exacte du disque)", () => {
+  it("caméra inclinée : plus près du centre de la sphère, le disque grandit", () => {
+    // À une focale du point visé, une caméra qui penche quitte la verticale
+    // de ce point : elle se rapproche du centre de la Terre.
+    const aplomb = globeDiscRadius(2.5, 30.5, 900, 0);
+    expect(globeDiscRadius(2.5, 30.5, 900)).toBe(aplomb);
+    expect(globeDiscRadius(2.5, 30.5, 900, 35)).toBeGreaterThan(aplomb);
+    expect(globeDiscRadius(2.5, 30.5, 900, 60)).toBeGreaterThan(globeDiscRadius(2.5, 30.5, 900, 35));
+  });
+
+  it("le zoom de l'espace donne au globe la taille voulue dans la partie libre (inverse exacte du disque)", () => {
     const inset = { top: 0, right: 0, bottom: 0, left: 580 };
-    const z = spaceZoom(1440, 900, inset);
     const libre = Math.min(1440 - 580, 900);
-    expect(globeDiscRadius(z, SPACE_VIEW.center[1], 900)).toBeCloseTo((SPACE_FILL * libre) / 2, 6);
+    for (const pitch of [0, SPACE_VIEW.pitch, 50]) {
+      const z = spaceZoom(1440, 900, inset, SPACE_VIEW.center[1], pitch);
+      expect(globeDiscRadius(z, SPACE_VIEW.center[1], 900, pitch)).toBeCloseTo((SPACE_FILL * libre) / 2, 6);
+    }
+    // Par défaut, l'inclinaison de l'espace.
+    expect(spaceZoom(1440, 900, inset)).toBe(spaceZoom(1440, 900, inset, SPACE_VIEW.center[1], SPACE_VIEW.pitch));
+  });
+
+  it("le globe déborde la partie libre : la planète vue de près, pas une bille", () => {
+    expect(SPACE_FILL).toBeGreaterThan(1);
+    // Mais le Maroc reste sous le seuil des repères sur les écrans courants.
+    expect(spaceZoom(1440, 900, { top: 0, right: 0, bottom: 0, left: 448 })).toBeLessThan(MARKERS_MIN_ZOOM);
+    expect(spaceZoom(390, 844, { top: 0, right: 0, bottom: 520, left: 0 })).toBeLessThan(MARKERS_MIN_ZOOM);
   });
 
   it("la fenêtre des sections réduit le globe ; un écran plus grand l'agrandit", () => {
@@ -111,8 +140,26 @@ describe("cadrages", () => {
     const v = spaceView(1440, 900, NO_INSET);
     expect(v.center).toEqual(SPACE_VIEW.center);
     expect(v.zoom).toBe(spaceZoom(1440, 900));
-    expect(v.pitch).toBe(0);
+    expect(v.pitch).toBe(SPACE_VIEW.pitch);
     expect(v.bearing).toBe(0);
+  });
+
+  it("l'espace, une seule fois par session : fenêtre ouverte, caméra jamais descendue", () => {
+    expect(startsInSpace({ launcherOpen: true, homeLanded: false, homeCamera: null })).toBe(true);
+    expect(startsInSpace({ launcherOpen: true, homeLanded: true, homeCamera: null })).toBe(false);
+    expect(startsInSpace({ launcherOpen: false, homeLanded: false, homeCamera: null })).toBe(false);
+  });
+
+  it("ouverture de l'accueil : l'espace, puis la vue laissée, à défaut le pays", () => {
+    const inset = { top: 0, right: 0, bottom: 0, left: 448 };
+    const laissee = { center: [-5.0, 34.0] as LngLat, zoom: 8.2, pitch: 60, bearing: 12 };
+    expect(homeStartView({ launcherOpen: true, homeLanded: false, homeCamera: null }, 1440, 900, inset)).toEqual(spaceView(1440, 900, inset));
+    // Une vue gardée d'une session précédente n'empêche pas la première orbite.
+    expect(homeStartView({ launcherOpen: true, homeLanded: false, homeCamera: laissee }, 1440, 900, inset).zoom).toBeLessThan(MARKERS_MIN_ZOOM);
+    expect(homeStartView({ launcherOpen: true, homeLanded: true, homeCamera: laissee }, 1440, 900, inset)).toBe(laissee);
+    expect(homeStartView({ launcherOpen: false, homeLanded: true, homeCamera: laissee }, 1440, 900)).toBe(laissee);
+    expect(homeStartView({ launcherOpen: true, homeLanded: true, homeCamera: null }, 1440, 900, inset)).toBe(NATIONAL_VIEW);
+    expect(homeStartView({ launcherOpen: false, homeLanded: false, homeCamera: null }, 1440, 900)).toBe(NATIONAL_VIEW);
   });
 
   it("deux marges égales au pixel près ; un côté absent vaut zéro", () => {
@@ -123,18 +170,15 @@ describe("cadrages", () => {
 });
 
 describe("surface sous un pixel", () => {
-  // Un globe d'écran de rayon 100 px centré en (200, 200) : sur le disque, le
-  // pixel et le point se répondent ; hors du disque, la dé-projection rend le
-  // point d'horizon le plus proche — comme MapLibre.
-  const globe: ScreenProjector = {
+  // Un globe d'écran de rayon 100 px centré en (200, 200). Hors du disque, la
+  // dé-projection rend le point d'horizon le plus proche — comme MapLibre.
+  const globe: SurfaceProbe = {
+    onPlanet: (x, y) => Math.hypot(x - 200, y - 200) <= 100,
     unproject([x, y]) {
       const dx = x - 200, dy = y - 200;
       const d = Math.hypot(dx, dy);
       const k = d > 100 ? 100 / d : 1;
       return { lng: dx * k, lat: -dy * k };
-    },
-    project([lng, lat]) {
-      return { x: 200 + lng, y: 200 - lat };
     },
   };
 
@@ -146,9 +190,36 @@ describe("surface sous un pixel", () => {
     expect(surfaceLngLat(globe, 400, 200)).toBeNull();
   });
 
+  it("vue 3D : le relief décale la re-projection, le clic reste bon", () => {
+    // Le relief rend un point qui, re-projeté, tomberait à quelques pixels du
+    // clic : la question « Terre ou espace » ne passe pas par là.
+    const relief: SurfaceProbe = { onPlanet: () => true, unproject: ([x, y]) => ({ lng: x / 10 + 0.37, lat: y / 10 - 0.21 }) };
+    expect(surfaceLngLat(relief, 50, 60)).toEqual([5.37, 5.79]);
+  });
+
   it("une dé-projection impossible ne donne rien", () => {
-    const casse: ScreenProjector = { unproject: () => ({ lng: NaN, lat: 0 }), project: () => ({ x: 0, y: 0 }) };
+    const casse: SurfaceProbe = { onPlanet: () => true, unproject: () => ({ lng: NaN, lat: 0 }) };
     expect(surfaceLngLat(casse, 0, 0)).toBeNull();
+  });
+});
+
+describe("caméra au repos", () => {
+  const espace = { center: [-7.6, 31.9] as LngLat, zoom: 2.24, pitch: 0, bearing: 0 };
+
+  it("la même caméra (aux arrondis près) est au repos", () => {
+    expect(sameCamera(espace, { ...espace, center: [-7.6 + 1e-9, 31.9], zoom: 2.24 + 1e-6 })).toBe(true);
+    expect(sameCamera({ ...espace, center: [180, 0] }, { ...espace, center: [-180, 0] })).toBe(true);
+  });
+
+  it("un glissé, un zoom, une inclinaison ou un cap la sortent du repos", () => {
+    expect(sameCamera(espace, { ...espace, center: [-7.5, 31.9] })).toBe(false);
+    expect(sameCamera(espace, { ...espace, zoom: 2.3 })).toBe(false);
+    expect(sameCamera(espace, { ...espace, pitch: 10 })).toBe(false);
+    expect(sameCamera(espace, { ...espace, bearing: 5 })).toBe(false);
+  });
+
+  it("la vue 3D s'incline comme la bascule de relief", () => {
+    expect(RELIEF_PITCH).toBe(60);
   });
 });
 

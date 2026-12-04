@@ -39,7 +39,7 @@ export const CONDUITE_FR = {
     apply_reco: "Appliquer la recommandation",
     score_max: "sur 100",
     ratio: "{a} sur {b}",
-    crit_score: "{label} — note sur 100",
+    crit_score: "{label} : note sur 100",
     cap_ok: "Capacité couverte",
     cap_missing: "Capacité manquante",
     ranked_hint: "Classées pour le besoin sélectionné",

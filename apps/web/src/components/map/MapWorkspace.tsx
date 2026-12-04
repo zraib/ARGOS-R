@@ -26,6 +26,7 @@ import { LegendPanel } from "@/components/map/parts/LegendPanel";
 import { NrbcPanel } from "@/components/map/parts/NrbcPanel";
 import { useEtroit } from "@/components/map/parts/useEtroit";
 import { useSelection } from "@/components/map/parts/useSelection";
+import { useHomeDescent } from "@/components/map/parts/homeDescent";
 
 /** Les panneaux du rail d'outils ; un simulateur ouvre le sien d'entrée. */
 export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "edit" | "flood" | "fire";
@@ -88,9 +89,12 @@ export function MapWorkspace({
   const plumeIncidentId = useArgos((s) => s.plumeIncidentId);
   const hidePlume = useArgos((s) => s.hidePlume);
   // Accueil, fenêtre des sections ouverte : la carte n'est que le globe sous
-  // la fenêtre — son habillage s'efface et ne prend ni clic ni focus.
+  // la fenêtre — son habillage s'efface et ne prend ni clic ni focus. Il ne
+  // revient qu'au terme de la descente sur le pays : des outils qui
+  // apparaissent pendant le vol se poseraient sur une Terre encore lointaine.
   const launcherOpen = useArgos((s) => s.launcherOpen);
-  const voile = home && launcherOpen;
+  const descente = useHomeDescent();
+  const voile = home && (launcherOpen || descente);
   const sel = useSelection();
 
   const [full, setFull] = useState(false);

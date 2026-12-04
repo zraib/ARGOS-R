@@ -22,6 +22,7 @@ import { BACKDROP_STYLE } from "@/lib/map/style";
 import { GLOBE_SPACE } from "@/lib/map/globe";
 import { initialCamera, useHomeCamera } from "@/components/map/parts/useHomeCamera";
 import { mapLocale } from "@/components/map/parts/mapLocale";
+import { collapseAttributionOnTouch } from "@/components/map/parts/attribution";
 
 export function GlobeView() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -45,6 +46,7 @@ export function GlobeView() {
       attributionControl: { compact: true },
     });
     map.setPadding(depart.padding);
+    collapseAttributionOnTouch(map);
     mapRef.current = map;
     // Accès console dev, comme la carte opérationnelle.
     const dev = window as unknown as { __map?: maplibregl.Map };
@@ -72,9 +74,11 @@ export function GlobeView() {
   // à son conteneur, un `absolute inset-0` posé dessus serait écrasé. Le
   // cadre porte `carte-page` : la mention des sources prend la place et
   // l'habillage de celle de la carte opérationnelle (`globals.css`), au-dessus
-  // des boutons flottants de la coquille, côté fin de ligne.
+  // des boutons flottants de la coquille, côté fin de ligne ; `carte-nue` :
+  // sous lg, sans rail d'outils au-dessus d'elle, elle prend le haut du coin
+  // (`globe.css`).
   return (
-    <div className="carte-page absolute inset-0">
+    <div className="carte-page carte-nue absolute inset-0">
       <div ref={containerRef} className="h-full w-full" style={{ background: GLOBE_SPACE }} />
     </div>
   );

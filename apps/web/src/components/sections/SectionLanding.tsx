@@ -15,36 +15,34 @@ interface SectionLandingProps {
    */
   screens?: boolean;
   /**
-   * `false` quand l'accueil de la section est un écran de travail (la mosaïque
-   * des Opérations) : la place va aux incidents, le bandeau de contexte dit
-   * déjà où l'on est.
+   * En-tête emblème et nom de la section. Absent par défaut : la barre du haut
+   * et le menu de la section nomment déjà la section. À réserver à une page
+   * qui en aurait vraiment besoin.
    */
   header?: boolean;
   children?: ReactNode;
 }
 
-// Sur grand écran, chaque groupe d'écrans est une colonne : un groupe d'un
-// seul écran ne laisse pas une carte isolée sur sa ligne. Un groupe unique
-// garde toute la largeur.
-const COLONNES: Record<number, string> = {
-  2: "lg:grid-cols-2",
-  3: "lg:grid-cols-2 xl:grid-cols-3",
-  4: "lg:grid-cols-2 xl:grid-cols-4",
-};
-
 /**
- * Page d'accueil d'une section : son en-tête (emblème et nom), le contenu
- * propre à la section (`children` : chiffres, vue d'ensemble), puis tous ses
- * écrans, rangés par groupes comme dans le menu.
+ * Page d'accueil d'une section : le contenu propre à la section (`children` :
+ * chiffres, vue d'ensemble), puis ses écrans, rangés par groupes comme dans le
+ * menu.
+ *
+ * Sur grand écran, le menu de la section est toujours affiché : la liste des
+ * écrans le répéterait, elle ne s'affiche donc que sous `lg`, là où le menu
+ * est un tiroir. Le contenu propre (`children`) porte seul la page sur grand
+ * écran ; le titre de la page reste celui du bandeau de contexte (h1).
  *
  * Ne montre que ce que la session voit.
  */
-export function SectionLanding({ area: areaKey, screens = true, header = true, children }: SectionLandingProps) {
+export function SectionLanding({ area: areaKey, screens = true, header = false, children }: SectionLandingProps) {
   const t = useDict();
   const sh = useModules().shell;
   const ctx = useNavContext();
   const area = areaDef(areaKey);
   const groups = visibleGroups(area, ctx);
+  // Sans en-tête de section, les groupes sont les premiers titres sous le h1.
+  const GroupTitle = header ? "h3" : "h2";
 
   return (
     <div data-section={areaKey} className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
@@ -58,13 +56,13 @@ export function SectionLanding({ area: areaKey, screens = true, header = true, c
       {children}
 
       {screens && (
-        <nav aria-label={sh.landing_screens} className={`grid gap-x-5 gap-y-6 ${COLONNES[Math.min(groups.length, 4)] ?? ""}`}>
+        <nav aria-label={sh.landing_screens} className="grid gap-y-6 lg:hidden">
           {groups.map((g) => (
             <section key={g.key} aria-labelledby={`groupe-${g.key}`}>
-              <h3 id={`groupe-${g.key}`} className="surtitre mb-2.5">
+              <GroupTitle id={`groupe-${g.key}`} className="surtitre mb-2.5">
                 {groupLabel(g.key, t)}
-              </h3>
-              <div className={`grid gap-3 sm:grid-cols-2 ${groups.length > 1 ? "lg:grid-cols-1" : "xl:grid-cols-3"}`}>
+              </GroupTitle>
+              <div className="grid gap-3 sm:grid-cols-2">
                 {g.items.map((it) => (
                   <ScreenCard key={it.key} href={it.href} icon={it.icon} label={navLabel(it.key, t)} />
                 ))}

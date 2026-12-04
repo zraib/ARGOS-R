@@ -4,9 +4,9 @@ import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
 export const OPERATIONS_AR: OperationsDict = {
   title: "العمليات",
   failure: {
-    denied: "{action} — رُفض الإجراء: دورك لا يسمح به. اتصل بأحد المسؤولين.",
-    rejected: "{action} — رفض الخادم الطلب. تحقّق من المعطيات المُدخلة ثم أعد المحاولة.",
-    offline: "{action} — خادم IRIS لا يستجيب. تحقّق من الاتصال ثم أعد المحاولة.",
+    denied: "{action}: رُفض الإجراء، دورك لا يسمح به. اتصل بأحد المسؤولين.",
+    rejected: "{action}: رفض الخادم الطلب. تحقّق من المعطيات المُدخلة ثم أعد المحاولة.",
+    offline: "{action}: خادم IRIS لا يستجيب. تحقّق من الاتصال ثم أعد المحاولة.",
     kept: "تم الاحتفاظ بما أدخلته.",
   },
   age: {
@@ -61,7 +61,7 @@ export const OPERATIONS_AR: OperationsDict = {
     unarchived: "أُلغيت أرشفة الحادث.",
     status_action: "تغيير الحالة",
     filter_by: "تصفية عمود {col}",
-    filter_on: "تصفية مفعّلة على {col} — القيم المختارة: {n}",
+    filter_on: "تصفية مفعّلة على {col}، القيم المختارة: {n}",
     filter_none: "لا توجد قيم للتصفية.",
   },
   detail: {
@@ -121,7 +121,7 @@ export const OPERATIONS_AR: OperationsDict = {
     col_share: "النسبة",
     expand_named: "تكبير: {title}",
     see_all: "عرض الكل ({n})",
-    see_all_named: "عرض الكل ({n}) — {title}",
+    see_all_named: "عرض الكل ({n}): {title}",
   },
   blocks: {
     none: "لم يُصرَّح بأي حادث.",
@@ -156,10 +156,10 @@ export const OPERATIONS_AR: OperationsDict = {
     ai_idle: "يُقترح العنوان والوصف انطلاقًا من المراحل السابقة. يمكنك تصحيحهما قبل الحفظ.",
     ai_running: "جارٍ تحرير العنوان والوصف…",
     ai_waiting: "لا يوجد اقتراح حاليًا. شغّل التوليد للحصول على عنوان ووصف.",
-    assist_group: "مساعد التحرير — {field}",
-    assist_apply: "تطبيق الاقتراح — {field}",
-    assist_applied: "الاقتراح مطبَّق مسبقًا — {field}",
-    assist_regen: "طلب اقتراح آخر — {field}",
+    assist_group: "مساعد التحرير: {field}",
+    assist_apply: "تطبيق الاقتراح: {field}",
+    assist_applied: "الاقتراح مطبَّق مسبقًا: {field}",
+    assist_regen: "طلب اقتراح آخر: {field}",
   },
   missions: {
     requests_pending: "الطلبات الجارية: {n}",

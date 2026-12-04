@@ -26,6 +26,14 @@ import {
   toastDuration,
 } from "@/lib/store/shared";
 
+/** Vue de caméra de la carte (MapLibre `jumpTo`). */
+export interface HomeCamera {
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+  bearing: number;
+}
+
 export interface UiSlice {
   lang: Lang;
   /**
@@ -68,8 +76,24 @@ export interface UiSlice {
    * retrouve le globe tel qu'on l'a laissé.
    */
   launcherOpen: boolean;
+  /**
+   * La caméra de l'accueil est déjà descendue sur le Maroc pendant cette
+   * session. Tant que c'est faux, l'accueil s'ouvre sur la Terre vue de
+   * l'espace ; ensuite, rouvrir la fenêtre des sections garde la vue en cours.
+   */
+  homeLanded: boolean;
   openLauncher: () => void;
+  /** Referme la fenêtre ; la caméra descend sur le Maroc si ce n'est déjà fait. */
   closeLauncher: () => void;
+  /** Quitter l'accueil vaut atterrissage (`AppFrame`) : le retour ne repart pas de l'espace. */
+  markHomeLanded: () => void;
+  /**
+   * Dernière vue de la caméra de l'accueil, gardée en quittant l'accueil :
+   * y revenir (« Précédent », logo) retrouve le globe tel qu'on l'a laissé.
+   * `null` en début de session.
+   */
+  homeCamera: HomeCamera | null;
+  setHomeCamera: (cam: HomeCamera | null) => void;
   setLang: (lang: Lang) => void;
   setSound: (kind: keyof SoundPrefs, on: boolean) => void;
   toggleTheme: () => void;
@@ -103,8 +127,12 @@ export const createUiSlice: StateCreator<ArgosState, [], [], UiSlice> = (set, ge
   wizInitLL: null,
   sounds: DEFAULT_SOUNDS,
   launcherOpen: true,
+  homeLanded: false,
   openLauncher: () => set({ launcherOpen: true }),
-  closeLauncher: () => set({ launcherOpen: false }),
+  closeLauncher: () => set({ launcherOpen: false, homeLanded: true }),
+  markHomeLanded: () => set({ homeLanded: true }),
+  homeCamera: null,
+  setHomeCamera: (cam) => set({ homeCamera: cam }),
   setSound: (kind, on) =>
     set((s) => {
       const sounds = { ...s.sounds, [kind]: on };

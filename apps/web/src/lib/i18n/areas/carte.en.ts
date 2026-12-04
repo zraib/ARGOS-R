@@ -35,6 +35,9 @@ export const CARTE_EN: CarteDict = {
   map_feedback: "Report a map error",
   popup_close: "Close the pop-up",
 
+  situation_country: "Morocco",
+  situation_open: "Go down to the country map",
+
   mk_incident: "{nom} — incident, severity {sev}, {etat}",
   mk_unit: "{nom} — unit, {etat}",
   mk_health: "{nom} — {type}",

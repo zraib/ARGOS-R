@@ -106,16 +106,44 @@ export interface CameraView {
  */
 export const NATIONAL_VIEW: CameraView = { center: [-7.6, 31.9], zoom: 6.3, pitch: 0, bearing: 0 };
 
-/**
- * Cadrage de l'ESPACE : la Terre entière, Maroc au centre. Le zoom inscrit
- * ici n'est qu'un repli : le vrai se calcule sur la taille de l'écran
- * (`spaceZoom`), pour que le globe tienne dans la partie que la fenêtre des
- * sections laisse libre.
- */
-export const SPACE_VIEW: CameraView = { center: NATIONAL_VIEW.center, zoom: 2, pitch: 0, bearing: 0 };
+/** Inclinaison de la vue « 3D » (relief) : celle que posent la bascule, le recentrage et la descente sur le pays. */
+export const RELIEF_PITCH = 60;
 
-/** Part du côté le plus court de la zone libre qu'occupe le diamètre du globe. */
-export const SPACE_FILL = 0.82;
+/**
+ * La caméra est-elle (encore) sur ce cadrage ? Centre, zoom, cap et
+ * inclinaison — la marge n'en fait pas partie : la changer ne déplace pas le
+ * centre visé. Un redimensionnement de la carte ne touche à rien de tout
+ * cela ; un geste de l'opérateur ou un vol, si.
+ */
+export function sameCamera(a: CameraView, b: CameraView): boolean {
+  const lng = Math.abs(((a.center[0] - b.center[0] + 540) % 360) - 180);
+  return (
+    lng < 1e-6 &&
+    Math.abs(a.center[1] - b.center[1]) < 1e-6 &&
+    Math.abs(a.zoom - b.zoom) < 1e-4 &&
+    Math.abs(a.pitch - b.pitch) < 1e-3 &&
+    Math.abs(a.bearing - b.bearing) < 1e-3
+  );
+}
+
+/**
+ * Cadrage de l'ESPACE : la Terre vue de haut et de biais, le Maroc au centre
+ * de la partie libre. Le centre est un peu au sud-ouest du cadrage national
+ * pour que les Provinces du Sud et la côte atlantique tiennent ensemble dans
+ * le regard ; l'inclinaison montre une planète, pas une carte posée à plat.
+ * Le zoom inscrit ici n'est qu'un repli : le vrai se calcule sur la taille de
+ * l'écran (`spaceZoom`), pour que le globe remplisse la partie que la fenêtre
+ * des sections laisse libre.
+ */
+export const SPACE_VIEW: CameraView = { center: [-6.5, 30.5], zoom: 2, pitch: 35, bearing: 0 };
+
+/**
+ * Diamètre apparent du globe, en part du côté le plus court de la zone libre.
+ * Au-delà de 1, la planète déborde : on la voit de près, le Maroc assez grand
+ * pour se lire, le bord du disque coupé par l'écran plutôt qu'une bille au
+ * milieu du vide.
+ */
+export const SPACE_FILL = 1.35;
 
 /** Bornes du zoom de l'espace : un écran minuscule ou immense ne doit pas perdre la planète. */
 const SPACE_ZOOM_MIN = 0;
@@ -143,15 +171,20 @@ export function globeRadiusPx(zoom: number, lat: number): number {
 }
 
 /**
- * Rayon à l'écran du disque du globe (sa silhouette), caméra à la verticale.
- * La caméra est à une focale de la surface : la sphère, vue en perspective,
- * paraît un peu plus petite que son rayon nominal.
+ * Rayon à l'écran du disque du globe (sa silhouette), pour une caméra
+ * inclinée de `pitch` degrés. La caméra est à une focale `f` du point visé,
+ * qui est à un rayon `r` du centre de la sphère ; entre les deux segments,
+ * l'angle vaut 180° − pitch, d'où d² = f² + r² + 2fr·cos(pitch). La
+ * silhouette est approchée par un disque de rayon angulaire asin(r/d), ce
+ * qui suffit à dimensionner un cadrage (la vraie est un peu ovale quand la
+ * caméra penche).
  */
-export function globeDiscRadius(zoom: number, lat: number, height: number): number {
+export function globeDiscRadius(zoom: number, lat: number, height: number, pitch: number = 0): number {
   const f = FOCALE * height;
   const r = globeRadiusPx(zoom, lat);
-  const d = f + r; // distance de la caméra au centre de la sphère
-  return (f * r) / Math.sqrt(d * d - r * r);
+  const c = Math.cos((pitch * Math.PI) / 180);
+  const d2 = f * f + r * r + 2 * f * r * c; // distance² de la caméra au centre de la sphère
+  return (f * r) / Math.sqrt(d2 - r * r);
 }
 
 /** Marges d'un cadrage, en pixels, côté par côté (ce qu'attend MapLibre en `padding`). */
@@ -165,20 +198,28 @@ export interface Inset {
 export const NO_INSET: Inset = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /**
- * Le zoom auquel la planète entière tient dans la partie libre de l'écran —
- * le conteneur moins la marge `inset` que recouvre la fenêtre des sections.
- * Inverse exacte de `globeDiscRadius` : on cherche le rayon de sphère dont
- * la silhouette vaut `SPACE_FILL` du côté libre le plus court.
+ * Le zoom auquel le globe occupe `SPACE_FILL` de la partie libre de l'écran —
+ * le conteneur moins la marge `inset` que recouvre la fenêtre des sections —
+ * vu sous l'inclinaison `pitch`. Inverse exacte de `globeDiscRadius` : on
+ * cherche le rayon de sphère dont la silhouette vaut la moitié du diamètre
+ * voulu.
  */
-export function spaceZoom(width: number, height: number, inset: Inset = NO_INSET, lat: number = SPACE_VIEW.center[1]): number {
+export function spaceZoom(
+  width: number,
+  height: number,
+  inset: Inset = NO_INSET,
+  lat: number = SPACE_VIEW.center[1],
+  pitch: number = SPACE_VIEW.pitch,
+): number {
   const libreW = width - inset.left - inset.right;
   const libreH = height - inset.top - inset.bottom;
   const cote = Math.min(libreW, libreH);
   if (!(cote > 0) || !(height > 0)) return SPACE_VIEW.zoom;
-  const disque = (SPACE_FILL * cote) / 2;
+  const s = (SPACE_FILL * cote) / 2;
   const f = FOCALE * height;
-  // r² (f² + 2fR) = f² R²  →  R = r (r + √(r² + f²)) / f
-  const rayon = (disque * (disque + Math.sqrt(disque * disque + f * f))) / f;
+  const c = Math.cos((pitch * Math.PI) / 180);
+  // s² (f² + 2frc) = f² r²  →  r = (s²c + s √(s²c² + f²)) / f
+  const rayon = (s * s * c + s * Math.sqrt(s * s * c * c + f * f)) / f;
   const monde = rayon * 2 * Math.PI * Math.cos((lat * Math.PI) / 180);
   const z = Math.log2(monde / 512);
   return Math.min(SPACE_ZOOM_MAX, Math.max(SPACE_ZOOM_MIN, z));
@@ -186,7 +227,35 @@ export function spaceZoom(width: number, height: number, inset: Inset = NO_INSET
 
 /** Le cadrage de l'espace pour un conteneur donné et la marge de la fenêtre des sections. */
 export function spaceView(width: number, height: number, inset: Inset = NO_INSET): CameraView {
-  return { ...SPACE_VIEW, zoom: spaceZoom(width, height, inset, SPACE_VIEW.center[1]) };
+  return { ...SPACE_VIEW, zoom: spaceZoom(width, height, inset, SPACE_VIEW.center[1], SPACE_VIEW.pitch) };
+}
+
+/** Ce que l'accueil sait de sa caméra au montage (tranche `ui` du magasin). */
+export interface HomeStart {
+  /** La fenêtre des sections est ouverte. */
+  launcherOpen: boolean;
+  /** La caméra de l'accueil est déjà descendue sur le pays pendant cette session. */
+  homeLanded: boolean;
+  /** La vue laissée en quittant l'accueil, s'il y en a une. */
+  homeCamera: CameraView | null;
+}
+
+/**
+ * L'accueil part-il de l'espace ? Une seule fois par session : la fenêtre des
+ * sections ouverte, la caméra jamais encore descendue. Revenir à l'accueil,
+ * ou rouvrir la fenêtre, ne remonte pas en orbite.
+ */
+export function startsInSpace(st: HomeStart): boolean {
+  return st.launcherOpen && !st.homeLanded;
+}
+
+/**
+ * Le cadrage d'ouverture de l'accueil : l'espace tant que `startsInSpace`,
+ * puis la vue qu'on y a laissée, à défaut le pays.
+ */
+export function homeStartView(st: HomeStart, width: number, height: number, inset: Inset = NO_INSET): CameraView {
+  if (startsInSpace(st)) return spaceView(width, height, inset);
+  return st.homeCamera ?? NATIONAL_VIEW;
 }
 
 /**
@@ -200,9 +269,15 @@ export function sameInset(a: Partial<Inset>, b: Partial<Inset>): boolean {
 
 // --- la surface du globe sous un pixel -----------------------------------------
 
-/** Ce dont `surfaceLngLat` a besoin de la carte : ses deux conversions écran ↔ terrain. */
-export interface ScreenProjector {
-  project(ll: LngLat): { x: number; y: number };
+/** Ce dont `surfaceLngLat` a besoin de la carte (voir `components/map/parts/surface.ts`). */
+export interface SurfaceProbe {
+  /**
+   * Le pixel (px CSS du canevas) tombe-t-il sur la planète ? La sphère seule,
+   * sans le relief : la question est « la Terre ou l'espace », pas « quelle
+   * altitude ».
+   */
+  onPlanet(x: number, y: number): boolean;
+  /** Le point visé, relief compris quand il est posé. */
   unproject(p: [number, number]): { lng: number; lat: number };
 }
 
@@ -212,15 +287,16 @@ export interface ScreenProjector {
  *
  * Hors du disque, MapLibre ne renvoie pas d'erreur : il rend le point de
  * l'horizon le plus proche. Un clic dans le vide poserait alors un poste, un
- * point de mesure ou un départ de feu sur le bord de la planète. L'aller-retour
- * le démasque : un vrai point de surface se re-projette sur le pixel d'où il
- * vient, un point d'horizon de repli tombe ailleurs.
+ * point de mesure ou un départ de feu sur le bord de la planète. La question
+ * « Terre ou espace » est donc posée À PART, sur la sphère nue : un aller-retour
+ * écran → terrain → écran la trancherait mal en vue 3D, où le relief décale la
+ * re-projection de quelques pixels et ferait rejeter des clics bien posés.
  */
-export function surfaceLngLat(map: ScreenProjector, x: number, y: number, tolerancePx = 1): LngLat | null {
+export function surfaceLngLat(map: SurfaceProbe, x: number, y: number): LngLat | null {
+  if (!map.onPlanet(x, y)) return null;
   const ll = map.unproject([x, y]);
   if (!Number.isFinite(ll.lng) || !Number.isFinite(ll.lat)) return null;
-  const back = map.project([ll.lng, ll.lat]);
-  return Math.hypot(back.x - x, back.y - y) <= tolerancePx ? [ll.lng, ll.lat] : null;
+  return [ll.lng, ll.lat];
 }
 
 // --- lignes ------------------------------------------------------------------

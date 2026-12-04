@@ -8,6 +8,7 @@ import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { FLUX } from "@/lib/i18n/flux";
 import { formatNumber, labelValue } from "@/lib/i18n/format";
+import { hideWhenOccluded } from "@/components/map/parts/occlusion";
 import { qLocalTime, esc, qMagHex, QUAKE_COLOR, QUAKE_HALO_R, QUAKE_DOT_R, quakePulseRadius } from "@/lib/map/canvas/quakes";
 import type { Lang } from "@/lib/types";
 import type { ArgosState } from "@/lib/store";
@@ -114,8 +115,9 @@ export function quakePopup(map: maplibregl.Map, q: Quake, lang: Lang): maplibreg
       </button>
     </div>`;
   el.querySelector("[data-close]")?.addEventListener("click", () => useArgos.getState().selectQuake(null));
-  // Séisme passé de l'autre côté du globe : son bandeau disparaît avec lui.
-  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 20, maxWidth: "320px", className: "quake-popup", locationOccludedOpacity: 0 })
+  // Séisme passé de l'autre côté du globe : son bandeau disparaît avec lui,
+  // et ne prend plus ni la souris ni la tabulation.
+  const popup = hideWhenOccluded(new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 20, maxWidth: "320px", className: "quake-popup" }), map)
     .setLngLat(q.ll)
     .setDOMContent(el)
     .addTo(map);

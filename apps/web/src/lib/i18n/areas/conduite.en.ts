@@ -32,7 +32,7 @@ export const CONDUITE_EN: ConduiteDict = {
     apply_reco: "Apply the recommendation",
     score_max: "out of 100",
     ratio: "{a} of {b}",
-    crit_score: "{label} — rating out of 100",
+    crit_score: "{label}: rating out of 100",
     cap_ok: "Capability covered",
     cap_missing: "Capability missing",
     ranked_hint: "Ranked for the selected need",

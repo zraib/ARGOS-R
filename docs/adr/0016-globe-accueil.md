@@ -47,16 +47,22 @@ Contraintes héritées :
    externe, les tuiles de la station en mode souverain. Le globe n'ajoute
    aucun hôte : l'atmosphère et le fond spatial sont calculés sur le poste.
 3. **L'accueil est le globe.** `/` affiche la carte opérationnelle en plein
-   cadre. À l'arrivée, la caméra montre la Terre entière, le Maroc au centre
-   de la partie visible ; la fenêtre des sections est posée dessus.
+   cadre. À l'arrivée, la caméra montre la Terre vue de l'espace, le Maroc au
+   centre de la partie visible : son contour porte la couleur du niveau
+   d'alerte, les incidents actifs y sont pointés, et une étiquette de
+   situation (niveau, incidents actifs et critiques, dernier événement) le
+   désigne ; la toucher fait descendre la caméra. La fenêtre des sections est
+   posée à côté.
 4. **Une fenêtre non modale pour les quatre sections.** Ancrée sur le bord de
    départ de la lecture sur grand écran (à droite en arabe), feuille basse sur
-   téléphone. Chaque section y garde son emblème 3D et deux chiffres lus dans
-   l'état déjà chargé ; une section fermée au rôle reste visible, verrouillée.
-   La fermer (bouton, touche Échap) fait descendre la caméra sur le Maroc et
-   rend les commandes de la carte ; un bouton « Sections » en bas de l'écran
-   et le logo de la barre du haut la rouvrent. Elle est ouverte à chaque
-   ouverture de session.
+   téléphone. Une ligne par section : son emblème 3D, son nom et ses chiffres
+   lus dans l'état déjà chargé, limités à ce que le rôle peut lire ; une
+   section fermée au rôle reste visible, verrouillée. La fermer (bouton,
+   touche Échap) fait descendre la caméra sur le Maroc et rend les commandes
+   de la carte ; un bouton « Sections » en bas de l'écran et le logo de la
+   barre du haut la rouvrent. Elle est ouverte à chaque ouverture de session.
+   La vue de l'espace ne sert qu'à la première arrivée de la session : ensuite
+   l'accueil retrouve la dernière vue laissée.
 5. **La carte mesure la fenêtre, elle ne la devine pas.** `lib/launcher.ts`
    rend la part de l'écran couverte par la fenêtre, que la caméra reçoit en
    `padding` : aucune largeur n'est recopiée entre le CSS et la carte.

@@ -4,9 +4,9 @@ import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
 export const OPERATIONS_EN: OperationsDict = {
   title: "Operations",
   failure: {
-    denied: "{action} — action refused: your role does not allow it. Contact an administrator.",
-    rejected: "{action} — request rejected by the server. Check what you entered, then try again.",
-    offline: "{action} — the IRIS server is not responding. Check the link, then try again.",
+    denied: "{action}: action refused, your role does not allow it. Contact an administrator.",
+    rejected: "{action}: request rejected by the server. Check what you entered, then try again.",
+    offline: "{action}: the IRIS server is not responding. Check the link, then try again.",
     kept: "What you entered has been kept.",
   },
   age: {
@@ -61,7 +61,7 @@ export const OPERATIONS_EN: OperationsDict = {
     unarchived: "Incident unarchived.",
     status_action: "Status change",
     filter_by: "Filter the {col} column",
-    filter_on: "Filter active on {col} — values selected: {n}",
+    filter_on: "Filter active on {col}, values selected: {n}",
     filter_none: "Nothing to filter.",
   },
   detail: {
@@ -121,7 +121,7 @@ export const OPERATIONS_EN: OperationsDict = {
     col_share: "Share",
     expand_named: "Expand: {title}",
     see_all: "See all ({n})",
-    see_all_named: "See all ({n}) — {title}",
+    see_all_named: "See all ({n}): {title}",
   },
   blocks: {
     none: "No incident declared.",
@@ -156,10 +156,10 @@ export const OPERATIONS_EN: OperationsDict = {
     ai_idle: "The title and description are drafted from the previous steps. You can correct them before saving.",
     ai_running: "Drafting the title and description…",
     ai_waiting: "No draft yet. Start the generation to get a title and a description.",
-    assist_group: "Drafting assistant — {field}",
-    assist_apply: "Apply the draft — {field}",
-    assist_applied: "Draft already applied — {field}",
-    assist_regen: "Ask for another draft — {field}",
+    assist_group: "Drafting assistant: {field}",
+    assist_apply: "Apply the draft: {field}",
+    assist_applied: "Draft already applied: {field}",
+    assist_regen: "Ask for another draft: {field}",
   },
   missions: {
     requests_pending: "Requests in progress: {n}",

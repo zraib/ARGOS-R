@@ -35,6 +35,9 @@ export const CARTE_AR: CarteDict = {
   map_feedback: "الإبلاغ عن خطأ في الخريطة",
   popup_close: "إغلاق النافذة",
 
+  situation_country: "المغرب",
+  situation_open: "النزول إلى خريطة البلاد",
+
   mk_incident: "{nom} — حادث، الخطورة {sev}، {etat}",
   mk_unit: "{nom} — وحدة، {etat}",
   mk_health: "{nom} — {type}",

@@ -16,7 +16,7 @@ import { MAP_LABEL_BOX } from "@/lib/map/palette";
 import type { WeatherGridSeries } from "@/lib/types";
 import { wxMercY, WX_T_MIN, WX_LUT, natIdw, natBlend, WXP_LUT, WX_LUT_N, WX_T_MAX } from "@/lib/map/canvas/weather-raster";
 import { WXG_B } from "@/lib/map/canvas/weather-grid";
-import { surfaceLngLat } from "@/lib/map/globe";
+import { lngLatOnPlanet } from "@/components/map/parts/surface";
 import { WXU_W, WXU_H, WXS_MAX, WXS_PER_PX, WXU_RASTER_MS, wxgSample, wxToUV } from "@/lib/map/canvas/weather-render";
 
 /** Tout ce que le rendu météo garde entre deux images. */
@@ -180,7 +180,7 @@ function spawnParticle(P: Float32Array, i: number, map: maplibregl.Map, W: numbe
   for (let k = 0; k < WXS_SPAWN_TRIES; k++) {
     const x = Math.random() * W;
     const y = Math.random() * H;
-    if (surfaceLngLat(map, x / dpr, y / dpr)) {
+    if (lngLatOnPlanet(map, x / dpr, y / dpr)) {
       P[o] = x;
       P[o + 1] = y;
       return;

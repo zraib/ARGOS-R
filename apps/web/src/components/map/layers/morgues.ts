@@ -16,6 +16,7 @@ import { useArgos } from "@/lib/store";
 import type { MorgueSite } from "@/lib/types";
 import { MAP_PAPER, MORGUE_COLOR } from "@/lib/map/palette";
 import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
+import { hideWhenOccluded } from "@/components/map/parts/occlusion";
 
 const VIDE: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -38,7 +39,7 @@ export function setupMorgueLayers(map: maplibregl.Map): void {
     minzoom: MARKERS_MIN_ZOOM,
     paint: { "circle-radius": 7, "circle-color": ["get", "color"], "circle-stroke-color": MAP_PAPER, "circle-stroke-width": 2 },
   });
-  const bulle = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "morgue-bulle", locationOccludedOpacity: 0 });
+  const bulle = hideWhenOccluded(new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: "morgue-bulle" }), map);
   map.on("mouseenter", "morgues-circle", (e) => {
     map.getCanvas().style.cursor = "pointer";
     const f = e.features?.[0];

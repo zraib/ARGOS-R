@@ -32,7 +32,7 @@ export const CONDUITE_AR: ConduiteDict = {
     apply_reco: "تطبيق التوصية",
     score_max: "من 100",
     ratio: "{a} من {b}",
-    crit_score: "{label} — التنقيط من 100",
+    crit_score: "{label}: التنقيط من 100",
     cap_ok: "قدرة مغطّاة",
     cap_missing: "قدرة ناقصة",
     ranked_hint: "مرتَّبة حسب الاحتياج المحدَّد",

@@ -8,8 +8,9 @@
 // téléphone c'est une feuille posée en bas. Refermée, il en reste un bouton
 // « Sections » en bas de l'écran ; le logo de la barre du haut la rouvre aussi.
 //
-// La carte lit la place qu'elle occupe (`lib/launcher.ts`) pour garder le
-// Maroc dans la partie visible.
+// Une ligne par section : son emblème, son nom, ses chiffres (libellé
+// d'abord). La carte lit la place qu'occupe la fenêtre (`lib/launcher.ts`)
+// pour garder le Maroc dans la partie visible.
 
 import Link from "next/link";
 import { useEffect, useRef, type KeyboardEvent } from "react";
@@ -37,7 +38,51 @@ import { useSectionFigures, type SectionFigure } from "@/components/home/useSect
 
 const TITRE_ID = "iris-launcher-titre";
 
-function SectionTile({ area, figures, first }: { area: NavArea; figures: SectionFigure[]; first: boolean }) {
+/** Sortie de la fenêtre, en millisecondes : assez pour se voir, pas pour se faire attendre. */
+const SORTIE_MS = 150;
+
+/**
+ * Écran bas (téléphone couché, fort zoom du navigateur) : la fenêtre défile
+ * d'un seul tenant et les emblèmes s'effacent, pour que la ligne qui a le
+ * focus reste lisible.
+ */
+const ECRAN_BAS = "[@media(max-height:560px)]";
+
+function Figures({ figures }: { figures: SectionFigure[] }) {
+  const sh = useModules().shell;
+  const chiffres = figures.filter((f) => f.value !== null);
+  const etats = figures.filter((f) => f.value === null);
+  return (
+    <>
+      {chiffres.length > 0 && (
+        <dl className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
+          {chiffres.map((f) => (
+            <div key={f.label} className="flex items-baseline gap-1.5">
+              <dt className="text-xs text-fg-2">{f.label}</dt>
+              <dd className={`text-sm font-semibold tabular-nums ${f.alert ? "text-red-700 dark:text-danger-400" : "text-fg"}`}>
+                {f.unknown ? (
+                  <>
+                    <span aria-hidden>{f.value}</span>
+                    <span className="sr-only">{sh.m_none_sr}</span>
+                  </>
+                ) : (
+                  f.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {etats.map((f) => (
+        <span key={f.label} className="mt-0.5 block text-xs text-fg-2">
+          {f.label}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function SectionRow({ area, figures }: { area: NavArea; figures: SectionFigure[] }) {
   const t = useDict();
   const sh = useModules().shell;
   const ctx = useNavContext();
@@ -45,48 +90,39 @@ function SectionTile({ area, figures, first }: { area: NavArea; figures: Section
   const open = areaVisible(area, ctx);
   const name = areaLabel(key, t);
 
-  const body = (
-    <>
-      <span className="flex items-start justify-between gap-2">
-        <SectionEmblem section={key} size={72} live={open} className="max-lg:!h-11 max-lg:!w-11" />
-        {open ? (
-          <Icon
-            path={UI_ICONS.chevronRight}
-            size={16}
-            strokeWidth={2.2}
-            className="mt-1 text-fg-3 transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-sec motion-reduce:group-hover:translate-x-0 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
-          />
-        ) : (
-          <Icon path={UI_ICONS.key} size={15} className="mt-1 text-fg-3" />
-        )}
-      </span>
-      <span className="mt-2.5 text-[15px] font-semibold leading-tight text-fg lg:mt-3 lg:text-base">{name}</span>
-      {open ? (
-        <dl className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2">
-          {figures.map((f, i) => (
-            <div key={f.label} className={`flex min-w-0 flex-col-reverse ${i > 0 ? "max-sm:hidden" : ""}`}>
-              <dt className="line-clamp-2 text-xs leading-tight text-fg-2">{f.label}</dt>
-              <dd className={`text-xl font-semibold leading-tight tabular-nums ${f.alert ? "text-red-700 dark:text-danger-400" : "text-fg"}`}>{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <span className="mt-2 text-xs leading-snug text-fg-3">{sh.hub_locked}</span>
-      )}
-    </>
+  const ligne = "group flex items-center gap-3 rounded-xl px-2.5 py-2";
+  const emblem = (
+    <SectionEmblem section={key} size={44} live={open} className={`shrink-0 ${ECRAN_BAS}:hidden ${open ? "" : "opacity-50"}`} />
   );
 
-  const frame = "group flex h-full flex-col rounded-xl border p-3 lg:p-4";
   if (!open) {
-    return <div className={`${frame} border-line bg-surface-2/60 opacity-70`}>{body}</div>;
+    return (
+      <div className={ligne}>
+        {emblem}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-semibold leading-tight text-fg-2">{name}</span>
+          <span className="mt-0.5 block text-xs text-fg-2">{sh.hub_locked}</span>
+        </span>
+        <Icon path={UI_ICONS.key} size={15} className="shrink-0 text-fg-3" />
+      </div>
+    );
   }
   return (
     <Link
       href={areaEntryHref(area, ctx)}
-      data-launcher-first={first || undefined}
-      className={`${frame} border-line bg-surface-2 outline-none transition-colors duration-150 hover:border-sec/60 hover:bg-surface-3 focus-visible:border-sec focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--focus))]`}
+      className={`${ligne} outline-none transition-colors duration-150 hover:bg-surface-3 focus-visible:bg-surface-3 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--focus))]`}
     >
-      {body}
+      {emblem}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold leading-tight text-fg">{name}</span>
+        <Figures figures={figures} />
+      </span>
+      <Icon
+        path={UI_ICONS.chevronRight}
+        size={16}
+        strokeWidth={2.2}
+        className="shrink-0 text-fg-3 transition-colors duration-150 group-hover:text-sec rtl:rotate-180"
+      />
     </Link>
   );
 }
@@ -98,29 +134,72 @@ function LauncherPanel() {
   const role = useArgos((s) => s.role);
   const openWizard = useArgos((s) => s.openWizard);
   const closeLauncher = useArgos((s) => s.closeLauncher);
-  const ticker = useArgos((s) => s.feed[0]);
   const figures = useSectionFigures();
   const panelRef = useRef<HTMLElement>(null);
+  const sortie = useRef<Animation | null>(null);
 
   const admin = areaDef("admin");
   const canDeclare = moduleEnabled("incidents", ctx) && canReportIncident(role);
-  const firstOpen = SECTIONS.find((a) => areaVisible(a, ctx))?.key;
 
-  // À l'ouverture, le clavier arrive dans la fenêtre : sur la première section
-  // ouverte, à défaut sur le bouton de fermeture.
+  // À l'ouverture, le clavier arrive sur la fenêtre elle-même : le lecteur
+  // d'écran annonce « Sections, boîte de dialogue », et aucune ligne ne paraît
+  // choisie d'avance. Tab mène ensuite à la première section. La fenêtre ne
+  // porte pas d'anneau : elle n'est pas une commande, seules ses lignes en ont.
   useEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    const cible = panel.querySelector<HTMLElement>("[data-launcher-first]") ?? panel.querySelector<HTMLElement>("button");
-    cible?.focus({ preventScroll: true });
+    panelRef.current?.focus({ preventScroll: true });
   }, []);
+
+  useEffect(() => () => sortie.current?.cancel(), []);
+
+  // La fenêtre s'efface avant de se démonter ; la caméra descend aussitôt
+  // après. Sans animation demandée, elle se ferme d'un coup.
+  const fermer = () => {
+    const panel = panelRef.current;
+    const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!panel || calme || typeof panel.animate !== "function") {
+      closeLauncher();
+      return;
+    }
+    if (sortie.current) return;
+    const basse = !window.matchMedia("(min-width: 1024px)").matches;
+    const sens = document.documentElement.dir === "rtl" ? 1 : -1;
+    const depart = basse ? "translateY(12px)" : `translateX(${sens * 8}px)`;
+    sortie.current = panel.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: depart }], {
+      duration: SORTIE_MS,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+    sortie.current.onfinish = () => closeLauncher();
+  };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "Escape" && !e.defaultPrevented) {
       e.preventDefault();
-      closeLauncher();
+      fermer();
     }
   };
+
+  // Échap referme aussi la fenêtre quand le clavier est sur le globe (après
+  // l'avoir tourné, par exemple) ou nulle part. Pas quand il est dans une
+  // autre fenêtre ou un menu, qui ont leur propre Échap.
+  const fermerRef = useRef(fermer);
+  useEffect(() => {
+    fermerRef.current = fermer;
+  });
+  useEffect(() => {
+    const surLeGlobe = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const cible = e.target instanceof Element ? e.target : null;
+      const libre = !cible || cible === document.body || cible.closest(".carte-page") !== null;
+      if (!libre || cible?.closest(`#${LAUNCHER_ID}`)) return;
+      const { wizOpen, copilotOpen } = useArgos.getState();
+      if (wizOpen || copilotOpen) return;
+      e.preventDefault();
+      fermerRef.current();
+    };
+    document.addEventListener("keydown", surLeGlobe);
+    return () => document.removeEventListener("keydown", surLeGlobe);
+  }, []);
 
   const shortcut =
     "flex min-h-[40px] items-center gap-2 rounded-lg border border-line px-3 text-[13px] font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-surface-3 hover:text-fg max-lg:min-h-[44px]";
@@ -132,19 +211,21 @@ function LauncherPanel() {
       role="dialog"
       aria-modal="false"
       aria-labelledby={TITRE_ID}
+      tabIndex={-1}
       onKeyDown={onKeyDown}
       // Sur téléphone, la feuille passe devant les boutons flottants de la
-      // coquille (z-40), comme les feuilles de la carte ; sur grand écran elle
-      // reste sous eux.
-      className="absolute inset-x-0 bottom-0 z-[45] flex max-h-[min(78%,640px)] animate-fade-in flex-col rounded-t-2xl border-t border-line bg-surface/95 shadow-overlay backdrop-blur-md motion-reduce:animate-none lg:inset-x-auto lg:bottom-auto lg:start-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[540px] lg:rounded-card lg:border"
+      // coquille (z-40), qui se cachent tant qu'elle est ouverte
+      // (`useHiddenUnderLauncher`) ; sur grand écran elle reste sous eux.
+      // Toute la fenêtre défile d'un tenant, l'en-tête reste en haut.
+      className={`absolute inset-x-0 bottom-0 z-[45] flex max-h-[min(78%,560px)] animate-fade-in flex-col overflow-y-auto overscroll-contain rounded-t-2xl border-t border-line bg-surface/95 shadow-overlay outline-none backdrop-blur-md focus-visible:outline-none motion-reduce:animate-none ${ECRAN_BAS}:max-h-[92%] lg:inset-x-auto lg:bottom-auto lg:start-4 lg:top-4 lg:z-30 lg:max-h-[calc(100%-2rem)] lg:w-[400px] lg:rounded-card lg:border`}
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2 pe-2 ps-4 lg:ps-5">
+      <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-surface/95 py-1.5 pe-1.5 ps-4">
         <h2 id={TITRE_ID} className="text-[15px] font-semibold text-fg">
           {sh.launcher_title}
         </h2>
         <button
           type="button"
-          onClick={closeLauncher}
+          onClick={fermer}
           aria-label={sh.launcher_close}
           title={sh.launcher_close}
           className="cible-tactile flex h-10 w-10 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg"
@@ -153,43 +234,33 @@ function LauncherPanel() {
         </button>
       </header>
 
-      <div className="min-h-0 overflow-y-auto p-3 lg:p-4">
-        <ul className="grid grid-cols-2 gap-2.5 lg:gap-3">
-          {SECTIONS.map((area) => (
-            <li key={area.key}>
-              <SectionTile area={area} figures={figures[area.key as SectionKey]} first={area.key === firstOpen} />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <ul className="flex flex-col gap-0.5 p-1.5">
+        {SECTIONS.map((area) => (
+          <li key={area.key}>
+            <SectionRow area={area} figures={figures[area.key as SectionKey]} />
+          </li>
+        ))}
+      </ul>
 
-      {(canDeclare || isResponsibleRole(role) || areaVisible(admin, ctx) || ticker) && (
-        <footer className="flex shrink-0 flex-col gap-3 border-t border-line px-3 py-3 lg:px-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {canDeclare && (
-              <button type="button" onClick={() => openWizard()} className="btn-primaire flex items-center gap-2 text-[13px]">
-                <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
-                {sh.hub_declare}
-              </button>
-            )}
-            {isResponsibleRole(role) && (
-              <Link href={HREF.myresp} className={shortcut}>
-                <Icon path={UI_ICONS.shield} size={15} className="text-fg-3" />
-                {navLabel("myresp", t)}
-              </Link>
-            )}
-            {areaVisible(admin, ctx) && (
-              <Link href={admin.href} className={shortcut}>
-                <Icon path={admin.icon} size={15} className="text-fg-3" />
-                {areaLabel("admin", t)}
-              </Link>
-            )}
-          </div>
-          {ticker && (
-            <p className="flex min-w-0 items-baseline gap-2 text-xs text-fg-3">
-              <span className="shrink-0 font-mono tabular-nums">{ticker.time}</span>
-              <span className="truncate text-fg-2">{ticker.txt}</span>
-            </p>
+      {(canDeclare || isResponsibleRole(role) || areaVisible(admin, ctx)) && (
+        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line p-3">
+          {canDeclare && (
+            <button type="button" onClick={() => openWizard()} className="btn-primaire flex items-center gap-2 text-[13px]">
+              <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
+              {sh.hub_declare}
+            </button>
+          )}
+          {isResponsibleRole(role) && (
+            <Link href={HREF.myresp} className={shortcut}>
+              <Icon path={UI_ICONS.shield} size={15} className="text-fg-3" />
+              {navLabel("myresp", t)}
+            </Link>
+          )}
+          {areaVisible(admin, ctx) && (
+            <Link href={admin.href} className={shortcut}>
+              <Icon path={admin.icon} size={15} className="text-fg-3" />
+              {areaLabel("admin", t)}
+            </Link>
           )}
         </footer>
       )}
@@ -216,7 +287,11 @@ function LauncherButton({ focusOnMount }: { focusOnMount: boolean }) {
       onClick={openLauncher}
       aria-controls={LAUNCHER_ID}
       aria-expanded={false}
-      className="absolute bottom-4 start-1/2 z-30 flex h-11 -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface/95 pe-4 ps-3.5 text-sm font-semibold text-fg shadow-overlay backdrop-blur-md transition-colors hover:border-line-strong hover:bg-surface-3 rtl:translate-x-1/2"
+      // Centré en bas ; sur téléphone, centré dans la place que laissent les
+      // boutons flottants (conversations, Copilot) au bout de la ligne.
+      // L'anneau de focus a un liseré de surface : posé sur l'imagerie, il
+      // resterait sinon invisible sur les terres claires comme sur l'espace.
+      className="absolute bottom-4 start-1/2 z-30 flex h-11 -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface/95 pe-4 ps-3.5 text-sm font-semibold text-fg shadow-overlay backdrop-blur-md transition-colors hover:border-line-strong hover:bg-surface-3 focus-visible:shadow-[0_0_0_3px_rgb(var(--surface))] focus-visible:outline-offset-[3px] rtl:translate-x-1/2 max-sm:end-[8.5rem] max-sm:start-4 max-sm:mx-auto max-sm:w-fit max-sm:translate-x-0 max-sm:rtl:translate-x-0"
     >
       <Icon path={NAV_ICONS.dashboard} size={16} className="text-accent" />
       {sh.launcher_show}

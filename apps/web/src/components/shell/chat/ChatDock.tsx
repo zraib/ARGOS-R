@@ -26,6 +26,7 @@ import { NewChatPopover } from "@/components/shell/chat/NewChatPopover";
 import { useExitList } from "@/components/shell/chat/useExitList";
 import { useViewportWidth } from "@/components/shell/chat/useViewportWidth";
 import { HREF } from "@/lib/nav";
+import { useHiddenUnderLauncher } from "@/components/home/useLauncherSheet";
 import { FAB_BADGE, FAB_DISC, FAB_TIP } from "@/components/shell/copilot/floating";
 
 // ============================================================================
@@ -53,6 +54,7 @@ const STAGGER_MS = 35;
 export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   const t = useDict();
   const pathname = usePathname();
+  const sousLaFeuille = useHiddenUnderLauncher();
   const comCats = useArgos((s) => s.comCats);
   const comMsgs = useArgos((s) => s.comMsgs);
   const rtUnread = useArgos((s) => s.rtUnread);
@@ -122,7 +124,7 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   return (
     <div ref={zone} data-chat-dock>
       <div
-        className={`fixed bottom-4 z-40 flex items-center gap-2 sm:bottom-6 ${boutonEnd}`}
+        className={`fixed bottom-4 z-40 flex items-center gap-2 sm:bottom-6 ${boutonEnd} ${sousLaFeuille}`}
         style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         {/* Rangée des têtes : défilable quand elles ne tiennent pas (téléphone).

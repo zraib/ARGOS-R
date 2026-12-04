@@ -3,16 +3,22 @@
 // ============================================================================
 // components/map/parts/useHomeCamera.ts — la caméra de l'accueil
 //
-// L'accueil est le globe vu de l'espace, la fenêtre des sections posée
-// dessus. La caméra suit cette fenêtre (`launcherOpen`) :
-//  • ouverte au montage : la Terre entière, Maroc au centre de la partie que
-//    la fenêtre laisse libre ;
-//  • refermée : la caméra descend sur le pays (cadrage national), d'où
-//    qu'elle soit — c'est le passage de l'accueil à la carte opérationnelle ;
-//  • rouverte : la caméra ne bouge pas, seule la marge glisse, pour que le
-//    centre de la vue reste dans la partie visible.
-// Le redimensionnement recalcule la marge — et tout le cadrage de l'espace
-// tant que personne n'a touché à la caméra.
+// L'accueil est le globe, la fenêtre des sections posée dessus. La caméra
+// suit cette fenêtre (`launcherOpen`) et ce que la session a déjà vu
+// (`homeLanded`, `homeCamera`) :
+//  • première ouverture de la session : la Terre vue de l'espace, le Maroc au
+//    centre de la partie que la fenêtre laisse libre ;
+//  • fenêtre refermée depuis l'espace : la caméra descend sur le pays — c'est
+//    le passage de l'accueil à la carte opérationnelle. Une fois posée, elle
+//    ne remonte plus en orbite de la session ;
+//  • fenêtre rouverte, ou refermée sans être partie de l'espace : la caméra
+//    ne bouge pas, seule la marge glisse, pour que le centre de la vue reste
+//    dans la partie visible ;
+//  • retour à l'accueil : la vue qu'on y avait laissée (`homeCamera`), à
+//    défaut le pays.
+// Le redimensionnement et la bascule de langue (la fenêtre change de côté en
+// arabe) recalculent la marge — et tout le cadrage de l'espace tant que
+// personne n'a touché à la caméra.
 //
 // Partagé par la carte opérationnelle (`MapCanvas`) et le globe des rôles
 // sans accès à la carte (`GlobeBackdrop`) : le même comportement, à l'image près.
@@ -22,29 +28,47 @@ import { useEffect, useRef, type RefObject } from "react";
 import type maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
 import { LAUNCHER_ID, launcherInset } from "@/lib/launcher";
-import { NATIONAL_VIEW, NO_INSET, sameInset, spaceView, type CameraView, type Inset } from "@/lib/map/globe";
+import {
+  NATIONAL_VIEW,
+  NO_INSET,
+  RELIEF_PITCH,
+  homeStartView,
+  sameCamera,
+  sameInset,
+  spaceView,
+  startsInSpace,
+  type CameraView,
+  type Inset,
+} from "@/lib/map/globe";
+import { setHomeDescent } from "@/components/map/parts/homeDescent";
 
 /** Durée de la descente de l'espace vers le pays, en millisecondes. */
-const DESCENTE_MS = 2300;
-/** Durée du glissement du globe quand la fenêtre se rouvre, en millisecondes. */
+const DESCENTE_MS = 1800;
+/** Durée du glissement du globe quand la fenêtre s'ouvre ou se ferme sans descente, en millisecondes. */
 const GLISSEMENT_MS = 450;
 /** Le zoom de l'espace est recalculé au redimensionnement ; en deçà de cet écart, on ne bouge pas. */
 const ECART_ZOOM = 0.01;
+
+/** La caméra telle qu'elle est. */
+function cameraDe(map: maplibregl.Map): CameraView {
+  const c = map.getCenter();
+  return { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+}
 
 function mouvementReduit(): boolean {
   return typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 }
 
 /**
- * Le cadrage d'ouverture d'une carte : l'espace quand c'est l'accueil et que
- * la fenêtre des sections est ouverte, le pays sinon.
+ * Le cadrage d'ouverture d'une carte. L'accueil : l'espace à la première
+ * ouverture de la session, ensuite la vue qu'on y a laissée ou le pays — la
+ * marge de la fenêtre des sections quand elle est ouverte. Ailleurs, le pays.
  */
 export function initialCamera(home: boolean, container: HTMLElement): { view: CameraView; padding: Inset } {
-  if (home && useArgos.getState().launcherOpen) {
-    const padding = launcherInset(container);
-    return { view: spaceView(container.clientWidth, container.clientHeight, padding), padding };
-  }
-  return { view: NATIONAL_VIEW, padding: NO_INSET };
+  if (!home) return { view: NATIONAL_VIEW, padding: NO_INSET };
+  const st = useArgos.getState();
+  const padding = st.launcherOpen ? launcherInset(container) : NO_INSET;
+  return { view: homeStartView(st, container.clientWidth, container.clientHeight, padding), padding };
 }
 
 /**
@@ -57,34 +81,49 @@ export function useHomeCamera(mapRef: RefObject<maplibregl.Map | null>, containe
   /** État de la fenêtre au passage précédent : seul un CHANGEMENT déplace la caméra. */
   const avant = useRef<boolean | null>(null);
   /**
-   * La caméra est-elle encore sur le cadrage de l'espace posé ici ? Tant que
-   * personne n'y a touché, un redimensionnement refait le cadrage entier ;
-   * après, il ne touche qu'à la marge.
+   * La caméra est partie de l'espace à ce montage et n'en est pas encore
+   * descendue. Lu à la fermeture de la fenêtre : `closeLauncher` pose
+   * `homeLanded` dans le même geste, le magasin ne dit donc plus d'où l'on part.
    */
-  const auRepos = useRef(home && useArgos.getState().launcherOpen);
-  /** Vrai pendant nos propres appels de caméra : le geste de l'opérateur se distingue du nôtre. */
-  const nous = useRef(false);
+  const depuisLEspace = useRef(false);
+  /**
+   * Le cadrage de l'espace posé ici, tant que la caméra n'en a pas bougé :
+   * un redimensionnement refait alors le cadrage entier ; après un geste ou
+   * un vol, il ne touche qu'à la marge. On compare la caméra elle-même à ce
+   * cadrage plutôt que d'écouter ses départs : `map.resize()` émet aussi un
+   * `movestart`, sans que rien n'ait bougé.
+   */
+  const pose = useRef<CameraView | null>(null);
+  /**
+   * La marge que vise un glissement en cours. Tant qu'il dure, `getPadding()`
+   * rend une valeur intermédiaire : comparée à elle, la marge voulue paraîtrait
+   * différente et un saut couperait le glissement.
+   */
+  const cibleMarge = useRef<Inset | null>(null);
+  /** Le cadrage que vise la descente en cours, `null` hors descente. */
+  const descente = useRef<CameraView | null>(null);
 
-  const piloter = (fn: () => void) => {
-    nous.current = true;
-    try {
-      fn();
-    } finally {
-      nous.current = false;
-    }
-  };
-
-  // Un geste de l'opérateur (ou un recentrage demandé ailleurs) sort la
-  // caméra du cadrage d'accueil.
+  // Au montage : d'où part la caméra (`initialCamera` l'a déjà posée).
+  // Puis, à chaque arrêt de la caméra une fois posée sur le pays, la vue est
+  // gardée : revenir à l'accueil la retrouve. Jamais la vue de l'espace, qui
+  // n'est montrée qu'une fois.
   useEffect(() => {
     const map = mapRef.current;
     if (!home || !map) return;
-    const surDepart = () => {
-      if (!nous.current) auRepos.current = false;
+    depuisLEspace.current = startsInSpace(useArgos.getState());
+    pose.current = depuisLEspace.current ? cameraDe(map) : null;
+    const garder = () => {
+      if (depuisLEspace.current || descente.current) return;
+      useArgos.getState().setHomeCamera(cameraDe(map));
     };
-    map.on("movestart", surDepart);
+    map.on("moveend", garder);
     return () => {
-      map.off("movestart", surDepart);
+      map.off("moveend", garder);
+      // Quitter l'accueil en pleine descente : la vue gardée est celle où
+      // la caméra allait.
+      if (descente.current) useArgos.getState().setHomeCamera(descente.current);
+      descente.current = null;
+      setHomeDescent(false);
     };
   }, [home, mapRef]);
 
@@ -95,21 +134,51 @@ export function useHomeCamera(mapRef: RefObject<maplibregl.Map | null>, containe
     const map = mapRef.current;
     const host = containerRef.current;
     if (!home || !map || !host || prec === null || prec === launcherOpen) return;
+    const reduit = mouvementReduit();
+    const map3d = useArgos.getState().map3d;
     if (!launcherOpen) {
-      // Descente sur le pays. `essential: false` : sous « réduire les
-      // animations », MapLibre saute ; on le fait nous-mêmes, sans l'attendre.
-      auRepos.current = false;
-      const cible = { ...NATIONAL_VIEW, padding: NO_INSET };
-      piloter(() => (mouvementReduit() ? map.jumpTo(cible) : map.flyTo({ ...cible, duration: DESCENTE_MS, essential: false })));
+      pose.current = null;
+      cibleMarge.current = null;
+      if (depuisLEspace.current) {
+        // Descente sur le pays — inclinée si la vue « 3D » est demandée : sous
+        // la fenêtre, le globe ne s'inclinait pas (`apply3d`), il prend ici
+        // l'inclinaison du recentrage. `essential: false` : sous « réduire les
+        // animations », MapLibre saute ; on le fait nous-mêmes, sans l'attendre.
+        depuisLEspace.current = false;
+        const cible: CameraView = { ...NATIONAL_VIEW, pitch: map3d ? RELIEF_PITCH : NATIONAL_VIEW.pitch };
+        if (reduit) {
+          map.jumpTo({ ...cible, padding: NO_INSET });
+          return;
+        }
+        map.flyTo({ ...cible, padding: NO_INSET, duration: DESCENTE_MS, essential: false });
+        // Abonné APRÈS le départ : `flyTo` arrête d'abord le mouvement en cours,
+        // dont la fin ne doit pas passer pour celle de la descente. Un geste
+        // de l'opérateur l'interrompt : c'est aussi une fin.
+        descente.current = cible;
+        setHomeDescent(true);
+        map.once("moveend", () => {
+          descente.current = null;
+          setHomeDescent(false);
+          useArgos.getState().setHomeCamera(cameraDe(map));
+        });
+      } else {
+        // Déjà sur le pays : la vue reste, la marge s'efface — et la vue « 3D »
+        // reprend l'inclinaison que la fenêtre retenait.
+        const opts: maplibregl.EaseToOptions = { padding: NO_INSET, duration: reduit ? 0 : GLISSEMENT_MS, essential: false };
+        if (map3d && map.getPitch() < RELIEF_PITCH - 1) opts.pitch = RELIEF_PITCH;
+        map.easeTo(opts);
+      }
     } else {
       // Fenêtre rouverte : la caméra reste où elle est, seul le centre de la
       // vue glisse dans la partie libre.
       const padding = launcherInset(host);
-      piloter(() => map.easeTo({ padding, duration: mouvementReduit() ? 0 : GLISSEMENT_MS, essential: false }));
+      cibleMarge.current = padding;
+      map.easeTo({ padding, duration: reduit ? 0 : GLISSEMENT_MS, essential: false });
     }
   }, [home, launcherOpen, mapRef, containerRef]);
 
-  // Fenêtre ouverte : la marge suit la taille du conteneur et de la fenêtre.
+  // Fenêtre ouverte : la marge suit la taille du conteneur et de la fenêtre,
+  // et le côté où elle se pose (à droite en arabe).
   useEffect(() => {
     const map = mapRef.current;
     const host = containerRef.current;
@@ -126,12 +195,18 @@ export function useHomeCamera(mapRef: RefObject<maplibregl.Map | null>, containe
     const recadrer = () => {
       suivreFenetre();
       const padding = launcherInset(host);
-      if (auRepos.current) {
+      // La marge de référence : celle que vise le glissement en cours, sinon
+      // celle de la carte.
+      const actuelle = map.isEasing() && cibleMarge.current ? cibleMarge.current : map.getPadding();
+      if (pose.current && sameCamera(cameraDe(map), pose.current)) {
         const v = spaceView(host.clientWidth, host.clientHeight, padding);
-        if (sameInset(padding, map.getPadding()) && Math.abs(map.getZoom() - v.zoom) < ECART_ZOOM) return;
-        piloter(() => map.jumpTo({ ...v, padding }));
-      } else if (!sameInset(padding, map.getPadding())) {
-        piloter(() => map.jumpTo({ padding }));
+        if (sameInset(padding, actuelle) && Math.abs(map.getZoom() - v.zoom) < ECART_ZOOM) return;
+        map.jumpTo({ ...v, padding });
+        pose.current = cameraDe(map);
+        cibleMarge.current = padding;
+      } else if (!sameInset(padding, actuelle)) {
+        map.jumpTo({ padding });
+        cibleMarge.current = padding;
       }
     };
     ro.observe(host);
@@ -142,9 +217,20 @@ export function useHomeCamera(mapRef: RefObject<maplibregl.Map | null>, containe
       recadrer();
       if (!fenetre && ++essais < 30) raf = requestAnimationFrame(chercher);
     });
+    // Bascule de langue : `dir` change sur <html>, la fenêtre passe de l'autre
+    // côté sans changer de taille — l'observateur de taille n'en voit rien. Le
+    // nouveau côté se mesure une fois la mise en page refaite.
+    let rafLangue = 0;
+    const mo = new MutationObserver(() => {
+      cancelAnimationFrame(rafLangue);
+      rafLangue = requestAnimationFrame(() => (rafLangue = requestAnimationFrame(recadrer)));
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["dir", "lang"] });
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(rafLangue);
       ro.disconnect();
+      mo.disconnect();
     };
   }, [home, launcherOpen, mapRef, containerRef]);
 }

@@ -14,6 +14,7 @@ import { interpolatePlume, PLUME_LEVEL_COLOR } from "@/lib/map/canvas/plume";
 import type { NrbcPlume } from "@/lib/types";
 import { NRBC_LEVEL_COLOR, NRBC_SMOKE_COLOR } from "@/lib/map/palette";
 import { framePadding, screenIsRtl } from "@/lib/map/vue";
+import { RELIEF_PITCH } from "@/lib/map/globe";
 
 export class PlumeRuntime {
   smoke: SmokeLayer | null = null;
@@ -237,7 +238,8 @@ export function setupPlumeLayers(rt: PlumeRuntime, map: maplibregl.Map): void {
  * Lecture animée du panache (lot V1) : caméra de théâtre puis échéances
  * interpolées. Rend la fonction d'arrêt, ou `undefined` s'il n'y a rien à lire.
  */
-export function playPlume(rt: PlumeRuntime, map: maplibregl.Map, playing: boolean, plumeSteps: (NrbcPlume | null)[]): (() => void) | undefined {
+/** `cadrer` faux : la lecture tourne sans amener la caméra sur la zone de rejet. */
+export function playPlume(rt: PlumeRuntime, map: maplibregl.Map, playing: boolean, plumeSteps: (NrbcPlume | null)[], cadrer = true): (() => void) | undefined {
 
   if (!playing) {
     cancelAnimationFrame(rt.raf);
@@ -251,8 +253,8 @@ export function playPlume(rt: PlumeRuntime, map: maplibregl.Map, playing: boolea
   // Caméra de théâtre : on incline et on serre sur la zone de rejet.
   const first = plumeSteps.find(Boolean);
   const anchor = first?.fc.features[0]?.geometry.coordinates[0]?.[0];
-  if (anchor) {
-    map.easeTo({ center: anchor as [number, number], zoom: Math.max(map.getZoom(), 11.5), pitch: 60, duration: 1200 });
+  if (anchor && cadrer) {
+    map.easeTo({ center: anchor as [number, number], zoom: Math.max(map.getZoom(), 11.5), pitch: RELIEF_PITCH, duration: 1200 });
   }
 
   const SEC_PER_STEP = 1.4;

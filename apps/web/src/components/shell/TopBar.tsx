@@ -146,10 +146,10 @@ export function TopBar() {
           className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold ${ALERT_STYLES[alertLevel]}`}
         >
           <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${ALERT_DOTS[alertLevel]}`} />
-          <span className="2xl:hidden" aria-hidden>
+          <span className="xl:hidden" aria-hidden>
             {sh.top_level_short.replace("{n}", String(alertLevel))}
           </span>
-          <span className="sr-only 2xl:not-sr-only">{alertLabel(t, alertLevel)}</span>
+          <span className="sr-only xl:not-sr-only">{alertLabel(t, alertLevel)}</span>
         </span>
         <Clock />
         <ScreenSearch />

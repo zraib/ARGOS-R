@@ -83,6 +83,9 @@ const MAX_YAW = 0.4;
 const MAX_PITCH_UP = 0.12;
 const MAX_PITCH_DOWN = 0.06;
 
+/** Durée d'animation à l'apparition, avant le repos, en secondes. */
+const ACTIVE_SECONDS = 5;
+
 const UP = new Vector3(0, 1, 0);
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -269,9 +272,11 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
   let onScreen = false;
   let compiled = false;
   let shown = false;
-  // Rendu logiciel (pas de carte graphique) : quatre scènes animées en continu
-  // occupent le processeur et retardent l'interface. La scène dessine alors
-  // son image, se met au repos, et ne s'anime que survolée ou focalisée.
+  // Au repos, la scène garde son image et ne s'anime plus que survolée ou
+  // focalisée. Rendu logiciel (pas de carte graphique) : tout de suite, quatre
+  // scènes animées en continu occupant le processeur. Sinon après quelques
+  // secondes : un mouvement qui ne s'arrête jamais distrait et ne se met pas
+  // en pause (WCAG 2.2.2).
   let resting = false;
   let unsubscribe: (() => void) | null = null;
   let previous = 0;
@@ -300,7 +305,7 @@ export function mountEmblem({ canvas, gl, root, section, onShow, onHide }: Emble
       shown = true;
       onShow();
     }
-    if (frugal && !hovered && !focused && energy < 0.01) {
+    if (!hovered && !focused && energy < 0.01 && (frugal || clock > ACTIVE_SECONDS)) {
       resting = true;
       sync();
     }
