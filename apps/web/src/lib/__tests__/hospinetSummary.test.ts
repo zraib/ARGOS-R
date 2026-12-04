@@ -77,7 +77,7 @@ describe("synthèse calculée d'Hospinet", () => {
     const f = aggregateHospitalsFacts([hop("H1"), hop("H2")], []);
     const texte = plat(generateSummaryFallback(f, wording("fr")));
     expect(texte).toBe(
-      "Réseau Hospinet — établissements permanents : 2 ; hôpitaux de campagne : 0. " +
+      "Réseau Hospinet. Établissements permanents : 2 ; hôpitaux de campagne : 0. " +
         "Aucun établissement n'a encore déclaré son occupation : lits libres et saturation ne sont pas renseignés.",
     );
   });

@@ -13,9 +13,8 @@ interface Row {
   item: NavItem;
   area: AreaKey;
   label: string;
-  desc: string;
   areaName: string;
-  /** Texte de recherche, sans accents ni majuscules. */
+  /** Texte de recherche (nom, section, mots-clés), sans accents ni majuscules. */
   hay: string;
 }
 
@@ -56,8 +55,8 @@ export function ScreenSearch() {
       const items = [area.home, ...area.groups.flatMap((g) => g.items)].filter((it) => itemVisible(it, ctx));
       for (const item of items) {
         const label = navLabel(item.key, t);
-        const desc = sh.desc[item.key];
-        out.push({ item, area: area.key, label, desc, areaName, hay: fold(`${label} ${areaName} ${desc}`) });
+        // Les mots-clés de l'écran servent à le trouver ; ils ne s'affichent pas.
+        out.push({ item, area: area.key, label, areaName, hay: fold(`${label} ${areaName} ${sh.desc[item.key]}`) });
       }
     }
     return out;
@@ -70,7 +69,7 @@ export function ScreenSearch() {
     return rows
       .filter((r) => words.every((w) => r.hay.includes(w)))
       // Un écran dont le NOM commence par la saisie passe devant ceux qui ne la
-      // contiennent que dans leur description.
+      // contiennent que dans leurs mots-clés.
       .sort((a, b) => Number(fold(b.label).startsWith(q)) - Number(fold(a.label).startsWith(q)));
   }, [rows, query]);
 
@@ -157,12 +156,12 @@ export function ScreenSearch() {
       {open &&
         createPortal(
           <div className="fixed inset-0 z-[80] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKeyDown}>
-            <div aria-hidden className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={close} />
+            <div aria-hidden className="absolute inset-0 bg-black/55" onClick={close} />
             <div
               role="dialog"
               aria-modal="true"
               aria-label={sh.top_search}
-              className="relative flex max-h-[70vh] w-full max-w-xl animate-fade-in-up flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-overlay"
+              className="relative flex max-h-[70vh] w-full max-w-xl animate-fade-in-up flex-col overflow-hidden rounded-card border border-line bg-surface shadow-overlay"
             >
               <div className="flex items-center gap-3 border-b border-line px-4">
                 <Icon path={UI_ICONS.search} size={18} className="shrink-0 text-fg-3" />
@@ -204,10 +203,7 @@ export function ScreenSearch() {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sec/10 text-sec">
                         <Icon path={r.item.icon} size={16} />
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-fg">{r.label}</span>
-                        <span className={`block truncate text-xs ${active ? "text-fg-2" : "text-fg-3"}`}>{r.desc}</span>
-                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{r.label}</span>
                       <span className="shrink-0 text-[11px] font-medium text-sec">{r.areaName}</span>
                     </li>
                   );

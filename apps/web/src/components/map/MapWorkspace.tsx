@@ -26,6 +26,7 @@ import { LegendPanel } from "@/components/map/parts/LegendPanel";
 import { NrbcPanel } from "@/components/map/parts/NrbcPanel";
 import { useEtroit } from "@/components/map/parts/useEtroit";
 import { useSelection } from "@/components/map/parts/useSelection";
+import { useHomeDescent } from "@/components/map/parts/homeDescent";
 
 /** Les panneaux du rail d'outils ; un simulateur ouvre le sien d'entrée. */
 export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "edit" | "flood" | "fire";
@@ -52,7 +53,18 @@ const FEUILLE =
  * (feux, crues, panache NRBC, suivi aérien) et la carte porte, en permanence,
  * la mention de ce qui y est calculé plutôt qu'observé.
  */
-export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelKey | null }) {
+export function MapWorkspace({
+  initialPanel = null,
+  home = false,
+}: {
+  initialPanel?: MapPanelKey | null;
+  /**
+   * La carte sert d'ACCUEIL (`/`) : elle part du globe vu de l'espace tant
+   * que la fenêtre des sections est ouverte (`launcherOpen`), puis descend
+   * sur le Maroc quand on la referme.
+   */
+  home?: boolean;
+}) {
   const t = useDict();
   const c = useModules().carte;
   const etroit = useEtroit();
@@ -76,6 +88,13 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
   const armPost = useArgos((s) => s.armPost);
   const plumeIncidentId = useArgos((s) => s.plumeIncidentId);
   const hidePlume = useArgos((s) => s.hidePlume);
+  // Accueil, fenêtre des sections ouverte : la carte n'est que le globe sous
+  // la fenêtre — son habillage s'efface et ne prend ni clic ni focus. Il ne
+  // revient qu'au terme de la descente sur le pays : des outils qui
+  // apparaissent pendant le vol se poseraient sur une Terre encore lointaine.
+  const launcherOpen = useArgos((s) => s.launcherOpen);
+  const descente = useHomeDescent();
+  const voile = home && (launcherOpen || descente);
   const sel = useSelection();
 
   const [full, setFull] = useState(false);
@@ -270,7 +289,12 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
             panneau avant le canevas — et chacune porte son rang d'empilement :
             le conteneur n'en fixe pas, la feuille doit pouvoir passer devant
             les boutons flottants de la coquille. */}
-        <div className="pointer-events-none absolute inset-0">
+        {/* Le voile de l'accueil passe par l'opacité : à 1, elle ne forme pas de
+            contexte d'empilement, la feuille garde son rang sur la coquille. */}
+        <div
+          inert={voile}
+          className={`pointer-events-none absolute inset-0 transition-opacity duration-150 motion-reduce:transition-none ${voile ? "opacity-0" : ""}`}
+        >
           {/* Rail d'outils : colonne au bord de départ (≥ lg), rangée en haut de la carte en dessous.
               Sous lg, c'est la SEULE rangée de commandes : le bouton « Plus » range les commandes
               de vue, pour laisser la carte visible. */}
@@ -474,7 +498,7 @@ export function MapWorkspace({ initialPanel = null }: { initialPanel?: MapPanelK
           <WindRose />
         </div>
 
-        <MapCanvas />
+        <MapCanvas home={home} />
         <PlacePostModal />
       </div>
     </section>

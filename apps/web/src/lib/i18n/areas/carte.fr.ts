@@ -38,6 +38,10 @@ export const CARTE_FR = {
   map_feedback: "Signaler une erreur sur la carte",
   popup_close: "Fermer la fenêtre",
 
+  // --- situation nationale, vue de l'espace (accueil) -------------------------
+  situation_country: "Maroc",
+  situation_open: "Descendre sur la carte du pays",
+
   // --- noms des repères, lus par les lecteurs d'écran ----------------------------
   mk_incident: "{nom} — incident, gravité {sev}, {etat}",
   mk_unit: "{nom} — unité, {etat}",

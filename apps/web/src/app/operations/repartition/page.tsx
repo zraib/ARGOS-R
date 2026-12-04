@@ -227,7 +227,7 @@ export default function RepartitionPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       {/* Chiffres clés, dans l'ordre du geste : ce qui demande, ce qui est libre, ce qui est parti. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label={m.dispatch.strip_ops} value={activeIncidents.length} icon={KPI_ICONS.incidents} tint={activeIncidents.length > 0 ? "danger" : "gray"} />

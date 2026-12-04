@@ -292,7 +292,7 @@ function TuileCapacite({ tuile, href, loading }: { tuile: Tuile; href: string | 
     <Link
       href={href}
       aria-busy={loading || undefined}
-      className={`${cls} transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-sec/50 hover:shadow-raised motion-reduce:hover:translate-y-0`}
+      className={`${cls} transition-colors duration-150 hover:border-sec/50`}
     >
       {corps}
     </Link>
@@ -323,10 +323,7 @@ function VueCapacite() {
   const rienDeclare = loaded && vues.every(({ tuile }) => tuile.mesure === null);
 
   return (
-    <section aria-labelledby="capacite-engageable">
-      <h3 id="capacite-engageable" className="surtitre mb-2.5">
-        {o.heading}
-      </h3>
+    <div>
       {rienDeclare && <p className="mb-3 max-w-2xl text-[13px] leading-relaxed text-fg-2">{o.nothing}</p>}
       <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {vues.map(({ tuile, href }) => (
@@ -335,7 +332,7 @@ function VueCapacite() {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 

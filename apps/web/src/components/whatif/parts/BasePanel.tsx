@@ -60,7 +60,6 @@ export function BasePanel({
   return (
     <Panel
       title={<StepTitle n={1}>{m.step_base}</StepTitle>}
-      subtitle={m.base_sub}
       actions={
         <button type="button" onClick={onPick} className="btn-secondaire px-3 py-1.5 text-[13px] max-lg:min-h-[44px]">
           <Icon path={UI_ICONS.shuffle} size={14} />

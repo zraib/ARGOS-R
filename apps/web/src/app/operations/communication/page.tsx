@@ -283,7 +283,7 @@ export default function CommunicationPage() {
     // Un seul panneau qui prend la hauteur disponible (la coquille borne déjà la
     // page en `dvh`) : chaque colonne défile pour elle-même et la barre de
     // saisie reste ancrée en bas, clavier ouvert compris.
-    <div className="carte flex min-h-0 flex-1 animate-fade-in flex-col overflow-hidden lg:min-h-[480px]">
+    <div className="carte flex min-h-0 flex-1 flex-col overflow-hidden lg:min-h-[480px]">
       {/* Liaison temps réel rompue : DIT, jamais tu. Un écran de commandement
           qui a cessé de recevoir est pire qu'un écran vide — il continue
           d'avoir l'air à jour. */}

@@ -71,7 +71,11 @@ export function ContextBar() {
         <div className="hidden min-w-0 max-w-[42%] items-center gap-2 xl:flex" title={sh.hub_last_event}>
           <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
           <span className="shrink-0 font-mono text-xs tabular-nums text-fg-3">{ticker.time}</span>
-          <span className="truncate text-xs text-fg-2">{ticker.txt}</span>
+          {/* Texte du journal ou titre saisi : sa langue n'est pas celle de
+              l'interface, son sens d'écriture se lit sur son contenu. */}
+          <span dir="auto" className="truncate text-xs text-fg-2">
+            {ticker.txt}
+          </span>
         </div>
       )}
     </div>

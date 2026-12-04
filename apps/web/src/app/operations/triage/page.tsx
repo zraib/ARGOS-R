@@ -67,7 +67,7 @@ export default function TriagePage() {
   );
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       {/* Compteurs START : un aplat par catégorie, le chiffre dessus, le nom et le sens à côté. */}
       <ul aria-label={c.legend} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {START_ORDER.map((col) => (

@@ -37,6 +37,18 @@ export const MAP_STATE = {
   neutral: "#94A3B8",
 } as const;
 
+/**
+ * Niveau d'alerte national (1 routine → 4 urgence nationale) : les couleurs de
+ * la pastille de niveau de la barre du haut (emerald, amber, orange, danger),
+ * reprises par le contour du pays vu de l'espace.
+ */
+export const ALERT_LEVEL_COLOR = {
+  1: "#10B981",
+  2: "#F59E0B",
+  3: "#F97316",
+  4: "#EF4444",
+} as const;
+
 /** Outil de mesure : un cyan hors de toute échelle d'état, pour ne rien signifier d'autre. */
 export const MAP_MEASURE = "#38BDF8";
 

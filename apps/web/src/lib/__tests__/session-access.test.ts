@@ -507,6 +507,30 @@ describe("session — fermeture", () => {
     await souffle();
     expect(serveur.appels).toEqual([]);
   });
+
+  it("les données du compte qui s'en va ne restent pas pour le suivant", async () => {
+    ouvrirSession("wali");
+    await useArgos.getState().refreshAccess();
+    useArgos.setState({
+      incidents: [{ id: "INC-1" }] as never,
+      units: [{ id: "U-1" }] as never,
+      hospitals: [{ id: "H-1" }] as never,
+      feed: [{ time: "07:12", c: "", txt: "journal" }],
+      domainLoaded: true,
+      quakes: [{ id: "Q-1" }] as never,
+      quakesFeed: "ok",
+    });
+    useArgos.getState().logout();
+    expect(useArgos.getState()).toMatchObject({
+      incidents: [],
+      units: [],
+      hospitals: [],
+      feed: [],
+      domainLoaded: false,
+      quakes: [],
+      quakesFeed: "idle",
+    });
+  });
 });
 
 describe("permissions du rôle actif", () => {

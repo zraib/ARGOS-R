@@ -167,14 +167,12 @@ const config: Config = {
           "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
-        "cgc-ping": {
-          "0%": { transform: "scale(1)", opacity: "0.7" },
-          "100%": { transform: "scale(3.2)", opacity: "0" },
-        },
       },
+      // Ouverture d'un menu, d'une boîte, d'un toast : 180 ms, opacité et
+      // translation seulement (docs/11-design-system.md § 3).
       animation: {
-        "fade-in": "fade-in 0.3s ease-out both",
-        "fade-in-up": "fade-in-up 0.3s ease-out both",
+        "fade-in": "fade-in 0.18s ease-out both",
+        "fade-in-up": "fade-in-up 0.18s ease-out both",
       },
     },
   },

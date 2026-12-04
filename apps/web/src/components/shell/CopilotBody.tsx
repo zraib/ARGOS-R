@@ -51,11 +51,6 @@ import type { MapFocusAction } from "@/components/shell/copilot/mapFocus";
  * Monté sur chaque écran, chargé au premier ⌘K (voir Copilot.tsx).
  */
 
-function pickGreetingResponse(pool: string[]): string {
-  const i = Math.floor(Math.random() * pool.length);
-  return pool[i] ?? pool[0] ?? "";
-}
-
 export default function CopilotBody() {
   const t = useDict();
   const a = useModules().admin;
@@ -99,18 +94,15 @@ export default function CopilotBody() {
   const tiroirRef = useRef<HTMLElement | null>(null);
   const etaitOuvert = useRef(false);
 
-  // Salutations et suggestions dans la langue de session. La REQUÊTE envoyée au
-  // moteur reste la formulation canonique française : la Couche 1 (analyse
-  // d'intention) est réglée sur elle — le libellé affiché, lui, suit l'opérateur.
-  const safeGreetings = useMemo(
-    () => [t.cp_greet_1, t.cp_greet_2, t.cp_greet_3, t.cp_greet_4, t.cp_greet_5, t.cp_greet_6],
-    [t],
-  );
+  // Réponse à une salutation et suggestions dans la langue de session. La
+  // REQUÊTE envoyée au moteur reste la formulation canonique française : la
+  // Couche 1 (analyse d'intention) est réglée sur elle — le libellé affiché,
+  // lui, suit l'opérateur.
   const emptySuggestions = useMemo(
     () => [
       { label: t.cp_sugg_situation, query: "Quelle est la situation actuelle ?" },
       { label: t.cp_sugg_critical, query: "Quels sont les incidents critiques ?" },
-      { label: t.cp_sugg_last24, query: "Résume-moi les incidents des dernières 24 heures" },
+      { label: t.cp_sugg_last24, query: "Résumez les incidents des dernières 24 heures" },
     ],
     [t],
   );
@@ -253,7 +245,7 @@ export default function CopilotBody() {
       if (isSafeGreeting(qRaw)) {
         setInput("");
         pushAi({ role: "user", text: display ?? qRaw });
-        pushAi({ role: "assistant", text: pickGreetingResponse(safeGreetings), provider: t.cp_title });
+        pushAi({ role: "assistant", text: t.cp_greet, provider: t.cp_title });
         return;
       }
 
@@ -423,7 +415,7 @@ export default function CopilotBody() {
         <div
           onClick={closeCopilot}
           aria-hidden
-          className="fixed inset-0 z-[60] animate-fade-in bg-black/55 backdrop-blur-[2px] motion-reduce:animate-none"
+          className="fixed inset-0 z-[60] animate-fade-in bg-black/55 motion-reduce:animate-none"
           style={{ animationDuration: "180ms" }}
         />
       )}

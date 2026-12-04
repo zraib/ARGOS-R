@@ -7,6 +7,7 @@
 import maplibregl from "maplibre-gl";
 import type { RouteResult } from "@/lib/map/routing";
 import { MAP_INK, MAP_MEASURE } from "@/lib/map/palette";
+import { greatCircleLine } from "@/lib/map/globe";
 
 /** Pose la couche (appelée par setupStyle ; idempotente). */
 export function setupMeasureLayer(map: maplibregl.Map): void {
@@ -30,11 +31,16 @@ export function setupMeasureLayer(map: maplibregl.Map): void {
     }
 }
 
-/** Trace l'itinéraire (ou la ligne droite) et les sommets. */
+/**
+ * Trace l'itinéraire (ou, sans route, le vol d'oiseau) et les sommets. Le vol
+ * d'oiseau suit les grands cercles : c'est la distance affichée, et sur le
+ * globe une longue mesure se voit courber comme elle le doit.
+ */
 export function drawMeasure(map: maplibregl.Map, pts: [number, number][], route: RouteResult | null): void {
   const src = map.getSource("measure") as maplibregl.GeoJSONSource | undefined;
   if (!src) return;
-  const line = route?.coords ?? pts;
+  // Sans moteur de routage, la « route » rendue est la ligne des sommets (`road` faux).
+  const line = route?.road ? route.coords : greatCircleLine(pts);
   src.setData({
     type: "FeatureCollection",
     features: [

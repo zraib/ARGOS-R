@@ -18,6 +18,12 @@ import { mayRead } from "@/lib/permissions";
 export interface SeismicSlice {
   // --- flux sismique (EMSC) : partagé par la page /seismologie, la carte et l'alerte globale ---
   quakes: SeismicEvent[];
+  /**
+   * État du flux : « idle » avant la première lecture, « down » quand la
+   * source n'a rien rendu d'exploitable (voir `loadQuakes`). Un flux coupé ne
+   * doit pas se lire comme « aucun séisme ».
+   */
+  quakesFeed: "idle" | "ok" | "down";
   /** couche séismes active (carte) + surveillance de l'alerte */
   quakesOn: boolean;
   quakesMinMag: number;
@@ -44,6 +50,7 @@ export interface SeismicSlice {
 
 export const createSeismicSlice: StateCreator<ArgosState, [], [], SeismicSlice> = (set, get) => ({
   quakes: [],
+  quakesFeed: "idle",
   quakesOn: true,
   quakesMinMag: 2.5,
   quakesRegion: "world",
@@ -55,8 +62,20 @@ export const createSeismicSlice: StateCreator<ArgosState, [], [], SeismicSlice> 
     // Sismologie fermée au rôle actif : la lecture ne part pas.
     if (!mayRead(await loadMyPermissions(), "seismic:view")) return;
     const { quakesMinMag, quakesRegion, quakes: prev, quakesOn, seisConfig } = get();
-    const res = await api.getSeismicEvents(quakesMinMag, quakesRegion);
+    let res: Awaited<ReturnType<typeof api.getSeismicEvents>>;
+    try {
+      res = await api.getSeismicEvents(quakesMinMag, quakesRegion);
+    } catch {
+      // Station injoignable : on garde la dernière liste, le flux est coupé.
+      set({ quakesFeed: "down" });
+      return;
+    }
     const list = (res.data ?? []).filter((q) => Number.isFinite(q.lat) && Number.isFinite(q.lon));
+    // L'API rend un tableau vide quand la source EMSC est injoignable et
+    // qu'elle n'a rien en cache. À l'échelle du monde et sous M4.5, la source
+    // liste des dizaines de séismes par jour : un monde vide veut dire un flux
+    // coupé, pas une Terre immobile.
+    const down = res.error !== undefined || (quakesRegion === "world" && quakesMinMag <= 4.5 && list.length === 0);
     const firstLoad = prev.length === 0;
     const prevIds = new Set(prev.map((q) => q.id));
     // Seuils d'alerte configurés (Paramètres) : un séisme NATIONAL alerte dès
@@ -72,6 +91,7 @@ export const createSeismicSlice: StateCreator<ArgosState, [], [], SeismicSlice> 
     const pick = (freshMa.length > 0 ? freshMa : fresh);
     set((s) => ({
       quakes: list,
+      quakesFeed: down ? "down" : "ok",
       quakeAlert:
         quakesOn && !firstLoad && pick.length > 0
           ? pick.reduce((a, b) => (b.mag > a.mag ? b : a))

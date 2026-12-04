@@ -71,7 +71,7 @@ export default function OrsecPage() {
   ];
 
   return (
-    <div className="flex animate-fade-in flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {/* État du plan — le niveau est celui que sert `/alert-level`. */}
       {/* Le bloc du niveau garde une largeur plancher : en dessous, l'activation
           et le bouton passent à la ligne au lieu de le recouvrir. */}

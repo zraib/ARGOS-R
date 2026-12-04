@@ -92,7 +92,7 @@ export function OpsnetAffecteurIA() {
       <section className={BLOC} aria-labelledby="ops-besoin-titre">
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <h3 id="ops-besoin-titre" className="flex items-center gap-2 text-sm font-semibold text-fg">
-            <Icon path={UI_ICONS.sparkles} size={16} className="text-accent" />
+            <Icon path={UI_ICONS.target} size={16} className="text-fg-3" />
             {c.opsnet.need}
           </h3>
           <Segmented options={modes} value={mode} onChange={setMode} label={t.ops_affect_title} className="ms-auto" />

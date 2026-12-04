@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppFrame } from "@/components/shell/AppFrame";
 
+// Pas de `title` ici : Next pose le titre des métadonnées APRÈS
+// l'hydratation et écrasait le nom d'écran que `AppFrame` donne à l'onglet.
+// Le `<title>` de départ est écrit dans le `<head>` ci-dessous ; `AppFrame`
+// le remplace par le nom de l'écran.
 export const metadata: Metadata = {
-  title: "IRIS — Poste de commandement",
   description:
     "IRIS — Système Intégré de Gestion et de Coordination des Opérations de Secours. Plateforme de commandement pour la gestion de crise (vue nationale).",
 };
@@ -23,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" className="dark" suppressHydrationWarning>
       <head>
+        <title>IRIS</title>
         <link rel="stylesheet" href="/fonts/fonts.css" />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>

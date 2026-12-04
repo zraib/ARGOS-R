@@ -164,6 +164,11 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       sessionUser: init.sessionUser,
       mustChangePassword: init.mustChangePassword,
       mustChooseRole: init.mustChooseRole,
+      // Une session neuve arrive sur le globe vu de l'espace, fenêtre des
+      // sections ouverte.
+      launcherOpen: true,
+      homeLanded: false,
+      homeCamera: null,
       // Séparateur inter-comptes : CHAQUE utilisateur voit SON historique
       // Copilot (et personne d'autre). Si le compte n'a pas encore utilisé
       // le Copilot → [], c'est un chat NEUF, pas l'historique du précédent.
@@ -232,7 +237,13 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       mustChangePassword: false,
       mustChooseRole: false,
       aiLog: [],
+      // Les données du compte qui s'en va ne restent pas à l'écran du suivant.
+      quakes: [],
+      quakesFeed: "idle",
+      quakeAlert: null,
+      quakeSelected: null,
     });
+    get().resetDomain();
   },
   // 1er login finalisé côté API (POST /auth/change-password) → compte actif.
   completePasswordChange: () => set({ mustChangePassword: false }),

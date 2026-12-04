@@ -9,7 +9,6 @@
 
 export interface Dict {
   app: string;
-  appSub: string;
   role: string;
   nav_dash: string;
   nav_map: string;
@@ -36,11 +35,11 @@ export interface Dict {
   cp_checking: string; cp_settings: string; cp_settings_show: string; cp_settings_hide: string;
   cp_clear: string; cp_clear_empty: string; cp_close: string; cp_close_esc: string;
   cp_processing: string; cp_guard: string; cp_partial: string; cp_detailed: string;
-  cp_input_ph: string; cp_welcome: string; cp_welcome_q: string; cp_empty_hint: string; cp_data_only: string; cp_refused: string;
+  cp_input_ph: string; cp_empty_hint: string; cp_data_only: string; cp_refused: string;
   cp_tbl_units: string; cp_tbl_health: string; cp_tbl_inventory: string; cp_tbl_seismic: string;
   cp_model_current: string; cp_model_manual_ph: string; cp_model_back_list: string;
   cp_model_manual: string; cp_model_refresh: string; cp_inv_src: string;
-  cp_greet_1: string; cp_greet_2: string; cp_greet_3: string; cp_greet_4: string; cp_greet_5: string; cp_greet_6: string;
+  cp_greet: string;
   cp_sugg_situation: string; cp_sugg_critical: string; cp_sugg_last24: string; cp_sugg_risks: string;
   cp_ctx_global: string; cp_ctx_trends: string; cp_ctx_sitrep: string; cp_ctx_hospitals: string;
   cp_ctx_seismic: string; cp_ctx_orsec: string; cp_ctx_toll: string; cp_ctx_posture: string;
@@ -245,7 +244,6 @@ export interface Dict {
   nav_myresp_manage: string;
   nav_supervision: string;
   nav_settings: string;
-  stub_msg: string;
   cm_new_cat: string;
   cm_new_chan: string;
   cm_new_cat_ph: string;
@@ -282,7 +280,6 @@ export interface Dict {
   lg_api_down: string;
   /** 429 sur la connexion : trop d'échecs récents sur ce compte. */
   lg_too_many: string;
-  lg_role_demo: string;
   logout: string;
   add_unit: string;
   add_hosp: string;
@@ -384,9 +381,7 @@ export interface Dict {
   dash_by_type: string;
   dash_incidents: string;
   hn_ia_title: string;
-  hn_ia_subtitle: string;
   af_launcher: string;
-  hn_title: string;
   hn_tab_overview: string;
   hn_facilities: string;
   hn_ia_regenerate: string;
@@ -406,7 +401,6 @@ export interface Dict {
   af_origin_placeholder: string;
   af_victims: string;
   af_services: string;
-  af_services_sub: string;
   af_advanced: string;
   af_radius: string;
   af_field: string;
@@ -588,7 +582,7 @@ export interface Dict {
   trk_saving: string; trk_save_failed: string; trk_load_failed: string;
   trk_no_fix: string; trk_last_seen: string; trk_never_seen: string; trk_sats: string;
   // OPSnet — réseau opérationnel (lot OPSnet)
-  nav_opsnet: string; nav_morgue: string; lg_morgues: string; ops_title: string; ops_tab_overview: string; ops_tab_units: string;
+  nav_opsnet: string; nav_morgue: string; lg_morgues: string; ops_tab_overview: string; ops_tab_units: string;
   ops_tab_shelters: string; ops_kpi_units: string; ops_kpi_available: string;
   ops_kpi_shelters: string; ops_engagement_rate: string; 
   ops_shelter_saturation: string; ops_availability: string; ops_readiness_low: string;

@@ -34,7 +34,7 @@ interface ModalProps {
 const PILE: symbol[] = [];
 
 /**
- * Recrée le <Modal> d'AminDesign : voile, panneau rounded-2xl, fermeture par Échap.
+ * Recrée le <Modal> d'AminDesign : voile, panneau arrondi (`rounded-card`), fermeture par Échap.
  * Adaptatif : feuille ancrée en bas et pleine largeur sous `sm`, boîte centrée
  * au-dessus. Hauteur bornée en `dvh` (la barre d'adresse mobile rétracte `vh`),
  * en-tête figé pour que la fermeture reste atteignable pendant le défilement.
@@ -172,7 +172,7 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-black/55 backdrop-blur-[2px] animate-fade-in"
+        className="absolute inset-0 animate-fade-in bg-black/55"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -182,7 +182,7 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-surface shadow-overlay animate-fade-in-up sm:rounded-2xl ${SIZES[size]}`}
+        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-card border border-line bg-surface shadow-overlay animate-fade-in-up sm:rounded-card ${SIZES[size]}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pb-3 pt-4 sm:border-b-0 sm:px-6 sm:pb-5 sm:pt-6">
           {/* Deux lignes au plus : un titre long (nom d'établissement) reste lisible. */}

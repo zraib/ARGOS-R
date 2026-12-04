@@ -23,7 +23,6 @@ export const CAPACITE_FR = {
 
   // --- accueil de la section : ce qu'on peut engager maintenant ---
   overview: {
-    heading: "Engageable maintenant",
     nothing: "La station n'a encore rien déclaré. Chaque tuile mène à l'écran où le faire.",
     units: "Unités prêtes",
     units_empty: "Aucune unité déclarée",
@@ -86,8 +85,8 @@ export const CAPACITE_FR = {
     minutes: "{n} min",
     km: "{n} km",
     /** Verdict de l'affecteur : `{besoin}` reprend le libellé du champ et sa valeur. */
-    cover_none: "Besoin non couvert par le réseau — {besoin}.",
-    cover_ok: "{verdict} — {besoin}.",
+    cover_none: "Besoin non couvert par le réseau : {besoin}.",
+    cover_ok: "{verdict} : {besoin}.",
     excluded_units: "Unités écartées (hors rayon ou déjà déployées) : {n}.",
     excluded_shelters: "Abris écartés (saturés ou hors rayon) : {n}.",
     no_position: "Abris classés sans temps de route, leur commune étant absente du référentiel : {n}.",

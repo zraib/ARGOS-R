@@ -51,7 +51,7 @@ export function StepDetails({
           aria-busy={ai.aiBusy}
           className="btn-secondaire cible-tactile text-sm"
         >
-          <Icon path={ai.aiBusy ? UI_ICONS.refresh : UI_ICONS.sparkles} size={15} className={ai.aiBusy ? "animate-spin motion-reduce:animate-none" : ""} />
+          <Icon path={ai.aiBusy ? UI_ICONS.refresh : UI_ICONS.edit} size={15} className={ai.aiBusy ? "animate-spin motion-reduce:animate-none" : ""} />
           {ai.aiGenerated ? t.f_ai_regenerate : t.f_ai_generate}
         </button>
       </div>
@@ -59,7 +59,7 @@ export function StepDetails({
       {ai.aiGenerated ? (
         <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface-2 p-3">
           <p className="flex items-start gap-1.5 text-xs text-fg-2">
-            <Icon path={UI_ICONS.sparkles} size={13} className="mt-0.5 shrink-0 text-accent" />
+            <Icon path={UI_ICONS.info} size={13} className="mt-0.5 shrink-0 text-fg-3" />
             {t.f_generated_hint}
           </p>
 
@@ -87,7 +87,7 @@ export function StepDetails({
         </div>
       ) : (
         <p role="status" className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-xs text-fg-2">
-          {ai.aiBusy && <Icon path={UI_ICONS.sparkles} size={13} className="shrink-0 animate-pulse text-accent motion-reduce:animate-none" />}
+          {ai.aiBusy && <Icon path={UI_ICONS.loading} size={13} className="shrink-0 animate-spin text-fg-3 motion-reduce:animate-none" />}
           {ai.aiBusy ? wz.ai_running : wz.ai_waiting}
         </p>
       )}

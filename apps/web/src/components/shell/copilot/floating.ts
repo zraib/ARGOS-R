@@ -9,7 +9,7 @@
 
 /** Le disque. Le survol passe par le `group` du bouton qui le porte. */
 export const FAB_DISC =
-  "relative flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface shadow-raised transition-[border-color,color,transform] duration-150 group-hover:-translate-y-0.5 group-active:translate-y-0 motion-reduce:group-hover:translate-y-0 dark:bg-surface-3";
+  "relative flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface shadow-raised transition-colors duration-150 dark:bg-surface-3";
 
 /** Compteur posé sur le disque. La couleur de fond est donnée par l'appelant. */
 export const FAB_BADGE =

@@ -132,6 +132,20 @@ export function isPlumeCandidate(i: { archived?: boolean; nrbc?: { family?: stri
   return i != null && !i.archived && i.nrbc?.family === "C";
 }
 
+/** Type d'incident que le simulateur de feu sait reprendre. */
+export const isFireType = (type: string): boolean => /wildfire|fire|feu|incendie/i.test(type);
+
+/** Type d'incident que le simulateur de crue sait reprendre. */
+export const isFloodType = (type: string): boolean => /flood|inond|crue/i.test(type);
+
+/**
+ * Incident qu'au moins un simulateur sait reprendre : panache chimique, feu ou
+ * crue. C'est le second chiffre de la section Simulation sur l'accueil.
+ */
+export function isSimulable(i: { type: string; archived?: boolean; nrbc?: { family?: string } | null }): boolean {
+  return isPlumeCandidate(i) || isFireType(i.type) || isFloodType(i.type);
+}
+
 // ============================================================================
 // Détail d'un établissement : lits par service et hôpitaux de campagne
 // ----------------------------------------------------------------------------

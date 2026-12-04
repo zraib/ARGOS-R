@@ -17,6 +17,7 @@ import type { FloodGauge, FloodInundationMap, FloodPolygon } from "@/lib/types";
 import { floodPalette } from "@/lib/flood/frames";
 import type { FloodRun } from "@/lib/flood/run";
 import { FLOOD_MAP_COLOR, FLOOD_SEVERITY_COLOR, MAP_PAPER, SEED_COLOR } from "@/lib/map/palette";
+import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
 import {
   SpreadRuntime,
   applySpreadSim,
@@ -41,10 +42,12 @@ export function setupFloodLayers(map: maplibregl.Map): void {
   map.addLayer({ id: "flood-maps-line", type: "line", source: "flood-maps", paint: { "line-color": FLOOD_MAP_COLOR.high, "line-width": 1, "line-opacity": 0.7 } });
 
   map.addSource("flood-gauges", { type: "geojson", data: VIDE });
+  // Les stations se retirent vu de l'espace, comme les autres repères.
   map.addLayer({
     id: "flood-gauges-halo",
     type: "circle",
     source: "flood-gauges",
+    minzoom: MARKERS_MIN_ZOOM,
     paint: {
       "circle-radius": ["case", ["boolean", ["get", "selected"], false], 16, 11],
       "circle-color": ["get", "color"],
@@ -55,6 +58,7 @@ export function setupFloodLayers(map: maplibregl.Map): void {
     id: "flood-gauges-circle",
     type: "circle",
     source: "flood-gauges",
+    minzoom: MARKERS_MIN_ZOOM,
     paint: {
       "circle-radius": ["case", ["boolean", ["get", "selected"], false], 8, 6],
       "circle-color": ["get", "color"],

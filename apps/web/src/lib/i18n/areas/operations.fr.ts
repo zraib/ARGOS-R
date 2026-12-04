@@ -6,9 +6,9 @@ export const OPERATIONS_FR = {
   title: "Opérations",
   // --- échec d'un geste d'écriture : ce qui s'est passé, puis quoi faire ---
   failure: {
-    denied: "{action} — action refusée : votre rôle ne l'autorise pas. Adressez-vous à un administrateur.",
-    rejected: "{action} — demande rejetée par le serveur. Vérifiez la saisie, puis réessayez.",
-    offline: "{action} — le serveur IRIS ne répond pas. Vérifiez la liaison, puis réessayez.",
+    denied: "{action} : action refusée, votre rôle ne l'autorise pas. Adressez-vous à un administrateur.",
+    rejected: "{action} : demande rejetée par le serveur. Vérifiez la saisie, puis réessayez.",
+    offline: "{action} : le serveur IRIS ne répond pas. Vérifiez la liaison, puis réessayez.",
     kept: "Votre saisie est conservée.",
   },
   // --- âge d'un incident (temps écoulé depuis la déclaration) ---
@@ -67,7 +67,7 @@ export const OPERATIONS_FR = {
     unarchived: "Incident désarchivé.",
     status_action: "Changement de statut",
     filter_by: "Filtrer la colonne {col}",
-    filter_on: "Filtre actif sur {col} — valeurs retenues : {n}",
+    filter_on: "Filtre actif sur {col}, valeurs retenues : {n}",
     filter_none: "Aucune valeur à filtrer.",
   },
   // --- détail d'un incident (modale du registre) et sous-incidents ---
@@ -131,7 +131,7 @@ export const OPERATIONS_FR = {
     col_share: "Part",
     expand_named: "Agrandir : {title}",
     see_all: "Voir tout ({n})",
-    see_all_named: "Voir tout ({n}) — {title}",
+    see_all_named: "Voir tout ({n}) : {title}",
   },
   // --- blocs « incidents » de la situation nationale ---
   blocks: {
@@ -168,10 +168,10 @@ export const OPERATIONS_FR = {
     ai_idle: "Le titre et la description sont proposés à partir des étapes précédentes. Vous pouvez les corriger avant d'enregistrer.",
     ai_running: "Rédaction du titre et de la description…",
     ai_waiting: "Aucune proposition pour l'instant. Lancez la génération pour obtenir un titre et une description.",
-    assist_group: "Assistant de rédaction — {field}",
-    assist_apply: "Appliquer la proposition — {field}",
-    assist_applied: "Proposition déjà appliquée — {field}",
-    assist_regen: "Demander une autre proposition — {field}",
+    assist_group: "Assistant de rédaction : {field}",
+    assist_apply: "Appliquer la proposition : {field}",
+    assist_applied: "Proposition déjà appliquée : {field}",
+    assist_regen: "Demander une autre proposition : {field}",
   },
   // --- ordres, demandes de moyens et comptes rendus ---
   missions: {

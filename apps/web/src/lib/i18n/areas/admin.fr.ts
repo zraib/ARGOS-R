@@ -22,19 +22,15 @@ export const ADMIN_FR = {
     "Rien n'a été modifié : le serveur IRIS a refusé (code {code}). Réessayez ; si le refus persiste, signalez ce code à l'équipe technique.",
 
   // --- Écrans d'accès (connexion, premier mot de passe, choix du rôle) ---
-  stage_sections: "Ce que couvre la plateforme",
-  login_sub: "Connectez-vous avec le compte remis par votre administration.",
   login_busy: "Connexion…",
   pw_show: "Afficher le mot de passe",
   pw_hide: "Masquer le mot de passe",
   caps_on: "Verrouillage des majuscules activé.",
-  step_first_login: "Première connexion",
   pw_rules: "Règles du mot de passe",
   pw_rule_len: "8 caractères au moins",
   pw_rule_match: "Les deux saisies sont identiques",
   rule_ok: "respectée",
   rule_ko: "à respecter",
-  step_role: "Compte à plusieurs rôles",
   rc_error: "Le rôle n'a pas pu être activé. Réessayez.",
   rc_busy: "Ouverture…",
 
@@ -59,7 +55,6 @@ export const ADMIN_FR = {
   ov_modules_off: "Modules désactivés",
   ov_modules_all_on: "Tous les modules sont activés.",
   ov_n_of_total: "{n} sur {total}",
-  ov_audit_desc: "Chaque action d'administration y est tracée ; la chaîne se vérifie d'elle-même.",
   ov_audit_open: "Ouvrir le journal",
 
   // --- Utilisateurs ---
@@ -109,7 +104,7 @@ export const ADMIN_FR = {
   /** Tant que la configuration du serveur n'est pas lue, elle ne peut pas être enregistrée. */
   st_seis_error: "La configuration des alertes n'a pas pu être lue : elle ne peut pas être enregistrée. Vérifiez la liaison au serveur IRIS, puis réessayez.",
   st_seis_recipients: "Autorités notifiées : {n}",
-  st_audit_desc: "Chaque entrée porte l'empreinte de la précédente : une ligne modifiée ou retirée rompt la chaîne, et cela se voit ici.",
+  st_audit_desc: "Chaque entrée porte l'empreinte de la précédente : une ligne modifiée ou retirée rompt la chaîne.",
   st_audit_count: "Entrées vérifiées : {n}",
   st_audit_broken_at: "Rupture à l'entrée n° {n}",
   st_audit_error: "Le journal n'a pas pu être lu. Vérifiez la liaison au serveur IRIS, puis réessayez.",
@@ -186,9 +181,7 @@ export const ADMIN_FR = {
   // --- Profil ---
   pf_prefs: "Préférences d'affichage",
   pf_prefs_scope: "Propres à ce poste",
-  pf_lang_desc: "Menus, libellés et sens de lecture.",
   pf_theme: "Thème",
-  pf_theme_desc: "Sombre pour une salle d'opérations, clair en plein jour.",
   pf_theme_light: "Clair",
   pf_theme_dark: "Sombre",
   pf_photo_err: "Cette image n'a pas pu être lue. Choisissez-en une autre.",

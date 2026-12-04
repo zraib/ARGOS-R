@@ -74,7 +74,7 @@ describe("fallbackJustification", () => {
     const res = rankHospitals(besoin, [hop("A", CASA, 2000, 1200), hop("B", CASA, 100, 80)]);
     const fr = plat(fallbackJustification(besoin, res, wording("fr"))).split("\n");
     expect(fr).toHaveLength(4);
-    expect(fr[0].startsWith("Classement calculé — en tête : ")).toBe(true);
+    expect(fr[0].startsWith("Classement calculé. En tête : ")).toBe(true);
     expect(fr[0]).toContain("/ 100");
     expect(fr.slice(1, 3).some((l) => l.includes("A (—)") && l.includes("occupation : 60 %"))).toBe(true);
     expect(fr.slice(1, 3).some((l) => l.includes("B (—)") && l.includes("occupation : 80 %"))).toBe(true);

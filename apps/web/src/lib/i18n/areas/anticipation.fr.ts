@@ -17,7 +17,6 @@ export const ANTICIPATION_FR = {
   watch: {
     region: "Vue de veille",
     alert_title: "Niveau d'alerte national",
-    alert_sub: "Posture nationale et plan ORSEC",
     alert_scale: "Niveau {n} sur 4",
     alert_ladder: "Échelle des niveaux d'alerte",
     orsec_plan: "Plan ORSEC",
@@ -35,8 +34,7 @@ export const ANTICIPATION_FR = {
       "Aucun séisme enregistré sur le périmètre suivi. Pour élargir la veille, changez le périmètre ou la magnitude minimale dans Sismologie.",
     quakes_loading: "Lecture du flux sismique…",
     feed_title: "Derniers événements",
-    feed_sub: "Fil de la station",
-    feed_empty: "Aucun événement consigné pour l'instant. Les événements de la station s'affichent ici dès qu'ils sont consignés.",
+    feed_empty: "Aucun événement consigné.",
   },
 
   // --- Sismologie ---
@@ -84,7 +82,7 @@ export const ANTICIPATION_FR = {
     offline_text:
       "Les indicateurs ci-dessous sont calculés par le moteur de règles d'IRIS, à partir des données en direct : ils restent exploitables. IRIS sollicite de nouveau le moteur IA à chaque évolution de la situation.",
     init_title: "Première analyse en cours",
-    init_text: "IRIS rassemble les incidents, les capacités hospitalières et les moyens pour calculer le niveau de risque.",
+    init_text: "Calcul du niveau de risque à partir des incidents, des capacités hospitalières et des moyens.",
     unchanged: "Analyse inchangée : la situation n'a pas évolué depuis le dernier calcul.",
     score_aria: "Score de risque : {n} sur 100",
     /** Sous le score de la jauge : « 55 / 100 ». */

@@ -72,7 +72,7 @@ export function ShellInner({
       {/* ==== Barre d'outils : d'où vient le calcul, de quand, et l'actualisation ==== */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-xs font-medium text-fg-2">
-          <Icon name={sa.fromAI ? "sparkles" : "scale"} className="h-3.5 w-3.5 text-fg-3" />
+          <Icon name={sa.fromAI ? "copilot" : "scale"} className="h-3.5 w-3.5 text-fg-3" />
           {sa.fromAI ? (model ? tpl(a.pred.engine_ai_model, { model }) : a.pred.engine_ai) : a.pred.engine_rules}
         </span>
         <time dateTime={new Date(sa.generatedAt).toISOString()} className="text-xs tabular-nums text-fg-3">

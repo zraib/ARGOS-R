@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useDict } from "@/lib/store";
 
-/** Le fil vide : accueil et trois questions pour commencer. */
+/** Le fil vide : une ligne, puis trois questions pour commencer. */
 export function CopilotEmptyState({
   suggestions,
   busy,
@@ -16,15 +16,8 @@ export function CopilotEmptyState({
 }) {
   const t = useDict();
   return (
-    <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-7 py-6">
-      <div className="flex w-full max-w-sm flex-col items-center text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-fill/15 text-accent">
-          <Icon path={UI_ICONS.copilot} size={28} strokeWidth={1.6} />
-        </span>
-        <p className="mt-4 text-base font-semibold leading-snug text-fg">{t.cp_welcome}</p>
-        <p className="mt-0.5 text-sm text-fg-2">{t.cp_welcome_q}</p>
-        <p className="mt-2 text-xs leading-relaxed text-fg-3">{t.cp_empty_hint}</p>
-      </div>
+    <div className="flex h-full min-h-[360px] flex-col items-center justify-center gap-4 py-6">
+      <p className="w-full max-w-sm text-center text-sm text-fg-2">{t.cp_empty_hint}</p>
       <ul className="flex w-full max-w-sm flex-col gap-2">
         {suggestions.map((ex) => (
           <li key={ex.label}>

@@ -12,7 +12,6 @@ export const CAPACITE_AR: CapaciteDict = {
   occupancy_line: "{o} من {c} · {p}",
 
   overview: {
-    heading: "ما يمكن إشراكه الآن",
     nothing: "لم تُصرّح المحطة بأي شيء بعد. كل خانة تقود إلى الشاشة التي يتم فيها ذلك.",
     units: "الوحدات الجاهزة",
     units_empty: "لم يُصرَّح بأي وحدة",
@@ -69,8 +68,8 @@ export const CAPACITE_AR: CapaciteDict = {
     places_left: "الأماكن المتبقية: {n}",
     minutes: "{n} د",
     km: "{n} كم",
-    cover_none: "الحاجة غير مغطّاة من الشبكة — {besoin}.",
-    cover_ok: "{verdict} — {besoin}.",
+    cover_none: "الحاجة غير مغطّاة من الشبكة: {besoin}.",
+    cover_ok: "{verdict}: {besoin}.",
     excluded_units: "وحدات مستبعَدة (خارج النطاق أو منتشرة بالفعل): {n}.",
     excluded_shelters: "ملاجئ مستبعَدة (مشبعة أو خارج النطاق): {n}.",
     no_position: "ملاجئ رُتّبت دون زمن طريق لغياب جماعتها عن المرجع: {n}.",

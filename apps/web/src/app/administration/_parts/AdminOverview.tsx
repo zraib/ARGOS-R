@@ -257,7 +257,6 @@ export function AdminOverview() {
                   {chain && <Pill tone={chain.valid ? "green" : "red"} label={chain.valid ? m.settings.audit_intact : m.settings.audit_broken} />}
                 </div>
                 {chain && <p className="text-xs tabular-nums text-fg-2">{tpl(a.st_audit_count, { n: f.n(chain.count) })}</p>}
-                <p className="text-[13px] leading-snug text-fg-2">{a.ov_audit_desc}</p>
                 <Link href={`${HREF.settings}#audit`} className="btn-discret -ms-2 min-h-[32px] self-start px-2 py-1 text-xs max-lg:min-h-[44px]">
                   {a.ov_audit_open}
                   <Icon path={UI_ICONS.chevronRight} size={12} strokeWidth={2.2} className="rtl:rotate-180" />

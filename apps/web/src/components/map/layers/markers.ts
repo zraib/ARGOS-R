@@ -29,6 +29,8 @@ import {
 } from "@/lib/map/markers";
 import { POST_FILL, postCaption, postCode } from "@/lib/posts";
 import { MAP_GOLD } from "@/lib/map/palette";
+import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
+import { lngLatOnPlanet } from "@/components/map/parts/surface";
 import type { MarkerKind } from "@/lib/types";
 
 export interface VehMarker {
@@ -41,10 +43,33 @@ export class MarkersRuntime {
   veh: VehMarker[] = [];
   /** Progression [0,1[ de chaque convoi sur sa route (posée au premier tracé). */
   vehProg: number[] = [0.1, 0.45, 0.7];
+  /** Dernière position du pointeur sur la carte (px CSS) : où un poste a été lâché. */
+  pointeur: { x: number; y: number } | null = null;
+  /** La carte dont le pointeur est suivi (une carte recréée se re-branche). */
+  suivie: maplibregl.Map | null = null;
 }
+
+/**
+ * Suit le pointeur sur la carte. Un repère qu'on traîne dans l'espace reste
+ * accroché à l'horizon (MapLibre ramène tout pixel hors du globe sur son bord) :
+ * seul le pointeur dit qu'il a été lâché dans le vide.
+ */
+function suivrePointeur(rt: MarkersRuntime, map: maplibregl.Map): void {
+  if (rt.suivie === map) return;
+  rt.suivie = map;
+  const noter = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+    rt.pointeur = { x: e.point.x, y: e.point.y };
+  };
+  map.on("mousemove", noter);
+  map.on("touchmove", noter);
+}
+
+/** Classe des repères opérationnels : masqués vus de l'espace (`globe.css`, `MARKERS_MIN_ZOOM`). */
+export const OPERATIONAL_MARKER_CLASS = "carte-repere";
 
 export function mkEl(html: string, kind: MarkerKind, id: string) {
   const el = document.createElement("div");
+  el.className = OPERATIONAL_MARKER_CLASS;
   el.innerHTML = html;
   el.style.cursor = "pointer";
   // Marqueurs agrandis (lisibilité console/terrain) sans casser l'ancrage :
@@ -119,7 +144,14 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
       const mk = new maplibregl.Marker({ element: el, draggable: edit }).setLngLat(p.ll).addTo(map);
       nameMarker(mk, postMarkerName(code, caption, w));
       if (edit) {
+        suivrePointeur(rt, map);
         mk.on("dragend", () => {
+          // Lâché dans l'espace : le poste revient à sa place, rien n'est écrit.
+          const ptr = rt.pointeur;
+          if (ptr && !lngLatOnPlanet(map, ptr.x, ptr.y)) {
+            mk.setLngLat(p.ll);
+            return;
+          }
           const { lng, lat } = mk.getLngLat();
           void useArgos.getState().movePost(p.id, [lng, lat]).then((ecrit) => {
             if (!ecrit) useArgos.getState().showToast(useArgos.getState().dict.toast_fail);
@@ -189,6 +221,8 @@ export function setupRoutesLayer(map: maplibregl.Map): void {
         id: "routes-line",
         type: "line",
         source: "routes",
+        // Les convois se retirent vu de l'espace : leurs itinéraires aussi.
+        minzoom: MARKERS_MIN_ZOOM,
         paint: { "line-color": MAP_GOLD, "line-width": 4.5, "line-dasharray": [2, 2], "line-opacity": 0.95 },
       });
     }

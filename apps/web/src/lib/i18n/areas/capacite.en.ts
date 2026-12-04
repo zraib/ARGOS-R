@@ -12,7 +12,6 @@ export const CAPACITE_EN: CapaciteDict = {
   occupancy_line: "{o} of {c} · {p}",
 
   overview: {
-    heading: "Available to commit now",
     nothing: "The station has not declared anything yet. Each tile leads to the screen where it is done.",
     units: "Units ready",
     units_empty: "No unit declared",
@@ -69,8 +68,8 @@ export const CAPACITE_EN: CapaciteDict = {
     places_left: "Places left: {n}",
     minutes: "{n} min",
     km: "{n} km",
-    cover_none: "Need not covered by the network — {besoin}.",
-    cover_ok: "{verdict} — {besoin}.",
+    cover_none: "Need not covered by the network: {besoin}.",
+    cover_ok: "{verdict}: {besoin}.",
     excluded_units: "Units excluded (out of radius or already deployed): {n}.",
     excluded_shelters: "Shelters excluded (saturated or out of radius): {n}.",
     no_position: "Shelters ranked without travel time, their municipality being absent from the reference: {n}.",

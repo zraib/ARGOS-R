@@ -267,7 +267,7 @@ export interface ModulesDict {
     triage_outcomes: string;
     severity_dist: string;
     minutes: string;
-    title: string; subtitle: string; live: string; synth_title: string;
+    title: string; live: string; synth_title: string;
     st_attention: string; st_nominal: string; st_monitor: string; synth_tension: string; synth_critical: string; synth_nominal: string;
     hero_incidents: string; hero_ongoing: string; hero_closed: string; hero_high: string; lbl_response: string; lbl_closure: string; lbl_means: string;
     kpi_sla_ok: string; kpi_sla_over: string; kpi_care: string; kpi_remaining: string; kpi_high_load: string; kpi_margin: string;
@@ -340,11 +340,9 @@ export interface ModulesDict {
     queue_failed: string;
   };
   ai: {
-    subtitle: string;
     guardrail: string;
     provider_local: string;
     provider_online: string;
-    provider_offline: string;
     mode_llm: string;
     mode_det: string;
     layer1: string;
@@ -375,8 +373,6 @@ export interface ModulesDict {
     status_offline: string;
     status_checking: string;
     note: string;
-    future_title: string;
-    future_hint: string;
     reset: string;
     /** Info-bulle du point signalant une dotation modifiée par rapport au défaut. */
     modified: string;
@@ -424,7 +420,7 @@ export interface ModulesDict {
   };
   sup: { title: string; subtitle: string; viewing: string; back: string; empty: string };
   resp: {
-    my_responsibility: string; manage: string; manage_title: string; loading: string;
+    manage: string; manage_title: string; loading: string;
     beds_free: string; icu_free: string; icu: string; staff: string;
     load: string; beds_overall: string; wards: string; field_hosp: string; incidents: string;
     no_field: string; no_ward: string; no_incident: string;
@@ -476,7 +472,7 @@ export interface ModulesDict {
     origin_field: string; origin_hospital: string; unknown: string;
     receive: string; received: string; transfer: string; transferred: string; transfer_title: string; t_to: string; t_note: string; t_note_ph: string; t_free: string;
     detail: string; custody_none: string; by: string; pending_badge: string; map: string; open_site: string;
-    h_death: string; h_death_title: string; h_hint: string; h_to: string; h_identity: string; h_identity_ph: string; h_incident: string; h_note: string; h_declared: string; h_pending: string; h_none: string;
+    h_death: string; h_death_title: string; h_hint: string; h_to: string; h_identity: string; h_incident: string; h_note: string; h_declared: string; h_pending: string; h_none: string;
     err_denied: string; err_conflict: string;
     level_regional: string; level_city: string; level_mobile: string; filter_level_all: string; filter_region_all: string; region_none: string; no_site: string;
     attached: string; attached_short: string; not_attached: string; hosp_block: string; hosp_none: string; hosp_nearest: string; open_service: string;
@@ -775,7 +771,6 @@ export interface ModulesDict {
     
     
     title: string;
-    subtitle: string;
     choose_incident: string;
     whatif: string;
     submetrics: string;
@@ -783,7 +778,6 @@ export interface ModulesDict {
     impact_zones: string;
     recommended_actions: string;
     config_title: string;
-    config_subtitle: string;
     baseline: string;
     reset: string;
     presets: string;
@@ -832,7 +826,6 @@ export interface ModulesDict {
     ranked_line: string;
     radius_km: string;
     no_radius: string;
-    neutral_summary: string;
     field_short: string;
     hospital: string;
     field_hospital: string;
@@ -854,7 +847,6 @@ export interface ModulesDict {
     close: string;
     esc: string;
     occ_detail_title: string;
-    occ_detail_sub: string;
     col_service: string;
     col_tot: string;
     col_occ: string;

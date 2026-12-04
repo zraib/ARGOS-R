@@ -53,6 +53,8 @@ export interface DomainSlice {
   catalog: Catalog;
   /** true une fois le domaine chargé depuis l'API (au moins une fois) */
   domainLoaded: boolean;
+  /** Vide les données opérationnelles (déconnexion) : voir `emptyDomainData`. */
+  resetDomain: () => void;
   /** Catalogue paramétrable des types d'incident (API /incident-types) */
   incidentTypes: IncidentTypeDef[];
   subCatalog: SubIncidentCatalog;
@@ -223,27 +225,64 @@ function retenir<T extends V, V>(lecture: Lecture<T>, enPlace: V, vide: V): V {
   return lecture.etat === "fermee" ? vide : enPlace;
 }
 
+/**
+ * Données opérationnelles d'un compte, vides. Une déconnexion les remet à ce
+ * point : le compte suivant, dans le même onglet, ne voit pas une seconde les
+ * chiffres ni le journal du précédent en attendant ses propres lectures.
+ */
+function emptyDomainData(): Pick<
+  DomainSlice,
+  | "incidents"
+  | "units"
+  | "hospitals"
+  | "fieldHosps"
+  | "feed"
+  | "domainLoaded"
+  | "dashStats"
+  | "resourceRequests"
+  | "comCats"
+  | "comMsgs"
+  | "comMembers"
+  | "responsables"
+  | "posts"
+  | "shelters"
+  | "morgues"
+  | "deployable"
+  | "vehRoutes"
+  | "movements"
+  | "queue"
+> {
+  return {
+    incidents: [],
+    units: [],
+    hospitals: [],
+    fieldHosps: [],
+    feed: [],
+    domainLoaded: false,
+    dashStats: null,
+    resourceRequests: [],
+    comCats: [],
+    comMsgs: {},
+    comMembers: EMPTY_MEMBERS,
+    responsables: [],
+    posts: [],
+    shelters: [],
+    morgues: [],
+    deployable: [],
+    vehRoutes: [],
+    movements: [],
+    queue: [],
+  };
+}
+
 export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = (set, get) => ({
-  incidents: [],
-  units: [],
-  hospitals: [],
-  fieldHosps: [],
-  feed: [],
+  ...emptyDomainData(),
+  resetDomain: () => set(emptyDomainData()),
   catalog: EMPTY_CATALOG,
-  domainLoaded: false,
   incidentTypes: [],
   subCatalog: { types: [], byParent: {} },
-  dashStats: null,
   tick: 0,
-  resourceRequests: [],
-  comCats: [],
-  comMsgs: {},
-  comMembers: EMPTY_MEMBERS,
   comSel: "c1",
-  responsables: [],
-  posts: [],
-  shelters: [],
-  morgues: [],
   reloadMorgues: async () => {
     try {
       const res = await api.getMorgues();
@@ -252,13 +291,9 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       /* hors périmètre ou flux indisponible : la liste précédente reste */
     }
   },
-  deployable: [],
   comCollapsed: {},
   provinces: [],
   cities: [],
-  vehRoutes: [],
-  movements: [],
-  queue: [],
   // Charge le domaine depuis l'API. Les permissions du rôle actif (`/iam/me`)
   // disent quelles lectures envoyer : celles que le serveur refuserait ne
   // partent pas et leur état est vidé. Tant que les permissions sont inconnues,

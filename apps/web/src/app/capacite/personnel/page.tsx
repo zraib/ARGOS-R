@@ -112,7 +112,7 @@ export default function PersonnelPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={m.personnel.kpi_total} value={chiffre(total)} icon={KPI_ICONS.personnel} tint="gray" />
         <StatTile label={m.personnel.kpi_available} value={chiffre(available)} icon={UI_ICONS.check} tint="green" />

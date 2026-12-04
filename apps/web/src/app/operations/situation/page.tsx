@@ -452,7 +452,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       {/* 1. Chiffres clés : deux de front sur téléphone, trois ensuite, cinq sur grand écran. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label={t.kpi_inc} value={fmtInt(activeInc)} icon={KPI_ICONS.incidents} tint="gray" />
@@ -480,11 +480,11 @@ export default function DashboardPage() {
             <StatTile
               label={t.dash_tab_ai}
               value={withDetail(tpl(si.score_short, { n: fmtInt(kpiSA.score) }), kpiSA.label, kpiSA.text)}
-              icon={UI_ICONS.sparkles}
+              icon={UI_ICONS.activity}
               tint={kpiSA.tint}
             />
           ) : (
-            <StatTile label={t.dash_tab_ai} value={withDetail("—", t.sa_init)} icon={UI_ICONS.sparkles} tint="gray" />
+            <StatTile label={t.dash_tab_ai} value={withDetail("—", t.sa_init)} icon={UI_ICONS.activity} tint="gray" />
           )}
         </div>
       </div>
@@ -513,7 +513,7 @@ export default function DashboardPage() {
           // Sur téléphone, le score est déjà dans la tuile au-dessus : la place revient au titre.
           actions={kpiSA ? <span className="max-sm:hidden"><Pill tone={kpiSA.tone} label={tpl(si.score, { n: fmtInt(kpiSA.score) })} /></span> : undefined}
         >
-          <SituationalAwarenessPanel bare />
+          <SituationalAwarenessPanel />
         </Panel>
       ) : (
         /* Grille des tuiles, à hauteur naturelle :

@@ -52,27 +52,27 @@ export const SANTE_FR = {
   ia_source_ai: "Rédigée par l'IA locale",
   ia_source_local: "Calcul direct",
   ia_offline_title: "IA locale hors ligne",
-  ia_offline_text: "Le modèle local ne répond pas. La synthèse est calculée directement à partir des chiffres déclarés : les valeurs sont exactes, seule la rédaction est plus sobre.",
+  ia_offline_text: "Le modèle local ne répond pas. La synthèse est calculée directement à partir des chiffres déclarés.",
   ia_facts: "Repères du réseau",
   /**
    * Phrases de la synthèse calculée. Chaque compte suit son libellé : aucune
    * phrase ne dépend du singulier ou du pluriel.
    */
   ia_sum: {
-    network: "Réseau Hospinet — établissements permanents : {h} ; hôpitaux de campagne : {c}.",
+    network: "Réseau Hospinet. Établissements permanents : {h} ; hôpitaux de campagne : {c}.",
     none: "Aucun établissement n'a encore déclaré son occupation : lits libres et saturation ne sont pas renseignés.",
     partial: "Chiffres déclarés par {n} des {total} établissements ; les autres ne sont pas renseignés.",
     beds: "Lits : {lits} ; lits libres : {free} ({p}) ; lits de réanimation libres : {reaFree} sur {rea}.",
     state: "État global : {etat} ({p} d'occupation).",
     levels: "Établissements saturés (92 % et plus) : {s} ; tendus (75 à 91 %) : {t} ; nominaux (moins de 75 %) : {r}.",
-    net_mil: "Réseau militaire — établissements : {h} ; lits : {lits} ; lits libres : {p}.",
-    net_civ: "Réseau civil — établissements : {h} ; lits : {lits} ; lits libres : {p}.",
+    net_mil: "Réseau militaire. Établissements : {h} ; lits : {lits} ; lits libres : {p}.",
+    net_civ: "Réseau civil. Établissements : {h} ; lits : {lits} ; lits libres : {p}.",
     field: "Hôpitaux de campagne déployés : {n} ; lits libres : {free} sur {cap} ({p}).",
     busy: "Services les plus chargés : {liste}.",
     busy_item: "{nom} ({p})",
     /** Séparateur d'une énumération dans une phrase. */
     sep: ", ",
-    fleet: "Flotte sanitaire — ambulances : {amb} ; hélicoptères médicalisés : {heli}. Effectif médical : {staff}.",
+    fleet: "Flotte sanitaire. Ambulances : {amb} ; hélicoptères médicalisés : {heli}. Effectif médical : {staff}.",
   },
   hn_tense_line: "Tendus : {t} · nominaux : {c}",
   hn_details: "Voir le détail",
@@ -120,8 +120,8 @@ export const SANTE_FR = {
     empty: "Aucun établissement classé dans le périmètre. Étendez le rayon, incluez les hôpitaux de campagne ou réduisez les services requis.",
     empty_radius: "Aucun établissement classé dans un rayon de {km} km. Étendez le rayon, incluez les hôpitaux de campagne ou réduisez les services requis.",
     name_city: "{nom} ({ville})",
-    head: "Classement calculé — en tête : {nom} (score : {score} / 100 ; délai : {min} min ; distance : {km} km).",
-    row: "· {nom} — score : {score} · délai : {min} min · distance : {km} km · occupation : {p} · services requis présents : {a} sur {b} · lits libres estimés : {lits}.",
+    head: "Classement calculé. En tête : {nom} (score : {score} / 100 ; délai : {min} min ; distance : {km} km).",
+    row: "· {nom}, score : {score} · délai : {min} min · distance : {km} km · occupation : {p} · services requis présents : {a} sur {b} · lits libres estimés : {lits}.",
     note: "Occupation moyenne des établissements classés : {p}.",
     note_saturated: "Occupation moyenne des établissements classés : {p} ; établissements saturés (92 % et plus) : {n}.",
   },
@@ -158,7 +158,7 @@ export const SANTE_FR = {
   rs_of_total: "sur {t}",
   rs_heli_n: "hélicoptères : {n}",
   rs_figures: "Chiffres à tenir à jour",
-  rs_figures_hint: "Ces valeurs alimentent Hospinet, OPSnet et la carte : elles ne valent que si elles sont à jour.",
+  rs_figures_hint: "Ces valeurs alimentent Hospinet, OPSnet et la carte. Tenez-les à jour.",
 
   // --- Supervision ---
   sv_kind_label: "Type d'entité",

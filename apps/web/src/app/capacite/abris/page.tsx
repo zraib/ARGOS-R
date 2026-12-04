@@ -70,7 +70,7 @@ export default function AbrisPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={m.shelters.kpi_active} value={enLecture ? "—" : n(shelters.length)} icon={NAV_ICONS.shelters} tint="gray" />
         <StatTile

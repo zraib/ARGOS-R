@@ -74,6 +74,7 @@ export function TopBar() {
   const toggleTheme = useArgos((s) => s.toggleTheme);
   const toggleNav = useArgos((s) => s.toggleNav);
   const navOpen = useArgos((s) => s.navOpen);
+  const openLauncher = useArgos((s) => s.openLauncher);
   const activeIncidents = useArgos((s) => s.incidents.filter(isActiveIncident).length);
   const themeLabel = dark ? sh.top_theme_light : sh.top_theme_dark;
   const iconButton =
@@ -88,6 +89,8 @@ export function TopBar() {
 
       <Link
         href={HOME_HREF}
+        // Le logo ramène au globe ET rouvre la fenêtre des sections.
+        onClick={openLauncher}
         aria-label={sh.top_home}
         aria-current={pathname === HOME_HREF ? "page" : undefined}
         className="flex shrink-0 items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 transition-colors hover:bg-surface-3"
@@ -143,10 +146,10 @@ export function TopBar() {
           className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold ${ALERT_STYLES[alertLevel]}`}
         >
           <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${ALERT_DOTS[alertLevel]}`} />
-          <span className="2xl:hidden" aria-hidden>
+          <span className="xl:hidden" aria-hidden>
             {sh.top_level_short.replace("{n}", String(alertLevel))}
           </span>
-          <span className="sr-only 2xl:not-sr-only">{alertLabel(t, alertLevel)}</span>
+          <span className="sr-only xl:not-sr-only">{alertLabel(t, alertLevel)}</span>
         </span>
         <Clock />
         <ScreenSearch />

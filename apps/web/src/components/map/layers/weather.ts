@@ -16,6 +16,7 @@ import { MAP_LABEL_BOX } from "@/lib/map/palette";
 import type { WeatherGridSeries } from "@/lib/types";
 import { wxMercY, WX_T_MIN, WX_LUT, natIdw, natBlend, WXP_LUT, WX_LUT_N, WX_T_MAX } from "@/lib/map/canvas/weather-raster";
 import { WXG_B } from "@/lib/map/canvas/weather-grid";
+import { lngLatOnPlanet } from "@/components/map/parts/surface";
 import { WXU_W, WXU_H, WXS_MAX, WXS_PER_PX, WXU_RASTER_MS, wxgSample, wxToUV } from "@/lib/map/canvas/weather-render";
 
 /** Tout ce que le rendu météo garde entre deux images. */
@@ -31,7 +32,12 @@ export class WeatherRuntime {
   wxuPrecipCv: HTMLCanvasElement | null = null;
   wxuPrecipCtx: CanvasRenderingContext2D | null = null;
   wxuPrecipImg: ImageData | null = null;
+  /** Instant du dernier dessin des rasters ; 0 = à redessiner dès que possible. */
   wxuLastRaster: number = 0;
+  /** Pas horaire (fractionnaire) du dernier dessin : en pause, rien à redessiner. */
+  wxuDrawnIdx: number = Number.NaN;
+  /** La carte bougeait à l'image précédente : les particules sont à réensemencer. */
+  wxsMoved: boolean = false;
   grid: WeatherGridSeries | null = null;
   natT: Float32Array[] = [];
   natU: Float32Array[] = [];
@@ -157,9 +163,40 @@ export function sizeWxsCanvas(rt: WeatherRuntime, host: HTMLElement | null) {
   rt.wxsCount = Math.min(WXS_MAX, Math.round(host.clientWidth * host.clientHeight * WXS_PER_PX));
 }
 
-// Vent : particules en ESPACE ÉCRAN — traits nets (~1 px écran) et densité
-// constante à TOUT zoom. Advection : dé-projection de chaque particule puis
-// échantillonnage du champ u/v fondu (national dense ↔ mondial).
+/** Essais pour poser une particule sur le globe : vu de loin, il n'occupe qu'une part de l'écran. */
+const WXS_SPAWN_TRIES = 6;
+/** Pas de temps maximal d'une particule, en secondes. */
+const WXS_PAS_MAX = 0.1;
+
+/**
+ * Pose la particule `i` sur un pixel tiré au hasard — un pixel de la Terre :
+ * dans l'espace, à côté du globe, il n'y a pas de vent à montrer. Si aucun
+ * tirage ne tombe sur la planète, la particule reste hors champ (x < 0) et
+ * retentera à l'image suivante.
+ */
+function spawnParticle(P: Float32Array, i: number, map: maplibregl.Map, W: number, H: number, dpr: number, age: number): void {
+  const o = i * 4;
+  P[o + 2] = age;
+  for (let k = 0; k < WXS_SPAWN_TRIES; k++) {
+    const x = Math.random() * W;
+    const y = Math.random() * H;
+    if (lngLatOnPlanet(map, x / dpr, y / dpr)) {
+      P[o] = x;
+      P[o + 1] = y;
+      return;
+    }
+  }
+  P[o] = -1;
+  P[o + 1] = -1;
+}
+
+// Vent : particules dessinées en ESPACE ÉCRAN — traits nets (~1 px écran) et
+// densité constante à TOUT zoom — mais déplacées SUR LE GLOBE : chaque
+// particule est dé-projetée, avancée en longitude / latitude selon le champ
+// u/v fondu (national dense ↔ mondial), puis re-projetée. Vu de l'espace, les
+// méridiens convergent et l'échelle varie d'un bord à l'autre du disque : un
+// pas fait directement en pixels mentirait sur la direction du vent loin du
+// centre. Aucune particule ne naît dans le vide autour de la planète.
 export function stepWxsWind(rt: WeatherRuntime, map: maplibregl.Map | null, dt: number) {
   const cv = rt.wxsCv;
   if (!map || !cv || cv.width === 0) return;
@@ -167,10 +204,19 @@ export function stepWxsWind(rt: WeatherRuntime, map: maplibregl.Map | null, dt: 
   if (!ctx) { ctx = cv.getContext("2d"); if (!ctx) return; rt.wxsCtx = ctx; }
   const W = cv.width, H = cv.height;
   // Carte en mouvement : les positions écran perdent leur ancrage géographique
-  // → on efface et on laisse le champ se reformer (comportement Windy).
+  // → on efface, puis on réensemence sur la vue d'arrivée (le globe a pu
+  // changer de taille : une particule restée à sa place flotterait dans le vide).
   if (map.isMoving()) {
     ctx.clearRect(0, 0, W, H);
+    rt.wxsMoved = true;
     return;
+  }
+  if (rt.wxsMoved) {
+    // Arrivée : les traînées de la vue de départ sont effacées — laissées, une
+    // particule ancrée à son ancien pixel tirerait un trait jusqu'au globe.
+    rt.wxsMoved = false;
+    rt.wxsParts = null;
+    ctx.clearRect(0, 0, W, H);
   }
   const cur = rt.cur;
   const natU = (cur.natU = blendSteps(rt, rt.natU, cur.natU));
@@ -182,12 +228,11 @@ export function stepWxsWind(rt: WeatherRuntime, map: maplibregl.Map | null, dt: 
   const count = rt.wxsCount;
   let P = rt.wxsParts;
   if (!P) {
-    P = new Float32Array(WXS_MAX * 4); // x, y, âge, durée de vie (px appareil)
+    P = new Float32Array(WXS_MAX * 4); // x, y (px appareil), âge, durée de vie
     for (let i = 0; i < WXS_MAX; i++) {
-      P[i * 4] = Math.random() * W;
-      P[i * 4 + 1] = Math.random() * H;
-      P[i * 4 + 2] = Math.random() * 4;
       P[i * 4 + 3] = 2.5 + Math.random() * 3.5;
+      if (i < count) spawnParticle(P, i, map, W, H, dpr, Math.random() * 4);
+      else P[i * 4] = -1;
     }
     rt.wxsParts = P;
   }
@@ -197,38 +242,49 @@ export function stepWxsWind(rt: WeatherRuntime, map: maplibregl.Map | null, dt: 
   ctx.globalCompositeOperation = "source-over";
   ctx.lineCap = "round";
   // Vitesse visuelle : suit le zoom (bornée) — vive au zoom national, posée
-  // à l'échelle planétaire. En px CSS par (km/h)·s.
+  // à l'échelle planétaire. En px CSS par (km/h)·s, convertie en degrés par
+  // l'échelle au centre de la vue (sur le globe, MapLibre y garde celle du
+  // Mercator).
   const z = map.getZoom();
-  const S = Math.max(0.12, Math.min(4.5, 0.45 * Math.pow(2, z - 4))) * dpr;
-  // Rotation de la carte (boussole) : le nord n'est plus « écran vers le haut ».
-  const B = (-map.getBearing() * Math.PI) / 180;
-  const cosB = Math.cos(B), sinB = Math.sin(B);
+  const S = Math.max(0.12, Math.min(4.5, 0.45 * Math.pow(2, z - 4)));
+  const pxParDegre = (512 * Math.pow(2, z)) / 360 / Math.cos((map.getCenter().lat * Math.PI) / 180);
+  const degres = S / pxParDegre; // degrés de latitude par (km/h)·s
+  // Un onglet revenu au premier plan reprend avec un long intervalle : le pas
+  // est borné, une particule ne traverse pas la planète d'un trait.
+  const pas = Math.min(dt, WXS_PAS_MAX);
   for (let i = 0; i < count; i++) {
     const o = i * 4;
     const x = P[o], y = P[o + 1];
+    if (x < 0) {
+      spawnParticle(P, i, map, W, H, dpr, 0);
+      continue;
+    }
     const ll = map.unproject([x / dpr, y / dpr]);
     // Hors de l'emprise des données (lat > 70° / < -60°) : recyclage.
     if (ll.lat > WXG_B.maxLat || ll.lat < WXG_B.minLat) {
-      P[o] = Math.random() * W; P[o + 1] = Math.random() * H; P[o + 2] = 0;
+      spawnParticle(P, i, map, W, H, dpr, 0);
       continue;
     }
     const u = sampleField(rt, natU, wldU, ll.lng, ll.lat);
     const v = sampleField(rt, natV, wldV, ll.lng, ll.lat);
     if (Number.isNaN(u) || Number.isNaN(v)) {
-      P[o] = Math.random() * W; P[o + 1] = Math.random() * H; P[o + 2] = 0;
+      spawnParticle(P, i, map, W, H, dpr, 0);
       continue;
     }
-    const nx = x + (u * cosB - v * sinB) * S * dt;
-    const ny = y - (v * cosB + u * sinB) * S * dt;
+    const lat2 = ll.lat + v * degres * pas;
+    const lng2 = ll.lng + (u * degres * pas) / Math.max(0.2, Math.cos((ll.lat * Math.PI) / 180));
+    const q = map.project([lng2, lat2]);
+    const nx = q.x * dpr;
+    const ny = q.y * dpr;
     P[o + 2] += dt;
     if (P[o + 2] > P[o + 3] || nx < 0 || nx >= W || ny < 0 || ny >= H) {
-      P[o] = Math.random() * W; P[o + 1] = Math.random() * H; P[o + 2] = 0;
+      spawnParticle(P, i, map, W, H, dpr, 0);
       continue;
     }
     const sp = Math.sqrt(u * u + v * v);
     // Vent quasi nul : recyclage (pas d'amas de points immobiles).
     if (sp < 0.6 && Math.random() < 0.02) {
-      P[o] = Math.random() * W; P[o + 1] = Math.random() * H; P[o + 2] = 0;
+      spawnParticle(P, i, map, W, H, dpr, 0);
       continue;
     }
     // Trait TOUJOURS fin à l'écran (px CSS × dpr) — jamais agrandi par le zoom.
@@ -302,6 +358,11 @@ export function mountWindCanvas(rt: WeatherRuntime, map: maplibregl.Map, host: H
   rt.wxsParts = null;
   wxsCv.style.display = useArgos.getState().wxLayers.wind ? "" : "none";
   sizeWxsCanvas(rt, host);
+  // Tout déplacement de la caméra désancre les particules — y compris un saut
+  // instantané (`jumpTo`, marge recalculée), que `isMoving()` ne voit jamais.
+  map.on("move", () => {
+    rt.wxsMoved = true;
+  });
 }
 
 /** Pose les couches raster météo (appelée par setupStyle ; idempotente). */
@@ -327,7 +388,10 @@ export function setupWeatherLayers(rt: WeatherRuntime, map: maplibregl.Map): voi
       rt.wxuTempCv = tcv;
       rt.wxuTempCtx = null;
       rt.wxuTempImg = null;
-      map.addSource("wxu-temp-src", { type: "canvas", canvas: tcv, animate: true, coordinates: wxuCoords } as unknown as maplibregl.SourceSpecification);
+      // Canevas NON animés : une source animée fait redessiner la carte à
+      // chaque image, même couche éteinte. Ils sont relus à la demande, après
+      // chaque dessin (`refreshCanvas`).
+      map.addSource("wxu-temp-src", { type: "canvas", canvas: tcv, animate: false, coordinates: wxuCoords } as unknown as maplibregl.SourceSpecification);
       map.addLayer(
         {
           id: "wx-temp",
@@ -343,7 +407,7 @@ export function setupWeatherLayers(rt: WeatherRuntime, map: maplibregl.Map): voi
       rt.wxuPrecipCv = pcv;
       rt.wxuPrecipCtx = null;
       rt.wxuPrecipImg = null;
-      map.addSource("wxu-precip-src", { type: "canvas", canvas: pcv, animate: true, coordinates: wxuCoords } as unknown as maplibregl.SourceSpecification);
+      map.addSource("wxu-precip-src", { type: "canvas", canvas: pcv, animate: false, coordinates: wxuCoords } as unknown as maplibregl.SourceSpecification);
       map.addLayer(
         {
           id: "wx-precip",
@@ -415,6 +479,8 @@ export function applyWeatherVisibility(rt: WeatherRuntime, map: maplibregl.Map, 
     .forEach(([id, on]) => {
       if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     });
+  // Une couche rallumée retrouve un canevas resté au pas où on l'avait quittée.
+  if (wxLayers.temp || wxLayers.precip) rt.wxuLastRaster = 0;
   const wcv = rt.wxsCv;
   if (wcv) {
     wcv.style.display = wxLayers.wind ? "" : "none";
@@ -432,10 +498,16 @@ export function tickWeather(rt: WeatherRuntime, map: maplibregl.Map | null, dt: 
   if ((wl.temp || wl.wind || wl.precip) && clock.length > 1) {
     const wa = rt.anim;
     if (wa.playing) wa.idx = (wa.idx + dt / 1.0) % (clock.length - 1);
-    // Rasters throttlés (le mélange horaire n'a pas besoin de 60 im/s).
-    if ((wl.temp || wl.precip) && now - rt.wxuLastRaster > WXU_RASTER_MS) {
+    // Rasters throttlés (le mélange horaire n'a pas besoin de 60 im/s), et
+    // seulement quand l'heure affichée a bougé : en pause, rien à redessiner.
+    if ((wl.temp || wl.precip) && now - rt.wxuLastRaster > WXU_RASTER_MS && (rt.wxuLastRaster === 0 || rt.wxuDrawnIdx !== wa.idx)) {
       rt.wxuLastRaster = now;
+      rt.wxuDrawnIdx = wa.idx;
       drawWxuRasters(rt, wl.temp, wl.precip);
+      if (map) {
+        if (wl.temp) refreshCanvas(map, "wxu-temp-src");
+        if (wl.precip) refreshCanvas(map, "wxu-precip-src");
+      }
     }
     if (wl.wind) stepWxsWind(rt, map, Math.min(dt, 0.05)); // dt borné (retour d'onglet)
     const it = Math.min(Math.floor(wa.idx), clock.length - 1);
@@ -445,4 +517,31 @@ export function tickWeather(rt: WeatherRuntime, map: maplibregl.Map | null, dt: 
       onStep(it);
     }
   }
+}
+
+/**
+ * Fait relire à MapLibre un canevas qui vient d'être redessiné. La source
+ * n'est pas animée (elle ferait redessiner la carte à chaque image) : un
+ * `play()` suivi d'un `pause()` met la texture à jour une fois et demande une
+ * image, puis la carte retourne au repos.
+ */
+function refreshCanvas(map: maplibregl.Map, id: string): void {
+  const src = map.getSource(id) as maplibregl.CanvasSource | undefined;
+  if (!src || typeof src.play !== "function") return;
+  src.play();
+  src.pause();
+}
+
+/**
+ * La météo a-t-elle besoin de la boucle d'animation ? Oui tant qu'une couche
+ * est allumée avec une série à faire défiler, que la lecture tourne, que le
+ * vent souffle (ses particules bougent même en pause) ou qu'un raster attend
+ * d'être redessiné. Non sinon : la carte peut s'arrêter de redessiner.
+ */
+export function weatherAnimating(rt: WeatherRuntime, wl: { temp: boolean; wind: boolean; precip: boolean }): boolean {
+  if (!(wl.temp || wl.wind || wl.precip)) return false;
+  const clock = rt.natT.length > 1 ? rt.natT : rt.wldT;
+  if (clock.length <= 1) return false;
+  if (rt.anim.playing || wl.wind) return true;
+  return (wl.temp || wl.precip) && (rt.wxuLastRaster === 0 || rt.wxuDrawnIdx !== rt.anim.idx);
 }

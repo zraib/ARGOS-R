@@ -138,7 +138,7 @@ export default function WorkOrdersPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={m.workorders.kpi_open} value={tile(summary?.open)} icon={NAV_ICONS.plans} tint="gray" />
         <StatTile label={m.workorders.kpi_progress} value={tile(summary?.inProgress)} icon={KPI_ICONS.units} tint="blue" />

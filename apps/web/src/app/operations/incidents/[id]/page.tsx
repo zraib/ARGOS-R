@@ -149,7 +149,7 @@ export default function IncidentDashboardPage() {
       : issue === "denied" ? failureMessage(op.failure, "denied", t.idash_title)
       : m.conduite.load_failed;
     return (
-      <section className="mx-auto flex max-w-md flex-col items-center justify-center gap-4 py-20 text-center animate-fade-in">
+      <section className="mx-auto flex max-w-md flex-col items-center justify-center gap-4 py-20 text-center">
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-3 text-fg-3">
           <Icon path={issue === "missing" ? UI_ICONS.search : issue === "denied" ? UI_ICONS.shield : UI_ICONS.alert} size={26} />
         </span>
@@ -202,7 +202,7 @@ export default function IncidentDashboardPage() {
 
   // Le retour vers la mosaïque et le registre est porté par le fil d'Ariane de la coquille.
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       {/* --- en-tête : ce qu'est l'opération, et les gestes pour la conduire --- */}
       <header className="carte relative overflow-hidden p-4 sm:p-5">
         {critical && <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-danger-500" />}

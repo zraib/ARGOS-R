@@ -77,7 +77,7 @@ export function HospitalDashboard({ hid, children }: { hid: string; children?: R
   const declaredAt = whenShort(hosp.reportedAt);
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader
         icon={NAV_ICONS.hospitals}
         title={hosp.nom}
@@ -225,7 +225,7 @@ export function HospitalManagement({ hid }: { hid: string }) {
   };
 
   return (
-    <section className="flex animate-fade-in flex-col gap-4">
+    <section className="flex flex-col gap-4">
       <RespHeader back icon={NAV_ICONS.hospitals} title={m.resp.manage_title} subtitle={`${hosp.nom} — ${hosp.ville}`} />
 
       <CapacityForm hid={hid} onSaved={() => { showToast(m.resp.saved); void loadDomain(); }} />

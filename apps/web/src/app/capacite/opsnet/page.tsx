@@ -111,7 +111,7 @@ export default function OpsnetPage() {
   const enCours = !loaded && units.length === 0 && shelters.length === 0;
 
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4">
       {/* --- bandeau de commandement -------------------------------------- */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={t.ops_kpi_units} value={enCours ? "—" : n(units.length)} icon={NAV_ICONS.units} tint="gray" />
