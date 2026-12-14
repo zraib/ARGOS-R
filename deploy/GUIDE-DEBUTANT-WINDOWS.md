@@ -298,10 +298,13 @@ langage qui tourne **sur la station**, hors Docker :
 2. Ajoutez la variable d'environnement système `OLLAMA_HOST` avec la valeur
    `0.0.0.0` (Panneau de configuration → Système → Paramètres système
    avancés → Variables d'environnement), puis redémarrez Ollama.
-3. Dans IRIS, *Paramètres* : le point d'accès du modèle est `/llm`.
+3. N'ouvrez **pas** le port 11434 dans le pare-feu Windows : seule IRIS, sur
+   la station, doit joindre Ollama.
+4. Si vous avez téléchargé un autre modèle, indiquez son nom dans `.env`
+   (`LLM_MODEL=…`), puis `docker compose up -d`.
 
-> **Vérifiez** — `http://localhost/llm/api/tags` dans le navigateur liste
-> le modèle téléchargé.
+> **Vérifiez** — connecté en administrateur, *Administration → Paramètres*
+> indique « en ligne » et le nom du modèle téléchargé.
 
 Sans Ollama, tout le reste de la plateforme fonctionne ; seuls le copilote
 et le brouillon automatique restent muets.

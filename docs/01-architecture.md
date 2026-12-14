@@ -32,6 +32,11 @@ règles structurantes.
 navigateur — voir [ADR 0002](adr/0002-flux-externes-sismologie-meteo.md)) :
 CSEM/EMSC pour la sismologie, Open-Meteo pour la météo.
 
+Le **moteur de langage** de la station (Ollama, ou un serveur compatible
+OpenAI comme vLLM) n'est joint que par le module `assistant` de l'API :
+aucun navigateur ne connaît son adresse (voir
+[ADR 0017](adr/0017-assistant-derriere-le-serveur.md)).
+
 ## 2. Le contrat d'abord
 
 Règle non négociable : **le frontend ne consomme que le client généré depuis
@@ -84,7 +89,7 @@ modules à venir — méthode et playbook dans
 
 ## 4. Modules de l'API
 
-Douze modules NestJS, un dossier par module sous `apps/api/src/modules/`.
+Treize modules NestJS, un dossier par module sous `apps/api/src/modules/`.
 Les modules « hexagonaux » séparent `domain/` (règles), `application/` (cas
 d'usage), `ports/` (interfaces), `infrastructure/` (adaptateurs) et `http/`
 (contrôleurs) ; un test d'architecture (`architecture.spec.ts`) refuse tout
@@ -104,6 +109,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `aviation` | suivi aérien ADS-B, appariement des aéronefs (ADR 0004) | hexagonal | flux OpenSky ou d'exercice |
 | `tracking` | traceurs GPS FMC920 : registre (liste blanche), écouteur TCP Codec 8/8E (ADR 0008) | hexagonal | mémoire + instantané dev |
 | `realtime` | flux SSE (messages, canaux, présence), pièces jointes des communications (lot COMMS) | services + contrôleur | disque (`ARGOS_ATTACHMENTS_DIR`) |
+| `assistant` | seul chemin vers le moteur de langage : Copilot en flux NDJSON, brouillon d'incident, synthèses Hospinet, prévisions de risque et de situation calculées une fois pour la station, réglages de la station ; priorité aux opérateurs sur les calculs de fond (ADR 0017) | hexagonal | réglages dans l'instantané (`assistant`) ; runtime par `LLM_*` |
 
 Transverse : `common/guards` (JWT, permissions, périmètre), `common/decorators`
 (`@RequirePermission`, `@SelfService`, `@Public`, `@RequireScope`, `@AuditMeta`),

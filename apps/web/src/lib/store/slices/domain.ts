@@ -107,10 +107,10 @@ export interface DomainSlice {
   queue: QueueItem[];
   /** Charge les entités de domaine depuis l'API (incidents, unités, hôpitaux, fil). */
   /**
-   * `ai: false` quand la cause du rechargement ne change pas les entrées des
-   * modèles (canal renommé, message reçu) : sinon chaque événement du flux
-   * temps réel relançait deux appels au modèle, qui faisaient la queue devant
-   * la question de l'opérateur — mesuré : +5 s pour le second appel simultané.
+   * `ai: false` : sans relire les prévisions (risques, situation) — quand la
+   * cause du rechargement ne les change pas (canal renommé, poste déplacé).
+   * Les relire ne coûte qu'une lecture : le serveur les calcule une fois pour
+   * tous les postes.
    */
   loadDomain: (opts?: { ai?: boolean }) => Promise<void>;
   addIncident: (inc: Incident) => void;
@@ -353,19 +353,8 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       vehRoutes: referenceBody?.vehRoutes ?? s.vehRoutes,
       domainLoaded: true,
     }));
-    // Re-calcul IA prédictions risques (100% données ARGOS réel chargées · IA Ollama
-    // en local si dispo, sinon repli AUTOMATIQUE sur le moteur déterministe).
-    if (opts?.ai !== false) {
-      // En SÉRIE et non de front : deux appels simultanés se mettent en file sur
-      // le runtime, et le second retarde d'autant une question de l'opérateur.
-      // Le léger délai laisse passer le préchauffage et une première question.
-      setTimeout(() => {
-        void (async () => {
-          await get().recomputeRiskPredictionsAI();
-          await get().recomputeSituationalAwarenessAI();
-        })();
-      }, 1_500);
-    }
+    // Prévisions (risques, situation) : calculées par le serveur, relues ici.
+    if (opts?.ai !== false) void get().loadForecasts();
   },
   addIncident: (inc) => {
     set((s) => {

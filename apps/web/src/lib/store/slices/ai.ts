@@ -1,5 +1,12 @@
 // ============================================================================
-// lib/store/slices/ai.ts — assistant IA : journal, réglages, priorité opérateur, prédictions de risque, conscience situationnelle
+// lib/store/slices/ai.ts — assistant IA : journal du Copilot, état de
+// l'assistant, préférence de modèle, prévisions (risques, situation)
+//
+// Le poste ne joint plus le modèle de langage : il lit ce que l'API calcule.
+// Les prévisions sont calculées UNE fois par le serveur pour tous les postes,
+// par état des données ; tant que le modèle calcule (`pending`), l'écran montre
+// le résultat du moteur de règles, puis relit quand le serveur l'annonce (flux
+// temps réel `forecasts`) — ou, faute de flux, à intervalles croissants.
 //
 // Tranche du magasin Zustand. `set`/`get` portent sur l'état COMPLET
 // (ArgosState) : une tranche peut lire les autres, jamais les importer.
@@ -7,45 +14,19 @@
 
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
-import { warmModel } from "@/lib/ai/provider";
-import { AI_DEFAULT_SETTINGS, type AiSettings, aiSystemPrompt, resolveProvider, type LlmProviderConfig } from "@/lib/ai/config";
+import { api, loadMyPermissions } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
+import { fetchAssistantStatus, type AssistantStatus } from "@/lib/ai/client";
 import type { RiskPrediction } from "@/lib/ai/risk/types";
 import type { SituationalAwareness } from "@/lib/ai/situational/types";
-import {
-  AI_SETTINGS_KEY,
-  saveAiLogFor,
-  clearAiLogFor,
-  fetchRiskPredictions,
-  AiMessage,
-  aiGarde,
-  attendreOperateur,
-  signatureEntreesIA,
-} from "@/lib/store/shared";
+import { AI_MODEL_PREF_KEY, saveAiLogFor, clearAiLogFor, AiMessage } from "@/lib/store/shared";
+
+/** Relectures de secours tant qu'un calcul du modèle est annoncé en cours (s'il n'y a pas de flux temps réel). */
+const PENDING_RETRY_MS = [15_000, 30_000, 60_000, 120_000];
 
 export interface AiSlice {
   // --- assistant IA (journal d'audit) ---
   aiLog: AiMessage[];
-  // --- Module IA Prédictions Risques ---
-  /** Prédictions calculées par computeRiskPredictions ou IA LLM (100% réel, 0 invention). Triées score décroissant. */
-  riskPredictions: RiskPrediction[];
-  /** true = module activé (feature flag). Toggleable par Super Admin dans settings. */
-  riskModuleOn: boolean;
-  /** Moteur actuellement utilisé : poids déterministes OU inférence modèle IA local (Ollama/vLLM). */
-  riskEngine: "deterministic" | "ai_model";
-  /** Nom du modèle IA qui a généré la dernière prédiction (si origin=ai_model). */
-  riskAIModel?: string;
-  /** Erreur LLM (affichée dans RiskPanel) quand fallback vers déterministe. */
-  riskAIError?: string;
-  /** true = IA en cours d'inférence (spinner UI RiskPanel). */
-  riskLoadingAI: boolean;
-  // --- Module IA Conscience Situationnelle ---
-  situationalAwareness: SituationalAwareness | null;
-  situationalLoadingAI: boolean;
-  situationalModel?: string;
-  // --- paramètres (Super Admin) ---
-  aiSettings: AiSettings;
-  /** Signale qu'une question de l'opérateur est en cours : les calculs IA de fond patientent. */
-  setAiOperatorBusy: (busy: boolean) => void;
   pushAi: (msg: Omit<AiMessage, "id" | "at">) => string;
   /**
    * `persist: false` pendant un flux : chaque jeton reçu réécrivait TOUT le
@@ -54,38 +35,55 @@ export interface AiSlice {
    */
   updateAi: (id: string, patch: Partial<AiMessage>, opts?: { persist?: boolean }) => void;
   clearAi: () => void;
-  setAiSettings: (patch: Partial<AiSettings>) => void;
-  // --- Module IA Prédictions Risques ---
-  /** Force un recalcul COMPLET des prédictions (après loadDomain, addIncident). */
+  // --- état de l'assistant, vu par l'API ---
+  /** `null` tant qu'il n'a pas été lu, ou si le compte n'a pas l'assistant. */
+  assistantStatus: AssistantStatus | null;
+  loadAssistantStatus: () => Promise<AssistantStatus | null>;
+  /**
+   * Modèle préféré du compte pour le Copilot (vide = celui de la station).
+   * Gardé sur le poste ; le serveur ne le retient que si le compte peut choisir
+   * (`assistant:update`) et que le modèle est installé.
+   */
+  aiModelPref: string;
+  setAiModelPref: (model: string) => void;
+  // --- Prévisions : prédictions de risques ---
+  /** Prédictions du serveur (modèle de langage, ou moteur de règles). Triées score décroissant. */
+  riskPredictions: RiskPrediction[];
+  /** true = module activé (feature flag). Toggleable par Super Admin dans settings. */
+  riskModuleOn: boolean;
+  /** Origine des prédictions affichées. */
+  riskEngine: "deterministic" | "ai_model";
+  /** Modèle qui a produit les prédictions (origine `ai_model`). */
+  riskAIModel?: string;
+  /** Pourquoi le modèle n'a pas servi (le moteur de règles a pris le relais). */
+  riskAIError?: string;
+  /** Le modèle calcule pour l'état actuel des données. */
+  riskLoadingAI: boolean;
+  // --- Prévisions : conscience situationnelle ---
+  situationalAwareness: SituationalAwareness | null;
+  situationalLoadingAI: boolean;
+  situationalModel?: string;
+  /** Relit les prédictions de risques (alias de `loadForecasts`, gardé pour les appelants). */
   recomputeRiskPredictions: () => void;
+  /** Relit les deux prévisions auprès de l'API (compte qui lit la situation nationale). */
+  loadForecasts: () => Promise<void>;
+  /** « Actualiser » : le modèle recalcule même si les données n'ont pas changé. */
+  refreshForecasts: () => Promise<void>;
   /** Valide une prédiction par un opérateur humain (obligatoire per spec). */
   validateRiskPrediction: (id: string, validator?: string) => void;
   /** Ignore/masque une prédiction (considérée non pertinente par l'opérateur). */
   dismissRiskPrediction: (id: string) => void;
   /** Active/désactive globalement le module (feature flag). */
   toggleRiskModule: (enabled?: boolean) => void;
-  /**
-   * Déclenche l'INFÉRENCE MODÈLE IA LOCAL (Ollama / vLLM via provider settings).
-   * Retourne toujours 1..12 RiskPrediction valides :
-   *  → SUCCÈS LLM → predictions origin="ai_model".
-   *  → ÉCHEC LLM (injoignable, timeout, JSON invalide) → FALLBACK vers
-   *    computeRiskPredictions (déterministe 100% réel), origin="deterministic".
-   * Fallback garanti : AUCUNE invention, JAMAIS tableau vide.
-   */
-  recomputeRiskPredictionsAI: () => Promise<RiskPrediction[]>;
-  // --- Module IA Conscience Situationnelle ---
-  /** Recalcule conscience situationnelle IA (Ollama local) · fallback déterministe si échec. */
-  /**
-   * `force` : demande explicite de l'opérateur (« Actualiser »). Le calcul
-   * repart même si les entrées n'ont pas changé — le modèle local a pu revenir
-   * depuis la dernière analyse, restée sur le calcul direct.
-   */
-  recomputeSituationalAwarenessAI: (opts?: { force?: boolean }) => Promise<SituationalAwareness>;
 }
+
+/** Relecture de secours en attente, et rang de la prochaine. */
+const pendingRetry = { timer: null as ReturnType<typeof setTimeout> | null, step: 0 };
 
 export const createAiSlice: StateCreator<ArgosState, [], [], AiSlice> = (set, get) => ({
   aiLog: [],
-  // --- Module IA Prédictions Risques ---
+  assistantStatus: null,
+  aiModelPref: "",
   riskPredictions: [],
   riskModuleOn: true,
   riskEngine: "deterministic",
@@ -95,24 +93,6 @@ export const createAiSlice: StateCreator<ArgosState, [], [], AiSlice> = (set, ge
   situationalAwareness: null,
   situationalLoadingAI: false,
   situationalModel: undefined,
-  aiSettings: AI_DEFAULT_SETTINGS,
-  setAiOperatorBusy: (busy) => {
-    aiGarde.operateurEnCours = busy;
-    if (busy) {
-      // Un calcul de fond déjà parti ne peut pas être dépassé : on l'ANNULE.
-      // Il repartira une fois l'opérateur servi (empreinte remise à zéro).
-      aiGarde.fondCtrl?.abort();
-      aiGarde.fondCtrl = null;
-      return;
-    }
-    // Opérateur servi : on redonne leur tour aux calculs de fond, en série.
-    setTimeout(() => {
-      void (async () => {
-        await get().recomputeRiskPredictionsAI();
-        await get().recomputeSituationalAwarenessAI();
-      })();
-    }, 1_000);
-  },
   pushAi: (msg) => {
     const d = new Date();
     const at = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -135,32 +115,77 @@ export const createAiSlice: StateCreator<ArgosState, [], [], AiSlice> = (set, ge
     clearAiLogFor(state.sessionUser?.matricule);
     set({ aiLog: [] });
   },
-  setAiSettings: (patch) => {
-    set((s) => {
-      const aiSettings = { ...s.aiSettings, ...patch };
-      if (typeof window !== "undefined") localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(aiSettings));
-      return { aiSettings };
-    });
-    // Un modèle nouvellement choisi est préchargé tout de suite : la première
-    // question ne doit pas payer les ~80 s de chargement mesurés ici.
-    if (patch.model || patch.endpoint || patch.providerId) {
-      const st = get();
-      void warmModel(resolveProvider(st.aiSettings), aiSystemPrompt(st.lang, st.aiSettings.systemPrompt));
+  loadAssistantStatus: async () => {
+    const status = await fetchAssistantStatus();
+    set({ assistantStatus: status });
+    return status;
+  },
+  setAiModelPref: (model) => {
+    const v = model.trim();
+    if (typeof window !== "undefined") {
+      if (v) localStorage.setItem(AI_MODEL_PREF_KEY, v);
+      else localStorage.removeItem(AI_MODEL_PREF_KEY);
     }
+    set({ aiModelPref: v });
   },
   // ============================================================
-  // Module IA · Prédictions Risques
+  // Prévisions (calculées par le serveur)
   // ============================================================
   recomputeRiskPredictions: () => {
-    if (!get().riskModuleOn) {
-      set({ riskPredictions: [] });
-      return;
+    void get().loadForecasts();
+  },
+  loadForecasts: async () => {
+    if (pendingRetry.timer) {
+      clearTimeout(pendingRetry.timer);
+      pendingRetry.timer = null;
     }
-    void fetchRiskPredictions()
-      .then((preds) => set({ riskPredictions: preds, riskEngine: "deterministic", riskAIError: undefined }))
-      .catch(() => {
-        /* API injoignable : on garde les dernières prédictions affichées. */
-      });
+    // Réservé à la situation nationale : un rôle qui ne la lit pas n'envoie rien.
+    if (!mayRead(await loadMyPermissions(), "dashboard:view")) return;
+    const moduleOn = get().riskModuleOn;
+    const [risk, situation] = await Promise.all([
+      moduleOn ? api.getRiskForecast().catch(() => null) : Promise.resolve(null),
+      api.getSituationForecast().catch(() => null),
+    ]);
+    const r = risk?.data;
+    const sa = situation?.data;
+    set((s) => ({
+      ...(r && s.riskModuleOn
+        ? {
+            riskPredictions: r.predictions.map((p) => ({ ...p, origin: p.origin ?? r.origin })) as RiskPrediction[],
+            riskEngine: r.origin,
+            riskAIModel: r.model,
+            riskAIError: r.error,
+            riskLoadingAI: r.pending,
+          }
+        : {}),
+      ...(sa
+        ? {
+            situationalAwareness: sa.awareness as SituationalAwareness,
+            situationalModel: sa.model,
+            situationalLoadingAI: sa.pending,
+          }
+        : {}),
+    }));
+    // Le modèle calcule : le flux temps réel préviendra ; à défaut, on relit
+    // à intervalles croissants, et on s'arrête après quatre essais.
+    if (r?.pending || sa?.pending) {
+      const delay = PENDING_RETRY_MS[pendingRetry.step];
+      if (delay !== undefined) {
+        pendingRetry.step++;
+        pendingRetry.timer = setTimeout(() => {
+          pendingRetry.timer = null;
+          void get().loadForecasts();
+        }, delay);
+      }
+    } else {
+      pendingRetry.step = 0;
+    }
+  },
+  refreshForecasts: async () => {
+    if (!mayRead(await loadMyPermissions(), "dashboard:view")) return;
+    pendingRetry.step = 0;
+    await api.refreshForecasts().catch(() => null);
+    await get().loadForecasts();
   },
   validateRiskPrediction: (id, validator) =>
     set((s) => ({
@@ -174,148 +199,11 @@ export const createAiSlice: StateCreator<ArgosState, [], [], AiSlice> = (set, ge
         p.id === id ? { ...p, dismissed: true } : p,
       ),
     })),
-  toggleRiskModule: (enabled) =>
-    set((s) => {
-      const next = typeof enabled === "boolean" ? enabled : !s.riskModuleOn;
-      // Réactivation : on vide puis on charge depuis l'API — les prédictions
-      // arrivent une fraction de seconde plus tard, identiques pour tous les postes.
-      if (next) {
-        void fetchRiskPredictions()
-          .then((preds) => set({ riskPredictions: preds }))
-          .catch(() => {});
-      }
-      return {
-        riskModuleOn: next,
-        riskPredictions: [],
-        riskEngine: "deterministic",
-        riskAIError: undefined,
-      };
-    }),
-  recomputeRiskPredictionsAI: async () => {
-    const s = get();
-    if (!s.riskModuleOn) {
-      set({ riskPredictions: [], riskLoadingAI: false });
-      return [];
-    }
-    const signature = signatureEntreesIA(s);
-    // Mêmes entrées, ou calcul déjà en cours : on rend ce qu'on a.
-    if (aiGarde.riskEnCours || (signature === aiGarde.riskSignature && s.riskPredictions.length > 0)) {
-      return s.riskPredictions;
-    }
-    aiGarde.riskEnCours = true;
-    await attendreOperateur();
-    const ctrl = new AbortController();
-    aiGarde.fondCtrl = ctrl;
-    aiGarde.riskSignature = signature;
-    set({ riskLoadingAI: true });
-    try {
-      const cfg: LlmProviderConfig = resolveProvider(s.aiSettings);
-      // Import au premier usage : ~500 lignes de prédicteur quittent le graphe
-      // initial de toutes les routes ; le module est mis en cache ensuite.
-      const { predictRiskPredictionsAI } = await import("@/lib/ai/risk/modelPredictor");
-      const res = await predictRiskPredictionsAI(
-        {
-          incidents: s.incidents,
-          hospitals: s.hospitals,
-          units: s.units,
-          movements: s.movements,
-          dashStats: s.dashStats,
-        },
-        cfg, ctrl.signal);
-      // Interrompu au profit d'une question : on garde les prédictions courantes,
-      // on oublie l'empreinte pour recalculer plus tard, et on ne signale rien.
-      if (res.aborted) {
-        aiGarde.riskSignature = "";
-        set({ riskLoadingAI: false });
-        return s.riskPredictions;
-      }
-      // F-04 : si le LLM a échoué, modelPredictor a recalculé EN LOCAL son repli
-      // déterministe. On lui préfère le résultat de l'API — même moteur, mais
-      // exécuté une fois côté serveur et identique pour tous les postes. Le
-      // calcul local reste l'ultime filet si l'API est injoignable.
-      const predictions =
-        res.origin === "deterministic"
-          ? await fetchRiskPredictions().catch(() => res.predictions)
-          : res.predictions;
-      set({
-        riskPredictions: predictions,
-        riskEngine: res.origin,
-        riskAIModel: res.model,
-        riskAIError: res.error,
-        riskLoadingAI: false,
-      });
-      return predictions;
-    } catch (e) {
-      // Dernier filet de sécurité: si tout casse (y compris fallback déterministe),
-      // on retombe sur le déterministe (aucune invention, zéro crash).
-      const preds: RiskPrediction[] = await fetchRiskPredictions().catch(() => []);
-      set({
-        riskPredictions: preds,
-        riskEngine: "deterministic",
-        riskAIModel: undefined,
-        riskAIError: e instanceof Error ? e.message : "erreur inconnue",
-        riskLoadingAI: false,
-      });
-      return preds;
-    } finally {
-      aiGarde.riskEnCours = false;
-    }
-  },
-  recomputeSituationalAwarenessAI: async (opts) => {
-    const s = get();
-    const signature = signatureEntreesIA(s);
-    const inchangee = signature === aiGarde.situationSignature && !!s.situationalAwareness;
-    if (aiGarde.situationEnCours || (inchangee && !opts?.force)) {
-      return s.situationalAwareness as SituationalAwareness;
-    }
-    aiGarde.situationEnCours = true;
-    aiGarde.situationSignature = signature;
-    await attendreOperateur();
-    const ctrl = new AbortController();
-    aiGarde.fondCtrl = ctrl;
-    set({ situationalLoadingAI: true });
-    try {
-      const cfg: LlmProviderConfig = resolveProvider(s.aiSettings);
-      const { computeSituationalAwarenessAI } = await import("@/lib/ai/situational/engine");
-      const { data, model, aborted } = await computeSituationalAwarenessAI(
-        {
-          incidents: s.incidents,
-          hospitals: s.hospitals,
-          units: s.units,
-          dashStats: s.dashStats,
-          equipment: s.catalog.equipment,
-        },
-        cfg,
-        ctrl.signal,
-      );
-      if (aborted) {
-        aiGarde.situationSignature = "";
-        set({ situationalLoadingAI: false });
-        return (s.situationalAwareness ?? data) as SituationalAwareness;
-      }
-      set({
-        situationalAwareness: data,
-        situationalModel: model,
-        situationalLoadingAI: false,
-      });
-      return data;
-    } catch (e) {
-      const { computeSituationalAwarenessFallback } = await import("@/lib/ai/situational/engine");
-      const fallback = computeSituationalAwarenessFallback({
-        incidents: s.incidents,
-        hospitals: s.hospitals,
-        units: s.units,
-        dashStats: s.dashStats,
-        equipment: s.catalog.equipment,
-      });
-      set({
-        situationalAwareness: fallback,
-        situationalModel: undefined,
-        situationalLoadingAI: false,
-      });
-      return fallback;
-    } finally {
-      aiGarde.situationEnCours = false;
-    }
+  toggleRiskModule: (enabled) => {
+    const next = typeof enabled === "boolean" ? enabled : !get().riskModuleOn;
+    set({ riskModuleOn: next, riskPredictions: [], riskEngine: "deterministic", riskAIError: undefined, riskLoadingAI: false });
+    // Réactivation : les prédictions du serveur arrivent une fraction de seconde
+    // plus tard, identiques pour tous les postes.
+    if (next) void get().loadForecasts();
   },
 });

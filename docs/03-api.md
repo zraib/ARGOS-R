@@ -35,7 +35,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/change-password` | authentifié (soi-même) | Changer son mot de passe — au 1er login (active le compte), puis avec le mot de passe actuel |
 | `POST` | `/api/auth/dev-token` | **publique** | Jeton de développement (mode dev, hors production uniquement) |
-| `GET` | `/api/auth/llm-access` | authentifié (soi-même) | Vérifie une session pour le relais /llm (forwardAuth) — 204 si valide |
 | `POST` | `/api/auth/login` | **publique** | Connexion d'un compte géré (matricule + code/mot de passe) |
 | `POST` | `/api/auth/logout` | authentifié (soi-même) | Fermer sa session : le compte passe hors ligne (audité) |
 | `POST` | `/api/auth/password-reset-request` | **publique** | Mot de passe oublié : demander un code provisoire à l'administration (sans session) |
@@ -245,6 +244,23 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/comms/presence` | `comms:view` | Comptes actuellement connectés. |
 | `GET` | `/api/comms/stream` | `comms:view` | Flux temps réel des communications (Server-Sent Events). |
 
+## assistant
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `POST` | `/api/assistant/copilot` | `assistant:view` | Question au Copilot, réponse au fil de l'eau |
+| `POST` | `/api/assistant/hospinet-summary` | `hospinet:view` | Synthèse de la situation hospitalière (Hospinet) |
+| `POST` | `/api/assistant/hospital-justification` | `hospinet:view` | Justification des trois établissements proposés pour une évacuation |
+| `POST` | `/api/assistant/incident-draft` | `incidents:create` | Brouillon d'incident : rédaction à partir des champs saisis, ou reformulation |
+| `GET` | `/api/assistant/models` | `assistant:view` | Modèles installés sur le runtime de la station |
+| `GET` | `/api/assistant/settings` | `settings:view` | Réglages de l'assistant pour la station (modèle, température, consigne du Copilot) |
+| `PUT` | `/api/assistant/settings` | `settings:update` | Modifier les réglages de l'assistant pour la station |
+| `GET` | `/api/assistant/status` | `assistant:view` | État de l'assistant : runtime joignable, modèle employé, ce que le compte peut régler |
+| `POST` | `/api/assistant/warm` | `assistant:view` | Préchauffe le modèle de la station (rien n'attend ce préchauffage) |
+| `POST` | `/api/forecasts/refresh` | `dashboard:view` | Demande au modèle de recalculer les prévisions, même si les données n'ont pas changé |
+| `GET` | `/api/forecasts/risk` | `dashboard:view` | Prédictions de risques : modèle de langage si son résultat est à jour, sinon moteur de règles |
+| `GET` | `/api/forecasts/situation` | `dashboard:view` | Conscience situationnelle : synthèse, menaces, tensions sur les moyens, recommandations |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -258,7 +274,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-126 chemins · 157 opérations · 13 groupes.
+136 chemins · 168 opérations · 14 groupes.
 
 ## Modifier le contrat
 

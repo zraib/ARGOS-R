@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { warmModel } from "@/lib/ai/provider";
-import { AI_ENABLED, resolveProvider, aiSystemPrompt } from "@/lib/ai/config";
+import { warmAssistant } from "@/lib/ai/client";
+import { AI_ENABLED } from "@/lib/ai/config";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -131,18 +131,16 @@ export function AppFrame({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     void loadDomain();
-    // PRÉCHAUFFAGE DU MODÈLE, dès la session ouverte. Mesuré ici : le premier
-    // appel à froid coûtait ~80 s (chargement de 23 Go) + ~1 s de consigne
-    // système ; réchauffer maintenant, avec la vraie consigne, met les deux en
-    // cache avant que l'opérateur ait posé sa première question. Appel perdu,
-    // jamais affiché, sans effet s'il échoue. Uniquement pour un runtime LOCAL :
-    // on ne réveille pas un service qu'on ne possède pas.
-    if (AI_ENABLED) {
-      const st = useArgos.getState();
-      const cfg = resolveProvider(st.aiSettings);
-      if (cfg.local) void warmModel(cfg, aiSystemPrompt(st.lang, st.aiSettings.systemPrompt));
-    }
   }, [ready, loadDomain]);
+
+  // PRÉCHAUFFAGE DU MODÈLE, dès la session ouverte : l'API charge le modèle de
+  // la station et met la consigne en cache (premier appel à froid mesuré à
+  // ~80 s). Seulement pour un compte qui a l'assistant ; rien n'attend la
+  // réponse, et un échec ne casse rien.
+  const canAssist = hasPermission(permissions, "assistant:view");
+  useEffect(() => {
+    if (ready && canAssist && AI_ENABLED) warmAssistant(useArgos.getState().lang);
+  }, [ready, canAssist]);
 
   // Les signatures sonores s'amorcent au premier geste : sans cela le premier
   // message reçu après le chargement restait muet.

@@ -12,8 +12,6 @@ import { UI_ICONS, NAV_ICONS, INCIDENT_ICON_CHOICES } from "@/lib/icons";
 import { FLAGGABLE_KEYS, navItem, navLabel } from "@/lib/nav";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { AI_PROVIDERS, AI_DEFAULT_SETTINGS, resolveProvider, type LlmProviderId } from "@/lib/ai/config";
-import { probeProvider, listModels } from "@/lib/ai/provider";
 import { api } from "@/lib/api";
 import type { AuditEntry, AuditVerification, AuthorityContact, SeismicNotification } from "@/lib/types";
 import {
@@ -30,9 +28,9 @@ import {
   Toggle,
 } from "@/app/administration/_parts/AdminUI";
 import { issueDe, messageEchec } from "@/app/administration/_parts/appels";
+import { AssistantSettingsPanel } from "@/app/administration/_parts/AssistantSettingsPanel";
 import { filtrerJournal, type FiltreJournal } from "@/app/administration/_parts/journal";
 
-type DetectStatus = "idle" | "checking" | "online" | "offline";
 type Rubrique = "ai" | "types" | "flags" | "seis" | "audit";
 
 /** Magnitude : une décimale, toujours (« 5,0 », pas « 5 »). */
@@ -47,9 +45,6 @@ const LOT_JOURNAL = 200;
 /** Lignes du journal montrées à chaque pas. */
 const PAGE_JOURNAL = 50;
 
-/** Commande d'une ligne de réglage : largeur constante d'une ligne à l'autre. */
-const COMMANDE = "w-full sm:w-72";
-
 /** Portée d'un réglage : ce qui touche toute la station se voit d'emblée. */
 function Portee({ station }: { station: boolean }) {
   const a = useModules().admin;
@@ -63,22 +58,17 @@ export default function ParametresPage() {
   const sh = m.shell;
   const f = useFormat();
   const role = useArgos((s) => s.role);
-  const aiSettings = useArgos((s) => s.aiSettings);
-  const setAiSettings = useArgos((s) => s.setAiSettings);
   const flags = useArgos((s) => s.flags);
   const setFlag = useArgos((s) => s.setFlag);
   const setFlags = useArgos((s) => s.setFlags);
   const apiConnected = useArgos((s) => s.apiConnected);
   const showToast = useArgos((s) => s.showToast);
 
-  const [status, setStatus] = useState<DetectStatus>("idle");
-  const [models, setModels] = useState<string[]>([]);
   /** Module dont l'écriture attend la réponse du serveur. */
   const [flagBusy, setFlagBusy] = useState<string | null>(null);
   // Navigation par rubrique (liste à gauche + panneau à droite) plutôt qu'un
   // mur de cartes : on ne voit que la rubrique sélectionnée.
   const [tab, setTab] = useState<Rubrique>("ai");
-  const uid = useId();
 
   // L'accueil de l'administration renvoie droit au journal (« …#audit »).
   useEffect(() => {
@@ -116,43 +106,8 @@ export default function ParametresPage() {
     if (issue.data) setFlags(issue.data);
   };
 
-  const detect = useCallback(async () => {
-    setStatus("checking");
-    setModels([]);
-    const cfg = resolveProvider(useArgos.getState().aiSettings);
-    const ok = await probeProvider(cfg);
-    if (!ok) {
-      setStatus("offline");
-      return;
-    }
-    setStatus("online");
-    const list = await listModels(cfg);
-    setModels(list);
-    // Si aucun modèle saisi n'existe, on aligne sur le premier détecté.
-    const cur = useArgos.getState().aiSettings.model;
-    if (list.length > 0 && !list.includes(cur)) setAiSettings({ model: list[0] });
-  }, [setAiSettings]);
-
-  useEffect(() => {
-    detect();
-  }, [detect]);
-
   // Accès refusé (défense en profondeur — l'entrée de menu est déjà masquée).
   if (role !== "superadmin") return <AccessNotice title={t.nav_settings} text={m.settings.reserved} />;
-
-  const statusPill =
-    status === "online"
-      ? { tone: "green" as const, label: m.settings.status_connected }
-      : status === "offline"
-        ? { tone: "amber" as const, label: m.settings.status_offline }
-        : { tone: "gray" as const, label: m.settings.status_checking };
-
-  const changeProvider = (id: LlmProviderId) => {
-    const base = AI_PROVIDERS[id];
-    setAiSettings({ providerId: id, endpoint: base.endpoint, model: base.model });
-    setModels([]);
-    setStatus("idle");
-  };
 
   // Rubriques (alertes sismiques et audit n'apparaissent qu'avec une session API).
   const sections: { id: Rubrique; label: string; icon: string; hidden?: boolean }[] = [
@@ -165,7 +120,6 @@ export default function ParametresPage() {
   const activeTab = (tab === "audit" || tab === "seis") && !apiConnected ? "ai" : tab;
   const coupes = FLAGGABLE_KEYS.filter((k) => flags[k] === false).length;
   const descriptions = sh.desc as Record<string, string | undefined>;
-  const fid = (nom: string) => `${uid}-${nom}`;
 
   return (
     // Marge basse : les boutons d'enregistrement, en fin de panneau, doivent
@@ -208,125 +162,8 @@ export default function ParametresPage() {
 
         {/* Panneau : seule la rubrique active est rendue */}
         <div className="flex min-w-0 flex-col gap-4">
-          {/* Rubrique : Assistant IA / LLM */}
-          {activeTab === "ai" && (
-            <Panel title={m.settings.ai_title} actions={<Pill tone={statusPill.tone} label={statusPill.label} />} flush>
-              <div className="divide-y divide-line/60">
-                <SettingRow label={m.settings.provider} description={a.st_provider_desc} htmlFor={fid("fournisseur")}>
-                  <select id={fid("fournisseur")} className={`${FIELD} ${COMMANDE}`} value={aiSettings.providerId} onChange={(e) => changeProvider(e.target.value as LlmProviderId)}>
-                    {(Object.keys(AI_PROVIDERS) as LlmProviderId[]).map((id) => (
-                      <option key={id} value={id}>
-                        {AI_PROVIDERS[id].label}
-                      </option>
-                    ))}
-                  </select>
-                </SettingRow>
-
-                <SettingRow label={m.settings.endpoint} description={a.st_endpoint_desc} htmlFor={fid("acces")}>
-                  <input
-                    id={fid("acces")}
-                    className={`${FIELD_CODE} ${COMMANDE}`}
-                    dir="ltr"
-                    value={aiSettings.endpoint}
-                    onChange={(e) => setAiSettings({ endpoint: e.target.value })}
-                    spellCheck={false}
-                  />
-                </SettingRow>
-
-                <SettingRow
-                  label={m.settings.model}
-                  description={models.length > 0 ? tpl(a.st_models_n, { n: f.n(models.length) }) : m.settings.llm_model_manual}
-                  htmlFor={fid("modele")}
-                >
-                  {/* Empilé sur mobile : côte à côte, le champ de modèle descendrait
-                      sous une largeur utilisable à 375 px. */}
-                  <div className={`flex flex-col gap-2 ${COMMANDE}`}>
-                    {models.length > 0 ? (
-                      // Liste déroulante des modèles détectés — le tag courant reste
-                      // sélectionnable même s'il a disparu du point d'accès.
-                      <select id={fid("modele")} className={`${FIELD} min-w-0 font-mono`} dir="ltr" value={aiSettings.model} onChange={(e) => setAiSettings({ model: e.target.value })}>
-                        {!models.includes(aiSettings.model) && <option value={aiSettings.model}>{aiSettings.model}</option>}
-                        {models.map((mo) => (
-                          <option key={mo} value={mo}>
-                            {mo}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <input
-                        id={fid("modele")}
-                        className={`${FIELD_CODE} min-w-0`}
-                        dir="ltr"
-                        value={aiSettings.model}
-                        onChange={(e) => setAiSettings({ model: e.target.value })}
-                        placeholder={m.settings.model_ph}
-                        spellCheck={false}
-                      />
-                    )}
-                    <button type="button" className="btn-secondaire cible-tactile text-xs" onClick={detect} disabled={status === "checking"} aria-busy={status === "checking"}>
-                      <Icon path={status === "checking" ? UI_ICONS.loading : UI_ICONS.refresh} size={13} className={status === "checking" ? "animate-spin motion-reduce:animate-none" : ""} />
-                      {m.settings.detect}
-                    </button>
-                  </div>
-                </SettingRow>
-
-                {/* Température : bornée à la saisie (0–2), défaut opérationnel 0,2. */}
-                <SettingRow label={m.settings.llm_temp} description={m.settings.llm_temp_hint} htmlFor={fid("temperature")}>
-                  <input
-                    id={fid("temperature")}
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={2}
-                    step={0.1}
-                    className={`${FIELD} w-full font-mono sm:w-28`}
-                    value={aiSettings.temperature ?? 0.2}
-                    onChange={(e) => {
-                      const v = e.target.value === "" ? undefined : Number(e.target.value);
-                      setAiSettings({ temperature: v === undefined || Number.isNaN(v) ? undefined : Math.min(2, Math.max(0, v)) });
-                    }}
-                  />
-                </SettingRow>
-
-                {/* Prompt système : vide = prompt IRIS par défaut (règles de sécurité).
-                    Du texte libre, dans la langue de qui l'écrit : police
-                    courante, sens d'écriture lu sur ses lettres. */}
-                <SettingRow label={m.settings.llm_sysprompt} description={m.settings.llm_sysprompt_hint} htmlFor={fid("consigne")} wide>
-                  <textarea
-                    id={fid("consigne")}
-                    rows={5}
-                    className="input-champ resize-y text-base leading-relaxed md:text-[13px]"
-                    dir="auto"
-                    value={aiSettings.systemPrompt ?? ""}
-                    onChange={(e) => setAiSettings({ systemPrompt: e.target.value || undefined })}
-                    spellCheck={false}
-                  />
-                  {(aiSettings.systemPrompt ?? "") !== "" && (
-                    <button type="button" className="btn-discret mt-2 min-h-[32px] px-2 py-1 text-xs max-lg:min-h-[44px]" onClick={() => setAiSettings({ systemPrompt: undefined })}>
-                      {m.settings.llm_sysprompt_reset}
-                    </button>
-                  )}
-                </SettingRow>
-
-                <div className="flex flex-col gap-3 p-4">
-                  <Notice icon={UI_ICONS.shield}>{m.settings.note}</Notice>
-                  {/* Remet les cinq réglages ci-dessus à leur valeur d'origine :
-                      une action de second rang, à l'écart des champs. */}
-                  <button
-                    type="button"
-                    className="btn-secondaire cible-tactile self-end text-xs"
-                    onClick={() => {
-                      setAiSettings(AI_DEFAULT_SETTINGS);
-                      setStatus("idle");
-                      setModels([]);
-                    }}
-                  >
-                    {m.settings.reset}
-                  </button>
-                </div>
-              </div>
-            </Panel>
-          )}
+          {/* Rubrique : Assistant IA, réglée pour toute la station par le serveur */}
+          {activeTab === "ai" && <AssistantSettingsPanel />}
 
           {/* Rubrique : gestion des types d'incident (paramétrable) */}
           {activeTab === "types" && <IncidentTypesPanel />}

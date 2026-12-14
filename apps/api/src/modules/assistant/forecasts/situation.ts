@@ -1,11 +1,20 @@
 // ========================================================================
-// Conscience Situationnelle IA — MODÈLE LLM OLLAMA LOCAL + fallback déterministe.
+// IRIS — conscience situationnelle, côté serveur
+//
+// Repris du poste (`lib/ai/situational/engine.ts`), qui la calculait dans
+// chaque navigateur, avec un appel au modèle par poste. Le serveur la calcule
+// UNE fois pour tous :
+//   1) le moteur de règles (`computeSituationalAwarenessFallback`) rend
+//      toujours une réponse, sans modèle ;
+//   2) le modèle, quand il répond, la reformule (`situationPrompt`, puis
+//      `parseSituation`, qui borne chaque champ et retombe sur les règles
+//      pour tout ce qui manque).
+// Fonctions PURES : l'appel est fait par `ForecastsService`.
 // ========================================================================
-import type { DashStats, Hospital, Incident, Unit } from "@/lib/types";
-import type { LlmProviderConfig } from "@/lib/ai/config";
-import { chatComplete } from "@/lib/ai/provider";
-import type { EquipItem } from "@/lib/data/modules";
-import { clamp01, safeNum } from "@/lib/ai/shared";
+import type { Hospital, Incident, Unit } from "@/modules/domain/domain.service";
+import type { DashStats } from "@/modules/domain/domain.analytics";
+import type { EquipItem } from "@/modules/domain/catalog.data";
+import { clamp01, safeNum } from "@/modules/domain/risk.shared";
 import type {
   CriticalFactor,
   GlobalAlertLevel,
@@ -14,8 +23,12 @@ import type {
   SaText,
   SituationalAwareness,
   SituationalForecasts,
-} from "./types";
-import { filterActiveIncidents } from "@/lib/derive";
+} from "@/modules/assistant/forecasts/situation.types";
+
+/** Incident en cours : ni clos ni archivé (même règle que les écrans). */
+function filterActiveIncidents<T extends { st?: string; archived?: boolean }>(list: T[]): T[] {
+  return list.filter((i) => i.st !== "closed" && !i.archived);
+}
 
 // ---------- helpers (depuis shared.ts : clamp01 + safeNum) ------------------------
 function numOr(v: unknown, d: number): number { return safeNum(v, d); }
@@ -399,32 +412,7 @@ export function computeSituationalAwarenessFallback(input: {
 // ============================================================
 // 2) INFERENCE LLM + sanitize (fallback garanti si LLM échoue)
 // ============================================================
-const SYS = `Tu es le MODÈLE IA DE CONSCIENCE SITUATIONNELLE d'IRIS (FAR, Maroc).
 
-🎯 Retourne UNIQUEMENT un objet JSON valide (pas de texte, pas de markdown) :
-{
-  "niveauGlobal": "calme" | "surveillance" | "vigilance" | "alerte_rouge",
-  "scoreGlobal": 0..100,
-  "synthese": "1 PHRASE ≤ 180 car. Style court, actionnable.",
-  "pointsChauds": [ { "region","label","typeInc","sev":"high|medium|low","ll":[lng,lat],"poids":0..1,"nIncidents":N } ] (3..5),
-  "facteursCritiques": [ { "label", "type":"capacite|saturation|blocage|evenement|materiel", "impact":"haut|moyen|faible", "value"?:string|number } ] (4..6),
-  "predictions": {
-     "ttgMinutes": nombre (minutes avant saturation globale, 9999 si stable),
-     "ttgStable": booléen,
-     "nextSat": null ou { "nom": string, "ville"?: string, "occPctNow": 0..1, "minutesUntilSat": entier, "alreadySat": bool },
-     "besoinHMC": null ou { "nombre": entier, "litsParHMC": entier, "litsTotal": entier },
-     "redirection": { "nHopitaux": entier, "litsRedirigeables": entier },
-     "flux6h": { "total": entier, "picDansMinutes": entier, "tendance": "↗ stable" | "↗ en hausse" | "↘ en baisse" },
-     "stockCritique": { "niveau": "ok" | "attention" | "alerte", "ruptures": ["Groupe O-", "Morphine", ...] }
-  },
-  "risquesProchaines": [ { "horizon":"2h|6h|24h", "type", "niveau":"faible|modere|eleve|critique", "probabilitePct":0..100, "zone" } ] (3 — horizons distincts)
-}
-
-RÈGLES :
-- AUCUNE INVENTION. Tous chiffres 100% données du contexte.
-- predictions = NE PAS RECOPIER les capacités brutes (personnel / lits dispos). Ces 6 indicateurs DOIVENT ETRE PREDICTIFS : temps / prochaine saturation / besoin HMC / redirection / flux 6h / stocks.
-- Synthèse = CITER niveau + nb incidents ouvert/critique + 1 point critique.
-- Si données insuffisantes : utiliser zéros / valeurs réalistes (jamais null).`;
 
 function buildCtx(inp: { incidents: Incident[]; hospitals: Hospital[]; units: Unit[]; dashStats: DashStats | null; now?: number }) {
   const incs = inp.incidents.slice(0, 20).map((i) => ({
@@ -604,25 +592,21 @@ function sanitizeSA(raw: unknown, fallback: SituationalAwareness): SituationalAw
   };
 }
 
-export async function computeSituationalAwarenessAI(
-  input: { incidents: Incident[]; hospitals: Hospital[]; units: Unit[]; dashStats: DashStats | null; equipment?: EquipItem[]; now?: number },
-  cfg: LlmProviderConfig,
-  /** Permet d'INTERROMPRE le calcul quand une question d'opérateur arrive. */
-  signal?: AbortSignal,
-): Promise<{ data: SituationalAwareness; error?: string; model: string; aborted?: boolean }> {
-  const fallback = computeSituationalAwarenessFallback(input);
-  try {
-    const usermsg = `## CONTEXTE RÉEL IRIS (100% réel)\n${buildCtx(input)}\n\n## CONSIGNE\nRetourne UNIQUEMENT l'objet JSON SituationalAwareness valide.`;
-    const res = await chatComplete(cfg, [
-      { role: "system", content: SYS },
-      { role: "user", content: usermsg },
-    ], { signal });
-    if (res.aborted) return { data: fallback, error: "annulé", model: cfg.model, aborted: true };
-    if (!res.ok || !res.text) return { data: fallback, error: res.error ?? "LLM vide", model: cfg.model };
-    const raw = extractJson(res.text);
-    const data = sanitizeSA(raw, fallback);
-    return { data: { ...data, modelName: cfg.model }, model: cfg.model };
-  } catch (e) {
-    return { data: fallback, error: e instanceof Error ? e.message : "err inconnu", model: cfg.model };
-  }
+/** Message envoyé au modèle : le contexte réel, puis la consigne. */
+export function situationPrompt(input: { incidents: Incident[]; hospitals: Hospital[]; units: Unit[]; dashStats: DashStats | null; now?: number }): string {
+  return `## CONTEXTE RÉEL IRIS (100% réel)\n${buildCtx(input)}\n\n## CONSIGNE\nRetourne UNIQUEMENT l'objet JSON SituationalAwareness valide.`;
+}
+
+/**
+ * Lit la réponse du modèle et la borne champ par champ ; tout ce qui manque
+ * ou sort du schéma reprend la valeur du moteur de règles. `null` si la
+ * réponse n'est pas un objet JSON : l'appelant garde alors les règles seules.
+ */
+export function parseSituation(text: string, fallback: SituationalAwareness, model: string): SituationalAwareness | null {
+  const raw = extractJson(text);
+  if (!raw || typeof raw !== "object") return null;
+  // Un objet sans aucun des champs attendus (« {} ») n'est pas une analyse :
+  // l'écran afficherait le moteur de règles sous le nom du modèle.
+  if (!Object.keys(raw).some((k) => k in fallback)) return null;
+  return { ...sanitizeSA(raw, fallback), modelName: model };
 }

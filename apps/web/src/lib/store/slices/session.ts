@@ -12,7 +12,6 @@ import type {
   } from "@/lib/types";
 import { api, getStoredToken, loadMyPermissions, loadSessionContext } from "@/lib/api";
 import type { Permissions } from "@/lib/permissions";
-import { AI_DEFAULT_SETTINGS } from "@/lib/ai/config";
 import { DEFAULT_FLAGS } from "@/lib/nav";
 import type { Role } from "@/lib/roles";
 import { defaultRoleFeatures } from "@/lib/data/users";
@@ -21,7 +20,8 @@ import {
   THEME_KEY,
   LANG_KEY,
   AUTH_KEY,
-  AI_SETTINGS_KEY,
+  AI_MODEL_PREF_KEY,
+  LEGACY_AI_SETTINGS_KEY,
   FLAGS_KEY,
   TOKEN_KEY,
   SESSION_USER_KEY,
@@ -287,14 +287,11 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     const langueACharger = storedLang === "en" || storedLang === "ar" ? storedLang : null;
     // La session survit au rafraîchissement/navigation dans l'onglet (porte de démo ; pas un jeton).
     const authed = sessionStorage.getItem(AUTH_KEY) === "1";
-    // Réglages LLM persistés (page Paramètres, Super Admin).
-    let aiSettings = AI_DEFAULT_SETTINGS;
-    try {
-      const raw = localStorage.getItem(AI_SETTINGS_KEY);
-      if (raw) aiSettings = { ...AI_DEFAULT_SETTINGS, ...JSON.parse(raw) };
-    } catch {
-      /* réglages illisibles → défauts */
-    }
+    // Modèle préféré du compte pour le Copilot. Les réglages de l'ancien
+    // emplacement (adresse du runtime, consigne) sont effacés : ce sont
+    // désormais ceux de la station, tenus par l'API.
+    const aiModelPref = localStorage.getItem(AI_MODEL_PREF_KEY) ?? "";
+    localStorage.removeItem(LEGACY_AI_SETTINGS_KEY);
     // Interrupteurs réglés sur ce poste : ils ne valent que sans session
     // serveur. Avec un jeton, le serveur fait foi — les valeurs par défaut
     // tiennent jusqu'à sa réponse (relecture lancée en fin de fonction).
@@ -334,7 +331,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       dark,
       authed,
       prefsReady: langueACharger === null,
-      aiSettings,
+      aiModelPref,
       flags,
       sounds,
       sessionUser,

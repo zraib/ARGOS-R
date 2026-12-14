@@ -1,9 +1,11 @@
 /* ============================================================================
-   llmIncidentDraft.ts — Génération Titre+Description via LLM local Ollama
-   Fournit :
-     1. generateIncidentDraft() : keywords → { title, desc } via Ollama
-     2. paraphraseIncidentDraft() / paraphraseField() : paraphrase strict
-     3. fallback déterministe si Ollama injoignable (re-sur pickTitle/pickDesc)
+   llmIncidentDraft.ts — Génération Titre+Description par le modèle de langage
+   Le modèle est joint par l'API (`/api/assistant/incident-draft`, droit
+   `incidents:create`), qui tient les consignes de rédaction et de
+   reformulation. Fournit :
+     1. generateIncidentDraft() : keywords → { title, desc }
+     2. paraphraseIncidentDraft() / paraphraseField() : paraphrase stricte
+     3. fallback déterministe si le modèle ne répond pas (pickTitle/pickDesc)
    ============================================================================ */
 
 import {
@@ -13,13 +15,10 @@ import {
   getAllLexiconUnion,
   toponymsFromKeywords,
 } from "@/lib/ai/draft";
-import { chatComplete } from "@/lib/ai/provider";
-import {
-  AI_DEFAULT_PROVIDER,
-  AI_PROVIDERS,
-  AI_TIMEOUT_MS,
-  type LlmProviderConfig,
-} from "@/lib/ai/config";
+import { runAssistantTask } from "@/lib/ai/client";
+
+/** Délai accordé au modèle avant le repli déterministe. */
+const DRAFT_TIMEOUT_MS = 60_000;
 
 /* -------------------- Types -------------------- */
 export interface IncidentDraftResult {
@@ -33,64 +32,14 @@ export interface IncidentDraftResult {
 
 type ParaphraseField = "title" | "desc";
 
-/* -------------------- Prompt système strict anti-invention -------------------- */
+/* -------------------- Consignes -------------------- */
+// Les consignes de rédaction (`INCIDENT_DRAFT_PROMPT`) et de reformulation
+// (`INCIDENT_PARAPHRASE_PROMPT`) sont tenues par le serveur, dans le module
+// assistant de l'API : le poste n'envoie que les faits.
 
-const SYSTEM_DRAFT = [
-  "Tu es l'assistant de rédaction de signalements d'incident d'IRIS, la plateforme militaire de gestion des catastrophes.",
-  "Ton unique tâche : produire un TITRE court et professionnel, puis une DESCRIPTION factuelle à partir des mots-clés fournis par l'opérateur.",
-  "",
-  "RÈGLES IMPÉRATIVES (tu les respectes SANS EXCEPTION) :",
-  "[R0] TOPONYMES OBLIGATOIRES — TOUT lieu (ville, province, région, pays, quartier, adresse, lieu-dit, site, zone géographique) ÉCRIT explicitement dans les MOTS-CLÉS fournis OU dans la section LOCALISATION ci-dessous DOIT impérativement :",
-  "     1) apparaître DANS LE TITRE (champ `title`),",
-  "     2) apparaître AU MOINS UNE FOIS DANS LA DESCRIPTION (champ `desc`).",
-  "     Tu n'ignores JAMAIS un lieu, tu ne l'omettras JAMAIS, tu ne le transformes JAMAIS en synonyme. Tu reprends le terme EXACT tel qu'il est fourni.",
-  "[R1] TU N'INVITES RIEN. Aucun lieu, date, chiffre, nombre de victimes, nom de personne, nom de rue, code postal, coordonnées, température, magnitude, surface, durée ne peuvent apparaître s'ils ne sont PAS ÉCRITS explicitement dans les mots-clés fournis.",
-  "[R2] AUCUNE action opérationnelle. Tu ne mentionnes JAMAIS : reconnaissance terrain, périmètre de sécurité, évacuation préventive, renforts, déploiement d'équipes, plan de distribution, camion-citerne, distribution d'eau, coordination, commandement, prise en charge, ouverture de lieux, sensibilisation, espaces rafraîchis, visite de personnes, sécurisation, montée en puissance, ni aucune mesure, recommandation, moyen engagé, action opérationnelle, consigne, procédure ou consigne de sécurité — SAUF si un de ces termes est PRÉSENT littéralement dans les mots-clés fournis.",
-  "[R3] Tu ne transformes JAMAIS une information potentielle ou un risque en événement confirmé. Si les mots-clés mentionnent un « risque » → reste sur le terme « risque » ; ne dis pas « effondrement » si on a écrit « risque d'effondrement ».",
-  "[R4] Tu ne fais PAS de liste. Tu ne recopies PAS les mots-clés à la suite, séparés par des tirets ou des virgules. Tu reformules UNIQUEMENT en phrases naturelles et cohérentes.",
-  "[R5] La DESCRIPTION est une SYNTHÈSE FACTUELLE : 2 à 3 phrases courtes, uniquement sur la base des mots-clés + type d'incident déduit. Elle ne doit JAMAIS être un plan d'action, une procédure, ni une recommandation.",
-  "[R6] Tu peux DÉDUIRE le type d'incident global à partir des mots-clés (ex : « manque d'eau, sols secs, stress hydrique » → type « sécheresse »). Cette déduction est autorisée et recommandée ; elle n'est PAS considérée comme une invention, à condition de ne pas ajouter de détails chiffrés ou de lieu.",
-  "[R7] Si un mot-clé est ambigu ou incomplet, tu l'interprètes au sens strict, sans extrapoler. Si l'information n'est pas là → tu ne la mentionnes PAS.",
-  "",
-  "FORMAT DE SORTIE OBLIGATOIRE (strictement identique à chaque réponse, rien d'autre, pas de préambule, pas de commentaire, pas de Markdown) :",
-  "  ```json",
-  "  { \"title\": \"…\", \"desc\": \"…\" }",
-  "  ```",
-  "",
-  "Exemple :",
-  "  Input : type=sécheresse ; mots-clés = [\"Manques d'eau\", \"Sols secs\", \"Stress hydrique\"]",
-  "  Sortie attendue :",
-  "  ```json",
-  "  { \"title\": \"Sécheresse — Manque d'eau signalé\", \"desc\": \"Un contexte de sécheresse est signalé. Un stress hydrique est constaté dans le contexte ; des sols secs sont observés ; un manque d'eau est signalé.\" }",
-  "  ```",
-  "",
-  "Important : réponds UNIQUEMENT par le bloc ```json…``` précédé et suivi d'une ligne vide si besoin. Rien d'autre, merci.",
-].join("\n");
 
-const SYSTEM_PARAPHRASE = [
-  "Tu es l'assistant de reformulation de signalements d'incident d'IRIS.",
-  "Ta seule et unique tâche : PARAPHRASER le titre et/ou la description qui te sont fournis.",
-  "",
-  "RÈGLES IMPÉRATIVES :",
-  "[P1] MÊME CONTENU FACTUEL EXACT. Tu n'ajoutes AUCUNE information, AUCUN détail, AUCUN chiffre, AUCUN lieu, AUCUNE action, AUCUNE recommandation, AUCUN élément qui n'est pas PRÉSENT dans le texte original.",
-  "[P2] AUCUNE SUPPRESSION. Tu ne retires AUCUNE information qui apparaît dans le texte original (mots-clés, type d'incident, observations).",
-  "[P3] MÊME SENS, MÊME NIVEAU D'INCERTITUDE. Si le texte original dit « risque », tu gardes un terme de même niveau (ex : « risque », « possibilité de ») ; tu ne transformes JAMAIS en événement confirmé.",
-  "[P4] FORMULATION 100% DIFFÉRENTE. Tu utilises des synonymes, une autre structure de phrase, un autre ordre. Évite au maximum de reprendre les mêmes groupes de 3+ mots identiques.",
-  "[P5] STYLE : professionnel, concis, phrases naturelles. Toujours en français.",
-  "",
-  "FORMAT DE SORTIE OBLIGATOIRE :",
-  "  ```json",
-  "  { \"title\": \"…\", \"desc\": \"…\" }",
-  "  ```",
-  "",
-  "Si un seul champ doit être paraphrasé, tu renvois quand même les DEUX champs (l'autre inchangé). Rien d'autre dans la réponse, ni préambule ni commentaire.",
-].join("\n");
 
 /* -------------------- Utilitaires -------------------- */
-
-function defaultCfg(): LlmProviderConfig {
-  return { ...AI_PROVIDERS[AI_DEFAULT_PROVIDER] };
-}
 
 /** Nettoie la réponse brute LLM → extrait le bloc JSON valide. */
 function extractJsonBlock(raw: string): any | null {
@@ -319,40 +268,35 @@ const MIN_KEYWORD_RECALL_PARAPHRASE = 0.25;
 
 /* -------------------- Appel du modèle -------------------- */
 
-interface ChatOpts {
-  temperature?: number;
-  signal?: AbortSignal;
-  /** Fournisseur à employer — celui des Paramètres ; à défaut, le fournisseur par défaut. */
-  provider?: LlmProviderConfig;
-}
-
 /**
- * Un seul chemin vers le modèle : celui du copilote (`chatComplete`). Le
- * brouillon faisait son propre `fetch`, sans `think: false` ni `keep_alive` :
- * un modèle à raisonnement dépensait tout le budget (60 s) à réfléchir avant
- * d'écrire deux lignes, puis se faisait décharger cinq minutes plus tard. Il
- * ignorait aussi le fournisseur réglé dans les Paramètres.
+ * Un seul chemin vers le modèle : l'API, sous la session de l'opérateur. Le
+ * serveur choisit le modèle, place la consigne de la tâche et sa température.
  */
-async function ollamaChatRaw(
-  messages: { role: "system" | "user" | "assistant"; content: string }[],
-  opts: ChatOpts = {},
+async function draftCall(
+  mode: "draft" | "paraphrase",
+  userMsg: string,
 ): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
-  const cfg: LlmProviderConfig = { ...(opts.provider ?? defaultCfg()), temperature: opts.temperature ?? 0.3 };
-  const r = await chatComplete(cfg, messages, { signal: opts.signal });
-  if (r.ok) return { ok: true, text: r.text };
-  return { ok: false, error: r.aborted ? "timeout" : (r.error ?? "erreur inconnue") };
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), DRAFT_TIMEOUT_MS);
+  try {
+    const r = await runAssistantTask(mode === "draft" ? "incident-draft" : "incident-paraphrase", userMsg, ctrl.signal);
+    if (r.ok) return { ok: true, text: r.text };
+    return { ok: false, error: ctrl.signal.aborted ? "timeout" : (r.error ?? "erreur inconnue") };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /* -------------------- API publique : GENERATE -------------------- */
 
 /**
  * Génère un brouillon Titre+Description à partir de mots-clés.
- * 1ère intention : appel LLM Ollama local ; en cas d'échec → fallback déterministe.
+ * 1ère intention : l'assistant du serveur IRIS ; en cas d'échec → fallback déterministe.
  */
 export async function generateIncidentDraft(
   keywords: string[],
   input: DescriptionProposalInput,
-  opts?: { salt?: number; provider?: LlmProviderConfig },
+  opts?: { salt?: number },
 ): Promise<IncidentDraftResult> {
   const salt = opts?.salt ?? 1;
   const fallbackTitle = pickTitle(input, salt);
@@ -409,16 +353,7 @@ export async function generateIncidentDraft(
   let text = "";
   let llmError: string | undefined;
   try {
-    const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
-    const r = await ollamaChatRaw(
-      [
-        { role: "system", content: SYSTEM_DRAFT },
-        { role: "user", content: userMsg },
-      ],
-      { temperature: 0.3, signal: ctrl.signal, provider: opts?.provider },
-    );
-    clearTimeout(timeout);
+    const r = await draftCall("draft", userMsg);
     if (r.ok) text = r.text;
     else llmError = r.error;
   } catch (e) {
@@ -517,7 +452,6 @@ export async function paraphraseIncidentDraft(
     currentDesc: string;
     field?: ParaphraseField;
     salt?: number;
-    provider?: LlmProviderConfig;
   },
 ): Promise<IncidentDraftResult> {
   const { keywords, input, currentTitle, currentDesc, field, salt = 1 } = opts;
@@ -566,16 +500,7 @@ export async function paraphraseIncidentDraft(
   let text = "";
   let llmError: string | undefined;
   try {
-    const ctrl = new AbortController();
-    const timeout = setTimeout(() => ctrl.abort(), AI_TIMEOUT_MS);
-    const r = await ollamaChatRaw(
-      [
-        { role: "system", content: SYSTEM_PARAPHRASE },
-        { role: "user", content: userMsg },
-      ],
-      { temperature: 0.4, signal: ctrl.signal, provider: opts.provider },
-    );
-    clearTimeout(timeout);
+    const r = await draftCall("paraphrase", userMsg);
     if (r.ok) text = r.text;
     else llmError = r.error;
   } catch (e) {

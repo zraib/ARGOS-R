@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { freeBeds, freeIcuBeds, icuOccupancyPct, isReported, occupancyPct } from "@/lib/hospitals";
-import { computeSituationalAwarenessFallback } from "@/lib/ai/situational/engine";
 import { hospitalRow, occupancyText, rowFreeBeds } from "@/lib/ai/assistant/rows";
 import type { Hospital } from "@/lib/types";
 
@@ -35,16 +34,5 @@ describe("occupation déclarée", () => {
     expect(rowFreeBeds(row)).toBeNull();
     expect(occupancyText(row)).toMatch(/non renseignée/);
     expect(occupancyText(row)).not.toMatch(/lits libres/);
-  });
-
-  it("la conscience situationnelle ne redirige pas vers un établissement muet", () => {
-    const sa = computeSituationalAwarenessFallback({
-      incidents: [],
-      hospitals: [hop("muet"), hop("declare", { occ: 100, reportedAt: "2026-12-01T08:00:00Z" })],
-      units: [],
-      dashStats: null,
-      now: Date.parse("2026-12-01T09:00:00Z"),
-    });
-    expect(sa.predictions.redirection).toEqual({ nHopitaux: 1, litsRedirigeables: 100 });
   });
 });

@@ -3,7 +3,8 @@
 #
 # Une seule origine HTTP pour tout : le reverse proxy (Traefik) sert le poste
 # de commandement web à la racine, l'API sous /api, les tuiles sous /tiles, le
-# routage sous /routing et le moteur de langage local sous /llm. Le navigateur
+# routage sous /routing. Le moteur de langage local (Ollama) n'est joint QUE
+# par l'API : aucun navigateur ne lui parle. Le navigateur
 # n'a donc qu'un hôte à connaître — celui de la station — et les images ne
 # contiennent aucune adresse : la CSP de production reste fermée (`'self'`,
 # plus les trois fournisseurs de fond de carte si MAP_TILES=external).
@@ -46,10 +47,6 @@ services:
       - "${HTTP_PORT:-80}:80"
     volumes:
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
-    # host.docker.internal = la station elle-même (Ollama y tourne nativement,
-    # avec le GPU). Docker Desktop le fournit ; la ligne le garantit aussi ailleurs.
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     depends_on:
       web:
         condition: service_healthy
@@ -73,7 +70,6 @@ services:
         NEXT_PUBLIC_TILES_URL: /tiles
         NEXT_PUBLIC_ROUTING_ENGINE: valhalla
         NEXT_PUBLIC_ROUTING_URL: /routing
-        NEXT_PUBLIC_LLM_URL: /llm
     image: iris-web:${IRIS_TAG:-latest}
     expose: ["3004"]
     restart: unless-stopped
@@ -125,6 +121,19 @@ services:
       # Crues : clé Google Flood Hub, jamais servie au navigateur (vide = flux indisponible).
       FLOOD_API_KEY: ${FLOOD_API_KEY:-}
       AVIATION_FEED_TTL_MS: "5000"
+      # Assistant IA : seule l'API joint le moteur de langage. Ollama tourne
+      # sur la station elle-même (avec le GPU) : host.docker.internal.
+      # LLM_PROVIDER=openai pour vLLM ou tout serveur compatible OpenAI ;
+      # LLM_URL=off coupe l'assistant (les écrans gardent leurs calculs sans modèle).
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_URL: ${LLM_URL:-http://host.docker.internal:11434}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:14b}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-120000}
+    # host.docker.internal = la station elle-même. Docker Desktop le fournit ;
+    # la ligne le garantit aussi ailleurs (Linux).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - api_data:/data
     expose: ["3005"]

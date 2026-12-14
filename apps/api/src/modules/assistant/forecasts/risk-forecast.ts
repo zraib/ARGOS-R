@@ -1,23 +1,21 @@
 // ============================================================================
-// ARGOS · Module IA Prédiction Risques — INFÉRENCE MODÈLE IA (LLM OLLAMA LOCAL)
-// ----------------------------------------------------------------------------
-// Invoque le modèle IA local (Ollama / vLLM) pour générer des prédictions
-// structurées RiskPrediction[] (JSON strictement schématisé).
+// IRIS — prédictions de risques par le modèle de langage, côté serveur
 //
-// RÈGLES FONDAMENTALES (non négociables):
-//  1) AUCUNE invention de données : chaque prédiction/IDs DOIT exister dans
-//     le contexte (incidents, hospitals, units) passé en prompt.
-//  2) Le prompt force un ARRAY JSON valide, RIEN d'autre (pas markdown,
-//     pas ```, pas de texte hors JSON).
-//  3) SCHEMA VALIDATION post-inférence : toute entrée invalide est supprimée.
-//  4) Si 0 prédictions valides OU Ollama injoignable → FALLBACK vers le
-//     moteur déterministe computeRiskPredictions (100% réel, pas d'invention).
+// Repris du poste (`lib/ai/risk/modelPredictor.ts`), qui l'exécutait dans
+// chaque navigateur : le serveur le fait maintenant UNE fois pour tous les
+// postes, sur les données faisant foi. Les règles ne changent pas :
+//  1) aucune invention : chaque identifiant lié doit exister dans le contexte ;
+//  2) le modèle rend un tableau JSON, rien d'autre ;
+//  3) toute entrée hors schéma est écartée après l'inférence ;
+//  4) sans prédiction valide, l'appelant garde le moteur déterministe.
+//
+// Fonctions PURES : le texte à envoyer, puis la lecture de la réponse. L'appel
+// lui-même est fait par `ForecastsService`.
 // ============================================================================
-import type { LlmProviderConfig } from "@/lib/ai/config";
-import { chatComplete } from "@/lib/ai/provider";
-import type { Hospital, Incident } from "@/lib/types";
-import type { RiskContext, RiskDataSource, RiskFactor, RiskHorizon, RiskLevel, RiskPrediction, RiskTrend } from "./types";
-import { computeRiskPredictions, scoreToLevel, scoreToHorizon } from "./engine";
+
+import type { Hospital, Incident } from "@/modules/domain/domain.service";
+import type { RiskContext, RiskDataSource, RiskFactor, RiskHorizon, RiskLevel, RiskPrediction, RiskTrend } from "@/modules/domain/risk.types";
+import { scoreToHorizon, scoreToLevel } from "@/modules/domain/risk.engine";
 
 function norm_(s: string): string {
   return s
@@ -290,57 +288,6 @@ function sanitizePrediction(
   };
 }
 
-/** Système prompt ultra-strict mode JSON-seul + format OPÉRATEUR EXIGÉ. */
-const RISK_AI_SYSTEM = `Tu es un moteur d'analyse de risques de la PLATEFORME IRIS.
-
-🎯 OBJECTIF OPÉRATEUR IMPÉRATIF : Produire des prédictions DIRECTEMENT EXPLOITABLES par un humain.
-Chaque prédiction DOIT fournir LES 5 ÉLÉMENTS SUIVANTS en clair :
-   1) riskType     = type de risque (exemples autorisés : Inondation · Incendie · Saturation hospitalière · Aggravation d'un séisme · Glissement de terrain · Tempête · Accident routier majeur · Explosion · Affaissement d'immeuble · Évacuation massive · Risque industriel · Sécheresse)
-   2) zoneLabel    = zone géographique concernée (ville / province / région / corridor, 100% ISSUE DES DONNÉES DU CONTEXTE)
-   3) level        = 🟢 Faible · 🟡 Modéré · 🟠 Élevé · 🔴 Critique  (valeurs enum)
-   4) probability  (0..1)  +  horizon  ("2h" · "6h" · "24h" · "48h")
-   5) factors[]    = 1 à 5 EXPLICATIONS COURTES (chacun ~3-12 mots) FRANÇAISES de POURQUOI ce risque existe.
-        facteur label possible : "augmentation du nombre de blessés" / "hausse des évacuations sanitaires" /
-        "diminution des lits disponibles" / "saturation élevée des établissements proches" /
-        "répliques fréquentes" / "pluie intense sur zone" / "topographie à risque" /
-        "état des routes dégradé" / "moyens limités sur secteur"  etc.
-
-+ OPTIONNEL MAIS FORTEMENT RECOMMANDÉ :
-   6) trend = aggravation | stable | amelioration    ←  ↗ En aggravation / → Stable / ↘ En amélioration
-   7) locationLabel = localisation PLUS PRÉCISE que zoneLabel (ex: "Al Haouz · Commune d'Asni · RN9")
-
-RÈGLES IMPÉRATIVES (non respect = réponse rejetée):
-[R1] RÉPONSE UNIQUEMENT : un array JSON valide. RIEN d'autre. Pas de commentaire, pas de markdown, PAS de \`\`\`json, PAS de phrase d'introduction ou de conclusion.
-[R2] SCHÉMA OBLIGATOIRE par prédiction :
-  {
-    "kind": "zone" | "hopital" | "corridor" | "incident.courant"   🔒
-    "label": string   🔒 (libellé réel de l'entité)
-    "riskType": string   🔒  ← TYPE DE RISQUE EXPLOITABLE PAR L'OPÉRATEUR (voir la liste 1)
-    "zoneLabel": string  🔒   ← ZONE CONCERNÉE (100% données contexte)
-    "locationLabel": string  ← optionnel mais recommandé (localisation précise)
-    "trend": "aggravation" | "stable" | "amelioration"
-    "level": "faible" | "modere" | "eleve" | "critique"   🔒
-    "score": number 0..100   🔒   (100 = dégradation certaine)
-    "probability": number 0..1  🔒
-    "horizon": "2h" | "6h" | "24h" | "48h"   🔒
-    "ll": [lng, lat] ou absent
-    "factors": [                                                   🔒  AU MOINS 1 facteur.
-       { "label": string, "weight": 0..1, "sources": string[], "rawValue": string|number|absent }
-    ]
-    "linkedIncidentIds": [ids INCIDENTS EXISTANTS DU CONTEXTE] OU []
-    "linkedHospitalIds": [ids HÔPITAUX EXISTANTS] OU []
-    "linkedUnitIds": [ids UNITÉS EXISTANTES] OU []
-  }
-[R3] AUCUNE INVENTION :
-   → kind="hopital"            → linkedHospitalIds CONTIENT OBLIGATOIREMENT un id HOPITAL EXISTANT.
-   → kind="incident.courant"   → linkedIncidentIds CONTIENT OBLIGATOIREMENT un id INCIDENT EXISTANT.
-   → kind="zone" / "corridor"  → label ET zoneLabel = NOM VRAI DE VILLE/PROVINCE/RÉGION/CORRIDOR du contexte (incidents.region OU hospitals.ville).
-   → TU NE CRÉES AUCUN nouvel incident, hôpital, ville, ou type de risque qui n'existerait PAS dans le contexte.
-[R4] scores/probabilités DOIVENT ÊTRE JUSTIFIÉS par les facteurs labels.
-[R5] Si tu ne peux estimer →  [] (array vide).
-
-Bon courage.`;
-
 /** Génère la partie données (contexte) du prompt user (token-safe, ~1800 tokens max). */
 function buildUserContextPayload(ctx: RiskContext): string {
   const incs = ctx.incidents.slice(0, 16).map((i) => ({
@@ -439,63 +386,29 @@ function extractJsonArray(text: string): unknown[] | null {
   return null;
 }
 
-/**
- * Point d'entrée principal : demande au modèle IA LOCAL des prédictions.
- * Si le modèle échoue (injoignable, timeout, JSON invalide, 0 prédictions
- * valides après sanitize) → retour AUTOMATIQUEMENT le moteur déterministe
- * (origin = "deterministic"), de manière à ce qu'il n'y ait JAMAIS 0
- * prédictions affichées et AUCUNE invention.
- */
-export async function predictRiskPredictionsAI(
-  input: RiskContext,
-  cfg: LlmProviderConfig,
-  /** Permet d'INTERROMPRE le calcul quand une question d'opérateur arrive. */
-  signal?: AbortSignal,
-): Promise<{ predictions: RiskPrediction[]; origin: "ai_model" | "deterministic"; error?: string; model: string; aborted?: boolean }> {
-  // Le modèle ne voit que les établissements qui ont déclaré leur occupation.
-  const ctx: RiskContext = { ...input, hospitals: input.hospitals.filter((h) => h.reportedAt) };
-  const now = ctx.now ?? Date.now();
-  const userMsg = `## CONTEXTE RÉEL IRIS (100% réel — AUCUNE invention autorisée)
-${buildUserContextPayload(ctx)}
+/** Message envoyé au modèle : le contexte réel, puis la consigne finale. */
+export function riskForecastPrompt(input: RiskContext): string {
+  return `## CONTEXTE RÉEL IRIS (100% réel — AUCUNE invention autorisée)
+${buildUserContextPayload(input)}
 
 ## CONSIGNE FINALE
 Produis maintenant UNIQUEMENT l'array JSON de RiskPrediction[] valide (entre 1 et 12 prédictions max, triées score décroissant). Si tu ne peux rien produire de valide → []`;
+}
 
-  const res = await chatComplete(cfg, [
-    { role: "system", content: RISK_AI_SYSTEM },
-    { role: "user", content: userMsg },
-  ], { signal });
-  // Interrompu au profit de l'opérateur : ce n'est PAS un échec du modèle, et
-  // l'appelant ne doit pas écraser ses prédictions courantes par un repli.
-  if (res.aborted) {
-    return { predictions: [], origin: "deterministic", error: "annulé", model: cfg.model, aborted: true };
-  }
-
-  // Si échec → fallback déterministe GARANTI 100% réel.
-  if (!res.ok || !res.text) {
-    const fallback = computeRiskPredictions(ctx).map((p) => ({ ...p, origin: "deterministic" as const }));
-    return { predictions: fallback, origin: "deterministic", error: res.error ?? "LLM vide", model: cfg.model };
-  }
-
-  const arr = extractJsonArray(res.text);
-  if (!Array.isArray(arr) || arr.length === 0) {
-    const fallback = computeRiskPredictions(ctx).map((p) => ({ ...p, origin: "deterministic" as const }));
-    return { predictions: fallback, origin: "deterministic", error: "pas de JSON array valide dans la réponse LLM", model: cfg.model };
-  }
-
-  // Schéma + anti-invention : on rejette tout ce qui n'est pas cohérent avec le contexte réel.
+/**
+ * Lit la réponse du modèle : les prédictions valides (au plus 12, triées par
+ * score décroissant), ou `null` si la réponse n'en contient aucune — l'appelant
+ * garde alors le moteur déterministe.
+ */
+export function parseRiskForecast(text: string, ctx: RiskContext, now: number, model: string): RiskPrediction[] | null {
+  const arr = extractJsonArray(text);
+  if (!Array.isArray(arr) || arr.length === 0) return null;
   const valid: RiskPrediction[] = [];
   for (const entry of arr) {
-    const p = sanitizePrediction(entry, ctx, now, "ai_model", cfg.model);
+    const p = sanitizePrediction(entry, ctx, now, "ai_model", model);
     if (p) valid.push(p);
   }
+  if (valid.length === 0) return null;
   valid.sort((a, b) => b.score - a.score);
-
-  // Si 0 valide → fallback déterministe (on ne montre jamais de coquilles)
-  if (valid.length === 0) {
-    const fallback = computeRiskPredictions(ctx).map((p) => ({ ...p, origin: "deterministic" as const }));
-    return { predictions: fallback, origin: "deterministic", error: "0 prédiction valide après schéma sanitize", model: cfg.model };
-  }
-
-  return { predictions: valid.slice(0, 12), origin: "ai_model", model: cfg.model };
+  return valid.slice(0, 12);
 }

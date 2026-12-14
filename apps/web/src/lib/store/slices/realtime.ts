@@ -161,10 +161,16 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (s.sounds.alerts) playNotificationTone();
           return;
         }
+        if (e.kind === "forecasts") {
+          // Le modèle a fini de recalculer les prévisions (ou y a renoncé) : on relit.
+          void get().loadForecasts();
+          return;
+        }
         if (e.kind === "domain") {
           // Quelqu'un a changé un incident, une victime, une unité, un
-          // hôpital… : on relit ce qu'on a le droit de voir, sans les modèles.
-          domainReload ??= throttledReload(() => void get().loadDomain({ ai: false }));
+          // hôpital… : on relit ce qu'on a le droit de voir, et les prévisions
+          // (le serveur les recalcule une fois pour tous les postes).
+          domainReload ??= throttledReload(() => void get().loadDomain());
           domainReload();
           return;
         }
