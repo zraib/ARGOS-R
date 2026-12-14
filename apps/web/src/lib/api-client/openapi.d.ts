@@ -141,23 +141,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/llm-access": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Vérifie une session pour le relais /llm (forwardAuth) — 204 si valide */
-        get: operations["AuthController_llmAccess"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/change-password": {
         parameters: {
             query?: never;
@@ -2291,6 +2274,203 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** État de l'assistant : runtime joignable, modèle employé, ce que le compte peut régler */
+        get: operations["AssistantController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Modèles installés sur le runtime de la station */
+        get: operations["AssistantController_models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/copilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Question au Copilot, réponse au fil de l'eau
+         * @description Corps : la question et la conversation (le dernier message contient la question et les données que le compte peut lire). Réponse : NDJSON, une ligne `AssistantStreamEvent` par événement — `start`, des `token`, puis `done` ou `error` ; `refused` si la garde écarte la question, sans appel au modèle.
+         */
+        post: operations["AssistantController_copilot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/incident-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Brouillon d'incident : rédaction à partir des champs saisis, ou reformulation */
+        post: operations["AssistantController_incidentDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/hospinet-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synthèse de la situation hospitalière (Hospinet) */
+        post: operations["AssistantController_hospinetSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/hospital-justification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Justification des trois établissements proposés pour une évacuation */
+        post: operations["AssistantController_hospitalJustification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/warm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Préchauffe le modèle de la station (rien n'attend ce préchauffage) */
+        post: operations["AssistantController_warm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Réglages de l'assistant pour la station (modèle, température, consigne du Copilot) */
+        get: operations["AssistantController_settings"];
+        /**
+         * Modifier les réglages de l'assistant pour la station
+         * @description L'adresse du runtime n'est pas réglable ici : elle est fixée sur la station (`LLM_URL`).
+         */
+        put: operations["AssistantController_updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forecasts/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prédictions de risques : modèle de langage si son résultat est à jour, sinon moteur de règles
+         * @description Calculées une fois pour tous les postes, par état des données. `pending` : le modèle calcule, relire après l'événement temps réel `forecasts`.
+         */
+        get: operations["ForecastsController_risk"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forecasts/situation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conscience situationnelle : synthèse, menaces, tensions sur les moyens, recommandations */
+        get: operations["ForecastsController_situation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forecasts/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demande au modèle de recalculer les prévisions, même si les données n'ont pas changé */
+        post: operations["ForecastsController_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3359,6 +3539,49 @@ export interface components {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
         };
+        ConversationMessageDto: {
+            /** @enum {string} */
+            role: "user" | "assistant";
+            content: string;
+        };
+        CopilotRequestDto: {
+            /** @description La question de l'opérateur, telle qu'elle figure dans le dernier message. */
+            question: string;
+            /** @description L'historique puis le dernier message de l'opérateur (question et données qu'il peut lire). La consigne système est ajoutée par le serveur. */
+            messages: components["schemas"]["ConversationMessageDto"][];
+            /**
+             * @description Langue de la réponse.
+             * @default fr
+             * @enum {string}
+             */
+            lang: "fr" | "en" | "ar";
+            /** @description Modèle préféré — retenu seulement pour un compte qui peut choisir (`assistant:update`) et s'il est installé. */
+            model?: string;
+        };
+        IncidentDraftRequestDto: {
+            /** @description Les faits et la demande ; la consigne système est ajoutée par le serveur. */
+            prompt: string;
+            /** @enum {string} */
+            mode: "draft" | "paraphrase";
+        };
+        AssistantPromptDto: {
+            /** @description Les faits et la demande ; la consigne système est ajoutée par le serveur. */
+            prompt: string;
+        };
+        WarmRequestDto: {
+            /**
+             * @default fr
+             * @enum {string}
+             */
+            lang: "fr" | "en" | "ar";
+        };
+        UpdateAssistantSettingsDto: {
+            /** @description Modèle de la station ; vide = `LLM_MODEL`. */
+            model?: string;
+            temperature?: number;
+            /** @description Consigne du Copilot ; vide = celle d'IRIS. */
+            systemPrompt?: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -3491,6 +3714,118 @@ export interface components {
             region?: string;
             /** @description Incident sur lequel le compte est déployé (conduite). Un seul. */
             incident?: string;
+        };
+        /** @description Réponse complète à une tâche (brouillon, synthèse, justification). */
+        AssistantAnswer: {
+            ok: boolean;
+            /** @description Texte du modèle ; vide quand `ok` est faux. */
+            text: string;
+            model: string;
+            /** @description Motif de l'échec (runtime injoignable, délai, réponse vide…). */
+            error?: string;
+            stats?: components["schemas"]["AssistantStats"];
+            durationMs: number;
+        };
+        /** @description Un modèle installé sur le runtime. */
+        AssistantModel: {
+            name: string;
+            /** @description Taille sur disque, en octets, quand le runtime la donne. */
+            sizeBytes?: number;
+        };
+        AssistantModelList: {
+            /** @description Le runtime a répondu ; sinon la liste est vide faute de pouvoir la lire. */
+            online: boolean;
+            models: components["schemas"]["AssistantModel"][];
+        };
+        /**
+         * @description Famille du runtime de langage de la station.
+         * @enum {string}
+         */
+        AssistantProvider: "off" | "ollama" | "openai";
+        /** @description Réglages de la station, vus par l'administrateur. */
+        AssistantSettingsView: {
+            provider: components["schemas"]["AssistantProvider"];
+            providerLabel: string;
+            /** @description Adresse du runtime vue depuis l'API (`LLM_URL`), fixée sur la station. */
+            endpoint: string;
+            /** @description Modèle choisi ; vide = `defaultModel`. */
+            model: string;
+            /** @description Modèle par défaut de la station (`LLM_MODEL`). */
+            defaultModel: string;
+            temperature: number;
+            /** @description Consigne du Copilot choisie par l'administrateur ; vide = celle d'IRIS. */
+            systemPrompt: string;
+            /** @description La consigne d'IRIS, pour la montrer ou repartir d'elle. */
+            defaultSystemPrompt: string;
+            /** @description Délai maximal d'une réponse, en millisecondes (`LLM_TIMEOUT_MS`). */
+            timeoutMs: number;
+            updatedAt?: string;
+            updatedBy?: string;
+        };
+        /** @description Mesures du runtime pour une réponse. */
+        AssistantStats: {
+            /** @description Jetons du prompt réellement évalués (0 si le préfixe était en cache). */
+            promptTokens: number;
+            promptSec: number;
+            outputTokens: number;
+            outputSec: number;
+        };
+        /** @description État de l'assistant, tel qu'un poste a besoin de le connaître. */
+        AssistantStatus: {
+            /** @description L'assistant est configuré sur la station (`LLM_URL` n'est pas `off`). */
+            enabled: boolean;
+            provider: components["schemas"]["AssistantProvider"];
+            /** @description Nom lisible du runtime. */
+            providerLabel: string;
+            /** @description Le runtime répond. */
+            online: boolean;
+            /** @description Modèle employé pour les réponses. */
+            model: string;
+            /** @description Modèle choisi par l'administrateur (ou `LLM_MODEL`) ; diffère de `model` s'il n'est pas installé. */
+            configuredModel: string;
+            /** @description Le modèle choisi n'est pas installé : un autre le remplace. */
+            modelFallback: boolean;
+            /** @description Le compte peut choisir son propre modèle parmi ceux installés. */
+            canChooseModel: boolean;
+            /** @description Le compte peut changer les réglages de la station. */
+            canConfigure: boolean;
+            /** @description Horodatage de la vérification (ISO 8601). */
+            checkedAt: string;
+        };
+        /**
+         * @description Un événement du flux du Copilot (une ligne NDJSON de `POST /assistant/copilot`).
+         *
+         *      - `start`   : le modèle employé ; le texte suit ;
+         *      - `token`   : un fragment du texte, à ajouter aux précédents ;
+         *      - `refused` : la question a été refusée par la garde, sans appel au modèle ;
+         *      - `done`    : fin normale, avec les mesures ;
+         *      - `error`   : fin sur un échec (le texte déjà reçu n'est pas une réponse complète).
+         */
+        AssistantStreamEvent: {
+            /** @enum {string} */
+            type: "start";
+            model: string;
+        } | {
+            /** @enum {string} */
+            type: "token";
+            text: string;
+        } | {
+            /** @enum {string} */
+            type: "refused";
+            text: string;
+        } | {
+            /** @enum {string} */
+            type: "done";
+            model: string;
+            durationMs: number;
+            stats?: components["schemas"]["AssistantStats"];
+        } | {
+            /** @enum {string} */
+            type: "error";
+            model: string;
+            error: string;
+            durationMs: number;
+            timeout?: boolean;
         };
         /** @description Ce qu'une pièce jointe est, une fois versée. */
         Attachment: {
@@ -3708,6 +4043,24 @@ export interface components {
         CreatedAccount: {
             user: components["schemas"]["ManagedUserPublic"];
             tempPassword: string;
+        };
+        CriticalFactor: {
+            id: string;
+            label: components["schemas"]["SaText"];
+            /** @enum {string} */
+            type: "blocage" | "capacite" | "evenement" | "materiel" | "saturation";
+            /** @enum {string} */
+            impact: "faible" | "haut" | "moyen";
+            /** @description Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte. */
+            value?: string | number;
+            /**
+             * @description Nature d'une valeur numérique : pourcentage en points (`pct`) ou variation
+             *     en points, signée (`delta_pct`). Sans elle, un nombre est un compte.
+             * @enum {string}
+             */
+            unit?: "delta_pct" | "pct";
+            linkedIncidentIds?: string[];
+            linkedHospitalIds?: string[];
         };
         CustodyEvent: {
             at: string;
@@ -3982,6 +4335,18 @@ export interface components {
         FloodTrend: "fall" | "no_change" | "rise" | "unknown";
         /** @enum {string} */
         FloodUnit: "m" | "m3/s" | "unknown";
+        /**
+         * @description Origine d'un résultat : le modèle de langage, ou le moteur de règles.
+         * @enum {string}
+         */
+        ForecastOrigin: "ai_model" | "deterministic";
+        /** @description Réponse à une demande de recalcul. */
+        ForecastRefresh: {
+            /** @description Le modèle va recalculer (faux si l'assistant est désactivé sur la station). */
+            pending: boolean;
+        };
+        /** @enum {string} */
+        GlobalAlertLevel: "alerte_rouge" | "calme" | "surveillance" | "vigilance";
         /** @enum {string} */
         Habitability: "no" | "ok" | "restricted";
         /** @description Sonde de vivacité de l'API. */
@@ -4082,6 +4447,22 @@ export interface components {
              *     ne la remplace plus.
              */
             seeded?: boolean;
+        };
+        Hotspot: {
+            id: string;
+            /** @description Libellé libre du modèle ; le moteur de règles y reporte la région. */
+            label: string;
+            /** @description Nom de la région, tel que saisi sur les incidents ; vide quand ils n'en portent pas. */
+            region: string;
+            typeInc: string;
+            /** @enum {string} */
+            sev: "high" | "low" | "medium";
+            ll: [
+                number,
+                number
+            ];
+            poids: number;
+            nIncidents: number;
         };
         IcsForm: {
             code: string;
@@ -4594,6 +4975,15 @@ export interface components {
         MyTracker: {
             tracker: components["schemas"]["Tracker"] | null;
         };
+        NextRisk: {
+            /** @enum {string} */
+            horizon: "24h" | "2h" | "6h";
+            type: components["schemas"]["SaText"];
+            /** @enum {string} */
+            niveau: "critique" | "eleve" | "faible" | "modere";
+            probabilitePct: number;
+            zone: components["schemas"]["SaText"];
+        };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
         Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
@@ -4648,11 +5038,11 @@ export interface components {
             /** @description Bons urgents non encore vérifiés — la file à surveiller. */
             overdue: number;
             byStatus: {
+                done: number;
                 requested: number;
                 approved: number;
                 assigned: number;
                 inprogress: number;
-                done: number;
                 verified: number;
                 cancelled: number;
             };
@@ -4964,6 +5354,19 @@ export interface components {
             /** @description Valeur brute observée (ex: occPct=0.96) pour traçabilité. */
             rawValue?: string | number;
         };
+        /** @description Prédictions de risques, telles qu'un écran les lit. */
+        RiskForecast: {
+            predictions: components["schemas"]["RiskPrediction"][];
+            origin: components["schemas"]["ForecastOrigin"];
+            /** @description Modèle qui a produit les prédictions (origine `ai_model`). */
+            model?: string;
+            /** @description Pourquoi le modèle n'a pas servi (runtime injoignable, réponse illisible…). */
+            error?: string;
+            /** @description Le modèle calcule pour l'état actuel des données : relire un peu plus tard. */
+            pending: boolean;
+            /** @description Horodatage du résultat (ISO 8601). */
+            computedAt: string;
+        };
         /**
          * @description Fenêtre temporelle associée à la prédiction.
          * @enum {string}
@@ -5070,6 +5473,34 @@ export interface components {
             resp_morgue: components["schemas"]["RoleFeatureSet"];
             resp_unit: components["schemas"]["RoleFeatureSet"];
             resp_equipment: components["schemas"]["RoleFeatureSet"];
+        };
+        /** @description Phrase du dictionnaire, désignée par sa clé, avec ses variables. */
+        SaPhrase: {
+            /** @enum {string} */
+            key: "fac_critical_many" | "fac_critical_one" | "fac_hospital_load" | "fac_hospital_load_high" | "fac_hospital_load_no_city" | "fac_hospital_tension" | "fac_improving" | "fac_none" | "fac_readiness_low" | "fac_worsening" | "risk_aftershocks" | "risk_generic" | "risk_hospital_sat" | "risk_hot_zone" | "risk_stable" | "stock_oos" | "stock_repair" | "syn_calm" | "syn_red" | "syn_red_bare" | "syn_red_no_hospital" | "syn_red_no_zone" | "syn_surveillance" | "syn_vigilance" | "zone_epicentre" | "zone_hospital_network" | "zone_national" | "zone_unknown";
+            vars?: components["schemas"]["SaVars"];
+        };
+        /**
+         * @description Texte montré à l'opérateur : une phrase du dictionnaire (moteur de règles)
+         *     ou un texte libre — rédigé par le modèle, ou repris d'une donnée.
+         */
+        SaText: string | components["schemas"]["SaPhrase"];
+        /**
+         * @description Variables d'une phrase. Un nombre reste un nombre : l'écran le met en forme
+         *     dans la langue de l'interface. Un nom (établissement, ville, région) est une
+         *     donnée : il s'écrit tel quel.
+         */
+        SaVars: {
+            /** @description Compte principal de la phrase (incidents critiques). */
+            n?: number;
+            /** @description Nombre d'incidents actifs. */
+            total?: number;
+            /** @description Pourcentage, en points : 93 s'écrit « 93 % ». */
+            p?: number;
+            nom?: string;
+            ville?: string;
+            /** @description Région ou zone. */
+            lieu?: string;
         };
         /** @description Configuration des alertes sismiques : seuils national et mondial, autorités notifiées. */
         SeismicAlertConfig: {
@@ -5220,6 +5651,84 @@ export interface components {
             sitreps: components["schemas"]["Sitrep"][];
             /** @description Cadence attendue en minutes, dérivée du niveau d'alerte national. */
             cadenceMin: number;
+        };
+        /** @description Conscience situationnelle, telle qu'un écran la lit. */
+        SituationForecast: {
+            awareness: components["schemas"]["SituationalAwareness"];
+            origin: components["schemas"]["ForecastOrigin"];
+            model?: string;
+            error?: string;
+            pending: boolean;
+            computedAt: string;
+        };
+        SituationalAwareness: {
+            niveauGlobal: components["schemas"]["GlobalAlertLevel"];
+            /** @description Score 0..100 — 0 = calme, 100 = crise majeure. */
+            scoreGlobal: number;
+            synthese: components["schemas"]["SaText"];
+            /** @description Nombre RÉEL d'incidents actifs (toutes régions, sans le tronquage des cinq points chauds). */
+            totalIncidents: number;
+            /** @description 3-5 points chauds géographiques les plus critiques. */
+            pointsChauds: components["schemas"]["Hotspot"][];
+            /** @description 4-6 facteurs critiques (impact haut / moyen / faible). */
+            facteursCritiques: components["schemas"]["CriticalFactor"][];
+            predictions: components["schemas"]["SituationalForecasts"];
+            /** @description 3 risques imminents (horizon 2h / 6h / 24h). */
+            risquesProchaines: components["schemas"]["NextRisk"][];
+            /** @description Modèle LLM ayant généré la conscience. */
+            modelName?: string;
+            /** @description Généré à. */
+            generatedAt: number;
+            /** @description true = IA inférée LLM, false = fallback déterministe. */
+            fromAI: boolean;
+            /** @description Meta pour affichage marge réseau (chip TTG « Réseau stable »). */
+            _debugLitsTot?: number;
+            _debugLitsOcc?: number;
+        };
+        SituationalForecasts: {
+            /** @description ⏱️ Temps avant saturation globale estimée (minutes). Infini → MAX_SAFE + flag. */
+            ttgMinutes: number;
+            /** @description Drapeau si situation stable (temps infini → vrai). */
+            ttgStable: boolean;
+            /** @description 🚨 Prochain hôpital le plus proche de la saturation. */
+            nextSat?: {
+                id?: string;
+                nom: string;
+                ville?: string;
+                occPctNow: number;
+                minutesUntilSat: number;
+                alreadySat: boolean;
+            };
+            /** @description 🏕️ Besoin HMC prédictif d'ici 6h (nombre + lits). */
+            besoinHMC?: {
+                nombre: number;
+                litsParHMC: number;
+                litsTotal: number;
+            };
+            /** @description 🔀 Hôpitaux pouvant recevoir des patients sans saturer (<=70% + marge). */
+            redirection: {
+                nHopitaux: number;
+                litsRedirigeables: number;
+            };
+            /** @description 📈 Flux patients prédit 6 prochaines heures. */
+            flux6h: {
+                total: number;
+                picDansMinutes: number;
+                /** @enum {string} */
+                tendance: "↗ en hausse" | "↗ stable" | "↘ en baisse";
+            };
+            /** @description 📦 Stock critique (issues de catalog.equipment : stock<threshold ou cond=oos). */
+            stockCritique: {
+                /** @enum {string} */
+                niveau: "alerte" | "attention" | "ok";
+                /** @description Articles en rupture : la désignation seule, ou suivie de son état (hors service, en réparation). */
+                ruptures: components["schemas"]["SaText"][];
+                meta?: {
+                    nRuptures: number;
+                    nHorsService: number;
+                    nSousSeuil: number;
+                };
+            };
         };
         /** @description Aléa secondaire rattaché à un incident principal (mêmes détails qu'un incident). */
         SubIncident: {
@@ -5928,31 +6437,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccessToken"];
                 };
-            };
-        };
-    };
-    AuthController_llmAccess: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Session valide : le relais transmet l'appel au runtime IA. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Pas de session valide : le relais refuse l'appel. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -9623,6 +10107,305 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    AssistantController_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AssistantStatus */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantStatus"];
+                };
+            };
+        };
+    };
+    AssistantController_models: {
+        parameters: {
+            query?: {
+                /** @description `1` pour relire le runtime sans attendre. */
+                refresh?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AssistantModelList */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantModelList"];
+                };
+            };
+        };
+    };
+    AssistantController_copilot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopilotRequestDto"];
+            };
+        };
+        responses: {
+            /** @description Flux NDJSON d'`AssistantStreamEvent`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["AssistantStreamEvent"];
+                };
+            };
+            /** @description Conversation invalide (taille, question absente du dernier message). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Deux demandes à l'assistant sont déjà en cours pour ce compte. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AssistantController_incidentDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentDraftRequestDto"];
+            };
+        };
+        responses: {
+            /** @description AssistantAnswer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Deux demandes à l'assistant sont déjà en cours pour ce compte. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AssistantController_hospinetSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantPromptDto"];
+            };
+        };
+        responses: {
+            /** @description AssistantAnswer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Deux demandes à l'assistant sont déjà en cours pour ce compte. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AssistantController_hospitalJustification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantPromptDto"];
+            };
+        };
+        responses: {
+            /** @description AssistantAnswer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            /** @description Deux demandes à l'assistant sont déjà en cours pour ce compte. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AssistantController_warm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarmRequestDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AssistantController_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AssistantSettingsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettingsView"];
+                };
+            };
+        };
+    };
+    AssistantController_updateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAssistantSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description AssistantSettingsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantSettingsView"];
+                };
+            };
+        };
+    };
+    ForecastsController_risk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RiskForecast */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskForecast"];
+                };
+            };
+        };
+    };
+    ForecastsController_situation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SituationForecast */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituationForecast"];
+                };
+            };
+        };
+    };
+    ForecastsController_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ForecastRefresh */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastRefresh"];
+                };
             };
         };
     };

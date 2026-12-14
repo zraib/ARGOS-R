@@ -7,10 +7,12 @@
 //        · taux d'occupation global (lits disponibles = capacité résiduelle)
 //        · couverture des services médicaux requis (pondérée)
 //        · bonus REA disponible / Héli / Ambulances
-//   2. Couche 2 — LLM local : justification en langage naturel du top 3
+//   2. Couche 2 — modèle de langage, joint par l'API
+//        (`/api/assistant/hospital-justification`, consigne tenue par le
+//        serveur) : justification en langage naturel du top 3
 //        · strictement limitée aux chiffres de la Couche 1
 //        · interdiction d'inventer faits techniques ou ordres opérationnels
-//        · fallback textuel déterministe si Ollama injoignable, écrit dans la
+//        · fallback textuel déterministe si le modèle ne répond pas, écrit dans la
 //          langue de l'écran (gabarits du dictionnaire, nombres formatés)
 // ============================================================================
 
@@ -20,8 +22,8 @@ import type { SanteDict } from "@/lib/i18n/areas/sante.fr";
 import { tpl } from "@/lib/i18n/format";
 import { hospitalServices, type WardsByHospital } from "@/lib/wards";
 import { haversineKm, etaMinutes } from "@/lib/reco";
-import { AI_DEFAULT_SETTINGS, AI_ENABLED, resolveProvider } from "@/lib/ai/config";
-import { chatComplete } from "@/lib/ai/provider";
+import { AI_ENABLED } from "@/lib/ai/config";
+import { runAssistantTask } from "@/lib/ai/client";
 
 /* ---------------- Types publics ---------------- */
 
@@ -233,22 +235,8 @@ export function rankHospitals(
 
 /* ---------------- COUCHE 2 — LLM Justification ---------------- */
 
-const SYSTEM_AFFECTEUR = [
-  "Tu es l'assistant de justification de l'Affecteur Hospinet d'IRIS, plateforme militaire de gestion des catastrophes.",
-  "Ton unique rôle : reformuler EN FRANÇAIS CONCIS, NEUTRE ET STRICTEMENT factuel, le classement des hôpitaux calculé par le moteur déterministe de la Couche 1.",
-  "",
-  "RÈGLES IMPÉRATIVES (SANS EXCEPTION) :",
-  "[I1] AUCUNE INVENTION. Tous les chiffres, noms d'hôpitaux, distances, ETA, scores, taux d'occupation, services, nombres de lits, flotte sanitaire viennent EXCLUSIVEMENT du jeu de données Couche 1 fourni. Tu n'ajoutes AUCUNE information, AUCUNE estimation, AUCUNE extrapolation.",
-  "[I2] AUCUN ORDRE OPÉRATIONNEL. Tu ne dis PAS : « envoyer », « évacuer vers », « diriger les victimes », « activer le plan », « déployer », ni aucune consigne, procédure, recommandation d'action. Tu exprime TOUJOURS sous forme de CONSTAT NEUTRE (ex : « L'hôpital X apparaît en tête du classement, avec score Y et ETA Z minutes. »).",
-  "[I3] PAS DE DIAGNOSTIC, PAS D'AVIS MÉDICAL. Tu ne juges pas la gravité, tu ne proposes pas de triage, tu ne dis pas qu'un service est « adapté » si le chiffre est faible. Tu restes sur les mots de Couche 1 : score, distance, ETA, occupation, services présents.",
-  "[I4] PAS DE TERMES IMPRÉCIS. Interdits : « probablement », « semble », « peut-être », « sûrement », « idéalement », « à privilégier », « recommandé », « meilleur choix ». Au lieu de ça : « score X sur 100 », « taux d'occupation Y % », « ETA Z min ».",
-  "[I5] STRUCTURE OBLIGATOIRE (rien d'autre, pas de préambule) :",
-  "     1. Une phrase de synthèse sur le classement global (nom du top 1, score, ETA, km).",
-  "     2. Top 3 : chaque hôpital = 2 lignes courtes, avec les CHIFFRES CLÉS de Couche 1.",
-  "     3. Une remarque finale unique : capacité résiduelle réseau, saturation, ou rayon non couvert si besoin. SOIT UNE SEULE REMARQUE, PAS DE CONCLUSION.",
-  "[I6] Chaque chiffre cité est IDENTIQUE à celui transmis. Si un chiffre est absent → tu ne le mentionnes pas.",
-  "[I7] SORS DU JSON. Ne produit AUCUN bloc ```json, AUCUN tableau Markdown, AUCUNE liste à puces avec tirets (autorisé : sauts de ligne entre les 3 sections).",
-].join("\n");
+// La consigne du modèle est tenue par le serveur : `HOSPITAL_JUSTIFICATION_PROMPT`
+// dans le module assistant de l'API.
 
 /** Construit le prompt utilisateur à partir des FAITS DÉTERMINISTES SEULEMENT. */
 function buildUserPrompt(need: AffecteurNeed, res: AffecteurResult): string {
@@ -371,13 +359,8 @@ export async function justifyTop3(
   if (!AI_ENABLED) {
     return { text: fallbackJustification(need, res, wording), fallback: true };
   }
-  const cfg = resolveProvider(AI_DEFAULT_SETTINGS);
   try {
-    const user = buildUserPrompt(need, res);
-    const result = await chatComplete(cfg, [
-      { role: "system", content: SYSTEM_AFFECTEUR },
-      { role: "user", content: user },
-    ]);
+    const result = await runAssistantTask("hospital-justification", buildUserPrompt(need, res));
     if (!result.ok) {
       return { text: fallbackJustification(need, res, wording), fallback: true, llmError: result.error };
     }

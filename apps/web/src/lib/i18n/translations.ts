@@ -37,8 +37,7 @@ export interface Dict {
   cp_processing: string; cp_guard: string; cp_partial: string; cp_detailed: string;
   cp_input_ph: string; cp_empty_hint: string; cp_data_only: string; cp_refused: string;
   cp_tbl_units: string; cp_tbl_health: string; cp_tbl_inventory: string; cp_tbl_seismic: string;
-  cp_model_current: string; cp_model_manual_ph: string; cp_model_back_list: string;
-  cp_model_manual: string; cp_model_refresh: string; cp_inv_src: string;
+  cp_model_current: string; cp_model_refresh: string; cp_inv_src: string;
   cp_greet: string;
   cp_sugg_situation: string; cp_sugg_critical: string; cp_sugg_last24: string; cp_sugg_risks: string;
   cp_ctx_global: string; cp_ctx_trends: string; cp_ctx_sitrep: string; cp_ctx_hospitals: string;

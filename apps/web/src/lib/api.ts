@@ -40,7 +40,7 @@ export function getStoredToken(): string | null {
 // Purge de session sur 401 (jeton expiré/invalide) — évite de rester bloqué sur
 // une coquille vide : on efface la session et on revient à l'écran de connexion.
 let unauthorizedHandled = false;
-function handleUnauthorized() {
+export function handleUnauthorized() {
   if (typeof window === "undefined" || unauthorizedHandled) return;
   unauthorizedHandled = true;
   for (const k of ["argos_auth", TOKEN_KEY, "argos_session_user", "argos_session_role"]) {

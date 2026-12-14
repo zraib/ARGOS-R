@@ -32,7 +32,7 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   authentification exigée, aucune permission de la matrice. Les unes
   n'agissent que sur la **session appelante** (`GET iam/me`,
   `GET/PATCH auth/profile`, `POST auth/select-role`,
-  `POST auth/change-password`, `POST auth/logout`, `GET auth/llm-access`,
+  `POST auth/change-password`, `POST auth/logout`,
   `GET tracking/trackers/mine`, `POST tracking/trackers/:id/position`) ; les
   autres servent ce dont chaque poste a besoin pour s'afficher juste
   (`GET reference`, `GET flags`, `GET iam/role-features`, `GET catalog`) — un
@@ -393,6 +393,18 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   `@SelfService` (`GET tracking/trackers/mine`, `POST tracking/trackers/:id/position`)
   dont le service vérifie que le partage est celui du compte appelant — un
   compte ne dit que sa propre position, jamais celle d'un moyen.
+- **Assistant IA** (ADR 0017) : le moteur de langage n'est joint que par le
+  module `assistant` de l'API ; le navigateur n'en connaît ni l'adresse ni la
+  clé, et Traefik ne publie plus de relais `/llm`. Chaque tâche est gardée par
+  le droit de son écran (`assistant:view` pour le Copilot, `incidents:create`
+  pour le brouillon, `hospinet:view` pour les synthèses, `dashboard:view` pour
+  les prévisions, `settings:update` pour les réglages). Les consignes système
+  sont écrites côté serveur et une consigne envoyée par le poste est refusée ;
+  la question passe par la détection d'injection (français, anglais, arabe)
+  avant tout appel ; tailles bornées, deux demandes en cours par compte
+  (`429` au-delà), délai `LLM_TIMEOUT_MS`. L'adresse du moteur (`LLM_URL`) se
+  règle sur la station et jamais depuis l'interface. Le port 11434 d'Ollama
+  ne s'ouvre pas sur le réseau.
 - Les flux externes (EMSC, Open-Meteo) sont **proxifiés par l'API**, avec cache
   et dégradation gracieuse. Le navigateur ne contacte jamais une source tierce.
 - **Exposition temporaire par tunnel** (ADR 0013, `deploy/scripts/tunnel.ps1`) :
@@ -407,7 +419,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**652 tests, 70 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**715 tests, 74 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -428,6 +440,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |
 | `orders/http/orders.authz.spec.ts` · `missions/http/missions.authz.spec.ts` | 401/403 sur les routes des bons de travail et des missions, cycle de vie via HTTP |
 | `realtime/comms.spec.ts` | routes du centre de communication **gardées**, participer ≠ administrer (`comms_admin`), présence = connexion, pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin |
+| `assistant/http/assistant.authz.spec.ts` · `assistant/application/assistant.service.spec.ts` | 401 sans jeton, chaque tâche refusée sans le droit de son écran, réglages réservés à `settings`, consigne `system` venue du poste, injection refusée sans appel au modèle, troisième demande simultanée d'un compte, modèle non installé ou choisi par un compte sans `assistant:update` |
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
 | `orders/architecture.spec.ts` · `missions/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
 

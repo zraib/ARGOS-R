@@ -9,11 +9,8 @@
 import { type StreamHandle } from "@/lib/realtime/stream";
 import type { components } from "@/lib/api-client/openapi";
 import type { AiIncidentRow, AiHospitalRow, AiTopEquip, AiAnswerStats, AiCrossBlock, AiSuggestion } from "@/lib/ai/assistant";
-import { api, loadMyPermissions } from "@/lib/api";
-import { mayRead } from "@/lib/permissions";
 import type { AiUnitResult } from "@/lib/ai/assistant";
 import type { Assignments, Role } from "@/lib/roles";
-import type { RiskPrediction } from "@/lib/ai/risk/types";
 
 
 /** Présence du centre de communication (interlocuteurs + salle vocale). */
@@ -27,7 +24,15 @@ export const LANG_KEY = "argos_lang";
 
 export const AUTH_KEY = "argos_auth";
 
-export const AI_SETTINGS_KEY = "argos_ai_settings";
+/** Modèle préféré du compte pour le Copilot (le serveur décide s'il le retient). */
+export const AI_MODEL_PREF_KEY = "argos_ai_model";
+
+/**
+ * Ancien emplacement des réglages du modèle sur le poste (adresse du runtime,
+ * modèle, consigne) : effacé au démarrage, ces réglages sont désormais ceux de
+ * la station, tenus par l'API.
+ */
+export const LEGACY_AI_SETTINGS_KEY = "argos_ai_settings";
 
 export const FLAGS_KEY = "argos_flags";
 
@@ -97,21 +102,6 @@ export function clearAiLogFor(userId: string | null | undefined): void {
   } catch {
     /* */
   }
-}
-
-/**
- * Prédictions risques depuis l'API (F-04, branche fusion).
- *
- * Le moteur déterministe tourne désormais côté serveur, UNE fois pour tous les
- * postes, sur les données faisant foi — au lieu de N recalculs dans N
- * navigateurs. Le client ne fait plus que charger le résultat. L'estampille
- * `origin` reste posée ici, à l'identique de l'ancien comportement.
- */
-export async function fetchRiskPredictions(): Promise<RiskPrediction[]> {
-  // Réservé au tableau de bord général : un rôle qui ne l'a pas n'envoie rien.
-  if (!mayRead(await loadMyPermissions(), "dashboard:view")) return [];
-  const res = await api.getDashboardRisk();
-  return (res.data?.predictions ?? []).map((p) => ({ ...p, origin: "deterministic" as const }));
 }
 
 /** Rôle de la session (aligné sur l'API/Keycloak). En production : claim OIDC (§4.3). Défini dans lib/roles. */
@@ -230,54 +220,3 @@ export function toastDuration(msg: string): number {
  * qui n'a rien à voir avec ce que l'écran affiche.
  */
 export const rtHandleRef: { current: StreamHandle | null } = { current: null };
-
-/**
- * Gardes des recalculs IA automatiques.
- *
- * Deux défauts se cumulaient : aucune protection contre un recalcul déjà EN
- * COURS (deux `loadDomain` rapprochés → quatre appels au modèle), et aucune
- * mémoire des ENTRÉES (mêmes incidents, mêmes unités → même réponse, recalculée
- * quand même). Chaque appel inutile fait la queue devant la question de
- * l'opérateur sur un runtime qui les sert un à la fois.
- */
-export const aiGarde = {
-  riskEnCours: false,
-  riskSignature: "",
-  situationEnCours: false,
-  situationSignature: "",
-  /** Une question de l'opérateur est en cours : les calculs de fond attendent. */
-  operateurEnCours: false,
-  /** Contrôleur du calcul de fond EN COURS — annulé quand l'opérateur pose une question. */
-  fondCtrl: null as AbortController | null,
-};
-
-/**
- * PRIORITÉ À L'OPÉRATEUR. Le runtime sert les appels UN À LA FOIS : mesuré ici,
- * une question posée pendant les recalculs de fond attendait 26,9 s son premier
- * mot, contre 3,5 s une fois la voie libre. Les calculs de fond n'ont pas
- * d'urgence — une prédiction de risque peut arriver dix secondes plus tard ;
- * une réponse à un chef ne peut pas. Ils patientent donc tant qu'une question
- * est en cours, puis repartent. Borne de sécurité à deux minutes : un drapeau
- * qui resterait levé ne doit pas bloquer les modèles pour toujours.
- */
-export async function attendreOperateur(): Promise<void> {
-  const limite = Date.now() + 120_000;
-  while (aiGarde.operateurEnCours && Date.now() < limite) {
-    await new Promise((r) => setTimeout(r, 400));
-  }
-}
-
-/** Empreinte compacte des entrées des modèles — ce qui, s'il change, change la réponse. */
-export function signatureEntreesIA(s: {
-  incidents: { id: string; st: string; sev: string; archived?: boolean }[];
-  units: { id: string; dispo: string; readiness: number }[];
-  hospitals: { id: string; occ: number }[];
-}): string {
-  return (
-    s.incidents.map((i) => `${i.id}:${i.st}:${i.sev}:${i.archived ? 1 : 0}`).join("|") +
-    "#" +
-    s.units.map((u) => `${u.id}:${u.dispo}:${u.readiness}`).join("|") +
-    "#" +
-    s.hospitals.map((h) => `${h.id}:${h.occ}`).join("|")
-  );
-}

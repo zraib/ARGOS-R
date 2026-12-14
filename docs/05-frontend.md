@@ -100,7 +100,7 @@ apps/web/src/
     ├── ai/                   assistant/ (Couche 1 : interprétation et intents)
     │                         · copilot/ (orchestration LLM) · draft/ (brouillon
     │                         d'incident) · risk/ · situational/ · whatif/
-    │                         · provider.ts · config.ts
+    │                         · client.ts (demandes à /api/assistant) · config.ts
     ├── map/                  style, marqueurs, villes, Maroc, routage, vent ;
     │                         canvas/ = aides pures du rendu (MNT, météo,
     │                         séismes, panache)
@@ -174,7 +174,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | **Administration** | |
 | `/administration` | accueil de l'administration |
 | `/administration/utilisateurs` | comptes + onglet « Rôles & fonctionnalités » |
-| `/administration/parametres` | configuration LLM, feature flags, alertes sismiques, journal d'audit |
+| `/administration/parametres` | réglages de l'assistant pour la station, feature flags, alertes sismiques, journal d'audit |
 | `/profil` | profil de l'utilisateur connecté |
 
 L'assistant IA n'a pas d'écran : c'est la fenêtre flottante (⌘K).
@@ -197,7 +197,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `missions` | boucle fermée (ADR 0007), niveau d'alerte, comptes rendus |
 | `nrbc` | substances, panache et sa lecture dans le temps (ADR 0005) |
 | `realtime` | liaison SSE, présence, non-lus (lot COMMS) |
-| `ai` | journal du Copilot, réglages, priorité opérateur, prédictions de risque, conscience situationnelle |
+| `ai` | journal du Copilot, état de l'assistant et modèle préféré, prévisions de risque et de situation lues sur l'API |
 | `aviation` | aéronefs inscrits et positions |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client
@@ -251,21 +251,30 @@ synthétiques (d'où `onContextMenu` React + `map.unproject`).
 ## 7. Assistant IA
 
 `lib/ai/` — orchestrateur en **lecture seule**, journalisé, activable par
-feature flag. Priorité aux **runtimes locaux** (Ollama, vLLM) au titre de la
-souveraineté : aucune donnée opérationnelle ne sort de l'infrastructure. Le
-fournisseur, l'URL et le modèle se configurent dans `/parametres`
-(Super Administrateur).
+feature flag. Le poste ne parle **jamais** au moteur de langage : il demande
+une tâche à l'API (`/api/assistant/*`, ADR 0017), sous sa session et ses
+droits. Le moteur (Ollama, vLLM ou compatible OpenAI), son adresse et sa clé
+se règlent sur la station (`LLM_*` dans `deploy/.env`) ; le modèle, la
+température et la consigne du Copilot, dans `/administration/parametres`
+(Super Administrateur), pour toute la station.
 
 | Dossier | Rôle |
 | --- | --- |
+| `ai/client.ts` | les demandes à l'API : état, modèles installés, préchauffage, tâches en un message (`runAssistantTask`), Copilot au fil de l'eau en NDJSON (`askCopilot`) |
 | `ai/assistant/` | **Couche 1** : interprétation déterministe de la question sur les données ARGOS (`interpret`), un fichier par famille d'intentions (`intents/`), construction du message envoyé au modèle (`prompt.ts`, quotas de lignes) |
 | `ai/copilot/` | orchestration du tour de parole : budget d'historique (`history.ts`), blocs structurés et raccourcis Couche 1 (`blocks.ts`), flux cadencé, garde-fou de fuite d'invite et verdict (`turn.ts`) |
 | `ai/draft/` | moteur de brouillon d'incident : lexique, groupes sémantiques, réserves de formulations, choix reproductible par `salt` — **n'invente aucun fait** |
-| `ai/risk/` · `ai/situational/` · `ai/whatif/` | prédiction de risques, conscience situationnelle, simulation |
-| `ai/provider.ts` | dialogue avec le runtime (flux, `think:false` pour les modèles raisonneurs, `keep_alive`, mesures réelles) |
+| `ai/risk/` · `ai/situational/` · `ai/whatif/` | types et écriture des prévisions **calculées par le serveur** (risques, conscience situationnelle), évolution d'un incident, simulation |
+
+Les prévisions de risque et de situation arrivent de
+`/api/forecasts/*` : le résultat des règles tout de suite, celui du
+modèle quand il est prêt (`pending`). Le magasin les relit sur l'événement
+temps réel `forecasts`, et à intervalle croissant tant qu'un calcul est en
+cours.
 
 Le composant `CopilotBody` ne garde que les gardes de sécurité (injection,
-salutations), l'appel à la Couche 1 et les écritures dans le journal.
+salutations), l'appel à la Couche 1 et les écritures dans le journal ; la
+consigne système et le choix du modèle appartiennent au serveur.
 
 ## 8. Commandes
 

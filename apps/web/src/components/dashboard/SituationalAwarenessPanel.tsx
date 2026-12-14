@@ -22,7 +22,8 @@ export default function SituationalAwarenessPanel({ className }: Props) {
   const sa = useArgos((s) => s.situationalAwareness);
   const loading = useArgos((s) => s.situationalLoadingAI);
   const model = useArgos((s) => s.situationalModel);
-  const recompute = useArgos((s) => s.recomputeSituationalAwarenessAI);
+  const load = useArgos((s) => s.loadForecasts);
+  const refreshForecasts = useArgos((s) => s.refreshForecasts);
 
   const incidents = useArgos((s) => s.incidents);
   const hospitals = useArgos((s) => s.hospitals);
@@ -33,23 +34,18 @@ export default function SituationalAwarenessPanel({ className }: Props) {
     .map((e) => `${e.d}_${e.opened ?? 0}_${e.closed ?? 0}`)
     .join("|");
 
-  // Au montage : un premier calcul s'il n'y en a pas encore en mémoire.
-  // `recompute` est une action du magasin, de référence stable.
+  // Le serveur calcule la situation une fois pour tous les postes ; l'écran la
+  // relit au montage et quand ses entrées changent (différé de 750 ms pour
+  // regrouper les changements rapprochés). `load` est une action du magasin,
+  // de référence stable.
   useEffect(() => {
-    if (useArgos.getState().situationalAwareness) return;
-    void recompute();
-  }, [recompute]);
-
-  // À chaque évolution des entrées (incidents, hôpitaux, unités, tendance) :
-  // un recalcul, différé de 750 ms pour regrouper les changements rapprochés.
-  useEffect(() => {
-    const t = setTimeout(() => void recompute(), 750);
+    const t = setTimeout(() => void load(), useArgos.getState().situationalAwareness ? 750 : 0);
     return () => clearTimeout(t);
-  }, [recompute, incidents.length, hospitals.length, units.length, evoHash]);
+  }, [load, incidents.length, hospitals.length, units.length, evoHash]);
 
-  // « Actualiser » force le calcul, même à entrées inchangées. Il ne reste
-  // sans effet que si un calcul est déjà en cours : sans un mot, le bouton
-  // semblerait alors ne rien faire. On le dit donc, quelques secondes.
+  // « Actualiser » demande au modèle de recalculer, même à entrées inchangées.
+  // Si rien ne bouge (assistant coupé sur la station), on le dit quelques
+  // secondes : sans un mot, le bouton semblerait ne rien faire.
   const [unchanged, setUnchanged] = useState(false);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(noteTimer.current), []);
@@ -57,8 +53,9 @@ export default function SituationalAwarenessPanel({ className }: Props) {
     const avant = useArgos.getState().situationalAwareness?.generatedAt;
     clearTimeout(noteTimer.current);
     setUnchanged(false);
-    void recompute({ force: true }).then((res) => {
-      if (!res || res.generatedAt !== avant) return;
+    void refreshForecasts().then(() => {
+      const st = useArgos.getState();
+      if (st.situationalLoadingAI || st.situationalAwareness?.generatedAt !== avant) return;
       setUnchanged(true);
       noteTimer.current = setTimeout(() => setUnchanged(false), NOTE_MS);
     });
@@ -70,8 +67,8 @@ export default function SituationalAwarenessPanel({ className }: Props) {
 
   if (!sa) {
     return shell(
-      // Premier calcul (lancé au montage) : la silhouette de l'écran, sans
-      // chiffre factice. Il aboutit toujours — au pire sur le moteur de règles.
+      // Première lecture (lancée au montage) : la silhouette de l'écran, sans
+      // chiffre factice. Le serveur répond toujours — au pire par le moteur de règles.
       <div role="status" aria-busy="true" className="flex flex-col gap-4">
         <div className="carte flex flex-col items-center gap-5 p-5 sm:flex-row sm:p-6">
           <div className="h-[136px] w-[136px] shrink-0 animate-pulse rounded-full border-[10px] border-surface-3 motion-reduce:animate-none" />

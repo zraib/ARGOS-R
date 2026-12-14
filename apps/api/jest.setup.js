@@ -25,3 +25,8 @@ process.env.NRBC_DATA_DIR = mkdtempSync(join(tmpdir(), "argos-nrbc-tests-"));
 process.env.ARGOS_ATTACHMENTS_DIR = require("node:fs").mkdtempSync(
   require("node:path").join(require("node:os").tmpdir(), "argos-att-"),
 );
+
+// L'assistant ne parle à AUCUN runtime de langage pendant les tests : un poste
+// qui fait tourner Ollama ne doit pas changer le verdict (ni la durée) de la
+// suite. Les tests de l'assistant lancent leur propre faux runtime.
+process.env.LLM_URL = "off";

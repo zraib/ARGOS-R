@@ -63,8 +63,6 @@ describe("couverture des gardes", () => {
       // Aucune ne porte de compte ; leur écriture reste gardée par une permission.
       "flags/flags.controller.ts : GET  → all",
       "iam/users.controller.ts : GET role-features → roleFeatures",
-      // Relais /llm (forwardAuth Traefik) : vérifie la session de l'appelant, ne rend rien.
-      "iam/auth.controller.ts : GET llm-access → llmAccess",
       "domain/http/dashboard.controller.ts : GET reference → reference",
       // Catalogue : la route est ouverte, son contenu ne l'est pas — chaque section
       // est filtrée par la permission de son module (`CatalogService.forReader`,

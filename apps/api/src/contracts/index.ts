@@ -77,11 +77,24 @@ import type { AircraftStates } from "@/modules/aviation/aviation.service";
 import type { PlumeView, Substance, SubstanceList } from "@/modules/nrbc/nrbc.types";
 import type { SubstanceLibrary } from "@/modules/nrbc/nrbc.service";
 import type { IncidentDashboard } from "@/modules/incident-dashboard/incident-dashboard.service";
+import type {
+  AssistantAnswer,
+  AssistantModelList,
+  AssistantSettingsView,
+  AssistantStatus,
+  AssistantStreamEvent,
+} from "@/modules/assistant/domain/views";
+import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules/assistant/application/forecasts.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
   AircraftStates: AircraftStates;
   AlertLevel: AlertLevel;
+  AssistantAnswer: AssistantAnswer;
+  AssistantModelList: AssistantModelList;
+  AssistantSettingsView: AssistantSettingsView;
+  AssistantStatus: AssistantStatus;
+  AssistantStreamEvent: AssistantStreamEvent;
   Attachment: Attachment;
   AuditEntry: AuditEntry;
   AuditVerification: AuditVerification;
@@ -106,6 +119,7 @@ export interface ContractTypes {
   FloodForecast: FloodForecast;
   FloodGauge: FloodGauge;
   FloodPolygon: FloodPolygon;
+  ForecastRefresh: ForecastRefresh;
   HealthStatus: HealthStatus;
   Hospital: Hospital;
   HospitalWard: HospitalWard;
@@ -135,6 +149,7 @@ export interface ContractTypes {
   Reference: Reference;
   Responsible: Responsible;
   RiskEnvelope: RiskEnvelope;
+  RiskForecast: RiskForecast;
   RoleDef: RoleDef;
   RoleFeatures: RoleFeatures;
   RoleFeatureSet: RoleFeatureSet;
@@ -143,6 +158,7 @@ export interface ContractTypes {
   SeismicNotification: SeismicNotification;
   Shelter: Shelter;
   SignalApplied: SignalApplied;
+  SituationForecast: SituationForecast;
   Sitrep: Sitrep;
   SitrepList: SitrepList;
   SubIncidentCatalog: SubIncidentCatalog;

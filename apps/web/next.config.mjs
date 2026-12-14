@@ -43,8 +43,8 @@ const tileHosts = TILES_MODE === "external" ? EXTERNAL_TILE_HOSTS : [sovereignTi
 /**
  * `connect-src` : l'API ARGOS n'est PAS same-origin (web 3004, API 3005), il
  * faut donc l'autoriser explicitement. En développement on tolère largement
- * localhost et le LAN privé (moteurs LLM locaux, API servie sur l'IP de la
- * machine, websocket HMR) ; en production, seule l'origine de l'API déclarée
+ * localhost et le LAN privé (API servie sur l'IP de la machine, websocket
+ * HMR) ; le moteur de langage n'y figure pas : seul le serveur IRIS le joint ; en production, seule l'origine de l'API déclarée
  * est admise.
  */
 // `same-origin` (déploiement derrière le reverse proxy) : l'API est servie sous
@@ -52,18 +52,6 @@ const tileHosts = TILES_MODE === "external" ? EXTERNAL_TILE_HOSTS : [sovereignTi
 const apiOrigin = (() => {
   const v = (process.env.NEXT_PUBLIC_API_URL ?? "").trim();
   if (!v || v === "same-origin") return "";
-  try {
-    return new URL(v).origin;
-  } catch {
-    return "";
-  }
-})();
-// Le moteur de langage local (Ollama). Relatif (`/llm`, via le proxy) : rien à
-// ouvrir ; absolu (`http://127.0.0.1:11434` sur le poste du développeur) :
-// son origine, et elle seule.
-const llmOrigin = (() => {
-  const v = (process.env.NEXT_PUBLIC_LLM_URL ?? "").trim();
-  if (!v || v.startsWith("/")) return "";
   try {
     return new URL(v).origin;
   } catch {
@@ -81,7 +69,7 @@ const llmOrigin = (() => {
 // MapLibre charge ses tuiles par `fetch` (pas par <img>) : les hôtes de tuiles
 // vont dans `connect-src` autant que dans `img-src`.
 const connectSrc = IS_PROD
-  ? ["'self'", apiOrigin, ...tileHosts, llmOrigin].filter(Boolean)
+  ? ["'self'", apiOrigin, ...tileHosts].filter(Boolean)
   : ["'self'", "http:", "https:", "ws:", "wss:"];
 
 /**

@@ -2,6 +2,7 @@ import "reflect-metadata";
 import type { NextFunction, Request, Response } from "express";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ConfigService } from "@nestjs/config";
 import { SwaggerModule } from "@nestjs/swagger";
 import { Logger } from "nestjs-pino";
@@ -21,7 +22,12 @@ async function bootstrap() {
   const { dbDriver, databaseUrl } = configuration();
   if (dbDriver === "postgres") await useDatabaseForState((await connectDatabase(databaseUrl)).db);
 
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  // Corps JSON jusqu'à 512 Ko (100 Ko par défaut) : une question au Copilot
+  // porte les données que le compte peut lire, et l'arabe ou les accents
+  // comptent deux ou trois octets par caractère. L'assistant borne lui-même
+  // chaque conversation (`LIMITS`, 90 000 caractères).
+  app.useBodyParser("json", { limit: "512kb" });
   app.useLogger(app.get(Logger));
   const config = app.get(ConfigService);
 

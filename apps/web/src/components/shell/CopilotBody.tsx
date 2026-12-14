@@ -4,16 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { labelValue, tpl } from "@/lib/i18n/format";
-import {
-  AI_ENABLED,
-  AI_REFUS_RESPONSE,
-  aiSystemPrompt,
-  cleanFinalText,
-  detectInjection,
-  isSafeGreeting,
-  resolveProvider,
-} from "@/lib/ai/config";
-import { probeProvider } from "@/lib/ai/provider";
+import { AI_ENABLED, AI_REFUS_RESPONSE, cleanFinalText, detectInjection, isSafeGreeting } from "@/lib/ai/config";
 import {
   buildLlmHistory,
   layer1Shortcut,
@@ -78,12 +69,16 @@ export default function CopilotBody() {
   const pushAi = useArgos((s) => s.pushAi);
   const updateAi = useArgos((s) => s.updateAi);
   const clearAi = useArgos((s) => s.clearAi);
-  const aiSettings = useArgos((s) => s.aiSettings);
-  const setAiSettings = useArgos((s) => s.setAiSettings);
+  const assistantStatus = useArgos((s) => s.assistantStatus);
+  const loadAssistantStatus = useArgos((s) => s.loadAssistantStatus);
+  const aiModelPref = useArgos((s) => s.aiModelPref);
   const setMapCenter = useArgos((s) => s.setMapCenter);
   const focusIncident = useArgos((s) => s.focusIncident);
 
-  const cfg = resolveProvider(aiSettings);
+  // Nom du moteur de la station, tel que le serveur le donne.
+  const moteur = assistantStatus?.providerLabel ?? t.cp_title;
+  /** Modèle demandé : la préférence du compte, s'il a le droit d'en choisir un. */
+  const modeleDemande = assistantStatus?.canChooseModel && aiModelPref ? aiModelPref : undefined;
 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -107,23 +102,16 @@ export default function CopilotBody() {
     [t],
   );
 
-  // Migration transparente : endpoint "localhost" (IPv6 intermittent) → IP IPv4 fixe 127.0.0.1
+  // État du moteur : demandé au serveur à chaque ouverture du tiroir.
   useEffect(() => {
-    const ep = (aiSettings.endpoint || "").trim().toLowerCase();
-    if (/\/\/localhost:11434(\/|$)/.test(ep) || /\/\/localhost:8000(\/|$)/.test(ep)) {
-      const ip = ep.includes(":8000") ? "http://127.0.0.1:8000" : "http://127.0.0.1:11434";
-      setAiSettings({ endpoint: ip });
-    }
-  }, [aiSettings.endpoint, setAiSettings]);
-
-  useEffect(() => {
+    if (!copilotOpen) return;
     let alive = true;
     setStatus("checking");
-    probeProvider(cfg).then((ok) => alive && setStatus(ok ? "online" : "offline"));
+    void loadAssistantStatus().then((st) => alive && setStatus(st?.online ? "online" : "offline"));
     return () => {
       alive = false;
     };
-  }, [aiSettings.providerId, aiSettings.endpoint, aiSettings.model]);
+  }, [copilotOpen, loadAssistantStatus]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -307,11 +295,12 @@ export default function CopilotBody() {
       // Le fil ne montre que « traitement en cours » : les blocs structurés
       // arrivent avec le texte final, jamais avant — l'utilisateur ne voit plus
       // une réponse Couche 1 remplacée sous ses yeux.
-      const msgId = pushAi({ role: "assistant", text: t.cp_processing, provider: `${cfg.label} · ${cfg.model}`, intent: answer.intent });
+      // Le serveur donne priorité à l'opérateur : un calcul de fond en cours
+      // s'interrompt pour lui (mesuré : 26,9 s de premier jeton avec lui devant, 3,5 s sans).
+      let modele = modeleDemande ?? assistantStatus?.model ?? "";
+      const etiquette = () => (modele ? `${moteur} (${modele})` : moteur);
+      const msgId = pushAi({ role: "assistant", text: t.cp_processing, provider: modele ? `${moteur} · ${modele}` : moteur, intent: answer.intent });
       setBusy(true);
-      // Priorité à l'opérateur : les recalculs IA de fond patientent le temps
-      // de la réponse (mesuré : 26,9 s de premier jeton avec eux devant, 3,5 s sans).
-      useArgos.getState().setAiOperatorBusy(true);
       const t0 = Date.now();
       const blocs = structuredBlocks(answer);
       const repli = (llmError: string) =>
@@ -330,12 +319,16 @@ export default function CopilotBody() {
         const purged = purgeLog(useArgos.getState().aiLog, aiLog);
         if (purged !== useArgos.getState().aiLog) useArgos.setState({ aiLog: purged });
         const lang = useArgos.getState().lang;
+        // La consigne système est celle du serveur : le poste n'envoie que la
+        // conversation et la question.
         const messages: LlmMessage[] = [
-          { role: "system", content: aiSystemPrompt(lang, aiSettings.systemPrompt) },
           ...buildLlmHistory(aiLog),
           { role: "user", content: buildLlmUserMessage(q, withRiskCtx, lang, ctx) },
         ];
-        const issue = await runLlmTurn(cfg, messages, {
+        const issue = await runLlmTurn({ question: q, messages, lang, model: modeleDemande }, {
+          onStart: (m) => {
+            modele = m;
+          },
           skipLeakGuard: isSafeGreeting(qRaw),
           timeoutMs: llmTimeoutMs(status === "online", q),
           onLeak: () =>
@@ -351,15 +344,18 @@ export default function CopilotBody() {
               {
                 text,
                 provider: firstTokenSec
-                  ? tpl(a.cp_src_stream, { modele: `${cfg.label} (${cfg.model})`, s: firstTokenSec })
-                  : tpl(a.cp_src_wait, { modele: `${cfg.label} (${cfg.model})` }),
+                  ? tpl(a.cp_src_stream, { modele: etiquette(), s: firstTokenSec })
+                  : tpl(a.cp_src_wait, { modele: etiquette() }),
               },
               { persist: false },
             ),
         });
-        useArgos.getState().setAiOperatorBusy(false);
-
         if (issue.kind === "leaked") return; // déjà remplacé par le refus
+        if (issue.kind === "refused") {
+          // Le garde-fou du serveur a refusé la question.
+          updateAi(msgId, { text: AI_REFUS_RESPONSE, provider: t.cp_guard, refused: true });
+          return;
+        }
         if (issue.kind === "empty") {
           const detail =
             issue.reason === "timeout"
@@ -367,20 +363,19 @@ export default function CopilotBody() {
               : issue.reason === "http"
                 ? issue.error ?? a.cp_err_empty
                 : a.cp_err_empty;
-          repli(labelValue(t, cfg.label, detail));
+          repli(labelValue(t, moteur, detail));
           return;
         }
         // ✅ Modèle OK — texte du modèle, blocs si l'intention est reconnue.
         const first = issue.firstTokenSec ? `${tpl(a.cp_src_first, { s: issue.firstTokenSec })} · ` : "";
         updateAi(msgId, {
           text: cleanFinalText(issue.text),
-          provider: `${cfg.label} · ${cfg.model} · ${first}${tpl(a.cp_src_duration, { s: issue.durationSec })}${measureLabel(issue.stats)}`,
+          provider: `${moteur} · ${issue.model ?? modele} · ${first}${tpl(a.cp_src_duration, { s: issue.durationSec })}${measureLabel(issue.stats)}`,
           intent: answer.intent,
           ...blocs,
           suggestions: answer.suggestions,
         });
       } catch (err) {
-        useArgos.getState().setAiOperatorBusy(false);
         const durationSec = ((Date.now() - t0) / 1000).toFixed(1);
         const msg = err instanceof Error ? err.message : a.cp_err_unknown;
         // eslint-disable-next-line no-console
@@ -390,7 +385,7 @@ export default function CopilotBody() {
         setBusy(false);
       }
     },
-    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, path, selMarker, status, cfg, updateAi, a],
+    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, path, selMarker, status, moteur, modeleDemande, assistantStatus, riskPredictions, updateAi, a, t],
   );
 
   /** « Afficher sur la carte » : sélectionner l'incident s'il existe, sinon centrer. */

@@ -10,10 +10,14 @@ navigateur ──http://<station>──▶ proxy (Traefik, :80)
                                    ├─ /          → web      (Next.js)
                                    ├─ /api       → api      (NestJS)  ──▶ db (PostgreSQL + PostGIS)
                                    │                                    ──▶ volume /data (copie de secours JSON, pièces jointes)
+                                   │                                    ──▶ Ollama sur la station (hors Docker, GPU)
                                    ├─ /tiles     → tiles    (tileserver-gl : sat, plan, lbl, dem)
-                                   ├─ /routing   → routing  (Valhalla)
-                                   └─ /llm       → Ollama sur la station (hors Docker, GPU)
+                                   └─ /routing   → routing  (Valhalla)
 ```
+
+Le moteur de langage n'est joint **que par l'API** : les navigateurs demandent
+une tâche (question au copilote, brouillon, synthèse) à `/api/assistant`, sous
+leur session et leurs droits, et ne connaissent ni l'adresse du moteur ni sa clé.
 
 > Première installation, sans expérience de Docker ? Suivez le
 > [guide pas à pas pour débutant](GUIDE-DEBUTANT-WINDOWS.md) — il reprend
@@ -42,12 +46,18 @@ memory=12GB
 processors=6
 ```
 
-Ollama doit écouter sur toutes les interfaces pour être joint depuis les
-conteneurs (variable d'environnement système, puis redémarrer Ollama) :
+Ollama doit écouter sur toutes les interfaces pour être joint depuis le
+conteneur de l'API (variable d'environnement système, puis redémarrer Ollama) :
 
 ```
 OLLAMA_HOST=0.0.0.0
 ```
+
+Ollama n'a aucune authentification : **n'ouvrez pas le port 11434** dans le
+pare-feu Windows. Seule l'API, sur la station même, doit le joindre. Le modèle
+et l'adresse se règlent dans `.env` (`LLM_MODEL`, `LLM_URL`, ou
+`LLM_PROVIDER=openai` pour vLLM) ; l'administrateur peut ensuite choisir un
+autre modèle installé dans *Administration → Paramètres*.
 
 ## 2. Secrets
 
@@ -229,12 +239,11 @@ fichiers JSON : … »). Les fichiers restent en place.
   `infra/geo/README.md`, « Réseaux où github.com est filtré »). Relancer
   `tiles-fetch pbf` d'abord : il dépose ce que planetiler ne pourra pas
   télécharger.
-- **Copilote muet** — Ollama n'est pas joignable depuis Docker : vérifier
-  `OLLAMA_HOST=0.0.0.0`, puis `http://localhost:11434/api/tags` (sur la
-  station) doit lister les modèles. Dans *Paramètres* de l'application, le
-  point d'accès est `/llm`. Ce relais exige une session IRIS : ouvert dans un
-  navigateur sans être connecté, `http://localhost/llm/api/tags` répond 401,
-  c'est normal.
+- **Copilote muet** — Ollama n'est pas joignable depuis le conteneur de
+  l'API : vérifier `OLLAMA_HOST=0.0.0.0`, puis `http://localhost:11434/api/tags`
+  (sur la station) doit lister les modèles. *Administration → Paramètres*
+  affiche l'état vu par l'API (« en ligne », modèle employé) ; si le modèle
+  réglé n'est pas installé, l'API se rabat sur un modèle présent et le dit.
 - **Port 80 déjà pris** (IIS, Skype…) — `HTTP_PORT=8080` dans `.env`, puis
   `http://localhost:8080` ; régler `PUBLIC_URL` en conséquence.
 - **Scripts qui échouent avec `\r`** — le dépôt impose LF (`.gitattributes`) ;

@@ -344,6 +344,333 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     ]
   },
+  "AssistantAnswer": {
+    "description": "Réponse complète à une tâche (brouillon, synthèse, justification).",
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "text": {
+        "type": "string",
+        "description": "Texte du modèle ; vide quand `ok` est faux."
+      },
+      "model": {
+        "type": "string"
+      },
+      "error": {
+        "type": "string",
+        "description": "Motif de l'échec (runtime injoignable, délai, réponse vide…)."
+      },
+      "stats": {
+        "$ref": "#/components/schemas/AssistantStats"
+      },
+      "durationMs": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "ok",
+      "text",
+      "model",
+      "durationMs"
+    ]
+  },
+  "AssistantModel": {
+    "description": "Un modèle installé sur le runtime.",
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "sizeBytes": {
+        "type": "number",
+        "description": "Taille sur disque, en octets, quand le runtime la donne."
+      }
+    },
+    "required": [
+      "name"
+    ]
+  },
+  "AssistantModelList": {
+    "type": "object",
+    "properties": {
+      "online": {
+        "type": "boolean",
+        "description": "Le runtime a répondu ; sinon la liste est vide faute de pouvoir la lire."
+      },
+      "models": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AssistantModel"
+        }
+      }
+    },
+    "required": [
+      "online",
+      "models"
+    ]
+  },
+  "AssistantProvider": {
+    "description": "Famille du runtime de langage de la station.",
+    "type": "string",
+    "enum": [
+      "off",
+      "ollama",
+      "openai"
+    ]
+  },
+  "AssistantSettingsView": {
+    "description": "Réglages de la station, vus par l'administrateur.",
+    "type": "object",
+    "properties": {
+      "provider": {
+        "$ref": "#/components/schemas/AssistantProvider"
+      },
+      "providerLabel": {
+        "type": "string"
+      },
+      "endpoint": {
+        "type": "string",
+        "description": "Adresse du runtime vue depuis l'API (`LLM_URL`), fixée sur la station."
+      },
+      "model": {
+        "type": "string",
+        "description": "Modèle choisi ; vide = `defaultModel`."
+      },
+      "defaultModel": {
+        "type": "string",
+        "description": "Modèle par défaut de la station (`LLM_MODEL`)."
+      },
+      "temperature": {
+        "type": "number"
+      },
+      "systemPrompt": {
+        "type": "string",
+        "description": "Consigne du Copilot choisie par l'administrateur ; vide = celle d'IRIS."
+      },
+      "defaultSystemPrompt": {
+        "type": "string",
+        "description": "La consigne d'IRIS, pour la montrer ou repartir d'elle."
+      },
+      "timeoutMs": {
+        "type": "number",
+        "description": "Délai maximal d'une réponse, en millisecondes (`LLM_TIMEOUT_MS`)."
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "updatedBy": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "provider",
+      "providerLabel",
+      "endpoint",
+      "model",
+      "defaultModel",
+      "temperature",
+      "systemPrompt",
+      "defaultSystemPrompt",
+      "timeoutMs"
+    ]
+  },
+  "AssistantStats": {
+    "description": "Mesures du runtime pour une réponse.",
+    "type": "object",
+    "properties": {
+      "promptTokens": {
+        "type": "number",
+        "description": "Jetons du prompt réellement évalués (0 si le préfixe était en cache)."
+      },
+      "promptSec": {
+        "type": "number"
+      },
+      "outputTokens": {
+        "type": "number"
+      },
+      "outputSec": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "promptTokens",
+      "promptSec",
+      "outputTokens",
+      "outputSec"
+    ]
+  },
+  "AssistantStatus": {
+    "description": "État de l'assistant, tel qu'un poste a besoin de le connaître.",
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean",
+        "description": "L'assistant est configuré sur la station (`LLM_URL` n'est pas `off`)."
+      },
+      "provider": {
+        "$ref": "#/components/schemas/AssistantProvider"
+      },
+      "providerLabel": {
+        "type": "string",
+        "description": "Nom lisible du runtime."
+      },
+      "online": {
+        "type": "boolean",
+        "description": "Le runtime répond."
+      },
+      "model": {
+        "type": "string",
+        "description": "Modèle employé pour les réponses."
+      },
+      "configuredModel": {
+        "type": "string",
+        "description": "Modèle choisi par l'administrateur (ou `LLM_MODEL`) ; diffère de `model` s'il n'est pas installé."
+      },
+      "modelFallback": {
+        "type": "boolean",
+        "description": "Le modèle choisi n'est pas installé : un autre le remplace."
+      },
+      "canChooseModel": {
+        "type": "boolean",
+        "description": "Le compte peut choisir son propre modèle parmi ceux installés."
+      },
+      "canConfigure": {
+        "type": "boolean",
+        "description": "Le compte peut changer les réglages de la station."
+      },
+      "checkedAt": {
+        "type": "string",
+        "description": "Horodatage de la vérification (ISO 8601)."
+      }
+    },
+    "required": [
+      "enabled",
+      "provider",
+      "providerLabel",
+      "online",
+      "model",
+      "configuredModel",
+      "modelFallback",
+      "canChooseModel",
+      "canConfigure",
+      "checkedAt"
+    ]
+  },
+  "AssistantStreamEvent": {
+    "description": "Un événement du flux du Copilot (une ligne NDJSON de `POST /assistant/copilot`).\n\n - `start`   : le modèle employé ; le texte suit ;\n - `token`   : un fragment du texte, à ajouter aux précédents ;\n - `refused` : la question a été refusée par la garde, sans appel au modèle ;\n - `done`    : fin normale, avec les mesures ;\n - `error`   : fin sur un échec (le texte déjà reçu n'est pas une réponse complète).",
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "start"
+            ]
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "model"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "token"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "refused"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "done"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AssistantStats"
+          }
+        },
+        "required": [
+          "type",
+          "model",
+          "durationMs"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "error"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "timeout": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "model",
+          "error",
+          "durationMs"
+        ]
+      }
+    ]
+  },
   "Attachment": {
     "description": "Ce qu'une pièce jointe est, une fois versée.",
     "type": "object",
@@ -958,6 +1285,72 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "user",
       "tempPassword"
+    ]
+  },
+  "CriticalFactor": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "$ref": "#/components/schemas/SaText"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "blocage",
+          "capacite",
+          "evenement",
+          "materiel",
+          "saturation"
+        ]
+      },
+      "impact": {
+        "type": "string",
+        "enum": [
+          "faible",
+          "haut",
+          "moyen"
+        ]
+      },
+      "value": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "description": "Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte."
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "delta_pct",
+          "pct"
+        ],
+        "description": "Nature d'une valeur numérique : pourcentage en points (`pct`) ou variation\nen points, signée (`delta_pct`). Sans elle, un nombre est un compte."
+      },
+      "linkedIncidentIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "linkedHospitalIds": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "type",
+      "impact"
     ]
   },
   "CustodyEvent": {
@@ -1848,6 +2241,36 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "unknown"
     ]
   },
+  "ForecastOrigin": {
+    "description": "Origine d'un résultat : le modèle de langage, ou le moteur de règles.",
+    "type": "string",
+    "enum": [
+      "ai_model",
+      "deterministic"
+    ]
+  },
+  "ForecastRefresh": {
+    "description": "Réponse à une demande de recalcul.",
+    "type": "object",
+    "properties": {
+      "pending": {
+        "type": "boolean",
+        "description": "Le modèle va recalculer (faux si l'assistant est désactivé sur la station)."
+      }
+    },
+    "required": [
+      "pending"
+    ]
+  },
+  "GlobalAlertLevel": {
+    "type": "string",
+    "enum": [
+      "alerte_rouge",
+      "calme",
+      "surveillance",
+      "vigilance"
+    ]
+  },
   "Habitability": {
     "type": "string",
     "enum": [
@@ -2045,6 +2468,57 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "lits",
       "occ",
       "statut"
+    ]
+  },
+  "Hotspot": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string",
+        "description": "Libellé libre du modèle ; le moteur de règles y reporte la région."
+      },
+      "region": {
+        "type": "string",
+        "description": "Nom de la région, tel que saisi sur les incidents ; vide quand ils n'en portent pas."
+      },
+      "typeInc": {
+        "type": "string"
+      },
+      "sev": {
+        "type": "string",
+        "enum": [
+          "high",
+          "low",
+          "medium"
+        ]
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "poids": {
+        "type": "number"
+      },
+      "nIncidents": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "region",
+      "typeInc",
+      "sev",
+      "ll",
+      "poids",
+      "nIncidents"
     ]
   },
   "IcsForm": {
@@ -3563,6 +4037,44 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "tracker"
     ]
   },
+  "NextRisk": {
+    "type": "object",
+    "properties": {
+      "horizon": {
+        "type": "string",
+        "enum": [
+          "24h",
+          "2h",
+          "6h"
+        ]
+      },
+      "type": {
+        "$ref": "#/components/schemas/SaText"
+      },
+      "niveau": {
+        "type": "string",
+        "enum": [
+          "critique",
+          "eleve",
+          "faible",
+          "modere"
+        ]
+      },
+      "probabilitePct": {
+        "type": "number"
+      },
+      "zone": {
+        "$ref": "#/components/schemas/SaText"
+      }
+    },
+    "required": [
+      "horizon",
+      "type",
+      "niveau",
+      "probabilitePct",
+      "zone"
+    ]
+  },
   "Notice": {
     "description": "Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire.",
     "anyOf": [
@@ -3715,6 +4227,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byStatus": {
         "type": "object",
         "properties": {
+          "done": {
+            "type": "number"
+          },
           "requested": {
             "type": "number"
           },
@@ -3727,9 +4242,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "inprogress": {
             "type": "number"
           },
-          "done": {
-            "type": "number"
-          },
           "verified": {
             "type": "number"
           },
@@ -3738,11 +4250,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           }
         },
         "required": [
+          "done",
           "requested",
           "approved",
           "assigned",
           "inprogress",
-          "done",
           "verified",
           "cancelled"
         ]
@@ -4954,6 +5466,43 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "sources"
     ]
   },
+  "RiskForecast": {
+    "description": "Prédictions de risques, telles qu'un écran les lit.",
+    "type": "object",
+    "properties": {
+      "predictions": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RiskPrediction"
+        }
+      },
+      "origin": {
+        "$ref": "#/components/schemas/ForecastOrigin"
+      },
+      "model": {
+        "type": "string",
+        "description": "Modèle qui a produit les prédictions (origine `ai_model`)."
+      },
+      "error": {
+        "type": "string",
+        "description": "Pourquoi le modèle n'a pas servi (runtime injoignable, réponse illisible…)."
+      },
+      "pending": {
+        "type": "boolean",
+        "description": "Le modèle calcule pour l'état actuel des données : relire un peu plus tard."
+      },
+      "computedAt": {
+        "type": "string",
+        "description": "Horodatage du résultat (ISO 8601)."
+      }
+    },
+    "required": [
+      "predictions",
+      "origin",
+      "pending",
+      "computedAt"
+    ]
+  },
   "RiskHorizon": {
     "description": "Fenêtre temporelle associée à la prédiction.",
     "type": "string",
@@ -5234,6 +5783,90 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "resp_unit",
       "resp_equipment"
     ]
+  },
+  "SaPhrase": {
+    "description": "Phrase du dictionnaire, désignée par sa clé, avec ses variables.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "enum": [
+          "fac_critical_many",
+          "fac_critical_one",
+          "fac_hospital_load",
+          "fac_hospital_load_high",
+          "fac_hospital_load_no_city",
+          "fac_hospital_tension",
+          "fac_improving",
+          "fac_none",
+          "fac_readiness_low",
+          "fac_worsening",
+          "risk_aftershocks",
+          "risk_generic",
+          "risk_hospital_sat",
+          "risk_hot_zone",
+          "risk_stable",
+          "stock_oos",
+          "stock_repair",
+          "syn_calm",
+          "syn_red",
+          "syn_red_bare",
+          "syn_red_no_hospital",
+          "syn_red_no_zone",
+          "syn_surveillance",
+          "syn_vigilance",
+          "zone_epicentre",
+          "zone_hospital_network",
+          "zone_national",
+          "zone_unknown"
+        ]
+      },
+      "vars": {
+        "$ref": "#/components/schemas/SaVars"
+      }
+    },
+    "required": [
+      "key"
+    ]
+  },
+  "SaText": {
+    "description": "Texte montré à l'opérateur : une phrase du dictionnaire (moteur de règles)\nou un texte libre — rédigé par le modèle, ou repris d'une donnée.",
+    "anyOf": [
+      {
+        "type": "string"
+      },
+      {
+        "$ref": "#/components/schemas/SaPhrase"
+      }
+    ]
+  },
+  "SaVars": {
+    "description": "Variables d'une phrase. Un nombre reste un nombre : l'écran le met en forme\ndans la langue de l'interface. Un nom (établissement, ville, région) est une\ndonnée : il s'écrit tel quel.",
+    "type": "object",
+    "properties": {
+      "n": {
+        "type": "number",
+        "description": "Compte principal de la phrase (incidents critiques)."
+      },
+      "total": {
+        "type": "number",
+        "description": "Nombre d'incidents actifs."
+      },
+      "p": {
+        "type": "number",
+        "description": "Pourcentage, en points : 93 s'écrit « 93 % »."
+      },
+      "nom": {
+        "type": "string"
+      },
+      "ville": {
+        "type": "string"
+      },
+      "lieu": {
+        "type": "string",
+        "description": "Région ou zone."
+      }
+    }
   },
   "SeismicAlertConfig": {
     "description": "Configuration des alertes sismiques : seuils national et mondial, autorités notifiées.",
@@ -5617,6 +6250,265 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "sitreps",
       "cadenceMin"
+    ]
+  },
+  "SituationForecast": {
+    "description": "Conscience situationnelle, telle qu'un écran la lit.",
+    "type": "object",
+    "properties": {
+      "awareness": {
+        "$ref": "#/components/schemas/SituationalAwareness"
+      },
+      "origin": {
+        "$ref": "#/components/schemas/ForecastOrigin"
+      },
+      "model": {
+        "type": "string"
+      },
+      "error": {
+        "type": "string"
+      },
+      "pending": {
+        "type": "boolean"
+      },
+      "computedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "awareness",
+      "origin",
+      "pending",
+      "computedAt"
+    ]
+  },
+  "SituationalAwareness": {
+    "type": "object",
+    "properties": {
+      "niveauGlobal": {
+        "$ref": "#/components/schemas/GlobalAlertLevel"
+      },
+      "scoreGlobal": {
+        "type": "number",
+        "description": "Score 0..100 — 0 = calme, 100 = crise majeure."
+      },
+      "synthese": {
+        "$ref": "#/components/schemas/SaText"
+      },
+      "totalIncidents": {
+        "type": "number",
+        "description": "Nombre RÉEL d'incidents actifs (toutes régions, sans le tronquage des cinq points chauds)."
+      },
+      "pointsChauds": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Hotspot"
+        },
+        "description": "3-5 points chauds géographiques les plus critiques."
+      },
+      "facteursCritiques": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CriticalFactor"
+        },
+        "description": "4-6 facteurs critiques (impact haut / moyen / faible)."
+      },
+      "predictions": {
+        "$ref": "#/components/schemas/SituationalForecasts"
+      },
+      "risquesProchaines": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NextRisk"
+        },
+        "description": "3 risques imminents (horizon 2h / 6h / 24h)."
+      },
+      "modelName": {
+        "type": "string",
+        "description": "Modèle LLM ayant généré la conscience."
+      },
+      "generatedAt": {
+        "type": "number",
+        "description": "Généré à."
+      },
+      "fromAI": {
+        "type": "boolean",
+        "description": "true = IA inférée LLM, false = fallback déterministe."
+      },
+      "_debugLitsTot": {
+        "type": "number",
+        "description": "Meta pour affichage marge réseau (chip TTG « Réseau stable »)."
+      },
+      "_debugLitsOcc": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "niveauGlobal",
+      "scoreGlobal",
+      "synthese",
+      "totalIncidents",
+      "pointsChauds",
+      "facteursCritiques",
+      "predictions",
+      "risquesProchaines",
+      "generatedAt",
+      "fromAI"
+    ]
+  },
+  "SituationalForecasts": {
+    "type": "object",
+    "properties": {
+      "ttgMinutes": {
+        "type": "number",
+        "description": "⏱️ Temps avant saturation globale estimée (minutes). Infini → MAX_SAFE + flag."
+      },
+      "ttgStable": {
+        "type": "boolean",
+        "description": "Drapeau si situation stable (temps infini → vrai)."
+      },
+      "nextSat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "ville": {
+            "type": "string"
+          },
+          "occPctNow": {
+            "type": "number"
+          },
+          "minutesUntilSat": {
+            "type": "number"
+          },
+          "alreadySat": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nom",
+          "occPctNow",
+          "minutesUntilSat",
+          "alreadySat"
+        ],
+        "description": "🚨 Prochain hôpital le plus proche de la saturation."
+      },
+      "besoinHMC": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "number"
+          },
+          "litsParHMC": {
+            "type": "number"
+          },
+          "litsTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nombre",
+          "litsParHMC",
+          "litsTotal"
+        ],
+        "description": "🏕️ Besoin HMC prédictif d'ici 6h (nombre + lits)."
+      },
+      "redirection": {
+        "type": "object",
+        "properties": {
+          "nHopitaux": {
+            "type": "number"
+          },
+          "litsRedirigeables": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nHopitaux",
+          "litsRedirigeables"
+        ],
+        "description": "🔀 Hôpitaux pouvant recevoir des patients sans saturer (<=70% + marge)."
+      },
+      "flux6h": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "picDansMinutes": {
+            "type": "number"
+          },
+          "tendance": {
+            "type": "string",
+            "enum": [
+              "↗ en hausse",
+              "↗ stable",
+              "↘ en baisse"
+            ]
+          }
+        },
+        "required": [
+          "total",
+          "picDansMinutes",
+          "tendance"
+        ],
+        "description": "📈 Flux patients prédit 6 prochaines heures."
+      },
+      "stockCritique": {
+        "type": "object",
+        "properties": {
+          "niveau": {
+            "type": "string",
+            "enum": [
+              "alerte",
+              "attention",
+              "ok"
+            ]
+          },
+          "ruptures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaText"
+            },
+            "description": "Articles en rupture : la désignation seule, ou suivie de son état (hors service, en réparation)."
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "nRuptures": {
+                "type": "number"
+              },
+              "nHorsService": {
+                "type": "number"
+              },
+              "nSousSeuil": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "nRuptures",
+              "nHorsService",
+              "nSousSeuil"
+            ]
+          }
+        },
+        "required": [
+          "niveau",
+          "ruptures"
+        ],
+        "description": "📦 Stock critique (issues de catalog.equipment : stock<threshold ou cond=oos)."
+      }
+    },
+    "required": [
+      "ttgMinutes",
+      "ttgStable",
+      "redirection",
+      "flux6h",
+      "stockCritique"
     ]
   },
   "SubIncident": {
