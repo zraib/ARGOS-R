@@ -65,7 +65,9 @@ export type CreateWardBody = Json<NonNullable<paths["/api/hospitals/{id}/wards"]
 export type UpdateWardBody = Json<NonNullable<paths["/api/hospitals/{id}/wards/{wid}"]["patch"]["requestBody"]>>;
 export type AddAircraftBody = Json<NonNullable<paths["/api/aviation/aircraft"]["post"]["requestBody"]>>;
 export type PublishSitrepBody = Json<NonNullable<paths["/api/sitreps"]["post"]["requestBody"]>>;
-export type IssueMissionBody = Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
+/** Une ligne de l'organigramme ou de la permanence ORSEC, telle qu'on l'envoie. */
+export type OrsecPostBody = Json<NonNullable<paths["/api/orsec/duty"]["put"]["requestBody"]>>["posts"][number];
+export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
 export type OrderListQuery = NonNullable<paths["/api/orders"]["get"]["parameters"]["query"]>;
@@ -379,6 +381,18 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Annule le bon — motif obligatoire. */
     cancelOrder: (id: string, reason: string) =>
       client.PATCH("/api/orders/{id}/cancel", { params: { path: { id } }, body: { reason } }),
+
+    // --- tableau ORSEC (ADR 0018) ---
+    /** État du plan, organigramme, permanence et main courante (permission `orsec:view`). */
+    getOrsec: () => client.GET("/api/orsec"),
+    /** Déclenche ou lève le plan ; 409 s'il est déjà dans cet état (`orsec:update`). */
+    setOrsecActivation: (active: boolean) => client.POST("/api/orsec/activation", { body: { active } }),
+    /** Remplace l'organigramme (liste complète, dans l'ordre d'affichage) (`orsec:update`). */
+    setOrsecOrganisation: (posts: OrsecPostBody[]) => client.PUT("/api/orsec/organisation", { body: { posts } }),
+    /** Remplace la liste de permanence (`orsec:update`). */
+    setOrsecDuty: (posts: OrsecPostBody[]) => client.PUT("/api/orsec/duty", { body: { posts } }),
+    /** Consigne une décision ; l'auteur et l'heure sont ceux du serveur (`orsec:create`). */
+    recordOrsecDecision: (text: string) => client.POST("/api/orsec/decisions", { body: { text } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

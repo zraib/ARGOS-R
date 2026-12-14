@@ -219,53 +219,6 @@ export const DAMAGE: DamageRecord[] = [
   { id: "EV-8765", building: "Château d'eau", zone: "Amizmiz", grade: 1, habitability: "ok", assessor: "Sgt. H. Sebti", date: "J-2 09:50" },
 ];
 
-// --- Tableau ORSEC --------------------------------------------------------
-/** Tableau de bord du plan ORSEC : niveau, bilan, moyens engagés, organisation, décisions, permanence. */
-export interface OrsecBoard {
-  planLevel: number;
-  activatedAt: string;
-  casualties: { dead: number; injured: number; missing: number; rescued: number };
-  units: { engaged: number; available: number };
-  personnel: { engaged: number; available: number };
-  vehicles: { engaged: number; available: number };
-  /** Charge hospitalière, en pourcentage. */
-  hospitalLoad: number;
-  sheltersActive: number;
-  org: { role: string; name: string }[];
-  decisions: { time: string; author: string; decision: string }[];
-  duty: { role: string; name: string }[];
-}
-
-export const ORSEC_BOARD: OrsecBoard = {
-  planLevel: 3,
-  activatedAt: "J-2 · 06:55",
-  casualties: { dead: 42, injured: 318, missing: 11, rescued: 176 },
-  units: { engaged: 4, available: 2 },
-  personnel: { engaged: 1043, available: 620 },
-  vehicles: { engaged: 128, available: 74 },
-  hospitalLoad: 86,
-  sheltersActive: 6,
-  org: [
-    { role: "Directeur des Opérations de Secours", name: "Gén. R. Alaoui" },
-    { role: "Commandant des Opérations de Secours", name: "Col. K. Benjelloun" },
-    { role: "Chef Section Opérations", name: "Col. M. El Fassi" },
-    { role: "Chef Section Logistique", name: "Lt-Col. S. Amrani" },
-    { role: "Chef Section Planification", name: "Lt-Col. A. Tazi" },
-    { role: "Officier de Communication", name: "Cdt. H. Berrada" },
-  ],
-  decisions: [
-    { time: "07:05", author: "Gén. R. Alaoui", decision: "Passage au niveau ORSEC renforcé — mobilisation générale des HMC." },
-    { time: "06:40", author: "Col. K. Benjelloun", decision: "Ouverture du pont aérien Agadir–Amizmiz (7e RA)." },
-    { time: "06:10", author: "Col. M. El Fassi", decision: "Priorité déblaiement axe RP2010 — réouverture visée 14h00." },
-    { time: "J-1 22:30", author: "Gén. R. Alaoui", decision: "Déploiement HMC Amizmiz (60 lits) et Talat N'Yaaqoub (40 lits)." },
-  ],
-  duty: [
-    { role: "Officier de permanence EMG", name: "Col. K. Benjelloun" },
-    { role: "Régulateur médical", name: "Méd. Col. A. Fassi" },
-    { role: "Officier renseignement", name: "Cdt. N. Chraibi" },
-  ],
-};
-
 // --- Plans ----------------------------------------------------------------
 export type PlanStatus = "active" | "draft" | "review" | "expired";
 export interface PlanRecord {

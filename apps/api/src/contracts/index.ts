@@ -85,6 +85,7 @@ import type {
   AssistantStreamEvent,
 } from "@/modules/assistant/domain/views";
 import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules/assistant/application/forecasts.service";
+import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -141,6 +142,7 @@ export interface ContractTypes {
   Ok: Ok;
   OrderSnapshot: OrderSnapshot;
   OrderSummary: OrderSummary;
+  OrsecBoardView: OrsecBoardView;
   OwnProfile: OwnProfile;
   PermissionName: PermissionName;
   PlumeView: PlumeView;

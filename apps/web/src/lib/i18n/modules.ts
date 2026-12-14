@@ -178,14 +178,12 @@ export interface ModulesDict {
   };
   orsec: {
     plan_level: string;
-    activated: string;
     big_screen: string;
     casualties: string;
     resources: string;
     hospitals: string;
     shelters: string;
     org: string;
-    decisions: string;
     col_decision: string;
     roster: string;
     n_dead: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useArgos, useModules, useDict } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -9,12 +9,14 @@ import { Panel } from "@/components/ui/Panel";
 import { StatTile } from "@/components/ui/StatTile";
 import { StatTile as FluxStatTile } from "@/components/flux/FluxUI";
 import { Pill } from "@/components/ui/Pill";
-import { Avatar } from "@/components/ui/Avatar";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { buildOrsecBoard } from "@/lib/orsec";
 import { loadState } from "@/app/anticipation/_parts/load";
+import { Notice } from "@/app/administration/_parts/AdminUI";
+import { PlanControl } from "./_parts/PlanControl";
+import { PostsPanel } from "./_parts/PostsPanel";
+import { JournalPanel } from "./_parts/JournalPanel";
 
 /**
  * Le niveau du plan est un ÉTAT : il garde les couleurs que lui donne la barre
@@ -36,8 +38,8 @@ function toggleFullscreen() {
 
 /**
  * Tableau ORSEC — niveau, bilan et moyens lus sur les sources réelles
- * (`lib/orsec.ts`) ; organigramme, décisions et permanence tirés du catalogue
- * quand il en porte, sinon un état vide : aucune route ne les sert encore.
+ * (`lib/orsec.ts`) ; plan, organigramme, permanence et main courante tenus par
+ * le serveur (`/orsec`, ADR 0018), modifiables selon les droits du rôle.
  */
 export default function OrsecPage() {
   const m = useModules();
@@ -50,16 +52,23 @@ export default function OrsecPage() {
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
   const shelters = useArgos((s) => s.shelters);
-  const catalog = useArgos((s) => s.catalog);
+  const board = useArgos((s) => s.orsecBoard);
+  const orsecStatus = useArgos((s) => s.orsecStatus);
+  const loadOrsec = useArgos((s) => s.loadOrsec);
+  const permissions = useArgos((s) => s.permissions);
+  // Relu à l'ouverture et quand les droits du rôle arrivent ou changent ; les
+  // autres postes le font relire par le flux temps réel.
+  useEffect(() => {
+    void loadOrsec();
+  }, [loadOrsec, permissions]);
   const b = useMemo(
-    () => buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, catalog }),
-    [alertLevel, dashStats, incidents, units, hospitals, shelters, catalog],
+    () => buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, board }),
+    [alertLevel, dashStats, incidents, units, hospitals, shelters, board],
   );
   const levelLabel = { 1: t.lvl1, 2: t.lvl2, 3: t.lvl3, 4: t.lvl4 }[b.planLevel];
   // « NIVEAU 3 · VIGILANCE RENFORCÉE » : le chiffre est déjà dans la pastille.
   const levelName = levelLabel.includes("·") ? levelLabel.slice(levelLabel.indexOf("·") + 1).trim() : levelLabel;
   const ls = LEVEL_STYLE[b.planLevel];
-  const activation = catalog.orsec.activatedAt && catalog.orsec.activatedAt !== "—" ? catalog.orsec.activatedAt : null;
   const dash = (v: number | null) => (v === null ? "—" : fmt.n(v));
   const load = b.hospitalLoad;
   const etat = load === null ? null : loadState(load);
@@ -90,12 +99,7 @@ export default function OrsecPage() {
             </div>
           </div>
         </div>
-        {activation && (
-          <dl className="min-w-0">
-            <dt className="surtitre">{m.orsec.activated}</dt>
-            <dd dir="auto" className="mt-1 font-mono text-sm font-semibold tabular-nums text-fg">{activation}</dd>
-          </dl>
-        )}
+        {board && <PlanControl board={board} />}
         <button
           type="button"
           className="btn-secondaire ms-auto min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]"
@@ -183,63 +187,47 @@ export default function OrsecPage() {
         </Panel>
       </div>
 
-      {/* Organisation + décisions */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Panel title={m.orsec.org}>
-          {b.org.length === 0 ? (
-            <EmptyState label={m.orsec.org_empty} />
-          ) : (
-            <ul className="flex flex-col">
-              {b.org.map((o, i) => (
-                <li key={i} className="flex items-center gap-3 border-b border-line/60 py-2.5 first:pt-0 last:border-b-0 last:pb-0">
-                  <Avatar nom={o.name} size={32} />
-                  <div className="min-w-0">
-                    <div dir="auto" className="break-words text-[13px] font-semibold leading-snug text-fg">{o.name}</div>
-                    <div dir="auto" className="break-words text-xs leading-snug text-fg-2">{o.role}</div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title={m.orsec.decisions} className="lg:col-span-2">
-          {b.decisions.length === 0 ? (
-            <EmptyState label={m.orsec.decisions_empty} />
-          ) : (
-            <ol className="flex flex-col">
-              {b.decisions.map((d, i) => (
-                <li key={i} className="flex gap-3 border-b border-line/60 py-3 first:pt-0 last:border-b-0 last:pb-0 sm:gap-4">
-                  <span className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-fg-3 sm:w-14">{d.time}</span>
-                  <div className="min-w-0">
-                    <p dir="auto" className="break-words text-sm leading-snug text-fg rtl:text-right">{d.decision}</p>
-                    <p dir="auto" className="mt-1 text-xs font-medium text-fg-2 rtl:text-right">{d.author}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Panel>
-      </div>
-
-      {/* Officiers de permanence */}
-      <Panel title={m.orsec.roster}>
-        {b.duty.length === 0 ? (
-          <EmptyState label={m.orsec.duty_empty} />
-        ) : (
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {b.duty.map((d, i) => (
-              <li key={i} className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 p-3">
-                <Avatar nom={d.name} size={32} />
-                <div className="min-w-0">
-                  <div dir="auto" className="break-words text-[13px] font-semibold leading-snug text-fg">{d.name}</div>
-                  <div dir="auto" className="break-words text-xs leading-snug text-fg-2">{d.role}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+      {/* Plan, commandement, permanence et main courante : le serveur les tient. */}
+      {!board ? (
+        orsecStatus === "error" ? (
+          <Notice
+            tone="danger"
+            icon={UI_ICONS.alert}
+            role="alert"
+            action={
+              <button type="button" className="btn-secondaire min-h-[32px] px-3 text-xs max-lg:min-h-[44px]" onClick={() => void loadOrsec()}>
+                {a.retry}
+              </button>
+            }
+          >
+            {a.orsec.load_error}
+          </Notice>
+        ) : orsecStatus === "denied" ? null : (
+          <p role="status" className="text-sm text-fg-3">{a.orsec.loading}</p>
+        )
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <PostsPanel
+              title={m.orsec.org}
+              list="organisation"
+              posts={board.organisation}
+              canManage={board.canManage}
+              empty={m.orsec.org_empty}
+              layout="list"
+            />
+            <JournalPanel board={board} className="lg:col-span-2" />
+          </div>
+          <PostsPanel
+            title={m.orsec.roster}
+            list="duty"
+            posts={board.duty}
+            canManage={board.canManage}
+            empty={m.orsec.duty_empty}
+            layout="grid"
+          />
+        </>
+      )}
     </div>
   );
 }

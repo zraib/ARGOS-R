@@ -7,8 +7,8 @@
 // maintenant ? » : la posture nationale et le plan ORSEC, l'activité sismique,
 // les derniers événements du fil. Chacun mène à son écran.
 //
-// Tout vient du magasin déjà chargé (niveau d'alerte, catalogue, fil) ; seul le
-// flux sismique est relu à l'ouverture, comme le fait l'écran Sismologie.
+// Tout vient du magasin déjà chargé (niveau d'alerte, fil) ; le flux sismique
+// et le tableau ORSEC sont relus à l'ouverture, comme le font leurs écrans.
 // ============================================================================
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -88,7 +88,10 @@ export function WatchOverview() {
   const f = FLUX[lang];
   const ctx = useNavContext();
   const alertLevel = useArgos((s) => s.alertLevel);
-  const orsec = useArgos((s) => s.catalog.orsec);
+  const orsec = useArgos((s) => s.orsecBoard);
+  const orsecStatus = useArgos((s) => s.orsecStatus);
+  const loadOrsec = useArgos((s) => s.loadOrsec);
+  const permissions = useArgos((s) => s.permissions);
   const quakes = useArgos((s) => s.quakes);
   const minmag = useArgos((s) => s.quakesMinMag);
   const region = useArgos((s) => s.quakesRegion);
@@ -101,6 +104,11 @@ export function WatchOverview() {
     void loadQuakes().finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [loadQuakes]);
+
+  // Relu quand les droits arrivent ou changent : sans requête pour un rôle qui ne le lit pas.
+  useEffect(() => {
+    void loadOrsec();
+  }, [loadOrsec, permissions]);
 
   const href = (key: NavKey) => {
     const it = navItem(key);
@@ -115,8 +123,10 @@ export function WatchOverview() {
   const al = ALERT[alertLevel];
   const levelLabels = { 1: t.lvl1, 2: t.lvl2, 3: t.lvl3, 4: t.lvl4 };
   const levelName = nomNiveau(levelLabels[alertLevel]);
-  const planActif = orsec.planLevel > 0;
-  const activation = orsec.activatedAt && orsec.activatedAt !== "—" ? orsec.activatedAt : null;
+  // Un rôle sans `orsec:view` ne voit pas l'état du plan : le bloc disparaît.
+  const planLisible = orsecStatus !== "denied";
+  const planActif = orsec?.activation.active ?? null;
+  const depuis = orsec?.activation.since ?? null;
 
   // --- séismes : le plus fort, puis les plus récents ---
   const strongest = useMemo(() => (quakes.length ? quakes.reduce((x, y) => (y.mag > x.mag ? y : x)) : null), [quakes]);
@@ -173,28 +183,32 @@ export function WatchOverview() {
             })}
           </ol>
 
-          <dl className="grid grid-cols-2 gap-3 border-t border-line pt-4 md:max-xl:flex-1 md:max-xl:border-s md:max-xl:border-t-0 md:max-xl:ps-8 md:max-xl:pt-0 max-md:mt-auto xl:mt-auto">
-            <div className="min-w-0">
-              <dt className="surtitre">{a.watch.orsec_plan}</dt>
-              <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-fg">
-                {planActif ? (
-                  <>
-                    <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-                    {tpl(a.watch.orsec_level, { n: orsec.planLevel })}
-                  </>
-                ) : (
-                  <span className="font-medium text-fg-2">{a.watch.orsec_inactive}</span>
-                )}
-              </dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="surtitre">{a.watch.orsec_activated}</dt>
-              {/* L'activation est une donnée du serveur ; la police à chasse fixe ne sert qu'à elle. */}
-              <dd dir={activation ? "auto" : undefined} className={`mt-1 text-sm ${activation ? "font-mono font-semibold tabular-nums text-fg" : "text-fg-2"}`}>
-                {activation ?? a.watch.orsec_unknown}
-              </dd>
-            </div>
-          </dl>
+          {planLisible && (
+            <dl className="grid grid-cols-2 gap-3 border-t border-line pt-4 md:max-xl:flex-1 md:max-xl:border-s md:max-xl:border-t-0 md:max-xl:ps-8 md:max-xl:pt-0 max-md:mt-auto xl:mt-auto">
+              <div className="min-w-0">
+                <dt className="surtitre">{a.watch.orsec_plan}</dt>
+                <dd className="mt-1 flex items-center gap-2 text-sm font-semibold text-fg">
+                  {planActif === null ? (
+                    <span className="font-medium text-fg-2">{orsecStatus === "error" ? a.watch.orsec_unknown : "—"}</span>
+                  ) : planActif ? (
+                    <>
+                      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-danger-500" />
+                      {a.watch.orsec_active}
+                    </>
+                  ) : (
+                    <span className="font-medium text-fg-2">{a.watch.orsec_inactive}</span>
+                  )}
+                </dd>
+              </div>
+              {/* Jamais déclenché : rien à dater, la première colonne suffit. */}
+              {planActif !== null && depuis && (
+                <div className="min-w-0">
+                  <dt className="surtitre">{planActif ? a.watch.orsec_since : a.watch.orsec_lifted}</dt>
+                  <dd className="mt-1 text-sm font-semibold tabular-nums text-fg">{fmt.dayTime(depuis)}</dd>
+                </div>
+              )}
+            </dl>
+          )}
         </div>
       </Panel>
 

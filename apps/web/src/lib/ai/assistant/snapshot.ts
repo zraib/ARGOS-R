@@ -115,6 +115,10 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
     orsec: o
       ? {
           niveau_alerte: o.planLevel,
+          // `null` : le rôle ne lit pas le tableau ORSEC.
+          plan_declenche: o.plan ? o.plan.active : null,
+          plan_depuis: o.plan?.since ?? null,
+          decisions_recentes: o.decisions.slice(-3).map((d) => `${d.time} · ${d.author} : ${d.decision}`),
           casualties: { deces: o.casualties.dead, blesses: o.casualties.injured, disparus: o.casualties.missing, secourus: o.casualties.rescued },
           moyens: { unites_engagees: o.units.engaged, unites_disponibles: o.units.available, personnels_engages: o.personnel.engaged, vehicules_engages: o.vehicles.engaged },
           charge_hospitaliere_pct: o.hospitalLoad,
@@ -131,7 +135,7 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
       "tendance 24 h / aujourd'hui vs hier / pics d'activité",
       "zones impactées / concentration critique",
       "inventaire des équipements / ruptures critiques",
-      "ORSEC : niveau, moyens, victimes",
+      "ORSEC : niveau, plan déclenché ou non, moyens, victimes, décisions",
       "analyse croisée pour un incident (unités + hôpitaux + équipements)",
     ],
   };
