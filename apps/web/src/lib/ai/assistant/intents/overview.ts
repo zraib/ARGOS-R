@@ -12,6 +12,7 @@ import type { AiAnswer, AiContext, AiCrossUnitEquip, AiCrossUnitRec, AiIncidentR
 import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "@/lib/reco";
 import { suggestionsForIncident, withValidIncident } from "./guard";
 import { orsecValue } from "@/lib/orsec";
+import { formatDayTime } from "@/lib/i18n/format";
 
 export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const s = ctx.dashStats ?? null;
@@ -171,21 +172,27 @@ export function crossAnalysis(q: string, ctx: AiContext): AiAnswer {
 
 export function orsecSummary(_q: string, ctx: AiContext): AiAnswer {
   const b = ctx.orsec;
+  const plan = !b.plan
+    ? "Plan ORSEC : état non communiqué à ce poste"
+    : b.plan.active
+      ? `Plan ORSEC : déclenché${b.plan.since ? ` le ${formatDayTime(b.plan.since, "fr")}` : ""}${b.plan.byName ? ` par ${b.plan.byName}` : ""}`
+      : "Plan ORSEC : non déclenché";
   const lines = [
     `TABLEAU ORSEC · niveau d'alerte ${b.planLevel}`,
+    plan,
     `Bilan humain consolidé : Décès ${b.casualties.dead} · Blessés ${b.casualties.injured} · Disparus ${b.casualties.missing} · Secourus ${orsecValue(b.casualties.rescued)}`,
     `Moyens engagés : ${b.units.engaged} unités (${b.units.available} dispo) · ${b.personnel.engaged} personnels (effectifs déclarés) · véhicules ${orsecValue(b.vehicles.engaged)}`,
     `Système de santé : charge hospitalière ${orsecValue(b.hospitalLoad, "%")} · Abris actifs ${b.sheltersActive}`,
     `Organisation de la chaîne de commandement :`,
     ...(b.org.length ? b.org.map((o) => `  • ${o.role} : ${o.name}`) : ["  • non renseignée"]),
     `Décisions récentes (${b.decisions.length}) :`,
-    ...b.decisions.slice(-5).map((d) => `  • ${d.time} · ${d.author} : ${d.decision}`),
+    ...(b.decisions.length ? b.decisions.slice(-5).map((d) => `  • ${d.time} · ${d.author} : ${d.decision}`) : ["  • aucune consignée"]),
     `Personnes de permanence :`,
     ...(b.duty.length ? b.duty.map((d) => `  • ${d.role} : ${d.name}`) : ["  • non renseignées"]),
   ];
   return {
     intent: "orsec_summary",
-    layer1: "synthèse ORSEC : niveau, bilan, moyens, commandement, décisions, permanence",
+    layer1: "synthèse ORSEC : niveau, plan, bilan, moyens, commandement, décisions, permanence",
     text: lines.join("\n"),
     stats: {
       dead: b.casualties.dead, injured: b.casualties.injured, missing: b.casualties.missing,

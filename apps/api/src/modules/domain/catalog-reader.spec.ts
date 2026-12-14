@@ -10,8 +10,8 @@ import { ROLES, roleHasPermission, type Permission } from "@/shared/permissions"
 // ============================================================================
 // Catalogue — une route ouverte, un contenu qui suit les droits du compte.
 //
-// `GET /catalog` nourrit neuf écrans (moyens, abris, triage, dommages, ICS,
-// ORSEC, plans, rapports, analytique). Chaque section n'est servie qu'à qui
+// `GET /catalog` nourrit huit écrans (moyens, abris, triage, dommages, ICS,
+// plans, rapports, analytique). Chaque section n'est servie qu'à qui
 // peut lire son module ; le tableau de bord général les lit toutes. Ce test
 // tient les deux moitiés de la règle : un rôle reçoit ce à quoi il a droit, et
 // rien d'autre.
@@ -23,7 +23,6 @@ const SECTIONS = Object.keys(CATALOG_SECTION_PERMISSION) as (keyof Catalog)[];
 function estVide(section: keyof Catalog, valeur: unknown): boolean {
   if (Array.isArray(valeur)) return valeur.length === 0;
   if (section === "triageFlow") return JSON.stringify(valeur) === JSON.stringify({ site: 0, evac: 0, hospital: 0 });
-  if (section === "orsec") return (valeur as Catalog["orsec"]).org.length === 0 && (valeur as Catalog["orsec"]).planLevel === 0;
   if (section === "analytics") {
     const a = valeur as Catalog["analytics"];
     return a.incidentTrend.length === 0 && a.resourceUtil.length === 0 && a.hospitalSat.length === 0 && a.kpis.closedRate === null;

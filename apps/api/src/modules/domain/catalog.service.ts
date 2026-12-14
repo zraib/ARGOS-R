@@ -3,7 +3,6 @@ import {
   DAMAGE,
   ICS_FORMS,
   MOVEMENTS,
-  ORSEC_BOARD,
   PLANS,
   REPORTS,
   ROSTER,
@@ -15,7 +14,6 @@ import {
   type EquipItem,
   type IcsForm,
   type Movement,
-  type OrsecBoard,
   type PersonRecord,
   type PlanRecord,
   type Report,
@@ -43,32 +41,11 @@ export interface Catalog {
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
   shelters: Shelter[];
   damage: DamageRecord[];
-  orsec: OrsecBoard;
   plans: PlanRecord[];
   ics: IcsForm[];
   reports: Report[];
   analytics: Analytics;
 }
-
-/**
- * Le tableau ORSEC sans démonstration : aucun nom, aucune décision, et des
- * compteurs à zéro que les écrans ne lisent pas — le bilan, les moyens et la
- * charge hospitalière viennent de leurs vraies sources (`/dashboard/stats`,
- * `/units`, `/hospitals`, `/shelters`, `/alert-level`).
- */
-const EMPTY_ORSEC: OrsecBoard = {
-  planLevel: 0,
-  activatedAt: "",
-  casualties: { dead: 0, injured: 0, missing: 0, rescued: 0 },
-  units: { engaged: 0, available: 0 },
-  personnel: { engaged: 0, available: 0 },
-  vehicles: { engaged: 0, available: 0 },
-  hospitalLoad: 0,
-  sheltersActive: 0,
-  org: [],
-  decisions: [],
-  duty: [],
-};
 
 /** Analytique d'un compte qui ne peut pas la lire : aucune série, aucun indicateur. */
 const EMPTY_ANALYTICS: Analytics = {
@@ -94,7 +71,6 @@ export const CATALOG_SECTION_PERMISSION = {
   victims: "triage:view",
   shelters: "shelters:view",
   damage: "damage:view",
-  orsec: "orsec:view",
   plans: "plans:view",
   ics: "ics:view",
   reports: "reports:view",
@@ -103,12 +79,13 @@ export const CATALOG_SECTION_PERMISSION = {
 
 /**
  * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
- * travail, triage, abris, dommages, ORSEC, plans, ICS, rapports, analytique.
+ * travail, triage, abris, dommages, plans, ICS, rapports, analytique. Le
+ * tableau ORSEC a son module (`modules/orsec`).
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
  * Les sections figées (mouvements, personnel, bons, triage, victimes,
- * dommages, ORSEC, plans, ICS, rapports) sont de la démonstration : vides
+ * dommages, plans, ICS, rapports) sont de la démonstration : vides
  * sans SEED_DEMO_DATA. Le parc d'équipement, les abris et l'analytique sont
  * ceux du domaine, réels dans les deux cas.
  */
@@ -141,7 +118,6 @@ export class CatalogService {
       victims: ouvert("victims") ? plein.victims : [],
       shelters: ouvert("shelters") ? plein.shelters : [],
       damage: ouvert("damage") ? plein.damage : [],
-      orsec: ouvert("orsec") ? plein.orsec : EMPTY_ORSEC,
       plans: ouvert("plans") ? plein.plans : [],
       ics: ouvert("ics") ? plein.ics : [],
       reports: ouvert("reports") ? plein.reports : [],
@@ -161,7 +137,6 @@ export class CatalogService {
       victims: demo ? VICTIMS : [],
       shelters: this.domain.listShelters(),
       damage: demo ? DAMAGE : [],
-      orsec: demo ? ORSEC_BOARD : EMPTY_ORSEC,
       plans: demo ? PLANS : [],
       ics: demo ? ICS_FORMS : [],
       reports: demo ? REPORTS : [],

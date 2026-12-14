@@ -42,7 +42,7 @@ const ctx: AiContext = {
     planLevel: 3,
     casualties: { dead: 0, injured: 0, missing: 0, rescued: null },
     units: { engaged: 0, available: 1 }, personnel: { engaged: 0, available: 0 }, vehicles: { engaged: null, available: null },
-    hospitalLoad: 0, sheltersActive: 0, org: [], decisions: [], duty: [],
+    hospitalLoad: 0, sheltersActive: 0, plan: null, org: [], decisions: [], duty: [],
   },
 };
 

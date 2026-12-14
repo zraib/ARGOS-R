@@ -973,9 +973,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "$ref": "#/components/schemas/DamageRecord"
         }
       },
-      "orsec": {
-        "$ref": "#/components/schemas/OrsecBoard"
-      },
       "plans": {
         "type": "array",
         "items": {
@@ -1008,7 +1005,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "victims",
       "shelters",
       "damage",
-      "orsec",
       "plans",
       "ics",
       "reports",
@@ -4268,162 +4264,142 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byStatus"
     ]
   },
-  "OrsecBoard": {
-    "description": "Tableau de bord du plan ORSEC : niveau, bilan, moyens engagés, organisation, décisions, permanence.",
+  "OrsecActivation": {
+    "description": "Le plan est-il déclenché, depuis quand, par qui.",
     "type": "object",
     "properties": {
-      "planLevel": {
-        "type": "number"
+      "active": {
+        "type": "boolean"
       },
-      "activatedAt": {
+      "since": {
+        "type": "string",
+        "description": "Dernier changement d'état (ISO 8601) ; absent si le plan n'a jamais été déclenché."
+      },
+      "by": {
         "type": "string"
       },
-      "casualties": {
-        "type": "object",
-        "properties": {
-          "dead": {
-            "type": "number"
-          },
-          "injured": {
-            "type": "number"
-          },
-          "missing": {
-            "type": "number"
-          },
-          "rescued": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "dead",
-          "injured",
-          "missing",
-          "rescued"
-        ]
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "active"
+    ]
+  },
+  "OrsecBoardView": {
+    "description": "Ce que l'écran reçoit.",
+    "type": "object",
+    "properties": {
+      "activation": {
+        "$ref": "#/components/schemas/OrsecActivation"
       },
-      "units": {
-        "type": "object",
-        "properties": {
-          "engaged": {
-            "type": "number"
-          },
-          "available": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "engaged",
-          "available"
-        ]
-      },
-      "personnel": {
-        "type": "object",
-        "properties": {
-          "engaged": {
-            "type": "number"
-          },
-          "available": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "engaged",
-          "available"
-        ]
-      },
-      "vehicles": {
-        "type": "object",
-        "properties": {
-          "engaged": {
-            "type": "number"
-          },
-          "available": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "engaged",
-          "available"
-        ]
-      },
-      "hospitalLoad": {
-        "type": "number",
-        "description": "Charge hospitalière, en pourcentage."
-      },
-      "sheltersActive": {
-        "type": "number"
-      },
-      "org": {
+      "organisation": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "role": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "role",
-            "name"
-          ]
-        }
-      },
-      "decisions": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "time": {
-              "type": "string"
-            },
-            "author": {
-              "type": "string"
-            },
-            "decision": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "time",
-            "author",
-            "decision"
-          ]
+          "$ref": "#/components/schemas/OrsecPost"
         }
       },
       "duty": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "role": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "role",
-            "name"
-          ]
+          "$ref": "#/components/schemas/OrsecPost"
         }
+      },
+      "journal": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OrsecEntry"
+        },
+        "description": "Main courante, la plus récente d'abord, limitée aux `JOURNAL_PAGE` dernières."
+      },
+      "journalTotal": {
+        "type": "number",
+        "description": "Entrées dans la main courante en tout."
+      },
+      "canRecord": {
+        "type": "boolean",
+        "description": "Le compte peut consigner une décision (`orsec:create`)."
+      },
+      "canManage": {
+        "type": "boolean",
+        "description": "Le compte peut déclencher ou lever le plan, et tenir l'organisation (`orsec:update`)."
       }
     },
     "required": [
-      "planLevel",
-      "activatedAt",
-      "casualties",
-      "units",
-      "personnel",
-      "vehicles",
-      "hospitalLoad",
-      "sheltersActive",
-      "org",
-      "decisions",
-      "duty"
+      "activation",
+      "organisation",
+      "duty",
+      "journal",
+      "journalTotal",
+      "canRecord",
+      "canManage"
+    ]
+  },
+  "OrsecEntry": {
+    "description": "Une entrée de la main courante.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/OrsecEntryKind"
+      },
+      "at": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
+      },
+      "author": {
+        "type": "string",
+        "description": "Matricule de l'auteur."
+      },
+      "authorName": {
+        "type": "string",
+        "description": "Nom de l'auteur au moment de l'entrée."
+      },
+      "text": {
+        "type": "string",
+        "description": "Texte de la décision ; vide pour l'activation et la levée (l'écran les nomme)."
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "at",
+      "author",
+      "authorName",
+      "text"
+    ]
+  },
+  "OrsecEntryKind": {
+    "description": "Nature d'une entrée de la main courante.",
+    "type": "string",
+    "enum": [
+      "activation",
+      "decision",
+      "stand_down"
+    ]
+  },
+  "OrsecPost": {
+    "description": "Une fonction tenue par une personne (organigramme ou permanence).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string",
+        "description": "La fonction (« Directeur des opérations de secours »)."
+      },
+      "name": {
+        "type": "string",
+        "description": "Qui la tient (« Gén. R. Alaoui »), en texte libre."
+      }
+    },
+    "required": [
+      "id",
+      "role",
+      "name"
     ]
   },
   "OwnProfile": {

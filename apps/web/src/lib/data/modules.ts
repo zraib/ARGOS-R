@@ -39,8 +39,6 @@ export type Shelter = Schemas["Shelter"];
 export type Habitability = Schemas["Habitability"];
 export type DamageRecord = Schemas["DamageRecord"];
 
-export type OrsecBoard = Schemas["OrsecBoard"];
-
 export type PlanStatus = Schemas["PlanStatus"];
 export type PlanRecord = Schemas["PlanRecord"];
 
@@ -68,19 +66,6 @@ export const EMPTY_CATALOG: Catalog = {
   victims: [],
   shelters: [],
   damage: [],
-  orsec: {
-    planLevel: 0,
-    activatedAt: "—",
-    casualties: { dead: 0, injured: 0, missing: 0, rescued: 0 },
-    units: { engaged: 0, available: 0 },
-    personnel: { engaged: 0, available: 0 },
-    vehicles: { engaged: 0, available: 0 },
-    hospitalLoad: 0,
-    sheltersActive: 0,
-    org: [],
-    decisions: [],
-    duty: [],
-  },
   plans: [],
   ics: [],
   reports: [],

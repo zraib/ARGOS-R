@@ -59,6 +59,9 @@ export default function CopilotBody() {
   const catalog = useArgos((s) => s.catalog);
   const alertLevel = useArgos((s) => s.alertLevel);
   const shelters = useArgos((s) => s.shelters);
+  const orsecBoard = useArgos((s) => s.orsecBoard);
+  const loadOrsec = useArgos((s) => s.loadOrsec);
+  const permissions = useArgos((s) => s.permissions);
   // Module prédictions risques IA → transmis dans AiContext (Couche1 + buildLlmUserMessage)
   const riskPredictions = useArgos((s) => s.riskPredictions);
   const selUnit = useArgos((s) => s.selUnit);
@@ -112,6 +115,12 @@ export default function CopilotBody() {
       alive = false;
     };
   }, [copilotOpen, loadAssistantStatus]);
+
+  // Le tableau ORSEC (plan, commandement, décisions) nourrit la synthèse ORSEC :
+  // relu à l'ouverture, sans requête pour un rôle qui ne le lit pas.
+  useEffect(() => {
+    if (copilotOpen) void loadOrsec();
+  }, [copilotOpen, loadOrsec, permissions]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -253,9 +262,9 @@ export default function CopilotBody() {
         quakes,
         dashStats,
         equipment: catalog.equipment,
-        // Tableau ORSEC des sources réelles (niveau, bilan, moyens) : plus la
-        // constante du catalogue, qui citait une opération qui n'existe pas.
-        orsec: buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, catalog }),
+        // Tableau ORSEC des sources réelles : niveau, bilan et moyens du poste,
+        // plan, commandement et décisions tenus par le serveur (`/orsec`).
+        orsec: buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, board: orsecBoard }),
         currentPath: path,
         currentIncidentId: enriched.targetIncidentId || pathInc || (selMarker?.kind === "inc" ? selMarker.id : undefined),
         riskPredictions,
@@ -385,7 +394,7 @@ export default function CopilotBody() {
         setBusy(false);
       }
     },
-    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, path, selMarker, status, moteur, modeleDemande, assistantStatus, riskPredictions, updateAi, a, t],
+    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, orsecBoard, path, selMarker, status, moteur, modeleDemande, assistantStatus, riskPredictions, updateAi, a, t],
   );
 
   /** « Afficher sur la carte » : sélectionner l'incident s'il existe, sinon centrer. */

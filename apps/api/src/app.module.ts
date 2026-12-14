@@ -21,6 +21,7 @@ import { RealtimeModule } from "@/modules/realtime/realtime.module";
 import { MissionsModule } from "@/modules/missions/missions.module";
 import { IncidentDashboardModule } from "@/modules/incident-dashboard/incident-dashboard.module";
 import { AssistantModule } from "@/modules/assistant/assistant.module";
+import { OrsecModule } from "@/modules/orsec/orsec.module";
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { AssistantModule } from "@/modules/assistant/assistant.module";
     MissionsModule,
     IncidentDashboardModule,
     AssistantModule,
+    OrsecModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis

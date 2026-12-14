@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOrsecBoard, orsecValue } from "@/lib/orsec";
+import { buildOrsecBoard, orsecValue, type OrsecBoardView } from "@/lib/orsec";
 import type { DashStats } from "@/lib/types";
 
 const vide = { alertLevel: 1 as const, dashStats: null, incidents: [], units: [], hospitals: [], shelters: [] };
@@ -13,6 +13,8 @@ describe("tableau ORSEC — sources réelles seulement", () => {
     expect(b.hospitalLoad).toBeNull();
     expect(b.sheltersActive).toBe(0);
     expect([b.org, b.decisions, b.duty]).toEqual([[], [], []]);
+    // Sans tableau lu, l'état du plan est inconnu, pas « non déclenché ».
+    expect(b.plan).toBeNull();
   });
 
   it("niveau, bilan, unités, effectifs, charge et abris viennent des données du poste", () => {
@@ -40,10 +42,36 @@ describe("tableau ORSEC — sources réelles seulement", () => {
     expect(buildOrsecBoard({ ...vide, dashStats, incidents: [{ casualties: { dead: 1, injured: 1, missing: 1 } }] }).casualties.dead).toBe(7);
   });
 
-  it("organigramme, décisions et permanence : ceux du catalogue quand il en porte", () => {
-    const org = [{ role: "COS", name: "Col. X" }];
-    const b = buildOrsecBoard({ ...vide, catalog: { orsec: { org, decisions: [], duty: [] } as never } });
-    expect(b.org).toEqual(org);
+  it("plan, organigramme, permanence et décisions viennent du tableau servi par /orsec", () => {
+    const board: OrsecBoardView = {
+      activation: { active: true, since: "2026-12-14T08:00:00Z", by: "opcom1", byName: "Col. A. Idrissi" },
+      organisation: [{ id: "P1", role: "COS", name: "Col. X" }],
+      duty: [{ id: "P2", role: "Officier de permanence", name: "Cdt. Y" }],
+      // La main courante arrive la plus récente d'abord.
+      journal: [
+        { id: "O-3", kind: "decision", at: "2026-12-14T09:30:00Z", author: "tacom1", authorName: "Cdt. Z", text: "Ouvrir un second PMA" },
+        { id: "O-2", kind: "decision", at: "2026-12-14T08:15:00Z", author: "opcom1", authorName: "", text: "Évacuer le quartier nord" },
+        { id: "O-1", kind: "activation", at: "2026-12-14T08:00:00Z", author: "opcom1", authorName: "Col. A. Idrissi", text: "" },
+      ],
+      journalTotal: 3,
+      canRecord: true,
+      canManage: false,
+    };
+    const b = buildOrsecBoard({ ...vide, board });
+    expect(b.plan).toEqual({ active: true, since: "2026-12-14T08:00:00Z", byName: "Col. A. Idrissi" });
+    expect(b.org).toEqual([{ role: "COS", name: "Col. X" }]);
+    expect(b.duty).toEqual([{ role: "Officier de permanence", name: "Cdt. Y" }]);
+    // Décisions seules, dans l'ordre du temps ; le matricule quand le nom manque.
+    expect(b.decisions.map((d) => [d.author, d.decision])).toEqual([
+      ["opcom1", "Évacuer le quartier nord"],
+      ["Cdt. Z", "Ouvrir un second PMA"],
+    ]);
+    expect(b.decisions[0].time).not.toBe("");
+  });
+
+  it("plan levé : non déclenché, sans date tant qu'il ne l'a jamais été", () => {
+    const board = { activation: { active: false }, organisation: [], duty: [], journal: [], journalTotal: 0, canRecord: false, canManage: false };
+    expect(buildOrsecBoard({ ...vide, board }).plan).toEqual({ active: false, since: null, byName: null });
   });
 
   it("« — » pour une valeur sans source", () => {

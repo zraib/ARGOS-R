@@ -174,6 +174,12 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           domainReload();
           return;
         }
+        if (e.kind === "orsec") {
+          // Le plan, l'organisation ou la main courante a changé : on relit le
+          // tableau, si on l'a déjà sous les yeux (sinon l'écran le lira).
+          if (get().orsecBoard) void get().loadOrsec();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

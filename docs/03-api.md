@@ -261,6 +261,16 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/forecasts/risk` | `dashboard:view` | Prédictions de risques : modèle de langage si son résultat est à jour, sinon moteur de règles |
 | `GET` | `/api/forecasts/situation` | `dashboard:view` | Conscience situationnelle : synthèse, menaces, tensions sur les moyens, recommandations |
 
+## orsec
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/orsec` | `orsec:view` | Tableau ORSEC : activation du plan, organisation, permanence, main courante |
+| `POST` | `/api/orsec/activation` | `orsec:update` | Déclencher ou lever le plan ORSEC (inscrit dans la main courante) — 409 si l'état est déjà celui demandé |
+| `POST` | `/api/orsec/decisions` | `orsec:create` | Consigner une décision dans la main courante (ajout seul : ni modification ni suppression) |
+| `PUT` | `/api/orsec/duty` | `orsec:update` | Remplacer la liste des officiers de permanence (liste complète) |
+| `PUT` | `/api/orsec/organisation` | `orsec:update` | Remplacer l'organigramme du commandement (liste complète) |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -274,7 +284,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-136 chemins · 168 opérations · 14 groupes.
+141 chemins · 173 opérations · 15 groupes.
 
 ## Modifier le contrat
 

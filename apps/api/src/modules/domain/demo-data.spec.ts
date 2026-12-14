@@ -114,8 +114,6 @@ describe("SEED_DEMO_DATA", () => {
     for (const k of ["movements", "roster", "workOrders", "triageZones", "victims", "damage", "plans", "ics", "reports"] as const) {
       expect(catalog[k]).toEqual([]);
     }
-    expect(catalog.orsec.org).toEqual([]);
-    expect(catalog.orsec.casualties).toEqual({ dead: 0, injured: 0, missing: 0, rescued: 0 });
 
     const comms = new m.comms.CommsService().all();
     expect(Object.values(comms.messages).flat()).toEqual([]);

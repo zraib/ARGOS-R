@@ -2471,6 +2471,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orsec": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tableau ORSEC : activation du plan, organisation, permanence, main courante */
+        get: operations["OrsecController_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orsec/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Déclencher ou lever le plan ORSEC (inscrit dans la main courante) — 409 si l'état est déjà celui demandé */
+        post: operations["OrsecController_activation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orsec/organisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer l'organigramme du commandement (liste complète) */
+        put: operations["OrsecController_organisation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orsec/duty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer la liste des officiers de permanence (liste complète) */
+        put: operations["OrsecController_duty"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orsec/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Consigner une décision dans la main courante (ajout seul : ni modification ni suppression) */
+        post: operations["OrsecController_decision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3582,6 +3667,26 @@ export interface components {
             /** @description Consigne du Copilot ; vide = celle d'IRIS. */
             systemPrompt?: string;
         };
+        ActivationDto: {
+            /** @description true : déclencher le plan ; false : le lever. */
+            active: boolean;
+        };
+        PostDto: {
+            /** @description Identifiant d'une ligne existante ; absent pour une ligne nouvelle. */
+            id?: string;
+            /** @description La fonction. */
+            role: string;
+            /** @description Qui la tient. */
+            name: string;
+        };
+        PostsDto: {
+            /** @description La liste complète, dans l'ordre d'affichage. */
+            posts: components["schemas"]["PostDto"][];
+        };
+        DecisionDto: {
+            /** @description La décision, telle qu'elle est consignée. */
+            text: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -3929,7 +4034,6 @@ export interface components {
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
             damage: components["schemas"]["DamageRecord"][];
-            orsec: components["schemas"]["OrsecBoard"];
             plans: components["schemas"]["PlanRecord"][];
             ics: components["schemas"]["IcsForm"][];
             reports: components["schemas"]["Report"][];
@@ -5047,44 +5151,53 @@ export interface components {
                 cancelled: number;
             };
         };
-        /** @description Tableau de bord du plan ORSEC : niveau, bilan, moyens engagés, organisation, décisions, permanence. */
-        OrsecBoard: {
-            planLevel: number;
-            activatedAt: string;
-            casualties: {
-                dead: number;
-                injured: number;
-                missing: number;
-                rescued: number;
-            };
-            units: {
-                engaged: number;
-                available: number;
-            };
-            personnel: {
-                engaged: number;
-                available: number;
-            };
-            vehicles: {
-                engaged: number;
-                available: number;
-            };
-            /** @description Charge hospitalière, en pourcentage. */
-            hospitalLoad: number;
-            sheltersActive: number;
-            org: {
-                role: string;
-                name: string;
-            }[];
-            decisions: {
-                time: string;
-                author: string;
-                decision: string;
-            }[];
-            duty: {
-                role: string;
-                name: string;
-            }[];
+        /** @description Le plan est-il déclenché, depuis quand, par qui. */
+        OrsecActivation: {
+            active: boolean;
+            /** @description Dernier changement d'état (ISO 8601) ; absent si le plan n'a jamais été déclenché. */
+            since?: string;
+            by?: string;
+            byName?: string;
+        };
+        /** @description Ce que l'écran reçoit. */
+        OrsecBoardView: {
+            activation: components["schemas"]["OrsecActivation"];
+            organisation: components["schemas"]["OrsecPost"][];
+            duty: components["schemas"]["OrsecPost"][];
+            /** @description Main courante, la plus récente d'abord, limitée aux `JOURNAL_PAGE` dernières. */
+            journal: components["schemas"]["OrsecEntry"][];
+            /** @description Entrées dans la main courante en tout. */
+            journalTotal: number;
+            /** @description Le compte peut consigner une décision (`orsec:create`). */
+            canRecord: boolean;
+            /** @description Le compte peut déclencher ou lever le plan, et tenir l'organisation (`orsec:update`). */
+            canManage: boolean;
+        };
+        /** @description Une entrée de la main courante. */
+        OrsecEntry: {
+            id: string;
+            kind: components["schemas"]["OrsecEntryKind"];
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            /** @description Matricule de l'auteur. */
+            author: string;
+            /** @description Nom de l'auteur au moment de l'entrée. */
+            authorName: string;
+            /** @description Texte de la décision ; vide pour l'activation et la levée (l'écran les nomme). */
+            text: string;
+        };
+        /**
+         * @description Nature d'une entrée de la main courante.
+         * @enum {string}
+         */
+        OrsecEntryKind: "activation" | "decision" | "stand_down";
+        /** @description Une fonction tenue par une personne (organigramme ou permanence). */
+        OrsecPost: {
+            id: string;
+            /** @description La fonction (« Directeur des opérations de secours »). */
+            role: string;
+            /** @description Qui la tient (« Gén. R. Alaoui »), en texte libre. */
+            name: string;
         };
         /** @description Profil du compte courant (identité + photo, pour la page profil). */
         OwnProfile: {
@@ -10405,6 +10518,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastRefresh"];
+                };
+            };
+        };
+    };
+    OrsecController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OrsecBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrsecBoardView"];
+                };
+            };
+        };
+    };
+    OrsecController_activation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivationDto"];
+            };
+        };
+        responses: {
+            /** @description OrsecBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrsecBoardView"];
+                };
+            };
+        };
+    };
+    OrsecController_organisation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostsDto"];
+            };
+        };
+        responses: {
+            /** @description OrsecBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrsecBoardView"];
+                };
+            };
+        };
+    };
+    OrsecController_duty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostsDto"];
+            };
+        };
+        responses: {
+            /** @description OrsecBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrsecBoardView"];
+                };
+            };
+        };
+    };
+    OrsecController_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionDto"];
+            };
+        };
+        responses: {
+            /** @description OrsecBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrsecBoardView"];
                 };
             };
         };

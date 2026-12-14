@@ -91,7 +91,8 @@ apps/web/src/
     ├── store.ts              le magasin Zustand : réunion des tranches
     ├── store/shared.ts       types de session/UI, clés de persistance, garde IA
     ├── store/slices/         session · ui · domain · seismic · map · missions
-    │                         · nrbc · realtime · ai · aviation
+    │                         · nrbc · realtime · ai · aviation · chat · flood
+    │                         · fire · wards · orsec
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
@@ -139,7 +140,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation/sismologie` | activité sismique CSEM/EMSC en direct |
 | `/anticipation/prediction` | conscience situationnelle et risques calculés |
 | `/anticipation/analytique` | indicateurs et graphiques |
-| `/anticipation/orsec` | tableau ORSEC : bilan, moyens, décisions, permanence |
+| `/anticipation/orsec` | tableau ORSEC : bilan et moyens du poste ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
 | `/anticipation/plans` | dépôt de plans et activation |
 | **Capacité** | |
 | `/capacite` | vue d'ensemble des moyens |
@@ -181,7 +182,7 @@ L'assistant IA n'a pas d'écran : c'est la fenêtre flottante (⌘K).
 
 ## 4. Store
 
-Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **dix
+Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **quinze
 tranches** typées (`lib/store/slices/*.ts`), chacune exportant son interface et
 son `StateCreator` ; `ArgosState` est leur réunion. Une tranche voit tout l'état
 par `set`/`get` mais **n'importe jamais une autre tranche** — elles ne
@@ -199,6 +200,11 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `realtime` | liaison SSE, présence, non-lus (lot COMMS) |
 | `ai` | journal du Copilot, état de l'assistant et modèle préféré, prévisions de risque et de situation lues sur l'API |
 | `aviation` | aéronefs inscrits et positions |
+| `chat` | conversations flottantes (têtes et fenêtres) |
+| `flood` | crues : prévisions et simulateur d'inondation (ADR 0010) |
+| `fire` | feux de forêt : simulateur de propagation (ADR 0011) |
+| `wards` | services de soins déclarés par établissement |
+| `orsec` | tableau ORSEC lu sur l'API (plan, organigramme, permanence, main courante) et ses gestes ; relu sur l'événement temps réel `orsec` (ADR 0018) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client
 généré. En développement, `window.__argos` expose le magasin pour inspection.
