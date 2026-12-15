@@ -572,14 +572,16 @@ les contrôleurs finit toujours par diverger d'une route à l'autre.
 |---|---|---|
 | `global` | superadmin, admin, stratégique | Le pays entier. La vue d'ensemble EST la fonction du rôle stratégique. |
 | `region` | wali | Les incidents de **sa** région administrative. Unités et réseau hospitalier restent nationaux (voir 15.3). |
-| `zone` | place d'armes | Incidents, unités et hôpitaux de campagne dans un rayon de **40 km** autour de sa ville. |
+| `zone` | place d'armes | Les incidents dans un rayon de **40 km** autour de sa ville. Unités et hôpitaux, fixes ou de campagne, restent nationaux. |
 | `incident` | OPCOM, TACOM, cellules bleue/verte/orange, resp. abri, resp. équipement | **Un seul** incident : celui sur lequel le compte est déployé. |
 | `entity` | resp. hôpital, resp. unité, resp. morgue | Tous les incidents où **leur** entité est engagée — ils servent plusieurs opérations à la fois. |
 
-Le filtrage est **serveur**. `GET /incidents`, `/units` et `/field-hospitals`
-passent par le service de visibilité : la carte, les listes et les compteurs du
-tableau de bord en héritent sans une ligne modifiée côté web. C'est ce qui évite
-qu'un écran oublié ne devienne une fuite.
+Le filtrage est **serveur**. `GET /incidents` passe par le service de
+visibilité : la carte, les listes et les compteurs du tableau de bord en
+héritent sans une ligne modifiée côté web. C'est ce qui évite qu'un écran
+oublié ne devienne une fuite. Les unités et les hôpitaux, fixes ou de campagne
+(ADR 0027), sont servis à tous leurs lecteurs : un moyen n'est pas un secret,
+un incident si.
 
 ### 14.2 Default-deny, jusqu'au bout
 

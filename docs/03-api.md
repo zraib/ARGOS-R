@@ -103,7 +103,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:archive` | Sortir un article du parc — dans SON parc uniquement |
 | `PATCH` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:update` | Modifier un article — dans SON parc uniquement |
 | `GET` | `/api/feed` | `dashboard:view` | Fil des événements |
-| `GET` | `/api/field-hospitals` | `hospinet:view` | Hôpitaux de campagne visibles. |
 | `GET` | `/api/floods/gauges` | `seismic:view` | Jauges du Maroc et leur dernier statut de crue (Flood Hub, proxy souverain, cache 15 min) |
 | `GET` | `/api/floods/gauges/{id}/forecast` | `seismic:view` | Dernière prévision émise pour une jauge, avec ses seuils d'alerte |
 | `GET` | `/api/floods/polygons/{id}` | `seismic:view` | Polygone d'inondation de Flood Hub (KML converti en GeoJSON) |
@@ -348,6 +347,16 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:archive` | Retirer un véhicule du parc |
 | `PATCH` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:update` | Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`) |
 
+## field-hospitals
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/field-hospitals` | `hospinet:view` | Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom |
+| `GET` | `/api/hospitals/{id}/field-hospitals` | `hospinet:view` | Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire |
+| `POST` | `/api/hospitals/{id}/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
+| `DELETE` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) |
+| `PATCH` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir) |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -361,7 +370,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-165 chemins · 210 opérations · 23 groupes.
+167 chemins · 214 opérations · 24 groupes.
 
 ## Modifier le contrat
 

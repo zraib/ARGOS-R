@@ -85,20 +85,15 @@ export function hospKind(h: Pick<Hospital, "kind" | "nom">): HospitalKind {
   return /militaire/i.test(h.nom) ? "mil" : "civ";
 }
 
-/** Catégorie d'un hôpital de campagne (militaire par défaut : « HMC »). */
-export function fieldKind(f: Pick<FieldHospital, "kind" | "nom">): HospitalKind {
-  return f.kind ?? (/^HCC/i.test(f.nom) ? "civ_field" : "mil_field");
-}
-
 /**
- * Identifiant d'un établissement, quel que soit son réseau.
+ * Identifiant d'une structure, quel que soit son réseau.
  *
- * Les hôpitaux de campagne portent `hid` là où les établissements fixes
- * portent `id` : sans cet accesseur, tout code manipulant l'union des deux
- * types compile mal ou lit `undefined` sur les structures de campagne.
+ * Un établissement fixe porte `id` (`H4`) ; un hôpital de campagne porte son
+ * propre identifiant (`FH-n`) et, dans `hid`, l'établissement qui l'a déployé.
+ * Les deux réseaux ont donc un `id` unique : c'est lui qui sert de clé.
  */
 export function hospId(h: Hospital | FieldHospital): string {
-  return "id" in h ? h.id : h.hid;
+  return h.id;
 }
 
 // ----------------------------------------------------------------------------

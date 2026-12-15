@@ -236,26 +236,6 @@ export interface Hospital {
   seeded?: boolean;
 }
 
-export interface FieldHospital {
-  hid: string;
-  nom: string;
-  cap: number;
-  occ: number;
-  statut: "op" | "partial";
-  depuis: string;
-  /** Réseau de rattachement : campagne militaire ou campagne civile. */
-  kind?: "mil_field" | "civ_field";
-  /** Position [lng, lat] sur la carte. Absente sur les sites enregistrés avant qu'elle soit portée. */
-  ll?: [number, number];
-  /**
-   * Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
-   * depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
-   * retire : la ligne est alors la sienne, et une montée de version du seed
-   * ne la remplace plus.
-   */
-  seeded?: boolean;
-}
-
 /**
  * Service de soins d'un établissement (réanimation, chirurgie, urgences…).
  * Piloté par le responsable de SON hôpital — le cantonnement est appliqué par

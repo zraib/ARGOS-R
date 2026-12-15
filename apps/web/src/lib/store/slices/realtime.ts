@@ -227,6 +227,15 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (open && unitIds.includes(open)) void get().loadRoster();
           return;
         }
+        if (e.kind === "fieldHospitals") {
+          // Un hôpital de campagne a changé : le réseau se relit, et la fiche
+          // ouverte si son établissement est de ceux-là.
+          void get().reloadFieldNetwork();
+          const hospitalIds = (e.data as { hospitalIds?: string[] }).hospitalIds ?? [];
+          const open = get().fieldBoardHospital;
+          if (open && hospitalIds.includes(open)) void get().loadFieldBoard();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

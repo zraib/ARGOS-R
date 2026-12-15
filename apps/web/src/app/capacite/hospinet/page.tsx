@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -24,6 +23,7 @@ import { HospinetAffecteurIA } from "@/components/health/HospinetAffecteurIA";
 import { occLabelKey, occLevel } from "@/components/health/parts/shared";
 import { HOSPITAL_KINDS, hospKind, hospitalTypeLabel, isReported, kindLabel, occupancyPct } from "@/lib/hospitals";
 import { HospitalDeathModal } from "@/components/morgue/HospitalDeathModal";
+import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
 import { freePlaces, nearestSites, sitesOfHospital } from "@/lib/morgue";
 import { api } from "@/lib/api";
 import type { HospitalKind, MortuaryRecord } from "@/lib/types";
@@ -334,7 +334,8 @@ export default function HospinetPage() {
    */
   function renderRecord() {
     if (!hosp) return null;
-    const { beds, fields } = hospitalDetail(hosp, fieldHosps, wardsByHosp[hosp.id], t);
+    const { beds } = hospitalDetail(hosp, wardsByHosp[hosp.id], t);
+    const fieldCount = fieldHosps.filter((f) => f.hid === hosp.id).length;
     const declare = isReported(hosp);
     const pct = occupancyPct(hosp);
     const level = pct === null ? null : occLevel(pct);
@@ -387,7 +388,7 @@ export default function HospinetPage() {
             { value: "staff", label: t.med_staff },
             { value: "beds", label: t.beds, count: beds.length },
             { value: "veh", label: t.vehicles },
-            { value: "field", label: t.field, count: fields.length },
+            { value: "field", label: t.field, count: fieldCount },
           ]}
         />
 
@@ -426,47 +427,9 @@ export default function HospinetPage() {
           </div>
         )}
 
-        {/* Hôpitaux de campagne : ceux que sert `/field-hospitals`. Le bouton
-            « Déployer un hôpital de campagne » est retiré : il n'ajoutait qu'une
-            entrée locale, perdue au rechargement et invisible des autres postes.
-            Il reviendra avec une route serveur (POST /field-hospitals). */}
-        {tab === "field" &&
-          (fields.length === 0 ? (
-            <EmptyState label={m.resp.no_field} />
-          ) : (
-            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {fields.map((f, i) => (
-                <li key={i} className="flex flex-col gap-3 rounded-xl border border-line bg-surface-2 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-start gap-2">
-                      <HealthGlyph kind={f.kind} size={20} />
-                      <h3 dir="auto" className="min-w-0 break-words text-sm font-semibold leading-snug text-fg [text-align:match-parent]">{f.nom}</h3>
-                    </div>
-                    <span className="shrink-0">
-                      <Badge type={f.badgeType} label={f.badgeLabel} />
-                    </span>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-2 text-[13px]">
-                    <div>
-                      <dt className="text-xs text-fg-3">{t.capacity}</dt>
-                      <dd className="font-semibold tabular-nums text-fg">{tpl(m.hospinet.beds_n, { n: nf(Number(f.cap)) })}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-fg-3">{t.since}</dt>
-                      <dd className="font-semibold text-fg">{f.depuis}</dd>
-                    </div>
-                  </dl>
-                  <div>
-                    <div className="mb-1.5 flex items-baseline justify-between text-xs">
-                      <span className="text-fg-2">{t.occupancy}</span>
-                      <span className={`font-semibold tabular-nums ${LOAD_TEXT[occLevel(f.pctNum)]}`}>{pourcent(Math.round(f.pctNum))}</span>
-                    </div>
-                    <ProgressBar value={f.pctNum} fill={LOAD_FILL[occLevel(f.pctNum)]} height="h-2" />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ))}
+        {/* Hôpitaux de campagne de l'établissement, tenus par le serveur
+            (ADR 0027) : déploiement, occupation déclarée, repli. */}
+        {tab === "field" && <FieldHospitalsPanel hospitalId={hosp.id} />}
 
         {/* Décès en établissement : le corps part vers un site mortuaire,
             réception à confirmer là-bas — la traçabilité commence ici. */}

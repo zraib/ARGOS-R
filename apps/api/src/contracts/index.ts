@@ -15,7 +15,6 @@
 import type {
   AlertLevel,
   FeedItem,
-  FieldHospital,
   Hospital,
   HospitalWard,
   Incident,
@@ -93,6 +92,7 @@ import type { AnalyticsView } from "@/modules/analytics/application/analytics.se
 import type { DispatchBoardView } from "@/modules/dispatch/application/dispatch.service";
 import type { InventoryBoardView } from "@/modules/inventory/application/inventory.service";
 import type { MembersView, VehiclesView } from "@/modules/roster/application/roster.service";
+import type { FieldBoardView, FieldHospital } from "@/modules/field-hospitals/application/field-hospitals.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -138,6 +138,7 @@ export interface ContractTypes {
   InventoryBoardView: InventoryBoardView;
   MembersView: MembersView;
   VehiclesView: VehiclesView;
+  FieldBoardView: FieldBoardView;
   Incident: Incident;
   IncidentDashboard: IncidentDashboard;
   IncidentDeleted: IncidentDeleted;

@@ -91,6 +91,8 @@ export type NewMemberBody = Json<NonNullable<paths["/api/units/{unitId}/members"
 export type MemberChangeBody = Json<NonNullable<paths["/api/units/{unitId}/members/{memberId}"]["patch"]["requestBody"]>>;
 export type NewVehicleBody = Json<NonNullable<paths["/api/units/{unitId}/vehicles"]["post"]["requestBody"]>>;
 export type VehicleChangeBody = Json<NonNullable<paths["/api/units/{unitId}/vehicles/{vehicleId}"]["patch"]["requestBody"]>>;
+export type NewFieldHospitalBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals"]["post"]["requestBody"]>>;
+export type FieldHospitalChangeBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals/{fid}"]["patch"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -517,6 +519,17 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.PATCH("/api/units/{unitId}/vehicles/{vehicleId}", { params: { path: { unitId, vehicleId } }, body }),
     removeUnitVehicle: (unitId: string, vehicleId: string) =>
       client.DELETE("/api/units/{unitId}/vehicles/{vehicleId}", { params: { path: { unitId, vehicleId } } }),
+
+    // --- hôpitaux de campagne d'un établissement (ADR 0027) ---
+    /** Ceux de l'établissement, repliés compris, avec ce que le compte peut y faire. */
+    getFieldBoard: (id: string) => client.GET("/api/hospitals/{id}/field-hospitals", { params: { path: { id } } }),
+    deployFieldHospital: (id: string, body: NewFieldHospitalBody) =>
+      client.POST("/api/hospitals/{id}/field-hospitals", { params: { path: { id } }, body }),
+    /** Champs, occupation (datée même inchangée), état : replier ou rouvrir. */
+    updateFieldHospital: (id: string, fid: string, body: FieldHospitalChangeBody) =>
+      client.PATCH("/api/hospitals/{id}/field-hospitals/{fid}", { params: { path: { id, fid } }, body }),
+    removeFieldHospital: (id: string, fid: string) =>
+      client.DELETE("/api/hospitals/{id}/field-hospitals/{fid}", { params: { path: { id, fid } } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

@@ -90,7 +90,6 @@ describe("SEED_DEMO_DATA", () => {
 
     expect(svc.listIncidents()).toEqual([]);
     expect(svc.listUnits()).toEqual([]);
-    expect(svc.listFieldHospitals()).toEqual([]);
     expect(svc.listWards()).toEqual([]);
     expect(svc.listShelters()).toEqual([]);
     expect(svc.listMorgues()).toEqual([]);
@@ -187,7 +186,6 @@ describe("SEED_DEMO_DATA", () => {
     expect(h.get(hIntact)?.reportedAt).toBeUndefined();
 
     expect(b.listWards().map((w) => w.id)).toEqual([wardOp]);
-    expect(b.listFieldHospitals()).toEqual([]);
     expect(b.listEquipment()).toEqual([]);
     expect(b.listShelters()).toEqual([]);
     expect(b.listMortuaryRegistry()).toEqual([]);
@@ -230,7 +228,7 @@ describe("SEED_DEMO_DATA", () => {
     const file = join(dir, "domain.json");
     const snap = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown> & { hospitals: Hospital[] };
     const strip = <T extends { seeded?: boolean; reportedAt?: string }>(rows: T[]) => rows.map(({ seeded: _s, reportedAt: _r, ...r }) => r);
-    for (const k of ["hospitals", "fieldHospitals", "wards", "shelters", "morgues", "mortuaryRecords", "equipment"]) {
+    for (const k of ["hospitals", "wards", "shelters", "morgues", "mortuaryRecords", "equipment"]) {
       snap[k] = strip(snap[k] as { seeded?: boolean }[]);
     }
     const snapAvant = structuredClone(snap.hospitals);

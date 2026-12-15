@@ -161,7 +161,6 @@ export interface Dict {
   
   cancel: string;
   
-  toast_field: string;
   not_provided: string;
   roster_not_provided: string;
   vehicles_not_provided: string;

@@ -12,7 +12,7 @@ import type {
   VehRoute,
 } from "@/lib/types";
 import { dispoLabel, incidentFill, sevBadge, stBadge } from "@/lib/helpers";
-import { fieldKind, hospKind, hospitalTypeLabel, kindDef, kindLong, type KindWording } from "@/lib/hospitals";
+import { hospKind, hospitalTypeLabel, kindDef, kindLong, type KindWording } from "@/lib/hospitals";
 import { FAMILY_PICTOGRAM, hazardSvgString } from "@/lib/hazard/pictograms";
 import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 import { tpl } from "@/lib/i18n/format";
@@ -135,7 +135,7 @@ export function hospMarkerHTML(h: Hospital, sel: boolean, w: MarkerWording): str
 }
 
 export function fieldMarkerHTML(f: FieldHospital, sel: boolean, w: MarkerWording): string {
-  return healthMarkerHTML(fieldKind(f), fieldMarkerName(f, w), sel);
+  return healthMarkerHTML(f.kind, fieldMarkerName(f, w), sel);
 }
 
 /**
@@ -220,7 +220,7 @@ export function hospMarkerName(h: Hospital, w: MarkerWording): string {
 }
 
 export function fieldMarkerName(f: FieldHospital, w: MarkerWording): string {
-  return tpl(w.c.mk_health, { nom: f.nom, type: kindLong(fieldKind(f), w.sante) });
+  return tpl(w.c.mk_health, { nom: f.nom, type: kindLong(f.kind, w.sante) });
 }
 
 /** Un poste se nomme par son code (OPCOM, ABRI…) et, s'il en a un, son libellé. */
