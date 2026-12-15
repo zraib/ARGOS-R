@@ -12,6 +12,11 @@ export const MAG_SCALE = [
   { key: "mag_strong", min: 5, range: "≥ 5", cls: "bg-danger-600 text-white" },
 ] as const;
 
+/** Séismes des dernières 24 heures : le même compte dans l'accueil, la veille et la sismologie. */
+export function quakesLast24h<Q extends { time: string }>(quakes: readonly Q[], now = Date.now()): Q[] {
+  return quakes.filter((q) => now - Date.parse(q.time) <= 24 * 3600 * 1000);
+}
+
 /** Classes de la pastille d'une magnitude : plus elle est forte, plus la teinte alerte. */
 export function magClass(m: number): string {
   let cls: string = MAG_SCALE[0].cls;

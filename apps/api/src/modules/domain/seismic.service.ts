@@ -41,6 +41,11 @@ const EMSC_URL = "https://www.seismicportal.eu/fdsnws/event/1/query";
 // incluses (min/max lat, min/max lon).
 const MOROCCO_BBOX = { minlatitude: 20.5, maxlatitude: 36.5, minlongitude: -17.5, maxlongitude: -1 };
 const TTL_MS = 30_000;
+/**
+ * Longueur de la liste. Le monde compte environ 150 séismes de magnitude 2,5 et
+ * plus par jour : à 100, « Dernières 24 h » affichait toujours 100.
+ */
+const LISTE_MAX = 400;
 
 interface EmscFeature {
   id?: string;
@@ -61,7 +66,7 @@ export class SeismicService {
    * boîte englobante nationale, sinon couverture mondiale. Retombe sur le cache
    * (même périmé) puis sur un tableau vide si la source est injoignable.
    */
-  async recent(minmag = 2.5, region: "morocco" | "world" = "world", limit = 100): Promise<SeismicEvent[]> {
+  async recent(minmag = 2.5, region: "morocco" | "world" = "world", limit = LISTE_MAX): Promise<SeismicEvent[]> {
     const key = `${region}|${minmag}|${limit}`;
     const hit = this.cache.get(key);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.data;

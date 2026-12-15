@@ -51,7 +51,7 @@ Node uniquement (exigence de souveraineté).
 | `npm run dev:api` / `npm run dev:web` | un seul service |
 | `npm run setup` | `npm install` dans `packages/api-client`, `apps/api`, `apps/web` |
 | `npm run typecheck` | `tsc --noEmit` sur l'API puis le web (`noUnusedLocals` / `noUnusedParameters` actifs) |
-| `npm test` | **la gate** : API (jest, 1142 tests, en séquence) puis web (vitest, 597 tests) |
+| `npm test` | **la gate** : API (jest, 1148 tests, en séquence) puis web (vitest, 597 tests) |
 | `npm run test:api` / `npm run test:web` | une seule suite |
 | `npm run build` | build de production API + web |
 | `npm run openapi` | exporte `apps/api/openapi.json` depuis le code (copie de travail, non versionnée) |
@@ -227,7 +227,7 @@ EMQX, martin, Traefik, mailpit) est dans `infra/compose/`.
 
 ```bash
 npm test              # API (jest --runInBand) puis web (vitest) — la gate
-npm run test:api      # 1142 tests, 133 suites
+npm run test:api      # 1148 tests, 133 suites
 npm run test:web      # 597 tests, 79 fichiers
 ```
 

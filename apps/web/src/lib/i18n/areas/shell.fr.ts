@@ -19,7 +19,7 @@ export const SHELL_FR = {
   // --- chiffres de l'accueil ---
   m_active_incidents: "Incidents actifs",
   m_critical: "Critiques",
-  m_quakes: "Séismes suivis",
+  m_quakes: "Séismes sur 24 h",
   m_units_ready: "Unités prêtes",
   m_mag_max: "Magnitude max.",
   m_beds_free_short: "Lits libres",

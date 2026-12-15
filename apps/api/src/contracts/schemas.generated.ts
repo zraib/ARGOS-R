@@ -2251,10 +2251,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "unit": {
         "type": "string",
         "enum": [
-          "delta_pct",
           "pct"
         ],
-        "description": "Nature d'une valeur numérique : pourcentage en points (`pct`) ou variation\nen points, signée (`delta_pct`). Sans elle, un nombre est un compte."
+        "description": "Nature d'une valeur numérique : pourcentage en points (`pct`). Sans elle,\nun nombre est un compte."
       },
       "linkedIncidentIds": {
         "type": "array",
@@ -8481,6 +8480,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
   "SituationalForecasts": {
     "type": "object",
     "properties": {
+      "computedAt": {
+        "type": "number",
+        "description": "Heure du calcul de ces chiffres : les délais ci-dessous partent de là, même quand la synthèse du modèle est plus ancienne."
+      },
       "ttgMinutes": {
         "type": "number",
         "description": "⏱️ Temps avant saturation globale estimée (minutes). Infini → MAX_SAFE + flag."
@@ -8561,9 +8564,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "total": {
             "type": "number"
           },
-          "picDansMinutes": {
-            "type": "number"
-          },
           "tendance": {
             "type": "string",
             "enum": [
@@ -8575,7 +8575,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "required": [
           "total",
-          "picDansMinutes",
           "tendance"
         ],
         "description": "📈 Flux patients prédit 6 prochaines heures."
@@ -8626,6 +8625,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
+      "computedAt",
       "ttgMinutes",
       "ttgStable",
       "redirection",

@@ -9,6 +9,7 @@
 // Un chiffre que le rôle ne peut pas lire n'apparaît pas : un « 0 » laisserait
 // croire que rien ne se passe.
 
+import { quakesLast24h } from "@/app/anticipation/_parts/quakes";
 import { useArgos, useModules } from "@/lib/store";
 import { isActiveIncident, isSimulable } from "@/lib/derive";
 import type { SectionKey } from "@/lib/nav";
@@ -57,7 +58,7 @@ export function useSectionFigures(): Record<SectionKey, SectionFigure[]> {
         : feed === "idle" || permissions === null
           ? [inconnu(sh.m_quakes), inconnu(sh.m_mag_max)]
           : [
-              { label: sh.m_quakes, value: n(quakes.length) },
+              { label: sh.m_quakes, value: n(quakesLast24h(quakes).length) },
               maxMag > 0 ? { label: sh.m_mag_max, value: maxMag.toFixed(1) } : inconnu(sh.m_mag_max),
             ];
 

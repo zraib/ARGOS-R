@@ -22,7 +22,6 @@ export function HotspotsBars({ data, totalIncidents }: { data: SituationalAwaren
   const fmt = useFormat();
   if (!data.length) return <EmptyState label={m.situational.no_hotspot} />;
 
-  const max = Math.max(...data.map((d) => d.poids), 0.3);
   const nTotal = Math.max(1, totalIncidents);
 
   return (
@@ -63,7 +62,7 @@ export function HotspotsBars({ data, totalIncidents }: { data: SituationalAwaren
             {/* part du risque national */}
             <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
               <span className="text-xs text-fg-2">{m.situational.hb_share}</span>
-              <span className="text-xs font-semibold tabular-nums text-fg">{fmt.pct(Math.round((h.poids / max) * 100))}</span>
+              <span className="text-xs font-semibold tabular-nums text-fg">{fmt.pct(Math.round(h.poids * 100))}</span>
             </div>
           </li>
         );

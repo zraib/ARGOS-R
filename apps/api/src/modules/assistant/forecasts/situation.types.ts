@@ -90,7 +90,7 @@ export type Hotspot = {
   typeInc: string;
   sev: "high" | "medium" | "low";
   ll: [number, number];
-  poids: number; // 0..1 (importance relative)
+  poids: number; // 0..1 : part du total national, pondérée par la gravité
   nIncidents: number;
 };
 
@@ -102,10 +102,10 @@ export type CriticalFactor = {
   /** Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte. */
   value?: number | string;
   /**
-   * Nature d'une valeur numérique : pourcentage en points (`pct`) ou variation
-   * en points, signée (`delta_pct`). Sans elle, un nombre est un compte.
+   * Nature d'une valeur numérique : pourcentage en points (`pct`). Sans elle,
+   * un nombre est un compte.
    */
-  unit?: "pct" | "delta_pct";
+  unit?: "pct";
   linkedIncidentIds?: string[];
   linkedHospitalIds?: string[];
 };
@@ -132,6 +132,8 @@ export type NextRisk = {
 
 // ---------- 6 INDICATEURS PRÉDICTIFS EXCLUSIFS À LA CS (redondance ZÉRO avec KPI dashboard) ----------
 export type SituationalForecasts = {
+  /** Heure du calcul de ces chiffres : les délais ci-dessous partent de là, même quand la synthèse du modèle est plus ancienne. */
+  computedAt: number;
   /** ⏱️ Temps avant saturation globale estimée (minutes). Infini → MAX_SAFE + flag. */
   ttgMinutes: number;
   /** Drapeau si situation stable (temps infini → vrai). */
@@ -142,7 +144,7 @@ export type SituationalForecasts = {
     nom: string;
     ville?: string;
     occPctNow: number; // 0..1 (actuellement)
-    minutesUntilSat: number; // estim. avant 95% si tendance (ou 0 si déjà > 95%)
+    minutesUntilSat: number; // avant 95 % au rythme des admissions attendues ; 0 si déjà saturé, plafonné à 48 h
     alreadySat: boolean;
   };
   /** 🏕️ Besoin HMC prédictif d'ici 6h (nombre + lits). */
@@ -159,7 +161,6 @@ export type SituationalForecasts = {
   /** 📈 Flux patients prédit 6 prochaines heures. */
   flux6h: {
     total: number;
-    picDansMinutes: number; // heure pic
     tendance: "↗ stable" | "↗ en hausse" | "↘ en baisse";
   };
   /** 📦 Stock critique (issues de catalog.equipment : stock<threshold ou cond=oos). */

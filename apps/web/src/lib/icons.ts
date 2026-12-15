@@ -36,7 +36,6 @@ export const NAV_ICONS = {
 export const FLUX_ICONS = {
   activity: "M3 12h4l3-8 4 16 3-8h4",
   clock: "M12 3a9 9 0 100 18 9 9 0 000-18z M12 8v4l3 2",
-  depth: "M12 3v12 M8 11l4 4 4-4 M4 20h16",
   alert: "M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z",
   thermometer: "M14 5a2 2 0 00-4 0v9a3.5 3.5 0 104 0V5z M12 14V8",
   droplet: "M12 3c3.5 4.5 6 7.5 6 11a6 6 0 01-12 0c0-3.5 2.5-6.5 6-11z",

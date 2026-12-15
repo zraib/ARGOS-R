@@ -6,7 +6,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { useModules } from "@/lib/store";
 import type { SituationalAwareness } from "@/lib/ai/situational/types";
 import { saText } from "@/lib/ai/situational/text";
-import { BADGE, cn, LEVEL_META, TONE_CLS, fmtDur, type ToneFill } from "@/components/dashboard/situational/shared";
+import { BADGE, cn, LEVEL_META, TONE_CLS, type ToneFill } from "@/components/dashboard/situational/shared";
 import { Icon } from "@/components/dashboard/situational/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { ScoreGauge } from "@/components/dashboard/situational/ScoreGauge";
@@ -59,6 +59,8 @@ export function ShellInner({
   /** Patients attendus : toujours signé, « +42 ». */
   const fluxAttendu = `+${fmt.n(flux.total)}`;
   const ruptures = stock.ruptures.map((r) => saText(r, a.pred.sa, fmt));
+  /** La liste ne cite que les quatre articles les plus touchés ; le compte, lui, est complet. */
+  const nRuptures = stock.meta?.nRuptures ?? ruptures.length;
 
   const chiffres: { label: string; value: string }[] = [
     { label: a.pred.kpi_incidents, value: fmt.n(sa.totalIncidents) },
@@ -166,7 +168,7 @@ export function ShellInner({
 
       {/* ==== Ce qui vient : anticipations, flux, stocks ==== */}
       <Panel title={m.situational.anticipations} actions={<Meta>{a.pred.forecast_window}</Meta>}>
-        <ForeBars forecasts={sa.predictions} generatedAt={sa.generatedAt} debug={sa} />
+        <ForeBars forecasts={sa.predictions} debug={sa} />
       </Panel>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -174,7 +176,7 @@ export function ShellInner({
           <MetricBar
             icon="activity"
             title={tendance}
-            subtitle={tpl(a.pred.peak_in, { d: fmtDur(flux.picDansMinutes, a.pred) })}
+            subtitle={a.pred.flow_basis}
             big={fluxAttendu}
             bigUnit={flux.total === 1 ? a.pred.patient_one : a.pred.patients}
             pct={Math.max(0, Math.min(100, (flux.total / 300) * 100))}
@@ -186,8 +188,8 @@ export function ShellInner({
             icon="package"
             title={stock.niveau === "alerte" ? m.situational.stock_critical : stock.niveau === "attention" ? m.situational.stock_moderate : m.situational.stock_nominal}
             subtitle={ruptures.length ? ruptures.slice(0, 3).join(" · ") : m.situational.stock_nominal}
-            big={fmt.n(ruptures.length)}
-            bigUnit={ruptures.length > 1 ? a.pred.break_many : ruptures.length === 1 ? a.pred.break_one : undefined}
+            big={fmt.n(nRuptures)}
+            bigUnit={nRuptures > 1 ? a.pred.break_many : nRuptures === 1 ? a.pred.break_one : undefined}
             pct={stock.niveau === "alerte" ? 95 : stock.niveau === "attention" ? 65 : 15}
             ton={tonStock}
           />

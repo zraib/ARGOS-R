@@ -21,7 +21,7 @@ import { Pill } from "@/components/ui/Pill";
 import { TD, TR } from "@/components/ui/Table";
 import { FLUX_ICONS, UI_ICONS } from "@/lib/icons";
 import { LivePill, SourceNote, StatTile as FluxStatTile, ToggleChip } from "@/components/flux/FluxUI";
-import { fmtUTC, magClass, MAG_SCALE } from "@/app/anticipation/_parts/quakes";
+import { fmtUTC, magClass, MAG_SCALE, quakesLast24h } from "@/app/anticipation/_parts/quakes";
 import { pointInMorocco } from "@/lib/map/morocco";
 import type { SeismicEvent } from "@/lib/types";
 import { HREF } from "@/lib/nav";
@@ -47,6 +47,9 @@ const MINMAGS = ["2.5", "3", "4", "5"] as const;
 const TH = "px-4 py-3 text-start text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 const MAG_CHIP = "inline-flex h-8 min-w-[3rem] shrink-0 items-center justify-center rounded-lg px-2 text-sm font-semibold tabular-nums";
 
+/** Lignes affichées d'abord, puis ajoutées à chaque « Afficher la suite ». */
+const PAGE = 50;
+
 export default function SeismologiePage() {
   const lang = useArgos((s) => s.lang);
   const f = FLUX[lang];
@@ -54,6 +57,7 @@ export default function SeismologiePage() {
   const fmt = useFormat();
   const router = useRouter();
   const quakes = useArgos((s) => s.quakes);
+  const feed = useArgos((s) => s.quakesFeed);
   const quakesOn = useArgos((s) => s.quakesOn);
   const minmag = useArgos((s) => s.quakesMinMag);
   const region = useArgos((s) => s.quakesRegion);
@@ -62,25 +66,27 @@ export default function SeismologiePage() {
   const loadQuakes = useArgos((s) => s.loadQuakes);
   const focusQuake = useArgos((s) => s.focusQuake);
   const [loading, setLoading] = useState(false);
+  const [shown, setShown] = useState(PAGE);
   const [openId, setOpenId] = useState<string | null>(null); // ligne dépliée
 
   // Chargement initial + rechargement à chaque changement de filtre.
   useEffect(() => {
     let alive = true;
     setLoading(true);
+    setShown(PAGE);
     void loadQuakes().finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [loadQuakes, minmag, region]);
 
   const strongest = useMemo(() => (quakes.length ? quakes.reduce((x, y) => (y.mag > x.mag ? y : x)) : null), [quakes]);
-  const last24 = useMemo(() => {
-    const cut = Date.now() - 24 * 3600 * 1000;
-    return quakes.filter((q) => new Date(q.time).getTime() >= cut).length;
-  }, [quakes]);
-  const avgDepth = useMemo(() => {
-    if (!quakes.length) return null;
-    return Math.round(quakes.reduce((s, q) => s + Math.abs(q.depth), 0) / quakes.length);
-  }, [quakes]);
+  const last24 = useMemo(() => quakesLast24h(quakes).length, [quakes]);
+  const national = useMemo(() => quakes.filter((q) => pointInMorocco(q.lon, q.lat)).length, [quakes]);
+  /** La liste va du plus récent au plus ancien : sa dernière ligne dit la période couverte. */
+  const oldest = quakes.at(-1);
+  const visibles = quakes.slice(0, shown);
+  /** Flux coupé et rien en mémoire : un compte à zéro serait un mensonge. */
+  const down = feed === "down" && quakes.length === 0;
+  const compte = (v: number) => (down || loading && quakes.length === 0 ? "—" : fmt.n(v));
 
   const seeOnMap = (ev: SeismicEvent) => { focusQuake(ev); router.push(HREF.map); };
   const refresh = () => { setLoading(true); void loadQuakes().finally(() => setLoading(false)); };
@@ -109,15 +115,16 @@ export default function SeismologiePage() {
     loading ? (
       <p role="status" className="px-4 py-10 text-center text-sm text-fg-3">{a.seis.loading}</p>
     ) : (
-      <div className="p-4"><EmptyState label={a.seis.empty} /></div>
+      <div className="p-4"><EmptyState label={down ? a.seis.down : a.seis.empty} /></div>
     );
 
   return (
     <div className="flex flex-col gap-4">
       {/* 1. Chiffres clés */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={FLUX_ICONS.activity} tint="blue" label={a.watch.quakes_count} value={fmt.n(quakes.length)} />
-        <StatTile icon={FLUX_ICONS.clock} tint="gray" label={f.seis_last24} value={fmt.n(last24)} />
+        <StatTile icon={FLUX_ICONS.activity} tint="blue" label={a.seis.listed} value={compte(quakes.length)} sub={oldest ? tpl(a.seis.since, { d: fmt.dayShort(oldest.time) }) : undefined} />
+        <StatTile icon={FLUX_ICONS.clock} tint="gray" label={f.seis_last24} value={compte(last24)} />
+        <StatTile icon={UI_ICONS.map} tint="gray" label={a.seis.national_count} value={compte(national)} />
         <FluxStatTile
           icon={FLUX_ICONS.alert}
           iconWrap={strongest && strongest.mag >= 5 ? "bg-danger-500/15 text-red-700 dark:text-danger-400" : "bg-amber-500/15 text-amber-800 dark:text-amber-400"}
@@ -125,7 +132,6 @@ export default function SeismologiePage() {
           value={strongest ? `M ${strongest.mag.toFixed(1)}` : "—"}
           sub={strongest ? <span dir="auto">{strongest.region}</span> : undefined}
         />
-        <StatTile icon={FLUX_ICONS.depth} tint="gray" label={a.seis.depth_avg} value={avgDepth != null ? fmt.n(avgDepth) : "—"} sub={avgDepth != null ? f.seis_km : undefined} />
       </div>
 
       {/* 2. Barre d'outils : le périmètre à gauche, le temps réel à droite. Tout
@@ -147,7 +153,7 @@ export default function SeismologiePage() {
           options={MINMAGS.map((v) => ({ value: v, label: `M ≥ ${v}` }))}
         />
         <div className="ms-auto flex flex-wrap items-center gap-2">
-          <LivePill label={f.seis_live} />
+          {feed === "down" ? <Pill tone="amber" label={a.seis.down_title} /> : <LivePill label={f.seis_live} />}
           <ToggleChip on={quakesOn} onClick={() => setQuakesOn(!quakesOn)} label={f.seis_layer} />
           <button type="button" onClick={refresh} disabled={loading} className="btn-secondaire min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]">
             <Icon path={UI_ICONS.refreshCw} size={15} className={loading ? "animate-spin motion-reduce:animate-none" : ""} />
@@ -177,7 +183,7 @@ export default function SeismologiePage() {
               </tr>
             </thead>
             <tbody>
-              {quakes.map((q) => {
+              {visibles.map((q) => {
                 const open = openId === q.id;
                 return (
                   <Fragment key={q.id}>
@@ -240,7 +246,7 @@ export default function SeismologiePage() {
             empty
           ) : (
             <ul className="flex flex-col gap-2 p-3">
-              {quakes.map((q) => {
+              {visibles.map((q) => {
                 const open = openId === q.id;
                 return (
                   <li key={q.id} className="overflow-hidden rounded-xl border border-line">
@@ -275,6 +281,13 @@ export default function SeismologiePage() {
             </ul>
           )}
         </div>
+        {quakes.length > shown && (
+          <div className="flex justify-center border-t border-line p-3">
+            <button type="button" className="btn-secondaire min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]" onClick={() => setShown((v) => v + PAGE)}>
+              {tpl(a.seis.more, { n: fmt.n(quakes.length - shown) })}
+            </button>
+          </div>
+        )}
       </Panel>
 
       {/* Échelle de magnitude et source : la couleur d'une pastille s'explique ici. */}

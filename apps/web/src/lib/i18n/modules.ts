@@ -674,7 +674,7 @@ export interface ModulesDict {
     fb_saturated: string;
     fb_pct_now: string;
     fb_pct_in: string;
-    fb_pct: string;
+    fb_pct_beyond: string;
     fb_capacity_ok: string;
     fb_no_hmc: string;
     fb_hmc_needed: string;
@@ -682,11 +682,8 @@ export interface ModulesDict {
     fb_hmc_recommended: string;
     fb_beds: string;
     fb_redirectable_beds: string;
-    fb_chu_switchable: string;
+    fb_receiving: string;
     fb_no_switch: string;
-    fb_theoretical_beds: string;
-    fb_beds_chu: string;
-    fb_switch_limited: string;
     fb_ttg: string;
     fb_next_sat: string;
     fb_hmc_need: string;
