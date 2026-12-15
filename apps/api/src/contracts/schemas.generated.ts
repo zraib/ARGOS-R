@@ -1806,6 +1806,37 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "roles"
     ]
   },
+  "DispatchBoardView": {
+    "description": "Ce que l'écran reçoit.",
+    "type": "object",
+    "properties": {
+      "needs": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NeedView"
+        },
+        "description": "Les besoins des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui sont sortis de la file."
+      },
+      "canCreate": {
+        "type": "boolean",
+        "description": "Le compte peut inscrire un besoin (`dispatch:create`)."
+      },
+      "canEdit": {
+        "type": "boolean",
+        "description": "Le compte peut annuler un besoin (`dispatch:update`)."
+      },
+      "canEngage": {
+        "type": "boolean",
+        "description": "Le compte peut servir un besoin, c'est-à-dire émettre un ordre (`dispatch:update` et `missions:create`)."
+      }
+    },
+    "required": [
+      "needs",
+      "canCreate",
+      "canEdit",
+      "canEngage"
+    ]
+  },
   "EquipCondition": {
     "type": "string",
     "enum": [
@@ -4271,6 +4302,224 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "tracker"
     ]
   },
+  "NeedAssignment": {
+    "description": "L'engagement qui sert le besoin.",
+    "type": "object",
+    "properties": {
+      "unitId": {
+        "type": "string"
+      },
+      "unitName": {
+        "type": "string",
+        "description": "Nom de l'unité au moment de l'engagement."
+      },
+      "missionId": {
+        "type": "string",
+        "description": "L'ordre émis vers l'unité (mission « M-… »)."
+      },
+      "at": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "unitId",
+      "unitName",
+      "missionId",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "NeedEvent": {
+    "description": "Un geste sur le besoin.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/NeedEventKind"
+      },
+      "at": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "unitId": {
+        "type": "string",
+        "description": "Unité engagée (servi) ou dont l'ordre est tombé (revenu dans la file)."
+      },
+      "missionId": {
+        "type": "string",
+        "description": "L'ordre émis (servi) ou tombé (revenu dans la file)."
+      },
+      "cause": {
+        "type": "string",
+        "enum": [
+          "cancelled",
+          "declined"
+        ],
+        "description": "Pourquoi le besoin est revenu dans la file."
+      },
+      "note": {
+        "type": "string",
+        "description": "Motif : de l'engagement, de l'annulation, ou du refus de l'unité."
+      }
+    },
+    "required": [
+      "kind",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "NeedEventKind": {
+    "description": "Nature d'un geste de l'historique.",
+    "type": "string",
+    "enum": [
+      "cancelled",
+      "created",
+      "reopened",
+      "served"
+    ]
+  },
+  "NeedKind": {
+    "description": "Nature du besoin : logistique, évacuation sanitaire, abris.",
+    "type": "string",
+    "enum": [
+      "evac",
+      "logistics",
+      "shelter"
+    ]
+  },
+  "NeedStatus": {
+    "description": "Où en est le besoin : dans la file, servi, annulé.",
+    "type": "string",
+    "enum": [
+      "cancelled",
+      "open",
+      "served"
+    ]
+  },
+  "NeedUrgency": {
+    "description": "Urgence, de la plus forte à la plus faible.",
+    "type": "string",
+    "enum": [
+      "high",
+      "medium",
+      "urgent"
+    ]
+  },
+  "NeedView": {
+    "description": "Un besoin tel que l'écran le reçoit : sans le marqueur de démonstration, avec la nature de son incident.",
+    "allOf": [
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "« REQ-<n> », attribué par le serveur."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NeedEvent"
+            },
+            "description": "Gestes, du plus ancien au plus récent."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NeedKind"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NeedStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Création (ISO 8601) et auteur."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Dernier geste (ISO 8601)."
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/NeedUrgency"
+          },
+          "label": {
+            "type": "string",
+            "description": "Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »)."
+          },
+          "target": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Où servir le besoin [longitude, latitude]."
+          },
+          "served": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NeedAssignment"
+              }
+            ],
+            "nullable": true,
+            "description": "L'engagement en cours ; null tant que le besoin n'est pas servi."
+          },
+          "cancelNote": {
+            "type": "string",
+            "description": "Motif de l'annulation ; vide tant que le besoin n'est pas annulé."
+          }
+        },
+        "required": [
+          "id",
+          "history",
+          "kind",
+          "incidentId",
+          "status",
+          "createdAt",
+          "by",
+          "byName",
+          "updatedAt",
+          "urgency",
+          "label",
+          "target",
+          "served",
+          "cancelNote"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "incidentType": {
+            "type": "string",
+            "description": "Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues."
+          }
+        },
+        "required": [
+          "incidentType"
+        ]
+      }
+    ]
+  },
   "NextRisk": {
     "type": "object",
     "properties": {
@@ -5527,56 +5776,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "v",
       "region",
       "ll"
-    ]
-  },
-  "QueueItem": {
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "kind": {
-        "type": "string",
-        "enum": [
-          "evac",
-          "logistics",
-          "shelter"
-        ]
-      },
-      "label": {
-        "type": "string"
-      },
-      "incidentId": {
-        "type": "string"
-      },
-      "target": {
-        "type": "array",
-        "items": {
-          "type": "number"
-        },
-        "minItems": 2,
-        "maxItems": 2
-      },
-      "type": {
-        "type": "string"
-      },
-      "urgency": {
-        "type": "string",
-        "enum": [
-          "high",
-          "medium",
-          "urgent"
-        ]
-      }
-    },
-    "required": [
-      "id",
-      "kind",
-      "label",
-      "incidentId",
-      "target",
-      "type",
-      "urgency"
     ]
   },
   "RecordChange": {

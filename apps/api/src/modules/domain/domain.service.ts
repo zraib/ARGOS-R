@@ -15,7 +15,6 @@ import {
   MORTUARY_RECORD_SEEDS,
   MORTUARY_SEED_DRIFT,
   MOVEMENT_SEEDS,
-  QUEUE_SEEDS,
   SEED_INCIDENTS,
   SEED_UNITS,
   VEH_ROUTE_SEEDS,
@@ -40,9 +39,9 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 
 // Les types du domaine vivent dans domain.types.ts ; ré-exportés ici pour les
 // importateurs existants (contrôleurs, autres modules).
-export type { Incident, SubIncident, Unit, Sitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, QueueItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
+export type { Incident, SubIncident, Unit, Sitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, QueueItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType, VehRoute } from "@/modules/domain/domain.types";
+import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType, VehRoute } from "@/modules/domain/domain.types";
 import { checkPost, type PostLookup } from "@/modules/domain/post.rules";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
 
@@ -1800,15 +1799,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return this.feed.slice(0, 8);
   }
 
-  /** File des besoins de démonstration — aucune n'est semée sans démonstration. */
-  private readonly queue: QueueItem[] = this.demo ? structuredClone(QUEUE_SEEDS) : [];
-
   /** Mouvements de transport de démonstration — ARGOS ne suit pas encore de vrais convois. */
   private readonly movements: TransportMovement[] = this.demo ? structuredClone(MOVEMENT_SEEDS) : [];
-
-  listQueue(): QueueItem[] {
-    return this.queue;
-  }
 
   listMovements(): TransportMovement[] {
     return this.movements;

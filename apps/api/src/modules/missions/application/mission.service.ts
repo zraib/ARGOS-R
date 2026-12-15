@@ -12,7 +12,7 @@
 // contrôleur, le domaine tranche sur la mission elle-même.
 // ============================================================================
 
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
   Mission,
   type MissionActor,
@@ -42,8 +42,15 @@ export interface MissionList {
   missions: MissionSnapshot[];
 }
 
+/** Un module qui suit les transitions (la file du répartiteur, par exemple). */
+export type MissionObserver = (event: MissionEvent) => void | Promise<void>;
+
 @Injectable()
 export class MissionService {
+  private readonly logger = new Logger("Missions");
+  /** Modules inscrits au démarrage ; le service ne sait pas ce qu'ils font des transitions. */
+  private readonly observers: MissionObserver[] = [];
+
   constructor(
     @Inject(MISSION_REPOSITORY) private readonly repo: MissionRepository,
     @Inject(MISSION_CLOCK) private readonly clock: Clock,
@@ -91,6 +98,16 @@ export class MissionService {
     const { mission, before } = await this.load(id);
     mission.cancel(actor, reason, this.clock.now());
     return this.persistAndPublish(mission, "mission.cancelled", before, actor.userId);
+  }
+
+  /**
+   * Inscrit un module qui suit les transitions. Même inversion que la cascade
+   * des incidents : c'est le module dépendant qui vient s'inscrire, les
+   * missions ignorent qui les écoute. Un abonné qui échoue est signalé, jamais
+   * propagé : la transition est déjà enregistrée.
+   */
+  observe(observer: MissionObserver): void {
+    this.observers.push(observer);
   }
 
   /** Missions correspondant aux critères. */
@@ -159,13 +176,21 @@ export class MissionService {
   ): Promise<MissionSnapshot> {
     const snapshot = mission.snapshot();
     await this.repo.save(snapshot);
-    await this.events.publish({
+    const event: MissionEvent = {
       type,
       mission: snapshot,
       ...(from ? { from } : {}),
       ...(actor ? { actor } : {}),
       at: this.clock.now().toISOString(),
-    });
+    };
+    await this.events.publish(event);
+    for (const observer of this.observers) {
+      try {
+        await observer(event);
+      } catch (e) {
+        this.logger.warn(`Suivi de ${type} impossible : ${(e as Error).message}`);
+      }
+    }
     return snapshot;
   }
 }

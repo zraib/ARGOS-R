@@ -6,7 +6,6 @@ import type {
   Incident,
   MorgueSite,
   MortuaryRecord,
-  QueueItem,
   TransportMovement,
   Unit,
   VehRoute,
@@ -492,15 +491,6 @@ export const FEED_SEEDS: FeedItem[] = [
   { time: "06:55", c: "bg-blue-500", txt: "EVASAN : 14 blessés graves transférés vers HM Avicenne" },
   { time: "06:48", c: "bg-green-500", txt: "HMC Amizmiz opérationnel — capacité 60 lits" },
   { time: "06:42", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
-];
-
-/** File des besoins de démonstration — rattachée aux incidents que le jeu sème (INC-2616, INC-2617). */
-export const QUEUE_SEEDS: QueueItem[] = [
-  { id: "REQ-5012", kind: "evac", label: "Évacuation 14 blessés graves — Douar Tnirt", incidentId: "INC-2616", target: [-8.36, 31.05], type: "earthquake", urgency: "urgent" },
-  { id: "REQ-5011", kind: "logistics", label: "Groupes électrogènes + éclairage — PC Amizmiz", incidentId: "INC-2616", target: [-8.25, 31.22], type: "earthquake", urgency: "high" },
-  { id: "REQ-5009", kind: "shelter", label: "Renfort tentes & vivres — abris Talat N'Yaaqoub", incidentId: "INC-2616", target: [-8.26, 30.98], type: "earthquake", urgency: "high" },
-  { id: "REQ-5007", kind: "logistics", label: "Pompage & potabilisation — crues Ourika", incidentId: "INC-2617", target: [-7.79, 31.32], type: "flood", urgency: "medium" },
-  { id: "REQ-5004", kind: "evac", label: "Rotation EVASAN — point de tri Tizi N'Test", incidentId: "INC-2616", target: [-8.2, 30.9], type: "earthquake", urgency: "urgent" },
 ];
 
 export const MOVEMENT_SEEDS: TransportMovement[] = [

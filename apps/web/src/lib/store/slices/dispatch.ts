@@ -1,0 +1,136 @@
+// ============================================================================
+// lib/store/slices/dispatch.ts — la file du répartiteur tenue par le serveur (ADR 0024)
+//
+// Tranche du magasin Zustand. Le serveur garde les besoins ; chaque geste
+// (inscrire, servir, annuler) renvoie les besoins que le compte voit, qui
+// remplacent ceux du magasin. Servir un besoin émet un ordre : les
+// engagements sont relus aussitôt. Les autres postes l'apprennent par le flux
+// temps réel (`dispatch`), qui relance `loadDispatch` ; c'est aussi par lui
+// qu'un besoin revient dans la file quand son ordre tombe.
+// ============================================================================
+
+import type { StateCreator } from "zustand";
+import type { ArgosState } from "@/lib/store";
+import { api } from "@/lib/api";
+import type { NewNeedBody, ServeNeedBody } from "@/lib/api-client";
+import { mayRead } from "@/lib/permissions";
+import { createdNeedId, type DispatchBoardView } from "@/lib/data/dispatch";
+
+/** Pourquoi un geste n'a pas abouti. */
+export type DispatchFailure = "denied" | "missing" | "invalid" | "conflict" | "network";
+export type DispatchResult = { ok: true } | { ok: false; reason: DispatchFailure; message?: string };
+
+export interface DispatchSlice {
+  /** La file servie par `/dispatch/needs` ; `null` tant qu'elle n'a pas été lue (ou si la lecture est refusée). */
+  dispatchBoard: DispatchBoardView | null;
+  /** Où en est la lecture : `denied` quand le serveur la refuse, `error` quand il ne répond pas. */
+  dispatchStatus: "idle" | "loading" | "ready" | "denied" | "error";
+  /** Relit la file — sans requête tant que les droits sont inconnus, ni pour un rôle qui ne la lit pas. */
+  loadDispatch: () => Promise<void>;
+  /** Inscrit un besoin ; rend aussi son identifiant, pour le choisir aussitôt. */
+  createNeed: (body: NewNeedBody) => Promise<DispatchResult & { id?: string }>;
+  /** Sert un besoin : le serveur émet l'ordre vers l'unité et sort le besoin de la file. */
+  serveNeed: (id: string, body: ServeNeedBody) => Promise<DispatchResult>;
+  /** Annule un besoin qui attend, motif à l'appui. */
+  cancelNeed: (id: string, reason: string) => Promise<DispatchResult>;
+}
+
+function failure(status: number | undefined): DispatchFailure {
+  if (status === 401 || status === 403) return "denied";
+  if (status === 404) return "missing";
+  if (status === 409) return "conflict";
+  if (status === 400) return "invalid";
+  return "network";
+}
+
+/** Le message du serveur, quand il en donne un (« L'unité … est déjà engagée. »). */
+function messageOf(error: unknown): string | undefined {
+  const m = (error as { message?: unknown } | undefined)?.message;
+  return typeof m === "string" && m.trim() ? m : undefined;
+}
+
+/**
+ * Une lecture à la fois : le flux temps réel et l'écran peuvent la demander
+ * ensemble. Une demande faite pendant une lecture en relance une à la fin.
+ */
+let enCours: Promise<void> | null = null;
+let encore = false;
+/**
+ * Compte les gestes aboutis : une lecture partie AVANT un geste et revenue
+ * après lui porte l'état d'avant ; elle est ignorée.
+ */
+let gestes = 0;
+
+export const createDispatchSlice: StateCreator<ArgosState, [], [], DispatchSlice> = (set, get) => {
+  /** Applique la réponse d'un geste : les besoins rendus remplacent les précédents. */
+  const apply = async (call: () => Promise<{ data?: DispatchBoardView; error?: unknown; response: Response }>): Promise<DispatchResult> => {
+    try {
+      const res = await call();
+      if (!res.data) {
+        // Besoin servi, annulé ou revenu sur un autre poste : on relit.
+        if (res.response.status === 404 || res.response.status === 409) void get().loadDispatch();
+        return { ok: false, reason: failure(res.response.status), message: messageOf(res.error) };
+      }
+      gestes += 1;
+      set({ dispatchBoard: res.data, dispatchStatus: "ready" });
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: "network" };
+    }
+  };
+
+  return {
+    dispatchBoard: null,
+    dispatchStatus: "idle",
+    loadDispatch: () => {
+      const permissions = get().permissions;
+      // Droits pas encore lus : on attend ; l'écran relance quand ils arrivent.
+      if (permissions === null) return Promise.resolve();
+      if (!mayRead(permissions, "dispatch:view")) {
+        set({ dispatchBoard: null, dispatchStatus: "denied" });
+        return Promise.resolve();
+      }
+      if (enCours) {
+        encore = true;
+        return enCours;
+      }
+      if (get().dispatchBoard === null) set({ dispatchStatus: "loading" });
+      const avant = gestes;
+      enCours = (async () => {
+        try {
+          const res = await api.getDispatchNeeds();
+          if (avant !== gestes) return;
+          if (res.data) set({ dispatchBoard: res.data, dispatchStatus: "ready" });
+          else if (res.response.status === 403) set({ dispatchBoard: null, dispatchStatus: "denied" });
+          // Serveur muet : les derniers besoins lus restent affichés.
+          else set((s) => ({ dispatchStatus: s.dispatchBoard ? "ready" : "error" }));
+        } catch {
+          set((s) => ({ dispatchStatus: s.dispatchBoard ? "ready" : "error" }));
+        }
+      })().finally(() => {
+        enCours = null;
+        if (encore) {
+          encore = false;
+          void get().loadDispatch();
+        }
+      });
+      return enCours;
+    },
+    createNeed: async (body) => {
+      const before = get().dispatchBoard?.needs ?? [];
+      const r = await apply(() => api.createDispatchNeed(body));
+      if (!r.ok) return r;
+      return { ok: true, id: createdNeedId(before, get().dispatchBoard?.needs ?? []) ?? undefined };
+    },
+    serveNeed: async (id, body) => {
+      const r = await apply(() => api.serveDispatchNeed(id, body));
+      // L'ordre émis par le serveur est un engagement : on le relit tout de suite.
+      if (r.ok) {
+        await get().loadMissions();
+        void get().loadDomain();
+      }
+      return r;
+    },
+    cancelNeed: (id, reason) => apply(() => api.cancelDispatchNeed(id, reason)),
+  };
+};

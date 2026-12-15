@@ -34,7 +34,7 @@ import type {
 import { FEED_POOL } from "@/lib/data/seed";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead, type Permissions } from "@/lib/permissions";
-import type { QueueItem, TransportMovement } from "@/lib/data/dispatch";
+import type { TransportMovement } from "@/lib/data/dispatch";
 import { EMPTY_CATALOG, type Analytics, type Catalog, Shelter } from "@/lib/data/modules";
 import { throttledReload } from "@/lib/realtime/throttle";
 import {
@@ -113,7 +113,6 @@ export interface DomainSlice {
   cities: City[];
   vehRoutes: VehRoute[];
   movements: TransportMovement[];
-  queue: QueueItem[];
   /** Charge les entités de domaine depuis l'API (incidents, unités, hôpitaux, fil). */
   /**
    * `ai: false` : sans relire les prévisions (risques, situation) — quand la
@@ -148,9 +147,9 @@ export interface DomainSlice {
   /** Relève une unité : annule son ordre ouvert (seul l'émetteur le peut). */
   relieveUnit: (unitId: string) => Promise<boolean>;
   /**
-   * Solde une demande de moyens de la file : la prend en compte puis la clôt
-   * (seul son destinataire le peut). Les besoins servis par `/dispatch/queue`
-   * n'ont pas de route de clôture : ils restent dans la file.
+   * Solde une demande de moyens du terrain : la prend en compte puis la clôt
+   * (seul son destinataire le peut). Les besoins de la file du répartiteur se
+   * servent autrement : `serveNeed` (ADR 0024).
    */
   resolveQueueItem: (id: string) => Promise<boolean>;
   simTick: () => void;
@@ -187,7 +186,6 @@ export const DOMAIN_READS = {
   hospitals: "hospinet:view",
   fieldHosps: "hospinet:view",
   feed: "dashboard:view",
-  queue: "dispatch:view",
   movements: "dispatch:view",
   catalog: null,
   comms: "comms:view",
@@ -261,7 +259,6 @@ function emptyDomainData(): Pick<
   | "deployable"
   | "vehRoutes"
   | "movements"
-  | "queue"
 > {
   return {
     incidents: [],
@@ -283,7 +280,6 @@ function emptyDomainData(): Pick<
     deployable: [],
     vehRoutes: [],
     movements: [],
-    queue: [],
   };
 }
 
@@ -327,7 +323,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   loadDomain: async (opts) => {
     const perms = await loadMyPermissions();
     const [
-      incidents, units, hospitals, fieldHosps, feed, queue, movements,
+      incidents, units, hospitals, fieldHosps, feed, movements,
       catalog, comms, reference, incidentTypes, dashStats, subCatalog,
       responsables, notices, posts, shelters, morgues, analytics,
     ] = await Promise.all([
@@ -336,7 +332,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       lire(perms, "hospitals", () => api.getHospitals()),
       lire(perms, "fieldHosps", () => api.getFieldHospitals()),
       lire(perms, "feed", () => api.getFeed()),
-      lire(perms, "queue", () => api.getDispatchQueue()),
       lire(perms, "movements", () => api.getDispatchMovements()),
       lire(perms, "catalog", () => api.getCatalog()),
       lire(perms, "comms", () => api.getComms()),
@@ -361,7 +356,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       hospitals: retenir(hospitals, s.hospitals, []),
       fieldHosps: retenir(fieldHosps, s.fieldHosps, []),
       feed: retenir(feed, s.feed, []),
-      queue: retenir(queue, s.queue, []),
       movements: retenir(movements, s.movements, []),
       posts: retenir(posts, s.posts, []),
       shelters: retenir(shelters, s.shelters, []),
@@ -610,8 +604,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     return true;
   },
   resolveQueueItem: async (id) => {
-    // Seules les demandes de moyens réelles se soldent : un besoin servi par
-    // `/dispatch/queue` n'a pas de route de clôture et reste dans la file.
+    // Une demande de moyens du terrain est une mission : on la clôt par sa boucle.
     const req = get().resourceRequests.find((r) => r.id === id);
     if (!req) return false;
     const accepted = req.state === "issued" ? await api.acceptMission(id).catch(() => null) : { error: undefined };

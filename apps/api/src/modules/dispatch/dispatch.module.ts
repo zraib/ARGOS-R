@@ -1,0 +1,54 @@
+// ============================================================================
+// IRIS — module de la file du répartiteur (voir domain/needs.ts)
+// ============================================================================
+
+import { Module } from "@nestjs/common";
+import { DomainModule } from "@/modules/domain/domain.module";
+import { DomainService } from "@/modules/domain/domain.service";
+import { IamModule } from "@/modules/iam/iam.module";
+import { UsersService } from "@/modules/iam/users.service";
+import { MissionService } from "@/modules/missions/application/mission.service";
+import { MissionsModule } from "@/modules/missions/missions.module";
+import { RealtimeService } from "@/modules/realtime/realtime.service";
+import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
+import { DispatchController } from "@/modules/dispatch/http/dispatch.controller";
+import {
+  DomainIncidents,
+  DomainUnits,
+  MissionOrders,
+  RealtimeDispatchEvents,
+  SystemClock,
+  UsersDirectory,
+} from "@/modules/dispatch/infrastructure/adapters";
+import { DispatchRegistrar } from "@/modules/dispatch/infrastructure/registrar";
+import { SnapshotDispatchStore } from "@/modules/dispatch/infrastructure/snapshot-dispatch.store";
+import {
+  DISPATCH_CLOCK,
+  DISPATCH_DIRECTORY,
+  DISPATCH_EVENTS,
+  DISPATCH_INCIDENTS,
+  DISPATCH_ORDERS,
+  DISPATCH_STORE,
+  DISPATCH_UNITS,
+} from "@/modules/dispatch/ports/dispatch.ports";
+
+@Module({
+  imports: [IamModule, DomainModule, MissionsModule],
+  controllers: [DispatchController],
+  providers: [
+    { provide: DISPATCH_STORE, useFactory: () => new SnapshotDispatchStore() },
+    { provide: DISPATCH_DIRECTORY, useFactory: (users: UsersService) => new UsersDirectory(users), inject: [UsersService] },
+    { provide: DISPATCH_INCIDENTS, useFactory: (domain: DomainService) => new DomainIncidents(domain), inject: [DomainService] },
+    { provide: DISPATCH_UNITS, useFactory: (domain: DomainService) => new DomainUnits(domain), inject: [DomainService] },
+    { provide: DISPATCH_ORDERS, useFactory: (missions: MissionService) => new MissionOrders(missions), inject: [MissionService] },
+    {
+      provide: DISPATCH_EVENTS,
+      useFactory: (rt?: RealtimeService) => new RealtimeDispatchEvents(rt),
+      inject: [{ token: RealtimeService, optional: true }],
+    },
+    { provide: DISPATCH_CLOCK, useClass: SystemClock },
+    DispatchService,
+    DispatchRegistrar,
+  ],
+})
+export class DispatchModule {}

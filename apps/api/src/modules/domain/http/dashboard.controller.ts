@@ -68,14 +68,6 @@ export class DashboardController {
     return this.domain.listFeed();
   }
 
-  @Get("dispatch/queue")
-  @ApiReturns("QueueItem", { array: true })
-  @RequirePermission("dispatch:view")
-  @ApiOperation({ summary: "File de dispatching (besoins entrants)" })
-  queue() {
-    return this.domain.listQueue();
-  }
-
   @Get("dispatch/movements")
   @ApiReturns("TransportMovement", { array: true })
   @RequirePermission("dispatch:view")
