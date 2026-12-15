@@ -93,6 +93,7 @@ apps/web/src/
     ├── store/slices/         session · ui · domain · seismic · map · missions
     │                         · nrbc · realtime · ai · aviation · chat · flood
     │                         · fire · wards · orsec · damage · plans
+    │                         · triage
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
@@ -161,7 +162,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/situation` | situation nationale, évolution |
 | `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, séismes, météo |
 | `/operations/repartition` | répartiteur : recommandations explicables |
-| `/operations/triage` | triage de masse : compteurs START/SALT, flux victimes, zones |
+| `/operations/triage` | triage de masse tenu par le serveur : compteurs START déduits des fiches, parcours des victimes, points de tri (ouvrir, fermer, renommer), une fiche par étiquette (enregistrer, retrier, évacuer, admettre, laisser libre), historique de chaque fiche (ADR 0021) |
 | `/operations/bons-de-travail` | bons de travail |
 | `/operations/dommages` | relevé des dommages (EMS-98) tenu par le serveur : fiches ouvertes et réévaluées par les agents sur le terrain, historique de chaque bâtiment (ADR 0019) |
 | `/operations/ics` | formulaires ICS 201–214 |
@@ -206,6 +207,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `wards` | services de soins déclarés par établissement |
 | `orsec` | tableau ORSEC lu sur l'API (plan, organigramme, permanence, main courante) et ses gestes ; relu sur l'événement temps réel `orsec` (ADR 0018) |
 | `plans` | registre des plans lu sur l'API et ses gestes (inscrire, modifier, changer d'état, déclencher, lever, retirer) ; relu sur l'événement temps réel `plans` (ADR 0020) |
+| `triage` | triage lu sur l'API et ses gestes (ouvrir, fermer, renommer, retirer un point ; enregistrer, retrier, faire avancer, retirer une fiche) ; relu sur l'événement temps réel `triage` (ADR 0021) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client

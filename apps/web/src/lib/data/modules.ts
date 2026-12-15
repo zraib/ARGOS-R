@@ -24,11 +24,6 @@ export type WoPriority = Schemas["WoPriority"];
 export type WoStatus = Schemas["WoStatus"];
 export type WorkOrder = Schemas["WorkOrder"];
 
-export type TriageColor = Schemas["TriageColor"];
-export type TriageZone = Schemas["TriageZone"];
-export type TriageFlow = Schemas["TriageFlow"];
-export type Victim = Schemas["Victim"];
-
 export type SupplyStatus = "ok" | "low" | "critical";
 export type ShelterKind = "tentes" | "dur";
 export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
@@ -55,9 +50,6 @@ export const EMPTY_CATALOG: Catalog = {
   movements: [],
   roster: [],
   workOrders: [],
-  triageZones: [],
-  triageFlow: { site: 0, evac: 0, hospital: 0 },
-  victims: [],
   shelters: [],
   ics: [],
   reports: [],

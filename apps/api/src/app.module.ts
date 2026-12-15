@@ -24,6 +24,7 @@ import { AssistantModule } from "@/modules/assistant/assistant.module";
 import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { DamageModule } from "@/modules/damage/damage.module";
 import { PlansModule } from "@/modules/plans/plans.module";
+import { TriageModule } from "@/modules/triage/triage.module";
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { PlansModule } from "@/modules/plans/plans.module";
     OrsecModule,
     DamageModule,
     PlansModule,
+    TriageModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis

@@ -190,6 +190,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().plansRegister) void get().loadPlans();
           return;
         }
+        if (e.kind === "triage") {
+          // Un point de tri ou une fiche a changé : même règle.
+          if (get().triageBoard) void get().loadTriage();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

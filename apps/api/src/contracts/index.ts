@@ -88,6 +88,7 @@ import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
+import type { TriageBoardView } from "@/modules/triage/application/triage.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -175,6 +176,7 @@ export interface ContractTypes {
   TrackedAircraft: TrackedAircraft;
   Tracker: Tracker;
   TransportMovement: TransportMovement;
+  TriageBoardView: TriageBoardView;
   Unit: Unit;
   UpdatedProfile: UpdatedProfile;
   UserDeleted: UserDeleted;

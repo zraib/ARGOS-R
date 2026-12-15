@@ -111,14 +111,6 @@ export interface ModulesDict {
     st_cancelled: string;
   };
   triage: {
-    red: string;
-    yellow: string;
-    green: string;
-    black: string;
-    kpi_victims: string;
-    kpi_triaged: string;
-    kpi_evac: string;
-    zones: string;
     flow: string;
     flow_site: string;
     flow_evac: string;
@@ -126,7 +118,6 @@ export interface ModulesDict {
     col_tag: string;
     col_category: string;
     col_destination: string;
-    per_zone: string;
     empty: string;
   };
   shelters: {

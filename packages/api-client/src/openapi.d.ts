@@ -2662,6 +2662,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tableau du triage : points de tri et fiches des victimes */
+        get: operations["TriageController_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom */
+        post: operations["TriageController_openPoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/points/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement */
+        delete: operations["TriageController_removePoint"];
+        options?: never;
+        head?: never;
+        /** Renommer, fermer ou rouvrir un point de tri */
+        patch: operations["TriageController_changePoint"];
+        trace?: never;
+    };
+    "/api/triage/victims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé */
+        post: operations["TriageController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/retriage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre */
+        post: operations["TriageController_retriage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis */
+        post: operations["TriageController_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer une fiche (saisie en double) — Super Administrateur seulement */
+        delete: operations["TriageController_removeVictim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3859,6 +3979,47 @@ export interface components {
             /** @description true : déclencher le plan (en vigueur seulement) ; false : le lever. */
             active: boolean;
         };
+        NewPointDto: {
+            /** @description Nom du point de tri (« PMA Amizmiz »). */
+            name: string;
+        };
+        PointChangeDto: {
+            /** @description Nouveau nom. */
+            name?: string;
+            /** @description true : rouvrir le point ; false : le fermer (plus d'enregistrement). */
+            open?: boolean;
+        };
+        NewVictimDto: {
+            /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
+            tag: string;
+            /**
+             * @description Catégorie START.
+             * @enum {string}
+             */
+            color: "red" | "yellow" | "green" | "black";
+            /** @description Point de tri ouvert où la victime est enregistrée (« TP-1 »). */
+            pointId: string;
+            /** @description Observation : lésions, gestes faits. */
+            note?: string;
+        };
+        RetriageDto: {
+            /**
+             * @description Catégorie après le nouveau tri (la même la confirme).
+             * @enum {string}
+             */
+            color: "red" | "yellow" | "green" | "black";
+            /** @description Observation mise à jour ; absente, elle reste telle quelle. */
+            note?: string;
+        };
+        MoveDto: {
+            /**
+             * @description Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point.
+             * @enum {string}
+             */
+            stage: "site" | "evacuating" | "hospital" | "released";
+            /** @description Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige. */
+            destination?: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -4200,9 +4361,6 @@ export interface components {
             movements: components["schemas"]["Movement"][];
             roster: components["schemas"]["PersonRecord"][];
             workOrders: components["schemas"]["WorkOrder"][];
-            triageZones: components["schemas"]["TriageZone"][];
-            triageFlow: components["schemas"]["TriageFlow"];
-            victims: components["schemas"]["Victim"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
             ics: components["schemas"]["IcsForm"][];
@@ -6456,21 +6614,92 @@ export interface components {
             etaMin: number;
             delayMin: number;
         };
-        /** @enum {string} */
-        TriageColor: "black" | "green" | "red" | "yellow";
-        /** @description Flux de victimes du triage : sur site, en évacuation, admises à l'hôpital. */
-        TriageFlow: {
-            site: number;
-            evac: number;
-            hospital: number;
+        /** @description Ce que l'écran reçoit. */
+        TriageBoardView: {
+            /** @description Les points de tri : ouverts d'abord, puis dans l'ordre de leur ouverture. */
+            points: components["schemas"]["TriagePointView"][];
+            /**
+             * @description Les fiches, dans l'ordre où elles demandent l'attention : sur site, en
+             *     évacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;
+             *     puis la plus anciennement triée d'abord.
+             */
+            victims: components["schemas"]["TriageVictimView"][];
+            /** @description Le compte peut ouvrir un point et enregistrer une victime (`triage:create`). */
+            canRecord: boolean;
+            /** @description Le compte peut retrier, faire avancer une victime, renommer, fermer ou rouvrir un point (`triage:update`). */
+            canUpdate: boolean;
+            /** @description Le compte peut retirer une fiche ou un point vide (`triage:delete`, Super Administrateur). */
+            canDelete: boolean;
         };
-        TriageZone: {
+        /**
+         * @description Catégorie START : urgence absolue, urgence relative, blessé léger, décédé.
+         * @enum {string}
+         */
+        TriageColor: "black" | "green" | "red" | "yellow";
+        /** @description Un geste sur une fiche. */
+        TriageEvent: {
+            kind: components["schemas"]["TriageEventKind"];
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            by: string;
+            byName: string;
+            /**
+             * @description Catégorie posée (enregistrement, nouveau tri).
+             * @enum {string}
+             */
+            color?: "black" | "green" | "red" | "yellow";
+            /**
+             * @description Étape prise (déplacement).
+             * @enum {string}
+             */
+            stage?: "evacuating" | "hospital" | "released" | "site";
+            /** @description Destination de l'évacuation (déplacement vers l'évacuation ou l'hôpital). */
+            destination?: string;
+        };
+        /**
+         * @description Nature d'un geste de l'historique d'une fiche.
+         * @enum {string}
+         */
+        TriageEventKind: "moved" | "retriaged" | "tagged";
+        /** @description Un point de tri tel que l'écran le reçoit (sans le marqueur de démonstration). */
+        TriagePointView: {
+            /** @description « TP-<n> », attribué par le serveur. */
             id: string;
+            /** @description On y enregistre des victimes tant qu'il est ouvert. */
+            open: boolean;
             name: string;
-            red: number;
-            yellow: number;
-            green: number;
-            black: number;
+            /** @description Dernier geste sur le point (ISO 8601). */
+            updatedAt: string;
+            /** @description Ouverture (ISO 8601, heure du serveur). */
+            createdAt: string;
+            by: string;
+            byName: string;
+        };
+        /**
+         * @description Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre.
+         * @enum {string}
+         */
+        TriageStage: "evacuating" | "hospital" | "released" | "site";
+        /** @description Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration). */
+        TriageVictimView: {
+            /** @description « TV-<n> », attribué par le serveur. */
+            id: string;
+            /** @description Gestes, du plus ancien au plus récent. */
+            history: components["schemas"]["TriageEvent"][];
+            /** @description Observation libre (lésions, gestes faits) ; peut être vide. */
+            note: string;
+            /** @description Dernier geste (ISO 8601). */
+            updatedAt: string;
+            /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
+            tag: string;
+            color: components["schemas"]["TriageColor"];
+            /** @description Le point de tri où la victime a été enregistrée. */
+            pointId: string;
+            stage: components["schemas"]["TriageStage"];
+            /** @description Où elle est évacuée ou admise ; vide tant qu'elle est sur site. */
+            destination: string;
+            /** @description Premier tri (ISO 8601, heure du serveur). */
+            triagedAt: string;
         };
         Unit: {
             id: string;
@@ -6511,13 +6740,6 @@ export interface components {
                 number,
                 number
             ][];
-        };
-        Victim: {
-            tag: string;
-            color: components["schemas"]["TriageColor"];
-            zone: string;
-            time: string;
-            destination: string;
         };
         /** @description Participant d'un salon vocal. */
         VoiceMember: {
@@ -11148,6 +11370,196 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    TriageController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_openPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPointDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_removePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_changePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointChangeDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVictimDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_retriage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetriageDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_removeVictim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
                 };
             };
         };

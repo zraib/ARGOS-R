@@ -945,21 +945,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "$ref": "#/components/schemas/WorkOrder"
         }
       },
-      "triageZones": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/TriageZone"
-        }
-      },
-      "triageFlow": {
-        "$ref": "#/components/schemas/TriageFlow"
-      },
-      "victims": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Victim"
-        }
-      },
       "shelters": {
         "type": "array",
         "items": {
@@ -988,9 +973,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "movements",
       "roster",
       "workOrders",
-      "triageZones",
-      "triageFlow",
-      "victims",
       "shelters",
       "ics",
       "reports",
@@ -7511,7 +7493,47 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "delayMin"
     ]
   },
+  "TriageBoardView": {
+    "description": "Ce que l'écran reçoit.",
+    "type": "object",
+    "properties": {
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TriagePointView"
+        },
+        "description": "Les points de tri : ouverts d'abord, puis dans l'ordre de leur ouverture."
+      },
+      "victims": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TriageVictimView"
+        },
+        "description": "Les fiches, dans l'ordre où elles demandent l'attention : sur site, en\névacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;\npuis la plus anciennement triée d'abord."
+      },
+      "canRecord": {
+        "type": "boolean",
+        "description": "Le compte peut ouvrir un point et enregistrer une victime (`triage:create`)."
+      },
+      "canUpdate": {
+        "type": "boolean",
+        "description": "Le compte peut retrier, faire avancer une victime, renommer, fermer ou rouvrir un point (`triage:update`)."
+      },
+      "canDelete": {
+        "type": "boolean",
+        "description": "Le compte peut retirer une fiche ou un point vide (`triage:delete`, Super Administrateur)."
+      }
+    },
+    "required": [
+      "points",
+      "victims",
+      "canRecord",
+      "canUpdate",
+      "canDelete"
+    ]
+  },
   "TriageColor": {
+    "description": "Catégorie START : urgence absolue, urgence relative, blessé léger, décédé.",
     "type": "string",
     "enum": [
       "black",
@@ -7520,55 +7542,171 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "yellow"
     ]
   },
-  "TriageFlow": {
-    "description": "Flux de victimes du triage : sur site, en évacuation, admises à l'hôpital.",
+  "TriageEvent": {
+    "description": "Un geste sur une fiche.",
     "type": "object",
     "properties": {
-      "site": {
-        "type": "number"
+      "kind": {
+        "$ref": "#/components/schemas/TriageEventKind"
       },
-      "evac": {
-        "type": "number"
+      "at": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
       },
-      "hospital": {
-        "type": "number"
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "color": {
+        "type": "string",
+        "enum": [
+          "black",
+          "green",
+          "red",
+          "yellow"
+        ],
+        "description": "Catégorie posée (enregistrement, nouveau tri)."
+      },
+      "stage": {
+        "type": "string",
+        "enum": [
+          "evacuating",
+          "hospital",
+          "released",
+          "site"
+        ],
+        "description": "Étape prise (déplacement)."
+      },
+      "destination": {
+        "type": "string",
+        "description": "Destination de l'évacuation (déplacement vers l'évacuation ou l'hôpital)."
       }
     },
     "required": [
-      "site",
-      "evac",
-      "hospital"
+      "kind",
+      "at",
+      "by",
+      "byName"
     ]
   },
-  "TriageZone": {
+  "TriageEventKind": {
+    "description": "Nature d'un geste de l'historique d'une fiche.",
+    "type": "string",
+    "enum": [
+      "moved",
+      "retriaged",
+      "tagged"
+    ]
+  },
+  "TriagePointView": {
+    "description": "Un point de tri tel que l'écran le reçoit (sans le marqueur de démonstration).",
     "type": "object",
     "properties": {
       "id": {
-        "type": "string"
+        "type": "string",
+        "description": "« TP-<n> », attribué par le serveur."
+      },
+      "open": {
+        "type": "boolean",
+        "description": "On y enregistre des victimes tant qu'il est ouvert."
       },
       "name": {
         "type": "string"
       },
-      "red": {
-        "type": "number"
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernier geste sur le point (ISO 8601)."
       },
-      "yellow": {
-        "type": "number"
+      "createdAt": {
+        "type": "string",
+        "description": "Ouverture (ISO 8601, heure du serveur)."
       },
-      "green": {
-        "type": "number"
+      "by": {
+        "type": "string"
       },
-      "black": {
-        "type": "number"
+      "byName": {
+        "type": "string"
       }
     },
     "required": [
       "id",
+      "open",
       "name",
-      "red",
-      "yellow",
-      "green",
-      "black"
+      "updatedAt",
+      "createdAt",
+      "by",
+      "byName"
+    ]
+  },
+  "TriageStage": {
+    "description": "Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre.",
+    "type": "string",
+    "enum": [
+      "evacuating",
+      "hospital",
+      "released",
+      "site"
+    ]
+  },
+  "TriageVictimView": {
+    "description": "Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "« TV-<n> », attribué par le serveur."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TriageEvent"
+        },
+        "description": "Gestes, du plus ancien au plus récent."
+      },
+      "note": {
+        "type": "string",
+        "description": "Observation libre (lésions, gestes faits) ; peut être vide."
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernier geste (ISO 8601)."
+      },
+      "tag": {
+        "type": "string",
+        "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
+      },
+      "color": {
+        "$ref": "#/components/schemas/TriageColor"
+      },
+      "pointId": {
+        "type": "string",
+        "description": "Le point de tri où la victime a été enregistrée."
+      },
+      "stage": {
+        "$ref": "#/components/schemas/TriageStage"
+      },
+      "destination": {
+        "type": "string",
+        "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
+      },
+      "triagedAt": {
+        "type": "string",
+        "description": "Premier tri (ISO 8601, heure du serveur)."
+      }
+    },
+    "required": [
+      "id",
+      "history",
+      "note",
+      "updatedAt",
+      "tag",
+      "color",
+      "pointId",
+      "stage",
+      "destination",
+      "triagedAt"
     ]
   },
   "Unit": {
@@ -7695,33 +7833,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind",
       "speed",
       "route"
-    ]
-  },
-  "Victim": {
-    "type": "object",
-    "properties": {
-      "tag": {
-        "type": "string"
-      },
-      "color": {
-        "$ref": "#/components/schemas/TriageColor"
-      },
-      "zone": {
-        "type": "string"
-      },
-      "time": {
-        "type": "string"
-      },
-      "destination": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "tag",
-      "color",
-      "zone",
-      "time",
-      "destination"
     ]
   },
   "VoiceMember": {

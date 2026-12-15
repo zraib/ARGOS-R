@@ -40,7 +40,10 @@ export type RealtimeEvent =
   | { kind: "orsec" }
   /** Le relevé des dommages a changé (fiche ouverte, réévaluée ou retirée) : les écrans qui le montrent relisent. */
   | { kind: "damage" }
+  /** Le registre des plans a changé (inscription, état, déclenchement) : les écrans qui le montrent relisent. */
   | { kind: "plans" }
+  /** Le triage a changé (point de tri, fiche enregistrée, retriée, déplacée) : les écrans qui le montrent relisent. */
+  | { kind: "triage" }
   /** Accusé d'une conversation directe : le correspondant a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
   | { kind: "receipt"; channelId: string; by: string; state: "delivered" | "read"; upToId: number }
   /** Le correspondant écrit — transitoire, jamais gardé. */

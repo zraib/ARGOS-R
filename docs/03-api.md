@@ -291,6 +291,19 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/plans/{id}/activation` | `plans:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
 | `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché |
 
+## triage
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/triage` | `triage:view` | Tableau du triage : points de tri et fiches des victimes |
+| `POST` | `/api/triage/points` | `triage:create` | Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom |
+| `DELETE` | `/api/triage/points/{id}` | `triage:delete` | Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement |
+| `PATCH` | `/api/triage/points/{id}` | `triage:update` | Renommer, fermer ou rouvrir un point de tri |
+| `POST` | `/api/triage/victims` | `triage:create` | Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé |
+| `DELETE` | `/api/triage/victims/{id}` | `triage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
+| `POST` | `/api/triage/victims/{id}/retriage` | `triage:update` | Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre |
+| `POST` | `/api/triage/victims/{id}/stage` | `triage:update` | Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -304,7 +317,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-147 chemins · 183 opérations · 17 groupes.
+154 chemins · 191 opérations · 18 groupes.
 
 ## Modifier le contrat
 

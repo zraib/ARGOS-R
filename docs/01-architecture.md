@@ -89,7 +89,7 @@ modules à venir — méthode et playbook dans
 
 ## 4. Modules de l'API
 
-Seize modules NestJS, un dossier par module sous `apps/api/src/modules/`.
+Dix-sept modules NestJS, un dossier par module sous `apps/api/src/modules/`.
 Les modules « hexagonaux » séparent `domain/` (règles), `application/` (cas
 d'usage), `ports/` (interfaces), `infrastructure/` (adaptateurs) et `http/`
 (contrôleurs) ; un test d'architecture (`architecture.spec.ts`) refuse tout
@@ -112,6 +112,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `assistant` | seul chemin vers le moteur de langage : Copilot en flux NDJSON, brouillon d'incident, synthèses Hospinet, prévisions de risque et de situation calculées une fois pour la station, réglages de la station ; priorité aux opérateurs sur les calculs de fond (ADR 0017) | hexagonal | réglages dans l'instantané (`assistant`) ; runtime par `LLM_*` |
 | `orsec` | tableau ORSEC : déclenchement et levée du plan, organigramme du commandement, officiers de permanence, main courante en ajout seul (auteur et heure du serveur) ; événement temps réel `orsec` (ADR 0018) | hexagonal | instantané (`orsec`) |
 | `plans` | registre des plans : inscription, cycle de vie (brouillon, révision, en vigueur, expiré), version en vigueur figée, déclenchement et levée d'un plan en vigueur inscrits dans la main courante ORSEC, historique des gestes ; événement temps réel `plans` (ADR 0020) | hexagonal | instantané (`plans`) |
+| `triage` | triage de masse : points de tri ouverts et fermés, une fiche par étiquette (catégorie START, point, parcours sur site → évacuation → admission ou sortie, destination, observation), nouveau tri, historique des gestes, auteur et heure du serveur ; événement temps réel `triage` (ADR 0021) | hexagonal | instantané (`triage`) |
 | `damage` | relevé des dommages : une fiche par bâtiment (grade EMS-98, habitabilité, observation), ouverte et réévaluée par les agents sur le terrain, historique des évaluations, auteur et heure du serveur ; événement temps réel `damage` (ADR 0019) | hexagonal | instantané (`damage`) |
 
 Transverse : `common/guards` (JWT, permissions, périmètre), `common/decorators`

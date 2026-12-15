@@ -6964,6 +6964,315 @@
           "plans"
         ]
       }
+    },
+    "/api/triage": {
+      "get": {
+        "operationId": "TriageController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tableau du triage : points de tri et fiches des victimes",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/points": {
+      "post": {
+        "operationId": "TriageController_openPoint",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPointDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/points/{id}": {
+      "patch": {
+        "operationId": "TriageController_changePoint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renommer, fermer ou rouvrir un point de tri",
+        "tags": [
+          "triage"
+        ]
+      },
+      "delete": {
+        "operationId": "TriageController_removePoint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims": {
+      "post": {
+        "operationId": "TriageController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVictimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}/retriage": {
+      "post": {
+        "operationId": "TriageController_retriage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetriageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}/stage": {
+      "post": {
+        "operationId": "TriageController_move",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}": {
+      "delete": {
+        "operationId": "TriageController_removeVictim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une fiche (saisie en double) — Super Administrateur seulement",
+        "tags": [
+          "triage"
+        ]
+      }
     }
   },
   "info": {
@@ -9984,6 +10293,113 @@
           "active"
         ]
       },
+      "NewPointDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Nom du point de tri (« PMA Amizmiz »)."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "PointChangeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Nouveau nom."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "true : rouvrir le point ; false : le fermer (plus d'enregistrement)."
+          }
+        }
+      },
+      "NewVictimDto": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "yellow",
+              "green",
+              "black"
+            ],
+            "description": "Catégorie START."
+          },
+          "pointId": {
+            "type": "string",
+            "description": "Point de tri ouvert où la victime est enregistrée (« TP-1 »)."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation : lésions, gestes faits."
+          }
+        },
+        "required": [
+          "tag",
+          "color",
+          "pointId"
+        ]
+      },
+      "RetriageDto": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "yellow",
+              "green",
+              "black"
+            ],
+            "description": "Catégorie après le nouveau tri (la même la confirme)."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation mise à jour ; absente, elle reste telle quelle."
+          }
+        },
+        "required": [
+          "color"
+        ]
+      },
+      "MoveDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "site",
+              "evacuating",
+              "hospital",
+              "released"
+            ],
+            "description": "Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point."
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige."
+          }
+        },
+        "required": [
+          "stage"
+        ]
+      },
       "AccessToken": {
         "description": "Jeton de session signé par l'API (comptes gérés, mode dev).",
         "type": "object",
@@ -10927,21 +11343,6 @@
               "$ref": "#/components/schemas/WorkOrder"
             }
           },
-          "triageZones": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TriageZone"
-            }
-          },
-          "triageFlow": {
-            "$ref": "#/components/schemas/TriageFlow"
-          },
-          "victims": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Victim"
-            }
-          },
           "shelters": {
             "type": "array",
             "items": {
@@ -10970,9 +11371,6 @@
           "movements",
           "roster",
           "workOrders",
-          "triageZones",
-          "triageFlow",
-          "victims",
           "shelters",
           "ics",
           "reports",
@@ -17493,7 +17891,47 @@
           "delayMin"
         ]
       },
+      "TriageBoardView": {
+        "description": "Ce que l'écran reçoit.",
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriagePointView"
+            },
+            "description": "Les points de tri : ouverts d'abord, puis dans l'ordre de leur ouverture."
+          },
+          "victims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriageVictimView"
+            },
+            "description": "Les fiches, dans l'ordre où elles demandent l'attention : sur site, en\névacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;\npuis la plus anciennement triée d'abord."
+          },
+          "canRecord": {
+            "type": "boolean",
+            "description": "Le compte peut ouvrir un point et enregistrer une victime (`triage:create`)."
+          },
+          "canUpdate": {
+            "type": "boolean",
+            "description": "Le compte peut retrier, faire avancer une victime, renommer, fermer ou rouvrir un point (`triage:update`)."
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "Le compte peut retirer une fiche ou un point vide (`triage:delete`, Super Administrateur)."
+          }
+        },
+        "required": [
+          "points",
+          "victims",
+          "canRecord",
+          "canUpdate",
+          "canDelete"
+        ]
+      },
       "TriageColor": {
+        "description": "Catégorie START : urgence absolue, urgence relative, blessé léger, décédé.",
         "type": "string",
         "enum": [
           "black",
@@ -17502,55 +17940,171 @@
           "yellow"
         ]
       },
-      "TriageFlow": {
-        "description": "Flux de victimes du triage : sur site, en évacuation, admises à l'hôpital.",
+      "TriageEvent": {
+        "description": "Un geste sur une fiche.",
         "type": "object",
         "properties": {
-          "site": {
-            "type": "number"
+          "kind": {
+            "$ref": "#/components/schemas/TriageEventKind"
           },
-          "evac": {
-            "type": "number"
+          "at": {
+            "type": "string",
+            "description": "Horodatage serveur (ISO 8601)."
           },
-          "hospital": {
-            "type": "number"
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "black",
+              "green",
+              "red",
+              "yellow"
+            ],
+            "description": "Catégorie posée (enregistrement, nouveau tri)."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "evacuating",
+              "hospital",
+              "released",
+              "site"
+            ],
+            "description": "Étape prise (déplacement)."
+          },
+          "destination": {
+            "type": "string",
+            "description": "Destination de l'évacuation (déplacement vers l'évacuation ou l'hôpital)."
           }
         },
         "required": [
-          "site",
-          "evac",
-          "hospital"
+          "kind",
+          "at",
+          "by",
+          "byName"
         ]
       },
-      "TriageZone": {
+      "TriageEventKind": {
+        "description": "Nature d'un geste de l'historique d'une fiche.",
+        "type": "string",
+        "enum": [
+          "moved",
+          "retriaged",
+          "tagged"
+        ]
+      },
+      "TriagePointView": {
+        "description": "Un point de tri tel que l'écran le reçoit (sans le marqueur de démonstration).",
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "« TP-<n> », attribué par le serveur."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "On y enregistre des victimes tant qu'il est ouvert."
           },
           "name": {
             "type": "string"
           },
-          "red": {
-            "type": "number"
+          "updatedAt": {
+            "type": "string",
+            "description": "Dernier geste sur le point (ISO 8601)."
           },
-          "yellow": {
-            "type": "number"
+          "createdAt": {
+            "type": "string",
+            "description": "Ouverture (ISO 8601, heure du serveur)."
           },
-          "green": {
-            "type": "number"
+          "by": {
+            "type": "string"
           },
-          "black": {
-            "type": "number"
+          "byName": {
+            "type": "string"
           }
         },
         "required": [
           "id",
+          "open",
           "name",
-          "red",
-          "yellow",
-          "green",
-          "black"
+          "updatedAt",
+          "createdAt",
+          "by",
+          "byName"
+        ]
+      },
+      "TriageStage": {
+        "description": "Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre.",
+        "type": "string",
+        "enum": [
+          "evacuating",
+          "hospital",
+          "released",
+          "site"
+        ]
+      },
+      "TriageVictimView": {
+        "description": "Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration).",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "« TV-<n> », attribué par le serveur."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TriageEvent"
+            },
+            "description": "Gestes, du plus ancien au plus récent."
+          },
+          "note": {
+            "type": "string",
+            "description": "Observation libre (lésions, gestes faits) ; peut être vide."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Dernier geste (ISO 8601)."
+          },
+          "tag": {
+            "type": "string",
+            "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
+          },
+          "color": {
+            "$ref": "#/components/schemas/TriageColor"
+          },
+          "pointId": {
+            "type": "string",
+            "description": "Le point de tri où la victime a été enregistrée."
+          },
+          "stage": {
+            "$ref": "#/components/schemas/TriageStage"
+          },
+          "destination": {
+            "type": "string",
+            "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
+          },
+          "triagedAt": {
+            "type": "string",
+            "description": "Premier tri (ISO 8601, heure du serveur)."
+          }
+        },
+        "required": [
+          "id",
+          "history",
+          "note",
+          "updatedAt",
+          "tag",
+          "color",
+          "pointId",
+          "stage",
+          "destination",
+          "triagedAt"
         ]
       },
       "Unit": {
@@ -17677,33 +18231,6 @@
           "kind",
           "speed",
           "route"
-        ]
-      },
-      "Victim": {
-        "type": "object",
-        "properties": {
-          "tag": {
-            "type": "string"
-          },
-          "color": {
-            "$ref": "#/components/schemas/TriageColor"
-          },
-          "zone": {
-            "type": "string"
-          },
-          "time": {
-            "type": "string"
-          },
-          "destination": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "tag",
-          "color",
-          "zone",
-          "time",
-          "destination"
         ]
       },
       "VoiceMember": {
