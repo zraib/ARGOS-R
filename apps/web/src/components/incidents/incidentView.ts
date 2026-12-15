@@ -13,19 +13,6 @@ import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
 import type { Incident } from "@/lib/types";
 
 /**
- * Instant de la déclaration. L'horodatage posé par le serveur passe d'abord :
- * le champ `time` ne porte souvent qu'une heure (« 07:12 »), qui se lirait
- * comme « aujourd'hui » pour un incident déclaré la veille.
- */
-export function declaredAt(inc: Pick<Incident, "createdAt" | "time">): Date | null {
-  if (inc.createdAt) {
-    const d = new Date(inc.createdAt);
-    if (!Number.isNaN(d.getTime())) return d;
-  }
-  return getIncidentDate(inc);
-}
-
-/**
  * Durée écoulée depuis `from`, en clair : « 12 min », « 3 h 05 », « 2 j 4 h ».
  * `null` quand l'instant est inconnu ou à venir — un âge négatif ne se devine pas.
  */
@@ -64,8 +51,8 @@ export function tollLine(type: string, t: Toll, w: ModulesDict["wizard"], n: (v:
 export function mosaicOrder(a: Incident, b: Incident): number {
   const rang = (i: Incident) => (i.sev === "high" ? 0 : 1);
   if (rang(a) !== rang(b)) return rang(a) - rang(b);
-  const ta = declaredAt(a)?.getTime();
-  const tb = declaredAt(b)?.getTime();
+  const ta = getIncidentDate(a)?.getTime();
+  const tb = getIncidentDate(b)?.getTime();
   if (ta === undefined && tb === undefined) return 0;
   if (ta === undefined) return 1;
   if (tb === undefined) return -1;

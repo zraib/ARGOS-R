@@ -297,7 +297,7 @@ function buildUserContextPayload(ctx: RiskContext): string {
     region: i.region,
     sev: i.sev,
     st: i.st,
-    time: i.time,
+    time: i.createdAt ?? i.time,
     ll: i.ll,
     casualties: i.casualties ?? null,
     responders_units: i.responders?.units?.slice(0, 4) ?? [],

@@ -561,11 +561,9 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
   toggleCategory: (id) => set((s) => ({ comCollapsed: { ...s.comCollapsed, [id]: !s.comCollapsed[id] } })),
   engageUnit: async (unitId, incidentId, reason, etaMin) => {
     const s = get();
-    const d = new Date();
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     // Affichage immédiat, retiré si l'API refuse : la mission relue ensuite
     // sur `/missions` remplace cette ligne provisoire.
-    const provisoire: Engagement = { id: `pending-${unitId}`, unitId, incidentId, reason, state: "issued", time, ...(etaMin !== undefined ? { etaMin } : {}) };
+    const provisoire: Engagement = { id: `pending-${unitId}`, unitId, incidentId, reason, state: "issued", at: new Date().toISOString(), ...(etaMin !== undefined ? { etaMin } : {}) };
     set({ engagements: [provisoire, ...s.engagements.filter((e) => e.unitId !== unitId)] });
 
     // L'engagement OUVRE UNE BOUCLE côté serveur (ADR 0007, P1-b) : la mission

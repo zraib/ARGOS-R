@@ -417,7 +417,7 @@ export function computeSituationalAwarenessFallback(input: {
 function buildCtx(inp: { incidents: Incident[]; hospitals: Hospital[]; units: Unit[]; dashStats: DashStats | null; now?: number }) {
   const incs = inp.incidents.slice(0, 20).map((i) => ({
     id: i.id, titre: i.titre.slice(0, 70), type: i.type, sev: i.sev, st: i.st, region: i.region,
-    adresse: i.adresse?.slice(0, 50) ?? null, ll: i.ll, time: i.time,
+    adresse: i.adresse?.slice(0, 50) ?? null, ll: i.ll, time: i.createdAt ?? i.time,
     casualties: i.casualties ?? null, subN: i.subIncidents?.length ?? 0,
   }));
   const hos = inp.hospitals.filter((h) => h.reportedAt).slice(0, 16).map((h) => ({

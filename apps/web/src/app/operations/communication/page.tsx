@@ -20,6 +20,7 @@ import { correspondentOf, isOnline } from "@/lib/chat";
 import type { Channel } from "@/lib/types";
 import { VoiceRoomPanel } from "@/components/voice/VoiceRoomPanel";
 import { Segmented } from "@/components/ui/Segmented";
+import { EventTime } from "@/components/ui/EventTime";
 
 /**
  * Vue visible sous `lg`.
@@ -540,7 +541,7 @@ export default function CommunicationPage() {
                           <div className="flex flex-wrap items-center gap-x-2 text-xs">
                             {!m.mine && m.author && <DeployedShortcut matricule={m.author} />}
                             <span className="font-semibold text-fg">{m.mine ? c.you : m.who}</span>
-                            <span className="font-mono text-[11px] tabular-nums text-fg-3">{m.time}</span>
+                            <EventTime at={m.at} time={m.time} className="font-mono text-[11px] text-fg-3" />
                             {/* Les coches : sur MES messages d'une conversation directe. */}
                             {m.mine && correspondant && <Receipt state={receiptState(m, correspondant)} tone="list" />}
                           </div>

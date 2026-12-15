@@ -76,6 +76,20 @@ describe("heure du poste", () => {
     expect(utc.answer.text).toContain("Total déclaré : **2**");
   });
 
+  it("une heure sans jour ne fait pas un incident du jour ; la date de déclaration est citée", () => {
+    jest.useFakeTimers({ now: new Date(NOW) });
+    const ancien = data({
+      incidents: [
+        incident("INC-0203", "07:12", { createdAt: "2026-12-01T06:12:00Z" }),
+        incident("INC-0204", "07:12"),
+      ],
+    });
+    const jour = runLayer1(ask("incidents aujourd'hui", { timeZone: POSTE }), ancien);
+    expect(jour.answer.text).toContain("Total déclaré : **0**");
+    const fiche = runLayer1(ask("statut de INC-0203", { timeZone: POSTE }), ancien);
+    expect(fiche.answer.text).toMatch(/1 déc\.?.{1,4}07:12/);
+  });
+
   it("un fuseau absent ou inconnu vaut celui du Maroc", () => {
     expect(readTimeZone(undefined)).toBe("Africa/Casablanca");
     expect(readTimeZone("Mars/Olympus")).toBe("Africa/Casablanca");

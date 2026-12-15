@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { PROFILE_HREF, areaDef, areaEntryHref, areaForPath, areaLabel, detailOf, groupLabel, keyForPath, navLabel, screenTitle } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { EventTime } from "@/components/ui/EventTime";
 
 /**
  * Bandeau de contexte, sous la barre du haut : où l'on est (section › groupe ›
@@ -70,7 +71,7 @@ export function ContextBar() {
       {ticker && (
         <div className="hidden min-w-0 max-w-[42%] items-center gap-2 xl:flex" title={sh.hub_last_event}>
           <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger-500" />
-          <span className="shrink-0 font-mono text-xs tabular-nums text-fg-3">{ticker.time}</span>
+          <EventTime at={ticker.at} time={ticker.time} className="shrink-0 font-mono text-xs text-fg-3" />
           {/* Texte du journal ou titre saisi : sa langue n'est pas celle de
               l'interface, son sens d'écriture se lit sur son contenu. */}
           <span dir="auto" className="truncate text-xs text-fg-2">

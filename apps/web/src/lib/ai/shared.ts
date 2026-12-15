@@ -62,54 +62,6 @@ export function formatHorizon(mins: number): string {
   return `${h}h${mStr}`;
 }
 
-// ---------------- Durée safe parse (J-n / HH:MM / ISO / nullish) ----------------
-//   partagé incidentEvolution et WhatIf
-export function parseDurationSafe(input: unknown): { minutes: number; label: string } {
-  const FALLBACK = { minutes: 120, label: "2h00" };
-  if (!input) return FALLBACK;
-  const s = typeof input === "number" ? String(input) : String(input).trim();
-  if (!s) return FALLBACK;
-  // Format "J-n" (jours relatifs)
-  const mJ = s.match(/^J-?\s*(\d+)$/i);
-  if (mJ) {
-    const d = parseInt(mJ[1]!, 10) || 0;
-    const mins = Math.max(0, d * 1440);
-    const mm = mins % 60;
-    const hh = Math.floor(mins / 60);
-    return { minutes: mins, label: `${hh}h${mm ? (mm < 10 ? "0" + mm : String(mm)) : "00"}` };
-  }
-  // Format "HH:MM"
-  const mHM = s.match(/^(\d{1,2}):(\d{2})$/);
-  if (mHM) {
-    const h = parseInt(mHM[1]!, 10) || 0;
-    const m = parseInt(mHM[2]!, 10) || 0;
-    const mins = h * 60 + m;
-    const mm = mins % 60;
-    const hh = Math.floor(mins / 60);
-    return { minutes: mins, label: `${hh}h${mm < 10 ? "0" + mm : mm}` };
-  }
-  // ISO date
-  const d = new Date(s as unknown as string);
-  const ts = d.getTime();
-  if (Number.isFinite(ts) && ts > 0) {
-    const mins = Math.max(0, Math.round((Date.now() - ts) / 60000));
-    const mm = mins % 60;
-    const hh = Math.floor(mins / 60);
-    return {
-      minutes: mins,
-      label: hh > 48 ? `J-${Math.floor(hh / 24)}` : `${hh}h${mm < 10 ? "0" + mm : mm}`,
-    };
-  }
-  // Nombre (minutes brutes)
-  if (/^\d+$/.test(s)) {
-    const mins = parseInt(s, 10) || 0;
-    const mm = mins % 60;
-    const hh = Math.floor(mins / 60);
-    return { minutes: mins, label: `${hh}h${mm < 10 ? "0" + mm : mm}` };
-  }
-  return FALLBACK;
-}
-
 export function roundDuration5(mins: number): number {
   return Math.floor(mins / 5) * 5;
 }

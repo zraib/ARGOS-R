@@ -10,7 +10,6 @@ import type { AiContext, AiHospitalRow, AiIncidentRow } from "./types";
 import type { Hospital, Incident } from "./sources";
 import { etaMinutes, haversineKm } from "./reco";
 import { freeBeds, freeIcuBeds, icuOccupancyPct, occupancyPct } from "./sources";
-import { zone } from "./clock";
 import { tollOf } from "@/shared/casualties";
 
 export function incidentRow(i: Incident): AiIncidentRow {
@@ -72,9 +71,7 @@ export function toAiRow(i: AiContext["incidents"][number]): AiIncidentRow {
     id: i.id, titre: i.titre, region: i.region ?? "—",
     type: i.type ?? "—", sev: (sevLabel(i.sev ?? "medium") === "faible" ? "moyenne" : sevLabel(i.sev ?? "medium") === "moyen" ? "moyenne" : sevLabel(i.sev ?? "medium") === "élevé" ? "élevée" : "critique"),
     st: i.st === "prog" ? "en cours" : i.st === "closed" ? "fermé" : "ouvert",
-    time: /^\d{4}-/.test(i.time ?? "")
-      ? new Date(i.time).toLocaleTimeString("fr-FR", { timeZone: zone(), hour: "2-digit", minute: "2-digit" })
-      : (i.time ?? "—"),
+    time: i.time ?? "—",
     lieu: i.adresse, coords: i.ll,
     declared: i.time,
   };

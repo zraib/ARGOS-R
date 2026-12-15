@@ -125,7 +125,7 @@ export class IncidentDashboardService {
         })),
       },
       subIncidents: incident.subIncidents ?? [],
-      timeline: this.domain.listFeed().filter((f) => f.incidentId === incidentId).slice(0, TIMELINE_MAX),
+      timeline: this.domain.listIncidentFeed(incidentId, TIMELINE_MAX),
     };
   }
 }

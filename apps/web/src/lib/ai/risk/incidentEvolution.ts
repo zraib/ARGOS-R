@@ -6,10 +6,11 @@
 // ========================================================================
 import type { Incident, Hospital, Unit, WeatherForecast, SeismicEvent, DashStats, Severity } from "@/lib/types";
 import { addTolls, tollOf } from "@/lib/casualties";
+import { getIncidentDate } from "@/lib/derive";
 import type { RiskPrediction, RiskFactor, RiskLevel, RiskDataSource } from "./types";
 import {
   levelOf, probabilityPctOf, horizonMinutes,
-  haversineKm, casualtyEquivalents, roundDuration5, parseDurationSafe,
+  haversineKm, casualtyEquivalents, formatHorizon, roundDuration5,
   clamp01, clamp100,
 } from "@/lib/ai/shared";
 
@@ -99,11 +100,17 @@ const F_SOURCES: RiskDataSource[][] = [
 // ========================================================================
 
 // ========================================================================
-// Durée ISO → minutes écoulées
+// Durées
 // ========================================================================
 const parseISO = (iso: string): number => {
   const t = Date.parse(iso);
   return Number.isFinite(t) ? t : NaN;
+};
+
+/** Minutes depuis la déclaration, ou `null` si sa date est inconnue. */
+const elapsedMinutes = (inc: Incident, nowMs: number): number | null => {
+  const start = getIncidentDate(inc)?.getTime();
+  return start === undefined ? null : Math.max(0, Math.round((nowMs - start) / 60_000));
 };
 
 // ========================================================================
@@ -256,14 +263,10 @@ const f4Units = (inc: Incident, units: Unit[]): EvolutionFactor => {
 
 // ========================================================================
 // F5 · Durée écoulée (poids 0.08) · >24h = plateau haut
-// Parse safe J-n / HH:MM / ISO / numeric minutes
+// Comptée depuis la déclaration ; inconnue, elle vaut deux heures.
 // ========================================================================
 const F5_DURATION = (inc: Incident, nowMs: number): EvolutionFactor => {
-  const { minutes: parsedMin, label } = parseDurationSafe(inc.time);
-  // Fallback ISO si minutes parsées 0 (le parse a renvoyé J-0 / 0) mais l'ISO est valide
-  const startISO = parseISO(inc.time);
-  const min = Number.isFinite(startISO) && parsedMin === 0 ? Math.max(0, Math.round((nowMs - startISO) / 60000)) : parsedMin;
-  const minRounded = roundDuration5(min);
+  const minRounded = roundDuration5(elapsedMinutes(inc, nowMs) ?? 120);
   let raw = 0;
   if (minRounded < 30) raw = (minRounded / 30) * 0.4;
   else if (minRounded < 120) raw = 0.4 + ((minRounded - 30) / 90) * 0.3;
@@ -274,7 +277,7 @@ const F5_DURATION = (inc: Incident, nowMs: number): EvolutionFactor => {
     label: F_LABELS[4],
     weight: w,
     sources: F_SOURCES[4],
-    rawValue: label,
+    rawValue: minRounded >= 2880 ? `${Math.floor(minRounded / 1440)} j` : formatHorizon(minRounded),
     rawScore: clamp01(raw),
     weightedScore: clamp100(clamp01(raw) * w * 100),
   };
@@ -470,8 +473,7 @@ export function predictIncidentEvolution(input: IncidentEvolutionCtx): IncidentE
   const factors: EvolutionFactor[] = [f1, f2, f3, f4, f5, f6, f7, f8];
   const score = clamp100(factors.reduce((s, f) => s + f.weightedScore, 0));
   const level = levelOf(score);
-  const start = parseISO(inc.time);
-  const durationMinutes = roundDuration5(Math.max(0, Math.round(Number.isFinite(start) ? (nowMs - start) / 60000 : 0)));
+  const durationMinutes = roundDuration5(elapsedMinutes(inc, nowMs) ?? 0);
   const trend = toEvolutionTrend(score, durationMinutes, inc.st);
   const deployedUnits = inc.responders?.units?.length ?? 0;
   const nearbyHospitalsCount = ctx.hospitals.filter((h) => haversineKm(inc.ll, h.ll) <= 60).length;

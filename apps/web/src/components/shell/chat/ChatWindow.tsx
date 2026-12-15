@@ -16,6 +16,7 @@ import { ATTACHMENT_ACCEPT, uploadAttachment } from "@/lib/comms/attachments";
 import { receiptState } from "@/lib/comms/receipts";
 import type { Channel, CommMessage } from "@/lib/types";
 import { HREF } from "@/lib/nav";
+import { EventTime } from "@/components/ui/EventTime";
 
 const AUCUN: CommMessage[] = [];
 
@@ -170,7 +171,7 @@ export function ChatWindow({
               {m.attachment && <Attachment att={m.attachment} compact />}
             </div>
             <span className="mt-0.5 flex items-center gap-1 px-1 font-mono text-[10px] text-fg-3">
-              {m.time}
+              <EventTime at={m.at} time={m.time} />
               {m.mine && m.id > 0 && <Receipt state={receiptState(m, autre)} tone="list" />}
             </span>
           </div>

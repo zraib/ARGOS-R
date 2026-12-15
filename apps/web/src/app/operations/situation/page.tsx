@@ -26,6 +26,7 @@ import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarene
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
 import { tollFigures } from "@/components/incidents/incidentView";
+import { EventTime } from "@/components/ui/EventTime";
 
 // ============================================================================
 // Situation nationale — le tableau de bord du pays.
@@ -420,8 +421,8 @@ export default function DashboardPage() {
           <div className="flex flex-col gap-2">
             <ol className="flex flex-col">
               {shown.map((e, i) => (
-                <li key={`${e.time}-${i}`} className="flex items-center gap-2.5 border-b border-line py-1.5 last:border-b-0">
-                  <span className="w-10 shrink-0 font-mono text-xs tabular-nums text-fg-3">{e.time}</span>
+                <li key={`${e.at ?? e.time}-${i}`} className="flex items-center gap-2.5 border-b border-line py-1.5 last:border-b-0">
+                  <EventTime stack at={e.at} time={e.time} className="w-12 shrink-0 font-mono text-xs text-fg-3" />
                   <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${e.c}`} />
                   <span dir="auto" className={cn("min-w-0 flex-1 text-[13px] text-fg [text-align:match-parent]", !detail && "truncate")} title={detail ? undefined : e.txt}>{e.txt}</span>
                 </li>

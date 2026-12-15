@@ -5407,7 +5407,10 @@ export interface components {
             who: string;
             initials: string;
             av: string;
+            /** @description Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`. */
             time: string;
+            /** @description Instant de l'envoi (ISO) — absent des messages écrits avant ce champ. */
+            at?: string;
             txt: string;
             /**
              * @description MATRICULE de l'auteur — l'identité, par opposition à `who` qui en est
@@ -5735,7 +5738,10 @@ export interface components {
             [key: string]: boolean;
         };
         FeedItem: {
+            /** @description Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`. */
             time: string;
+            /** @description Instant de l'événement (ISO) — absent des lignes écrites avant ce champ. */
+            at?: string;
             c: string;
             txt: string;
             /**
@@ -7678,7 +7684,10 @@ export interface components {
             /** @enum {string} */
             sev: "high" | "low" | "medium";
             note?: string;
+            /** @description Heure « HH:MM » du rattachement, à l'heure du serveur. Voir `createdAt`. */
             time: string;
+            /** @description Instant du rattachement (ISO) — absent des lignes écrites avant ce champ. */
+            createdAt?: string;
             /** @description Localisation propre du sous-incident [lng, lat] (optionnel). */
             ll?: [
                 number,

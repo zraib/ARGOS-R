@@ -21,6 +21,7 @@ import { PickerModal } from "@/components/whatif/parts/PickerModal";
 import { ResultPanel } from "@/components/whatif/parts/ResultPanel";
 import { ScenarioPanel } from "@/components/whatif/parts/ScenarioPanel";
 import { STEP_IDS, STEP_SCROLL, StepNav } from "@/components/whatif/parts/StepNav";
+import { getIncidentDate } from "@/lib/derive";
 
 /** Un état de l'écran où il n'y a rien à calculer : il dit pourquoi, et où aller. */
 function Notice({ icon, title, body, back }: { icon: string; title: string; body: string; back?: string }) {
@@ -145,8 +146,8 @@ export function WhatIfPageShell() {
       .filter(Boolean);
     const deployedCount = sel.length;
 
-    const start = parseISO(incident.time);
-    const durationMin = Number.isFinite(start) ? Math.round((now - start) / 60000) : 120;
+    const start = getIncidentDate(incident)?.getTime();
+    const durationMin = start === undefined ? 120 : Math.max(0, Math.round((now - start) / 60000));
 
     // Régions limitrophes (basé sur région + 3 villes d'unités proches)
     const regionsSet = new Set<string>([incident.region || regionImmediate]);

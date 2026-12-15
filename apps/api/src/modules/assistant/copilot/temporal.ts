@@ -8,6 +8,7 @@
 import { sevLabel, sevRank } from "./labels";
 import { toAiRow } from "./rows";
 import type { AiAnswer, AiAnswerStats, AiContext, TemporalBucket } from "./types";
+import { declaredMs } from "@/shared/stamp";
 import { localHour, localTimeOn, zone } from "./clock";
 
 export function trends(_q: string, ctx: AiContext): AiAnswer {
@@ -99,22 +100,12 @@ function sevCounts(rows: { sev?: string }[]): Record<string, number> {
   }, {});
 }
 
-/** Heure de déclaration en millis, depuis champ time (ISO) ou HH:MM + today. */
-function incidentTs(_ctx: AiContext, inc: AiContext["incidents"][number]): number {
-  if (inc.time) {
-    const ms = new Date(inc.time).getTime();
-    if (!Number.isNaN(ms)) return ms;
-    if (/^\d{1,2}:\d{2}/.test(inc.time)) {
-      const [h, mm] = inc.time.split(":").map((n) => parseInt(n, 10) || 0);
-      return localTimeOn(Date.now(), 0, h, mm);
-    }
-  }
-  return Date.now();
-}
-
-
+/** Les incidents dont la déclaration tombe dans la fenêtre. Un incident sans jour connu n'est dans aucune. */
 function windowIncidents(ctx: AiContext, predicate: (ts: number) => boolean): AiContext["incidents"] {
-  return ctx.incidents.filter((i) => predicate(incidentTs(ctx, i)));
+  return ctx.incidents.filter((i) => {
+    const ts = declaredMs(i);
+    return ts !== null && predicate(ts);
+  });
 }
 
 /** Incidents survenus AUJOURD'HUI (minuit → maintenant). */
@@ -263,7 +254,7 @@ export function trendIncidents(_q: string, ctx: AiContext): AiAnswer {
 function pickPeak(ctx: AiContext): string | null {
   const byHour = new Map<number, number>();
   for (const i of ctx.incidents) {
-    const ts = incidentTs(ctx, i);
+    const ts = declaredMs(i);
     if (!ts) continue;
     if (Date.now() - ts > 7 * 24 * 3600 * 1000) continue; // 7j fenêtre
     const h = localHour(ts);
@@ -279,7 +270,7 @@ function pickPeak(ctx: AiContext): string | null {
 export function activityPeaks(_q: string, ctx: AiContext): AiAnswer {
   const byHour = new Map<number, number>();
   for (const i of ctx.incidents) {
-    const ts = incidentTs(ctx, i);
+    const ts = declaredMs(i);
     if (!ts || Date.now() - ts > 7 * 24 * 3600 * 1000) continue;
     const h = localHour(ts);
     byHour.set(h, (byHour.get(h) ?? 0) + 1);

@@ -13,9 +13,9 @@ import { canRemoveSubIncident } from "@/lib/roles";
 import type { Incident, SubIncident } from "@/lib/types";
 import { llTxt } from "@/app/operations/incidents/_parts/shared";
 import { tollOf } from "@/lib/casualties";
-import { formatIncidentHour } from "@/lib/derive";
 import { tollFigures } from "@/components/incidents/incidentView";
 import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
+import { EventTime } from "@/components/ui/EventTime";
 
 
 /**
@@ -72,7 +72,7 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
         <Badge type={sb.type} label={sb.label} />
         <span className="min-w-0 break-words text-sm font-medium text-fg">{typeName}</span>
         {sub.note && <span dir="auto" className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
-        <span className="ms-auto font-mono text-[11px] text-fg-3">{formatIncidentHour(sub)}</span>
+        <EventTime at={sub.createdAt} time={sub.time} className="ms-auto font-mono text-[11px] text-fg-3" />
         {canRemove && (
           <button
             type="button"
