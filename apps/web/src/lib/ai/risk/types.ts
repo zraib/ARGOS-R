@@ -3,7 +3,6 @@
 // 100% données réelles ARGOS, AUCUNE invention.
 // ========================================================================
 import type { Hospital, Incident, Unit } from "@/lib/types";
-import type { TransportMovement } from "@/lib/data/dispatch";
 
 export type RiskLevel = "faible" | "modere" | "eleve" | "critique";
 
@@ -105,7 +104,6 @@ export interface RiskContext {
   incidents: Incident[];
   hospitals: Hospital[];
   units: Unit[];
-  movements?: TransportMovement[];
   dashStats: {
     evolution: { d: string; opened: number; closed: number }[];
     severity: { high: number; medium: number; low: number };

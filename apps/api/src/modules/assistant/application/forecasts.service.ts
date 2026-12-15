@@ -266,7 +266,6 @@ export class ForecastsService {
       // Un établissement qui n'a rien déclaré ne pèse pas dans les prédictions.
       hospitals: this.domain.listHospitals().filter((h) => h.reportedAt),
       units: this.domain.listUnits(),
-      movements: this.domain.listMovements(),
       dashStats: this.domain.stats(),
     };
   }

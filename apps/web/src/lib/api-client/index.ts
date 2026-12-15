@@ -93,6 +93,10 @@ export type NewVehicleBody = Json<NonNullable<paths["/api/units/{unitId}/vehicle
 export type VehicleChangeBody = Json<NonNullable<paths["/api/units/{unitId}/vehicles/{vehicleId}"]["patch"]["requestBody"]>>;
 export type NewFieldHospitalBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals"]["post"]["requestBody"]>>;
 export type FieldHospitalChangeBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals/{fid}"]["patch"]["requestBody"]>>;
+/** Mouvements de transport : inscription, modification, point de situation (contrat OpenAPI). */
+export type NewTransportBody = Json<NonNullable<paths["/api/transport/movements"]["post"]["requestBody"]>>;
+export type TransportChangeBody = Json<NonNullable<paths["/api/transport/movements/{id}"]["patch"]["requestBody"]>>;
+export type TransportReportBody = Json<NonNullable<paths["/api/transport/movements/{id}/report"]["post"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -350,7 +354,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.DELETE("/api/equipment-parks/{id}/items/{eid}", { params: { path: { id, eid } } }),
     getFieldHospitals: () => client.GET("/api/field-hospitals"),
     getFeed: () => client.GET("/api/feed"),
-    getDispatchMovements: () => client.GET("/api/dispatch/movements"),
+    /** Les mouvements de transport des incidents que le compte voit, avec leur position du moment (`dispatch:view`). */
+    getTransportMovements: () => client.GET("/api/transport/movements"),
     getCatalog: () => client.GET("/api/catalog"),
     /** Analytique de la station : délais sur 30 jours, tendance, utilisation, saturation, issues du triage. */
     getAnalytics: () => client.GET("/api/analytics"),
@@ -530,6 +535,20 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.PATCH("/api/hospitals/{id}/field-hospitals/{fid}", { params: { path: { id, fid } }, body }),
     removeFieldHospital: (id: string, fid: string) =>
       client.DELETE("/api/hospitals/{id}/field-hospitals/{fid}", { params: { path: { id, fid } } }),
+
+    // --- mouvements de transport (ADR 0028) ---
+    /** Inscrit un mouvement, prévu ou parti à l'instant (`dispatch:create`). */
+    createTransportMovement: (body: NewTransportBody) => client.POST("/api/transport/movements", { body }),
+    /** Modifie un mouvement prévu ou en route (`dispatch:update`). */
+    updateTransportMovement: (id: string, body: TransportChangeBody) =>
+      client.PATCH("/api/transport/movements/{id}", { params: { path: { id } }, body }),
+    departTransportMovement: (id: string) => client.POST("/api/transport/movements/{id}/depart", { params: { path: { id } } }),
+    /** Point de situation : position, temps restant, observation. */
+    reportTransportMovement: (id: string, body: TransportReportBody) =>
+      client.POST("/api/transport/movements/{id}/report", { params: { path: { id } }, body }),
+    arriveTransportMovement: (id: string) => client.POST("/api/transport/movements/{id}/arrive", { params: { path: { id } } }),
+    cancelTransportMovement: (id: string, reason: string) =>
+      client.POST("/api/transport/movements/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

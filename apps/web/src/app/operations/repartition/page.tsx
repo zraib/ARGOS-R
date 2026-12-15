@@ -21,6 +21,7 @@ import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { NewNeedModal } from "./_parts/NewNeedModal";
 import { CancelNeedModal } from "./_parts/CancelNeedModal";
 import { failureText } from "./_parts/failure";
+import { MovesView } from "./_parts/MovesView";
 
 type View = "desk" | "engaged" | "moves";
 /** Le besoin choisi. Une demande garde son incident : soldée, elle quitte la file et la sélection retombe sur lui. */
@@ -92,7 +93,8 @@ export default function RepartitionPage() {
   const f = useFormat();
   const incidents = useArgos((s) => s.incidents);
   const engagements = useArgos((s) => s.engagements);
-  const movements = useArgos((s) => s.movements);
+  const movements = useArgos((s) => s.transportBoard?.movements ?? s.movements);
+  const loadTransport = useArgos((s) => s.loadTransport);
   const resourceRequests = useArgos((s) => s.resourceRequests);
   const board = useArgos((s) => s.dispatchBoard);
   const boardStatus = useArgos((s) => s.dispatchStatus);
@@ -103,7 +105,8 @@ export default function RepartitionPage() {
   // le flux temps réel la relit ensuite quand un autre poste y touche.
   useEffect(() => {
     void loadDispatch();
-  }, [loadDispatch, permissions]);
+    void loadTransport();
+  }, [loadDispatch, loadTransport, permissions]);
   /**
    * La file du répartiteur, DANS LES DEUX SENS (lot P2-a) : les demandes
    * émises depuis le terrain (hôpital saturé, abri à court d'eau) et les
@@ -210,7 +213,8 @@ export default function RepartitionPage() {
   // l'unité engagée sans bouton.
   const canRelieve = (eng: Engagement) => !eng.id.startsWith("pending-") && (!eng.issuer || eng.issuer === me);
   const requiredCaps = need ? capsFor(need.type) : [];
-  const movingCount = movements.filter((x) => x.progress < 100).length;
+  const movingCount = movements.filter((x) => x.status === "en_route").length;
+  const openMoves = movements.filter((x) => x.status === "en_route" || x.status === "planned").length;
   const unitName = (id: string) => units.find((u) => u.id === id)?.nom ?? id;
   const incidentTitle = (id: string) => incidents.find((i) => i.id === id)?.titre ?? "";
   const engagedOn = (incidentId: string) => engagements.filter((e) => e.incidentId === incidentId).length;
@@ -260,7 +264,7 @@ export default function RepartitionPage() {
           options={[
             { value: "desk", label: c.view_desk },
             { value: "engaged", label: c.view_engaged, count: engagements.length },
-            { value: "moves", label: c.view_moves, count: movements.length },
+            { value: "moves", label: c.view_moves, count: openMoves },
           ]}
         />
       </div>
@@ -699,67 +703,7 @@ export default function RepartitionPage() {
         </>
       )}
 
-      {view === "moves" && (
-        <>
-          {movements.length === 0 && <EmptyState carte label={m.dispatch.mv_empty} />}
-
-          {/* Tableau : à partir de md, la densité de 8 colonnes redevient lisible. */}
-          {movements.length > 0 && (
-            <div className="hidden md:block">
-              <Table caption={c.view_moves} headers={[m.common.ref, m.dispatch.mv_mission, m.dispatch.mv_vehicles, m.dispatch.mv_dest, m.dispatch.mv_cargo, m.dispatch.mv_progress, m.dispatch.eta, m.dispatch.mv_delay]}>
-                {movements.map((mv) => (
-                  <tr key={mv.id} className={TR}>
-                    <td className={TD_MONO}>{mv.id}</td>
-                    <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{mv.mission}</td>
-                    <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{mv.vehicles}</td>
-                    <td className={TD_MUTED}><Trajet de={mv.origin} vers={mv.destination} /></td>
-                    <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{mv.cargo}</td>
-                    <td className={TD}>
-                      <div className="flex items-center gap-2">
-                        <div className="w-20"><ProgressBar value={mv.progress} fill="bg-accent-fill" /></div>
-                        <span className="font-mono text-xs tabular-nums text-fg-2">{f.pct(mv.progress)}</span>
-                      </div>
-                    </td>
-                    <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{duree(mv.etaMin)}</td>
-                    <td className={TD}><Ponctualite retard={mv.delayMin} /></td>
-                  </tr>
-                ))}
-              </Table>
-            </div>
-          )}
-
-          {/* Sous md : une carte par mouvement — mêmes données que le tableau. */}
-          <ul className="flex flex-col gap-2 md:hidden">
-            {movements.map((mv) => (
-              <li key={mv.id} className="carte flex flex-col gap-2 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-mono text-xs text-fg-2">{mv.id}</div>
-                    <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{mv.mission}</div>
-                  </div>
-                  <div className="shrink-0"><Ponctualite retard={mv.delayMin} /></div>
-                </div>
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                  <Champ label={m.dispatch.mv_vehicles} value={mv.vehicles} donnee />
-                  <Champ label={m.dispatch.eta} value={duree(mv.etaMin)} chiffres />
-                  <div className="col-span-2 min-w-0">
-                    <dt className="text-[11px] text-fg-3">{m.dispatch.mv_dest}</dt>
-                    <dd className="text-fg"><Trajet de={mv.origin} vers={mv.destination} /></dd>
-                  </div>
-                  <Champ label={m.dispatch.mv_cargo} value={mv.cargo} wide donnee />
-                </dl>
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-xs text-fg-3">
-                    <span>{m.dispatch.mv_progress}</span>
-                    <span className="font-mono tabular-nums text-fg-2">{f.pct(mv.progress)}</span>
-                  </div>
-                  <ProgressBar value={mv.progress} fill="bg-accent-fill" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {view === "moves" && <MovesView defaultIncident={selectedIncidentId} />}
 
       {/* Confirmation d'engagement */}
       <Modal open={!!confirm} title={m.dispatch.confirm_engage} onClose={() => setConfirm(null)} size="sm">
@@ -803,26 +747,5 @@ export default function RepartitionPage() {
       />
       <CancelNeedModal need={cancelling} onClose={() => setCancelling(null)} />
     </div>
-  );
-}
-
-/** Origine → destination. La flèche est une icône : elle se retourne en arabe, un caractère « → » non. */
-function Trajet({ de, vers }: { de: string; vers: string }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-x-1.5">
-      <span dir="auto">{de}</span>
-      <Icon path={UI_ICONS.arrowLeft} size={12} strokeWidth={2.2} className="shrink-0 rotate-180 text-fg-3 rtl:rotate-0" />
-      <span dir="auto">{vers}</span>
-    </span>
-  );
-}
-
-/** À l'heure ou en retard : la pastille le dit, la couleur ne fait que l'appuyer. */
-function Ponctualite({ retard }: { retard: number }) {
-  const m = useModules();
-  return retard > 0 ? (
-    <Pill tone="red" label={`${m.dispatch.mv_delay} ${tpl(m.conduite.dispatch.delay_min, { n: retard })}`} />
-  ) : (
-    <Pill tone="green" label={m.dispatch.mv_ontime} />
   );
 }

@@ -54,6 +54,8 @@ export type RealtimeEvent =
   | { kind: "roster"; unitIds: string[] }
   /** Les hôpitaux de campagne d'établissements ont changé (déployé, modifié, replié, rouvert, retiré) : les écrans relisent le réseau, et la fiche de ces établissements s'ils l'ont ouverte. */
   | { kind: "fieldHospitals"; hospitalIds: string[] }
+  /** Les mouvements de transport ont changé (inscrit, modifié, parti, point de situation, arrivé, annulé) : les écrans relisent ceux qu'ils voient. */
+  | { kind: "transport" }
   /** Accusé d'une conversation directe : le correspondant a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
   | { kind: "receipt"; channelId: string; by: string; state: "delivered" | "read"; upToId: number }
   /** Le correspondant écrit — transitoire, jamais gardé. */

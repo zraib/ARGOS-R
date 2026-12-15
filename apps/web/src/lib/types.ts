@@ -42,7 +42,6 @@ export type Province = Schemas["Province"];
 /** Ville / commune du référentiel de localisation fine. */
 export type City = Schemas["CityDef"];
 /** Itinéraire animé sur la carte (convoi, rotation d'hélicoptère). */
-export type VehRoute = Schemas["VehRoute"];
 /** Statistiques de commandement (`/dashboard/stats`). */
 export type DashStats = Schemas["DashStats"];
 export type Channel = Schemas["Channel"];

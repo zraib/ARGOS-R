@@ -31,5 +31,6 @@ import { ROSTER_CLOCK, ROSTER_DIRECTORY, ROSTER_EVENTS, ROSTER_STORE, ROSTER_UNI
     RosterService,
     RosterRegistrar,
   ],
+  exports: [RosterService],
 })
 export class RosterModule {}

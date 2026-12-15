@@ -89,6 +89,17 @@ export interface VehiclesView extends RosterRights {
   units: UnitRef[];
 }
 
+/** Un véhicule de la station et le nom de son unité. */
+export interface FleetEntry {
+  id: string;
+  plate: string;
+  kind: string;
+  model: string;
+  status: string;
+  unitId: string;
+  unitName: string;
+}
+
 /** Le compte qui lit ou agit, et ce qu'il peut faire sur CETTE unité. */
 export interface RosterReader extends RosterRights {
   username: string;
@@ -189,6 +200,25 @@ export class RosterService {
     const { state } = removeVehicle(this.state, vehicleId);
     this.commit(state, [unitId]);
     return this.vehicles(unitId, reader);
+  }
+
+  /**
+   * Tous les véhicules de la station, avec le nom de leur unité, par unité puis
+   * par immatriculation. Lecture pour les autres modules (les mouvements de
+   * transport, ADR 0028) : chacun garde ses propres droits.
+   */
+  fleet(): FleetEntry[] {
+    const names = new Map(this.unitRefs().map((u) => [u.unitId, u.name]));
+    return this.state.vehicles
+      .map((v) => ({ id: v.id, plate: v.plate, kind: v.kind, model: v.model, status: v.status, unitId: v.unitId, unitName: names.get(v.unitId) ?? v.unitId }))
+      .sort((a, b) => a.unitName.localeCompare(b.unitName, "fr") || a.plate.localeCompare(b.plate, "fr"));
+  }
+
+  /** Un véhicule de la station, quelle que soit son unité. */
+  findVehicle(vehicleId: string): FleetEntry | undefined {
+    const v = this.state.vehicles.find((x) => x.id === vehicleId);
+    if (!v) return undefined;
+    return { id: v.id, plate: v.plate, kind: v.kind, model: v.model, status: v.status, unitId: v.unitId, unitName: this.units.find(v.unitId)?.name ?? v.unitId };
   }
 
   /** Des opérateurs ont-ils inscrit des personnes ou des véhicules dans cette unité ? (Les fiches d'exemple ne comptent pas.) */

@@ -6,6 +6,7 @@ import { FLUX } from "@/lib/i18n/flux";
 import { hospKind } from "@/lib/hospitals";
 import { mayRead } from "@/lib/permissions";
 import { postCaption } from "@/lib/posts";
+import { onTheRoad } from "@/lib/transport";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import { TreeFamily } from "@/components/map/parts/shared";
 import { FamilyNode } from "@/components/map/parts/FamilyNode";
@@ -23,7 +24,8 @@ export function LayersPanel() {
   const lang = useArgos((s) => s.lang);
   const fx = FLUX[lang];
   const units = useArgos((s) => s.units);
-  const vehRoutes = useArgos((s) => s.vehRoutes);
+  const movements = useArgos((s) => s.movements);
+  const onRoad = useMemo(() => onTheRoad(movements), [movements]);
   const hospitals = useArgos((s) => s.hospitals);
   const fieldHosps = useArgos((s) => s.fieldHosps);
   const morgues = useArgos((s) => s.morgues);
@@ -78,7 +80,7 @@ export function LayersPanel() {
       label: t.fam_forces,
       layers: [
         { key: "units", label: t.lg_units, leaves: units.map((u) => ({ id: u.id, label: u.nom, kind: "unit" })) },
-        { key: "vehicles", label: t.lg_veh, leaves: vehRoutes.map((v) => ({ id: v.id, label: `${v.label} · ${v.kind}`, kind: "veh" })) },
+        { key: "vehicles", label: t.lg_veh, leaves: onRoad.map((v) => ({ id: v.id, label: `${v.label} · ${m.conduite.transport.kinds[v.kind]}`, kind: "veh" })) },
         {
           // Ce qui SE JOUE, à côté de ce qui EST : les boucles engagent des
           // unités, leur place est donc dans « Forces », pas ailleurs.

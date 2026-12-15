@@ -15,8 +15,7 @@ n'est pas réutilisé).
    l'OpenAPI (`src/lib/api-client/`). **Aucun `fetch` écrit à la main** vers
    l'API.
 2. **Les données du domaine viennent de l'API.** `src/lib/data/` ne conserve
-   que des types et des données de référence/présentation (géographie, routes
-   d'animation de la carte).
+   que des types et des données de référence/présentation (géographie).
 3. **Toutes les chaînes affichées passent par l'i18n.** Jamais de texte en dur.
 4. **Le design system fait foi.** Couleurs en tokens (`bg-surface`, `text-fg`,
    `border-line`, `text-sec`…), composants de `components/ui/`, gabarit de page
@@ -98,7 +97,7 @@ apps/web/src/
     │                         · nrbc · realtime · ai · aviation · chat · flood
     │                         · fire · wards · orsec · damage · plans
     │                         · triage · ics · dispatch · inventory · roster
-    │                         · field-hospitals
+    │                         · field-hospitals · transport
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
@@ -166,7 +165,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/incidents/[id]` | tableau de bord d'une opération |
 | `/operations/situation` | situation nationale, évolution |
 | `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, séismes, météo |
-| `/operations/repartition` | répartiteur : recommandations explicables ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, l'annuler avec motif ; un besoin revient quand son ordre tombe), besoins sortis de la file (ADR 0024) |
+| `/operations/repartition` | répartiteur : recommandations explicables ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, l'annuler avec motif ; un besoin revient quand son ordre tombe), besoins sortis de la file (ADR 0024) ; vue « Mouvements » : les mouvements de transport tenus par le serveur, à suivre ou terminés, fiche de chaque mouvement (avancement, arrivée attendue, retard, position du moment et sa source, historique) et ses gestes (inscrire, départ, point de situation, arrivée, modifier, annuler avec motif) selon les droits (ADR 0028) |
 | `/operations/triage` | triage de masse tenu par le serveur : compteurs START déduits des fiches, parcours des victimes, points de tri (ouvrir, fermer, renommer), une fiche par étiquette (enregistrer, retrier, évacuer, admettre, laisser libre), historique de chaque fiche (ADR 0021) |
 | `/operations/bons-de-travail` | bons de travail |
 | `/operations/dommages` | relevé des dommages (EMS-98) tenu par le serveur : fiches ouvertes et réévaluées par les agents sur le terrain, historique de chaque bâtiment (ADR 0019) |
@@ -188,7 +187,7 @@ L'assistant IA n'a pas d'écran : c'est la fenêtre flottante (⌘K).
 
 ## 4. Store
 
-Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **vingt-trois
+Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **vingt-quatre
 tranches** typées (`lib/store/slices/*.ts`), chacune exportant son interface et
 son `StateCreator` ; `ArgosState` est leur réunion. Une tranche voit tout l'état
 par `set`/`get` mais **n'importe jamais une autre tranche** — elles ne
@@ -198,7 +197,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | --- | --- |
 | `session` | jeton, rôle actif, profil, drapeaux, matrice rôle→fonctionnalités, permissions du rôle |
 | `ui` | langue et dictionnaires, thème, navigation, toasts, assistant de déclaration, Copilot |
-| `domain` | incidents, unités, hôpitaux, fil, catalogue, statistiques, analytique — chargés depuis l'API ; l'analytique est aussi relue sur l'événement temps réel `triage` |
+| `domain` | incidents, unités, hôpitaux, fil, mouvements de transport (liste de la carte et de l'assistant), catalogue, statistiques, analytique — chargés depuis l'API ; l'analytique est aussi relue sur l'événement temps réel `triage` |
 | `seismic` | flux EMSC, alerte globale, focus séisme |
 | `map` | couches, 3D/satellite, sélection, grille météo |
 | `missions` | boucle fermée (ADR 0007), niveau d'alerte, comptes rendus |
@@ -218,6 +217,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `inventory` | journal des mouvements de stock lu sur l'API et son geste (inscrire un mouvement) ; inscrire relit le domaine pour le stock des parcs ; relu sur l'événement temps réel `inventory` (ADR 0025) |
 | `roster` | liste nominative et parc de véhicules de l'unité ouverte (`openRoster`, `loadRoster`, lecture selon `personnel:view` et `equipment:view`) et leurs gestes (inscrire, modifier, muter, retirer) ; une lecture dépassée est ignorée ; relu sur l'événement temps réel `roster` quand l'unité ouverte est concernée (ADR 0026) |
 | `field-hospitals` | hôpitaux de campagne de l'établissement ouvert (`openFieldBoard`, `loadFieldBoard`, lecture selon `hospinet:view`) et leurs gestes (déployer, déclarer l'occupation, modifier, replier, rouvrir, retirer) ; chaque geste relit le réseau ouvert (`fieldHosps`) ; relu sur l'événement temps réel `fieldHospitals` (ADR 0027) |
+| `transport` | mouvements de transport lus sur l'API (`loadTransport`, lecture selon `dispatch:view`) et leurs gestes (inscrire, modifier, départ, point de situation, arrivée, annuler) ; chaque réponse remplace aussi la liste `movements` de la carte et de l'assistant ; relus sur l'événement temps réel `transport`, et chaque minute tant que la vue est ouverte (ADR 0028) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client
@@ -253,7 +253,10 @@ Trois règles tenues par les tests et le typecheck :
 
 - **Fond** : styles MapLibre (plan / satellite), bascule 2D/3D.
 - **Marqueurs** : unités, hôpitaux (symboles différenciés par nature
-  d'établissement), incidents, hôpitaux de campagne, convois animés.
+  d'établissement), incidents, hôpitaux de campagne, convois en route posés à
+  leur position du moment servie par l'API (ambre en retard, en contour si la
+  position n'est qu'estimée), avec un trait départ → position → destination
+  (ADR 0028).
 - **Séismes** : couche CSEM/EMSC avec alerte distincte pour les événements
   nationaux (couleur, animation, son).
 - **Météo planétaire** : température et précipitations en rasters sur canvas,

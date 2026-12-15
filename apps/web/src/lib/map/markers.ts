@@ -9,7 +9,6 @@ import type {
   Incident,
   TrackingStatus,
   Unit,
-  VehRoute,
 } from "@/lib/types";
 import { dispoLabel, incidentFill, sevBadge, stBadge } from "@/lib/helpers";
 import { hospKind, hospitalTypeLabel, kindDef, kindLong, type KindWording } from "@/lib/hospitals";
@@ -228,7 +227,8 @@ export function postMarkerName(code: string, caption: string | undefined, w: Mar
   return tpl(w.c.mk_post, { nom: caption ? `${code} ${caption}` : code });
 }
 
-export function vehMarkerName(v: VehRoute, w: MarkerWording): string {
+/** Un convoi en route se nomme par son libellé (ou son numéro). */
+export function vehMarkerName(v: { id: string; label: string }, w: MarkerWording): string {
   return tpl(w.c.mk_vehicle, { nom: v.label || v.id });
 }
 
@@ -237,10 +237,19 @@ export function acftMarkerName(label: string, status: TrackingStatus, w: MarkerW
   return tpl(w.c.mk_aircraft, { nom: label, etat });
 }
 
-export function vehMarkerHTML(v: VehRoute, sel: boolean): string {
+/**
+ * Un convoi en route, à sa position du moment : losange bleu, ambre s'il est en
+ * retard sur l'arrivée prévue. Une position seulement estimée (ni boîtier ni
+ * point de situation récent) est dessinée en contour : elle n'engage pas.
+ */
+export function vehMarkerHTML(v: { id: string; delayMin: number; position: { source: string } | null }, sel: boolean): string {
+  const color = v.delayMin > 0 ? MAP_STATE.warn : MAP_STATE.info;
+  const estimee = v.position?.source === "estimate";
+  const fill = estimee ? "transparent" : color;
+  const border = estimee ? color : MAP_INK;
   return (
     '<div style="display:flex;flex-direction:column;align-items:center;gap:1px;">' +
-    `<div style="width:14px;height:14px;background:${MAP_STATE.info};border:2px solid ${MAP_INK};box-shadow:0 0 0 1px rgba(255,255,255,.28);transform:rotate(45deg);${selRing(sel, false)}"></div>` +
+    `<div style="width:14px;height:14px;background:${fill};border:2px solid ${border};box-shadow:0 0 0 1px rgba(255,255,255,.28);transform:rotate(45deg);${selRing(sel, false)}"></div>` +
     `${labelHTML(esc(v.id), "margin-top:2px;")}</div>`
   );
 }
@@ -290,15 +299,6 @@ export function acftMarkerHTML(
 /** Le libellé vient d'une saisie opérateur : il est inséré dans du HTML. */
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
-/** Position le long d'une polyligne à la progression fractionnaire p ∈ [0,1). */
-export function vehPos(route: [number, number][], p: number): [number, number] {
-  const n = route.length - 1;
-  const f = Math.min(p * n, n - 0.0001);
-  const i = Math.floor(f);
-  const r = f - i;
-  return [route[i][0] + (route[i + 1][0] - route[i][0]) * r, route[i][1] + (route[i + 1][1] - route[i][1]) * r];
 }
 
 const FIELD_LL_FALLBACK: Record<string, [number, number]> = {

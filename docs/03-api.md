@@ -97,7 +97,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/dashboard/risk` | `dashboard:view` | Prédictions de risques (moteur déterministe, calculé côté serveur) |
 | `GET` | `/api/dashboard/stats` | `dashboard:view` | Statistiques de commandement : évolution 30 j, gravité, bilan humain, saturation hospitalière, posture des unités |
 | `GET` | `/api/deployable-posts` | `incidents:update` | Comptes déployables, avec leur affectation courante. |
-| `GET` | `/api/dispatch/movements` | `dispatch:view` | Mouvements de transport en cours |
 | `GET` | `/api/equipment-parks/{id}/items` | `equipment:view` | Parc d'équipement d'une unité |
 | `POST` | `/api/equipment-parks/{id}/items` | `equipment:create` | Ajouter un article — dans SON parc uniquement |
 | `DELETE` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:archive` | Sortir un article du parc — dans SON parc uniquement |
@@ -357,6 +356,18 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) |
 | `PATCH` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir) |
 
+## transport
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/transport/movements` | `dispatch:view` | Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment |
+| `POST` | `/api/transport/movements` | `dispatch:create` | Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu |
+| `PATCH` | `/api/transport/movements/{id}` | `dispatch:update` | Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti |
+| `POST` | `/api/transport/movements/{id}/arrive` | `dispatch:update` | Arrivée d'un mouvement en route — 409 s'il n'est pas en route |
+| `POST` | `/api/transport/movements/{id}/cancel` | `dispatch:update` | Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé |
+| `POST` | `/api/transport/movements/{id}/depart` | `dispatch:update` | Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu |
+| `POST` | `/api/transport/movements/{id}/report` | `dispatch:update` | Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -370,7 +381,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-167 chemins · 214 opérations · 24 groupes.
+172 chemins · 220 opérations · 25 groupes.
 
 ## Modifier le contrat
 

@@ -44,7 +44,6 @@ export class RiskService {
       // saturation connus : il ne pèse pas dans les prédictions.
       hospitals: this.domain.listHospitals().filter((h) => h.reportedAt),
       units: this.domain.listUnits(),
-      movements: this.domain.listMovements(),
       dashStats: this.domain.stats(),
     });
     const computeMs = Number(process.hrtime.bigint() - t0) / 1e6;

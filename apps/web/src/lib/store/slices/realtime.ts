@@ -236,6 +236,13 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (open && hospitalIds.includes(open)) void get().loadFieldBoard();
           return;
         }
+        if (e.kind === "transport") {
+          // Un mouvement a été inscrit, est parti, a fait le point, est arrivé
+          // ou a été annulé : la carte et l'assistant s'en servent aussi, on
+          // relit donc même quand l'écran de répartition n'est pas ouvert.
+          void get().loadTransport();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

@@ -3803,36 +3803,6 @@
         ]
       }
     },
-    "/api/dispatch/movements": {
-      "get": {
-        "operationId": "DashboardController_movements",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Liste de TransportMovement",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TransportMovement"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Mouvements de transport en cours",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
     "/api/reference": {
       "get": {
         "operationId": "DashboardController_reference",
@@ -8222,6 +8192,278 @@
           "field-hospitals"
         ]
       }
+    },
+    "/api/transport/movements": {
+      "get": {
+        "operationId": "TransportController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "operationId": "TransportController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTransportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}": {
+      "patch": {
+        "operationId": "TransportController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransportChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/depart": {
+      "post": {
+        "operationId": "TransportController_depart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/report": {
+      "post": {
+        "operationId": "TransportController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransportReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/arrive": {
+      "post": {
+        "operationId": "TransportController_arrive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Arrivée d'un mouvement en route — 409 s'il n'est pas en route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/cancel": {
+      "post": {
+        "operationId": "TransportController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelTransportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé",
+        "tags": [
+          "transport"
+        ]
+      }
     }
   },
   "info": {
@@ -11848,6 +12090,215 @@
           }
         }
       },
+      "TransportPlaceDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom du lieu."
+          },
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position [longitude, latitude]."
+          }
+        },
+        "required": [
+          "label",
+          "ll"
+        ]
+      },
+      "NewTransportDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "rescue",
+              "medevac",
+              "supply",
+              "other"
+            ],
+            "description": "Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre."
+          },
+          "means": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Moyens en clair, pour ce que le parc des unités ne nomme pas."
+          },
+          "vehicleIds": {
+            "maxItems": 50,
+            "description": "Véhicules nommés du parc des unités (VH-…).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cargo": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Ce qui est transporté."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation libre."
+          },
+          "incidentId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "L'incident (INC-…), qui doit exister et être visible du compte."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Libellé du mouvement (« Convoi LOG-1 »)."
+          },
+          "origin": {
+            "description": "Point de départ.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "destination": {
+            "description": "Destination.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "durationMin": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Durée de trajet prévue, en minutes entières."
+          },
+          "depart": {
+            "type": "boolean",
+            "description": "Le mouvement part à l'instant (sinon il est inscrit prévu)."
+          }
+        },
+        "required": [
+          "incidentId",
+          "label",
+          "origin",
+          "destination",
+          "durationMin"
+        ]
+      },
+      "TransportChangeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "rescue",
+              "medevac",
+              "supply",
+              "other"
+            ],
+            "description": "Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre."
+          },
+          "means": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Moyens en clair, pour ce que le parc des unités ne nomme pas."
+          },
+          "vehicleIds": {
+            "maxItems": 50,
+            "description": "Véhicules nommés du parc des unités (VH-…).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cargo": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Ce qui est transporté."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation libre."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Libellé du mouvement."
+          },
+          "origin": {
+            "description": "Point de départ.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "destination": {
+            "description": "Destination.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "durationMin": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Durée de trajet prévue, en minutes (avant le départ seulement)."
+          }
+        }
+      },
+      "TransportReportDto": {
+        "type": "object",
+        "properties": {
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position du moment [longitude, latitude]."
+          },
+          "etaMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10080,
+            "description": "Temps restant annoncé, en minutes : il déplace l'arrivée attendue."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation (route coupée, panne, halte…)."
+          }
+        }
+      },
+      "CancelTransportDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Pourquoi le mouvement est annulé."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "AccessToken": {
         "description": "Jeton de session signé par l'API (comptes gérés, mode dev).",
         "type": "object",
@@ -14028,6 +14479,42 @@
           "closedAt",
           "reportedAt",
           "reportedByName"
+        ]
+      },
+      "FleetVehicle": {
+        "description": "Un véhicule nommé du parc des unités.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "plate",
+          "kind",
+          "model",
+          "status",
+          "unitId",
+          "unitName"
         ]
       },
       "FlightFeedHealth": {
@@ -16422,6 +16909,113 @@
           "updatedAt"
         ]
       },
+      "MovementPosition": {
+        "description": "La position du moment d'un mouvement en route, et d'où elle vient.",
+        "type": "object",
+        "properties": {
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "at": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "estimate",
+              "report",
+              "tracker"
+            ],
+            "description": "`tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée sur la ligne droite, à l'heure."
+          }
+        },
+        "required": [
+          "ll",
+          "at",
+          "source"
+        ]
+      },
+      "MovementReading": {
+        "type": "object",
+        "properties": {
+          "progress": {
+            "type": "number",
+            "description": "0 à 100 ; un mouvement en route plafonne à 99 tant que son arrivée n'est pas déclarée."
+          },
+          "progressBasis": {
+            "type": "string",
+            "enum": [
+              "none",
+              "position",
+              "time"
+            ],
+            "description": "Sur quoi l'avancement repose : la distance restante, ou le temps écoulé."
+          },
+          "etaMin": {
+            "type": "number",
+            "description": "Minutes avant l'arrivée attendue (la durée prévue avant le départ, 0 une fois arrivé ou annulé)."
+          },
+          "delayMin": {
+            "type": "number",
+            "description": "Minutes de retard sur l'arrivée prévue au départ."
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "En route, l'heure d'arrivée attendue est passée."
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MovementPosition"
+              }
+            ],
+            "nullable": true,
+            "description": "En route seulement."
+          }
+        },
+        "required": [
+          "progress",
+          "progressBasis",
+          "etaMin",
+          "delayMin",
+          "overdue",
+          "position"
+        ]
+      },
+      "MovementVehicle": {
+        "description": "Un véhicule d'un mouvement, tel que l'écran le nomme.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": "string"
+          },
+          "found": {
+            "type": "boolean",
+            "description": "Le véhicule est encore au parc (il a pu en être retiré depuis)."
+          }
+        },
+        "required": [
+          "id",
+          "plate",
+          "kind",
+          "unitName",
+          "found"
+        ]
+      },
       "MovementView": {
         "description": "Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration.",
         "type": "object",
@@ -18055,7 +18649,7 @@
         ]
       },
       "Reference": {
-        "description": "Données de référence (`GET /reference`) : provinces, villes, itinéraires animés.",
+        "description": "Données de référence (`GET /reference`) : provinces et villes.",
         "type": "object",
         "properties": {
           "provinces": {
@@ -18069,18 +18663,11 @@
             "items": {
               "$ref": "#/components/schemas/CityDef"
             }
-          },
-          "vehRoutes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VehRoute"
-            }
           }
         },
         "required": [
           "provinces",
-          "cities",
-          "vehRoutes"
+          "cities"
         ]
       },
       "Report": {
@@ -20113,47 +20700,300 @@
           "no_signal"
         ]
       },
-      "TransportMovement": {
+      "TransportBoardView": {
+        "description": "Ce que l'écran reçoit.",
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportMovement"
+            },
+            "description": "Les mouvements des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés."
           },
-          "mission": {
-            "type": "string"
+          "canCreate": {
+            "type": "boolean",
+            "description": "Le compte peut inscrire un mouvement (`dispatch:create`)."
           },
-          "vehicles": {
-            "type": "string"
+          "canEdit": {
+            "type": "boolean",
+            "description": "Le compte peut modifier, faire partir, suivre, annuler (`dispatch:update`)."
           },
-          "origin": {
-            "type": "string"
-          },
-          "destination": {
-            "type": "string"
-          },
-          "cargo": {
-            "type": "string"
-          },
-          "progress": {
-            "type": "number"
-          },
-          "etaMin": {
-            "type": "number"
-          },
-          "delayMin": {
-            "type": "number"
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetVehicle"
+            },
+            "description": "Les véhicules nommés des unités, pour composer un mouvement (vide sans droit d'écriture ou sans lecture de l'équipement)."
           }
         },
         "required": [
-          "id",
-          "mission",
-          "vehicles",
-          "origin",
-          "destination",
-          "cargo",
-          "progress",
-          "etaMin",
-          "delayMin"
+          "movements",
+          "canCreate",
+          "canEdit",
+          "fleet"
+        ]
+      },
+      "TransportEvent": {
+        "description": "Un geste sur une fiche.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "arrived",
+              "cancelled",
+              "changed",
+              "created",
+              "departed",
+              "report"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`changed` : les champs modifiés."
+          },
+          "note": {
+            "type": "string",
+            "description": "`report`, `cancelled` : l'observation ou le motif."
+          },
+          "etaMin": {
+            "type": "number",
+            "description": "`report` : le temps restant annoncé, en minutes."
+          },
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "`report` : la position annoncée."
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "byName"
+        ]
+      },
+      "TransportMovement": {
+        "description": "Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration, avec ce qui se calcule à la lecture.",
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "`TR-n`."
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TransportEvent"
+                }
+              },
+              "note": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "logistics",
+                  "medevac",
+                  "other",
+                  "rescue",
+                  "supply"
+                ]
+              },
+              "incidentId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "arrived",
+                  "cancelled",
+                  "en_route",
+                  "planned"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "cancelNote": {
+                "type": "string"
+              },
+              "means": {
+                "type": "string",
+                "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
+              },
+              "vehicleIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Véhicules nommés (`VH-n`) du parc des unités."
+              },
+              "origin": {
+                "$ref": "#/components/schemas/TransportPlace"
+              },
+              "destination": {
+                "$ref": "#/components/schemas/TransportPlace"
+              },
+              "cargo": {
+                "type": "string"
+              },
+              "durationMin": {
+                "type": "number",
+                "description": "Durée de trajet prévue, en minutes."
+              },
+              "departAt": {
+                "type": "string",
+                "nullable": true,
+                "description": "Heure du départ, `null` avant."
+              },
+              "plannedEtaAt": {
+                "type": "string",
+                "nullable": true,
+                "description": "Heure d'arrivée prévue au départ (départ + durée) : la référence du retard."
+              },
+              "etaAt": {
+                "type": "string",
+                "nullable": true,
+                "description": "Heure d'arrivée attendue, revue par les points de situation."
+              },
+              "arrivedAt": {
+                "type": "string",
+                "nullable": true
+              },
+              "cancelledAt": {
+                "type": "string",
+                "nullable": true
+              },
+              "lastReport": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TransportReport"
+                  }
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "history",
+              "note",
+              "kind",
+              "incidentId",
+              "status",
+              "createdAt",
+              "updatedAt",
+              "label",
+              "cancelNote",
+              "means",
+              "vehicleIds",
+              "origin",
+              "destination",
+              "cargo",
+              "durationMin",
+              "departAt",
+              "plannedEtaAt",
+              "etaAt",
+              "arrivedAt",
+              "cancelledAt",
+              "lastReport"
+            ]
+          },
+          {
+            "$ref": "#/components/schemas/MovementReading"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "incidentTitle": {
+                "type": "string",
+                "description": "Titre de l'incident."
+              },
+              "vehicles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MovementVehicle"
+                }
+              }
+            },
+            "required": [
+              "incidentTitle",
+              "vehicles"
+            ]
+          }
+        ]
+      },
+      "TransportPlace": {
+        "description": "Un lieu nommé et sa position [longitude, latitude].",
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "label",
+          "ll"
+        ]
+      },
+      "TransportReport": {
+        "description": "Le dernier point de situation déclaré.",
+        "type": "object",
+        "properties": {
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "nullable": true,
+            "description": "Position déclarée, `null` si le point n'en donnait pas."
+          },
+          "at": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ll",
+          "at",
+          "byName"
         ]
       },
       "TriageBoardView": {
@@ -20336,6 +21176,10 @@
             "type": "string",
             "description": "Dernier geste (ISO 8601)."
           },
+          "destination": {
+            "type": "string",
+            "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
+          },
           "tag": {
             "type": "string",
             "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
@@ -20350,10 +21194,6 @@
           "stage": {
             "$ref": "#/components/schemas/TriageStage"
           },
-          "destination": {
-            "type": "string",
-            "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
-          },
           "triagedAt": {
             "type": "string",
             "description": "Premier tri (ISO 8601, heure du serveur)."
@@ -20364,11 +21204,11 @@
           "history",
           "note",
           "updatedAt",
+          "destination",
           "tag",
           "color",
           "pointId",
           "stage",
-          "destination",
           "triagedAt"
         ]
       },
@@ -20475,43 +21315,6 @@
         },
         "required": [
           "deleted"
-        ]
-      },
-      "VehRoute": {
-        "description": "Itinéraire animé sur la carte (convoi, rotation d'hélicoptère).",
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "speed": {
-            "type": "number",
-            "description": "Unités de progression par seconde."
-          },
-          "route": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              },
-              "minItems": 2,
-              "maxItems": 2
-            }
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "kind",
-          "speed",
-          "route"
         ]
       },
       "VehicleView": {

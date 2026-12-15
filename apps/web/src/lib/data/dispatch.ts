@@ -1,9 +1,9 @@
 // ============================================================================
 // IRIS — la file du répartiteur : types du contrat et lectures pures de l'écran
 //
-// Les besoins viennent de `/dispatch/needs` (ADR 0024), les mouvements de
-// transport de `/dispatch/movements`. Ce fichier ne fait que les ranger, sans
-// état : les règles qui comptent sont celles du serveur.
+// Les besoins viennent de `/dispatch/needs` (ADR 0024). Ce fichier ne fait que
+// les ranger, sans état : les règles qui comptent sont celles du serveur. Les
+// mouvements de transport ont leur propre fichier (`lib/transport.ts`).
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
@@ -110,6 +110,3 @@ export function lastReopen(need: DispatchNeed): NeedEvent | null {
   }
   return null;
 }
-
-/** Mouvement de transport en cours (contrat OpenAPI). */
-export type TransportMovement = Schemas["TransportMovement"];

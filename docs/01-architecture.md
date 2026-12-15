@@ -89,7 +89,7 @@ modules à venir — méthode et playbook dans
 
 ## 4. Modules de l'API
 
-Vingt-trois modules NestJS, un dossier par module sous `apps/api/src/modules/`.
+Vingt-quatre modules NestJS, un dossier par module sous `apps/api/src/modules/`.
 Les modules « hexagonaux » séparent `domain/` (règles), `application/` (cas
 d'usage), `ports/` (interfaces), `infrastructure/` (adaptateurs) et `http/`
 (contrôleurs) ; un test d'architecture (`architecture.spec.ts`) refuse tout
@@ -119,6 +119,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `inventory` | journal des mouvements de stock des parcs d'équipement : entrée, sortie (vers un lieu ou un incident), transfert d'un parc à l'autre, correction d'inventaire avec motif ; le serveur fait varier le stock et note le stock après le mouvement, l'auteur et l'heure ; ajout, changement de quantité et retrait d'un article dans un parc inscrits d'office ; un responsable de parc n'agit que sur le sien ; événement temps réel `inventory` (ADR 0025) | hexagonal | instantané (`inventory`) ; stock dans le domaine |
 | `roster` | liste nominative et parc de véhicules de chaque unité : une fiche par personne (matricule unique, grade, fonction, spécialité, disponibilité) et par véhicule (immatriculation unique, catégorie, modèle, état), mutation d'une unité à l'autre, historique de chaque fiche ; personnel sous `personnel`, véhicules sous `equipment`, un responsable cantonné à son unité ou à son parc ; événement temps réel `roster` (ADR 0026) | hexagonal | instantané (`roster`) |
 | `field-hospitals` | hôpitaux de campagne : une fiche par hôpital, rattachée à l'établissement qui le déploie (réseau, capacité, position, état, observation), occupation déclarée datée et signée, repli seulement à vide puis réouverture, historique de chaque fiche ; le réseau ouvert pour la carte et les synthèses, la fiche d'un établissement avec ce que le compte peut y faire ; un Responsable Hôpital cantonné à son établissement ; événement temps réel `fieldHospitals` (ADR 0027) | hexagonal | instantané (`field-hospitals`) |
+| `transport` | mouvements de transport : une fiche par mouvement rattachée à un incident (nature, libellé, moyens, véhicules nommés du parc des unités, départ, destination, chargement, durée prévue), prévu → en route → arrivé ou annulé (motif), points de situation (position, temps restant, observation), historique des gestes ; à chaque lecture, avancement, temps restant, retard et position du moment tirée du traceur GPS d'un véhicule, du dernier point ou de l'heure ; droits de la répartition, portée de l'incident ; événement temps réel `transport` (ADR 0028) | hexagonal | instantané (`transport`) |
 | `damage` | relevé des dommages : une fiche par bâtiment (grade EMS-98, habitabilité, observation), ouverte et réévaluée par les agents sur le terrain, historique des évaluations, auteur et heure du serveur ; événement temps réel `damage` (ADR 0019) | hexagonal | instantané (`damage`) |
 
 Transverse : `common/guards` (JWT, permissions, périmètre), `common/decorators`

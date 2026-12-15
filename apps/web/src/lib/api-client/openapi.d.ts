@@ -1401,23 +1401,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dispatch/movements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Mouvements de transport en cours */
-        get: operations["DashboardController_movements"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/reference": {
         parameters: {
             query?: never;
@@ -3037,6 +3020,109 @@ export interface paths {
         patch: operations["FieldHospitalsController_update"];
         trace?: never;
     };
+    "/api/transport/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment */
+        get: operations["TransportController_board"];
+        put?: never;
+        /** Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu */
+        post: operations["TransportController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti */
+        patch: operations["TransportController_update"];
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/depart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu */
+        post: operations["TransportController_depart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route */
+        post: operations["TransportController_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/arrive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arrivée d'un mouvement en route — 409 s'il n'est pas en route */
+        post: operations["TransportController_arrive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé */
+        post: operations["TransportController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4460,6 +4546,80 @@ export interface components {
             kind?: "mil_field" | "civ_field";
             note?: string;
         };
+        TransportPlaceDto: {
+            /** @description Nom du lieu. */
+            label: string;
+            /** @description Position [longitude, latitude]. */
+            ll: [
+                number,
+                number
+            ];
+        };
+        NewTransportDto: {
+            /**
+             * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
+             * @enum {string}
+             */
+            kind?: "logistics" | "rescue" | "medevac" | "supply" | "other";
+            /** @description Moyens en clair, pour ce que le parc des unités ne nomme pas. */
+            means?: string;
+            /** @description Véhicules nommés du parc des unités (VH-…). */
+            vehicleIds?: string[];
+            /** @description Ce qui est transporté. */
+            cargo?: string;
+            /** @description Observation libre. */
+            note?: string;
+            /** @description L'incident (INC-…), qui doit exister et être visible du compte. */
+            incidentId: string;
+            /** @description Libellé du mouvement (« Convoi LOG-1 »). */
+            label: string;
+            /** @description Point de départ. */
+            origin: components["schemas"]["TransportPlaceDto"];
+            /** @description Destination. */
+            destination: components["schemas"]["TransportPlaceDto"];
+            /** @description Durée de trajet prévue, en minutes entières. */
+            durationMin: number;
+            /** @description Le mouvement part à l'instant (sinon il est inscrit prévu). */
+            depart?: boolean;
+        };
+        TransportChangeDto: {
+            /**
+             * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
+             * @enum {string}
+             */
+            kind?: "logistics" | "rescue" | "medevac" | "supply" | "other";
+            /** @description Moyens en clair, pour ce que le parc des unités ne nomme pas. */
+            means?: string;
+            /** @description Véhicules nommés du parc des unités (VH-…). */
+            vehicleIds?: string[];
+            /** @description Ce qui est transporté. */
+            cargo?: string;
+            /** @description Observation libre. */
+            note?: string;
+            /** @description Libellé du mouvement. */
+            label?: string;
+            /** @description Point de départ. */
+            origin?: components["schemas"]["TransportPlaceDto"];
+            /** @description Destination. */
+            destination?: components["schemas"]["TransportPlaceDto"];
+            /** @description Durée de trajet prévue, en minutes (avant le départ seulement). */
+            durationMin?: number;
+        };
+        TransportReportDto: {
+            /** @description Position du moment [longitude, latitude]. */
+            ll?: [
+                number,
+                number
+            ];
+            /** @description Temps restant annoncé, en minutes : il déplace l'arrivée attendue. */
+            etaMin?: number;
+            /** @description Observation (route coupée, panne, halte…). */
+            note?: string;
+        };
+        CancelTransportDto: {
+            /** @description Pourquoi le mouvement est annulé. */
+            reason: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -5225,6 +5385,16 @@ export interface components {
             /** @description Dernière déclaration d'occupation : quand, et par qui. */
             reportedAt: string;
             reportedByName: string;
+        };
+        /** @description Un véhicule nommé du parc des unités. */
+        FleetVehicle: {
+            id: string;
+            plate: string;
+            kind: string;
+            model: string;
+            status: string;
+            unitId: string;
+            unitName: string;
         };
         /** @description État d'un fournisseur de positions : disponible, ou refusé jusqu'à quand et pourquoi. */
         FlightFeedHealth: {
@@ -6060,6 +6230,45 @@ export interface components {
              */
             seeded?: boolean;
         };
+        /** @description La position du moment d'un mouvement en route, et d'où elle vient. */
+        MovementPosition: {
+            ll: [
+                number,
+                number
+            ];
+            at: string;
+            /**
+             * @description `tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée sur la ligne droite, à l'heure.
+             * @enum {string}
+             */
+            source: "estimate" | "report" | "tracker";
+        };
+        MovementReading: {
+            /** @description 0 à 100 ; un mouvement en route plafonne à 99 tant que son arrivée n'est pas déclarée. */
+            progress: number;
+            /**
+             * @description Sur quoi l'avancement repose : la distance restante, ou le temps écoulé.
+             * @enum {string}
+             */
+            progressBasis: "none" | "position" | "time";
+            /** @description Minutes avant l'arrivée attendue (la durée prévue avant le départ, 0 une fois arrivé ou annulé). */
+            etaMin: number;
+            /** @description Minutes de retard sur l'arrivée prévue au départ. */
+            delayMin: number;
+            /** @description En route, l'heure d'arrivée attendue est passée. */
+            overdue: boolean;
+            /** @description En route seulement. */
+            position: components["schemas"]["MovementPosition"] | null;
+        };
+        /** @description Un véhicule d'un mouvement, tel que l'écran le nomme. */
+        MovementVehicle: {
+            id: string;
+            plate: string;
+            kind: string;
+            unitName: string;
+            /** @description Le véhicule est encore au parc (il a pu en être retiré depuis). */
+            found: boolean;
+        };
         /** @description Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration. */
         MovementView: {
             /** @description `MV-n`, dans l'ordre d'inscription. */
@@ -6562,11 +6771,10 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /** @description Données de référence (`GET /reference`) : provinces, villes, itinéraires animés. */
+        /** @description Données de référence (`GET /reference`) : provinces et villes. */
         Reference: {
             provinces: components["schemas"]["Province"][];
             cities: components["schemas"]["CityDef"][];
-            vehRoutes: components["schemas"]["VehRoute"][];
         };
         Report: {
             id: string;
@@ -7338,16 +7546,91 @@ export interface components {
          * @enum {string}
          */
         TrackingStatus: "airborne" | "ground" | "no_signal";
+        /** @description Ce que l'écran reçoit. */
+        TransportBoardView: {
+            /** @description Les mouvements des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés. */
+            movements: components["schemas"]["TransportMovement"][];
+            /** @description Le compte peut inscrire un mouvement (`dispatch:create`). */
+            canCreate: boolean;
+            /** @description Le compte peut modifier, faire partir, suivre, annuler (`dispatch:update`). */
+            canEdit: boolean;
+            /** @description Les véhicules nommés des unités, pour composer un mouvement (vide sans droit d'écriture ou sans lecture de l'équipement). */
+            fleet: components["schemas"]["FleetVehicle"][];
+        };
+        /** @description Un geste sur une fiche. */
+        TransportEvent: {
+            /** @enum {string} */
+            kind: "arrived" | "cancelled" | "changed" | "created" | "departed" | "report";
+            at: string;
+            by: string;
+            byName: string;
+            /** @description `changed` : les champs modifiés. */
+            fields?: string[];
+            /** @description `report`, `cancelled` : l'observation ou le motif. */
+            note?: string;
+            /** @description `report` : le temps restant annoncé, en minutes. */
+            etaMin?: number;
+            /** @description `report` : la position annoncée. */
+            ll?: [
+                number,
+                number
+            ];
+        };
+        /** @description Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration, avec ce qui se calcule à la lecture. */
         TransportMovement: {
+            /** @description `TR-n`. */
             id: string;
-            mission: string;
-            vehicles: string;
-            origin: string;
-            destination: string;
+            history: components["schemas"]["TransportEvent"][];
+            note: string;
+            /** @enum {string} */
+            kind: "logistics" | "medevac" | "other" | "rescue" | "supply";
+            incidentId: string;
+            /** @enum {string} */
+            status: "arrived" | "cancelled" | "en_route" | "planned";
+            createdAt: string;
+            updatedAt: string;
+            label: string;
+            cancelNote: string;
+            /** @description Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…). */
+            means: string;
+            /** @description Véhicules nommés (`VH-n`) du parc des unités. */
+            vehicleIds: string[];
+            origin: components["schemas"]["TransportPlace"];
+            destination: components["schemas"]["TransportPlace"];
             cargo: string;
-            progress: number;
-            etaMin: number;
-            delayMin: number;
+            /** @description Durée de trajet prévue, en minutes. */
+            durationMin: number;
+            /** @description Heure du départ, `null` avant. */
+            departAt: string | null;
+            /** @description Heure d'arrivée prévue au départ (départ + durée) : la référence du retard. */
+            plannedEtaAt: string | null;
+            /** @description Heure d'arrivée attendue, revue par les points de situation. */
+            etaAt: string | null;
+            arrivedAt: string | null;
+            cancelledAt: string | null;
+            lastReport: components["schemas"]["TransportReport"] | null;
+        } & components["schemas"]["MovementReading"] & {
+            /** @description Titre de l'incident. */
+            incidentTitle: string;
+            vehicles: components["schemas"]["MovementVehicle"][];
+        };
+        /** @description Un lieu nommé et sa position [longitude, latitude]. */
+        TransportPlace: {
+            label: string;
+            ll: [
+                number,
+                number
+            ];
+        };
+        /** @description Le dernier point de situation déclaré. */
+        TransportReport: {
+            /** @description Position déclarée, `null` si le point n'en donnait pas. */
+            ll: [
+                number,
+                number
+            ] | null;
+            at: string;
+            byName: string;
         };
         /** @description Ce que l'écran reçoit. */
         TriageBoardView: {
@@ -7425,14 +7708,14 @@ export interface components {
             note: string;
             /** @description Dernier geste (ISO 8601). */
             updatedAt: string;
+            /** @description Où elle est évacuée ou admise ; vide tant qu'elle est sur site. */
+            destination: string;
             /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
             tag: string;
             color: components["schemas"]["TriageColor"];
             /** @description Le point de tri où la victime a été enregistrée. */
             pointId: string;
             stage: components["schemas"]["TriageStage"];
-            /** @description Où elle est évacuée ou admise ; vide tant qu'elle est sur site. */
-            destination: string;
             /** @description Premier tri (ISO 8601, heure du serveur). */
             triagedAt: string;
         };
@@ -7468,18 +7751,6 @@ export interface components {
         /** @description Suppression d'un compte : un simple accusé, sans l'identifiant. */
         UserDeleted: {
             deleted: boolean;
-        };
-        /** @description Itinéraire animé sur la carte (convoi, rotation d'hélicoptère). */
-        VehRoute: {
-            id: string;
-            label: string;
-            kind: string;
-            /** @description Unités de progression par seconde. */
-            speed: number;
-            route: [
-                number,
-                number
-            ][];
         };
         VehicleView: {
             /** @description `VH-n`. */
@@ -10041,26 +10312,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedItem"][];
-                };
-            };
-        };
-    };
-    DashboardController_movements: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste de TransportMovement */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportMovement"][];
                 };
             };
         };
@@ -12906,6 +13157,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTransportDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransportChangeDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_depart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransportReportDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_arrive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelTransportDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
                 };
             };
         };

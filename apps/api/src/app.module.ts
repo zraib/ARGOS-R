@@ -29,6 +29,7 @@ import { DispatchModule } from "@/modules/dispatch/dispatch.module";
 import { InventoryModule } from "@/modules/inventory/inventory.module";
 import { RosterModule } from "@/modules/roster/roster.module";
 import { FieldHospitalsModule } from "@/modules/field-hospitals/field-hospitals.module";
+import { TransportModule } from "@/modules/transport/transport.module";
 import { PlansModule } from "@/modules/plans/plans.module";
 import { TriageModule } from "@/modules/triage/triage.module";
 
@@ -65,6 +66,7 @@ import { TriageModule } from "@/modules/triage/triage.module";
     InventoryModule,
     RosterModule,
     FieldHospitalsModule,
+    TransportModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis
