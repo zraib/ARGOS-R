@@ -157,7 +157,7 @@ export function useSelection(): SelInfo | null {
         { k: t.capacity, v: tpl(c.sel_beds, { n: f.n(fh.cap) }) },
         // Sans capacité déclarée, le taux n'a pas de sens : un tiret, pas « NaN ».
         { k: t.occupancy, v: fh.cap > 0 ? f.pct(Math.round((fh.occ / fh.cap) * 100)) : "—" },
-        { k: t.since, v: fh.depuis },
+        { k: t.since, v: f.date(fh.deployedAt) },
       ],
     };
   }

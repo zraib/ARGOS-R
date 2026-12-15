@@ -6,11 +6,9 @@
 // ============================================================================
 
 import type { Dict } from "@/lib/i18n/translations";
-import type { BadgeType } from "@/components/ui/Badge";
-import type { DashStats, FieldHospital, Hospital, HospitalKind, Incident, IncidentType } from "@/lib/types";
-import { occBarClass, sharePct } from "@/lib/helpers";
+import type { DashStats, Hospital, Incident, IncidentType } from "@/lib/types";
+import { occBarClass } from "@/lib/helpers";
 import { formatDate, formatDateTime, formatPercent, formatTime } from "@/lib/i18n/format";
-import { fieldKind } from "@/lib/hospitals";
 import { hospitalServices, type WardLike } from "@/lib/wards";
 
 // ============================================================================
@@ -147,7 +145,7 @@ export function isSimulable(i: { type: string; archived?: boolean; nrbc?: { fami
 }
 
 // ============================================================================
-// Détail d'un établissement : lits par service et hôpitaux de campagne
+// Détail d'un établissement : lits par service
 // ----------------------------------------------------------------------------
 // Les lits par service viennent des services déclarés (`/hospitals/:id/wards`,
 // voir lib/wards.ts) : l'ancienne répartition par parts fixes, les listes de
@@ -164,21 +162,11 @@ export interface BedService {
   pctNum: number;
   barCls: string;
 }
-export interface FieldCard {
-  nom: string;
-  /** Catégorie (campagne militaire / campagne civile) pour le symbole. */
-  kind: HospitalKind;
-  cap: string;
-  depuis: string;
-  pct: string;
-  pctNum: number;
-  barCls: string;
-  badgeType: BadgeType;
-  badgeLabel: string;
-}
-
-/** Lits par service (services déclarés) et hôpitaux de campagne rattachés à un établissement. */
-export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], wards: readonly WardLike[] | undefined, t: Dict) {
+/**
+ * Lits par service (services déclarés) d'un établissement. Ses hôpitaux de
+ * campagne ont leur propre panneau, tenu par le serveur (ADR 0027).
+ */
+export function hospitalDetail(h: Hospital, wards: readonly WardLike[] | undefined, t: Dict) {
   const beds: BedService[] = hospitalServices(h, wards).map((r): BedService => ({
     name: r.key === "rea" ? t.icu : r.name,
     total: String(r.total),
@@ -188,24 +176,7 @@ export function hospitalDetail(h: Hospital, fieldHosps: FieldHospital[], wards: 
     barCls: occBarClass(r.pct),
   }));
 
-  const fields: FieldCard[] = fieldHosps
-    .filter((f) => f.hid === h.id)
-    .map((f) => {
-      const pct = sharePct(f.occ, f.cap) ?? 0;
-      return {
-        nom: f.nom,
-        kind: fieldKind(f),
-        cap: String(f.cap),
-        depuis: f.depuis,
-        pct: formatPercent(pct),
-        pctNum: pct,
-        barCls: occBarClass(pct),
-        badgeType: f.statut === "op" ? "active" : "on_hold",
-        badgeLabel: f.statut === "op" ? t.op_ok : t.op_partial,
-      };
-    });
-
-  return { beds, fields };
+  return { beds };
 }
 
 // ============================================================================

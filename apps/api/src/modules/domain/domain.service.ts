@@ -6,7 +6,6 @@ import { CITIES_MA, type CityDef } from "@/modules/domain/cities.data";
 import { EQUIPMENT, SHELTERS, type EquipItem } from "@/modules/domain/catalog.data";
 import {
   FEED_SEEDS,
-  FIELD_HOSPITAL_SEEDS,
   HOSPITAL_FIGURES,
   LEGACY_MARKERLESS_BEFORE,
   LEGACY_SEED_INCIDENT_IDS,
@@ -39,9 +38,9 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 
 // Les types du domaine vivent dans domain.types.ts ; ré-exportés ici pour les
 // importateurs existants (contrôleurs, autres modules).
-export type { Incident, SubIncident, Unit, Sitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
+export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, FieldHospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType, VehRoute } from "@/modules/domain/domain.types";
+import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType, VehRoute } from "@/modules/domain/domain.types";
 import { checkPost, type PostLookup } from "@/modules/domain/post.rules";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
 
@@ -140,7 +139,6 @@ function seedSpecs(demo: boolean) {
     // la démonstration. Une ligne sans marqueur est reconnue sur les chiffres
     // de démonstration, ceux que les instantanés antérieurs ont écrits.
     hospitals: { key: (h: Hospital) => h.id, seeds: hospitalSeeds(demo), known: hospitalSeeds(true), ignore: ["reportedAt"] } as SeedSpec<Hospital>,
-    fieldHospitals: { key: (f: FieldHospital) => `${f.hid}|${f.nom}`, seeds: marked(FIELD_HOSPITAL_SEEDS), known: FIELD_HOSPITAL_SEEDS } as SeedSpec<FieldHospital>,
     wards: { key: (w: HospitalWard) => w.id, seeds: marked(WARD_SEEDS), known: WARD_SEEDS } as SeedSpec<HospitalWard>,
     shelters: { key: (s: Shelter) => s.id, seeds: marked(SHELTERS as Shelter[]), known: SHELTERS as Shelter[] } as SeedSpec<Shelter>,
     morgues: { key: (m: MorgueSite) => m.id, seeds: marked(MORGUE_SEEDS), known: MORGUE_SEEDS } as SeedSpec<MorgueSite>,
@@ -247,7 +245,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   // zéro et `reportedAt` reste absent tant que l'établissement n'a rien déclaré.
   private readonly hospitals: Hospital[] = structuredClone([...this.specs.hospitals.seeds]);
 
-  private readonly fieldHospitals: FieldHospital[] = structuredClone([...this.specs.fieldHospitals.seeds]);
 
   // Services de soins — pilotés par le responsable de chaque établissement
   // depuis « Ma responsabilité › Gestion ».
@@ -331,7 +328,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       incidents?: Incident[];
       units?: Unit[];
       hospitals?: Hospital[];
-      fieldHospitals?: FieldHospital[];
       wards?: HospitalWard[];
       shelters?: Shelter[];
       morgues?: MorgueSite[];
@@ -372,7 +368,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // chiffres déclarés : on n'y touche pas.
     const demoFigures = !this.demo && (snap.demo ?? true) ? this.withDemoFigures(snap.hospitals ?? []) : new Set<string>();
     if (snap.hospitals) this.hospitals.splice(0, this.hospitals.length, ...restoreSeeded(snap.hospitals, this.specs.hospitals, mode("hospitals")));
-    if (snap.fieldHospitals) this.fieldHospitals.splice(0, this.fieldHospitals.length, ...restoreSeeded(snap.fieldHospitals, this.specs.fieldHospitals, mode("fieldHospitals")));
     if (snap.wards) this.wards.splice(0, this.wards.length, ...restoreSeeded(snap.wards, this.specs.wards, mode("wards")));
     if (snap.shelters) this.shelters.splice(0, this.shelters.length, ...restoreSeeded(snap.shelters, this.specs.shelters, mode("shelters")));
     if (snap.morgues) {
@@ -456,8 +451,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const reset = this.hospitals.filter((h) => demoFigures.has(h.id) && HOSPITAL_FIGURES.every((f) => h[f] === 0)).length;
     if (reset) notes.push(`occupation de démonstration remise à zéro pour ${compte(reset, "hôpital", "hôpitaux")}`);
 
-    const fh = pruneSeeds(this.fieldHospitals, this.specs.fieldHospitals);
-    this.fieldHospitals.splice(0, this.fieldHospitals.length, ...fh.rows);
     const wards = pruneSeeds(this.wards, this.specs.wards);
     this.wards.splice(0, this.wards.length, ...wards.rows);
     // Un dossier auquel une victime nommée renvoie est celui d'un opérateur, même semé.
@@ -470,7 +463,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const feed = this.feed.filter((f) => !FEED_SEEDS.some((s) => sameContent(f, s)));
     this.feed.splice(0, this.feed.length, ...feed);
 
-    if (fh.removed.length) notes.push(compte(fh.removed.length, "hôpital de campagne", "hôpitaux de campagne"));
     if (wards.removed.length) notes.push(compte(wards.removed.length, "service hospitalier", "services hospitaliers"));
     if (records.removed.length) notes.push(compte(records.removed.length, "dossier mortuaire", "dossiers mortuaires"));
     if (equipment.removed.length) notes.push(compte(equipment.removed.length, "article de matériel", "articles de matériel"));
@@ -649,7 +641,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       incidents: this.incidents,
       units: this.units,
       hospitals: this.hospitals,
-      fieldHospitals: this.fieldHospitals,
       wards: this.wards,
       shelters: this.shelters,
       morgues: this.morgues,
@@ -1225,10 +1216,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.feed.unshift({ time, c: "bg-green-500", txt: `Nouvel hôpital intégré au réseau : ${hosp.nom}` });
     this.persist();
     return hosp;
-  }
-
-  listFieldHospitals(): FieldHospital[] {
-    return this.fieldHospitals;
   }
 
   // --- services de soins (wards) -------------------------------------------

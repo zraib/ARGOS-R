@@ -17,7 +17,10 @@ const hop = (id: string, over: Partial<Hospital> = {}): Hospital => ({
   ...over,
 });
 
-const camp = (hid: string, cap: number, occ: number): FieldHospital => ({ hid, nom: hid, cap, occ, statut: "op", depuis: "2026-11-30" });
+const camp = (hid: string, cap: number, occ: number): FieldHospital => ({
+  id: `FH-${hid}`, hid, nom: hid, kind: "mil_field", cap, occ, statut: "op", ll: [-6.84, 34.02],
+  deployedAt: "2026-11-30T08:00:00Z", reportedAt: "2026-11-30T08:00:00Z",
+});
 
 const ETATS: Record<Lang, SummaryWording["etat"]> = {
   fr: { ok: "nominal", tight: "tendu", critical: "saturé" },

@@ -24,6 +24,8 @@ import {
 import { occLabelKey, occLevel } from "@/components/health/parts/shared";
 import type { Hospital } from "@/lib/types";
 import { StatTile } from "@/components/ui/StatTile";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
 
 /** Teinte de tuile au palier de charge. */
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
@@ -42,6 +44,7 @@ export function HospitalDashboard({ hid, children }: { hid: string; children?: R
   const m = useModules();
   const t = useDict();
   const s = m.sante;
+  const fmt = useFormat();
   const hosp = useHospital(hid);
   const fieldHosps = useArgos((st) => st.fieldHosps);
   const incidents = useArgos((st) => st.incidents);
@@ -141,10 +144,10 @@ export function HospitalDashboard({ hid, children }: { hid: string; children?: R
               const pct = f.cap > 0 ? Math.round((f.occ / f.cap) * 100) : 0;
               return (
                 <Gauge
-                  key={f.nom}
+                  key={f.id}
                   label={
                     <>
-                      {f.nom} <span className="font-normal text-fg-3">· {f.depuis}</span>
+                      <bdi>{f.nom}</bdi> <span className="font-normal text-fg-3">· {tpl(m.capacite.fieldHosp.since, { when: fmt.date(f.deployedAt) })}</span>
                     </>
                   }
                   value={f.occ}
@@ -199,6 +202,7 @@ export function HospitalManagement({ hid }: { hid: string }) {
   const hosp = useHospital(hid);
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
+  const fieldCount = useArgos((s) => s.fieldHosps.filter((f) => f.hid === hid).length);
 
   const [wards, setWards] = useState<Ward[]>([]);
   const [editing, setEditing] = useState<Ward | null>(null);
@@ -229,6 +233,12 @@ export function HospitalManagement({ hid }: { hid: string }) {
       <RespHeader back icon={NAV_ICONS.hospitals} title={m.resp.manage_title} subtitle={`${hosp.nom} — ${hosp.ville}`} />
 
       <CapacityForm hid={hid} onSaved={() => { showToast(m.resp.saved); void loadDomain(); }} />
+
+      {/* Hôpitaux de campagne : le serveur dit ce que le compte peut faire
+          (déployer, déclarer l'occupation, replier) pour CET établissement. */}
+      <Section title={m.resp.field_hosp} count={fieldCount}>
+        <FieldHospitalsPanel hospitalId={hid} />
+      </Section>
 
       <Section
         title={m.resp.wards}

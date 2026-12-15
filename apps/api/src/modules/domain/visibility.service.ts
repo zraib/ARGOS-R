@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { DEPLOYABLE_ROLES, type Assignments, type ResponsibilityKind } from "@/shared/responsibilities";
 import type { Role } from "@/shared/permissions";
-import type { Incident, Unit, FieldHospital } from "@/modules/domain/domain.service";
+import type { Incident, Unit } from "@/modules/domain/domain.service";
 
 // ============================================================================
 // ARGOS — DOCTRINE DE VISIBILITÉ : qui voit quoi (lot V-1)
@@ -189,21 +189,5 @@ export class VisibilityService {
    */
   filterUnits(units: Unit[], _scope: VisibilityScope): Unit[] {
     return units;
-  }
-
-  /**
-   * Hôpitaux de campagne : PAS de filtrage de zone à ce stade.
-   *
-   * Le modèle API de `FieldHospital` ne porte aucune coordonnée (seulement
-   * `hid`, `nom`, capacité, statut) : il n'y a rien à comparer à un rayon.
-   * Leur géolocalisation est reconstruite côté carte à partir d'autres
-   * données. Plutôt que d'inventer une position pour faire semblant de
-   * filtrer, on laisse passer et on le dit — un filtre approximatif sur une
-   * plateforme de commandement serait pire que pas de filtre du tout.
-   *
-   * À traiter quand `FieldHospital` portera `ll`, comme les unités.
-   */
-  filterFieldHospitals(field: FieldHospital[], _scope: VisibilityScope): FieldHospital[] {
-    return field;
   }
 }

@@ -1330,26 +1330,6 @@ export interface paths {
         patch: operations["HospitalsController_updateWard"];
         trace?: never;
     };
-    "/api/field-hospitals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Hôpitaux de campagne visibles.
-         * @description Seule la place d'armes est restreinte — à sa zone de compétence.
-         */
-        get: operations["HospitalsController_fieldHospitals"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/catalog": {
         parameters: {
             query?: never;
@@ -2995,6 +2975,68 @@ export interface paths {
         patch: operations["RosterController_updateVehicle"];
         trace?: never;
     };
+    "/api/field-hospitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom
+         * @description Les repliés ne figurent pas ici : ils restent sur la fiche de leur établissement.
+         */
+        get: operations["FieldHospitalsController_network"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hospitals/{id}/field-hospitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire */
+        get: operations["FieldHospitalsController_board"];
+        put?: never;
+        /**
+         * Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital
+         * @description 409 si le nom est déjà porté par un hôpital de campagne de la station.
+         */
+        post: operations["FieldHospitalsController_deploy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hospitals/{id}/field-hospitals/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) */
+        delete: operations["FieldHospitalsController_remove"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir)
+         * @description 404 s'il n'est pas rattaché à cet établissement ; 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.
+         */
+        patch: operations["FieldHospitalsController_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4374,6 +4416,50 @@ export interface components {
             /** @description Réaffectation : l'unité (U…) dont le parc reçoit le véhicule. */
             unitId?: string;
         };
+        NewFieldHospitalDto: {
+            /** @description Nom, unique dans la station (casse ignorée). */
+            nom: string;
+            /** @description Capacité en lits. */
+            cap: number;
+            /** @description Position [longitude, latitude]. */
+            ll: [
+                number,
+                number
+            ];
+            /**
+             * @description Réseau ; celui de l'établissement de rattachement par défaut.
+             * @enum {string}
+             */
+            kind?: "mil_field" | "civ_field";
+            /** @description Patients présents ; 0 par défaut, au plus la capacité. */
+            occ?: number;
+            /**
+             * @description État au déploiement ; `op` par défaut.
+             * @enum {string}
+             */
+            statut?: "op" | "partial";
+            /** @description Observation libre. */
+            note?: string;
+        };
+        FieldHospitalChangeDto: {
+            nom?: string;
+            cap?: number;
+            /** @description Déclaration d'occupation : datée et signée, même inchangée. */
+            occ?: number;
+            /**
+             * @description `closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre.
+             * @enum {string}
+             */
+            statut?: "op" | "partial" | "closed";
+            /** @description Position [longitude, latitude]. */
+            ll?: [
+                number,
+                number
+            ];
+            /** @enum {string} */
+            kind?: "mil_field" | "civ_field";
+            note?: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -5055,31 +5141,90 @@ export interface components {
              */
             incidentId?: string;
         };
+        /** @description Les hôpitaux de campagne d'un établissement. */
+        FieldBoardView: {
+            hospitalId: string;
+            hospitalName: string;
+            /**
+             * @description Proposés pour un nouveau déploiement : le réseau et la position de l'établissement.
+             * @enum {string}
+             */
+            defaultKind: "civ_field" | "mil_field";
+            defaultLl: [
+                number,
+                number
+            ];
+            /** @description Ouverts d'abord, repliés ensuite ; puis par nom. */
+            fieldHospitals: components["schemas"]["FieldHospitalView"][];
+            canDeploy: boolean;
+            canEdit: boolean;
+            canRemove: boolean;
+        };
+        /** @description Un geste sur une fiche. */
+        FieldEvent: {
+            /** @enum {string} */
+            kind: "changed" | "deployed" | "status";
+            at: string;
+            by: string;
+            byName: string;
+            /**
+             * @description `status` : l'état d'avant et d'après.
+             * @enum {string}
+             */
+            from?: "closed" | "op" | "partial";
+            /** @enum {string} */
+            to?: "closed" | "op" | "partial";
+            /** @description `changed` : les champs modifiés. */
+            fields?: string[];
+        };
+        /** @description Un hôpital de campagne ouvert, tel que le réseau le montre (sans historique). */
         FieldHospital: {
+            id: string;
             hid: string;
             nom: string;
+            /** @enum {string} */
+            kind: "civ_field" | "mil_field";
             cap: number;
             occ: number;
             /** @enum {string} */
             statut: "op" | "partial";
-            depuis: string;
-            /**
-             * @description Réseau de rattachement : campagne militaire ou campagne civile.
-             * @enum {string}
-             */
-            kind?: "civ_field" | "mil_field";
-            /** @description Position [lng, lat] sur la carte. Absente sur les sites enregistrés avant qu'elle soit portée. */
-            ll?: [
+            /** @description Position [longitude, latitude]. */
+            ll: [
                 number,
                 number
             ];
-            /**
-             * @description Ligne semée par le code (référentiel ou démonstration) et jamais modifiée
-             *     depuis — voir `Incident.seeded`. Le premier changement d'un opérateur la
-             *     retire : la ligne est alors la sienne, et une montée de version du seed
-             *     ne la remplace plus.
-             */
-            seeded?: boolean;
+            deployedAt: string;
+            reportedAt: string;
+        };
+        /** @description Une fiche complète, telle que l'écran de gestion la reçoit : sans le marqueur de démonstration. */
+        FieldHospitalView: {
+            /** @description `FH-n`. */
+            id: string;
+            history: components["schemas"]["FieldEvent"][];
+            note: string;
+            /** @enum {string} */
+            kind: "civ_field" | "mil_field";
+            updatedAt: string;
+            nom: string;
+            /** @description Établissement de rattachement. */
+            hid: string;
+            /** @description Lits. */
+            cap: number;
+            /** @description Patients présents (dernière déclaration). */
+            occ: number;
+            /** @enum {string} */
+            statut: "closed" | "op" | "partial";
+            /** @description Position [longitude, latitude]. */
+            ll: [
+                number,
+                number
+            ];
+            deployedAt: string;
+            /** @description Heure du repli, `null` tant qu'il est ouvert. */
+            closedAt: string | null;
+            /** @description Dernière déclaration d'occupation : quand, et par qui. */
+            reportedAt: string;
+            reportedByName: string;
         };
         /** @description État d'un fournisseur de positions : disponible, ou refusé jusqu'à quand et pourquoi. */
         FlightFeedHealth: {
@@ -5259,7 +5404,7 @@ export interface components {
         /**
          * @description Nature d'un établissement de santé — pilote le symbole cartographique.
          *     `mil_field` / `civ_field` sont portés par les hôpitaux de campagne
-         *     (structures déployées, voir FieldHospital).
+         *     (structures déployées, voir le module `field-hospitals`).
          * @enum {string}
          */
         HospitalKind: "civ" | "civ_field" | "civ_reg" | "civ_univ" | "mil" | "mil_field";
@@ -9820,26 +9965,6 @@ export interface operations {
             };
         };
     };
-    HospitalsController_fieldHospitals: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste de FieldHospital */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FieldHospital"][];
-                };
-            };
-        };
-    };
     DashboardController_catalogAll: {
         parameters: {
             query?: never;
@@ -12656,6 +12781,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_network: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de FieldHospital */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldHospital"][];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_deploy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFieldHospitalDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+            /** @description Responsable Hôpital : ce n'est pas son établissement, ou aucun ne lui est affecté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldHospitalChangeDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
                 };
             };
         };

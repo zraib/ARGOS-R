@@ -1,6 +1,5 @@
 import type {
   FeedItem,
-  FieldHospital,
   Hospital,
   HospitalWard,
   Incident,
@@ -421,16 +420,6 @@ export function hospitalSeeds(demo: boolean): Hospital[] {
 
 /** Champs d'un hôpital qui disent son état du moment — à zéro tant qu'il n'a rien déclaré. */
 export const HOSPITAL_FIGURES = ["occ", "reaOcc", "staff", "amb", "heli"] as const;
-
-export const FIELD_HOSPITAL_SEEDS: FieldHospital[] = [
-  { hid: "H4", nom: "HMC Amizmiz", cap: 60, occ: 48, statut: "op", depuis: "J+2", kind: "mil_field", ll: [-8.25, 31.22] },
-  { hid: "H4", nom: "HMC Talat N'Yaaqoub", cap: 40, occ: 37, statut: "op", depuis: "J+1", kind: "mil_field", ll: [-8.26, 30.98] },
-  { hid: "H5", nom: "HMC Taroudant", cap: 40, occ: 22, statut: "partial", depuis: "J+1", kind: "mil_field", ll: [-8.88, 30.47] },
-  // Structures de campagne civiles déployées par le ministère de la Santé
-  // en appui du CHU Mohammed VI (Marrakech) et du CHP d'Al Haouz.
-  { hid: "HC072", nom: "HCC Asni", cap: 50, occ: 41, statut: "op", depuis: "J+2", kind: "civ_field", ll: [-7.98, 31.25] },
-  { hid: "HC076", nom: "HCC Ouirgane", cap: 30, occ: 14, statut: "partial", depuis: "J+1", kind: "civ_field", ll: [-8.09, 31.17] },
-];
 
 /** Services de soins du réseau militaire — pilotés par le responsable de chaque établissement. */
 export const WARD_SEEDS: HospitalWard[] = [

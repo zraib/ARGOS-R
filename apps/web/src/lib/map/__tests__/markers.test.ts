@@ -75,7 +75,7 @@ describe("noms des repères, lus par les lecteurs d'écran", () => {
     expect(hospMarkerName(chu, AR)).toBe(`CHU Mohammed VI — ${AR_MODULES.sante.kind_long.civ_univ}`);
     // Un type saisi librement est une donnée : il s'affiche tel quel.
     expect(hospMarkerName({ ...chu, type: "Clinique privée" } as Hospital, AR)).toBe("CHU Mohammed VI — Clinique privée");
-    const hmc = { nom: "HMC Amizmiz" } as FieldHospital;
+    const hmc = { nom: "HMC Amizmiz", kind: "mil_field" } as FieldHospital;
     expect(fieldMarkerName(hmc, FR)).toBe("HMC Amizmiz — Hôpital de campagne militaire");
   });
 

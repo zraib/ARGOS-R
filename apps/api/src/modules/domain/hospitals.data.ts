@@ -20,7 +20,7 @@
 /**
  * Nature d'un établissement de santé — pilote le symbole cartographique.
  * `mil_field` / `civ_field` sont portés par les hôpitaux de campagne
- * (structures déployées, voir FieldHospital).
+ * (structures déployées, voir le module `field-hospitals`).
  */
 export type HospitalKind = "mil" | "mil_field" | "civ" | "civ_reg" | "civ_univ" | "civ_field";
 

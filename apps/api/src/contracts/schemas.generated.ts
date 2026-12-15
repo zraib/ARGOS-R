@@ -1922,14 +1922,132 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "txt"
     ]
   },
-  "FieldHospital": {
+  "FieldBoardView": {
+    "description": "Les hôpitaux de campagne d'un établissement.",
     "type": "object",
     "properties": {
+      "hospitalId": {
+        "type": "string"
+      },
+      "hospitalName": {
+        "type": "string"
+      },
+      "defaultKind": {
+        "type": "string",
+        "enum": [
+          "civ_field",
+          "mil_field"
+        ],
+        "description": "Proposés pour un nouveau déploiement : le réseau et la position de l'établissement."
+      },
+      "defaultLl": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "fieldHospitals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FieldHospitalView"
+        },
+        "description": "Ouverts d'abord, repliés ensuite ; puis par nom."
+      },
+      "canDeploy": {
+        "type": "boolean"
+      },
+      "canEdit": {
+        "type": "boolean"
+      },
+      "canRemove": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "hospitalId",
+      "hospitalName",
+      "defaultKind",
+      "defaultLl",
+      "fieldHospitals",
+      "canDeploy",
+      "canEdit",
+      "canRemove"
+    ]
+  },
+  "FieldEvent": {
+    "description": "Un geste sur une fiche.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "changed",
+          "deployed",
+          "status"
+        ]
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "op",
+          "partial"
+        ],
+        "description": "`status` : l'état d'avant et d'après."
+      },
+      "to": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "op",
+          "partial"
+        ]
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "`changed` : les champs modifiés."
+      }
+    },
+    "required": [
+      "kind",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "FieldHospital": {
+    "description": "Un hôpital de campagne ouvert, tel que le réseau le montre (sans historique).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
       "hid": {
         "type": "string"
       },
       "nom": {
         "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "civ_field",
+          "mil_field"
+        ]
       },
       "cap": {
         "type": "number"
@@ -1944,7 +2062,50 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "partial"
         ]
       },
-      "depuis": {
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Position [longitude, latitude]."
+      },
+      "deployedAt": {
+        "type": "string"
+      },
+      "reportedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "hid",
+      "nom",
+      "kind",
+      "cap",
+      "occ",
+      "statut",
+      "ll",
+      "deployedAt",
+      "reportedAt"
+    ]
+  },
+  "FieldHospitalView": {
+    "description": "Une fiche complète, telle que l'écran de gestion la reçoit : sans le marqueur de démonstration.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "`FH-n`."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FieldEvent"
+        }
+      },
+      "note": {
         "type": "string"
       },
       "kind": {
@@ -1952,8 +2113,33 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "enum": [
           "civ_field",
           "mil_field"
-        ],
-        "description": "Réseau de rattachement : campagne militaire ou campagne civile."
+        ]
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "hid": {
+        "type": "string",
+        "description": "Établissement de rattachement."
+      },
+      "cap": {
+        "type": "number",
+        "description": "Lits."
+      },
+      "occ": {
+        "type": "number",
+        "description": "Patients présents (dernière déclaration)."
+      },
+      "statut": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "op",
+          "partial"
+        ]
       },
       "ll": {
         "type": "array",
@@ -1962,20 +2148,40 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "minItems": 2,
         "maxItems": 2,
-        "description": "Position [lng, lat] sur la carte. Absente sur les sites enregistrés avant qu'elle soit portée."
+        "description": "Position [longitude, latitude]."
       },
-      "seeded": {
-        "type": "boolean",
-        "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
+      "deployedAt": {
+        "type": "string"
+      },
+      "closedAt": {
+        "type": "string",
+        "nullable": true,
+        "description": "Heure du repli, `null` tant qu'il est ouvert."
+      },
+      "reportedAt": {
+        "type": "string",
+        "description": "Dernière déclaration d'occupation : quand, et par qui."
+      },
+      "reportedByName": {
+        "type": "string"
       }
     },
     "required": [
-      "hid",
+      "id",
+      "history",
+      "note",
+      "kind",
+      "updatedAt",
       "nom",
+      "hid",
       "cap",
       "occ",
       "statut",
-      "depuis"
+      "ll",
+      "deployedAt",
+      "closedAt",
+      "reportedAt",
+      "reportedByName"
     ]
   },
   "FlightFeedHealth": {
@@ -2499,7 +2705,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "HospitalKind": {
-    "description": "Nature d'un établissement de santé — pilote le symbole cartographique.\n`mil_field` / `civ_field` sont portés par les hôpitaux de campagne\n(structures déployées, voir FieldHospital).",
+    "description": "Nature d'un établissement de santé — pilote le symbole cartographique.\n`mil_field` / `civ_field` sont portés par les hôpitaux de campagne\n(structures déployées, voir le module `field-hospitals`).",
     "type": "string",
     "enum": [
       "civ",

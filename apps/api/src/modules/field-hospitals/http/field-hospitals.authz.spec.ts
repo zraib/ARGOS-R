@@ -1,0 +1,138 @@
+// ============================================================================
+// IRIS — hôpitaux de campagne via HTTP : qui lit, qui déploie, pour quel
+// établissement, et ce que devient la fiche
+// ============================================================================
+
+import "reflect-metadata";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import request from "supertest";
+import { AppModule } from "@/app.module";
+import { UsersService } from "@/modules/iam/users.service";
+
+interface Field {
+  id: string;
+  hid: string;
+  nom: string;
+  kind: string;
+  cap: number;
+  occ: number;
+  statut: string;
+  reportedByName?: string;
+  history?: { kind: string; by: string }[];
+  seeded?: boolean;
+}
+interface Board {
+  hospitalId: string;
+  hospitalName: string;
+  defaultKind: string;
+  defaultLl: [number, number];
+  fieldHospitals: Field[];
+  canDeploy: boolean;
+  canEdit: boolean;
+  canRemove: boolean;
+}
+
+describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", () => {
+  let app: INestApplication;
+  const base = () => request(app.getHttpServer());
+  const tokens = new Map<string, string>();
+  const auth = async (role: string, username = `t-${role}`) => {
+    const key = `${role}/${username}`;
+    if (!tokens.has(key)) {
+      const res = await base().post("/api/auth/dev-token").send({ username, role }).expect(201);
+      tokens.set(key, res.body.access_token as string);
+    }
+    return { Authorization: `Bearer ${tokens.get(key)}` };
+  };
+  const directeur = () => auth("resp_hospital", "resp.hopital.h4");
+  const board = async (who: Record<string, string>, hid: string, status = 200) =>
+    (await base().get(`/api/hospitals/${hid}/field-hospitals`).set(who).expect(status)).body as Board;
+  const network = async (who: Record<string, string>, status = 200) => (await base().get("/api/field-hospitals").set(who).expect(status)).body as Field[];
+
+  beforeAll(async () => {
+    process.env.AUTH_MODE = "dev";
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix("api");
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    await app.init();
+    // Le directeur de l'Hôpital Militaire Avicenne (H4).
+    app.get(UsersService).create("superadmin", "test", { matricule: "resp.hopital.h4", nom: "Sabri", roles: ["resp_hospital"], assignments: { hospital: "H4" } });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("sans session : 401 ; sans Hospinet : 403", async () => {
+    await base().get("/api/field-hospitals").expect(401);
+    await base().post("/api/hospitals/H4/field-hospitals").send({}).expect(401);
+    for (const role of ["resp_unit", "resp_equipment", "resp_shelter"]) {
+      await network(await auth(role), 403);
+      await board(await auth(role), "H4", 403);
+    }
+  });
+
+  it("le réseau : les hôpitaux ouverts de la démonstration, sans historique ni marqueur", async () => {
+    for (const role of ["opcom", "tacom", "bluecell", "orangecell", "strategic", "wali", "place_arme"]) {
+      const list = await network(await auth(role));
+      expect(list.map((f) => f.nom)).toEqual(["HCC Asni", "HCC Ouirgane", "HMC Amizmiz", "HMC Talat N'Yaaqoub", "HMC Taroudant"]);
+      expect(list.some((f) => "history" in f || "seeded" in f)).toBe(false);
+    }
+  });
+
+  it("la fiche d'un établissement dit qui peut quoi : la cellule verte partout, le directeur chez lui, l'administration retire", async () => {
+    expect(await board(await auth("opcom"), "H4")).toMatchObject({ hospitalName: "Hôpital Militaire Avicenne", defaultKind: "mil_field", canDeploy: false, canEdit: false, canRemove: false });
+    expect(await board(await auth("greencell"), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
+    expect(await board(await directeur(), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
+    // Le directeur lit la fiche d'un autre établissement, sans pouvoir y agir.
+    expect(await board(await directeur(), "HC072")).toMatchObject({ defaultKind: "civ_field", canDeploy: false, canEdit: false });
+    expect(await board(await auth("admin"), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: true });
+    expect((await board(await auth("admin"), "H4")).fieldHospitals.map((f) => f.nom)).toEqual(["HMC Amizmiz", "HMC Talat N'Yaaqoub"]);
+    await board(await auth("admin"), "H99", 404);
+  });
+
+  it("le directeur déploie et gère chez lui seulement ; la saisie est vérifiée", async () => {
+    const d = await directeur();
+    await base().post("/api/hospitals/HC072/field-hospitals").set(d).send({ nom: "Ailleurs", cap: 10, ll: [-8, 31] }).expect(403);
+    // Un Responsable Hôpital sans établissement affecté n'agit nulle part.
+    await base().post("/api/hospitals/H4/field-hospitals").set(await auth("resp_hospital")).send({ nom: "Ailleurs", cap: 10, ll: [-8, 31] }).expect(403);
+    await base().post("/api/hospitals/H4/field-hospitals").set(d).send({ nom: "X", cap: 10 }).expect(400);
+    await base().post("/api/hospitals/H4/field-hospitals").set(d).send({ nom: "X", cap: 10, ll: [-8, 31], occ: 11 }).expect(400);
+    await base().post("/api/hospitals/H4/field-hospitals").set(d).send({ nom: "X", cap: 10, ll: [-8, 31], by: "quelqu'un" }).expect(400);
+    await base().post("/api/hospitals/H4/field-hospitals").set(d).send({ nom: "hmc amizmiz", cap: 10, ll: [-8, 31] }).expect(409);
+
+    const created = (await base().post("/api/hospitals/H4/field-hospitals").set(d).send({ nom: "HMC Imlil", cap: 30, ll: [-7.92, 31.14], statut: "partial" }).expect(201)).body as Board;
+    const imlil = created.fieldHospitals.find((f) => f.nom === "HMC Imlil")!;
+    expect(imlil).toMatchObject({ kind: "mil_field", statut: "partial", occ: 0, reportedByName: "Sabri" });
+    expect(imlil.history).toEqual([expect.objectContaining({ kind: "deployed", by: "resp.hopital.h4" })]);
+    expect((await network(await auth("opcom"))).some((f) => f.nom === "HMC Imlil")).toBe(true);
+
+    // Occupation déclarée, puis repli refusé tant qu'il reste des patients.
+    await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 12 }).expect(200);
+    await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 31 }).expect(400);
+    await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ statut: "closed" }).expect(409);
+    await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({}).expect(400);
+    // Par le chemin d'un autre établissement, la fiche n'existe pas.
+    await base().patch(`/api/hospitals/HC072/field-hospitals/${imlil.id}`).set(await auth("greencell")).send({ occ: 1 }).expect(404);
+    const closed = (await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 0, statut: "closed" }).expect(200)).body as Board;
+    expect(closed.fieldHospitals.find((f) => f.id === imlil.id)).toMatchObject({ statut: "closed" });
+    expect((await network(await auth("opcom"))).some((f) => f.nom === "HMC Imlil")).toBe(false);
+    await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 2 }).expect(409);
+
+    // Retirer est réservé à hospinet:archive.
+    await base().delete(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).expect(403);
+    await base().delete(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(await auth("greencell")).expect(403);
+    const after = (await base().delete(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(await auth("admin")).expect(200)).body as Board;
+    expect(after.fieldHospitals.some((f) => f.id === imlil.id)).toBe(false);
+  });
+
+  it("lecteurs seuls : ni déploiement ni modification", async () => {
+    for (const role of ["opcom", "tacom", "bluecell", "strategic"]) {
+      const who = await auth(role);
+      await base().post("/api/hospitals/H4/field-hospitals").set(who).send({ nom: "Y", cap: 10, ll: [-8, 31] }).expect(403);
+      await base().patch("/api/hospitals/H4/field-hospitals/FH-1").set(who).send({ occ: 1 }).expect(403);
+    }
+  });
+});

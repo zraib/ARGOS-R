@@ -89,6 +89,8 @@ apps/web/src/
 │   ├── missions/ · org/ · responsibility/ · substances/
 │   ├── roster/               liste nominative et parc de véhicules d'une
 │   │                         unité (fiche d'unité, parc du responsable)
+│   ├── field-hospitals/      hôpitaux de campagne d'un établissement (fiche
+│   │                         Hospinet, gestion du Responsable Hôpital)
 └── lib/
     ├── store.ts              le magasin Zustand : réunion des tranches
     ├── store/shared.ts       types de session/UI, clés de persistance, garde IA
@@ -96,6 +98,7 @@ apps/web/src/
     │                         · nrbc · realtime · ai · aviation · chat · flood
     │                         · fire · wards · orsec · damage · plans
     │                         · triage · ics · dispatch · inventory · roster
+    │                         · field-hospitals
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
@@ -151,11 +154,11 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/personnel` | comptes de la station et leur déploiement |
 | `/capacite/opsnet` | réseau opérationnel des unités et des abris |
 | `/capacite/traceurs` | traceurs GPS |
-| `/capacite/hospinet` | hôpitaux : cartes + détail (personnel, lits, véhicules, hôpitaux de campagne) |
+| `/capacite/hospinet` | hôpitaux : cartes + détail (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
 | `/capacite/morgue` | service morgue |
 | `/capacite/moyens` | catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
 | `/capacite/abris` | abris : occupation, démographie, besoins |
-| `/capacite/ma-responsabilite` (`/gestion`) | tableau de bord du responsable d'entité, saisie de ses données ; le responsable d'un parc y tient aussi ses véhicules |
+| `/capacite/ma-responsabilite` (`/gestion`) | tableau de bord du responsable d'entité, saisie de ses données ; le responsable d'un parc y tient aussi ses véhicules, le Responsable Hôpital ses hôpitaux de campagne |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |
 | `/operations` | mosaïque des incidents en cours |
@@ -185,7 +188,7 @@ L'assistant IA n'a pas d'écran : c'est la fenêtre flottante (⌘K).
 
 ## 4. Store
 
-Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **vingt-deux
+Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **vingt-trois
 tranches** typées (`lib/store/slices/*.ts`), chacune exportant son interface et
 son `StateCreator` ; `ArgosState` est leur réunion. Une tranche voit tout l'état
 par `set`/`get` mais **n'importe jamais une autre tranche** — elles ne
@@ -214,6 +217,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `dispatch` | file du répartiteur lue sur l'API et ses gestes (inscrire, servir, annuler un besoin) ; servir relit les engagements ; relue avec les engagements sur l'événement temps réel `dispatch` (ADR 0024) |
 | `inventory` | journal des mouvements de stock lu sur l'API et son geste (inscrire un mouvement) ; inscrire relit le domaine pour le stock des parcs ; relu sur l'événement temps réel `inventory` (ADR 0025) |
 | `roster` | liste nominative et parc de véhicules de l'unité ouverte (`openRoster`, `loadRoster`, lecture selon `personnel:view` et `equipment:view`) et leurs gestes (inscrire, modifier, muter, retirer) ; une lecture dépassée est ignorée ; relu sur l'événement temps réel `roster` quand l'unité ouverte est concernée (ADR 0026) |
+| `field-hospitals` | hôpitaux de campagne de l'établissement ouvert (`openFieldBoard`, `loadFieldBoard`, lecture selon `hospinet:view`) et leurs gestes (déployer, déclarer l'occupation, modifier, replier, rouvrir, retirer) ; chaque geste relit le réseau ouvert (`fieldHosps`) ; relu sur l'événement temps réel `fieldHospitals` (ADR 0027) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client

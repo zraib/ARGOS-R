@@ -1,5 +1,5 @@
 // ============================================================================
-// ARGOS — adaptateur HTTP du domaine · réseau hospitalier Hospinet — établissements, services, hôpitaux de campagne
+// ARGOS — adaptateur HTTP du domaine · réseau hospitalier Hospinet — établissements et services (hôpitaux de campagne : module `field-hospitals`)
 //
 // Issu de la découpe de l'ancien `domain.controller.ts` (60 routes, 12 services
 // injectés, un seul fichier). Chaque contrôleur n'injecte que ce qu'il emploie ;
@@ -15,17 +15,13 @@ import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
-import { VisibilityService } from "@/modules/domain/visibility.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 
 @ApiTags("domain")
 @ApiBearerAuth()
 @Controller()
 export class HospitalsController {
-  constructor(
-    private readonly domain: DomainService,
-    private readonly visibility: VisibilityService,
-  ) {}
+  constructor(private readonly domain: DomainService) {}
 
   @Get("hospitals")
   @ApiReturns("Hospital", { array: true })
@@ -110,26 +106,5 @@ export class HospitalsController {
   deleteWard(@Param("id") id: string, @Param("wid") wid: string) {
     if (!this.domain.deleteWard(id, wid)) throw new NotFoundException(`Service introuvable dans ${id} : ${wid}`);
     return { ok: true as const };
-  }
-
-  @Get("field-hospitals")
-  @ApiReturns("FieldHospital", { array: true })
-  @RequirePermission("hospinet:view")
-  @ApiOperation({
-    summary: "Hôpitaux de campagne visibles.",
-    description: "Seule la place d'armes est restreinte — à sa zone de compétence.",
-  })
-  fieldHospitals(@CurrentUser() user: AuthUser) {
-    return this.visibility.filterFieldHospitals(this.domain.listFieldHospitals(), this.scopeFor(user));
-  }
-
-  /**
-   * Portée du compte courant — doctrine de visibilité (lot V-1).
-   *
-   * Résolue à CHAQUE requête depuis le rôle et les affectations de la session,
-   * jamais depuis la requête : un client ne peut pas revendiquer une portée.
-   */
-  private scopeFor(user: AuthUser) {
-    return this.visibility.scopeOfUser(user.role, user.scope);
   }
 }
