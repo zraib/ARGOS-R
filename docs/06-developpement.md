@@ -141,6 +141,8 @@ Toutes les variables lues par le code, avec leur défaut. Gabarits :
 | `SMTP_FROM` | `argos@localhost` | expéditeur des notifications |
 | `SMTP_TLS` | `off` | `on` = connexion TLS implicite |
 | `SMTP_USER` / `SMTP_PASSWORD` | — | authentification PLAIN si le relais l'exige — **jamais commités** |
+| `VOICE_ICE_SERVERS` | — (aucun : les postes se joignent sur le réseau local) | serveurs STUN/TURN servis aux postes pour les salles vocales (ADR 0029) : liste JSON `[{"urls":"turn:turn.exemple.ma:3478","username":"…","credential":"…"}]` ou adresses `stun:`/`turn:` séparées par des virgules. Utile seulement quand des postes sont derrière des réseaux différents ; une valeur illisible est signalée et ignorée |
+| `VOICE_MAX_PER_ROOM` | `8` | participants au plus par salle vocale (2 à 16) : chaque poste envoie sa voix à chacun des autres |
 
 ### Web (`apps/web/.env`)
 

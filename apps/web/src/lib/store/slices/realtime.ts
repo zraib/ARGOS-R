@@ -22,6 +22,8 @@ import {
   rtHandleRef,
   } from "@/lib/store/shared";
 import { throttledReload } from "@/lib/realtime/throttle";
+import type { VoiceParticipant, VoiceSignalEvent } from "@/lib/voice";
+import { voiceCall } from "@/lib/voice-call";
 
 /** Un signal de frappe s'éteint seul, passé ce délai sans nouveau signal. */
 const TYPING_TTL_MS = 4_000;
@@ -243,6 +245,18 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           void get().loadTransport();
           return;
         }
+        if (e.kind === "voice") {
+          // La liste d'une salle vocale a changé : l'écran la montre, et la
+          // liaison de l'onglet ferme celles des partis (ou sort, si c'est nous).
+          const d = e.data as { channelId: string; participants: VoiceParticipant[] };
+          get().applyVoiceRoom(d.channelId, d.participants ?? []);
+          return;
+        }
+        if (e.kind === "voiceSignal") {
+          // Offre, réponse ou candidat d'un participant : pour la liaison, pas pour l'écran.
+          voiceCall.onSignal(e.data as VoiceSignalEvent);
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();
@@ -256,10 +270,18 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           void get().loadDomain({ ai: false });
         }
       },
-      (rtStatus) => set({ rtStatus }),
+      (rtStatus) => {
+        const avant = get().rtStatus;
+        set({ rtStatus });
+        // Liaison revenue : des listes de salles ont pu changer pendant la
+        // coupure, et le serveur a pu nous faire sortir. On relit.
+        if (rtStatus === "open" && avant !== "open") void get().loadVoice();
+      },
     );
   },
   rtDisconnect: () => {
+    // Plus de liaison temps réel (fin de session) : on sort aussi de la salle vocale.
+    if (voiceCall.getSnapshot().status !== "idle") void get().leaveVoiceRoom();
     rtHandleRef.current?.close();
     rtHandleRef.current = null;
     for (const t of typingTimers.values()) clearTimeout(t);

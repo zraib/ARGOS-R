@@ -56,6 +56,10 @@ export type RealtimeEvent =
   | { kind: "fieldHospitals"; hospitalIds: string[] }
   /** Les mouvements de transport ont changé (inscrit, modifié, parti, point de situation, arrivé, annulé) : les écrans relisent ceux qu'ils voient. */
   | { kind: "transport" }
+  /** La liste d'une salle vocale a changé (arrivée, départ, micro coupé ou rouvert) : poussée à tous. */
+  | { kind: "voice"; channelId: string; participants: readonly VoiceParticipantEvent[] }
+  /** Un message de mise en relation pour UNE session d'un participant : jamais diffusé à tous. */
+  | ({ kind: "voiceSignal" } & VoiceSignalEventData)
   /** Accusé d'une conversation directe : le correspondant a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
   | { kind: "receipt"; channelId: string; by: string; state: "delivered" | "read"; upToId: number }
   /** Le correspondant écrit — transitoire, jamais gardé. */
@@ -101,6 +105,25 @@ export type Notice = IncidentNotice | PasswordResetNotice;
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = Omit<IncidentNotice, "id" | "at"> | Omit<PasswordResetNotice, "id" | "at">;
 
+/** Un participant d'une salle vocale, tel qu'il est poussé aux postes. */
+export interface VoiceParticipantEvent {
+  matricule: string;
+  name: string;
+  initials: string;
+  session: string;
+  muted: boolean;
+  joinedAt: string;
+}
+
+/** Un message de mise en relation WebRTC relayé d'un participant à un autre. */
+export interface VoiceSignalEventData {
+  channelId: string;
+  from: { matricule: string; session: string; name: string };
+  toSession: string;
+  description?: { type: "offer" | "answer"; sdp: string };
+  candidate?: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
+}
+
 /** Un compte en ligne : son flux temps réel est ouvert. */
 export interface PresenceUser {
   matricule: string;
@@ -128,20 +151,27 @@ export class RealtimeService implements OnModuleDestroy {
   private readonly log = new Logger("Realtime");
 
   /** Un sujet par connexion. La clé est un identifiant de flux, pas de compte. */
-  private readonly flux = new Map<string, { subject: Subject<RealtimeEvent>; matricule: string; role: string; since: string }>();
+  private readonly flux = new Map<string, { subject: Subject<RealtimeEvent>; matricule: string; role: string; since: string; tab?: string }>();
 
   private compteur = 0;
+
+  /** Ceux qui veulent savoir qu'un onglet n'a plus de liaison ouverte (les salles vocales). */
+  private readonly tabClosedListeners: ((tab: string) => void)[] = [];
 
   /**
    * Ouvre un flux pour un compte et rend l'observable à servir en SSE.
    *
    * Rend aussi la fonction de fermeture : c'est l'appelant (le contrôleur, qui
    * seul connaît la requête HTTP) qui sait quand la connexion tombe.
+   *
+   * `tab` nomme l'onglet qui ouvre le flux (tiré au hasard par le poste à son
+   * chargement). Il sert aux salles vocales : une participation tient tant que
+   * l'onglet qui l'a ouverte garde sa liaison.
    */
-  open(matricule: string, role: string): { events: Observable<RealtimeEvent>; close: () => void } {
+  open(matricule: string, role: string, tab?: string): { events: Observable<RealtimeEvent>; close: () => void } {
     const id = `f${++this.compteur}`;
     const subject = new Subject<RealtimeEvent>();
-    this.flux.set(id, { subject, matricule, role, since: new Date().toISOString() });
+    this.flux.set(id, { subject, matricule, role, since: new Date().toISOString(), ...(tab ? { tab } : {}) });
     this.log.log(`${matricule} connecté (${this.flux.size} flux ouverts)`);
     // La présence est annoncée à TOUS, y compris au nouvel arrivant : il doit
     // voir la liste complète sans avoir à la demander séparément.
@@ -156,6 +186,7 @@ export class RealtimeService implements OnModuleDestroy {
         this.flux.delete(id);
         this.log.log(`${matricule} déconnecté (${this.flux.size} flux restants)`);
         this.diffuserPresence();
+        if (f.tab && !this.isTabOpen(f.tab)) for (const listener of this.tabClosedListeners) listener(f.tab);
       },
     };
   }
@@ -181,6 +212,17 @@ export class RealtimeService implements OnModuleDestroy {
       }
     }
     return [...parCompte.values()].sort((a, b) => a.matricule.localeCompare(b.matricule, "fr"));
+  }
+
+  /** Cet onglet a-t-il une liaison ouverte ? */
+  isTabOpen(tab: string): boolean {
+    for (const f of this.flux.values()) if (f.tab === tab) return true;
+    return false;
+  }
+
+  /** Appelle `listener` chaque fois que la DERNIÈRE liaison d'un onglet se ferme. */
+  onTabClosed(listener: (tab: string) => void): void {
+    this.tabClosedListeners.push(listener);
   }
 
   /** Pousse un événement à tous les flux ouverts. */

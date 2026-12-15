@@ -24,6 +24,8 @@ import { SectionRail } from "@/components/shell/SectionRail";
 import { ContextBar } from "@/components/shell/ContextBar";
 import { Toast } from "@/components/shell/Toast";
 import { Copilot } from "@/components/shell/Copilot";
+import { CallBar } from "@/components/voice/CallBar";
+import { voiceCall } from "@/lib/voice-call";
 import { ChatDock } from "@/components/shell/chat/ChatDock";
 import { primeAudio } from "@/lib/sound";
 import { QuakeAlert } from "@/components/flux/QuakeAlert";
@@ -159,6 +161,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
     rtConnect();
     return () => rtDisconnect();
   }, [ready, canConverse, rtConnect, rtDisconnect]);
+
+  // Salle vocale : la page qui se ferme (ou se recharge) en sort aussitôt,
+  // au lieu d'y laisser un fantôme jusqu'à la fin du sursis du serveur.
+  useEffect(() => {
+    const sortir = () => voiceCall.leaveOnUnload();
+    window.addEventListener("pagehide", sortir);
+    return () => window.removeEventListener("pagehide", sortir);
+  }, []);
 
   // Boucles ouvertes : effet PROPRE, lié à la session et non à la simulation.
   // Les greffer sur le tick de simulation les aurait éteintes avec elle —
@@ -303,6 +313,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         )}
         <div className="flex min-w-0 flex-1 flex-col" inert={navOpen}>
           <ContextBar />
+          <CallBar />
           {/* Marges resserrées sur mobile : 24 px de gouttière sur un écran de
               375 px amputerait le contenu de 13 %. La marge basse laisse le
               dernier élément d'une page défiler AU-DESSUS des boutons flottants

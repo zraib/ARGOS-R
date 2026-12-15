@@ -352,6 +352,13 @@ export class CreateChannelDto {
   })
   @IsOptional() @IsArray() @ArrayMaxSize(200) @IsString({ each: true })
   matricules?: string[];
+
+  @ApiPropertyOptional({
+    enum: ["text", "voice"],
+    description: "Canal texte (par défaut, si absent) ou salle vocale. Une salle vocale garde le nom donné ; un canal texte se nomme à la Discord.",
+  })
+  @IsOptional() @IsIn(["text", "voice"])
+  kind?: "text" | "voice";
 }
 
 /** Création d'une unité (position en coordonnées SVG + géographiques). */

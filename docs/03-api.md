@@ -82,7 +82,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/catalog` | authentifié (soi-même) | Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide |
 | `GET` | `/api/comms` | `comms:view` | Centre de communication : canaux, messages, présence |
 | `POST` | `/api/comms/categories` | `comms_admin:create` | Créer un groupe de canaux — ADMINISTRATION (audité) |
-| `POST` | `/api/comms/channels` | `comms_admin:create` | Créer un canal texte dans un groupe — ADMINISTRATION (audité). |
+| `POST` | `/api/comms/channels` | `comms_admin:create` | Créer un canal texte ou une salle vocale dans un groupe — ADMINISTRATION (audité). |
 | `DELETE` | `/api/comms/channels/{id}` | `comms_admin:delete` | Supprimer définitivement un canal — SUPERADMIN uniquement. |
 | `PATCH` | `/api/comms/channels/{id}` | `comms_admin:update` | Renommer un canal / changer son sujet. |
 | `POST` | `/api/comms/channels/{id}/members` | `comms:update` | Ajouter des membres à un canal. |
@@ -240,6 +240,11 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/comms/attachments/{id}` | `comms:view` | Télécharger une pièce jointe. |
 | `GET` | `/api/comms/presence` | `comms:view` | Comptes actuellement connectés. |
 | `GET` | `/api/comms/stream` | `comms:view` | Flux temps réel des communications (Server-Sent Events). |
+| `GET` | `/api/comms/voice` | `comms:view` | Les salles vocales de la station et qui est dans chacune, avec les serveurs STUN/TURN à utiliser |
+| `POST` | `/api/comms/voice/{channelId}/join` | `comms:view` | Entrer dans une salle vocale (audité) |
+| `POST` | `/api/comms/voice/{channelId}/leave` | `comms:view` | Sortir d'une salle vocale (audité). Sans effet pour une session qui n'y est plus. |
+| `POST` | `/api/comms/voice/{channelId}/mute` | `comms:view` | Dire aux autres participants qu'on a coupé ou rouvert son micro — 409 hors de la salle |
+| `POST` | `/api/comms/voice/{channelId}/signal` | `comms:view` | Relayer un message de mise en relation WebRTC à un autre participant de la salle (transitoire, non journalisé) |
 
 ## assistant
 
@@ -381,7 +386,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-172 chemins · 220 opérations · 25 groupes.
+177 chemins · 225 opérations · 25 groupes.
 
 ## Modifier le contrat
 

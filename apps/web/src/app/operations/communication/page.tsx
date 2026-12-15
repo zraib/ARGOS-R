@@ -18,6 +18,8 @@ import { ATTACHMENT_ACCEPT, uploadAttachment } from "@/lib/comms/attachments";
 import { receiptState } from "@/lib/comms/receipts";
 import { correspondentOf, isOnline } from "@/lib/chat";
 import type { Channel } from "@/lib/types";
+import { VoiceRoomPanel } from "@/components/voice/VoiceRoomPanel";
+import { Segmented } from "@/components/ui/Segmented";
 
 /**
  * Vue visible sous `lg`.
@@ -59,9 +61,13 @@ export default function CommunicationPage() {
   const t = useDict();
   const mods = useModules();
   const c = mods.conduite.comms;
+  const v = mods.conduite.voice;
   const failure = mods.operations.failure;
   const comCats = useArgos((s) => s.comCats);
-  const comMembers = useArgos((s) => s.comMembers);
+  const voiceRooms = useArgos((s) => s.voiceRooms);
+  const loadVoice = useArgos((s) => s.loadVoice);
+  const voiceMax = useArgos((s) => s.voiceMaxPerRoom);
+  const permissions = useArgos((s) => s.permissions);
   // --- temps réel (lot COMMS) ---
   const rtOnline = useArgos((s) => s.rtOnline);
   const rtUnread = useArgos((s) => s.rtUnread);
@@ -102,6 +108,8 @@ export default function CommunicationPage() {
   const [newChanCat, setNewChanCat] = useState<string | null>(null);
   const [newChan, setNewChan] = useState("");
   const [newChanMembres, setNewChanMembres] = useState<string[]>([]);
+  // Canal texte ou salle vocale (ADR 0029).
+  const [newChanKind, setNewChanKind] = useState<"text" | "voice">("text");
   const [rechercheMembre, setRechercheMembre] = useState("");
   // Gestion des participants d'un canal EXISTANT : la composition d'une
   // conversation se révise (une unité relevée, un renfort arrivé), elle n'est
@@ -136,6 +144,12 @@ export default function CommunicationPage() {
     rtSetActiveChannel(comSel || null);
     return () => rtSetActiveChannel(null);
   }, [comSel, rtSetActiveChannel]);
+
+  // Qui est dans quelle salle vocale : relu à l'ouverture de l'écran (puis tenu
+  // à jour par le flux), et de nouveau quand les droits du compte arrivent.
+  useEffect(() => {
+    void loadVoice();
+  }, [loadVoice, permissions]);
 
   const send = () => {
     sendMessage(msg);
@@ -203,13 +217,14 @@ export default function CommunicationPage() {
     setNewChanCat(catId);
     setNewChan("");
     setNewChanMembres([]);
+    setNewChanKind("text");
     setRechercheMembre("");
     if (comDirectory.length === 0) void loadCommsDirectory();
   };
   const fermerNouveauCanal = () => setNewChanCat(null);
   const creerCanal = () => {
     if (!newChanCat || !newChan.trim()) return;
-    addChannel(newChanCat, newChan, newChanMembres);
+    addChannel(newChanCat, newChan, newChanMembres, newChanKind);
     fermerNouveauCanal();
   };
   /** Ouvre la gestion des participants du canal affiché. */
@@ -382,6 +397,13 @@ export default function CommunicationPage() {
                                 <Icon path={ch.kind === "voice" ? UI_ICONS.voice : UI_ICONS.hash} size={14} className="shrink-0 text-fg-3" />
                               )}
                               <span className="min-w-0 flex-1 truncate">{ch.name}</span>
+                              {ch.kind === "voice" && (voiceRooms[ch.id]?.length ?? 0) > 0 && (
+                                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[11px] tabular-nums text-emerald-700 dark:text-emerald-400">
+                                  <Icon path={UI_ICONS.users} size={11} />
+                                  <span aria-hidden="true">{voiceRooms[ch.id].length}</span>
+                                  <span className="sr-only">{tpl(v.count, { n: voiceRooms[ch.id].length })}</span>
+                                </span>
+                              )}
                               {ch.members && !ch.direct && (
                                 <span className="inline-flex shrink-0 text-fg-3" title={c.restricted}>
                                   <Icon path={UI_ICONS.key} size={12} />
@@ -589,39 +611,8 @@ export default function CommunicationPage() {
             </>
           )}
 
-          {/* Salon vocal : la présence vient de l'API (`/comms`). L'audio n'est
-              pas raccordé — « Rejoindre » reste inactif et le dit, au lieu
-              d'annoncer une connexion qui n'a pas lieu. */}
-          {isVoice && (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6">
-              {comMembers.voice.length === 0 ? (
-                <EmptyState label={t.cm_voice_empty} />
-              ) : (
-                <>
-                  <h3 className="surtitre">{t.cm_connected}</h3>
-                  <ul className="flex flex-wrap justify-center gap-4 sm:gap-6">
-                    {comMembers.voice.map((vp) => (
-                      <li key={vp.n} className="flex w-24 flex-col items-center gap-1.5 text-center">
-                        <span className={`flex h-14 w-14 items-center justify-center rounded-full text-sm font-semibold ${PORTRAIT} ${vp.speaking ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-surface" : ""}`}>
-                          {vp.initials}
-                        </span>
-                        <span className="max-w-full truncate text-xs text-fg">{vp.n}</span>
-                        {/* Qui parle : écrit sous le nom, pas seulement cerclé de vert. */}
-                        {vp.speaking && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                            <Icon path={UI_ICONS.voice} size={11} />
-                            {c.speaking}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <button className="btn-primaire text-sm" disabled aria-describedby="salon-vocal-indispo">{t.cm_join}</button>
-              <p id="salon-vocal-indispo" className="max-w-sm text-center text-xs text-fg-3">{t.cm_voice_unavailable}</p>
-            </div>
-          )}
+          {/* Salle vocale : la liste vient du serveur, la voix passe d'un poste à l'autre (ADR 0029). */}
+          {isVoice && selChan && <VoiceRoomPanel channel={selChan} />}
         </section>
 
         {/* Colonne 3 — membres */}
@@ -803,13 +794,26 @@ export default function CommunicationPage() {
         <Modal open title={t.cm_new_channel} onClose={fermerNouveauCanal} size="md">
           <div className="space-y-4">
             <div>
+              <span className={fieldLabel}>{v.kind}</span>
+              <Segmented
+                label={v.kind}
+                value={newChanKind}
+                onChange={setNewChanKind}
+                options={[
+                  { value: "text", label: v.kind_text },
+                  { value: "voice", label: v.kind_voice },
+                ]}
+              />
+              {newChanKind === "voice" && <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{tpl(v.kind_voice_hint, { max: voiceMax })}</p>}
+            </div>
+            <div>
               <label className={fieldLabel} htmlFor="cm-nouveau-canal">
                 {t.cm_channel_name}
               </label>
               <input
                 id="cm-nouveau-canal"
                 className="input-champ w-full text-base md:text-sm"
-                placeholder={t.cm_new_chan}
+                placeholder={newChanKind === "voice" ? v.room_name_ph : t.cm_new_chan}
                 value={newChan}
                 onChange={(e) => setNewChan(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && newChan.trim()) creerCanal(); }}

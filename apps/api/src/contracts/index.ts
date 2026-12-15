@@ -93,6 +93,7 @@ import type { InventoryBoardView } from "@/modules/inventory/application/invento
 import type { MembersView, VehiclesView } from "@/modules/roster/application/roster.service";
 import type { FieldBoardView, FieldHospital } from "@/modules/field-hospitals/application/field-hospitals.service";
 import type { TransportBoardView, TransportMovement } from "@/modules/transport/application/transport.service";
+import type { VoiceBoardView, VoiceJoined, VoiceRoomView } from "@/modules/voice/application/voice.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -187,6 +188,9 @@ export interface ContractTypes {
   Tracker: Tracker;
   TransportBoardView: TransportBoardView;
   TransportMovement: TransportMovement;
+  VoiceBoardView: VoiceBoardView;
+  VoiceJoined: VoiceJoined;
+  VoiceRoomView: VoiceRoomView;
   TriageBoardView: TriageBoardView;
   Unit: Unit;
   UpdatedProfile: UpdatedProfile;

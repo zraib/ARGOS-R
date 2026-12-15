@@ -663,7 +663,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.subCatalog).toEqual({ types: [], byParent: {} });
     expect(s.comCats).toEqual([]);
     expect(s.comMsgs).toEqual({});
-    expect(s.comMembers).toEqual({ online: [], offline: [], voice: [] });
+    expect(s.comMembers).toEqual({ online: [], offline: [] });
   });
 
   it("permissions inconnues (`/iam/me` muet) : tout est tenté, et un refus garde la valeur en place", async () => {

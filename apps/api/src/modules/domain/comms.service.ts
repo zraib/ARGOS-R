@@ -109,19 +109,15 @@ export interface Member {
   initials: string;
 }
 
-/** Participant d'un salon vocal. */
-export interface VoiceMember {
-  n: string;
-  initials: string;
-  av: string;
-  speaking: boolean;
-}
-
-/** Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la présence. */
+/**
+ * Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la
+ * présence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,
+ * module `voice`) : c'est une liaison ouverte, pas un document du centre.
+ */
 export interface CommsView {
   categories: CommCategory[];
   messages: Record<string, CommMessage[]>;
-  members: { online: Member[]; offline: Member[]; voice: VoiceMember[] };
+  members: { online: Member[]; offline: Member[] };
 }
 
 /**
@@ -161,13 +157,23 @@ function slugify(source: string): string {
     .replace(/-+$/g, "");
 }
 
+/**
+ * Nom d'un canal selon sa nature : un canal texte se nomme à la Discord
+ * (« point-logistique ») ; une salle vocale garde le nom qu'on lui donne
+ * (« PC Opérations »), espaces réduits, 48 caractères au plus.
+ */
+function channelName(source: string, kind: Channel["kind"]): string {
+  if (kind === "voice") return source.replace(/\s+/g, " ").trim().slice(0, 48).trim();
+  return slugify(source);
+}
+
 // ---------------------------------------------------------------------------
 // Ce que la station trouve au premier démarrage
 // ---------------------------------------------------------------------------
 
 /**
  * Groupes et canaux de DÉMONSTRATION : l'opération SALAMA (séisme d'Al Haouz),
- * ses messages d'exemple, deux salles vocales.
+ * ses messages d'exemple, deux salles vocales (vides : on y entre pour de vrai).
  */
 const DEMO_CATEGORIES: CommCategory[] = [
   { id: "g1", name: "OPÉRATIONS", chans: [
@@ -189,10 +195,10 @@ const DEMO_CATEGORIES: CommCategory[] = [
  * Sans démonstration, la STRUCTURE dont une station réelle a besoin, et rien
  * d'autre : le groupe OPÉRATIONS — c'est là que naît le canal de chaque
  * incident déclaré (`channelForIncident`) — avec ses canaux thématiques
- * ouverts (état-major, logistique), et le groupe RENSEIGNEMENT (bulletins,
- * remontées du terrain). Pas de canal d'une opération de démonstration
- * (« op-salama »), pas de message, et pas de salle vocale : la plateforme n'a
- * aucune voix, une salle qu'on ne peut pas rejoindre serait un faux-semblant.
+ * ouverts (état-major, logistique), le groupe RENSEIGNEMENT (bulletins,
+ * remontées du terrain), et une salle vocale de poste de commandement (ADR
+ * 0029 : la voix passe désormais). Pas de canal d'une opération de
+ * démonstration (« op-salama ») ni de message.
  */
 const STATION_CATEGORIES: CommCategory[] = [
   { id: "g1", name: "OPÉRATIONS", chans: [
@@ -203,6 +209,7 @@ const STATION_CATEGORIES: CommCategory[] = [
     { id: "c4", name: "meteo-alertes", kind: "text", topic: "Bulletins & vigilance" },
     { id: "c5", name: "situation-terrain", kind: "text", topic: "Remontées zone sinistrée" },
   ] },
+  { id: "g3", name: "SALLES VOCALES", chans: [{ id: "v1", name: "PC Opérations", kind: "voice" }] },
 ];
 
 /** Messages d'exemple de la démonstration, par canal. */
@@ -221,13 +228,6 @@ const DEMO_MESSAGES: Record<string, CommMessage[]> = {
   c5: [{ id: 1, who: "Sgt. N. Chraibi", initials: "NC", av: "bg-gray-500 text-white", time: "07:15", txt: "Village Tizi N'Test : 12 habitations effondrées, besoin équipe cynophile." }],
 };
 
-const DEMO_VOICE: VoiceMember[] = [
-  { n: "Gén. R. Alaoui", initials: "RA", av: "bg-rdia-600 text-white", speaking: true },
-  { n: "Col. M. El Fassi", initials: "MF", av: "bg-blue-500 text-white", speaking: false },
-  { n: "Cdt. H. Berrada", initials: "HB", av: "bg-green-500 text-white", speaking: true },
-  { n: "Lt-Col. S. Amrani", initials: "SA", av: "bg-or-500 text-rdia-600", speaking: false },
-];
-
 const DEMO_ONLINE: Member[] = [
   { n: "Gén. R. Alaoui", g: "EMG", av: "bg-rdia-600 text-white", initials: "RA" },
   { n: "Col. K. Benjelloun", g: "RDIA", av: "bg-or-500 text-rdia-600", initials: "KB" },
@@ -243,10 +243,12 @@ const DEMO_OFFLINE: Member[] = [
 
 /**
  * Sans démonstration, retire d'un état relu ce qui est ENCORE la démonstration :
- * les messages d'exemple, le canal « op-salama » et les salles vocales que
- * personne n'a touchés (vides, ni renommés ni restreints), et le sujet « Op.
- * SALAMA » du canal état-major. Les canaux créés et les messages envoyés par
- * les opérateurs restent. Rend le décompte de ce qui est parti.
+ * les messages d'exemple, le canal « op-salama » et la salle vocale
+ * « Coordination EVASAN » si personne ne les a touchés (ni renommés ni
+ * restreints), et le sujet « Op. SALAMA » du canal état-major. La salle « PC
+ * Opérations » fait partie de la structure d'une station : elle reste. Les
+ * canaux créés et les messages envoyés par les opérateurs restent. Rend le
+ * décompte de ce qui est parti.
  */
 export function pruneDemoComms(categories: CommCategory[], messages: Record<string, CommMessage[]>): { messages: number; channels: number } {
   let nMessages = 0;
@@ -264,7 +266,7 @@ export function pruneDemoComms(categories: CommCategory[], messages: Record<stri
   };
   let nChannels = 0;
   for (const cat of categories) {
-    const kept = cat.chans.filter((ch) => !((ch.id === "c2" || ch.kind === "voice") && untouched(ch)));
+    const kept = cat.chans.filter((ch) => !((ch.id === "c2" || ch.id === "v2") && untouched(ch)));
     nChannels += cat.chans.length - kept.length;
     for (const ch of cat.chans) if (!kept.includes(ch)) delete messages[ch.id];
     cat.chans = kept;
@@ -286,10 +288,9 @@ export class CommsService {
 
   private readonly messages: Record<string, CommMessage[]> = this.demo ? structuredClone(DEMO_MESSAGES) : {};
 
-  // Présence et salle vocale de démonstration : la présence réelle arrive par
-  // le flux temps réel (`presence`), et la plateforme n'a pas de voix.
-  private readonly voice: VoiceMember[] = this.demo ? structuredClone(DEMO_VOICE) : [];
-
+  // Présence de démonstration : la présence réelle arrive par le flux temps
+  // réel (`presence`). Les salles vocales n'ont pas de participants inventés :
+  // qui y est se lit dans le module `voice`.
   private readonly online: Member[] = this.demo ? structuredClone(DEMO_ONLINE) : [];
 
   private readonly offline: Member[] = this.demo ? structuredClone(DEMO_OFFLINE) : [];
@@ -353,7 +354,7 @@ export class CommsService {
     return {
       categories,
       messages,
-      members: { online: this.online, offline: this.offline, voice: this.voice },
+      members: { online: this.online, offline: this.offline },
     };
   }
 
@@ -552,6 +553,11 @@ export class CommsService {
     return `${avecSuffixe}-${n}`;
   }
 
+  /** Les salles vocales de la station, dans l'ordre du centre. */
+  voiceRoomIds(): string[] {
+    return this.categories.flatMap((c) => c.chans).filter((ch) => ch.kind === "voice").map((ch) => ch.id);
+  }
+
   /** Retrouve un canal par identifiant, ou `undefined`. */
   findChannel(channelId: string): Channel | undefined {
     return this.categories.flatMap((c) => c.chans).find((ch) => ch.id === channelId);
@@ -561,9 +567,9 @@ export class CommsService {
   updateChannel(channelId: string, patch: { name?: string; topic?: string }): Channel {
     const chan = this.requireChannel(channelId);
     if (patch.name !== undefined) {
-      const slug = slugify(patch.name);
-      if (!slug) throw new BadRequestException("Le nom du canal ne peut pas être vide.");
-      chan.name = slug;
+      const nom = channelName(patch.name, chan.kind);
+      if (!nom) throw new BadRequestException("Le nom du canal ne peut pas être vide.");
+      chan.name = nom;
     }
     if (patch.topic !== undefined) chan.topic = patch.topic.trim();
     this.persist();
@@ -657,7 +663,8 @@ export class CommsService {
   }
 
   /**
-   * Crée un canal texte dans un groupe existant (nom à la Discord).
+   * Crée un canal texte (nom à la Discord) ou une salle vocale (nom tel quel)
+   * dans un groupe existant.
    *
    * `matricules` fournis → le canal naît RESTREINT à ces comptes, et le geste
    * de création est aussi celui de la convocation : ouvrir un canal puis penser
@@ -665,13 +672,14 @@ export class CommsService {
    * sans destinataires. Liste absente ou vide → canal ouvert à tous, comme les
    * canaux thématiques historiques.
    */
-  addChannel(categoryId: string, name: string, matricules?: string[]): Channel {
+  addChannel(categoryId: string, name: string, matricules?: string[], kind: Channel["kind"] = "text"): Channel {
     const cat = this.categories.find((c) => c.id === categoryId);
     if (!cat) throw new NotFoundException(`Groupe inconnu : ${categoryId}`);
-    const slug = slugify(name);
-    if (!slug) throw new BadRequestException("Le nom du canal ne peut pas être vide.");
+    const nom = channelName(name, kind);
+    if (!nom) throw new BadRequestException("Le nom du canal ne peut pas être vide.");
     const membres = [...new Set((matricules ?? []).map((m) => m.trim()).filter(Boolean))];
-    const chan: Channel = { id: `c${Date.now()}`, name: slug, kind: "text", topic: "" };
+    const chan: Channel =
+      kind === "voice" ? { id: `v${Date.now()}`, name: nom, kind } : { id: `c${Date.now()}`, name: nom, kind, topic: "" };
     if (membres.length) chan.members = membres;
     cat.chans.push(chan);
     this.messages[chan.id] = [];

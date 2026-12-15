@@ -127,7 +127,8 @@ export interface DomainSlice {
   /** Envoie dans le canal affiché, ou dans `channelId` (fenêtres flottantes) — avec, au besoin, une pièce déjà versée. */
   sendMessage: (txt: string, channelId?: string, attachment?: CommAttachment) => void;
   addCategory: (name: string) => void;
-  addChannel: (catId: string, name: string, matricules?: string[]) => void;
+  /** Crée un canal texte, ou une salle vocale (`kind: "voice"`). */
+  addChannel: (catId: string, name: string, matricules?: string[], kind?: "text" | "voice") => void;
   /** Relit canaux et messages depuis l'API — l'état des canaux est serveur. */
   refreshComms: () => Promise<void>;
   /** Annuaire des comptes joignables, chargé à la demande (écran de communication). */
@@ -545,12 +546,12 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     await get().refreshComms();
     return true;
   },
-  addChannel: (catId, name, matricules) => {
+  addChannel: (catId, name, matricules, kind = "text") => {
     // Le nom part TEL QUEL : l'API le normalise (une seule orthographe, quel
     // que soit le chemin — création ici, renommage ailleurs).
     if (!name.trim()) return;
     void (async () => {
-      const res = await api.createCommChannel(catId, name.trim(), matricules);
+      const res = await api.createCommChannel(catId, name.trim(), matricules, kind);
       const created = res.data;
       if (res.error || !created?.id) return;
       await get().refreshComms();
