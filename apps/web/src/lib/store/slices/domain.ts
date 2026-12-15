@@ -381,14 +381,10 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     if (opts?.ai !== false) void get().loadForecasts();
   },
   addIncident: (inc) => {
-    set((s) => {
-      const d = new Date();
-      const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-      return {
-        incidents: [inc, ...s.incidents],
-        feed: [{ time, c: "bg-danger-500", txt: `${inc.id} — ${inc.titre}` }, ...s.feed].slice(0, 8),
-      };
-    });
+    set((s) => ({
+      incidents: [inc, ...s.incidents],
+      feed: [{ at: inc.createdAt, time: inc.time, incidentId: inc.id, c: "bg-danger-500", txt: `${inc.id} — ${inc.titre}` }, ...s.feed].slice(0, 8),
+    }));
     // Recalcul IA prédictions
     get().recomputeRiskPredictions();
   },

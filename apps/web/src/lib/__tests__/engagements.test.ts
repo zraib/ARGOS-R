@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { engagementsFromMissions } from "@/lib/engagements";
-import type { Mission } from "@/lib/types";
+import { commitmentsOf, engagementsFromMissions, unitsOn } from "@/lib/engagements";
+import type { Incident, Mission } from "@/lib/types";
 
 const order = (id: string, unitId: string, state: Mission["state"], issuedAt: string, etaMin?: number): Mission => ({
   id,
@@ -41,5 +41,24 @@ describe("engagements lus sur les missions « ordre »", () => {
   it("ignore les demandes de moyens et les transferts", () => {
     const req = { ...order("R1", "U1", "issued", "2026-01-01T08:00:00Z"), kind: "resource_request", payload: { kind: "resource_request", capability: "eau", urgency: "high" } } as Mission;
     expect(engagementsFromMissions([req])).toEqual([]);
+  });
+});
+
+describe("unités au travail — la fiche de l'incident et les ordres, une seule règle", () => {
+  const incident = (id: string, unites: string[], st = "progress") => ({ id, st, responders: { units: unites, hospitals: [] } }) as unknown as Incident;
+  const ordres = engagementsFromMissions([order("M1", "U9", "accepted", "2026-01-01T10:00:00Z"), order("M2", "U1", "issued", "2026-01-01T09:00:00Z")]);
+
+  it("compte chaque unité une fois, qu'elle vienne de la fiche, d'un ordre ou des deux", () => {
+    expect(unitsOn(incident("INC-1", ["U1", "U2"]), ordres)).toEqual(["U1", "U2", "U9"]);
+    expect(unitsOn(incident("INC-2", ["U3"]), ordres)).toEqual(["U3"]);
+  });
+
+  it("une ligne par unité : les incidents actifs où elle sert, et son ordre ouvert", () => {
+    const lignes = commitmentsOf([incident("INC-1", ["U1", "U2"]), incident("INC-2", ["U2"]), incident("INC-3", ["U4"], "closed")], ordres);
+    expect(lignes.map((l) => [l.unitId, l.incidentIds, l.order?.id])).toEqual([
+      ["U9", ["INC-1"], "M1"],
+      ["U1", ["INC-1"], "M2"],
+      ["U2", ["INC-1", "INC-2"], undefined],
+    ]);
   });
 });

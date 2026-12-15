@@ -22,6 +22,7 @@ import { ResultPanel } from "@/components/whatif/parts/ResultPanel";
 import { ScenarioPanel } from "@/components/whatif/parts/ScenarioPanel";
 import { STEP_IDS, STEP_SCROLL, StepNav } from "@/components/whatif/parts/StepNav";
 import { getIncidentDate } from "@/lib/derive";
+import { unitsOn } from "@/lib/engagements";
 
 /** Un état de l'écran où il n'y a rien à calculer : il dit pourquoi, et où aller. */
 function Notice({ icon, title, body, back }: { icon: string; title: string; body: string; back?: string }) {
@@ -57,6 +58,7 @@ export function WhatIfPageShell() {
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const hospitals = useArgos((s) => s.hospitals);
   const units = useArgos((s) => s.units);
+  const engagements = useArgos((s) => s.engagements);
   const quakes = useArgos((s) => s.quakes);
   const lang = useArgos((s) => s.lang);
   const domainLoaded = useArgos((s) => s.domainLoaded);
@@ -139,12 +141,8 @@ export function WhatIfPageShell() {
       if (pct > hospitalSatPct) hospitalSatPct = pct;
     }
 
-    // unités deployees
-    const selIds = incident.responders?.units ?? [];
-    const sel = selIds
-      .map((id) => (units || []).find((u) => u.id === id))
-      .filter(Boolean);
-    const deployedCount = sel.length;
+    // Unités au travail, même règle que la mosaïque et la répartition.
+    const deployedCount = unitsOn(incident, engagements).length;
 
     const start = getIncidentDate(incident)?.getTime();
     const durationMin = start === undefined ? 120 : Math.max(0, Math.round((now - start) / 60000));
@@ -178,7 +176,7 @@ export function WhatIfPageShell() {
       seismicEffectiveMag: bestMag,
       nearbyRegions,
     };
-  }, [incident, hospitals, units, quakes, regionImmediate]);
+  }, [incident, hospitals, units, engagements, quakes, regionImmediate]);
 
   const baseline = useMemo(() => (ctx ? buildBaseline(ctx) : null), [ctx]);
   const impact: WhatIfImpact | null = useMemo(() => {

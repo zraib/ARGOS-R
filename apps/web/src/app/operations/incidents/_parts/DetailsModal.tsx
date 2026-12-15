@@ -25,6 +25,7 @@ import { Detail } from "@/app/operations/incidents/_parts/Detail";
 import { SubIncidentSection } from "@/app/operations/incidents/_parts/SubIncidentSection";
 import { formatIncidentTime } from "@/lib/derive";
 import { incidentHref } from "@/lib/nav";
+import { unitsOn } from "@/lib/engagements";
 
 /** Modale de détails enrichie (bilan humain, moyens, personnel, véhicules, sous-incidents + IA évolution). */
 export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddSub, onVictims }: { incident: Incident; onClose: () => void; onMap: (id: string) => void; onEdit?: (inc: Incident) => void; onAddSub: (inc: Incident) => void; onVictims?: (inc: Incident) => void }) {
@@ -34,6 +35,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
   const lang = useArgos((s) => s.lang);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const units = useArgos((s) => s.units);
+  const engagements = useArgos((s) => s.engagements);
   const hospitals = useArgos((s) => s.hospitals);
   const allIncidents = useArgos((s) => s.incidents);
   const quakes = useArgos((s) => s.quakes);
@@ -41,7 +43,8 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
   // Lecture de la version VIVE de l'incident (mise à jour après ajout/retrait
   // d'un sous-incident) ; repli sur l'instantané passé en prop.
   const incident = useArgos((s) => s.incidents.find((i) => i.id === initial.id)) ?? initial;
-  const engUnits = units.filter((u) => incident.responders?.units.includes(u.id));
+  const engagedIds = unitsOn(incident, engagements);
+  const engUnits = units.filter((u) => engagedIds.includes(u.id));
   const engHosps = hospitals.filter((h) => incident.responders?.hospitals.includes(h.id));
   const personnel = engUnits.reduce((n, u) => n + u.eff, 0);
   const amb = engHosps.reduce((n, h) => n + h.amb, 0);

@@ -325,6 +325,22 @@ describe("SEED_DEMO_DATA", () => {
     expect(svc.stats().undated).toBe(0);
   });
 
+  it("une unité qu'un incident actif vient de nommer est déployée ; la retirer ne la rend pas prête d'office", () => {
+    const svc = new (demarrer("on").domain.DomainService)();
+    const dispo = (id: string) => svc.listUnits().find((u) => u.id === id)!.dispo;
+    expect([dispo("U1"), dispo("U5"), dispo("U6")]).toEqual(["ready", "ready", "standby"]);
+    const inc = svc.createIncident({ type: "flood", titre: "Crue", region: "Souss-Massa", sev: "low", st: "open", x: 0, y: 0, ll: [-9.6, 30.4], responders: { units: ["U1"], hospitals: [] } });
+    expect(dispo("U1")).toBe("deployed");
+    svc.addSubIncident(inc.id, { type: "road_cut", sev: "low", note: "RN1", responders: { units: ["U6"], hospitals: [] } });
+    expect(dispo("U6")).toBe("deployed");
+    // Son responsable la dit prête : une autre correction de la fiche ne la redéploie pas.
+    svc.updateUnit("U1", { dispo: "ready" });
+    svc.updateIncident(inc.id, { responders: { units: ["U1", "U5"], hospitals: [] } });
+    expect([dispo("U1"), dispo("U5")]).toEqual(["ready", "deployed"]);
+    svc.updateIncident(inc.id, { responders: { units: [], hospitals: [] } });
+    expect(dispo("U5")).toBe("deployed");
+  });
+
   it("le fil et les sous-incidents portent leur instant, et le fil d'une opération ne se vide pas", () => {
     const m = demarrer("off");
     const svc = new m.domain.DomainService();
