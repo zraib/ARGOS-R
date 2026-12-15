@@ -74,6 +74,11 @@ export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["pat
 export type NewPlanBody = Json<NonNullable<paths["/api/plans"]["post"]["requestBody"]>>;
 export type PlanContentBody = Json<NonNullable<paths["/api/plans/{id}"]["patch"]["requestBody"]>>;
 export type PlanStatusBody = Json<NonNullable<paths["/api/plans/{id}/status"]["post"]["requestBody"]>>;
+/** Triage de masse : point de tri, fiche, nouveau tri, déplacement (contrat OpenAPI). */
+export type TriagePointChangeBody = Json<NonNullable<paths["/api/triage/points/{id}"]["patch"]["requestBody"]>>;
+export type NewTriageVictimBody = Json<NonNullable<paths["/api/triage/victims"]["post"]["requestBody"]>>;
+export type RetriageBody = Json<NonNullable<paths["/api/triage/victims/{id}/retriage"]["post"]["requestBody"]>>;
+export type TriageMoveBody = Json<NonNullable<paths["/api/triage/victims/{id}/stage"]["post"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -427,6 +432,27 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/plans/{id}/activation", { params: { path: { id } }, body: { active } }),
     /** Retire un plan (inscription en double) — Super Administrateur (`plans:delete`). */
     deletePlan: (id: string) => client.DELETE("/api/plans/{id}", { params: { path: { id } } }),
+
+    // --- triage de masse (ADR 0021) ---
+    /** Points de tri et fiches des victimes (permission `triage:view`). */
+    getTriage: () => client.GET("/api/triage"),
+    /** Ouvre un point de tri (`triage:create`). */
+    openTriagePoint: (name: string) => client.POST("/api/triage/points", { body: { name } }),
+    /** Renomme, ferme ou rouvre un point de tri (`triage:update`). */
+    changeTriagePoint: (id: string, body: TriagePointChangeBody) =>
+      client.PATCH("/api/triage/points/{id}", { params: { path: { id } }, body }),
+    /** Retire un point ouvert par erreur, sans fiche — Super Administrateur (`triage:delete`). */
+    deleteTriagePoint: (id: string) => client.DELETE("/api/triage/points/{id}", { params: { path: { id } } }),
+    /** Enregistre une victime triée ; l'auteur et l'heure sont ceux du serveur (`triage:create`). */
+    recordTriageVictim: (body: NewTriageVictimBody) => client.POST("/api/triage/victims", { body }),
+    /** Retrie une victime sur site ou en évacuation (`triage:update`). */
+    retriageVictim: (id: string, body: RetriageBody) =>
+      client.POST("/api/triage/victims/{id}/retriage", { params: { path: { id } }, body }),
+    /** Fait avancer une victime : évacuation, admission, sortie, retour sur site (`triage:update`). */
+    moveTriageVictim: (id: string, body: TriageMoveBody) =>
+      client.POST("/api/triage/victims/{id}/stage", { params: { path: { id } }, body }),
+    /** Retire une fiche (saisie en double) — Super Administrateur (`triage:delete`). */
+    deleteTriageVictim: (id: string) => client.DELETE("/api/triage/victims/{id}", { params: { path: { id } } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

@@ -12,10 +12,10 @@
 // catégorie et son chiffre écrits à côté ou dessus.
 // ============================================================================
 
-import type { TriageColor } from "@/lib/data/modules";
+import { COLOR_ORDER, type TriageColor } from "@/lib/triage";
 
 /** Ordre de priorité de prise en charge : du plus urgent au décès constaté. */
-export const START_ORDER: TriageColor[] = ["red", "yellow", "green", "black"];
+export const START_ORDER: readonly TriageColor[] = COLOR_ORDER;
 
 /**
  * `fill` : l'aplat. `on` : l'encre lisible posée dessus (contraste vérifié pour

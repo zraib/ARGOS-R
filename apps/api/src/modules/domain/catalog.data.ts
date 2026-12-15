@@ -125,50 +125,6 @@ export const WORK_ORDERS: WorkOrder[] = [
   { id: "BT-3369", subject: "Balisage héliport de campagne Amizmiz", unit: "1er GI", assignee: "Cne. Y. El Amrani", priority: "high", status: "verified", sla: "J-1 12:00", created: "J-2 18:15" },
 ];
 
-// --- Triage ---------------------------------------------------------------
-export type TriageColor = "red" | "yellow" | "green" | "black";
-export interface TriageZone {
-  id: string;
-  name: string;
-  red: number;
-  yellow: number;
-  green: number;
-  black: number;
-}
-export interface Victim {
-  tag: string;
-  color: TriageColor;
-  zone: string;
-  time: string;
-  destination: string;
-}
-
-export const TRIAGE_ZONES: TriageZone[] = [
-  { id: "TZ-1", name: "PMA Amizmiz", red: 6, yellow: 14, green: 31, black: 3 },
-  { id: "TZ-2", name: "PMA Talat N'Yaaqoub", red: 4, yellow: 9, green: 18, black: 2 },
-  { id: "TZ-3", name: "Point de tri Tizi N'Test", red: 2, yellow: 6, green: 11, black: 1 },
-];
-
-/** Flux de victimes du triage : sur site, en évacuation, admises à l'hôpital. */
-export interface TriageFlow {
-  site: number;
-  evac: number;
-  hospital: number;
-}
-
-export const TRIAGE_FLOW: TriageFlow = { site: 47, evac: 21, hospital: 63 };
-
-export const VICTIMS: Victim[] = [
-  { tag: "T-1042", color: "red", zone: "PMA Amizmiz", time: "07:14", destination: "HM Avicenne" },
-  { tag: "T-1041", color: "yellow", zone: "PMA Amizmiz", time: "07:12", destination: "HMC Amizmiz" },
-  { tag: "T-1039", color: "red", zone: "PMA Talat N'Yaaqoub", time: "07:09", destination: "EVASAN-1" },
-  { tag: "T-1036", color: "green", zone: "Point de tri Tizi N'Test", time: "07:03", destination: "HMC Amizmiz" },
-  { tag: "T-1034", color: "black", zone: "PMA Amizmiz", time: "06:58", destination: "—" },
-  { tag: "T-1031", color: "yellow", zone: "PMA Talat N'Yaaqoub", time: "06:52", destination: "HMC Talat N'Yaaqoub" },
-  { tag: "T-1029", color: "green", zone: "PMA Amizmiz", time: "06:47", destination: "Sur site" },
-  { tag: "T-1025", color: "red", zone: "Point de tri Tizi N'Test", time: "06:39", destination: "HM Avicenne" },
-];
-
 // --- Abris ----------------------------------------------------------------
 export type SupplyStatus = "ok" | "low" | "critical";
 export interface Shelter {

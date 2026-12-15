@@ -4,18 +4,12 @@ import {
   MOVEMENTS,
   REPORTS,
   ROSTER,
-  TRIAGE_FLOW,
-  TRIAGE_ZONES,
-  VICTIMS,
   WORK_ORDERS,
   type EquipItem,
   type IcsForm,
   type Movement,
   type PersonRecord,
   type Report,
-  type TriageFlow,
-  type TriageZone,
-  type Victim,
   type WorkOrder,
 } from "@/modules/domain/catalog.data";
 import type { Analytics } from "@/modules/domain/domain.analytics";
@@ -31,9 +25,6 @@ export interface Catalog {
   movements: Movement[];
   roster: PersonRecord[];
   workOrders: WorkOrder[];
-  triageZones: TriageZone[];
-  triageFlow: TriageFlow;
-  victims: Victim[];
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
   shelters: Shelter[];
   ics: IcsForm[];
@@ -60,9 +51,6 @@ export const CATALOG_SECTION_PERMISSION = {
   movements: "equipment:view",
   roster: "personnel:view",
   workOrders: "workorders:view",
-  triageZones: "triage:view",
-  triageFlow: "triage:view",
-  victims: "triage:view",
   shelters: "shelters:view",
   ics: "ics:view",
   reports: "reports:view",
@@ -71,16 +59,15 @@ export const CATALOG_SECTION_PERMISSION = {
 
 /**
  * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
- * travail, triage, abris, ICS, rapports, analytique. Le tableau ORSEC
- * (`modules/orsec`), le relevé des dommages (`modules/damage`) et le registre
- * des plans (`modules/plans`) ont leur module.
+ * travail, abris, ICS, rapports, analytique. Le tableau ORSEC
+ * (`modules/orsec`), le relevé des dommages (`modules/damage`), le registre
+ * des plans (`modules/plans`) et le triage (`modules/triage`) ont leur module.
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
- * Les sections figées (mouvements, personnel, bons, triage, victimes,
- * ICS, rapports) sont de la démonstration : vides
- * sans SEED_DEMO_DATA. Le parc d'équipement, les abris et l'analytique sont
- * ceux du domaine, réels dans les deux cas.
+ * Les sections figées (mouvements, personnel, bons, ICS, rapports) sont de
+ * la démonstration : vides sans SEED_DEMO_DATA. Le parc d'équipement, les
+ * abris et l'analytique sont ceux du domaine, réels dans les deux cas.
  */
 @Injectable()
 export class CatalogService {
@@ -106,9 +93,6 @@ export class CatalogService {
       movements: ouvert("movements") ? plein.movements : [],
       roster: ouvert("roster") ? plein.roster : [],
       workOrders: ouvert("workOrders") ? plein.workOrders : [],
-      triageZones: ouvert("triageZones") ? plein.triageZones : [],
-      triageFlow: ouvert("triageFlow") ? plein.triageFlow : { site: 0, evac: 0, hospital: 0 },
-      victims: ouvert("victims") ? plein.victims : [],
       shelters: ouvert("shelters") ? plein.shelters : [],
       ics: ouvert("ics") ? plein.ics : [],
       reports: ouvert("reports") ? plein.reports : [],
@@ -123,9 +107,6 @@ export class CatalogService {
       movements: demo ? MOVEMENTS : [],
       roster: demo ? ROSTER : [],
       workOrders: demo ? WORK_ORDERS : [],
-      triageZones: demo ? TRIAGE_ZONES : [],
-      triageFlow: demo ? TRIAGE_FLOW : { site: 0, evac: 0, hospital: 0 },
-      victims: demo ? VICTIMS : [],
       shelters: this.domain.listShelters(),
       ics: demo ? ICS_FORMS : [],
       reports: demo ? REPORTS : [],
