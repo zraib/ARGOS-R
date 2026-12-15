@@ -29,6 +29,8 @@ export type CreateShelterBody = Json<NonNullable<paths["/api/shelters"]["post"][
 /** Postes d'opération sur la carte (lot #12). */
 export type CreatePostBody = Json<NonNullable<paths["/api/incidents/{id}/posts"]["post"]["requestBody"]>>;
 export type UpdatePostBody = Json<NonNullable<paths["/api/incidents/{id}/posts/{postId}"]["patch"]["requestBody"]>>;
+/** Message de mise en relation d'une salle vocale (ADR 0029). */
+export type VoiceSignalBody = Json<NonNullable<paths["/api/comms/voice/{channelId}/signal"]["post"]["requestBody"]>>;
 /** Fiche d'une pièce jointe versée — le contenu vit côté serveur (lot COMMS). */
 export type CommsAttachment = { id: string; name: string; mime: string; bytes: number };
 /**
@@ -369,8 +371,24 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** « En train d'écrire » — un signal transitoire, jamais gardé. */
     sendTyping: (channelId: string) => client.POST("/api/comms/channels/{id}/typing", { params: { path: { id: channelId } } }),
     createCommCategory: (name: string) => client.POST("/api/comms/categories", { body: { name } }),
-    createCommChannel: (categoryId: string, name: string, matricules?: string[]) =>
-      client.POST("/api/comms/channels", { body: { categoryId, name, ...(matricules?.length ? { matricules } : {}) } }),
+    createCommChannel: (categoryId: string, name: string, matricules?: string[], kind: "text" | "voice" = "text") =>
+      client.POST("/api/comms/channels", {
+        body: { categoryId, name, ...(matricules?.length ? { matricules } : {}), ...(kind === "voice" ? { kind } : {}) },
+      }),
+    /** Les salles vocales et qui est dans chacune, avec les serveurs STUN/TURN de la station (ADR 0029). */
+    getVoiceBoard: () => client.GET("/api/comms/voice"),
+    /** Entrer dans une salle vocale ; la place tient tant que l'onglet `tab` garde son flux temps réel. Rend les présents. */
+    joinVoice: (channelId: string, session: string, tab: string) =>
+      client.POST("/api/comms/voice/{channelId}/join", { params: { path: { channelId } }, body: { session, tab } }),
+    /** Sortir d'une salle. `keepalive` laisse partir la requête quand la page se ferme. */
+    leaveVoice: (channelId: string, session: string, keepalive = false) =>
+      client.POST("/api/comms/voice/{channelId}/leave", { params: { path: { channelId } }, body: { session }, keepalive }),
+    /** Dire aux autres participants qu'on a coupé ou rouvert son micro. */
+    muteVoice: (channelId: string, session: string, muted: boolean) =>
+      client.POST("/api/comms/voice/{channelId}/mute", { params: { path: { channelId } }, body: { session, muted } }),
+    /** Relayer une offre, une réponse ou un candidat réseau à un participant de la salle. */
+    sendVoiceSignal: (channelId: string, body: VoiceSignalBody) =>
+      client.POST("/api/comms/voice/{channelId}/signal", { params: { path: { channelId } }, body }),
     getReference: () => client.GET("/api/reference"),
     getSeismicEvents: (minmag = 2.5, region: "morocco" | "world" = "world") =>
       client.GET("/api/seismic/events", { params: { query: { minmag: String(minmag), region } } }),

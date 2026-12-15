@@ -288,13 +288,13 @@ export class CommsController {
   @RequirePermission("comms_admin:create")
   @ApiReturns("Channel", { status: 201 })
   @ApiOperation({
-    summary: "Créer un canal texte dans un groupe — ADMINISTRATION (audité).",
+    summary: "Créer un canal texte ou une salle vocale dans un groupe — ADMINISTRATION (audité).",
     description:
       "Créer, renommer et supprimer un canal relèvent de `comms_admin`, ligne séparée de `comms` : " +
       "participer n'est pas administrer la structure du centre.",
   })
   createChannel(@Body() dto: CreateChannelDto) {
-    const chan = this.comms.addChannel(dto.categoryId, dto.name, dto.matricules);
+    const chan = this.comms.addChannel(dto.categoryId, dto.name, dto.matricules, dto.kind);
     this.realtime.emit({ kind: "channel", action: "created", channelId: chan.id, payload: chan });
     return chan;
   }

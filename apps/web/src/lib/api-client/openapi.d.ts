@@ -965,7 +965,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Créer un canal texte dans un groupe — ADMINISTRATION (audité).
+         * Créer un canal texte ou une salle vocale dans un groupe — ADMINISTRATION (audité).
          * @description Créer, renommer et supprimer un canal relèvent de `comms_admin`, ligne séparée de `comms` : participer n'est pas administrer la structure du centre.
          */
         post: operations["CommsController_createChannel"];
@@ -3123,6 +3123,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comms/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Les salles vocales de la station et qui est dans chacune, avec les serveurs STUN/TURN à utiliser */
+        get: operations["VoiceController_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/voice/{channelId}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrer dans une salle vocale (audité)
+         * @description Le compte quitte toute autre participation (autre salle, autre onglet). Rend les présents : le poste qui entre ouvre une liaison vers chacun d'eux. La place tient tant que l'onglet nommé par `tab` garde son flux temps réel ouvert : sans ce flux pendant 15 s, le participant ressort.
+         */
+        post: operations["VoiceController_join"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/voice/{channelId}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sortir d'une salle vocale (audité). Sans effet pour une session qui n'y est plus. */
+        post: operations["VoiceController_leave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/voice/{channelId}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dire aux autres participants qu'on a coupé ou rouvert son micro — 409 hors de la salle */
+        post: operations["VoiceController_mute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/voice/{channelId}/signal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relayer un message de mise en relation WebRTC à un autre participant de la salle (transitoire, non journalisé)
+         * @description Une description (offre, réponse) ou un candidat réseau, poussé à la seule session visée. La voix, elle, ne passe pas par le serveur.
+         */
+        post: operations["VoiceController_signal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3553,6 +3644,11 @@ export interface components {
              *     ]
              */
             matricules?: string[];
+            /**
+             * @description Canal texte (par défaut, si absent) ou salle vocale. Une salle vocale garde le nom donné ; un canal texte se nomme à la Discord.
+             * @enum {string}
+             */
+            kind?: "text" | "voice";
         };
         CreateUnitDto: {
             /** @example 6e Bataillon Médical */
@@ -4620,6 +4716,60 @@ export interface components {
             /** @description Pourquoi le mouvement est annulé. */
             reason: string;
         };
+        VoiceJoinDto: {
+            /**
+             * @description Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.
+             * @example k3v9QmX2aP7r
+             */
+            session: string;
+            /**
+             * @description Identifiant de l'onglet, celui qu'il donne à l'ouverture de son flux temps réel. La place tient tant que ce flux reste ouvert ; s'il tombe plus de 15 secondes, le participant sort de la salle.
+             * @example t8Hc2LwQ9zNe
+             */
+            tab: string;
+        };
+        VoiceSessionDto: {
+            /**
+             * @description Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.
+             * @example k3v9QmX2aP7r
+             */
+            session: string;
+        };
+        VoiceMuteDto: {
+            /**
+             * @description Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.
+             * @example k3v9QmX2aP7r
+             */
+            session: string;
+            /** @description Micro coupé (`true`) ou rouvert (`false`). */
+            muted: boolean;
+        };
+        VoicePeerDto: {
+            /** @description Matricule du participant visé. */
+            matricule: string;
+            /** @description Sa session dans la salle. */
+            session: string;
+        };
+        VoiceSignalDto: {
+            /**
+             * @description Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.
+             * @example k3v9QmX2aP7r
+             */
+            session: string;
+            to: components["schemas"]["VoicePeerDto"];
+            /** @description Description de session WebRTC : `{ type: "offer" | "answer", sdp }`. Une description OU un candidat. */
+            description?: {
+                /** @enum {string} */
+                type?: "offer" | "answer";
+                sdp?: string;
+            };
+            /** @description Candidat réseau WebRTC : `{ candidate, sdpMid, sdpMLineIndex }`. */
+            candidate?: {
+                candidate?: string;
+                sdpMid?: string | null;
+                sdpMLineIndex?: number | null;
+            };
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -5054,7 +5204,11 @@ export interface components {
             deliveredBy?: string[];
             readBy?: string[];
         };
-        /** @description Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la présence. */
+        /**
+         * @description Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la
+         *     présence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,
+         *     module `voice`) : c'est une liaison ouverte, pas un document du centre.
+         */
         CommsView: {
             categories: components["schemas"]["CommCategory"][];
             messages: {
@@ -5063,7 +5217,6 @@ export interface components {
             members: {
                 online: components["schemas"]["Member"][];
                 offline: components["schemas"]["Member"][];
-                voice: components["schemas"]["VoiceMember"][];
             };
         };
         /** @description Un correspondant d'une conversation directe : son matricule, son nom affiché. */
@@ -5618,6 +5771,12 @@ export interface components {
             ];
             poids: number;
             nIncidents: number;
+        };
+        /** @description Un serveur d'aide à la traversée du réseau (STUN/TURN), tel que le navigateur l'attend. */
+        IceServer: {
+            urls: string | string[];
+            username?: string;
+            credential?: string;
         };
         /** @description Qui a approuvé le formulaire, et quand. */
         IcsApproval: {
@@ -7778,12 +7937,41 @@ export interface components {
             canEdit: boolean;
             canRemove: boolean;
         };
-        /** @description Participant d'un salon vocal. */
-        VoiceMember: {
-            n: string;
+        /** @description Ce que `GET /comms/voice` sert : chaque salle vocale et qui y est, et de quoi s'y relier. */
+        VoiceBoardView: {
+            rooms: components["schemas"]["VoiceRoomView"][];
+            /** @description Serveurs d'aide à la traversée du réseau (STUN/TURN) ; vide sur un réseau local. */
+            iceServers: components["schemas"]["IceServer"][];
+            maxPerRoom: number;
+        };
+        /** @description Ce que rend l'entrée dans une salle : les présents (soi compris) et de quoi se relier à eux. */
+        VoiceJoined: {
+            /** @description La session retenue, celle à laquelle les messages de mise en relation seront adressés. */
+            session: string;
+            iceServers: components["schemas"]["IceServer"][];
+            maxPerRoom: number;
+            channelId: string;
+            participants: components["schemas"]["VoiceParticipant"][];
+        };
+        /** @description Un participant d'une salle vocale. */
+        VoiceParticipant: {
+            /** @description Matricule du compte. */
+            matricule: string;
+            /** @description Nom affiché (grade et nom). */
+            name: string;
+            /** @description Initiales du nom, sans le grade (« Cdt. Alami Hassan » → AH). */
             initials: string;
-            av: string;
-            speaking: boolean;
+            /** @description L'onglet qui participe. */
+            session: string;
+            /** @description Micro coupé, déclaré par le participant. */
+            muted: boolean;
+            /** @description ISO 8601, heure du serveur. */
+            joinedAt: string;
+        };
+        /** @description Une salle et ses participants. */
+        VoiceRoomView: {
+            channelId: string;
+            participants: components["schemas"]["VoiceParticipant"][];
         };
         /** @description Ville de référence proposée pour la météo (préfectures, grandes villes). */
         WeatherCity: {
@@ -11278,7 +11466,10 @@ export interface operations {
     };
     RealtimeController_stream: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Identifiant de l'onglet (8 à 64 lettres, chiffres, - ou _), tiré au hasard par le poste à son chargement. Une place dans une salle vocale tient tant que l'onglet qui l'a prise garde son flux ouvert. */
+                tab?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13324,6 +13515,158 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TransportBoardView"];
                 };
+            };
+        };
+    };
+    VoiceController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VoiceBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceBoardView"];
+                };
+            };
+        };
+    };
+    VoiceController_join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceJoinDto"];
+            };
+        };
+        responses: {
+            /** @description VoiceJoined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceJoined"];
+                };
+            };
+            /** @description Salle réservée à ses membres. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Salle vocale inconnue. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Salle pleine ou archivée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoiceController_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceSessionDto"];
+            };
+        };
+        responses: {
+            /** @description VoiceRoomView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceRoomView"];
+                };
+            };
+        };
+    };
+    VoiceController_mute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceMuteDto"];
+            };
+        };
+        responses: {
+            /** @description VoiceRoomView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceRoomView"];
+                };
+            };
+        };
+    };
+    VoiceController_signal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceSignalDto"];
+            };
+        };
+        responses: {
+            /** @description SignalApplied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalApplied"];
+                };
+            };
+            /** @description L'expéditeur ou le destinataire n'est pas (plus) dans la salle. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

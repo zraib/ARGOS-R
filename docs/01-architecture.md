@@ -89,7 +89,7 @@ modules à venir — méthode et playbook dans
 
 ## 4. Modules de l'API
 
-Vingt-quatre modules NestJS, un dossier par module sous `apps/api/src/modules/`.
+Vingt-cinq modules NestJS, un dossier par module sous `apps/api/src/modules/`.
 Les modules « hexagonaux » séparent `domain/` (règles), `application/` (cas
 d'usage), `ports/` (interfaces), `infrastructure/` (adaptateurs) et `http/`
 (contrôleurs) ; un test d'architecture (`architecture.spec.ts`) refuse tout
@@ -108,7 +108,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `nrbc` | bibliothèque de substances (lot N-3), moteur de panache ATP-45 (ADR 0005) | hexagonal | fichiers de données + mémoire |
 | `aviation` | suivi aérien ADS-B, appariement des aéronefs (ADR 0004) | hexagonal | flux OpenSky ou d'exercice |
 | `tracking` | traceurs GPS FMC920 : registre (liste blanche), écouteur TCP Codec 8/8E (ADR 0008) | hexagonal | mémoire + instantané dev |
-| `realtime` | flux SSE (messages, canaux, présence), pièces jointes des communications (lot COMMS) | services + contrôleur | disque (`ARGOS_ATTACHMENTS_DIR`) |
+| `realtime` | flux SSE (messages, canaux, présence), pièces jointes des communications (lot COMMS) ; chaque flux porte l'identifiant de son onglet, ce qui dit aux salles vocales quand un onglet a perdu sa liaison | services + contrôleur | disque (`ARGOS_ATTACHMENTS_DIR`) |
 | `assistant` | seul chemin vers le moteur de langage : Copilot en flux NDJSON, brouillon d'incident, synthèses Hospinet, prévisions de risque et de situation calculées une fois pour la station, réglages de la station ; priorité aux opérateurs sur les calculs de fond (ADR 0017) | hexagonal | réglages dans l'instantané (`assistant`) ; runtime par `LLM_*` |
 | `orsec` | tableau ORSEC : déclenchement et levée du plan, organigramme du commandement, officiers de permanence, main courante en ajout seul (auteur et heure du serveur) ; événement temps réel `orsec` (ADR 0018) | hexagonal | instantané (`orsec`) |
 | `plans` | registre des plans : inscription, cycle de vie (brouillon, révision, en vigueur, expiré), version en vigueur figée, déclenchement et levée d'un plan en vigueur inscrits dans la main courante ORSEC, historique des gestes ; événement temps réel `plans` (ADR 0020) | hexagonal | instantané (`plans`) |
@@ -120,6 +120,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `roster` | liste nominative et parc de véhicules de chaque unité : une fiche par personne (matricule unique, grade, fonction, spécialité, disponibilité) et par véhicule (immatriculation unique, catégorie, modèle, état), mutation d'une unité à l'autre, historique de chaque fiche ; personnel sous `personnel`, véhicules sous `equipment`, un responsable cantonné à son unité ou à son parc ; événement temps réel `roster` (ADR 0026) | hexagonal | instantané (`roster`) |
 | `field-hospitals` | hôpitaux de campagne : une fiche par hôpital, rattachée à l'établissement qui le déploie (réseau, capacité, position, état, observation), occupation déclarée datée et signée, repli seulement à vide puis réouverture, historique de chaque fiche ; le réseau ouvert pour la carte et les synthèses, la fiche d'un établissement avec ce que le compte peut y faire ; un Responsable Hôpital cantonné à son établissement ; événement temps réel `fieldHospitals` (ADR 0027) | hexagonal | instantané (`field-hospitals`) |
 | `transport` | mouvements de transport : une fiche par mouvement rattachée à un incident (nature, libellé, moyens, véhicules nommés du parc des unités, départ, destination, chargement, durée prévue), prévu → en route → arrivé ou annulé (motif), points de situation (position, temps restant, observation), historique des gestes ; à chaque lecture, avancement, temps restant, retard et position du moment tirée du traceur GPS d'un véhicule, du dernier point ou de l'heure ; droits de la répartition, portée de l'incident ; événement temps réel `transport` (ADR 0028) | hexagonal | instantané (`transport`) |
+| `voice` | salles vocales du centre de communication : qui est dans chaque salle (nom, initiales, micro coupé), entrée, sortie, micro, relais de la mise en relation WebRTC entre deux participants de la même salle ; la voix passe d'un navigateur à l'autre, jamais par l'API ; une place tient tant que l'onglet garde son flux temps réel ; serveurs STUN/TURN et taille des salles lus dans l'environnement ; événements temps réel `voice` et `voiceSignal` (ADR 0029) | hexagonal | mémoire (rien n'est gardé) |
 | `damage` | relevé des dommages : une fiche par bâtiment (grade EMS-98, habitabilité, observation), ouverte et réévaluée par les agents sur le terrain, historique des évaluations, auteur et heure du serveur ; événement temps réel `damage` (ADR 0019) | hexagonal | instantané (`damage`) |
 
 Transverse : `common/guards` (JWT, permissions, périmètre), `common/decorators`

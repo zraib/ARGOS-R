@@ -5,6 +5,7 @@ import {
   Header,
   Param,
   Post,
+  Query,
   Req,
   Res,
   Sse,
@@ -13,7 +14,7 @@ import {
   type MessageEvent,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
@@ -49,8 +50,15 @@ export class RealtimeController {
       "retirer, sans qu'aucun état déclaratif ne puisse mentir. Un battement toutes les 25 s garde la " +
       "connexion ouverte à travers les intermédiaires et sert de preuve de vie.",
   })
-  stream(@CurrentUser() user: AuthUser, @Req() req: Request): Observable<MessageEvent> {
-    const { events, close } = this.realtime.open(user.username, user.role);
+  @ApiQuery({
+    name: "tab",
+    required: false,
+    description:
+      "Identifiant de l'onglet (8 à 64 lettres, chiffres, - ou _), tiré au hasard par le poste à son chargement. " +
+      "Une place dans une salle vocale tient tant que l'onglet qui l'a prise garde son flux ouvert.",
+  })
+  stream(@CurrentUser() user: AuthUser, @Req() req: Request, @Query("tab") tab?: string): Observable<MessageEvent> {
+    const { events, close } = this.realtime.open(user.username, user.role, readTab(tab));
     // La fermeture est déclenchée par la REQUÊTE, seule à savoir que le client
     // est parti. Sans cela un flux mort resterait « en ligne » indéfiniment.
     req.on("close", close);
@@ -121,4 +129,9 @@ export class RealtimeController {
     res.setHeader("Content-Disposition", `${inline ? "inline" : "attachment"}; filename="${att.name}"`);
     res.send(buf);
   }
+}
+
+/** Un identifiant d'onglet mal formé est ignoré : le flux s'ouvre quand même, sans place vocale à tenir. */
+function readTab(tab: unknown): string | undefined {
+  return typeof tab === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(tab) ? tab : undefined;
 }

@@ -13,10 +13,10 @@ import type { AiUnitResult } from "@/lib/ai/assistant";
 import type { Assignments, Role } from "@/lib/roles";
 
 
-/** Présence du centre de communication (interlocuteurs + salle vocale). */
+/** Présence du centre de communication (interlocuteurs). Les salles vocales ont leur tranche (`voice`). */
 export type CommMembers = components["schemas"]["CommsView"]["members"];
 
-export const EMPTY_MEMBERS: CommMembers = { online: [], offline: [], voice: [] };
+export const EMPTY_MEMBERS: CommMembers = { online: [], offline: [] };
 
 export const THEME_KEY = "kanban_rdia_theme";
 

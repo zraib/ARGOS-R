@@ -261,11 +261,6 @@ export interface Dict {
   resp_kind_morgue: string;
   resp_kind_equipment: string;
   cm_voice: string;
-  cm_join: string;
-  cm_connected: string;
-  cm_joined: string;
-  cm_voice_empty: string;
-  cm_voice_unavailable: string;
   lg_welcome: string;
   lg_user: string;
   lg_pass: string;

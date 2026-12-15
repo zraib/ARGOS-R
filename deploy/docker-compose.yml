@@ -130,6 +130,10 @@ services:
       LLM_MODEL: ${LLM_MODEL:-qwen2.5:14b}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-120000}
+      # Salles vocales : la voix passe d'un navigateur à l'autre (le micro
+      # exige HTTPS). STUN/TURN seulement entre réseaux différents.
+      VOICE_ICE_SERVERS: ${VOICE_ICE_SERVERS:-}
+      VOICE_MAX_PER_ROOM: ${VOICE_MAX_PER_ROOM:-8}
     # host.docker.internal = la station elle-même. Docker Desktop le fournit ;
     # la ligne le garantit aussi ailleurs (Linux).
     extra_hosts:

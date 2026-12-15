@@ -1,4 +1,5 @@
 import { API_BASE, getStoredToken } from "@/lib/api";
+import { tabId } from "@/lib/realtime/tab";
 
 // ============================================================================
 // ARGOS — lecture du flux temps réel (lot COMMS)
@@ -59,7 +60,7 @@ export function openRealtimeStream(
     onStatus("connecting");
     controller = new AbortController();
     try {
-      const res = await fetch(`${API_BASE}/api/comms/stream`, {
+      const res = await fetch(`${API_BASE}/api/comms/stream?tab=${tabId()}`, {
         headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
         signal: controller.signal,
       });

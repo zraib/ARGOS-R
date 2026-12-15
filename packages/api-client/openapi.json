@@ -2485,7 +2485,7 @@
             "bearer": []
           }
         ],
-        "summary": "Créer un canal texte dans un groupe — ADMINISTRATION (audité).",
+        "summary": "Créer un canal texte ou une salle vocale dans un groupe — ADMINISTRATION (audité).",
         "tags": [
           "domain"
         ]
@@ -5344,7 +5344,17 @@
       "get": {
         "description": "Pousse les messages, les changements de canaux et la liste des présents. LA PRÉSENCE EST LA CONNEXION : un compte est en ligne tant que son flux est ouvert — fermer l'onglet suffit à le retirer, sans qu'aucun état déclaratif ne puisse mentir. Un battement toutes les 25 s garde la connexion ouverte à travers les intermédiaires et sert de preuve de vie.",
         "operationId": "RealtimeController_stream",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "tab",
+            "required": false,
+            "in": "query",
+            "description": "Identifiant de l'onglet (8 à 64 lettres, chiffres, - ou _), tiré au hasard par le poste à son chargement. Une place dans une salle vocale tient tant que l'onglet qui l'a prise garde son flux ouvert.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -8464,6 +8474,231 @@
           "transport"
         ]
       }
+    },
+    "/api/comms/voice": {
+      "get": {
+        "operationId": "VoiceController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "VoiceBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les salles vocales de la station et qui est dans chacune, avec les serveurs STUN/TURN à utiliser",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/voice/{channelId}/join": {
+      "post": {
+        "description": "Le compte quitte toute autre participation (autre salle, autre onglet). Rend les présents : le poste qui entre ouvre une liaison vers chacun d'eux. La place tient tant que l'onglet nommé par `tab` garde son flux temps réel ouvert : sans ce flux pendant 15 s, le participant ressort.",
+        "operationId": "VoiceController_join",
+        "parameters": [
+          {
+            "name": "channelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceJoinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VoiceJoined",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceJoined"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Salle réservée à ses membres."
+          },
+          "404": {
+            "description": "Salle vocale inconnue."
+          },
+          "409": {
+            "description": "Salle pleine ou archivée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Entrer dans une salle vocale (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/voice/{channelId}/leave": {
+      "post": {
+        "operationId": "VoiceController_leave",
+        "parameters": [
+          {
+            "name": "channelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VoiceRoomView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceRoomView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sortir d'une salle vocale (audité). Sans effet pour une session qui n'y est plus.",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/voice/{channelId}/mute": {
+      "post": {
+        "operationId": "VoiceController_mute",
+        "parameters": [
+          {
+            "name": "channelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceMuteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VoiceRoomView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceRoomView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dire aux autres participants qu'on a coupé ou rouvert son micro — 409 hors de la salle",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/voice/{channelId}/signal": {
+      "post": {
+        "description": "Une description (offre, réponse) ou un candidat réseau, poussé à la seule session visée. La voix, elle, ne passe pas par le serveur.",
+        "operationId": "VoiceController_signal",
+        "parameters": [
+          {
+            "name": "channelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSignalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SignalApplied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalApplied"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "L'expéditeur ou le destinataire n'est pas (plus) dans la salle."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Relayer un message de mise en relation WebRTC à un autre participant de la salle (transitoire, non journalisé)",
+        "tags": [
+          "comms"
+        ]
+      }
     }
   },
   "info": {
@@ -9655,6 +9890,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "voice"
+            ],
+            "description": "Canal texte (par défaut, si absent) ou salle vocale. Une salle vocale garde le nom donné ; un canal texte se nomme à la Discord."
           }
         },
         "required": [
@@ -12299,6 +12542,140 @@
           "reason"
         ]
       },
+      "VoiceJoinDto": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.",
+            "example": "k3v9QmX2aP7r"
+          },
+          "tab": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Identifiant de l'onglet, celui qu'il donne à l'ouverture de son flux temps réel. La place tient tant que ce flux reste ouvert ; s'il tombe plus de 15 secondes, le participant sort de la salle.",
+            "example": "t8Hc2LwQ9zNe"
+          }
+        },
+        "required": [
+          "session",
+          "tab"
+        ]
+      },
+      "VoiceSessionDto": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.",
+            "example": "k3v9QmX2aP7r"
+          }
+        },
+        "required": [
+          "session"
+        ]
+      },
+      "VoiceMuteDto": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.",
+            "example": "k3v9QmX2aP7r"
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "Micro coupé (`true`) ou rouvert (`false`)."
+          }
+        },
+        "required": [
+          "session",
+          "muted"
+        ]
+      },
+      "VoicePeerDto": {
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "description": "Matricule du participant visé."
+          },
+          "session": {
+            "type": "string",
+            "description": "Sa session dans la salle."
+          }
+        },
+        "required": [
+          "matricule",
+          "session"
+        ]
+      },
+      "VoiceSignalDto": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Identifiant tiré au sort par l'onglet à chaque entrée : les messages de mise en relation lui sont adressés.",
+            "example": "k3v9QmX2aP7r"
+          },
+          "to": {
+            "$ref": "#/components/schemas/VoicePeerDto"
+          },
+          "description": {
+            "type": "object",
+            "description": "Description de session WebRTC : `{ type: \"offer\" | \"answer\", sdp }`. Une description OU un candidat.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "offer",
+                  "answer"
+                ]
+              },
+              "sdp": {
+                "type": "string",
+                "maxLength": 20000
+              }
+            }
+          },
+          "candidate": {
+            "type": "object",
+            "description": "Candidat réseau WebRTC : `{ candidate, sdpMid, sdpMLineIndex }`.",
+            "properties": {
+              "candidate": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "sdpMid": {
+                "type": "string",
+                "nullable": true
+              },
+              "sdpMLineIndex": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          }
+        },
+        "required": [
+          "session",
+          "to"
+        ]
+      },
       "AccessToken": {
         "description": "Jeton de session signé par l'API (comptes gérés, mode dev).",
         "type": "object",
@@ -13457,7 +13834,7 @@
         ]
       },
       "CommsView": {
-        "description": "Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la présence.",
+        "description": "Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la\nprésence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,\nmodule `voice`) : c'est une liaison ouverte, pas un document du centre.",
         "type": "object",
         "properties": {
           "categories": {
@@ -13490,18 +13867,11 @@
                 "items": {
                   "$ref": "#/components/schemas/Member"
                 }
-              },
-              "voice": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/VoiceMember"
-                }
               }
             },
             "required": [
               "online",
-              "offline",
-              "voice"
+              "offline"
             ]
           }
         },
@@ -15144,6 +15514,34 @@
           "ll",
           "poids",
           "nIncidents"
+        ]
+      },
+      "IceServer": {
+        "description": "Un serveur d'aide à la traversée du réseau (STUN/TURN), tel que le navigateur l'attend.",
+        "type": "object",
+        "properties": {
+          "urls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "username": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "urls"
         ]
       },
       "IcsApproval": {
@@ -21425,28 +21823,123 @@
           "canRemove"
         ]
       },
-      "VoiceMember": {
-        "description": "Participant d'un salon vocal.",
+      "VoiceBoardView": {
+        "description": "Ce que `GET /comms/voice` sert : chaque salle vocale et qui y est, et de quoi s'y relier.",
         "type": "object",
         "properties": {
-          "n": {
-            "type": "string"
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoiceRoomView"
+            }
           },
-          "initials": {
-            "type": "string"
+          "iceServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IceServer"
+            },
+            "description": "Serveurs d'aide à la traversée du réseau (STUN/TURN) ; vide sur un réseau local."
           },
-          "av": {
-            "type": "string"
-          },
-          "speaking": {
-            "type": "boolean"
+          "maxPerRoom": {
+            "type": "number"
           }
         },
         "required": [
-          "n",
+          "rooms",
+          "iceServers",
+          "maxPerRoom"
+        ]
+      },
+      "VoiceJoined": {
+        "description": "Ce que rend l'entrée dans une salle : les présents (soi compris) et de quoi se relier à eux.",
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "description": "La session retenue, celle à laquelle les messages de mise en relation seront adressés."
+          },
+          "iceServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IceServer"
+            }
+          },
+          "maxPerRoom": {
+            "type": "number"
+          },
+          "channelId": {
+            "type": "string"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoiceParticipant"
+            }
+          }
+        },
+        "required": [
+          "session",
+          "iceServers",
+          "maxPerRoom",
+          "channelId",
+          "participants"
+        ]
+      },
+      "VoiceParticipant": {
+        "description": "Un participant d'une salle vocale.",
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "description": "Matricule du compte."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nom affiché (grade et nom)."
+          },
+          "initials": {
+            "type": "string",
+            "description": "Initiales du nom, sans le grade (« Cdt. Alami Hassan » → AH)."
+          },
+          "session": {
+            "type": "string",
+            "description": "L'onglet qui participe."
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "Micro coupé, déclaré par le participant."
+          },
+          "joinedAt": {
+            "type": "string",
+            "description": "ISO 8601, heure du serveur."
+          }
+        },
+        "required": [
+          "matricule",
+          "name",
           "initials",
-          "av",
-          "speaking"
+          "session",
+          "muted",
+          "joinedAt"
+        ]
+      },
+      "VoiceRoomView": {
+        "description": "Une salle et ses participants.",
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoiceParticipant"
+            }
+          }
+        },
+        "required": [
+          "channelId",
+          "participants"
         ]
       },
       "WeatherCity": {

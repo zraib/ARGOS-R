@@ -1160,7 +1160,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "CommsView": {
-    "description": "Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la présence.",
+    "description": "Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la\nprésence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,\nmodule `voice`) : c'est une liaison ouverte, pas un document du centre.",
     "type": "object",
     "properties": {
       "categories": {
@@ -1193,18 +1193,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "items": {
               "$ref": "#/components/schemas/Member"
             }
-          },
-          "voice": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/VoiceMember"
-            }
           }
         },
         "required": [
           "online",
-          "offline",
-          "voice"
+          "offline"
         ]
       }
     },
@@ -2847,6 +2840,34 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll",
       "poids",
       "nIncidents"
+    ]
+  },
+  "IceServer": {
+    "description": "Un serveur d'aide à la traversée du réseau (STUN/TURN), tel que le navigateur l'attend.",
+    "type": "object",
+    "properties": {
+      "urls": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "username": {
+        "type": "string"
+      },
+      "credential": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "urls"
     ]
   },
   "IcsApproval": {
@@ -9128,28 +9149,123 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canRemove"
     ]
   },
-  "VoiceMember": {
-    "description": "Participant d'un salon vocal.",
+  "VoiceBoardView": {
+    "description": "Ce que `GET /comms/voice` sert : chaque salle vocale et qui y est, et de quoi s'y relier.",
     "type": "object",
     "properties": {
-      "n": {
-        "type": "string"
+      "rooms": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VoiceRoomView"
+        }
       },
-      "initials": {
-        "type": "string"
+      "iceServers": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IceServer"
+        },
+        "description": "Serveurs d'aide à la traversée du réseau (STUN/TURN) ; vide sur un réseau local."
       },
-      "av": {
-        "type": "string"
-      },
-      "speaking": {
-        "type": "boolean"
+      "maxPerRoom": {
+        "type": "number"
       }
     },
     "required": [
-      "n",
+      "rooms",
+      "iceServers",
+      "maxPerRoom"
+    ]
+  },
+  "VoiceJoined": {
+    "description": "Ce que rend l'entrée dans une salle : les présents (soi compris) et de quoi se relier à eux.",
+    "type": "object",
+    "properties": {
+      "session": {
+        "type": "string",
+        "description": "La session retenue, celle à laquelle les messages de mise en relation seront adressés."
+      },
+      "iceServers": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IceServer"
+        }
+      },
+      "maxPerRoom": {
+        "type": "number"
+      },
+      "channelId": {
+        "type": "string"
+      },
+      "participants": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VoiceParticipant"
+        }
+      }
+    },
+    "required": [
+      "session",
+      "iceServers",
+      "maxPerRoom",
+      "channelId",
+      "participants"
+    ]
+  },
+  "VoiceParticipant": {
+    "description": "Un participant d'une salle vocale.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string",
+        "description": "Matricule du compte."
+      },
+      "name": {
+        "type": "string",
+        "description": "Nom affiché (grade et nom)."
+      },
+      "initials": {
+        "type": "string",
+        "description": "Initiales du nom, sans le grade (« Cdt. Alami Hassan » → AH)."
+      },
+      "session": {
+        "type": "string",
+        "description": "L'onglet qui participe."
+      },
+      "muted": {
+        "type": "boolean",
+        "description": "Micro coupé, déclaré par le participant."
+      },
+      "joinedAt": {
+        "type": "string",
+        "description": "ISO 8601, heure du serveur."
+      }
+    },
+    "required": [
+      "matricule",
+      "name",
       "initials",
-      "av",
-      "speaking"
+      "session",
+      "muted",
+      "joinedAt"
+    ]
+  },
+  "VoiceRoomView": {
+    "description": "Une salle et ses participants.",
+    "type": "object",
+    "properties": {
+      "channelId": {
+        "type": "string"
+      },
+      "participants": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VoiceParticipant"
+        }
+      }
+    },
+    "required": [
+      "channelId",
+      "participants"
     ]
   },
   "WeatherCity": {

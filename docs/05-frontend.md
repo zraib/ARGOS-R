@@ -55,7 +55,8 @@ apps/web/src/
 ├── components/
 │   ├── shell/                AppFrame (coquille), TopBar (les quatre sections),
 │   │                         SectionRail (menu de section, tiroir mobile),
-│   │                         ContextBar (fil d'Ariane, titre), ScreenSearch
+│   │                         ContextBar (fil d'Ariane, titre), CallBar
+│   │                         (bandeau de la salle vocale en cours), ScreenSearch
 │   │                         (« aller à un écran », touche /), UserMenu,
 │   │                         NotificationBell,
 │   │                         Copilot (FAB) + CopilotBody (chargé au 1er ⌘K) ;
@@ -90,6 +91,8 @@ apps/web/src/
 │   │                         unité (fiche d'unité, parc du responsable)
 │   ├── field-hospitals/      hôpitaux de campagne d'un établissement (fiche
 │   │                         Hospinet, gestion du Responsable Hôpital)
+│   ├── voice/                salle vocale (VoiceRoomPanel), bandeau d'appel
+│   │                         (CallBar), useVoiceCall
 └── lib/
     ├── store.ts              le magasin Zustand : réunion des tranches
     ├── store/shared.ts       types de session/UI, clés de persistance, garde IA
@@ -97,7 +100,7 @@ apps/web/src/
     │                         · nrbc · realtime · ai · aviation · chat · flood
     │                         · fire · wards · orsec · damage · plans
     │                         · triage · ics · dispatch · inventory · roster
-    │                         · field-hospitals · transport
+    │                         · field-hospitals · transport · voice
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
@@ -111,6 +114,9 @@ apps/web/src/
     │                         canvas/ = aides pures du rendu (MNT, météo,
     │                         séismes, panache)
     ├── realtime/stream.ts    lecture du flux SSE (fetch + en-tête, reconnexion)
+    ├── realtime/tab.ts       identifiant de l'onglet (flux et salles vocales)
+    ├── voice.ts · voice-call.ts   salles vocales : règles pures (testées) et
+    │                         l'appel de l'onglet (micro, liaisons WebRTC)
     ├── incidents/wizard.ts   ce que l'assistant de déclaration décide (testé)
     ├── tracking/ · nrbc/ · hazard/   logique métier des lots N-2, N-3, N-5
     ├── data/                 types + référence : seed, dispatch, grades
@@ -171,7 +177,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/dommages` | relevé des dommages (EMS-98) tenu par le serveur : fiches ouvertes et réévaluées par les agents sur le terrain, historique de chaque bâtiment (ADR 0019) |
 | `/operations/ics` | formulaires ICS 201–214 tenus par le serveur : liste filtrée par état, type et incident, ouverture d'un formulaire sur une opération visible, rédaction par rubrique, circuit brouillon → révision → approuvé, réouverture pour correction, historique de chaque formulaire (ADR 0022) |
 | `/operations/rapports` | comptes rendus de situation |
-| `/operations/communication` | centre de communication (catégories, canaux, messages) |
+| `/operations/communication` | centre de communication (catégories, canaux, messages) ; salles vocales raccordées : qui est dans la salle, entrer, couper son micro, quitter, qui parle ; l'administration crée une salle vocale comme un canal (ADR 0029) |
 | **Simulation** | |
 | `/simulation` | les simulateurs |
 | `/simulation/nrbc` · `/feux` · `/crues` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, aéronefs) |
@@ -187,7 +193,7 @@ L'assistant IA n'a pas d'écran : c'est la fenêtre flottante (⌘K).
 
 ## 4. Store
 
-Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **vingt-quatre
+Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **vingt-cinq
 tranches** typées (`lib/store/slices/*.ts`), chacune exportant son interface et
 son `StateCreator` ; `ArgosState` est leur réunion. Une tranche voit tout l'état
 par `set`/`get` mais **n'importe jamais une autre tranche** — elles ne
@@ -202,7 +208,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `map` | couches, 3D/satellite, sélection, grille météo |
 | `missions` | boucle fermée (ADR 0007), niveau d'alerte, comptes rendus |
 | `nrbc` | substances, panache et sa lecture dans le temps (ADR 0005) |
-| `realtime` | liaison SSE, présence, non-lus (lot COMMS) |
+| `realtime` | liaison SSE, présence, non-lus (lot COMMS) ; passe les événements `voice` et `voiceSignal` aux salles vocales, et quitte la salle à la déconnexion |
 | `ai` | journal du Copilot, état de l'assistant et modèle préféré, prévisions de risque et de situation lues sur l'API |
 | `aviation` | aéronefs inscrits et positions |
 | `chat` | conversations flottantes (têtes et fenêtres) |
@@ -218,6 +224,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `roster` | liste nominative et parc de véhicules de l'unité ouverte (`openRoster`, `loadRoster`, lecture selon `personnel:view` et `equipment:view`) et leurs gestes (inscrire, modifier, muter, retirer) ; une lecture dépassée est ignorée ; relu sur l'événement temps réel `roster` quand l'unité ouverte est concernée (ADR 0026) |
 | `field-hospitals` | hôpitaux de campagne de l'établissement ouvert (`openFieldBoard`, `loadFieldBoard`, lecture selon `hospinet:view`) et leurs gestes (déployer, déclarer l'occupation, modifier, replier, rouvrir, retirer) ; chaque geste relit le réseau ouvert (`fieldHosps`) ; relu sur l'événement temps réel `fieldHospitals` (ADR 0027) |
 | `transport` | mouvements de transport lus sur l'API (`loadTransport`, lecture selon `dispatch:view`) et leurs gestes (inscrire, modifier, départ, point de situation, arrivée, annuler) ; chaque réponse remplace aussi la liste `movements` de la carte et de l'assistant ; relus sur l'événement temps réel `transport`, et chaque minute tant que la vue est ouverte (ADR 0028) |
+| `voice` | salles vocales lues sur l'API (`loadVoice`, selon `comms:view`, relue à chaque reconnexion du flux), mises à jour par l'événement `voice` ; entrer et quitter (`joinVoiceRoom`, `leaveVoiceRoom`). L'appel lui-même (micro, liaisons WebRTC, qui parle) vit hors du magasin, dans `lib/voice-call.ts`, un objet par onglet que les écrans lisent par `useVoiceCall` ; il survit au changement d'écran (ADR 0029) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client

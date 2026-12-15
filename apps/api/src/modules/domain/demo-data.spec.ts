@@ -113,9 +113,10 @@ describe("SEED_DEMO_DATA", () => {
 
     const comms = new m.comms.CommsService().all();
     expect(Object.values(comms.messages).flat()).toEqual([]);
-    expect(comms.members).toEqual({ online: [], offline: [], voice: [] });
+    expect(comms.members).toEqual({ online: [], offline: [] });
     const canaux = comms.categories.flatMap((c) => c.chans);
-    expect(canaux.some((c) => c.kind === "voice")).toBe(false);
+    // Une seule salle vocale, celle du poste de commandement, et personne dedans.
+    expect(canaux.filter((c) => c.kind === "voice").map((c) => c.name)).toEqual(["PC Opérations"]);
     expect(canaux.some((c) => /salama/i.test(`${c.name} ${c.topic ?? ""}`))).toBe(false);
 
     expect(await new m.orders.InMemoryOrderRepository().findAll()).toEqual([]);

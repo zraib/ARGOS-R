@@ -356,7 +356,7 @@ scripts (`install.ps1`, `status.ps1`, `backup.ps1`, `restore.ps1`) la lisent :
 
 | Ligne dans `.env` | Certificat | Quand |
 | --- | --- | --- |
-| `COMPOSE_FILE=docker-compose.yml:compose.https.yml` | auto-signé, engendré par le proxy | réseau local ; **indispensable au partage de position des téléphones** (les navigateurs mobiles n'accordent la géolocalisation qu'en HTTPS). Chaque poste et téléphone accepte l'avertissement une fois. |
+| `COMPOSE_FILE=docker-compose.yml:compose.https.yml` | auto-signé, engendré par le proxy | réseau local ; **indispensable au partage de position des téléphones et aux salles vocales** (les navigateurs n'accordent la géolocalisation et le micro qu'en HTTPS). Chaque poste et téléphone accepte l'avertissement une fois. |
 | `COMPOSE_FILE=docker-compose.yml:compose.letsencrypt.yml` | public (Let's Encrypt), renouvelé seul | Internet avec un **nom de domaine** (`DOMAIN`) qui pointe vers la passerelle de l'organisme et les ports 443 et 80 redirigés vers la station ; `ACME_EMAIL` requis. Aucun avertissement. |
 
 Puis `docker compose up -d` : le port `HTTPS_PORT` (443) est publié, le HTTP
