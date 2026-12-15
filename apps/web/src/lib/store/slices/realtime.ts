@@ -180,6 +180,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().orsecBoard) void get().loadOrsec();
           return;
         }
+        if (e.kind === "damage") {
+          // Une fiche a été ouverte, réévaluée ou retirée : même règle.
+          if (get().damageBoard) void get().loadDamage();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

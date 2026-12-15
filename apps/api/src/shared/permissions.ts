@@ -329,7 +329,12 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Partial<Record<Role, Cell
   dispatch: { admin: V, tacom: AMV, bluecell: AMV, opcom: AMV },
   triage: { admin: V, tacom: V, bluecell: AMV, resp_morgue: V },
   ics: { admin: V, tacom: V, bluecell: AMV },
-  damage: { admin: V, tacom: V, bluecell: V },
+  // Relevé des dommages : ce sont les agents sur le terrain qui évaluent les
+  // bâtiments (décision du 15 décembre 2026, ADR 0019). L'ancien rôle
+  // `field_agent` rejoint `resp_unit` (LEGACY_ROLE_MAP) : `resp_unit` ouvre et
+  // réévalue les fiches ; le commandement les lit. Retirer une fiche reste au
+  // seul Super Administrateur.
+  damage: { admin: V, tacom: V, bluecell: V, resp_unit: AMV },
   orsec: { admin: V, strategic: V, tacom: AMV, opcom: AMV },
   plans: { admin: V, strategic: V, tacom: V, opcom: AMV },
   personnel: { admin: V, greencell: AMV, resp_unit: V },
@@ -485,6 +490,20 @@ export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = Obje
     Object.fromEntries(FEATURES.map((f) => [f, roleHasPermission(role, `${f}:view`)])),
   ]),
 ) as Record<Role, Record<string, boolean>>;
+
+/**
+ * Modules ouverts à un rôle APRÈS la mise en service d'une station. Une
+ * station garde sa matrice rôle → fonctionnalités telle qu'elle était
+ * enregistrée : sans cette liste, le rôle aurait le droit (la matrice des
+ * permissions) mais ne verrait jamais le module dans son menu. Chaque entrée
+ * ouvre la case UNE fois, puis est notée comme appliquée ; le Super
+ * Administrateur reste libre de la refermer ensuite. Ajouter une entrée quand
+ * un rôle gagne `<module>:view` ; ne jamais en retirer.
+ */
+export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string }[] = [
+  // Relevé des dommages par les agents sur le terrain (ADR 0019).
+  { id: "2026-12-15-resp_unit-damage", role: "resp_unit", feature: "damage" },
+];
 
 /** Copie profonde des défauts (état initial modifiable). */
 export function defaultRoleFeatures(): Record<Role, Record<string, boolean>> {

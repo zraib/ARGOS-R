@@ -271,6 +271,15 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `PUT` | `/api/orsec/duty` | `orsec:update` | Remplacer la liste des officiers de permanence (liste complète) |
 | `PUT` | `/api/orsec/organisation` | `orsec:update` | Remplacer l'organigramme du commandement (liste complète) |
 
+## damage
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/damage` | `damage:view` | Relevé des dommages : une fiche par bâtiment évalué, la dernière évaluée d'abord |
+| `POST` | `/api/damage` | `damage:create` | Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session) |
+| `DELETE` | `/api/damage/{id}` | `damage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
+| `PATCH` | `/api/damage/{id}` | `damage:update` | Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -284,7 +293,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-141 chemins · 173 opérations · 15 groupes.
+143 chemins · 177 opérations · 16 groupes.
 
 ## Modifier le contrat
 

@@ -44,7 +44,7 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   n'est servie qu'au rôle qui tient la permission de lecture de son module
   (`CATALOG_SECTION_PERMISSION` — parc et mouvements sous `equipment:view`,
   effectifs sous `personnel:view`, triage et victimes sous `triage:view`,
-  abris, dégâts, ORSEC, plans, ICS, rapports et analyses sous leur `:view`) ;
+  abris, plans, ICS, rapports et analyses sous leur `:view`) ;
   `dashboard:view` les ouvre toutes. Une section fermée garde sa forme, vide.
   Verrouillé par `modules/domain/catalog-reader.spec.ts`.
 - **Archiver un incident** (`PATCH /incidents/:id` avec `archived`) exige
@@ -152,7 +152,13 @@ Format **`fonctionnalité:action`**, défini dans `apps/api/src/shared/permissio
 
 **10 modules hors matrice** (`LEGACY`, dotations d'avant conservées, à
 arbitrer) — `dispatch`, `triage`, `ics`, `damage`, `orsec`, `plans`,
-`personnel`, `workorders`, `seismic`, `audit`.
+`personnel`, `workorders`, `seismic`, `audit`. La ligne `damage` est tranchée
+(15 décembre 2026) : les agents sur le terrain (`resp_unit`) ouvrent et
+réévaluent les fiches (ADR 0019).
+
+Quand un rôle gagne la lecture d'un module, la liste `FEATURE_GRANTS` ouvre
+une fois la case correspondante de la matrice rôle → fonctionnalités des
+stations déjà en service ; le Super Administrateur peut la refermer ensuite.
 
 ## 4. Les 15 rôles
 
@@ -176,7 +182,7 @@ Faire évoluer les droits = modifier cette table, jamais des listes à la main.
 | `resp_hospital` | Responsable Hôpital | A-M-V Hospinet (pas d'archivage) |
 | `resp_shelter` | Responsable Abri | A-M-V Abri |
 | `resp_morgue` | Responsable Morgue | A-M-V Morgue |
-| `resp_unit` | Responsable Unité | A-M-V Unité |
+| `resp_unit` | Responsable Unité | A-M-V Unité ; A-M-V relevé des dommages (hors matrice, ADR 0019) |
 | `resp_equipment` | Responsable Équipement | A-M-V Gestion Équipement |
 
 Une **cellule vide du tableur = aucun droit** sur la fonctionnalité
@@ -419,7 +425,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**744 tests, 78 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**774 tests, 83 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -442,8 +448,9 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `realtime/comms.spec.ts` | routes du centre de communication **gardées**, participer ≠ administrer (`comms_admin`), présence = connexion, pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin |
 | `assistant/http/assistant.authz.spec.ts` · `assistant/application/assistant.service.spec.ts` | 401 sans jeton, chaque tâche refusée sans le droit de son écran, réglages réservés à `settings`, consigne `system` venue du poste, injection refusée sans appel au modèle, troisième demande simultanée d'un compte, modèle non installé ou choisi par un compte sans `assistant:update` |
 | `orsec/http/orsec.authz.spec.ts` · `orsec/application/orsec.service.spec.ts` | 401 sans jeton, lecture refusée sans `orsec:view`, décision sans `orsec:create`, plan ou listes sans `orsec:update` ; auteur et heure d'une décision pris de la session et du serveur, champ en trop refusé ; pas de modification ni de suppression d'une entrée de la main courante |
+| `damage/http/damage.authz.spec.ts` · `damage/application/damage.service.spec.ts` · `iam/feature-grants.spec.ts` | 401 sans jeton, lecture refusée sans `damage:view`, fiche ouverte sans `damage:create`, réévaluation sans `damage:update`, retrait par un autre que le Super Administrateur ; évaluateur et heure pris de la session et du serveur, champ en trop refusé, grade 5 déclaré habitable ; une case de menu rouverte après que le Super Administrateur l'a refermée |
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
-| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
+| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
 
 **Ajouter une route sensible sans `@RequirePermission` n'est plus seulement une
 régression de sécurité : c'est un test rouge.**

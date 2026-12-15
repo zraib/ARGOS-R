@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 import {
-  DAMAGE,
   ICS_FORMS,
   MOVEMENTS,
   PLANS,
@@ -10,7 +9,6 @@ import {
   TRIAGE_ZONES,
   VICTIMS,
   WORK_ORDERS,
-  type DamageRecord,
   type EquipItem,
   type IcsForm,
   type Movement,
@@ -40,7 +38,6 @@ export interface Catalog {
   victims: Victim[];
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
   shelters: Shelter[];
-  damage: DamageRecord[];
   plans: PlanRecord[];
   ics: IcsForm[];
   reports: Report[];
@@ -70,7 +67,6 @@ export const CATALOG_SECTION_PERMISSION = {
   triageFlow: "triage:view",
   victims: "triage:view",
   shelters: "shelters:view",
-  damage: "damage:view",
   plans: "plans:view",
   ics: "ics:view",
   reports: "reports:view",
@@ -79,13 +75,14 @@ export const CATALOG_SECTION_PERMISSION = {
 
 /**
  * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
- * travail, triage, abris, dommages, plans, ICS, rapports, analytique. Le
- * tableau ORSEC a son module (`modules/orsec`).
+ * travail, triage, abris, plans, ICS, rapports, analytique. Le tableau ORSEC
+ * (`modules/orsec`) et le relevé des dommages (`modules/damage`) ont leur
+ * module.
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
  * Les sections figées (mouvements, personnel, bons, triage, victimes,
- * dommages, plans, ICS, rapports) sont de la démonstration : vides
+ * plans, ICS, rapports) sont de la démonstration : vides
  * sans SEED_DEMO_DATA. Le parc d'équipement, les abris et l'analytique sont
  * ceux du domaine, réels dans les deux cas.
  */
@@ -117,7 +114,6 @@ export class CatalogService {
       triageFlow: ouvert("triageFlow") ? plein.triageFlow : { site: 0, evac: 0, hospital: 0 },
       victims: ouvert("victims") ? plein.victims : [],
       shelters: ouvert("shelters") ? plein.shelters : [],
-      damage: ouvert("damage") ? plein.damage : [],
       plans: ouvert("plans") ? plein.plans : [],
       ics: ouvert("ics") ? plein.ics : [],
       reports: ouvert("reports") ? plein.reports : [],
@@ -136,7 +132,6 @@ export class CatalogService {
       triageFlow: demo ? TRIAGE_FLOW : { site: 0, evac: 0, hospital: 0 },
       victims: demo ? VICTIMS : [],
       shelters: this.domain.listShelters(),
-      damage: demo ? DAMAGE : [],
       plans: demo ? PLANS : [],
       ics: demo ? ICS_FORMS : [],
       reports: demo ? REPORTS : [],

@@ -128,7 +128,7 @@ describe("Matrice rôle → fonctionnalités — réglage par défaut des module
     resp_hospital: ["incidents", "map", "hospinet", "comms", "assistant"],
     resp_shelter: ["map", "shelters", "comms", "assistant"],
     resp_morgue: ["triage", "comms", "assistant"],
-    resp_unit: ["map", "equipment", "units", "personnel", "comms", "analytics", "assistant"],
+    resp_unit: ["map", "equipment", "units", "personnel", "damage", "comms", "analytics", "assistant"],
     resp_equipment: ["equipment", "workorders"],
   };
 

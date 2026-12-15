@@ -848,3 +848,14 @@ input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
 }
+
+@layer utilities {
+  /* `[text-align:match-parent]` aligne un texte saisi (`dir="auto"`) sur le
+     sens de l'écran : à droite en arabe, même pour un nom écrit en lettres
+     latines. Chromium ne connaît que la forme préfixée ; sans elle, la règle
+     était ignorée et ces textes restaient collés à gauche. */
+  .\[text-align\:match-parent\] {
+    text-align: -webkit-match-parent;
+    text-align: match-parent;
+  }
+}

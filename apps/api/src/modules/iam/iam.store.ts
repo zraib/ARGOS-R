@@ -18,6 +18,8 @@ import type { ManagedUser } from "@/modules/iam/users.service";
 export interface IamSnapshot {
   users: ManagedUser[];
   roleFeatures?: Record<Role, Record<string, boolean>>;
+  /** Ouvertures de modules déjà appliquées à la matrice (`FEATURE_GRANTS`). */
+  featureGrants?: string[];
 }
 
 export interface IamStore {

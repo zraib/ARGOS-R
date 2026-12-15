@@ -44,7 +44,7 @@ rattrape pas.
 | `dispatch` | admin V · tacom AMV · bluecell AMV · opcom AMV |
 | `triage` | admin V · tacom V · bluecell AMV · resp_morgue V |
 | `ics` | admin V · tacom V · bluecell AMV |
-| `damage` | admin V · tacom V · bluecell V |
+| `damage` | admin V · tacom V · bluecell V · resp_unit AMV (tranché le 15 décembre 2026 : les agents sur le terrain évaluent, ADR 0019) |
 | `orsec` | admin V · strategic V · tacom AMV · opcom AMV |
 | `plans` | admin V · strategic V · tacom V · opcom AMV |
 | `personnel` | admin V · greencell AMV · resp_unit V |

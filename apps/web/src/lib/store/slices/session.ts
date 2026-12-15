@@ -244,6 +244,8 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       quakeSelected: null,
       orsecBoard: null,
       orsecStatus: "idle",
+      damageBoard: null,
+      damageStatus: "idle",
     });
     get().resetDomain();
   },
@@ -257,9 +259,12 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     }
     // Les permissions du rôle quitté ne valent pas pour le nouveau : inconnues
     // jusqu'à leur relecture.
-    // Le tableau ORSEC porte les droits du rôle quitté (consigner, déclencher) :
-    // il est relu avec ceux du nouveau.
-    set({ token, role, mustChooseRole: false, permissions: null, orsecBoard: null, orsecStatus: "idle" });
+    // Le tableau ORSEC et le relevé des dommages portent les droits du rôle
+    // quitté (consigner, déclencher, évaluer) : ils sont relus avec ceux du nouveau.
+    set({
+      token, role, mustChooseRole: false, permissions: null,
+      orsecBoard: null, orsecStatus: "idle", damageBoard: null, damageStatus: "idle",
+    });
     void get().refreshAccess();
   },
   // Rôle actif choisi (compte multi-rôles) : l'API a émis un nouveau jeton.

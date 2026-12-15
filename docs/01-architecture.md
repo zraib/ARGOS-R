@@ -89,7 +89,7 @@ modules à venir — méthode et playbook dans
 
 ## 4. Modules de l'API
 
-Quatorze modules NestJS, un dossier par module sous `apps/api/src/modules/`.
+Quinze modules NestJS, un dossier par module sous `apps/api/src/modules/`.
 Les modules « hexagonaux » séparent `domain/` (règles), `application/` (cas
 d'usage), `ports/` (interfaces), `infrastructure/` (adaptateurs) et `http/`
 (contrôleurs) ; un test d'architecture (`architecture.spec.ts`) refuse tout
@@ -111,6 +111,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `realtime` | flux SSE (messages, canaux, présence), pièces jointes des communications (lot COMMS) | services + contrôleur | disque (`ARGOS_ATTACHMENTS_DIR`) |
 | `assistant` | seul chemin vers le moteur de langage : Copilot en flux NDJSON, brouillon d'incident, synthèses Hospinet, prévisions de risque et de situation calculées une fois pour la station, réglages de la station ; priorité aux opérateurs sur les calculs de fond (ADR 0017) | hexagonal | réglages dans l'instantané (`assistant`) ; runtime par `LLM_*` |
 | `orsec` | tableau ORSEC : déclenchement et levée du plan, organigramme du commandement, officiers de permanence, main courante en ajout seul (auteur et heure du serveur) ; événement temps réel `orsec` (ADR 0018) | hexagonal | instantané (`orsec`) |
+| `damage` | relevé des dommages : une fiche par bâtiment (grade EMS-98, habitabilité, observation), ouverte et réévaluée par les agents sur le terrain, historique des évaluations, auteur et heure du serveur ; événement temps réel `damage` (ADR 0019) | hexagonal | instantané (`damage`) |
 
 Transverse : `common/guards` (JWT, permissions, périmètre), `common/decorators`
 (`@RequirePermission`, `@SelfService`, `@Public`, `@RequireScope`, `@AuditMeta`),
