@@ -38,6 +38,8 @@ export type RealtimeEvent =
   | { kind: "forecasts" }
   /** Le tableau ORSEC a changé (activation, organisation, permanence, main courante) : les écrans qui le montrent relisent. */
   | { kind: "orsec" }
+  /** Le relevé des dommages a changé (fiche ouverte, réévaluée ou retirée) : les écrans qui le montrent relisent. */
+  | { kind: "damage" }
   /** Accusé d'une conversation directe : le correspondant a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
   | { kind: "receipt"; channelId: string; by: string; state: "delivered" | "read"; upToId: number }
   /** Le correspondant écrit — transitoire, jamais gardé. */

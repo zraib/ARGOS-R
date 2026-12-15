@@ -194,31 +194,6 @@ export const SHELTERS: Shelter[] = [
   { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", capacity: 500, occupants: 312, staff: 14, supplies: "ok", needs: "Sanitaires", adults: 168, children: 112, elderly: 32 },
 ];
 
-// --- Évaluation des dommages ----------------------------------------------
-export type Habitability = "ok" | "restricted" | "no";
-export interface DamageRecord {
-  id: string;
-  building: string;
-  zone: string;
-  grade: 1 | 2 | 3 | 4 | 5;
-  habitability: Habitability;
-  assessor: string;
-  date: string;
-}
-
-export const DAMAGE: DamageRecord[] = [
-  { id: "EV-8801", building: "Habitat rural (pisé)", zone: "Douar Tnirt", grade: 5, habitability: "no", assessor: "Cne. Y. El Amrani", date: "Aujourd'hui 07:05" },
-  { id: "EV-8799", building: "École primaire", zone: "Amizmiz", grade: 3, habitability: "restricted", assessor: "Adj. R. Rahmouni", date: "Aujourd'hui 06:40" },
-  { id: "EV-8796", building: "Habitat collectif", zone: "Tahannaout", grade: 2, habitability: "ok", assessor: "Lt. K. Bouazza", date: "Hier 19:20" },
-  { id: "EV-8792", building: "Pont routier", zone: "Oued Rheraya", grade: 4, habitability: "no", assessor: "Sgt. H. Sebti", date: "Hier 17:50" },
-  { id: "EV-8788", building: "Mosquée", zone: "Talat N'Yaaqoub", grade: 4, habitability: "restricted", assessor: "Cne. Y. El Amrani", date: "Hier 15:10" },
-  { id: "EV-8784", building: "Dispensaire", zone: "Ouirgane", grade: 3, habitability: "restricted", assessor: "Méd. Cdt. S. Ouazzani", date: "Hier 12:35" },
-  { id: "EV-8779", building: "Habitat rural (pisé)", zone: "Douar Imghrasse", grade: 5, habitability: "no", assessor: "Adj. R. Rahmouni", date: "J-1 20:05" },
-  { id: "EV-8775", building: "Réseau électrique", zone: "Asni", grade: 3, habitability: "restricted", assessor: "Cpl. T. Bennis", date: "J-1 16:40" },
-  { id: "EV-8770", building: "Habitat collectif", zone: "Moulay Brahim", grade: 2, habitability: "ok", assessor: "Lt. K. Bouazza", date: "J-1 11:15" },
-  { id: "EV-8765", building: "Château d'eau", zone: "Amizmiz", grade: 1, habitability: "ok", assessor: "Sgt. H. Sebti", date: "J-2 09:50" },
-];
-
 // --- Plans ----------------------------------------------------------------
 export type PlanStatus = "active" | "draft" | "review" | "expired";
 export interface PlanRecord {

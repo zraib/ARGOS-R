@@ -2556,6 +2556,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/damage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Relevé des dommages : une fiche par bâtiment évalué, la dernière évaluée d'abord */
+        get: operations["DamageController_board"];
+        put?: never;
+        /** Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session) */
+        post: operations["DamageController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/damage/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer une fiche (saisie en double) — Super Administrateur seulement */
+        delete: operations["DamageController_remove"];
+        options?: never;
+        head?: never;
+        /** Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas */
+        patch: operations["DamageController_reassess"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3687,6 +3723,32 @@ export interface components {
             /** @description La décision, telle qu'elle est consignée. */
             text: string;
         };
+        NewAssessmentDto: {
+            /** @description Grade de dommage EMS-98 : 1 négligeable … 5 destruction. */
+            grade: number;
+            /**
+             * @description ok : habitable ; restricted : accès restreint ; no : inhabitable (obligatoire au grade 5).
+             * @enum {string}
+             */
+            habitability: "ok" | "restricted" | "no";
+            /** @description Observation libre. */
+            note?: string;
+            /** @description Type de bâtiment ou d'ouvrage. */
+            building: string;
+            /** @description Lieu : douar, commune, quartier. */
+            zone: string;
+        };
+        ReassessmentDto: {
+            /** @description Grade de dommage EMS-98 : 1 négligeable … 5 destruction. */
+            grade: number;
+            /**
+             * @description ok : habitable ; restricted : accès restreint ; no : inhabitable (obligatoire au grade 5).
+             * @enum {string}
+             */
+            habitability: "ok" | "restricted" | "no";
+            /** @description Observation libre. */
+            note?: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -4033,7 +4095,6 @@ export interface components {
             victims: components["schemas"]["Victim"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
-            damage: components["schemas"]["DamageRecord"][];
             plans: components["schemas"]["PlanRecord"][];
             ics: components["schemas"]["IcsForm"][];
             reports: components["schemas"]["Report"][];
@@ -4176,16 +4237,56 @@ export interface components {
             by: string;
             note?: string;
         };
-        DamageRecord: {
+        /** @description Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration). */
+        DamageAssessmentView: {
+            /** @description « EV-<n> », attribué par le serveur. */
             id: string;
+            /** @description Type de bâtiment ou d'ouvrage (« École primaire », « Pont routier »). */
             building: string;
+            /** @description Lieu : douar, commune, quartier. */
             zone: string;
-            /** @enum {number} */
-            grade: 2 | 1 | 3 | 4 | 5;
+            /** @description Évaluations précédentes, de la plus ancienne à la plus récente. */
+            history: components["schemas"]["DamageEvaluation"][];
+            grade: components["schemas"]["DamageGrade"];
             habitability: components["schemas"]["Habitability"];
+            /** @description Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide. */
+            note: string;
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            /** @description Matricule de l'évaluateur. */
             assessor: string;
-            date: string;
+            /** @description Nom de l'évaluateur au moment de l'évaluation. */
+            assessorName: string;
         };
+        /** @description Ce que l'écran reçoit. */
+        DamageBoardView: {
+            /** @description Les fiches, la dernière évaluée d'abord. */
+            assessments: components["schemas"]["DamageAssessmentView"][];
+            /** @description Le compte peut ouvrir une fiche (`damage:create`). */
+            canRecord: boolean;
+            /** @description Le compte peut réévaluer une fiche (`damage:update`). */
+            canReassess: boolean;
+            /** @description Le compte peut retirer une fiche (`damage:delete`, Super Administrateur). */
+            canDelete: boolean;
+        };
+        /** @description Une évaluation : ce qui a été constaté, par qui, quand. */
+        DamageEvaluation: {
+            grade: components["schemas"]["DamageGrade"];
+            habitability: components["schemas"]["Habitability"];
+            /** @description Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide. */
+            note: string;
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            /** @description Matricule de l'évaluateur. */
+            assessor: string;
+            /** @description Nom de l'évaluateur au moment de l'évaluation. */
+            assessorName: string;
+        };
+        /**
+         * @description Grade de dommage de l'échelle EMS-98, de 1 (négligeable) à 5 (destruction).
+         * @enum {number}
+         */
+        DamageGrade: 2 | 1 | 3 | 4 | 5;
         /** @description Statistiques de commandement (`GET /dashboard/stats`). */
         DashStats: {
             /**
@@ -4451,7 +4552,10 @@ export interface components {
         };
         /** @enum {string} */
         GlobalAlertLevel: "alerte_rouge" | "calme" | "surveillance" | "vigilance";
-        /** @enum {string} */
+        /**
+         * @description Habitabilité constatée : habitable, accès restreint, inhabitable.
+         * @enum {string}
+         */
         Habitability: "no" | "ok" | "restricted";
         /** @description Sonde de vivacité de l'API. */
         HealthStatus: {
@@ -6005,9 +6109,9 @@ export interface components {
         };
         /** @description Ce que la LISTE transporte : tout sauf la fiche, qui pèse trop. */
         SubstanceSummary: {
+            id: string;
             small?: components["schemas"]["ErgDistances"];
             large?: components["schemas"]["ErgDistances"];
-            id: string;
             /**
              * @description Numéro ONU (étiquette orange des transports de matières dangereuses).
              *
@@ -10634,6 +10738,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrsecBoardView"];
+                };
+            };
+        };
+    };
+    DamageController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DamageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageBoardView"];
+                };
+            };
+        };
+    };
+    DamageController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAssessmentDto"];
+            };
+        };
+        responses: {
+            /** @description DamageBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageBoardView"];
+                };
+            };
+        };
+    };
+    DamageController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DamageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageBoardView"];
+                };
+            };
+        };
+    };
+    DamageController_reassess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReassessmentDto"];
+            };
+        };
+        responses: {
+            /** @description DamageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageBoardView"];
                 };
             };
         };

@@ -61,7 +61,7 @@ const OUVERTS_PAR_DEFAUT: Record<Role, WebFeature[]> = {
   resp_hospital: ["incidents", "map", "hospitals", "comms", "assistant"],
   resp_shelter: ["map", "shelters", "comms", "assistant"],
   resp_morgue: ["triage", "comms", "assistant"],
-  resp_unit: ["map", "equip", "units", "personnel", "comms", "analytics", "assistant"],
+  resp_unit: ["map", "equip", "units", "personnel", "damage", "comms", "analytics", "assistant"],
   resp_equipment: ["equip", "workorders"],
 };
 

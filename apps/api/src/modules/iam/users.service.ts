@@ -14,6 +14,7 @@ import {
   assignableRoles,
   canAssignMultipleRoles,
   defaultRoleFeatures,
+  FEATURE_GRANTS,
   isRole,
   LEGACY_ROLE_MAP,
   MODULE_FEATURES,
@@ -296,6 +297,8 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   ];
 
   private roleFeatures = defaultRoleFeatures();
+  /** Ouvertures de modules déjà portées par la matrice : une matrice neuve les a toutes. */
+  private featureGrants: string[] = FEATURE_GRANTS.map((g) => g.id);
 
   /** Instant de la dernière requête authentifiée de chaque compte (par identifiant). État de session, jamais enregistré. */
   private readonly lastSeen = new Map<string, number>();
@@ -312,7 +315,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   constructor(@Optional() @Inject(IAM_STORE) private readonly store?: IamStore) {
     if (store) {
       this.writer = new SerialWriter<IamSnapshot>(
-        () => structuredClone({ users: this.users, roleFeatures: this.roleFeatures }),
+        () => structuredClone({ users: this.users, roleFeatures: this.roleFeatures, featureGrants: this.featureGrants }),
         (snapshot) => store.save(snapshot),
         (e) => this.log.error(`Registre des comptes NON enregistré en base : ${e.message}`),
       );
@@ -431,8 +434,19 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     }
     // La matrice persistée peut porter d'anciens rôles : on repart des défauts
     // de la nouvelle organisation si elle ne couvre pas les rôles actuels.
+    let grantedFeatures = false;
     if (snap.roleFeatures && ROLES.every((r) => r in snap.roleFeatures!)) {
       this.roleFeatures = snap.roleFeatures;
+      // Modules ouverts à un rôle depuis l'enregistrement de cette matrice :
+      // la case s'ouvre une fois, puis le choix du Super Administrateur prime.
+      const applied = new Set(snap.featureGrants ?? []);
+      for (const g of FEATURE_GRANTS) {
+        if (applied.has(g.id)) continue;
+        this.roleFeatures[g.role] = { ...this.roleFeatures[g.role], [g.feature]: true };
+        applied.add(g.id);
+        grantedFeatures = true;
+      }
+      this.featureGrants = [...applied];
     }
     const unsetFounder = this.users.find((u) => u.id === FOUNDER_ID && !u.passwordChanged && u.tempPassword === "");
     if (unsetFounder) unsetFounder.tempPassword = founderInitialCode();
@@ -445,7 +459,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
         sealedCodes = true;
       }
     }
-    if (migratedPasswords || unsetFounder || sealedCodes || save) this.persist();
+    if (migratedPasswords || unsetFounder || sealedCodes || grantedFeatures || save) this.persist();
     if (this.production) this.warnDefaultCredentials();
   }
 
@@ -483,7 +497,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
    */
   private persist(): void {
     if (this.writer) this.writer.schedule();
-    else saveDevState("iam", { users: this.users, roleFeatures: this.roleFeatures });
+    else saveDevState("iam", { users: this.users, roleFeatures: this.roleFeatures, featureGrants: this.featureGrants });
   }
 
 

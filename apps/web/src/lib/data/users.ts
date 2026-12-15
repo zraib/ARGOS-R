@@ -115,7 +115,7 @@ export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = {
   resp_hospital: featuresFrom(["incidents", "map", "hospitals", "comms", "assistant"]),
   resp_shelter: featuresFrom(["map", "shelters", "comms", "assistant"]),
   resp_morgue: featuresFrom(["triage", "comms", "assistant"]),
-  resp_unit: featuresFrom(["map", "equip", "units", "personnel", "comms", "analytics", "assistant"]),
+  resp_unit: featuresFrom(["map", "equip", "units", "personnel", "damage", "comms", "analytics", "assistant"]),
   resp_equipment: featuresFrom(["equip", "workorders"]),
 };
 

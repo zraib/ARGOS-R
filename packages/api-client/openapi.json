@@ -6588,6 +6588,148 @@
           "orsec"
         ]
       }
+    },
+    "/api/damage": {
+      "get": {
+        "operationId": "DamageController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "DamageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Relevé des dommages : une fiche par bâtiment évalué, la dernière évaluée d'abord",
+        "tags": [
+          "damage"
+        ]
+      },
+      "post": {
+        "operationId": "DamageController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAssessmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "DamageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session)",
+        "tags": [
+          "damage"
+        ]
+      }
+    },
+    "/api/damage/{id}": {
+      "patch": {
+        "operationId": "DamageController_reassess",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReassessmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "DamageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas",
+        "tags": [
+          "damage"
+        ]
+      },
+      "delete": {
+        "operationId": "DamageController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DamageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une fiche (saisie en double) — Super Administrateur seulement",
+        "tags": [
+          "damage"
+        ]
+      }
     }
   },
   "info": {
@@ -9427,6 +9569,76 @@
           "text"
         ]
       },
+      "NewAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Grade de dommage EMS-98 : 1 négligeable … 5 destruction."
+          },
+          "habitability": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "restricted",
+              "no"
+            ],
+            "description": "ok : habitable ; restricted : accès restreint ; no : inhabitable (obligatoire au grade 5)."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Observation libre."
+          },
+          "building": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Type de bâtiment ou d'ouvrage."
+          },
+          "zone": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Lieu : douar, commune, quartier."
+          }
+        },
+        "required": [
+          "grade",
+          "habitability",
+          "building",
+          "zone"
+        ]
+      },
+      "ReassessmentDto": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Grade de dommage EMS-98 : 1 négligeable … 5 destruction."
+          },
+          "habitability": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "restricted",
+              "no"
+            ],
+            "description": "ok : habitable ; restricted : accès restreint ; no : inhabitable (obligatoire au grade 5)."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Observation libre."
+          }
+        },
+        "required": [
+          "grade",
+          "habitability"
+        ]
+      },
       "AccessToken": {
         "description": "Jeton de session signé par l'API (comptes gérés, mode dev).",
         "type": "object",
@@ -10392,12 +10604,6 @@
             },
             "description": "Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue."
           },
-          "damage": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DamageRecord"
-            }
-          },
           "plans": {
             "type": "array",
             "items": {
@@ -10429,7 +10635,6 @@
           "triageFlow",
           "victims",
           "shelters",
-          "damage",
           "plans",
           "ics",
           "reports",
@@ -10810,46 +11015,141 @@
           "by"
         ]
       },
-      "DamageRecord": {
+      "DamageAssessmentView": {
+        "description": "Une fiche telle que l'écran la reçoit (sans le marqueur de démonstration).",
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "« EV-<n> », attribué par le serveur."
           },
           "building": {
-            "type": "string"
+            "type": "string",
+            "description": "Type de bâtiment ou d'ouvrage (« École primaire », « Pont routier »)."
           },
           "zone": {
-            "type": "string"
+            "type": "string",
+            "description": "Lieu : douar, commune, quartier."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageEvaluation"
+            },
+            "description": "Évaluations précédentes, de la plus ancienne à la plus récente."
           },
           "grade": {
-            "type": "number",
-            "enum": [
-              2,
-              1,
-              3,
-              4,
-              5
-            ]
+            "$ref": "#/components/schemas/DamageGrade"
           },
           "habitability": {
             "$ref": "#/components/schemas/Habitability"
           },
-          "assessor": {
-            "type": "string"
+          "note": {
+            "type": "string",
+            "description": "Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide."
           },
-          "date": {
-            "type": "string"
+          "at": {
+            "type": "string",
+            "description": "Horodatage serveur (ISO 8601)."
+          },
+          "assessor": {
+            "type": "string",
+            "description": "Matricule de l'évaluateur."
+          },
+          "assessorName": {
+            "type": "string",
+            "description": "Nom de l'évaluateur au moment de l'évaluation."
           }
         },
         "required": [
           "id",
           "building",
           "zone",
+          "history",
           "grade",
           "habitability",
+          "note",
+          "at",
           "assessor",
-          "date"
+          "assessorName"
+        ]
+      },
+      "DamageBoardView": {
+        "description": "Ce que l'écran reçoit.",
+        "type": "object",
+        "properties": {
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DamageAssessmentView"
+            },
+            "description": "Les fiches, la dernière évaluée d'abord."
+          },
+          "canRecord": {
+            "type": "boolean",
+            "description": "Le compte peut ouvrir une fiche (`damage:create`)."
+          },
+          "canReassess": {
+            "type": "boolean",
+            "description": "Le compte peut réévaluer une fiche (`damage:update`)."
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "Le compte peut retirer une fiche (`damage:delete`, Super Administrateur)."
+          }
+        },
+        "required": [
+          "assessments",
+          "canRecord",
+          "canReassess",
+          "canDelete"
+        ]
+      },
+      "DamageEvaluation": {
+        "description": "Une évaluation : ce qui a été constaté, par qui, quand.",
+        "type": "object",
+        "properties": {
+          "grade": {
+            "$ref": "#/components/schemas/DamageGrade"
+          },
+          "habitability": {
+            "$ref": "#/components/schemas/Habitability"
+          },
+          "note": {
+            "type": "string",
+            "description": "Observation libre (fissures, accès, risque d'effondrement…) ; peut être vide."
+          },
+          "at": {
+            "type": "string",
+            "description": "Horodatage serveur (ISO 8601)."
+          },
+          "assessor": {
+            "type": "string",
+            "description": "Matricule de l'évaluateur."
+          },
+          "assessorName": {
+            "type": "string",
+            "description": "Nom de l'évaluateur au moment de l'évaluation."
+          }
+        },
+        "required": [
+          "grade",
+          "habitability",
+          "note",
+          "at",
+          "assessor",
+          "assessorName"
+        ]
+      },
+      "DamageGrade": {
+        "description": "Grade de dommage de l'échelle EMS-98, de 1 (négligeable) à 5 (destruction).",
+        "type": "number",
+        "enum": [
+          2,
+          1,
+          3,
+          4,
+          5
         ]
       },
       "DashStats": {
@@ -11693,6 +11993,7 @@
         ]
       },
       "Habitability": {
+        "description": "Habitabilité constatée : habitable, accès restreint, inhabitable.",
         "type": "string",
         "enum": [
           "no",
@@ -16311,14 +16612,14 @@
           {
             "type": "object",
             "properties": {
+              "id": {
+                "type": "string"
+              },
               "small": {
                 "$ref": "#/components/schemas/ErgDistances"
               },
               "large": {
                 "$ref": "#/components/schemas/ErgDistances"
-              },
-              "id": {
-                "type": "string"
               },
               "un": {
                 "type": "string",

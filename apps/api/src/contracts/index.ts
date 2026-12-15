@@ -86,6 +86,7 @@ import type {
 } from "@/modules/assistant/domain/views";
 import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules/assistant/application/forecasts.service";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
+import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -106,6 +107,7 @@ export interface ContractTypes {
   CommMessage: CommMessage;
   CommsView: CommsView;
   CreatedAccount: CreatedAccount;
+  DamageBoardView: DamageBoardView;
   DashStats: DashStats;
   Deleted: Deleted;
   DeployablePost: DeployablePost;

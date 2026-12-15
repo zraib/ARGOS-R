@@ -6,6 +6,7 @@ import type { ManagedUser } from "@/modules/iam/users.service";
 import type { Role } from "@/shared/permissions";
 
 const ROLE_FEATURES_KEY = "roleFeatures";
+const FEATURE_GRANTS_KEY = "featureGrants";
 
 /**
  * Registre des comptes en PostgreSQL : une ligne par compte (`iam_accounts`),
@@ -22,9 +23,11 @@ export class DrizzleIamStore implements IamStore {
     if (rows.length === 0) return null;
     const settings = await this.db.select().from(iamSettings);
     const features = settings.find((s) => s.key === ROLE_FEATURES_KEY)?.value as Record<Role, Record<string, boolean>> | undefined;
+    const grants = settings.find((s) => s.key === FEATURE_GRANTS_KEY)?.value;
     return {
       users: rows.map((r) => ({ ...(r.data as ManagedUser), online: false })),
       ...(features ? { roleFeatures: features } : {}),
+      ...(Array.isArray(grants) ? { featureGrants: grants.filter((g): g is string => typeof g === "string") } : {}),
     };
   }
 
@@ -46,6 +49,13 @@ export class DrizzleIamStore implements IamStore {
         await tx
           .insert(iamSettings)
           .values({ key: ROLE_FEATURES_KEY, value, updatedAt: now })
+          .onConflictDoUpdate({ target: iamSettings.key, set: { value, updatedAt: now } });
+      }
+      if (snapshot.featureGrants) {
+        const value = snapshot.featureGrants;
+        await tx
+          .insert(iamSettings)
+          .values({ key: FEATURE_GRANTS_KEY, value, updatedAt: now })
           .onConflictDoUpdate({ target: iamSettings.key, set: { value, updatedAt: now } });
       }
     });

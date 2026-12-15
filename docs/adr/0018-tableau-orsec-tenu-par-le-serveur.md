@@ -79,4 +79,5 @@ Négatives :
   et sert des données de référence, pas un état qui change pendant une crise.
 - **Le relevé des dommages** (autre fonction attendue en Anticipation) a été
   écarté de cette étape : dans la matrice, aucun rôle hors Super Administrateur
-  ne peut l'écrire (voir ADR 0009). C'est une décision de doctrine.
+  ne peut l'écrire (voir ADR 0009). C'est une décision de doctrine — prise
+  le 15 décembre 2026 : les agents sur le terrain (ADR 0019).

@@ -36,9 +36,6 @@ export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 /** Abri d'hébergement tel que le serveur le renvoie (contrat OpenAPI). */
 export type Shelter = Schemas["Shelter"];
 
-export type Habitability = Schemas["Habitability"];
-export type DamageRecord = Schemas["DamageRecord"];
-
 export type PlanStatus = Schemas["PlanStatus"];
 export type PlanRecord = Schemas["PlanRecord"];
 
@@ -65,7 +62,6 @@ export const EMPTY_CATALOG: Catalog = {
   triageFlow: { site: 0, evac: 0, hospital: 0 },
   victims: [],
   shelters: [],
-  damage: [],
   plans: [],
   ics: [],
   reports: [],

@@ -67,6 +67,9 @@ export type AddAircraftBody = Json<NonNullable<paths["/api/aviation/aircraft"]["
 export type PublishSitrepBody = Json<NonNullable<paths["/api/sitreps"]["post"]["requestBody"]>>;
 /** Une ligne de l'organigramme ou de la permanence ORSEC, telle qu'on l'envoie. */
 export type OrsecPostBody = Json<NonNullable<paths["/api/orsec/duty"]["put"]["requestBody"]>>["posts"][number];
+/** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
+export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["requestBody"]>>;
+export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["patch"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -393,6 +396,17 @@ export function createArgosClient(opts: ArgosClientOptions) {
     setOrsecDuty: (posts: OrsecPostBody[]) => client.PUT("/api/orsec/duty", { body: { posts } }),
     /** Consigne une décision ; l'auteur et l'heure sont ceux du serveur (`orsec:create`). */
     recordOrsecDecision: (text: string) => client.POST("/api/orsec/decisions", { body: { text } }),
+
+    // --- relevé des dommages (ADR 0019) ---
+    /** Les fiches, la dernière évaluée d'abord (permission `damage:view`). */
+    getDamage: () => client.GET("/api/damage"),
+    /** Ouvre une fiche ; l'évaluateur et l'heure sont ceux du serveur (`damage:create`). */
+    recordDamage: (body: NewDamageBody) => client.POST("/api/damage", { body }),
+    /** Réévalue une fiche ; la précédente évaluation passe dans l'historique (`damage:update`). */
+    reassessDamage: (id: string, body: ReassessDamageBody) =>
+      client.PATCH("/api/damage/{id}", { params: { path: { id } }, body }),
+    /** Retire une fiche (saisie en double) — Super Administrateur (`damage:delete`). */
+    deleteDamage: (id: string) => client.DELETE("/api/damage/{id}", { params: { path: { id } } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

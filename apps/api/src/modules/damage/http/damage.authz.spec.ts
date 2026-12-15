@@ -1,0 +1,107 @@
+// ============================================================================
+// IRIS — relevé des dommages via HTTP : qui lit, qui évalue, qui retire
+// ============================================================================
+
+import "reflect-metadata";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import request from "supertest";
+import { AppModule } from "@/app.module";
+import { LEGACY_ROLE_MAP, roleHasPermission } from "@/shared/permissions";
+
+describe("Dommages — droits et gestes via HTTP", () => {
+  let app: INestApplication;
+  const base = () => request(app.getHttpServer());
+  const tokens = new Map<string, string>();
+  const auth = async (role: string, username = `t-${role}`) => {
+    const key = `${role}/${username}`;
+    if (!tokens.has(key)) {
+      const res = await base().post("/api/auth/dev-token").send({ username, role }).expect(201);
+      tokens.set(key, res.body.access_token as string);
+    }
+    return { Authorization: `Bearer ${tokens.get(key)}` };
+  };
+  const fiche = { building: "École primaire", zone: "Amizmiz", grade: 3, habitability: "restricted", note: "Deux classes condamnées." };
+
+  beforeAll(async () => {
+    process.env.AUTH_MODE = "dev";
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.setGlobalPrefix("api");
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("sans session : 401", async () => {
+    await base().get("/api/damage").expect(401);
+    await base().post("/api/damage").send(fiche).expect(401);
+  });
+
+  it("lecture : le commandement et les agents sur le terrain ; les autres reçoivent 403", async () => {
+    for (const role of ["admin", "tacom", "bluecell", "resp_unit"]) {
+      const res = await base().get("/api/damage").set(await auth(role)).expect(200);
+      expect(Array.isArray(res.body.assessments)).toBe(true);
+    }
+    for (const role of ["strategic", "opcom", "greencell", "resp_hospital", "resp_shelter"]) {
+      await base().get("/api/damage").set(await auth(role)).expect(403);
+    }
+  });
+
+  it("le relevé dit ce que le compte peut faire", async () => {
+    expect((await base().get("/api/damage").set(await auth("tacom"))).body).toMatchObject({ canRecord: false, canReassess: false, canDelete: false });
+    expect((await base().get("/api/damage").set(await auth("resp_unit"))).body).toMatchObject({ canRecord: true, canReassess: true, canDelete: false });
+    expect((await base().get("/api/damage").set(await auth("superadmin"))).body).toMatchObject({ canRecord: true, canReassess: true, canDelete: true });
+  });
+
+  it("l'ancien rôle agent de terrain est repris en resp_unit, qui évalue", () => {
+    expect(LEGACY_ROLE_MAP.field_agent).toBe("resp_unit");
+    for (const p of ["damage:view", "damage:create", "damage:update"] as const) expect(roleHasPermission("resp_unit", p)).toBe(true);
+    expect(roleHasPermission("resp_unit", "damage:delete")).toBe(false);
+  });
+
+  it("ouvrir une fiche : l'agent oui, le commandement en lecture non ; l'évaluateur est le compte, pas le corps", async () => {
+    for (const role of ["admin", "tacom", "bluecell"]) {
+      await base().post("/api/damage").set(await auth(role)).send(fiche).expect(403);
+    }
+    const res = await base().post("/api/damage").set(await auth("resp_unit", "m.terrain-essai")).send(fiche).expect(201);
+    expect(res.body.assessments[0]).toMatchObject({ ...fiche, assessor: "m.terrain-essai", history: [] });
+    expect(res.body.assessments[0].id).toMatch(/^EV-\d+$/);
+    // Un champ de plus (évaluateur revendiqué) est refusé par la validation.
+    await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, assessor: "Gén. X" }).expect(400);
+    await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, grade: 6 }).expect(400);
+    await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, habitability: "maybe" }).expect(400);
+    await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, grade: 5, habitability: "ok" }).expect(400);
+    await base().post("/api/damage").set(await auth("resp_unit")).send({ ...fiche, building: "  " }).expect(400);
+  });
+
+  it("réévaluer : damage:update ; l'évaluation précédente passe dans l'historique", async () => {
+    const id = (await base().post("/api/damage").set(await auth("resp_unit")).send(fiche).expect(201)).body.assessments[0].id as string;
+    await base().patch(`/api/damage/${id}`).set(await auth("tacom")).send({ grade: 4, habitability: "no" }).expect(403);
+    const res = await base().patch(`/api/damage/${id}`).set(await auth("resp_unit", "m.chef-essai")).send({ grade: 4, habitability: "no", note: "Après la réplique." }).expect(200);
+    const d = res.body.assessments.find((x: { id: string }) => x.id === id);
+    expect(d).toMatchObject({ grade: 4, habitability: "no", assessor: "m.chef-essai", building: fiche.building });
+    expect(d.history).toEqual([expect.objectContaining({ grade: 3, habitability: "restricted", note: fiche.note })]);
+    // Le bâtiment et le lieu ne se changent pas par une réévaluation.
+    await base().patch(`/api/damage/${id}`).set(await auth("resp_unit")).send({ grade: 4, habitability: "no", building: "Autre" }).expect(400);
+    await base().patch("/api/damage/EV-999999").set(await auth("resp_unit")).send({ grade: 2, habitability: "ok" }).expect(404);
+  });
+
+  it("retirer une fiche : le Super Administrateur seul", async () => {
+    const id = (await base().post("/api/damage").set(await auth("resp_unit")).send(fiche).expect(201)).body.assessments[0].id as string;
+    for (const role of ["resp_unit", "admin", "tacom"]) {
+      await base().delete(`/api/damage/${id}`).set(await auth(role)).expect(403);
+    }
+    const res = await base().delete(`/api/damage/${id}`).set(await auth("superadmin")).expect(200);
+    expect(res.body.assessments.some((x: { id: string }) => x.id === id)).toBe(false);
+    await base().delete(`/api/damage/${id}`).set(await auth("superadmin")).expect(404);
+  });
+
+  it("le catalogue ne porte plus de relevé des dommages", async () => {
+    const res = await base().get("/api/catalog").set(await auth("admin")).expect(200);
+    expect(res.body).not.toHaveProperty("damage");
+  });
+});
