@@ -12,11 +12,12 @@ export interface UnitFormState {
   eff: number;
   dispo: Unit["dispo"];
   readiness: number;
+  capabilities: NonNullable<Unit["capabilities"]>;
 }
 
 /** État de départ du formulaire de gestion d'une unité : ses valeurs enregistrées. */
-export function unitFormInitial(unit: Pick<Unit, "cmdt" | "eff" | "dispo" | "readiness">): UnitFormState {
-  return { cmdt: unit.cmdt, eff: unit.eff, dispo: unit.dispo, readiness: unit.readiness };
+export function unitFormInitial(unit: Pick<Unit, "cmdt" | "eff" | "dispo" | "readiness" | "capabilities">): UnitFormState {
+  return { cmdt: unit.cmdt, eff: unit.eff, dispo: unit.dispo, readiness: unit.readiness, capabilities: unit.capabilities ?? [] };
 }
 
 /**

@@ -45,6 +45,8 @@ export const CONDUITE_FR = {
     crit_score: "{label} : note sur 100",
     cap_ok: "Capacité couverte",
     cap_missing: "Capacité manquante",
+    cap_required: "{cap} requis",
+    caps_undeclared: "capacités non déclarées",
     ranked_hint: "Classées pour le besoin sélectionné",
     rank: "Rang {n}",
     weights_toggle: "Régler les priorités du classement",

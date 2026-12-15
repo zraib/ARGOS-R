@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
-import { CAP_LABELS } from "@/lib/reco";
+import { CAPABILITIES, CAP_LABELS } from "@/lib/reco";
 import { choiceCls } from "@/components/incidents/wizard/styles";
 
 // ============================================================================
@@ -43,6 +43,7 @@ export function RequestResource({ entityLabel }: { entityLabel: string }) {
   const [capability, setCapability] = useState("");
   const [urgency, setUrgency] = useState<(typeof URGENCIES)[number]>("medium");
   const [note, setNote] = useState("");
+  const capNames = useModules().conduite.dispatch.caps;
 
   /** Incidents encore ouverts : on ne demande pas de renfort pour un incident clos. */
   const openIncidents = useMemo(() => incidents.filter((i) => !i.archived && i.st !== "closed"), [incidents]);
@@ -104,8 +105,8 @@ export function RequestResource({ entityLabel }: { entityLabel: string }) {
             <label className={labelCls} htmlFor={`${uid}-cap`}>{t.rq_capability}</label>
             <select id={`${uid}-cap`} className={fieldCls} value={capability} required onChange={(e) => setCapability(e.target.value)}>
               <option value="">{ms.choose}</option>
-              {Object.entries(CAP_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
+              {CAPABILITIES.map((key) => (
+                <option key={key} value={key}>{capNames[key]}</option>
               ))}
             </select>
           </div>

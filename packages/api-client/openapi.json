@@ -9961,6 +9961,24 @@
             "minimum": 0,
             "maximum": 100
           },
+          "capabilities": {
+            "type": "array",
+            "description": "Ce que l'unité sait faire — comparé à ce que l'incident demande",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sar",
+                "genie",
+                "hydraulique",
+                "medical",
+                "logistique",
+                "nrbc",
+                "aeroporte",
+                "eau",
+                "transmissions"
+              ]
+            }
+          },
           "x": {
             "type": "number"
           },
@@ -10012,6 +10030,24 @@
             "minimum": 0,
             "maximum": 100,
             "description": "Taux de préparation (%)"
+          },
+          "capabilities": {
+            "type": "array",
+            "description": "Ce que l'unité sait faire — comparé à ce que l'incident demande",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sar",
+                "genie",
+                "hydraulique",
+                "medical",
+                "logistique",
+                "nrbc",
+                "aeroporte",
+                "eau",
+                "transmissions"
+              ]
+            }
           }
         }
       },
@@ -22683,6 +22719,24 @@
           },
           "readiness": {
             "type": "number"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "aeroporte",
+                "eau",
+                "genie",
+                "hydraulique",
+                "logistique",
+                "medical",
+                "nrbc",
+                "sar",
+                "transmissions"
+              ]
+            },
+            "description": "Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré."
           },
           "x": {
             "type": "number"

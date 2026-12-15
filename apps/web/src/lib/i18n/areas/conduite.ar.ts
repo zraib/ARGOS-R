@@ -38,6 +38,8 @@ export const CONDUITE_AR: ConduiteDict = {
     crit_score: "{label}: التنقيط من 100",
     cap_ok: "قدرة مغطّاة",
     cap_missing: "قدرة ناقصة",
+    cap_required: "{cap} مطلوبة",
+    caps_undeclared: "القدرات غير مصرَّح بها",
     ranked_hint: "مرتَّبة حسب الاحتياج المحدَّد",
     rank: "المرتبة {n}",
     weights_toggle: "ضبط أولويات الترتيب",

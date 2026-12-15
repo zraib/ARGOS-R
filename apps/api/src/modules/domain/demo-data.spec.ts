@@ -325,6 +325,20 @@ describe("SEED_DEMO_DATA", () => {
     expect(svc.stats().undated).toBe(0);
   });
 
+  it("chaque unité semée déclare ses capacités, et une unité de départ modifiée les reçoit", async () => {
+    expect(SEED_UNITS.filter((u) => !u.capabilities?.length)).toEqual([]);
+    const avant = demarrer("on");
+    const a = new avant.domain.DomainService();
+    a.updateUnit("U8", { readiness: 60 });
+    delete a.listUnits().find((u) => u.id === "U8")!.capabilities;
+    const creee = a.createUnit({ nom: "Groupe NRBC Sud", ville: "Laâyoune", eff: 90, dispo: "ready", readiness: 80, x: 0, y: 0, ll: [-13.2, 27.1] });
+    a.updateUnit(creee.id, { readiness: 81 });
+    await avant.store.flushDevState();
+    const b = new (demarrer("on", avant.dir).domain.DomainService)();
+    expect(b.listUnits().find((u) => u.id === "U8")).toMatchObject({ readiness: 60, capabilities: ["nrbc", "medical"] });
+    expect(b.listUnits().find((u) => u.id === creee.id)?.capabilities).toBeUndefined();
+  });
+
   it("une unité qu'un incident actif vient de nommer est déployée ; la retirer ne la rend pas prête d'office", () => {
     const svc = new (demarrer("on").domain.DomainService)();
     const dispo = (id: string) => svc.listUnits().find((u) => u.id === id)!.dispo;

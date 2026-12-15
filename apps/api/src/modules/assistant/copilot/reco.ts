@@ -14,18 +14,10 @@
 // répartition : la première couche du Copilot tourne ici depuis l'ADR 0030.
 // ============================================================================
 
+import type { UnitCapability } from "@/shared/unit-capabilities";
 import type { Incident, IncidentType, Unit } from "./sources";
 
-export type Capability =
-  | "sar"
-  | "genie"
-  | "hydraulique"
-  | "medical"
-  | "logistique"
-  | "nrbc"
-  | "aeroporte"
-  | "eau"
-  | "transmissions";
+export type Capability = UnitCapability;
 
 /**
  * Capacités requises par type d'incident (dures + souples).
@@ -71,16 +63,6 @@ const FALLBACK_CAPS: Capability[] = ["sar", "medical", "logistique"];
 export function capsFor(type: IncidentType): Capability[] {
   return REQUIRED_CAPS[type] ?? FALLBACK_CAPS;
 }
-
-/** Capacités apportées par chaque unité (indexées par id d'unité). */
-export const UNIT_CAPS: Record<string, Capability[]> = {
-  U1: ["sar", "medical", "transmissions"],
-  U2: ["genie", "hydraulique"],
-  U3: ["sar", "medical", "aeroporte"],
-  U4: ["logistique", "eau"],
-  U5: ["logistique", "eau"],
-  U6: ["nrbc"],
-};
 
 export const CAP_LABELS: Record<Capability, string> = {
   sar: "Recherche & sauvetage",
@@ -164,7 +146,7 @@ export function recommend(
   const hardNeeded = required.filter((c) => HARD_CAPS.includes(c));
 
   const suggestions: Suggestion[] = units.map((u) => {
-    const caps = UNIT_CAPS[u.id] ?? [];
+    const caps = u.capabilities ?? [];
     const matchedCaps = required.filter((c) => caps.includes(c));
     const missingCaps = required.filter((c) => !caps.includes(c));
 

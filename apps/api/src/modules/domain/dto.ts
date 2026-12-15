@@ -1,3 +1,4 @@
+import { UNIT_CAPABILITIES, type UnitCapability } from "@/shared/unit-capabilities";
 import { POST_KINDS } from "@/modules/domain/domain.types";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
@@ -5,6 +6,7 @@ import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsIn,
@@ -395,6 +397,10 @@ export class CreateUnitDto {
   @Max(100)
   readiness!: number;
 
+  @ApiPropertyOptional({ enum: UNIT_CAPABILITIES, isArray: true, description: "Ce que l'unité sait faire — comparé à ce que l'incident demande" })
+  @IsOptional() @IsArray() @ArrayUnique() @IsIn(UNIT_CAPABILITIES, { each: true })
+  capabilities?: UnitCapability[];
+
   @ApiProperty()
   @IsNumber()
   x!: number;
@@ -626,6 +632,10 @@ export class UpdateUnitDto {
   @ApiPropertyOptional({ minimum: 0, maximum: 100, description: "Taux de préparation (%)" })
   @IsOptional() @IsInt() @Min(0) @Max(100)
   readiness?: number;
+
+  @ApiPropertyOptional({ enum: UNIT_CAPABILITIES, isArray: true, description: "Ce que l'unité sait faire — comparé à ce que l'incident demande" })
+  @IsOptional() @IsArray() @ArrayUnique() @IsIn(UNIT_CAPABILITIES, { each: true })
+  capabilities?: UnitCapability[];
 }
 
 /** Niveaux d'approvisionnement d'un abri. */

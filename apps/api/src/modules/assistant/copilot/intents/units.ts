@@ -11,7 +11,7 @@ import {
   type RegionGroup,
 } from "../labels";
 import type { AiAnswer, AiContext } from "../types";
-import { etaMinutes, UNIT_CAPS, CAP_LABELS, type Capability, haversineKm } from "../reco";
+import { etaMinutes, CAP_LABELS, type Capability, haversineKm } from "../reco";
 import type { Incident } from "../sources";
 import { suggestionsForIncident, suggestionsGeneric, withValidIncident } from "./guard";
 
@@ -33,7 +33,7 @@ export function unitsStatus(_q: string, ctx: AiContext): AiAnswer {
     ...[...byRegion.entries()].sort((a, b) => b[1] - a[1]).map(([v, n]) => `  • ${v} : ${n} unité(s)`),
     `Détail des unités (readiness décroissant) :`,
     ...[...us].sort((a, b) => b.readiness - a.readiness).map((u) => {
-      const caps = UNIT_CAPS[u.id]?.map((c) => CAP_LABELS[c]).join(", ") || "—";
+      const caps = u.capabilities?.map((c) => CAP_LABELS[c]).join(", ") || "—";
       return `  • ${u.id} ${u.nom} (${u.ville}) · ${DISPO_LABEL[u.dispo]} · readiness ${u.readiness}% · eff. ${u.eff} · ${caps}`;
     }),
   ];
@@ -42,7 +42,7 @@ export function unitsStatus(_q: string, ctx: AiContext): AiAnswer {
     layer1: "posture unités : dispo × readiness × répartition géographique × capacités",
     text: lines.join("\n"),
     units: [...us].sort((a, b) => b.readiness - a.readiness).map((u) => ({
-      id: u.id, nom: u.nom, ville: u.ville, etaMin: u.readiness, caps: (UNIT_CAPS[u.id] ?? []).map((c) => CAP_LABELS[c]), dispo: DISPO_LABEL[u.dispo], within: true,
+      id: u.id, nom: u.nom, ville: u.ville, etaMin: u.readiness, caps: (u.capabilities ?? []).map((c) => CAP_LABELS[c]), dispo: DISPO_LABEL[u.dispo], within: true,
     })),
     stats: { unitsReady: uReady.length, unitsDeployed: uDep.length, avgReadiness: avgR },
   };
@@ -122,7 +122,7 @@ function computeMobilityPerimeter(ctx: AiContext, center: [number, number], vill
   const avgEta = nbP ? Math.round(withDist.reduce((s, x) => s + x.etaMin, 0) / nbP) : 0;
   const capCounts = new Map<Capability, number>();
   withDist.forEach((x) => {
-    (UNIT_CAPS[x.unit.id] ?? [] as Capability[]).forEach((c) => capCounts.set(c, (capCounts.get(c) ?? 0) + 1));
+    (x.unit.capabilities ?? []).forEach((c) => capCounts.set(c, (capCounts.get(c) ?? 0) + 1));
   });
   const capLines = [...capCounts.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => `  • ${CAP_LABELS[c]} : ${n} unité(s)`);
   const topUnitIds = new Set(withDist.filter((x) => x.unit.dispo === "ready").slice(0, 5).map((x) => x.unit.id));
@@ -142,7 +142,7 @@ function computeMobilityPerimeter(ctx: AiContext, center: [number, number], vill
     ...capLines,
     withDist.length ? `TOP ${Math.min(8, withDist.length)} unités (prêtes/standby + readiness + proximité) :` : "Aucune unité documentée dans ce périmètre.",
     ...withDist.slice(0, 8).map((x, i) => {
-      const caps = (UNIT_CAPS[x.unit.id] ?? []).map((c) => CAP_LABELS[c]).join(" / ") || "—";
+      const caps = (x.unit.capabilities ?? []).map((c) => CAP_LABELS[c]).join(" / ") || "—";
       return `${String(i + 1).padStart(2, " ")}. ${x.unit.id} ${x.unit.nom} (${x.unit.ville}) — ${x.dKm.toFixed(1)} km · ETA ${x.etaMin} min · statut ${DISPO_LABEL[x.unit.dispo]} · readiness ${x.unit.readiness}% · eff. ${x.unit.eff} · ${caps}`;
     }),
   ];
@@ -154,7 +154,7 @@ function computeMobilityPerimeter(ctx: AiContext, center: [number, number], vill
       : `potentiel mobilisable ${titleVille} rayon ${rayonKm} km · ${nbP} unités · avg readiness ${avgR}% · avg ETA ${avgEta} min`,
     text: lines.join("\n"),
     units: withDist.map((x) => ({
-      id: x.unit.id, nom: x.unit.nom, ville: x.unit.ville, etaMin: x.etaMin, caps: (UNIT_CAPS[x.unit.id] ?? []).map((c) => CAP_LABELS[c]),
+      id: x.unit.id, nom: x.unit.nom, ville: x.unit.ville, etaMin: x.etaMin, caps: (x.unit.capabilities ?? []).map((c) => CAP_LABELS[c]),
       dispo: DISPO_LABEL[x.unit.dispo], within: x.dKm <= rayonKm, readiness: x.unit.readiness,
     })),
     topEquip: topEquip.map((e) => ({ id: e.id, desig: e.desig, cat: e.cat, stock: e.stock, cond: COND_LABEL[e.cond], unit: e.unit, seuil: e.threshold })),
@@ -184,7 +184,7 @@ function mobilizableFallbackNational(ctx: AiContext, inc?: Incident): AiAnswer {
   const totalReady = uReady.filter((u) => u.dispo === "ready").length;
   const avgR = uReady.length ? Math.round(uReady.reduce((a, u) => a + u.readiness, 0) / uReady.length) : 0;
   const units = uReady.sort((a, b) => b.readiness - a.readiness).map((u) => ({
-    id: u.id, nom: u.nom, ville: u.ville, etaMin: u.readiness, caps: (UNIT_CAPS[u.id] ?? []).map((c) => CAP_LABELS[c]), dispo: DISPO_LABEL[u.dispo], within: true,
+    id: u.id, nom: u.nom, ville: u.ville, etaMin: u.readiness, caps: (u.capabilities ?? []).map((c) => CAP_LABELS[c]), dispo: DISPO_LABEL[u.dispo], within: true,
   }));
   if (inc) {
     return {

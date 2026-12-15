@@ -48,6 +48,9 @@ export const CAPACITE_EN: CapaciteDict = {
     empty_manage: "No unit declared. Use “{action}” to create the first one.",
     tabs: "Sections of the record",
     equipment_caption: "Equipment of the unit",
+    capabilities: "Capabilities",
+    capabilities_help: "The allocation screen compares these capabilities with what the incident needs.",
+    capabilities_none: "Not declared",
   },
 
 

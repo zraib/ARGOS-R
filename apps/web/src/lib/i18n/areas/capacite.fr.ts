@@ -62,6 +62,9 @@ export const CAPACITE_FR = {
     empty_manage: "Aucune unité déclarée. Utilisez « {action} » pour créer la première.",
     tabs: "Volets de la fiche",
     equipment_caption: "Équipements de l'unité",
+    capabilities: "Capacités",
+    capabilities_help: "La répartition compare ces capacités à ce que l'incident demande.",
+    capabilities_none: "Non déclarées",
   },
 
 

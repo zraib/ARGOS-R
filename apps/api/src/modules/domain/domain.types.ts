@@ -7,6 +7,7 @@
 // dépendre des types sans tirer l'état en mémoire.
 // ============================================================================
 
+import type { UnitCapability } from "@/shared/unit-capabilities";
 import type { NrbcDetails } from "@/modules/nrbc/nrbc.types";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
 
@@ -119,6 +120,8 @@ export interface Unit {
   eff: number;
   dispo: "ready" | "deployed" | "standby";
   readiness: number;
+  /** Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré. */
+  capabilities?: UnitCapability[];
   x: number;
   y: number;
   ll: [number, number];

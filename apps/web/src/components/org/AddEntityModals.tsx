@@ -16,6 +16,8 @@ import type { HospitalKind, UnitReadiness } from "@/lib/types";
 import type { ShelterBuilding, ShelterKind } from "@/lib/data/modules";
 import { EMPTY_LOCATION, LocationCascade, locationLL, locationProvince, type LocationValue } from "@/components/org/LocationCascade";
 import { useNombre } from "@/components/opsnet/OpsnetParts";
+import { CapabilityPicker } from "@/components/units/CapabilityPicker";
+import type { Capability } from "@/lib/reco";
 
 // ============================================================================
 // ARGOS — modales de création d'entités organisationnelles (unité, hôpital, abri)
@@ -101,6 +103,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
   const [eff, setEff] = useState(200);
   const [dispo, setDispo] = useState<UnitReadiness>("ready");
   const [readiness, setReadiness] = useState(85);
+  const [capabilities, setCapabilities] = useState<Capability[]>([]);
   const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
@@ -130,6 +133,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
         eff,
         dispo,
         readiness,
+        ...(capabilities.length ? { capabilities } : {}),
         x: p.x,
         y: p.y,
         ll: locationLL(loc, provinces, cities) ?? svgToLL(p.x, p.y),
@@ -141,7 +145,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
       const created = res.data;
       await loadDomain();
       showToast(t.toast_unit);
-      setNom(""); setVille(""); setLoc(EMPTY_LOCATION);
+      setNom(""); setVille(""); setLoc(EMPTY_LOCATION); setCapabilities([]);
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -180,6 +184,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
             <input type="number" min={0} max={100} inputMode="numeric" className={inputCls} value={readiness} onChange={(e) => setReadiness(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} />
           </Field>
         </div>
+        <CapabilityPicker value={capabilities} onChange={setCapabilities} />
         {refus && <Refus />}
         <Actions onClose={onClose} onSubmit={() => void submit()} disabled={!canSubmit} busy={busy} label={t.lbl_create} busyLabel={c.modals.creating} />
       </div>

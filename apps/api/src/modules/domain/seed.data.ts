@@ -99,26 +99,26 @@ export const SEED_UNITS: Unit[] = [
   // (`catalog.data.ts`). Les renuméroter aurait réaffecté, sans un mot, le parc
   // du Génie à une unité NRBC. Un identifiant est une RÉFÉRENCE : on l'étend,
   // on ne le réattribue pas.
-  { id: "U1", nom: "1er Groupement d'Intervention", ville: "Rabat", cmdt: "Col. Y. Benjelloun", eff: 420, dispo: "ready", readiness: 92, x: 196, y: 148, ll: [-6.84, 34.02], seeded: true },
-  { id: "U2", nom: "3e Bataillon du Génie", ville: "Marrakech", cmdt: "Lt-Col. A. Tazi", eff: 365, dispo: "deployed", readiness: 78, x: 180, y: 262, ll: [-8.01, 31.63], seeded: true },
-  { id: "U3", nom: "7e Régiment Aéroporté", ville: "Agadir", cmdt: "Col. M. El Fassi", eff: 510, dispo: "deployed", readiness: 85, x: 112, y: 330, ll: [-9.6, 30.42], seeded: true },
-  { id: "U4", nom: "2e Groupe Logistique", ville: "Fès", cmdt: "Lt-Col. S. Amrani", eff: 290, dispo: "deployed", readiness: 70, x: 268, y: 140, ll: [-5.0, 34.03], seeded: true },
-  { id: "U5", nom: "5e Bataillon de Soutien", ville: "Oujda", cmdt: "Cdt. H. Berrada", eff: 245, dispo: "ready", readiness: 88, x: 378, y: 120, ll: [-1.91, 34.68], seeded: true },
-  { id: "U6", nom: "4e Unité NRBC", ville: "Kénitra", cmdt: "Cdt. N. Chraibi", eff: 180, dispo: "standby", readiness: 81, x: 205, y: 132, ll: [-6.58, 34.26], seeded: true },
+  { id: "U1", nom: "1er Groupement d'Intervention", ville: "Rabat", cmdt: "Col. Y. Benjelloun", eff: 420, dispo: "ready", readiness: 92, capabilities: ["sar", "medical", "transmissions"], x: 196, y: 148, ll: [-6.84, 34.02], seeded: true },
+  { id: "U2", nom: "3e Bataillon du Génie", ville: "Marrakech", cmdt: "Lt-Col. A. Tazi", eff: 365, dispo: "deployed", readiness: 78, capabilities: ["genie", "hydraulique"], x: 180, y: 262, ll: [-8.01, 31.63], seeded: true },
+  { id: "U3", nom: "7e Régiment Aéroporté", ville: "Agadir", cmdt: "Col. M. El Fassi", eff: 510, dispo: "deployed", readiness: 85, capabilities: ["sar", "medical", "aeroporte"], x: 112, y: 330, ll: [-9.6, 30.42], seeded: true },
+  { id: "U4", nom: "2e Groupe Logistique", ville: "Fès", cmdt: "Lt-Col. S. Amrani", eff: 290, dispo: "deployed", readiness: 70, capabilities: ["logistique", "eau"], x: 268, y: 140, ll: [-5.0, 34.03], seeded: true },
+  { id: "U5", nom: "5e Bataillon de Soutien", ville: "Oujda", cmdt: "Cdt. H. Berrada", eff: 245, dispo: "ready", readiness: 88, capabilities: ["logistique", "eau"], x: 378, y: 120, ll: [-1.91, 34.68], seeded: true },
+  { id: "U6", nom: "4e Unité NRBC", ville: "Kénitra", cmdt: "Cdt. N. Chraibi", eff: 180, dispo: "standby", readiness: 81, capabilities: ["nrbc"], x: 205, y: 132, ll: [-6.58, 34.26], seeded: true },
 
   // --- axe Casablanca : ce qu'une place d'armes de Casablanca commande ------
   // Sans ces unités, la zone de 40 km ne contenait AUCUN moyen : le filtre
   // rendait une liste vide, indiscernable d'une panne.
-  { id: "U7", nom: "2e Groupement d'Intervention", ville: "Casablanca", cmdt: "Col. R. Sekkat", eff: 460, dispo: "deployed", readiness: 88, x: 178, y: 172, ll: [-7.59, 33.57], seeded: true },
-  { id: "U8", nom: "Unité NRBC du Littoral", ville: "Mohammedia", cmdt: "Lt-Col. K. Bennis", eff: 165, dispo: "deployed", readiness: 94, x: 182, y: 168, ll: [-7.38, 33.69], seeded: true },
-  { id: "U9", nom: "Détachement du Génie — Berrechid", ville: "Berrechid", cmdt: "Cdt. A. Hajji", eff: 210, dispo: "deployed", readiness: 76, x: 179, y: 180, ll: [-7.59, 33.27], seeded: true },
+  { id: "U7", nom: "2e Groupement d'Intervention", ville: "Casablanca", cmdt: "Col. R. Sekkat", eff: 460, dispo: "deployed", readiness: 88, capabilities: ["sar", "medical", "transmissions"], x: 178, y: 172, ll: [-7.59, 33.57], seeded: true },
+  { id: "U8", nom: "Unité NRBC du Littoral", ville: "Mohammedia", cmdt: "Lt-Col. K. Bennis", eff: 165, dispo: "deployed", readiness: 94, capabilities: ["nrbc", "medical"], x: 182, y: 168, ll: [-7.38, 33.69], seeded: true },
+  { id: "U9", nom: "Détachement du Génie — Berrechid", ville: "Berrechid", cmdt: "Cdt. A. Hajji", eff: 210, dispo: "deployed", readiness: 76, capabilities: ["genie"], x: 179, y: 180, ll: [-7.59, 33.27], seeded: true },
   // Benslimane est à 44 km de Casablanca : HORS zone. Placée là exprès — c'est
   // le cas qui démasque un filtre trop généreux.
-  { id: "U10", nom: "Compagnie de Réserve — Benslimane", ville: "Benslimane", cmdt: "Cne. Y. Filali", eff: 130, dispo: "deployed", readiness: 69, x: 184, y: 170, ll: [-7.12, 33.61], seeded: true },
+  { id: "U10", nom: "Compagnie de Réserve — Benslimane", ville: "Benslimane", cmdt: "Cne. Y. Filali", eff: 130, dispo: "deployed", readiness: 69, capabilities: ["logistique", "sar"], x: 184, y: 170, ll: [-7.12, 33.61], seeded: true },
 
   // --- Détroit et Rif ------------------------------------------------------
-  { id: "U11", nom: "Bataillon de Sécurité Civile — Détroit", ville: "Tanger", cmdt: "Lt-Col. O. Mrani", eff: 320, dispo: "deployed", readiness: 83, x: 236, y: 62, ll: [-5.8, 35.77], seeded: true },
-  { id: "U12", nom: "Compagnie de Montagne du Rif", ville: "Tétouan", cmdt: "Cne. Z. Lahlou", eff: 155, dispo: "deployed", readiness: 79, x: 252, y: 74, ll: [-5.37, 35.57], seeded: true },
+  { id: "U11", nom: "Bataillon de Sécurité Civile — Détroit", ville: "Tanger", cmdt: "Lt-Col. O. Mrani", eff: 320, dispo: "deployed", readiness: 83, capabilities: ["sar", "medical", "logistique"], x: 236, y: 62, ll: [-5.8, 35.77], seeded: true },
+  { id: "U12", nom: "Compagnie de Montagne du Rif", ville: "Tétouan", cmdt: "Cne. Z. Lahlou", eff: 155, dispo: "deployed", readiness: 79, capabilities: ["sar", "genie"], x: 252, y: 74, ll: [-5.37, 35.57], seeded: true },
 ];
 
 // ---------------------------------------------------------------------------

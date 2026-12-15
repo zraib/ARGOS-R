@@ -629,7 +629,7 @@ export default function RepartitionPage() {
                                 <span className="tabular-nums md:hidden">{labelValue(t, m.dispatch.match, ratio(s.capMatched, s.capRequired))}</span>
                               </>
                             )}
-                            {s.excluded && <Pill tone="gray" label={`${m.dispatch.excluded} · ${s.exclusionReason}`} />}
+                            {s.exclusion && <Pill tone="gray" label={`${m.dispatch.excluded} · ${s.exclusion === "undeclared" ? c.caps_undeclared : tpl(c.cap_required, { cap: c.caps[s.exclusion] })}`} />}
                           </div>
                         </div>
                         {!s.excluded && (

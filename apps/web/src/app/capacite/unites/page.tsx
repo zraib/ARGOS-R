@@ -31,6 +31,7 @@ import {
 } from "@/components/opsnet/OpsnetParts";
 import type { components } from "@/lib/api-client/openapi";
 import type { Unit } from "@/lib/types";
+import { CapabilityList } from "@/components/units/CapabilityPicker";
 import { MembersPanel, VehiclesPanel, useUnitRoster } from "@/components/roster/RosterPanels";
 
 type EquipItem = components["schemas"]["EquipItem"];
@@ -215,6 +216,10 @@ function FicheUnite({ unit }: { unit: Unit }) {
           <div className="col-span-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5 lg:col-span-1">
             <Mesure label={t.ops_readiness} value={pct(unit.readiness)} pct={unit.readiness} etat={etatSaturation(100 - unit.readiness)} />
           </div>
+        </div>
+        <div>
+          <p className="mb-1.5 text-xs text-fg-2">{c.units.capabilities}</p>
+          <CapabilityList value={unit.capabilities} />
         </div>
       </section>
 

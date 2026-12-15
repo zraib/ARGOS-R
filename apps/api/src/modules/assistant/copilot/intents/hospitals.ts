@@ -10,7 +10,7 @@ import { parseCapability, parseEquipCategory, parseThreshold } from "./equipment
 import { DISPO_LABEL, INCIDENT_PLACE, UNIT_CODE, norm } from "../labels";
 import { byOccupancyDesc, hospitalRow, incidentRow, occupancyText } from "../rows";
 import type { AiAnswer, AiContext, AiHospitalRow, AiUnitResult } from "../types";
-import { etaMinutes, UNIT_CAPS, CAP_LABELS } from "../reco";
+import { etaMinutes, CAP_LABELS } from "../reco";
 import type { Hospital } from "../sources";
 import { exampleIncidentId, suggestionsForIncident, suggestionsGeneric, withValidIncident } from "./guard";
 
@@ -35,23 +35,22 @@ export function reachability(q: string, ctx: AiContext): AiAnswer {
     : null;
 
   let rows: AiUnitResult[] = ctx.units.map((u) => {
-    const caps = UNIT_CAPS[u.id] ?? [];
     return {
       id: u.id,
       nom: u.nom,
       ville: u.ville,
       etaMin: etaMinutes(u.ll, target.ll),
-      caps: caps.map((c) => CAP_LABELS[c]),
+      caps: (u.capabilities ?? []).map((c) => CAP_LABELS[c]),
       dispo: DISPO_LABEL[u.dispo] ?? u.dispo,
       within: true,
     };
   });
 
   if (cap || equipUnitIds) {
+    const capable = new Set(cap ? ctx.units.filter((u) => u.capabilities?.includes(cap)).map((u) => u.id) : []);
     rows = rows.filter((r) => {
-      const capOk = cap ? (UNIT_CAPS[r.id] ?? []).includes(cap) : false;
       const equipOk = equipUnitIds ? equipUnitIds.has(r.id) : false;
-      return capOk || equipOk;
+      return capable.has(r.id) || equipOk;
     });
   }
 
