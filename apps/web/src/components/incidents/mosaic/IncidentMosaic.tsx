@@ -10,14 +10,14 @@ import { SearchBox } from "@/components/ui/SearchBox";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { FLUX_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
-import { isActiveIncident } from "@/lib/derive";
+import { getIncidentDate, isActiveIncident } from "@/lib/derive";
 import { sevBadge, typeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF, incidentHref } from "@/lib/nav";
 import { canReportIncident } from "@/lib/roles";
 import type { Severity } from "@/lib/types";
-import { declaredAt, fold, mosaicOrder } from "@/components/incidents/incidentView";
+import { fold, mosaicOrder } from "@/components/incidents/incidentView";
 import { IncidentTile } from "@/components/incidents/mosaic/IncidentTile";
 import { useNow } from "@/components/incidents/useNow";
 
@@ -56,7 +56,7 @@ export function IncidentMosaic() {
 
   const figures = useMemo(() => {
     const recent = active.filter((i) => {
-      const at = declaredAt(i)?.getTime();
+      const at = getIncidentDate(i)?.getTime();
       return at !== undefined && at <= now && now - at < JOUR_MS;
     }).length;
     return {

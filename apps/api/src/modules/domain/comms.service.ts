@@ -1,7 +1,9 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { demoDataEnabled, noteDemoRemoval } from "@/common/demo-data";
+import { demoAt } from "@/modules/domain/seed.data";
 import type { Role } from "@/shared/permissions";
+import { stamp } from "@/shared/stamp";
 
 // ============================================================================
 // ARGOS — centre de communication (Phase 2, in-memory)
@@ -34,7 +36,10 @@ export interface CommMessage {
   who: string;
   initials: string;
   av: string;
+  /** Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`. */
   time: string;
+  /** Instant de l'envoi (ISO) — absent des messages écrits avant ce champ. */
+  at?: string;
   txt: string;
   /**
    * MATRICULE de l'auteur — l'identité, par opposition à `who` qui en est
@@ -228,6 +233,11 @@ const DEMO_MESSAGES: Record<string, CommMessage[]> = {
   c5: [{ id: 1, who: "Sgt. N. Chraibi", initials: "NC", av: "bg-gray-500 text-white", time: "07:15", txt: "Village Tizi N'Test : 12 habitations effondrées, besoin équipe cynophile." }],
 };
 
+/** Les messages d'exemple, datés au démarrage. */
+function demoMessages(): Record<string, CommMessage[]> {
+  return Object.fromEntries(Object.entries(DEMO_MESSAGES).map(([chan, list]) => [chan, list.map((m) => ({ ...m, at: demoAt(0, m.time) }))]));
+}
+
 const DEMO_ONLINE: Member[] = [
   { n: "Gén. R. Alaoui", g: "EMG", av: "bg-rdia-600 text-white", initials: "RA" },
   { n: "Col. K. Benjelloun", g: "RDIA", av: "bg-or-500 text-rdia-600", initials: "KB" },
@@ -286,7 +296,7 @@ export class CommsService {
 
   private readonly categories: CommCategory[] = structuredClone(this.demo ? DEMO_CATEGORIES : STATION_CATEGORIES);
 
-  private readonly messages: Record<string, CommMessage[]> = this.demo ? structuredClone(DEMO_MESSAGES) : {};
+  private readonly messages: Record<string, CommMessage[]> = this.demo ? demoMessages() : {};
 
   // Présence de démonstration : la présence réelle arrive par le flux temps
   // réel (`presence`). Les salles vocales n'ont pas de participants inventés :
@@ -426,13 +436,11 @@ export class CommsService {
   ): CommMessage {
     this.speakable(channelId, msg.author);
     const list = this.messages[channelId] ?? (this.messages[channelId] = []);
-    const d = new Date();
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     // Ni `mine` ni identifiant deviné : l'identifiant est celui du serveur (le
     // seul qui fasse foi pour dédoublonner), et l'appartenance se décide sur
     // chaque poste. `mine: true` stocké ici faisait apparaître TOUS les
     // messages comme les siens à quiconque rechargeait le centre.
-    const entry: CommMessage = { id: this.nextMessageId(), ...msg, time };
+    const entry: CommMessage = { id: this.nextMessageId(), ...msg, ...stamp() };
     list.push(entry);
     this.persist();
     return entry;
@@ -647,15 +655,13 @@ export class CommsService {
    */
   postSystem(incidentId: string, txt: string): void {
     const chan = this.channelForIncident(incidentId);
-    const d = new Date();
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     (this.messages[chan.id] ??= []).push({
       id: this.nextMessageId(),
       who: "IRIS",
       initials: "AR",
       av: "bg-rdia-500",
       txt,
-      time,
+      ...stamp(),
       // La plateforme rend compte : ce n'est le message de personne.
       mine: false,
     });

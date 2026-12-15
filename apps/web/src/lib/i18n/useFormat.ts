@@ -6,10 +6,12 @@ import {
   formatDate,
   formatDateLong,
   formatDateTime,
+  formatDayShort,
   formatDayTime,
   formatNumber,
   formatPercent,
   formatTime,
+  formatWhen,
 } from "@/lib/i18n/format";
 
 type Instant = Date | number | string;
@@ -24,6 +26,10 @@ export interface Formats {
   time: (v: Instant) => string;
   dateTime: (v: Instant) => string;
   dayTime: (v: Instant) => string;
+  /** « 13 déc. » */
+  dayShort: (v: Instant) => string;
+  /** L'heure aujourd'hui, le jour et l'heure sinon. */
+  when: (v: Instant) => string;
 }
 
 /**
@@ -42,6 +48,8 @@ export function useFormat(): Formats {
       time: (v) => formatTime(v, lang),
       dateTime: (v) => formatDateTime(v, lang),
       dayTime: (v) => formatDayTime(v, lang),
+      dayShort: (v) => formatDayShort(v, lang),
+      when: (v) => formatWhen(v, lang),
     }),
     [lang],
   );

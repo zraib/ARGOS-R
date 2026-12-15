@@ -41,6 +41,7 @@ export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
 import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
 import { checkPost, type PostLookup } from "@/modules/domain/post.rules";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
+import { stamp } from "@/shared/stamp";
 
 
 /**
@@ -49,6 +50,7 @@ import type { ResponsibilityKind } from "@/shared/responsibilities";
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v8 — fil d'événements et sous-incidents datés (`at`, `createdAt`).
  * v7 — incidents datés (`createdAt`/`closedAt`), hôpitaux `reportedAt`,
  *      marqueur `seeded` sur toutes les collections, registre DVI et file des
  *      besoins rattachés aux incidents que le jeu sème (INC-2616/2617).
@@ -56,7 +58,7 @@ import type { ResponsibilityKind } from "@/shared/responsibilities";
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 7;
+export const DOMAIN_SEED_VERSION = 8;
 
 /**
  * Version qui a posé le marqueur `seeded` sur toutes les collections. Dans un
@@ -198,6 +200,20 @@ function reconcileIncidents(stored: Incident[], spec: SeedSpec<Incident>, mode: 
   // Instantané antérieur au marqueur : les identifiants de l'ancien jeu SONT la démonstration.
   if (mode.legacy) for (const i of restored) if (!i.seeded && LEGACY_SEED_INCIDENT_IDS.has(i.id)) i.seeded = true;
   return dedupeById(restoreSeeded(restored, spec, mode));
+}
+
+/**
+ * La ligne du jeu de démonstration que cette ligne du fil répète, s'il y en a
+ * une. Le fil n'a pas d'identifiant ; l'instant et l'incident, posés au semis,
+ * ne comptent pas.
+ */
+function seedOfFeed(f: FeedItem): FeedItem | undefined {
+  return FEED_SEEDS.find((s) => sameContent(f, s, ["at", "incidentId"]));
+}
+
+/** Montée de version : les lignes de démonstration du fil reprennent celles du code, datées comme l'incident qu'elles racontent. */
+function redateFeed(stored: FeedItem[], demo: boolean): FeedItem[] {
+  return demo ? stored.map((f) => structuredClone(seedOfFeed(f) ?? f)) : stored;
 }
 
 /** Pluriel français d'un décompte : « 1 incident », « 3 incidents ». */
@@ -391,7 +407,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     }
     if (snap.mortuaryRecords) this.mortuaryRecords.splice(0, this.mortuaryRecords.length, ...restoreSeeded(snap.mortuaryRecords, this.specs.mortuaryRecords, mode("mortuaryRecords")));
     if (snap.equipment) this.equipment.splice(0, this.equipment.length, ...restoreSeeded(snap.equipment, this.specs.equipment, mode("equipment")));
-    if (snap.feed) this.feed.splice(0, this.feed.length, ...snap.feed);
+    if (snap.feed) this.feed.splice(0, this.feed.length, ...(sameSeed ? snap.feed : redateFeed(snap.feed, this.demo)));
 
     const pruned = this.demo ? false : this.pruneDemoAtLoad(demoFigures);
     if (!sameSeed || pruned) this.persist();
@@ -457,7 +473,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.equipment.splice(0, this.equipment.length, ...equipment.rows);
     // Le fil n'a pas d'identifiant : une ligne identique à une ligne du jeu EST cette ligne.
     const feedBefore = this.feed.length;
-    const feed = this.feed.filter((f) => !FEED_SEEDS.some((s) => sameContent(f, s)));
+    const feed = this.feed.filter((f) => !seedOfFeed(f));
     this.feed.splice(0, this.feed.length, ...feed);
 
     if (wards.removed.length) notes.push(compte(wards.removed.length, "service hospitalier", "services hospitaliers"));
@@ -775,7 +791,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   createIncident(input: Omit<Incident, "id" | "time"> & { time?: string }): Incident {
     const d = new Date();
-    const time = input.time ?? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const { at: createdAt, time: heure } = stamp(d);
+    const time = input.time ?? heure;
     // Numérotation par le PLUS GRAND rang existant, et non par le NOMBRE
     // d'incidents. Compter produisait un identifiant déjà pris dès qu'un
     // incident avait été supprimé — et, depuis le jeu de démonstration V-4 qui
@@ -790,7 +807,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // l'absence du champ laissait les filtres « actifs » interpréter `undefined`.
     // La date de déclaration est celle du serveur, jamais celle du client :
     // c'est elle que l'évolution sur 30 jours compte.
-    const createdAt = d.toISOString();
     const inc: Incident = {
       archived: false,
       ...input,
@@ -800,7 +816,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       ...(input.st === "closed" ? { closedAt: createdAt } : {}),
     };
     this.incidents.unshift(inc);
-    this.feed.unshift({ time, c: "bg-danger-500", txt: `${inc.id} — ${inc.titre}` });
+    this.writeFeed(`${inc.id} — ${inc.titre}`, "bg-danger-500", inc.id);
     this.persist();
     return inc;
   }
@@ -844,7 +860,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const inc = this.incidents.find((i) => i.id === id);
     if (!inc) return undefined;
     const d = new Date();
-    const time = input.time ?? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const { at: createdAt, time: heure } = stamp(d);
+    const time = input.time ?? heure;
     const n = (inc.subIncidents?.length ?? 0) + 1;
     const sub: SubIncident = {
       id: `${inc.id}-S${n}`,
@@ -852,13 +869,14 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       sev: input.sev,
       note: input.note,
       time,
+      createdAt,
       ll: input.ll,
       casualties: input.casualties,
       responders: input.responders,
     };
     inc.subIncidents = [...(inc.subIncidents ?? []), sub];
     touched(inc);
-    this.feed.unshift({ time, c: "bg-or-500", txt: `Sous-incident rattaché à ${inc.id}` });
+    this.writeFeed(`Sous-incident rattaché à ${inc.id}`, "bg-or-500", inc.id);
     this.persist();
     return inc;
   }
@@ -1126,9 +1144,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // qu'aucun n'est affecté — jamais un nom inventé.
     const unit: Unit = { ...input, cmdt: input.cmdt?.trim() || "—", id: `U${n}` };
     this.units.push(unit);
-    const d = new Date();
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    this.feed.unshift({ time, c: "bg-green-500", txt: `Nouvelle unité enregistrée : ${unit.nom} (${unit.ville})` });
+    this.writeFeed(`Nouvelle unité enregistrée : ${unit.nom} (${unit.ville})`, "bg-green-500");
     this.persist();
     return unit;
   }
@@ -1174,9 +1190,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       elderly: 0,
     };
     this.shelters.push(shelter);
-    const d = new Date();
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    this.feed.unshift({ time, c: "bg-green-500", txt: `Abri ouvert : ${shelter.nom} (${shelter.ville})` });
+    this.writeFeed(`Abri ouvert : ${shelter.nom} (${shelter.ville})`, "bg-green-500");
     this.persist();
     return shelter;
   }
@@ -1218,9 +1232,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // `kind` par défaut : militaire — le réseau de commandement historique.
     const hosp: Hospital = { ...input, kind: input.kind ?? "mil", id: `H${n}`, occ: 0, reaOcc: 0 };
     this.hospitals.push(hosp);
-    const d = new Date();
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    this.feed.unshift({ time, c: "bg-green-500", txt: `Nouvel hôpital intégré au réseau : ${hosp.nom}` });
+    this.writeFeed(`Nouvel hôpital intégré au réseau : ${hosp.nom}`, "bg-green-500");
     this.persist();
     return hosp;
   }
@@ -1306,10 +1318,13 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    * comment il est ordonné ni persisté.
    */
   pushFeed(txt: string, colorClass = "bg-or-500", incidentId?: string): void {
-    const d = new Date();
-    const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-    this.feed.unshift({ time, c: colorClass, txt, incidentId });
+    this.writeFeed(txt, colorClass, incidentId);
     this.persist();
+  }
+
+  /** Une ligne datée en tête du fil ; l'appelant enregistre. */
+  private writeFeed(txt: string, c: string, incidentId?: string): void {
+    this.feed.unshift({ ...stamp(), c, txt, ...(incidentId ? { incidentId } : {}) });
   }
 
   updateUnit(id: string, patch: Partial<Omit<Unit, "id">>): Unit | undefined {
@@ -1871,6 +1886,15 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   listFeed(): FeedItem[] {
     return this.feed.slice(0, 8);
+  }
+
+  /**
+   * Le fil d'UNE opération. Filtrer les huit dernières lignes du poste de
+   * commandement vidait celui d'un incident dès que d'autres événements
+   * arrivaient ailleurs.
+   */
+  listIncidentFeed(incidentId: string, max: number): FeedItem[] {
+    return this.feed.filter((f) => f.incidentId === incidentId).slice(0, max);
   }
 
   // --- données de référence (géographie) ------------------------------------

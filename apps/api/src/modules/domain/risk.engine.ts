@@ -10,6 +10,7 @@
 // ========================================================================
 import type { Hospital, Incident, Unit } from "@/modules/domain/domain.service";
 import { tollOf } from "@/shared/casualties";
+import { declaredMs } from "@/shared/stamp";
 import { clamp01, clamp100, haversineKm } from "@/modules/domain/risk.shared";
 import type {
   RiskContext,
@@ -178,8 +179,8 @@ function scoreIncident(inc: Incident, now: number): { score: number; factors: Ri
   }
 
   // Temps écoulé depuis création (heures). Plateau 24h, ×9 pts (avant ×14)
-  const incT = new Date(inc.time).getTime();
-  if (!Number.isNaN(incT)) {
+  const incT = declaredMs(inc);
+  if (incT !== null) {
     const hrs = Math.max(0, (now - incT) / 3_600_000);
     const w = clamp01(hrs / 24);
     score += clamp100(w * 9);

@@ -25,6 +25,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { itemVisible, navItem, navLabel, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { fmtUTC, magClass } from "@/app/anticipation/_parts/quakes";
+import { EventTime } from "@/components/ui/EventTime";
 
 /**
  * Le niveau d'alerte est un ÉTAT : il garde les couleurs que lui donne la barre
@@ -261,8 +262,8 @@ export function WatchOverview() {
         ) : (
           <ol className="flex flex-col">
             {feed.slice(0, FIL).map((e, i) => (
-              <li key={`${e.time}-${i}`} className="flex items-start gap-3 border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
-                <span className="w-11 shrink-0 pt-px font-mono text-xs tabular-nums text-fg-3">{e.time}</span>
+              <li key={`${e.at ?? e.time}-${i}`} className="flex items-start gap-3 border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
+                <EventTime stack at={e.at} time={e.time} className="w-12 shrink-0 pt-px font-mono text-xs text-fg-3" />
                 {/* La teinte du point vient du serveur avec la ligne : un repère, le texte dit tout. */}
                 <span aria-hidden className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${e.c}`} />
                 {/* Le texte vient du serveur, dans sa langue : il se pose dans son propre sens d'écriture. */}

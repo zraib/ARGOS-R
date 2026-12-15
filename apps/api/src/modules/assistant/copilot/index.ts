@@ -31,6 +31,7 @@ import {
   type Shelter,
   type TransportMovement,
   type Unit,
+  withDeclaredLabel,
 } from "./sources";
 import type { AiAnswer, AiContext, AiIntent, AiSuggestion } from "./types";
 
@@ -115,7 +116,7 @@ export interface Layer1Run {
 function contextOf(data: CopilotData, q: CopilotQuestion, targetIncidentId: string | undefined): AiContext {
   const pathIncident = q.path?.match(/\/incidents\/(INC-\d+)/i)?.[1]?.toUpperCase();
   return {
-    incidents: data.incidents,
+    incidents: data.incidents.map(withDeclaredLabel),
     movements: data.movements,
     units: data.units,
     hospitals: data.hospitals,

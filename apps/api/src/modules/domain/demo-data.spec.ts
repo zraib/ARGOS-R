@@ -325,6 +325,37 @@ describe("SEED_DEMO_DATA", () => {
     expect(svc.stats().undated).toBe(0);
   });
 
+  it("le fil et les sous-incidents portent leur instant, et le fil d'une opération ne se vide pas", () => {
+    const m = demarrer("off");
+    const svc = new m.domain.DomainService();
+    const inc = svc.createIncident({ type: "incendie", titre: "Feu", region: "Casablanca-Settat", sev: "low", st: "open", x: 0, y: 0, ll: [-7.6, 33.6] });
+    svc.addSubIncident(inc.id, { type: "evacuation", sev: "low" });
+    expect(Date.parse(inc.subIncidents![0].createdAt!)).not.toBeNaN();
+    for (let n = 0; n < 10; n++) svc.pushFeed(`ailleurs ${n}`);
+    expect(svc.listFeed()).toHaveLength(8);
+    const fil = svc.listIncidentFeed(inc.id, 40);
+    expect(fil.map((f) => f.txt)).toEqual([`Sous-incident rattaché à ${inc.id}`, `${inc.id} — Feu`]);
+    for (const f of [...fil, ...svc.listFeed()]) expect(Date.parse(f.at!)).not.toBeNaN();
+  });
+
+  it("montée de version : les lignes de démonstration du fil, écrites sans jour, sont datées ; celles d'un opérateur restent", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "argos-demo-fil-"));
+    const avant = demarrer("on", dir);
+    new avant.domain.DomainService().pushFeed("Ligne d'un opérateur");
+    await avant.store.flushDevState();
+    const file = join(dir, "domain.json");
+    const snap = JSON.parse(readFileSync(file, "utf8"));
+    snap.seedVersion = 7;
+    for (const f of snap.feed) { delete f.at; delete f.incidentId; }
+    writeFileSync(file, JSON.stringify(snap), "utf8");
+
+    const apres = demarrer("on", dir);
+    const fil = new apres.domain.DomainService().listFeed();
+    expect(fil).toHaveLength(FEED_SEEDS.length + 1);
+    expect(fil.find((f) => f.txt === "Ligne d'un opérateur")?.at).toBeUndefined();
+    for (const s of FEED_SEEDS) expect(Date.parse(fil.find((f) => f.txt === s.txt)!.at!)).not.toBeNaN();
+  });
+
   it("un hôpital n'est « déclaré » qu'à la mise à jour de son occupation, de son effectif ou de sa flotte", () => {
     const m = demarrer("off");
     const svc = new m.domain.DomainService();

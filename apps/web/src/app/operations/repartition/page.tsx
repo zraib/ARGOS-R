@@ -23,6 +23,7 @@ import { NewNeedModal } from "./_parts/NewNeedModal";
 import { CancelNeedModal } from "./_parts/CancelNeedModal";
 import { failureText } from "./_parts/failure";
 import { MovesView } from "./_parts/MovesView";
+import { EventTime } from "@/components/ui/EventTime";
 
 type View = "desk" | "engaged" | "moves";
 /** Le besoin choisi. Une demande garde son incident : soldée, elle quitte la file et la sélection retombe sur lui. */
@@ -663,7 +664,7 @@ export default function RepartitionPage() {
                     </td>
                     <td className={TD}>{stateOf(e)}</td>
                     <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{e.etaMin === undefined ? "—" : duree(e.etaMin)}</td>
-                    <td className={TD_MONO}>{e.time}</td>
+                    <td className={TD_MONO}><EventTime stack at={e.at} /></td>
                     <td dir="auto" className={`${TD_MUTED} max-w-[320px] [text-align:match-parent]`}>{e.reason}</td>
                     <td className={TD}>
                       {canRelieve(e) ? (
@@ -693,7 +694,7 @@ export default function RepartitionPage() {
                 </div>
                 <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
                   <Champ label={m.dispatch.eta} value={e.etaMin === undefined ? "—" : duree(e.etaMin)} chiffres />
-                  <Champ label={c.col_issued} value={e.time} chiffres />
+                  <Champ label={c.col_issued} value={f.when(e.at)} chiffres />
                   <Champ label={c.col_reason} value={e.reason} wide donnee />
                 </dl>
                 {canRelieve(e) && (

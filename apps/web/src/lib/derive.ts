@@ -9,7 +9,7 @@ import type { Dict } from "@/lib/i18n/translations";
 import type { Hospital, Incident, IncidentType } from "@/lib/types";
 import { addTolls, sumTolls, tollOf, type Toll } from "@/lib/casualties";
 import { occBarClass } from "@/lib/helpers";
-import { formatDate, formatDateTime, formatPercent, formatTime } from "@/lib/i18n/format";
+import { formatDate, formatDateTime, formatPercent, formatTime, formatWhen } from "@/lib/i18n/format";
 import { hospitalServices, type WardLike } from "@/lib/wards";
 
 // ============================================================================
@@ -18,14 +18,15 @@ import { hospitalServices, type WardLike } from "@/lib/wards";
 // Le champ historique `time` porte tantôt une heure « HH:MM » (jeu de
 // démonstration, API), tantôt un horodatage ISO. Un `new Date("14:35")` était
 // invalide : les listes affichaient « Invalid Date » et les tris comparaient
-// des NaN. Ordre de résolution : time → datetime → createdAt → updatedAt ;
-// une heure seule vaut « aujourd'hui à HH:MM » pour le tri et n'est affichée
-// que comme heure (pas de date inventée). Sans champ exploitable : « — ».
+// des NaN. L'horodatage du serveur (`createdAt`) passe d'abord : l'heure seule
+// d'un incident déclaré la veille se lirait comme celle du jour. Ordre de
+// résolution : createdAt → time → updatedAt ; sans `createdAt`, une heure seule
+// vaut « aujourd'hui à HH:MM » pour le tri et n'est affichée que comme heure.
+// Sans champ exploitable : « — ».
 // ============================================================================
 
 export interface DatedLike {
   time?: string | null;
-  datetime?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 }
@@ -64,9 +65,8 @@ function parseDateCandidate(raw: string | null | undefined): { date: Date; hourO
 function resolveIncidentDate(inc: DatedLike | null | undefined): { date: Date; hourOnly: boolean } | null {
   if (!inc) return null;
   return (
-    parseDateCandidate(inc.time) ??
-    parseDateCandidate(inc.datetime) ??
     parseDateCandidate(inc.createdAt) ??
+    parseDateCandidate(inc.time) ??
     parseDateCandidate(inc.updatedAt)
   );
 }
@@ -90,13 +90,13 @@ export function formatIncidentTime(inc: DatedLike | null | undefined, opts?: { w
   return opts?.withTime === false ? formatDate(r.date) : formatDateTime(r.date);
 }
 
-/** Heure « HH:MM » pour les listes. */
-export function formatIncidentHour(inc: DatedLike | null | undefined): string {
+/** Pour les listes : l'heure si l'incident est du jour, le jour et l'heure sinon. */
+export function formatIncidentWhen(inc: DatedLike | null | undefined): string {
   const r = resolveIncidentDate(inc);
   if (!r) return rawLabel(inc);
   // Un jour relatif sans heure (« J-1 ») garde son étiquette : « 00:00 » serait une invention.
-  if (JOUR_RELATIF.test(inc?.time?.trim() ?? "") && !/\d:\d\d/.test(inc?.time ?? "")) return rawLabel(inc);
-  return formatTime(r.date);
+  if (!inc?.createdAt && JOUR_RELATIF.test(inc?.time?.trim() ?? "") && !/\d:\d\d/.test(inc?.time ?? "")) return rawLabel(inc);
+  return r.hourOnly ? formatTime(r.date) : formatWhen(r.date);
 }
 
 /** Tri stable du plus récent au plus ancien ; les dates invalides vont en fin de liste. */

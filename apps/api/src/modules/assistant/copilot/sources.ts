@@ -18,6 +18,7 @@ import type { AnalyticsView } from "@/modules/analytics/application/analytics.se
 import type { AnalyticsBar } from "@/modules/analytics/domain/analytics";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { TransportMovement } from "@/modules/transport/application/transport.service";
+import { declaredMs } from "@/shared/stamp";
 import { zone } from "./clock";
 
 export type { AlertLevel, DashStats, EquipItem, Hospital, Incident, OrsecBoardView, RiskPrediction, SeismicEvent, Shelter, TransportMovement, Unit };
@@ -31,6 +32,19 @@ export function formatDayTime(v: string | number | Date | null | undefined, _lan
   const d = v instanceof Date ? v : new Date(v);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("fr-FR", { timeZone: zone(), day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+}
+
+/**
+ * L'incident tel que le Copilot le cite : `time` devient « 13 déc., 07:12 »,
+ * pour lui et ses sous-incidents. L'heure seule du registre se lisait comme
+ * celle du jour, et le modèle la répétait.
+ */
+export function withDeclaredLabel(i: Incident): Incident {
+  const dated = <T extends { createdAt?: string; time: string }>(x: T): T => {
+    const ms = declaredMs(x);
+    return ms === null ? x : { ...x, time: formatDayTime(ms), createdAt: new Date(ms).toISOString() };
+  };
+  return { ...dated(i), ...(i.subIncidents ? { subIncidents: i.subIncidents.map(dated) } : {}) };
 }
 
 // --- Incidents actifs ----------------------------------------------------------

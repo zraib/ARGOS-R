@@ -24,6 +24,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { SITUATION_ANCHOR, situationCounts, type AlertLevel } from "@/lib/map/situation";
+import { EventTime } from "@/components/ui/EventTime";
 
 /** Pastille du niveau : les teintes de celle de la barre du haut, sans pulsation. */
 const PASTILLE: Record<AlertLevel, string> = {
@@ -116,7 +117,7 @@ export function SituationLabel({ map }: { map: maplibregl.Map }) {
       {evenement && (
         <span className="flex w-full min-w-0 items-baseline gap-1.5 border-t border-line pt-1.5 text-[12px] leading-snug">
           <span className="sr-only">{sh.hub_last_event}</span>
-          <span className="shrink-0 font-mono tabular-nums text-fg-3">{evenement.time}</span>
+          <EventTime at={evenement.at} time={evenement.time} className="shrink-0 font-mono text-fg-3" />
           {/* Texte du journal : sa langue n'est pas forcément celle de l'écran. */}
           <span dir="auto" className="line-clamp-2 min-w-0 text-fg-2">
             {evenement.txt}

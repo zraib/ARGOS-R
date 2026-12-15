@@ -26,7 +26,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { useModules } from "@/lib/store";
-import { compareIncidentDate, formatIncidentHour, incidentColor } from "@/lib/derive";
+import { compareIncidentDate, formatIncidentWhen, incidentColor } from "@/lib/derive";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -89,7 +89,7 @@ export function IncidentRows({
                 {/* Titre et région sont saisis : `dir="auto"` les tronque par la fin dans leur propre sens d'écriture. */}
                 <span dir="auto" className="block truncate text-[13px] font-medium text-fg rtl:text-right">{i.titre}</span>
                 <span className="block truncate text-xs text-fg-2">
-                  {sev.label} · {typeLabel(i.type, types, lang)} · {i.region} · <span className="font-mono tabular-nums">{formatIncidentHour(i)}</span>
+                  {sev.label} · {typeLabel(i.type, types, lang)} · {i.region} · <span className="font-mono tabular-nums">{formatIncidentWhen(i)}</span>
                 </span>
               </span>
               <Badge type={st.type} label={st.label} />

@@ -1834,7 +1834,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string"
       },
       "time": {
-        "type": "string"
+        "type": "string",
+        "description": "Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`."
+      },
+      "at": {
+        "type": "string",
+        "description": "Instant de l'envoi (ISO) — absent des messages écrits avant ce champ."
       },
       "txt": {
         "type": "string"
@@ -2862,7 +2867,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "type": "object",
     "properties": {
       "time": {
-        "type": "string"
+        "type": "string",
+        "description": "Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`."
+      },
+      "at": {
+        "type": "string",
+        "description": "Instant de l'événement (ISO) — absent des lignes écrites avant ce champ."
       },
       "c": {
         "type": "string"
@@ -8646,7 +8656,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string"
       },
       "time": {
-        "type": "string"
+        "type": "string",
+        "description": "Heure « HH:MM » du rattachement, à l'heure du serveur. Voir `createdAt`."
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "Instant du rattachement (ISO) — absent des lignes écrites avant ce champ."
       },
       "ll": {
         "type": "array",

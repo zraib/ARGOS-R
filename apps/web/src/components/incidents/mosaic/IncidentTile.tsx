@@ -8,11 +8,11 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
 import { hazardLabel, sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
-import { formatIncidentHour, formatIncidentTime } from "@/lib/derive";
+import { formatIncidentTime, formatIncidentWhen, getIncidentDate } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import { incidentHref } from "@/lib/nav";
 import type { Incident } from "@/lib/types";
-import { ageLabel, declaredAt } from "@/components/incidents/incidentView";
+import { ageLabel } from "@/components/incidents/incidentView";
 import { TollFigures } from "@/components/incidents/TollFigures";
 
 /** Un moyen engagé : pictogramme et nombre à l'écran, phrase entière pour qui ne voit pas le pictogramme. */
@@ -46,7 +46,7 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
   const critical = i.sev === "high";
   const sev = sevBadge(i.sev, t);
   const st = stBadge(i.st, t);
-  const at = declaredAt(i);
+  const at = getIncidentDate(i);
   const age = ageLabel(at, now, op.age);
   const units = i.responders?.units.length ?? 0;
   const hosps = i.responders?.hospitals.length ?? 0;
@@ -94,12 +94,12 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
         <Badge type={st.type} label={st.label} />
         <time
           dateTime={at?.toISOString()}
-          title={tpl(op.age.declared, { date: formatIncidentTime(at ? { createdAt: at.toISOString() } : i) })}
+          title={tpl(op.age.declared, { date: formatIncidentTime(i) })}
           className="flex items-center gap-1 tabular-nums text-fg-2"
         >
           <Icon path={UI_ICONS.clock} size={12} className="text-fg-3" />
           <span className="sr-only">{op.age.elapsed}</span>
-          {age ?? formatIncidentHour(i)}
+          {age ?? formatIncidentWhen(i)}
         </time>
         <span className="ms-auto flex items-center gap-2.5">
           <Means icon={NAV_ICONS.units} n={units} label={tpl(op.mosaic.units, { n: units })} />

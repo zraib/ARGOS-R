@@ -16,17 +16,18 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatTile } from "@/components/ui/StatTile";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { DeployedPosts } from "@/components/incidents/DeployedPosts";
-import { ageLabel, declaredAt } from "@/components/incidents/incidentView";
+import { ageLabel } from "@/components/incidents/incidentView";
 import { useNow } from "@/components/incidents/useNow";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
 import { primaryKey } from "@/lib/casualties";
-import { formatIncidentTime } from "@/lib/derive";
+import { formatIncidentTime, getIncidentDate } from "@/lib/derive";
 import { hazardLabel, occBarClass, sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
 import { canEditIncident } from "@/lib/roles";
 import { failureMessage } from "@/components/incidents/apiResult";
+import { EventTime } from "@/components/ui/EventTime";
 
 // ============================================================================
 // Tableau de bord d'UNE opération (lot V-3)
@@ -185,7 +186,7 @@ export default function IncidentDashboardPage() {
   const critical = i.sev === "high";
   const sev = sevBadge(i.sev, t);
   const st = stBadge(i.st, t);
-  const at = declaredAt(i);
+  const at = getIncidentDate(i);
   const age = i.st === "closed" ? null : ageLabel(at, now, op.age);
   const n = f.n;
   const stateLabel: Record<string, string> = {
@@ -237,7 +238,7 @@ export default function IncidentDashboardPage() {
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                     <Icon path={UI_ICONS.clock} size={13} className="text-fg-3" />
-                    <time dateTime={at?.toISOString()}>{tpl(op.age.declared, { date: formatIncidentTime(at ? { createdAt: at.toISOString() } : i) })}</time>
+                    <time dateTime={at?.toISOString()}>{tpl(op.age.declared, { date: formatIncidentTime(i) })}</time>
                   </span>
                   {age && <span className="whitespace-nowrap font-semibold tabular-nums text-fg">{tpl(op.age.since, { age })}</span>}
                 </span>
@@ -403,11 +404,11 @@ export default function IncidentDashboardPage() {
             <div className="flex flex-col gap-2">
               <ol id="fil-operation" className="flex flex-col">
                 {timeline.map((e, k) => (
-                  <li key={`${e.time}-${k}`} className="relative flex items-start gap-3 pb-3 last:pb-0">
+                  <li key={`${e.at ?? e.time}-${k}`} className="relative flex items-start gap-3 pb-3 last:pb-0">
                     {/* Le trait relie les événements ; la pastille garde la couleur d'état posée par le serveur. */}
                     {k < timeline.length - 1 && <span aria-hidden className="absolute bottom-0 start-[3px] top-3 w-px bg-line" />}
                     <span aria-hidden className={`relative mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ${e.c}`} />
-                    <span className="w-11 shrink-0 pt-px font-mono text-xs tabular-nums text-fg-3">{e.time}</span>
+                    <EventTime stack at={e.at} time={e.time} className="w-12 shrink-0 pt-px font-mono text-xs text-fg-3" />
                     <span dir="auto" className="min-w-0 flex-1 break-words text-sm leading-snug text-fg [text-align:match-parent]">{e.txt}</span>
                   </li>
                 ))}
@@ -440,7 +441,7 @@ export default function IncidentDashboardPage() {
                   <Badge type={sb.type} label={sb.label} />
                   <span className="min-w-0 break-words text-sm font-medium text-fg">{subTypeLabel(sub.type, subCatalog.types, lang)}</span>
                   {sub.note && <span dir="auto" className="min-w-0 break-words text-xs text-fg-2">{sub.note}</span>}
-                  <span className="ms-auto shrink-0 font-mono text-xs tabular-nums text-fg-3">{sub.time}</span>
+                  <EventTime at={sub.createdAt} time={sub.time} className="ms-auto shrink-0 font-mono text-xs text-fg-3" />
                 </li>
               );
             })}

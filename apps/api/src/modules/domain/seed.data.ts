@@ -394,6 +394,16 @@ function later(at: string, minutes: number): string {
   return new Date(Math.min(Date.parse(at) + minutes * 60_000, Date.now() - 60_000)).toISOString();
 }
 
+// Un sous-incident porte une heure : le même jour que l'incident, jamais avant lui.
+for (const i of SEED_INCIDENTS) {
+  for (const s of i.subIncidents ?? []) {
+    const [h, m] = s.time.split(":").map(Number);
+    const d = new Date(i.createdAt ?? Date.now());
+    d.setHours(h, m, 0, 0);
+    s.createdAt = later(d.toISOString(), 0);
+  }
+}
+
 const SEISME_AT = SEED_INCIDENTS.find((i) => i.id === "INC-2616")?.createdAt ?? demoAt(0, "06:42");
 const CRUES_AT = SEED_INCIDENTS.find((i) => i.id === "INC-2617")?.createdAt ?? demoAt(0, "05:10");
 
@@ -473,10 +483,10 @@ export const MORTUARY_RECORD_SEEDS: MortuaryRecord[] = [
 export const MORTUARY_SEED_DRIFT = ["incidentId", "admittedAt", "updatedAt"] as const;
 
 export const FEED_SEEDS: FeedItem[] = [
-  { time: "07:12", c: "bg-danger-500", txt: "Réplique M4.2 enregistrée — Al Haouz" },
-  { time: "07:02", c: "bg-or-500", txt: "7e Régiment Aéroporté : 120 personnels héliportés vers Amizmiz" },
-  { time: "06:55", c: "bg-blue-500", txt: "EVASAN : 14 blessés graves transférés vers HM Avicenne" },
-  { time: "06:48", c: "bg-green-500", txt: "HMC Amizmiz opérationnel — capacité 60 lits" },
-  { time: "06:42", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
+  { time: "07:12", at: later(SEISME_AT, 30), incidentId: "INC-2616", c: "bg-danger-500", txt: "Réplique M4.2 enregistrée — Al Haouz" },
+  { time: "07:02", at: later(SEISME_AT, 20), incidentId: "INC-2616", c: "bg-or-500", txt: "7e Régiment Aéroporté : 120 personnels héliportés vers Amizmiz" },
+  { time: "06:55", at: later(SEISME_AT, 13), incidentId: "INC-2616", c: "bg-blue-500", txt: "EVASAN : 14 blessés graves transférés vers HM Avicenne" },
+  { time: "06:48", at: later(SEISME_AT, 6), incidentId: "INC-2616", c: "bg-green-500", txt: "HMC Amizmiz opérationnel — capacité 60 lits" },
+  { time: "06:42", at: SEISME_AT, incidentId: "INC-2616", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
 ];
 

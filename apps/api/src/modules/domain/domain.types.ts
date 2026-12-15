@@ -97,7 +97,10 @@ export interface SubIncident {
   type: string;
   sev: "high" | "medium" | "low";
   note?: string;
+  /** Heure « HH:MM » du rattachement, à l'heure du serveur. Voir `createdAt`. */
   time: string;
+  /** Instant du rattachement (ISO) — absent des lignes écrites avant ce champ. */
+  createdAt?: string;
   /** Localisation propre du sous-incident [lng, lat] (optionnel). */
   ll?: [number, number];
   /** Bilan humain propre au sous-incident (optionnel). */
@@ -492,7 +495,10 @@ export interface IncidentVictim extends PersonIdentity {
 }
 
 export interface FeedItem {
+  /** Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`. */
   time: string;
+  /** Instant de l'événement (ISO) — absent des lignes écrites avant ce champ. */
+  at?: string;
   c: string;
   txt: string;
   /**

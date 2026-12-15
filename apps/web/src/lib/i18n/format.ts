@@ -85,3 +85,22 @@ export function formatDayTime(v: Instant, lang?: Lang): string {
     }) ?? "—"
   );
 }
+
+/** « 13 déc. » : le jour sans l'année. */
+export function formatDayShort(v: Instant, lang?: Lang): string {
+  return instant(v)?.toLocaleDateString(localeOf(lang), { day: "numeric", month: "short" }) ?? "—";
+}
+
+/** Le même jour que `now`, à l'heure du poste. */
+export function isToday(v: Instant, now: Instant = new Date()): boolean {
+  const d = instant(v);
+  return d !== null && d.toDateString() === instant(now)?.toDateString();
+}
+
+/** « 14:05 » aujourd'hui, « 13 déc., 14:05 » un autre jour, avec l'année si ce n'est pas la même. */
+export function formatWhen(v: Instant, lang?: Lang, now: Instant = new Date()): string {
+  const d = instant(v);
+  if (!d) return "—";
+  if (isToday(d, now)) return formatTime(d, lang);
+  return d.getFullYear() === instant(now)?.getFullYear() ? formatDayTime(d, lang) : formatDateTime(d, lang);
+}

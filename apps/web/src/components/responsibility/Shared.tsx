@@ -17,6 +17,7 @@ import type { components } from "@/lib/api-client/openapi";
 import { HREF } from "@/lib/nav";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { EventTime } from "@/components/ui/EventTime";
 
 /**
  * Mode SUPERVISION : le tableau de bord est consulté par un superviseur (le
@@ -329,8 +330,8 @@ export function BlockTitle({ title, count, actions }: { title: string; count?: n
   );
 }
 
-/** Incidents qui engagent l'entité : identifiant, titre, heure. */
-export function IncidentRows({ items }: { items: readonly { id: string; titre: string; time: string }[] }) {
+/** Incidents qui engagent l'entité : identifiant, titre, déclaration. */
+export function IncidentRows({ items }: { items: readonly { id: string; titre: string; time: string; createdAt?: string }[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {items.map((i) => (
@@ -338,7 +339,7 @@ export function IncidentRows({ items }: { items: readonly { id: string; titre: s
           <Icon path={UI_ICONS.alert} size={15} className="shrink-0 text-fg-3" />
           <span className="shrink-0 font-mono text-xs text-fg-2">{i.id}</span>
           <span dir="auto" className="min-w-0 flex-1 truncate text-[13px] text-fg [text-align:match-parent]">{i.titre}</span>
-          <span className="shrink-0 font-mono text-xs text-fg-3">{i.time}</span>
+          <EventTime at={i.createdAt} time={i.time} className="shrink-0 font-mono text-xs text-fg-3" />
         </li>
       ))}
     </ul>

@@ -165,8 +165,8 @@ export interface Engagement {
   issuer?: string;
   /** Temps de trajet estimé à l'émission, en minutes. */
   etaMin?: number;
-  /** Heure d'émission « HH:MM », ou « — ». */
-  time: string;
+  /** Instant d'émission (ISO). */
+  at: string;
 }
 
 /** Entrée du journal de l'assistant IA (audit : chaque échange est tracé, §6.17). */

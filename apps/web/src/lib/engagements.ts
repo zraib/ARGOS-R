@@ -12,12 +12,6 @@ import type { Engagement } from "@/lib/store/shared";
 
 const OUVERTS = new Set<Mission["state"]>(["issued", "accepted", "in_progress"]);
 
-function heure(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
 /** Un engagement par unité : l'ordre ouvert le plus récent qui la désigne. */
 export function engagementsFromMissions(missions: readonly Mission[]): Engagement[] {
   const parUnite = new Map<string, Engagement>();
@@ -34,7 +28,7 @@ export function engagementsFromMissions(missions: readonly Mission[]): Engagemen
       state: m.state as Engagement["state"],
       ...(m.from.userId ? { issuer: m.from.userId } : {}),
       ...(typeof m.payload.etaMin === "number" ? { etaMin: m.payload.etaMin } : {}),
-      time: heure(m.issuedAt),
+      at: m.issuedAt,
     });
   }
   return [...parUnite.values()];

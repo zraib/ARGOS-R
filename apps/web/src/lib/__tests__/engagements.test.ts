@@ -35,7 +35,7 @@ describe("engagements lus sur les missions « ordre »", () => {
     ]);
     expect(rest).toEqual([]);
     expect(e).toMatchObject({ id: "recent", unitId: "U1", incidentId: "INC-1", state: "issued", issuer: "M-1", etaMin: 42 });
-    expect(e.time).toMatch(/^\d{2}:\d{2}$/);
+    expect(e.at).toBe("2026-01-01T09:00:00Z");
   });
 
   it("ignore les demandes de moyens et les transferts", () => {

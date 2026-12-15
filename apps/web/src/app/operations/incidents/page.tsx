@@ -16,7 +16,7 @@ import { Table, TD, TD_MONO, TD_MUTED, TR } from "@/components/ui/Table";
 import { KPI_ICONS, UI_ICONS } from "@/lib/icons";
 import { sevBadge, stBadge, typeIcon, typeLabel } from "@/lib/helpers";
 import { canArchiveIncident, canEditIncident, canReportIncident, isSuperAdmin } from "@/lib/roles";
-import { compareIncidentDate, formatIncidentHour, isActiveIncident } from "@/lib/derive";
+import { compareIncidentDate, formatIncidentWhen, isActiveIncident } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, IncidentStatus } from "@/lib/types";
@@ -33,6 +33,7 @@ import { SubIncidentTree } from "@/app/operations/incidents/_parts/SubIncidentTr
 import { SubIncidentWizard } from "@/app/operations/incidents/_parts/SubIncidentWizard";
 import { StatusConfirm } from "@/app/operations/incidents/_parts/StatusConfirm";
 import { HREF, incidentHref } from "@/lib/nav";
+import { EventTime } from "@/components/ui/EventTime";
 
 type Tab = "active" | "archived";
 type SortKey = "time" | "sev" | "type";
@@ -442,7 +443,7 @@ export default function IncidentsPage() {
                       <td className={TD}><Badge type={sb.type} label={sb.label} /></td>
                       <td className={TD}>{statusControl(i)}</td>
                       <td className={TD}>{evolution(i) ?? <span className="text-xs text-fg-3">—</span>}</td>
-                      <td className={`${TD_MONO} whitespace-nowrap`}>{formatIncidentHour(i)}</td>
+                      <td className={TD_MONO}><EventTime stack at={i.createdAt} time={formatIncidentWhen(i)} /></td>
                       <td className={TD}>
                         <div className="flex items-center justify-end gap-0.5">{rowActions(i)}</div>
                       </td>
@@ -482,7 +483,7 @@ export default function IncidentsPage() {
                     </div>
                     <div className="min-w-0">
                       <dt className={MICRO}>{t.col_time}</dt>
-                      <dd className="truncate font-mono text-xs text-fg-2">{formatIncidentHour(i)}</dd>
+                      <dd className="truncate font-mono text-xs text-fg-2">{formatIncidentWhen(i)}</dd>
                     </div>
                     <div className="min-w-0">
                       <dt className={MICRO}>{t.h_typev}</dt>
