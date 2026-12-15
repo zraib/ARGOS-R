@@ -12,7 +12,7 @@ export const SHELL_EN: ShellDict = {
   launcher_globe: "Operational globe",
   m_active_incidents: "Active incidents",
   m_critical: "Critical",
-  m_quakes: "Earthquakes tracked",
+  m_quakes: "Earthquakes, 24 h",
   m_units_ready: "Units ready",
   m_mag_max: "Max. magnitude",
   m_beds_free_short: "Free beds",

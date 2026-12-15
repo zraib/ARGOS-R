@@ -24,7 +24,8 @@ import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
 import { itemVisible, navItem, navLabel, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
-import { fmtUTC, magClass } from "@/app/anticipation/_parts/quakes";
+import { pointInMorocco } from "@/lib/map/morocco";
+import { fmtUTC, magClass, quakesLast24h } from "@/app/anticipation/_parts/quakes";
 import { EventTime } from "@/components/ui/EventTime";
 
 /**
@@ -130,6 +131,7 @@ export function WatchOverview() {
   const depuis = orsec?.activation.since ?? null;
 
   // --- séismes : le plus fort, puis les plus récents ---
+  const quakesFeed = useArgos((s) => s.quakesFeed);
   const strongest = useMemo(() => (quakes.length ? quakes.reduce((x, y) => (y.mag > x.mag ? y : x)) : null), [quakes]);
   const recents = useMemo(
     () =>
@@ -139,10 +141,8 @@ export function WatchOverview() {
         .slice(0, RECENTS),
     [quakes, strongest],
   );
-  const last24 = useMemo(() => {
-    const cut = Date.now() - 24 * 3600 * 1000;
-    return quakes.filter((q) => new Date(q.time).getTime() >= cut).length;
-  }, [quakes]);
+  const last24 = useMemo(() => quakesLast24h(quakes).length, [quakes]);
+  const national = useMemo(() => quakes.filter((q) => pointInMorocco(q.lon, q.lat)).length, [quakes]);
   const liste = strongest ? [strongest, ...recents] : [];
 
   return (
@@ -223,13 +223,13 @@ export function WatchOverview() {
           loading ? (
             <p role="status" className="py-8 text-center text-[13px] text-fg-3">{a.watch.quakes_loading}</p>
           ) : (
-            <EmptyState label={a.watch.quakes_empty} />
+            <EmptyState label={quakesFeed === "down" ? a.seis.down : a.watch.quakes_empty} />
           )
         ) : (
           <div className="flex flex-col gap-3">
             <dl className="grid grid-cols-3 gap-2">
-              <Chiffre label={a.watch.quakes_count} value={fmt.n(quakes.length)} />
               <Chiffre label={a.watch.quakes_24h} value={fmt.n(last24)} />
+              <Chiffre label={a.seis.national_count} value={fmt.n(national)} />
               <Chiffre label={a.watch.quakes_strongest} value={strongest ? `M ${strongest.mag.toFixed(1)}` : "—"} />
             </dl>
             <ul className="flex flex-col">

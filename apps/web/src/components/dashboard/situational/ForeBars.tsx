@@ -14,19 +14,18 @@ import {
 import { Icon } from "@/components/dashboard/situational/Icon";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 
-export function ForeBars({ forecasts, generatedAt, debug }: {
+export function ForeBars({ forecasts, debug }: {
   forecasts: SituationalForecasts;
-  generatedAt: number;
   debug?: { _debugLitsTot?: number; _debugLitsOcc?: number };
 }) {
   const m = useModules();
   const a = m.anticipation;
   const fmt = useFormat();
   const duree = (min: number) => fmtDur(min, a.pred);
-  const heureDans = (min: number) => fmt.time(generatedAt + min * 60 * 1000);
+  const heureDans = (min: number) => fmt.when(forecasts.computedAt + min * 60 * 1000);
   // Temps avant saturation. Réseau stable : la barre suit l'occupation globale
   // RÉELLE (100 − marge) et sa couleur la marge — vert à partir de 25 %, ambre
-  // de 15 à 25 %, neutre en dessous.
+  // de 15 à 25 %, rouge en dessous.
   const TTG = (() => {
     const disp = typeof debug?._debugLitsTot === "number" && typeof debug?._debugLitsOcc === "number"
       ? debug._debugLitsTot - debug._debugLitsOcc
@@ -43,7 +42,7 @@ export function ForeBars({ forecasts, generatedAt, debug }: {
         main: m.situational.fb_network_stable,
         sub,
         pct: Math.max(5, Math.min(100, occPct ?? 15)),
-        tone: (margePct ?? 100) >= 25 ? ("nominal" as ToneFill) : (margePct ?? 100) >= 15 ? ("tendu" as ToneFill) : ("neutre" as ToneFill),
+        tone: (margePct ?? 100) >= 25 ? ("nominal" as ToneFill) : (margePct ?? 100) >= 15 ? ("tendu" as ToneFill) : ("critique" as ToneFill),
       };
     }
     if (forecasts.ttgMinutes <= 30) {
@@ -55,13 +54,20 @@ export function ForeBars({ forecasts, generatedAt, debug }: {
     return { main: saturationAt, sub: tpl(m.situational.fb_in, { d: duree(forecasts.ttgMinutes) }), pct: Math.min(100, Math.max(15, occPct ?? 35)), tone: "neutre" as ToneFill };
   })();
 
-  const NSAT = !forecasts.nextSat
-    ? { main: m.situational.fb_network_controlled, sub: m.situational.fb_no_hospital_at_risk, pct: 20, tone: "nominal" as ToneFill }
-    : forecasts.nextSat.alreadySat
-      ? { main: tpl(m.situational.fb_saturated, { h: forecasts.nextSat.nom }), sub: tpl(m.situational.fb_pct_now, { p: Math.round(forecasts.nextSat.occPctNow * 100) }), pct: 95, tone: "critique" as ToneFill }
-      : forecasts.nextSat.minutesUntilSat <= 30
-        ? { main: `${forecasts.nextSat.nom} · ${heureDans(forecasts.nextSat.minutesUntilSat)}`, sub: tpl(m.situational.fb_pct_in, { p: Math.round(forecasts.nextSat.occPctNow * 100), d: duree(forecasts.nextSat.minutesUntilSat) }), pct: Math.max(0, Math.min(100, forecasts.nextSat.occPctNow * 100)) + 10, tone: "tendu" as ToneFill }
-        : { main: `${forecasts.nextSat.nom} · ${heureDans(forecasts.nextSat.minutesUntilSat)}`, sub: tpl(m.situational.fb_pct, { p: Math.round(forecasts.nextSat.occPctNow * 100) }), pct: Math.max(0, Math.min(100, forecasts.nextSat.occPctNow * 100)), tone: "neutre" as ToneFill };
+  // La jauge montre l'occupation du moment, le texte l'estimation.
+  const NSAT = (() => {
+    const h = forecasts.nextSat;
+    if (!h) return { main: m.situational.fb_network_controlled, sub: m.situational.fb_no_hospital_at_risk, pct: 0, tone: "nominal" as ToneFill };
+    const p = Math.round(h.occPctNow * 100);
+    if (h.alreadySat) return { main: tpl(m.situational.fb_saturated, { h: h.nom }), sub: tpl(m.situational.fb_pct_now, { p }), pct: p, tone: "critique" as ToneFill };
+    const lointaine = h.minutesUntilSat >= 48 * 60;
+    return {
+      main: lointaine ? h.nom : `${h.nom} · ${heureDans(h.minutesUntilSat)}`,
+      sub: lointaine ? tpl(m.situational.fb_pct_beyond, { p }) : tpl(m.situational.fb_pct_in, { p, d: duree(h.minutesUntilSat) }),
+      pct: p,
+      tone: (h.minutesUntilSat <= 120 ? "critique" : p >= 75 ? "tendu" : "nominal") as ToneFill,
+    };
+  })();
 
   // Tension à 6 h RÉELLE : admissions attendues (55 % du flux 6 h) rapportées
   // à la capacité mobilisable sous 6 h (35 % des lits disponibles). Seuils de
@@ -84,16 +90,24 @@ export function ForeBars({ forecasts, generatedAt, debug }: {
       };
     }
     if (besoin.nombre >= 3) {
-      return { main: tpl(m.situational.fb_hmc_needed, { n: besoin.nombre }), sub: tpl(m.situational.fb_hmc_beds, { n: fmt.n(besoin.litsTotal), u: fmt.n(besoin.litsParHMC) }), pct: Math.max(80, Math.min(100, tension6h ?? 92)), tone: "critique" as ToneFill };
+      return { main: tpl(m.situational.fb_hmc_needed, { n: besoin.nombre }), sub: tpl(m.situational.fb_hmc_beds, { n: fmt.n(besoin.litsTotal), u: fmt.n(besoin.litsParHMC) }), pct: Math.min(100, tension6h ?? 100), tone: "critique" as ToneFill };
     }
-    return { main: tpl(m.situational.fb_hmc_recommended, { n: besoin.nombre }), sub: tpl(m.situational.fb_beds, { n: fmt.n(besoin.litsTotal) }), pct: Math.max(50, Math.min(90, tension6h ?? 65)), tone: "tendu" as ToneFill };
+    return { main: tpl(m.situational.fb_hmc_recommended, { n: besoin.nombre }), sub: tpl(m.situational.fb_beds, { n: fmt.n(besoin.litsTotal) }), pct: Math.min(100, tension6h ?? 100), tone: "tendu" as ToneFill };
   })();
 
-  const REDIR = forecasts.redirection.nHopitaux >= 3
-    ? { main: tpl(m.situational.fb_redirectable_beds, { n: fmt.n(forecasts.redirection.litsRedirigeables) }), sub: tpl(m.situational.fb_chu_switchable, { n: forecasts.redirection.nHopitaux }), pct: Math.max(0, Math.min(100, (forecasts.redirection.litsRedirigeables / 500) * 100)), tone: "nominal" as ToneFill }
-    : forecasts.redirection.nHopitaux === 0
-      ? { main: m.situational.fb_no_switch, sub: tpl(m.situational.fb_theoretical_beds, { n: fmt.n(forecasts.redirection.litsRedirigeables) }), pct: 88, tone: "critique" as ToneFill }
-      : { main: tpl(m.situational.fb_beds_chu, { n: fmt.n(forecasts.redirection.litsRedirigeables), c: forecasts.redirection.nHopitaux }), sub: m.situational.fb_switch_limited, pct: 50, tone: "neutre" as ToneFill };
+  // Part des lits libres du pays situés dans un hôpital qui peut encore recevoir.
+  const REDIR = (() => {
+    const { nHopitaux, litsRedirigeables } = forecasts.redirection;
+    const libres = Math.max(0, (debug?._debugLitsTot ?? 0) - (debug?._debugLitsOcc ?? 0));
+    const pct = libres > 0 ? Math.round((litsRedirigeables / libres) * 100) : 0;
+    if (nHopitaux === 0) return { main: m.situational.fb_no_switch, sub: undefined, pct, tone: "critique" as ToneFill };
+    return {
+      main: tpl(m.situational.fb_redirectable_beds, { n: fmt.n(litsRedirigeables) }),
+      sub: tpl(m.situational.fb_receiving, { n: fmt.n(nHopitaux) }),
+      pct,
+      tone: (nHopitaux >= 3 ? "nominal" : "tendu") as ToneFill,
+    };
+  })();
 
   const rows: Array<BarRow & { id: string }> = [
     { id: "ttg", icon: "clock", label: m.situational.fb_ttg, main: TTG.main, sub: TTG.sub, pct: Math.min(100, TTG.pct), tone: TTG.tone },

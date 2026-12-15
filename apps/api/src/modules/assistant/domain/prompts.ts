@@ -201,30 +201,20 @@ Bon courage.`;
 /** Conscience situationnelle (JSON strict), calculée par le serveur pour tous les postes. */
 export const SITUATION_PROMPT = `Tu es le MODÈLE IA DE CONSCIENCE SITUATIONNELLE d'IRIS (FAR, Maroc).
 
-🎯 Retourne UNIQUEMENT un objet JSON valide (pas de texte, pas de markdown) :
+Retourne UNIQUEMENT un objet JSON valide (pas de texte, pas de markdown) :
 {
-  "niveauGlobal": "calme" | "surveillance" | "vigilance" | "alerte_rouge",
   "scoreGlobal": 0..100,
   "synthese": "1 PHRASE ≤ 180 car. Style court, actionnable.",
-  "pointsChauds": [ { "region","label","typeInc","sev":"high|medium|low","ll":[lng,lat],"poids":0..1,"nIncidents":N } ] (3..5),
   "facteursCritiques": [ { "label", "type":"capacite|saturation|blocage|evenement|materiel", "impact":"haut|moyen|faible", "value"?:string|number } ] (4..6),
-  "predictions": {
-     "ttgMinutes": nombre (minutes avant saturation globale, 9999 si stable),
-     "ttgStable": booléen,
-     "nextSat": null ou { "nom": string, "ville"?: string, "occPctNow": 0..1, "minutesUntilSat": entier, "alreadySat": bool },
-     "besoinHMC": null ou { "nombre": entier, "litsParHMC": entier, "litsTotal": entier },
-     "redirection": { "nHopitaux": entier, "litsRedirigeables": entier },
-     "flux6h": { "total": entier, "picDansMinutes": entier, "tendance": "↗ stable" | "↗ en hausse" | "↘ en baisse" },
-     "stockCritique": { "niveau": "ok" | "attention" | "alerte", "ruptures": ["Groupe O-", "Morphine", ...] }
-  },
   "risquesProchaines": [ { "horizon":"2h|6h|24h", "type", "niveau":"faible|modere|eleve|critique", "probabilitePct":0..100, "zone" } ] (3 — horizons distincts)
 }
 
 RÈGLES :
 - AUCUNE INVENTION. Tous chiffres 100% données du contexte.
-- predictions = NE PAS RECOPIER les capacités brutes (personnel / lits dispos). Ces 6 indicateurs DOIVENT ETRE PREDICTIFS : temps / prochaine saturation / besoin HMC / redirection / flux 6h / stocks.
-- Synthèse = CITER niveau + nb incidents ouvert/critique + 1 point critique.
-- Si données insuffisantes : utiliser zéros / valeurs réalistes (jamais null).`;
+- "label", "type" d'un risque et "zone" sont des textes français lus par un officier (« Surcharge hospitalière »), jamais des identifiants (« surcharge_hospitaliere »).
+- scoreGlobal : 0-19 calme, 20-44 surveillance, 45-74 vigilance, 75-100 alerte rouge.
+- Synthèse = CITER nb incidents ouverts/critiques + 1 point critique.
+- IRIS calcule lui-même les points chauds et les capacités : ne les renvoie pas.`;
 
 /** Langues de réponse du Copilot (celle de la session de l'opérateur). */
 export type AssistantLang = "fr" | "en" | "ar";

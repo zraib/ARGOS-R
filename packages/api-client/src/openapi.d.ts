@@ -5540,11 +5540,11 @@ export interface components {
             /** @description Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte. */
             value?: string | number;
             /**
-             * @description Nature d'une valeur numérique : pourcentage en points (`pct`) ou variation
-             *     en points, signée (`delta_pct`). Sans elle, un nombre est un compte.
+             * @description Nature d'une valeur numérique : pourcentage en points (`pct`). Sans elle,
+             *     un nombre est un compte.
              * @enum {string}
              */
-            unit?: "delta_pct" | "pct";
+            unit?: "pct";
             linkedIncidentIds?: string[];
             linkedHospitalIds?: string[];
         };
@@ -7636,6 +7636,8 @@ export interface components {
             _debugLitsOcc?: number;
         };
         SituationalForecasts: {
+            /** @description Heure du calcul de ces chiffres : les délais ci-dessous partent de là, même quand la synthèse du modèle est plus ancienne. */
+            computedAt: number;
             /** @description ⏱️ Temps avant saturation globale estimée (minutes). Infini → MAX_SAFE + flag. */
             ttgMinutes: number;
             /** @description Drapeau si situation stable (temps infini → vrai). */
@@ -7663,7 +7665,6 @@ export interface components {
             /** @description 📈 Flux patients prédit 6 prochaines heures. */
             flux6h: {
                 total: number;
-                picDansMinutes: number;
                 /** @enum {string} */
                 tendance: "↗ en hausse" | "↗ stable" | "↘ en baisse";
             };

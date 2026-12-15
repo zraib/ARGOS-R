@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Hospital, Incident, Unit } from "@/modules/domain/domain.service";
+import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { RiskContext } from "@/modules/domain/risk.types";
 import { computeSituationalAwarenessFallback, parseSituation, situationPrompt } from "@/modules/assistant/forecasts/situation";
@@ -90,11 +91,40 @@ describe("situation — moteur de règles : des phrases du dictionnaire, jamais 
   });
 
   it("facteurs critiques : la valeur est un nombre, sa nature est dite", () => {
-    const sa = calcul({ incidents: [inc("A"), inc("B")], hospitals: [hop("CHU Hassan II", { occ: 93 })], units: [{ id: "U1", readiness: 0.2 } as Unit] });
+    const sa = calcul({ incidents: [inc("A"), inc("B")], hospitals: [hop("CHU Hassan II", { occ: 93 })], units: [{ id: "U1", readiness: 20 } as Unit] });
     const facteurs = Object.fromEntries(sa.facteursCritiques.map((f) => [cle(f.label), f]));
     expect(facteurs.fac_hospital_load).toMatchObject({ label: { key: "fac_hospital_load", vars: { nom: "CHU Hassan II", ville: "Agadir" } }, value: 93, unit: "pct", impact: "haut" });
     expect(facteurs.fac_critical_many).toMatchObject({ value: 2, impact: "haut" });
     expect(facteurs.fac_readiness_low).toMatchObject({ value: 20, unit: "pct", impact: "haut" });
+  });
+
+  it("parts régionales : pondérées par la gravité, elles font 100 % toutes régions confondues", () => {
+    const sa = calcul({ incidents: [inc("A"), inc("B"), inc("C", { region: "Oriental", sev: "medium" }), inc("D", { region: "Rabat-Salé-Kénitra", sev: "low" })] });
+    expect(sa.pointsChauds.map((p) => [p.region, Math.round(p.poids * 100)])).toEqual([["Souss-Massa", 80], ["Oriental", 16], ["Rabat-Salé-Kénitra", 4]]);
+  });
+
+  it("saturation : le délai suit les admissions attendues dans la région, jamais une pente fixe", () => {
+    const evolution = [{ d: "30/11", opened: 2, closed: 0 }, { d: "01/12", opened: 2, closed: 0 }];
+    const avec = (hospitals: Hospital[]) =>
+      computeSituationalAwarenessFallback({ incidents: [inc("A")], hospitals, units: [], dashStats: { evolution } as DashStats, now: NOW }).predictions;
+    // 12 patients par jour, 55 % hospitalisés : 6,6 lits par jour pour la région.
+    const agadir = hop("Agadir", { region: "Souss-Massa", occ: 93 });
+    const rabat = hop("Rabat", { region: "Rabat-Salé-Kénitra", occ: 94 });
+    expect(avec([rabat]).nextSat).toMatchObject({ id: "Rabat", minutesUntilSat: 48 * 60 });
+    expect(avec([rabat, agadir]).nextSat).toMatchObject({ id: "Agadir", alreadySat: false, minutesUntilSat: 437 });
+    expect(avec([rabat, agadir, hop("Plein", { region: "Oriental", occ: 97 })]).nextSat).toMatchObject({ id: "Plein", alreadySat: true, minutesUntilSat: 0 });
+  });
+
+  it("saturation lointaine : aucun risque hospitalier annoncé à 2 h", () => {
+    const sa = calcul({ incidents: [inc("A")], hospitals: [hop("Rabat", { region: "Rabat-Salé-Kénitra", occ: 93 })] });
+    expect(sa.risquesProchaines.map((r) => cle(r.type))).not.toContain("risk_hospital_sat");
+    expect(sa.facteursCritiques.map((f) => cle(f.label))).toContain("fac_hospital_load");
+  });
+
+  it("déclarations en hausse : deux comptes, pas un pourcentage", () => {
+    const evolution = [1, 1, 5, 8].map((opened, i) => ({ d: `${i}`, opened, closed: 0 }));
+    const sa = computeSituationalAwarenessFallback({ incidents: [inc("A")], hospitals: [], units: [], dashStats: { evolution } as DashStats, now: NOW });
+    expect(sa.facteursCritiques.find((f) => cle(f.label) === "fac_worsening")).toMatchObject({ label: { vars: { n: 2 } }, value: 13 });
   });
 
   it("ruptures de stock : la désignation est une donnée, l'état une phrase", () => {
@@ -127,6 +157,32 @@ describe("situation — réponse du modèle : texte libre gardé, repli sur les 
     expect(sa).toMatchObject({ fromAI: true, synthese: "Vigilance : crue en cours dans le Souss.", modelName: "qwen2.5:14b" });
     expect(sa?.facteursCritiques[0]).toMatchObject({ label: "Routes coupées", value: "3 axes" });
     expect(sa?.risquesProchaines[1]).toMatchObject({ type: { key: "risk_generic" }, zone: { key: "zone_national" } });
+  });
+
+  it("les chiffres restent ceux des règles, même si le modèle en envoie d'autres", () => {
+    const region = { region: "Marrakech-Safi", poids: 0.67, nIncidents: 1 };
+    const sa = parseSituation(
+      JSON.stringify({ scoreGlobal: 85, niveauGlobal: "calme", pointsChauds: [region, region], predictions: { besoinHMC: { nombre: 50, litsParHMC: 20, litsTotal: 100 } } }),
+      regles,
+      "m",
+    )!;
+    expect(sa.pointsChauds).toEqual(regles.pointsChauds);
+    expect(sa.predictions).toEqual(regles.predictions);
+    expect(sa).toMatchObject({ scoreGlobal: 85, niveauGlobal: "alerte_rouge" });
+  });
+
+  it("un identifiant rendu à la place d'un texte devient une phrase ; un risque par horizon", () => {
+    const sa = parseSituation(
+      JSON.stringify({
+        facteursCritiques: [{ label: "nouvel_incident" }, { label: "surcharge_hospitaliere" }],
+        risquesProchaines: [{ horizon: "2h", type: "surcharge_hospitaliere" }, { horizon: "2h", type: "Crue" }],
+      }),
+      regles,
+      "m",
+    )!;
+    expect(sa.facteursCritiques.map((f) => f.label)).toEqual(["Nouvel incident", { key: "fac_hospital_tension" }]);
+    expect(sa.risquesProchaines.map((r) => r.horizon)).toEqual(["2h", "6h", "24h"]);
+    expect(sa.risquesProchaines[0].type).toEqual({ key: "risk_hospital_sat" });
   });
 
   it("sans synthèse rédigée, celle du moteur est gardée", () => {

@@ -21,6 +21,7 @@ import type {
   Hotspot,
   NextRisk,
   SaText,
+  SaTextKey,
   SituationalAwareness,
   SituationalForecasts,
 } from "@/modules/assistant/forecasts/situation.types";
@@ -45,6 +46,14 @@ function pickLL<T extends string>(v: unknown, list: readonly T[]): T | null {
 // variables. L'écran l'écrit dans la langue de l'interface — et la réécrit
 // quand l'opérateur change de langue, sans nouveau calcul.
 // ============================================================
+/** Le niveau se déduit toujours du score : « calme » et 85 sur 100 ne peuvent pas cohabiter. */
+function niveauDuScore(score: number): GlobalAlertLevel {
+  return score >= 75 ? "alerte_rouge" : score >= 45 ? "vigilance" : score >= 20 ? "surveillance" : "calme";
+}
+
+/** Au-delà, une estimation de saturation n'a plus de sens : l'écran écrit « pas avant 48 h ». */
+const HORIZON_SATURATION_MIN = 48 * 60;
+
 export function computeSituationalAwarenessFallback(input: {
   incidents: Incident[];
   hospitals: Hospital[];
@@ -70,15 +79,12 @@ export function computeSituationalAwarenessFallback(input: {
     : 0;
   const hospitalSat = Math.round(worstOccPct * 22);
   const readinessAvg = units.length
-    ? units.reduce((s, u) => s + (Number.isFinite(u.readiness) ? u.readiness : 0.5), 0) / units.length
+    ? units.reduce((s, u) => s + (Number.isFinite(u.readiness) ? u.readiness / 100 : 0.5), 0) / units.length
     : 0.5;
   const readinessPen = Math.round((1 - clamp01(readinessAvg)) * 15);
   const scoreGlobal = Math.max(0, Math.min(100, severity + hospitalSat + readinessPen));
 
-  const niveauGlobal: GlobalAlertLevel =
-    scoreGlobal >= 75 ? "alerte_rouge" :
-    scoreGlobal >= 45 ? "vigilance" :
-    scoreGlobal >= 20 ? "surveillance" : "calme";
+  const niveauGlobal = niveauDuScore(scoreGlobal);
 
   // ---------- PRÉDICTIONS EXCLUSIVES (ZÉRO redondance KPI dashboard) ----------
   // Base occupancy + capacity
@@ -101,37 +107,32 @@ export function computeSituationalAwarenessFallback(input: {
     : litsOccPct >= 0.95 ? 0 : 9999;
   const ttgStable = ttgMinutes >= 9999 || litsOccPct < 0.5;
 
-  // --- #2) Prochain hôpital le plus proche de saturation ---
-  let nextSat: SituationalForecasts["nextSat"] | undefined;
-  if (hospitals.length) {
-    const ranked = hospitals
-      .filter((h) => h.lits > 0)
-      .map((h) => {
-        const occ = h.occ / h.lits;
-        const alreadySat = occ >= 0.95;
-        // Tendance simple (proxy: aggravation + sévérité régionale)
-        const deltaPerMin = alreadySat
-          ? 0
-          : Math.max(0, (0.0005 + (worstOccPct > 0.7 ? 0.0008 : 0)));
-        const minutesUntilSat = alreadySat ? 0 : Math.max(0, Math.round((0.95 - occ) / Math.max(0.00001, deltaPerMin)));
-        // Score proximité sat
-        const score = alreadySat ? 1_000_000 + minutesUntilSat : occ * 1_000_000 - minutesUntilSat;
-        return { h, occ, alreadySat, minutesUntilSat, score };
-      })
-      .filter((x) => Number.isFinite(x.occ))
-      .sort((a, b) => b.score - a.score);
-    const top = ranked[0];
-    if (top) {
-      nextSat = {
-        id: top.h.id,
-        nom: top.h.nom,
-        ville: top.h.ville,
-        occPctNow: clamp01(top.occ),
-        minutesUntilSat: Math.min(top.minutesUntilSat, 60 * 48),
-        alreadySat: top.alreadySat,
-      };
-    }
-  }
+  // --- #2) Hôpital qui atteindra le premier 95 % ---
+  // Les admissions attendues du réseau se répartissent entre les régions selon
+  // leurs incidents actifs, puis entre les hôpitaux d'une région selon leurs
+  // lits. Le délai repose donc sur le même flux que « Flux 6 h » et « Temps
+  // avant saturation » : les trois chiffres ne peuvent plus se contredire.
+  const litsParRegion = new Map<string, number>();
+  for (const h of hospitals) litsParRegion.set(h.region ?? "", (litsParRegion.get(h.region ?? "") ?? 0) + Math.max(0, h.lits));
+  const incidentsParRegion = new Map<string, number>();
+  for (const i of openInc) incidentsParRegion.set(i.region?.trim() ?? "", (incidentsParRegion.get(i.region?.trim() ?? "") ?? 0) + 1);
+  const nextSat: SituationalForecasts["nextSat"] | undefined = hospitals
+    .filter((h) => h.lits > 0)
+    .map((h) => {
+      const occ = h.occ / h.lits;
+      // Région non renseignée : rien ne relie l'hôpital aux incidents.
+      const partRegion = h.region ? (incidentsParRegion.get(h.region) ?? 0) / Math.max(1, openInc.length) : 0;
+      const admissionsParMinute = occParMinute * partRegion * (h.lits / Math.max(1, litsParRegion.get(h.region ?? "") ?? 0));
+      const alreadySat = occ >= 0.95;
+      const minutesUntilSat = alreadySat
+        ? 0
+        : admissionsParMinute > 0
+          ? Math.min(HORIZON_SATURATION_MIN, Math.ceil((0.95 * h.lits - h.occ) / admissionsParMinute))
+          : HORIZON_SATURATION_MIN;
+      return { id: h.id, nom: h.nom, ville: h.ville, occ, occPctNow: clamp01(occ), minutesUntilSat, alreadySat };
+    })
+    .sort((a, b) => a.minutesUntilSat - b.minutesUntilSat || b.occ - a.occ)
+    .map(({ occ: _occ, ...reste }) => reste)[0];
 
   // --- #3) Besoin HMC prédictif 6h ---
   const flux6hRaw = Math.round(flux24h / 4); // 25% flux 24h sur 6h
@@ -158,7 +159,6 @@ export function computeSituationalAwarenessFallback(input: {
     ratio >= 1.2 ? "↗ en hausse" : ratio <= 0.8 ? "↘ en baisse" : "↗ stable";
   const flux6h: SituationalForecasts["flux6h"] = {
     total: Math.max(0, flux6hRaw),
-    picDansMinutes: openHigh > 0 ? 30 : ratio >= 1.2 ? 75 : 140, // heure pic prédite
     tendance: tendanceFlux,
   };
 
@@ -208,6 +208,7 @@ export function computeSituationalAwarenessFallback(input: {
   };
 
   const predictions: SituationalForecasts = {
+    computedAt: time,
     ttgMinutes: ttgStable ? 9999 : Math.min(ttgMinutes, 60 * 72),
     ttgStable,
     nextSat,
@@ -226,29 +227,28 @@ export function computeSituationalAwarenessFallback(input: {
     if (!byRegion.has(r)) byRegion.set(r, []);
     byRegion.get(r)!.push(i);
   }
+  // Poids d'une région : ses incidents, pondérés par leur gravité. `poids` est
+  // sa PART du total national (toutes régions) : l'ensemble fait 100 %.
+  const pese = (list: Incident[]) => list.reduce((s, i) => s + (i.sev === "high" ? 1 : i.sev === "medium" ? 0.4 : 0.1), 0);
+  const poidsTotal = pese(openInc);
   const pointsChauds: Hotspot[] = [...byRegion.entries()]
     .map(([region, list]) => {
-      const nHigh = list.filter((i) => i.sev === "high").length;
-      const nMed = list.filter((i) => i.sev === "medium").length;
-      const poids = clamp01((nHigh * 1 + nMed * 0.4) / 4);
-      const top1 = list.reduce<Incident>((acc, cur) => {
-        const w = (x: Incident) => (x.sev === "high" ? 3 : x.sev === "medium" ? 1.2 : 0.5);
-        return w(cur) > w(acc) ? cur : acc;
-      }, list[0]);
-      const sev: "high" | "medium" | "low" = nHigh > 0 ? "high" : nMed > 0 ? "medium" : "low";
+      const top1 = list.find((i) => i.sev === "high") ?? list.find((i) => i.sev === "medium") ?? list[0];
       return {
         id: `hs-${encodeURIComponent(region)}-${time}`,
         label: region,
         region,
         typeInc: top1.type,
-        sev,
+        sev: top1.sev,
         ll: top1.ll,
-        poids,
+        poids: poidsTotal > 0 ? pese(list) / poidsTotal : 0,
         nIncidents: list.length,
       };
     })
     .sort((a, b) => b.poids - a.poids)
     .slice(0, 5);
+  /** Intensité de la région la plus exposée, de 0 à 1 : quatre incidents critiques la saturent. */
+  const intensiteMax = pointsChauds[0] ? clamp01((pointsChauds[0].poids * poidsTotal) / 4) : 0;
 
   // Facteurs critiques
   const facteursCritiques: CriticalFactor[] = [];
@@ -307,51 +307,39 @@ export function computeSituationalAwarenessFallback(input: {
       unit: "pct",
     });
   }
-  const evo = dashStats?.evolution ?? [];
-  if (evo.length >= 4) {
-    const s1 = evo.slice(-2).reduce<number>((a, b) => a + (b.opened ?? 0), 0);
-    const s2 = evo.slice(-4, -2).reduce<number>((a, b) => a + (b.opened ?? 0), 0) || 1;
-    if (s1 / s2 > 1.2) {
-      facteursCritiques.push({
-        id: `fc-evo-${time}`,
-        label: { key: "fac_worsening" },
-        type: "evenement",
-        impact: "haut",
-        value: Math.round((s1 / s2 - 1) * 100),
-        unit: "delta_pct",
-      });
-    } else if (s1 / s2 < 0.85) {
-      facteursCritiques.push({
-        id: `fc-evo-${time}`,
-        label: { key: "fac_improving" },
-        type: "evenement",
-        impact: "faible",
-      });
-    }
+  // Deux comptes plutôt qu'un pourcentage : « +550 % » pour 13 incidents après
+  // 2 affole sans rien apprendre.
+  if (evoBase.length >= 4 && (s1 > s2 * 1.2 || s1 < s2 * 0.85)) {
+    const hausse = s1 > s2;
+    facteursCritiques.push({
+      id: `fc-evo-${time}`,
+      label: { key: hausse ? "fac_worsening" : "fac_improving", vars: { n: s2 } },
+      type: "evenement",
+      impact: hausse ? "haut" : "faible",
+      value: s1,
+    });
   }
   if (facteursCritiques.length === 0) {
     facteursCritiques.push({ id: `fc-neutre-${time}`, label: { key: "fac_none" }, type: "evenement", impact: "faible" });
   }
 
-  // Risques prochaines
-  const risquesProchaines: NextRisk[] = [];
-  const worstHosp = hospitals.reduce<Hospital | null>((acc, h) => {
-    const occ = h.lits > 0 ? h.occ / h.lits : 0;
-    const a = acc && acc.lits ? acc.occ / acc.lits : 0;
-    return occ > a ? h : acc;
-  }, null);
-  if (worstOccPct >= 0.65 && worstHosp) {
-    risquesProchaines.push({
-      horizon: "2h",
+  // Risques imminents : un par horizon, le plus probable.
+  const risques: NextRisk[] = [];
+  // Saturation : à l'horizon que donne le délai estimé, jamais « dans 2 h » pour
+  // un hôpital qui n'y arrivera pas avant deux jours.
+  const horizonSat = !nextSat ? null : nextSat.minutesUntilSat <= 120 ? "2h" : nextSat.minutesUntilSat <= 360 ? "6h" : nextSat.minutesUntilSat <= 1440 ? "24h" : null;
+  if (nextSat && horizonSat) {
+    risques.push({
+      horizon: horizonSat,
       type: { key: "risk_hospital_sat" },
-      niveau: worstOccPct >= 0.85 ? "critique" : "eleve",
-      probabilitePct: Math.round(45 + worstOccPct * 40),
-      zone: worstHosp.ville || { key: "zone_hospital_network" },
+      niveau: nextSat.alreadySat ? "critique" : "eleve",
+      probabilitePct: Math.round(45 + nextSat.occPctNow * 40),
+      zone: nextSat.ville || { key: "zone_hospital_network" },
     });
   }
   const earth = openInc.find((i) => i.type === "earthquake" && i.sev === "high");
   if (earth) {
-    risquesProchaines.push({
+    risques.push({
       horizon: "6h",
       type: { key: "risk_aftershocks" },
       niveau: openHigh >= 2 ? "critique" : "eleve",
@@ -359,19 +347,21 @@ export function computeSituationalAwarenessFallback(input: {
       zone: earth.region || { key: "zone_epicentre" },
     });
   }
-  if (pointsChauds[0] && pointsChauds[0].poids >= 0.55) {
-    risquesProchaines.push({
+  if (pointsChauds[0] && intensiteMax >= 0.55) {
+    risques.push({
       horizon: "24h",
       type: { key: "risk_hot_zone" },
       niveau: pointsChauds[0].sev === "high" ? "eleve" : "modere",
-      probabilitePct: Math.round(50 + pointsChauds[0].poids * 35),
+      probabilitePct: Math.round(50 + intensiteMax * 35),
       zone: pointsChauds[0].region || { key: "zone_unknown" },
     });
   }
-  for (const h of ["2h", "6h", "24h"] as const) {
-    if (risquesProchaines.find((r) => r.horizon === h)) continue;
-    risquesProchaines.push({ horizon: h, type: { key: "risk_stable" }, niveau: "faible", probabilitePct: 20, zone: { key: "zone_national" } });
-  }
+  const risquesProchaines: NextRisk[] = (["2h", "6h", "24h"] as const).map(
+    (horizon) =>
+      risques.filter((r) => r.horizon === horizon).sort((a, b) => b.probabilitePct - a.probabilitePct)[0] ?? {
+        horizon, type: { key: "risk_stable" }, niveau: "faible", probabilitePct: 20, zone: { key: "zone_national" },
+      },
+  );
 
   // Synthèse courte : la phrase du niveau. Le niveau lui-même est écrit
   // au-dessus par l'écran, la phrase ne le répète pas. En alerte rouge elle ne
@@ -399,10 +389,10 @@ export function computeSituationalAwarenessFallback(input: {
     scoreGlobal,
     synthese,
     totalIncidents: openInc.length,
-    pointsChauds: pointsChauds.slice(0, 5),
+    pointsChauds,
     facteursCritiques: facteursCritiques.slice(0, 6),
     predictions,
-    risquesProchaines: risquesProchaines.slice(0, 3),
+    risquesProchaines,
     generatedAt: time,
     fromAI: false,
     ...({ _debugLitsTot: litsTot, _debugLitsOcc: litsOcc } as const),
@@ -444,151 +434,76 @@ function extractJson(text: string): unknown | null {
   return null;
 }
 
+/**
+ * Libellé du modèle. Il rend parfois un identifiant (« surcharge_hospitaliere »)
+ * au lieu d'une phrase : on prend la phrase du dictionnaire qui dit la même
+ * chose, sinon les mots de l'identifiant.
+ */
+function libelle(brut: unknown, max: number, hopital: SaTextKey): SaText | null {
+  const t = typeof brut === "string" ? brut.trim().slice(0, max) : "";
+  if (!t) return null;
+  if (/\s/.test(t) || !t.includes("_")) return t;
+  if (/h[oô]s?pital|hospit/i.test(t)) return { key: hopital };
+  if (/r[eé]plique/i.test(t)) return { key: "risk_aftershocks" };
+  const mots = t.replace(/_+/g, " ").trim().toLowerCase();
+  return mots.charAt(0).toUpperCase() + mots.slice(1);
+}
+
+/**
+ * Partage des rôles : les CHIFFRES (points chauds, anticipations) viennent du
+ * moteur de règles, qui les compte sur les données. Le modèle apporte le score,
+ * la synthèse, les facteurs et les risques. Il répétait une région, donnait des
+ * parts qui dépassaient 100 % et demandait 50 hôpitaux de campagne pour 100
+ * lits : ces champs ne lui sont plus demandés, ni lus s'il les envoie.
+ */
 function sanitizeSA(raw: unknown, fallback: SituationalAwareness): SituationalAwareness {
   if (!raw || typeof raw !== "object") return fallback;
   const r = raw as Record<string, unknown>;
-  const niveauGlobal = pickLL(r.niveauGlobal, ["calme", "surveillance", "vigilance", "alerte_rouge"] as const) ?? fallback.niveauGlobal;
   const scoreGlobal = Math.max(0, Math.min(100, Math.round(numOr(r.scoreGlobal, fallback.scoreGlobal))));
   // Une synthèse rédigée par le modèle est un texte libre, borné ; sinon la phrase du moteur de règles.
   const synthese: SaText = (typeof r.synthese === "string" ? r.synthese.slice(0, 200) : "") || fallback.synthese;
 
-  const pointsChauds: Hotspot[] = Array.isArray(r.pointsChauds)
-    ? (r.pointsChauds as unknown[])
-        .map((h) => {
-          const o = h as Record<string, unknown> | null;
-          if (!o || typeof o !== "object") return null;
-          const region = typeof o.region === "string" ? o.region.slice(0, 60) : null;
-          if (!region) return null;
-          const label = typeof o.label === "string" ? o.label.slice(0, 100) : region;
-          const typeInc = typeof o.typeInc === "string" ? o.typeInc.slice(0, 40) : "incident";
-          const sev = pickLL(o.sev, ["high", "medium", "low"] as const) ?? "medium";
-          const poids = clamp01(numOr(o.poids, 0.5));
-          const llValid = Array.isArray(o.ll) && o.ll.length === 2 && o.ll.every((n) => typeof n === "number");
-          const ll = llValid ? (o.ll as [number, number]) : fallback.pointsChauds[0]?.ll ?? [-7.5, 31.8];
-          const nIncidents = Math.max(0, Math.round(numOr(o.nIncidents, 1)));
-          return {
-            id: `pc-${encodeURIComponent(region)}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            label, region, typeInc, sev, ll, poids, nIncidents,
-          } as Hotspot;
-        })
-        .filter(Boolean) as Hotspot[]
-    : fallback.pointsChauds;
-
   const facteursCritiques: CriticalFactor[] = Array.isArray(r.facteursCritiques)
-    ? (r.facteursCritiques as unknown[])
-        .map((f, idx) => {
-          const o = f as Record<string, unknown> | null;
-          if (!o || typeof o !== "object") return null;
-          const label = typeof o.label === "string" ? o.label.slice(0, 120) : null;
-          if (!label) return null;
-          const type = pickLL(o.type, ["capacite", "saturation", "blocage", "evenement", "materiel"] as const) ?? "evenement";
-          const impact = pickLL(o.impact, ["haut", "moyen", "faible"] as const) ?? "moyen";
-          const value = o.value !== undefined ? (o.value as string | number) : undefined;
-          return { id: `fc-${idx}-${Date.now()}`, label, type, impact, value } as CriticalFactor;
-        })
-        .filter(Boolean) as CriticalFactor[]
-    : fallback.facteursCritiques;
+    ? (r.facteursCritiques as unknown[]).flatMap((f, idx): CriticalFactor[] => {
+        const o = f && typeof f === "object" ? (f as Record<string, unknown>) : null;
+        const label = libelle(o?.label, 120, "fac_hospital_tension");
+        if (!o || !label) return [];
+        const value = typeof o.value === "number" ? o.value : typeof o.value === "string" ? o.value.replace(/_+/g, " ").slice(0, 24) : undefined;
+        return [{
+          id: `fc-${idx}-${Date.now()}`,
+          label,
+          type: pickLL(o.type, ["capacite", "saturation", "blocage", "evenement", "materiel"] as const) ?? "evenement",
+          impact: pickLL(o.impact, ["haut", "moyen", "faible"] as const) ?? "moyen",
+          value,
+        }];
+      })
+    : [];
 
-  const pp = r.predictions && typeof r.predictions === "object" ? (r.predictions as Record<string, unknown>) : null;
-  const pnum = (k: string, d: number) => Math.max(0, Math.round(numOr(pp?.[k], d)));
-  const predictions: SituationalForecasts = pp
-    ? {
-        ttgMinutes: pnum("ttgMinutes", fallback.predictions.ttgMinutes),
-        ttgStable: typeof pp.ttgStable === "boolean" ? pp.ttgStable : fallback.predictions.ttgStable,
-        nextSat: (() => {
-          const o = pp.nextSat && typeof pp.nextSat === "object" ? (pp.nextSat as Record<string, unknown>) : null;
-          if (!o || typeof o.nom !== "string") return fallback.predictions.nextSat;
-          const nom = o.nom.slice(0, 80);
-          const ville = typeof o.ville === "string" ? o.ville.slice(0, 40) : undefined;
-          const occPctNow = clamp01(numOr(o.occPctNow, fallback.predictions.nextSat?.occPctNow ?? 0));
-          const minutesUntilSat = Math.max(0, Math.min(60 * 72, Math.round(numOr(o.minutesUntilSat, fallback.predictions.nextSat?.minutesUntilSat ?? 0))));
-          const alreadySat = typeof o.alreadySat === "boolean" ? o.alreadySat : fallback.predictions.nextSat?.alreadySat ?? false;
-          return { nom, ville, occPctNow, minutesUntilSat, alreadySat };
-        })(),
-        besoinHMC: (() => {
-          const o = pp.besoinHMC && typeof pp.besoinHMC === "object" ? (pp.besoinHMC as Record<string, unknown>) : null;
-          if (!o) return fallback.predictions.besoinHMC;
-          const nombre = Math.max(0, Math.round(numOr(o.nombre, fallback.predictions.besoinHMC?.nombre ?? 0)));
-          const litsParHMC = Math.max(1, Math.round(numOr(o.litsParHMC, fallback.predictions.besoinHMC?.litsParHMC ?? 30)));
-          const litsTotal = Math.max(0, Math.round(numOr(o.litsTotal, nombre * litsParHMC)));
-          return { nombre, litsParHMC, litsTotal };
-        })(),
-        redirection: (() => {
-          const o = pp.redirection && typeof pp.redirection === "object" ? (pp.redirection as Record<string, unknown>) : null;
-          const nHopitaux = Math.max(0, Math.round(numOr(o?.nHopitaux, fallback.predictions.redirection.nHopitaux)));
-          const litsRedirigeables = Math.max(0, Math.round(numOr(o?.litsRedirigeables, fallback.predictions.redirection.litsRedirigeables)));
-          return { nHopitaux, litsRedirigeables };
-        })(),
-        flux6h: (() => {
-          const o = pp.flux6h && typeof pp.flux6h === "object" ? (pp.flux6h as Record<string, unknown>) : null;
-          const total = Math.max(0, Math.round(numOr(o?.total, fallback.predictions.flux6h.total)));
-          const picDansMinutes = Math.max(0, Math.min(60 * 12, Math.round(numOr(o?.picDansMinutes, fallback.predictions.flux6h.picDansMinutes))));
-          const tendance = pickLL(o?.tendance, ["↗ stable", "↗ en hausse", "↘ en baisse"] as const) ?? fallback.predictions.flux6h.tendance;
-          return { total, picDansMinutes, tendance };
-        })(),
-        stockCritique: (() => {
-          const o = pp.stockCritique && typeof pp.stockCritique === "object" ? (pp.stockCritique as Record<string, unknown>) : null;
-          const niveau = pickLL(o?.niveau, ["ok", "attention", "alerte"] as const) ?? fallback.predictions.stockCritique.niveau;
-          const ruptures = Array.isArray(o?.ruptures)
-            ? (o!.ruptures as unknown[]).filter((x) => typeof x === "string").slice(0, 5).map((s) => String(s).slice(0, 40))
-            : fallback.predictions.stockCritique.ruptures;
-          type StockMeta = { nRuptures: number; nHorsService: number; nSousSeuil: number };
-          const fb = fallback.predictions.stockCritique.meta as StockMeta | undefined;
-          const fallbackMeta: StockMeta | undefined = fb
-            ? {
-                nRuptures: Number.isFinite(fb.nRuptures) ? fb.nRuptures : ruptures.length,
-                nHorsService: Number.isFinite(fb.nHorsService) ? fb.nHorsService : 0,
-                nSousSeuil: Number.isFinite(fb.nSousSeuil) ? fb.nSousSeuil : ruptures.length,
-              }
-            : undefined;
-          const fallbackNRupt = fallbackMeta?.nRuptures ?? ruptures.length;
-          const fallbackNHors = fallbackMeta?.nHorsService ?? 0;
-          const fallbackNSous = fallbackMeta?.nSousSeuil ?? ruptures.length;
-          const metaRaw = o?.meta && typeof o.meta === "object" ? (o.meta as Record<string, unknown>) : null;
-          const meta: StockMeta | undefined = fallbackMeta ?? (
-            metaRaw
-              ? {
-                  nRuptures: Math.max(0, Math.round(numOr((metaRaw as { nRuptures?: unknown }).nRuptures, fallbackNRupt))),
-                  nHorsService: Math.max(0, Math.round(numOr((metaRaw as { nHorsService?: unknown }).nHorsService, fallbackNHors))),
-                  nSousSeuil: Math.max(0, Math.round(numOr((metaRaw as { nSousSeuil?: unknown }).nSousSeuil, fallbackNSous))),
-                }
-              : undefined
-          );
-          return { niveau, ruptures, meta };
-        })(),
-      }
-    : fallback.predictions;
-
-  const risquesProchaines: NextRisk[] = Array.isArray(r.risquesProchaines)
-    ? (r.risquesProchaines as unknown[])
-        .map((nr, i) => {
-          const o = nr as Record<string, unknown> | null;
-          if (!o || typeof o !== "object") return null;
-          const horizonArr = ["2h", "6h", "24h"] as const;
-          const horizon = pickLL(o.horizon, horizonArr) ?? horizonArr[i % 3];
-          const type: SaText = typeof o.type === "string" ? o.type.slice(0, 80) : { key: "risk_generic" };
-          const niveau = pickLL(o.niveau, ["faible", "modere", "eleve", "critique"] as const) ?? "modere";
-          const probabilitePct = Math.max(0, Math.min(100, Math.round(numOr(o.probabilitePct, 40))));
-          const zone: SaText = typeof o.zone === "string" ? o.zone.slice(0, 80) : { key: "zone_national" };
-          return { horizon, type, niveau, probabilitePct, zone } as NextRisk;
-        })
-        .filter(Boolean) as NextRisk[]
-    : fallback.risquesProchaines;
+  const HORIZONS = ["2h", "6h", "24h"] as const;
+  const risques: NextRisk[] = Array.isArray(r.risquesProchaines)
+    ? (r.risquesProchaines as unknown[]).flatMap((nr, i): NextRisk[] => {
+        const o = nr && typeof nr === "object" ? (nr as Record<string, unknown>) : null;
+        if (!o) return [];
+        return [{
+          horizon: pickLL(o.horizon, HORIZONS) ?? HORIZONS[i % 3],
+          type: libelle(o.type, 80, "risk_hospital_sat") ?? { key: "risk_generic" },
+          niveau: pickLL(o.niveau, ["faible", "modere", "eleve", "critique"] as const) ?? "modere",
+          probabilitePct: Math.max(0, Math.min(100, Math.round(numOr(o.probabilitePct, 40)))),
+          zone: (typeof o.zone === "string" && o.zone.trim().slice(0, 80)) || { key: "zone_national" },
+        }];
+      })
+    : [];
 
   return {
-    niveauGlobal,
+    ...fallback,
+    niveauGlobal: niveauDuScore(scoreGlobal),
     scoreGlobal,
     synthese,
-    totalIncidents: fallback.totalIncidents,
-    pointsChauds: pointsChauds.slice(0, 5),
-    facteursCritiques: facteursCritiques.slice(0, 6),
-    predictions,
-    risquesProchaines: risquesProchaines.slice(0, 3),
+    facteursCritiques: facteursCritiques.length ? facteursCritiques.slice(0, 6) : fallback.facteursCritiques,
+    // Un risque par horizon ; un horizon que le modèle oublie garde celui du moteur de règles.
+    risquesProchaines: HORIZONS.flatMap((h) => risques.find((x) => x.horizon === h) ?? fallback.risquesProchaines.find((x) => x.horizon === h) ?? []),
     generatedAt: Date.now(),
     fromAI: true,
-    // Si le LLM renvoie pas explicitement ces meta → on les hérite du fallback pour que l'UI affiche les chiffres Réseau stable en clair
-    _debugLitsTot: numOr((r as Record<string, unknown>)._debugLitsTot, fallback._debugLitsTot ?? 0),
-    _debugLitsOcc: numOr((r as Record<string, unknown>)._debugLitsOcc, fallback._debugLitsOcc ?? 0),
   };
 }
 

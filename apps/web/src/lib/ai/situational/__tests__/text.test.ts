@@ -68,10 +68,9 @@ describe("écriture des phrases — dans la langue de l'interface", () => {
     }
   });
 
-  it("valeur d'un facteur : pourcentage, variation signée, compte, texte du modèle", () => {
+  it("valeur d'un facteur : pourcentage, compte, texte du modèle", () => {
     expect(saFactorValue({ value: 93, unit: "pct" }, fmt("fr"))).toBe("93 %");
     expect(saFactorValue({ value: 93, unit: "pct" }, fmt("en"))).toBe("93%");
-    expect(saFactorValue({ value: 35, unit: "delta_pct" }, fmt("fr"))).toBe("+35 %");
     expect(saFactorValue({ value: 2 }, fmt("fr"))).toBe("2");
     expect(saFactorValue({ value: "3 unités" }, fmt("fr"))).toBe("3 unités");
     expect(saFactorValue({}, fmt("fr"))).toBeNull();

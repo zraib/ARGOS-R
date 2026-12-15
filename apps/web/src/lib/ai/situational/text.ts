@@ -38,16 +38,12 @@ export function saText(text: SaText, labels: SaLabels, fmt: SaFormat): string {
 }
 
 /**
- * Chiffre d'un facteur critique : un pourcentage, une variation signée
- * (« +35 % ») ou un compte, au format de la langue ; un texte du modèle reste
+ * Chiffre d'un facteur critique : un pourcentage ou un compte, au format de la langue ; un texte du modèle reste
  * tel quel. `null` quand le facteur n'a pas de chiffre.
  */
 export function saFactorValue(f: Pick<CriticalFactor, "value" | "unit">, fmt: SaFormat): string | null {
   if (f.value === undefined || f.value === null) return null;
   if (typeof f.value !== "number" || !Number.isFinite(f.value)) return String(f.value);
   if (f.unit === "pct") return fmt.pct(f.value);
-  if (f.unit === "delta_pct") {
-    return fmt.n(f.value / 100, { style: "percent", signDisplay: "always", maximumFractionDigits: 0 });
-  }
   return fmt.n(f.value);
 }

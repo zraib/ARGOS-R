@@ -38,6 +38,9 @@ const RETRY_AFTER_FAILURE_MS = 120_000;
 /** Une préemption par un opérateur est relancée après ce délai. */
 const RETRY_AFTER_PREEMPTION_MS = 3_000;
 
+/** Les délais du moteur de règles partent de l'heure du calcul : on le refait au-delà de cet âge. */
+const RULES_MAX_AGE_MS = 10 * 60_000;
+
 /** Origine d'un résultat : le modèle de langage, ou le moteur de règles. */
 export type ForecastOrigin = "ai_model" | "deterministic";
 
@@ -91,7 +94,7 @@ export class ForecastsService {
   private situation: AiResult<SituationalAwareness> | null = null;
   private riskFailure: Failure | null = null;
   private situationFailure: Failure | null = null;
-  /** Moteur de règles de la situation, gardé par état : son horodatage ne bouge pas tant que rien ne change. */
+  /** Moteur de règles de la situation, gardé par état et dix minutes au plus (`RULES_MAX_AGE_MS`). */
   private situationRules: { signature: string; value: SituationalAwareness } | null = null;
   private running: Promise<void> | null = null;
   private again = false;
@@ -136,7 +139,9 @@ export class ForecastsService {
     const signature = this.signature();
     if (this.situation?.signature === signature) {
       return {
-        awareness: this.situation.value,
+        // Les chiffres viennent des règles, recalculés à l'heure de la lecture :
+        // ceux gardés avec la synthèse annonçaient des heures déjà passées.
+        awareness: { ...this.situation.value, predictions: this.rulesSituation(signature).predictions },
         origin: "ai_model",
         model: this.situation.model,
         pending: false,
@@ -281,10 +286,11 @@ export class ForecastsService {
   }
 
   private rulesSituation(signature: string): SituationalAwareness {
-    if (this.situationRules?.signature !== signature) {
-      this.situationRules = { signature, value: computeSituationalAwarenessFallback(this.situationInput()) };
-    }
-    return this.situationRules.value;
+    const garde = this.situationRules;
+    if (garde?.signature === signature && Date.now() - garde.value.generatedAt < RULES_MAX_AGE_MS) return garde.value;
+    const value = computeSituationalAwarenessFallback(this.situationInput());
+    this.situationRules = { signature, value };
+    return value;
   }
 
   /** Empreinte de ce qui, s'il change, change les prévisions. */

@@ -331,14 +331,14 @@ function computeTrendFactor(dashStats: RiskContext["dashStats"]): RiskFactor | n
 // --- Règle 5 — Unit readiness (état des moyens) ---------------------------
 function computeReadinessFactor(units: Unit[]): RiskFactor | null {
   if (!units?.length) return null;
-  const avgRead = units.reduce((s, u) => s + (u.readiness ?? 0), 0) / units.length;
+  const avgRead = units.reduce((s, u) => s + (u.readiness ?? 0) / 100, 0) / units.length; // readiness : 0 à 100
   const deployedPct = units.reduce((s, u) => s + (u.dispo === "deployed" ? 1 : 0), 0) / units.length;
-  const lowRead = (u: Unit) => (u.readiness ?? 1) < 0.5;
+  const lowRead = (u: Unit) => (u.readiness ?? 100) < 50;
   const nbLow = units.filter(lowRead).length;
   const w = clamp01((1 - avgRead) * 0.4 + deployedPct * 0.35 + nbLow / Math.max(4, units.length) * 0.3);
   if (w <= 0.03) return null;
   return {
-    label: `Disponibilité unités : readiness moyen ${Math.round(avgRead * 100)}% · ${Math.round(deployedPct * 100)}% engagées · ${nbLow} unité(s) < 50% readiness`,
+    label: `Disponibilité opérationnelle des unités : ${Math.round(avgRead * 100)} % en moyenne · ${Math.round(deployedPct * 100)} % engagées · sous 50 % : ${nbLow}`,
     weight: w,
     sources: ["units.readiness", "units.deploiement"],
     rawValue: `avgRead=${avgRead.toFixed(2)} deployed=${deployedPct.toFixed(2)} low=${nbLow}`,

@@ -12,7 +12,7 @@ export const SHELL_AR: ShellDict = {
   launcher_globe: "الكرة الأرضية العملياتية",
   m_active_incidents: "حوادث نشطة",
   m_critical: "حرجة",
-  m_quakes: "زلازل مرصودة",
+  m_quakes: "الزلازل خلال 24 ساعة",
   m_units_ready: "وحدات جاهزة",
   m_mag_max: "أقصى قوة",
   m_beds_free_short: "أسرّة شاغرة",
