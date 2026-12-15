@@ -50,6 +50,7 @@ import { stamp } from "@/shared/stamp";
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v9 — U3 et U10, nommées sur des incidents actifs, sont déployées.
  * v8 — fil d'événements et sous-incidents datés (`at`, `createdAt`).
  * v7 — incidents datés (`createdAt`/`closedAt`), hôpitaux `reportedAt`,
  *      marqueur `seeded` sur toutes les collections, registre DVI et file des
@@ -58,7 +59,12 @@ import { stamp } from "@/shared/stamp";
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 8;
+export const DOMAIN_SEED_VERSION = 9;
+
+/** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
+export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
+  return [...new Set([...(inc.responders?.units ?? []), ...(inc.subIncidents ?? []).flatMap((s) => s.responders?.units ?? [])])];
+}
 
 /**
  * Version qui a posé le marqueur `seeded` sur toutes les collections. Dans un
@@ -592,7 +598,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.incidents = this.incidents.filter((i) => !incidents.has(i.id));
 
     const unitRefs = new Set<string>([
-      ...this.incidents.flatMap((i) => [...(i.responders?.units ?? []), ...(i.subIncidents ?? []).flatMap((s) => s.responders?.units ?? [])]),
+      ...this.incidents.flatMap(unitsNamedOn),
       ...this.equipment.map((e) => e.unitId),
       ...this.posts.flatMap((p) => (p.kind === "equipment" && p.entityId ? [p.entityId] : [])),
       ...this.sitreps.filter((r) => r.entityKind === "unit").map((r) => r.entityId),
@@ -816,6 +822,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       ...(input.st === "closed" ? { closedAt: createdAt } : {}),
     };
     this.incidents.unshift(inc);
+    this.deployNamed(inc);
     this.writeFeed(`${inc.id} — ${inc.titre}`, "bg-danger-500", inc.id);
     this.persist();
     return inc;
@@ -829,6 +836,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // optionnels absents comme `undefined`, et un Object.assign brut effacerait
     // les valeurs existantes (titre, type, gravité…) lors d'une mise à jour partielle.
     const wasClosed = inc.st === "closed";
+    const nommees = unitsNamedOn(inc);
     const bilan = inc.casualties;
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (inc as unknown as Record<string, unknown>)[k] = v;
@@ -846,6 +854,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // Clôture datée au passage à « closed » ; une réouverture retire la date.
     if (inc.st === "closed" && !wasClosed) inc.closedAt = new Date().toISOString();
     else if (inc.st !== "closed") delete inc.closedAt;
+    if (patch.responders) this.deployNamed(inc, nommees);
     // Un bilan corrigé par l'opérateur devient le nouveau chiffre déclaré ; la lecture garde le plancher des victimes nommées.
     if (patch.casualties) {
       inc.declaredCasualties = { dead: patch.casualties.dead, injured: patch.casualties.injured, missing: patch.casualties.missing };
@@ -853,6 +862,22 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     }
     this.persist();
     return inc;
+  }
+
+  /**
+   * La posture suit la fiche : une unité qu'un incident actif vient de nommer
+   * est déployée, comme celle qui fait route sur un ordre. L'inverse n'est pas
+   * automatique : retirée de la fiche ou l'incident clos, c'est son responsable
+   * qui la dit prête.
+   */
+  private deployNamed(inc: Incident, already: readonly string[] = []): void {
+    if (inc.st === "closed") return;
+    for (const id of unitsNamedOn(inc)) {
+      const u = already.includes(id) ? undefined : this.units.find((x) => x.id === id);
+      if (!u || u.dispo === "deployed") continue;
+      u.dispo = "deployed";
+      touched(u);
+    }
   }
 
   /** Rattache un sous-incident à un incident et trace l'événement. */
@@ -874,8 +899,10 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       casualties: input.casualties,
       responders: input.responders,
     };
+    const nommees = unitsNamedOn(inc);
     inc.subIncidents = [...(inc.subIncidents ?? []), sub];
     touched(inc);
+    this.deployNamed(inc, nommees);
     this.writeFeed(`Sous-incident rattaché à ${inc.id}`, "bg-or-500", inc.id);
     this.persist();
     return inc;

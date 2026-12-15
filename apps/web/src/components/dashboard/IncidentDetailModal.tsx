@@ -28,6 +28,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, Lang, SubIncident } from "@/lib/types";
 import { HREF, incidentHref } from "@/lib/nav";
+import { unitsOn } from "@/lib/engagements";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -52,6 +53,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
   const incidentTypes = useArgos((s) => s.incidentTypes) ?? [];
   const subCatalog = useArgos((s) => s.subCatalog);
   const units = useArgos((s) => s.units) ?? [];
+  const engagements = useArgos((s) => s.engagements);
   const hospitals = useArgos((s) => s.hospitals) ?? [];
   const fieldHosps = useArgos((s) => s.fieldHosps) ?? [];
   const setIncidentFocus = useArgos((s) => s.focusIncident);
@@ -75,7 +77,7 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
   const st = stBadge(incident.st, t);
 
   const subs = incident.subIncidents ?? [];
-  const attachedUnits = (incident.responders?.units ?? [])
+  const attachedUnits = unitsOn(incident, engagements)
     .map((id) => (units ?? []).find((u) => u.id === id))
     .filter(Boolean) as NonNullable<(typeof units)[number]>[];
   const attachedHosps = (incident.responders?.hospitals ?? [])

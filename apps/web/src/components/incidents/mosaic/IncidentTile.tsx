@@ -14,6 +14,7 @@ import { incidentHref } from "@/lib/nav";
 import type { Incident } from "@/lib/types";
 import { ageLabel } from "@/components/incidents/incidentView";
 import { TollFigures } from "@/components/incidents/TollFigures";
+import { unitsOn } from "@/lib/engagements";
 
 /** Un moyen engagé : pictogramme et nombre à l'écran, phrase entière pour qui ne voit pas le pictogramme. */
 function Means({ icon, n, label }: { icon: string; n: number; label: string }) {
@@ -48,7 +49,8 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
   const st = stBadge(i.st, t);
   const at = getIncidentDate(i);
   const age = ageLabel(at, now, op.age);
-  const units = i.responders?.units.length ?? 0;
+  const engagements = useArgos((s) => s.engagements);
+  const units = unitsOn(i, engagements).length;
   const hosps = i.responders?.hospitals.length ?? 0;
   const subs = i.subIncidents?.length ?? 0;
 

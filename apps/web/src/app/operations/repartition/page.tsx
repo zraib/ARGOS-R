@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useArgos, useModules, useDict, type Engagement } from "@/lib/store";
 import { NEED_LIMITS, closedNeeds, lastReopen, queueOf, type DispatchNeed, type QueueItem, type Urgency } from "@/lib/data/dispatch";
@@ -16,6 +17,9 @@ import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Tab
 import { EmptyState } from "@/components/ui/EmptyState";
 import { dispoBadge, sevBadge } from "@/lib/helpers";
 import { unitCounts } from "@/lib/units";
+import { isActiveIncident } from "@/lib/derive";
+import { commitmentsOf, unitsOn, type Commitment } from "@/lib/engagements";
+import { incidentHref } from "@/lib/nav";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
@@ -23,6 +27,7 @@ import { NewNeedModal } from "./_parts/NewNeedModal";
 import { CancelNeedModal } from "./_parts/CancelNeedModal";
 import { failureText } from "./_parts/failure";
 import { MovesView } from "./_parts/MovesView";
+import { useDuration } from "./_parts/MovementParts";
 import { EventTime } from "@/components/ui/EventTime";
 
 type View = "desk" | "engaged" | "moves";
@@ -74,8 +79,9 @@ function Champ({ label, value, chiffres, wide, donnee }: { label: string; value:
 
 /**
  * Répartition — recommandation d'unités pour un besoin, engagements et file.
- * Un engagement est une mission « ordre » (`/missions`) : engager l'émet,
- * relever l'annule (émetteur seul). La file mêle deux sources : les besoins
+ * Une unité est engagée par la fiche de l'incident qui la nomme ou par une
+ * mission « ordre » (`/missions`) : engager l'émet, relever l'annule (émetteur
+ * seul) ; un rattachement se change sur la fiche. La file mêle deux sources : les besoins
  * tenus par le serveur (`/dispatch/needs`, ADR 0024), qu'on inscrit, qu'on
  * sert en engageant une unité (le serveur émet l'ordre) ou qu'on annule ; et
  * les demandes de moyens du terrain, soldées par leur boucle (destinataire
@@ -93,6 +99,7 @@ export default function RepartitionPage() {
   const c = m.conduite.dispatch;
   const t = useDict();
   const f = useFormat();
+  const duree = useDuration();
   const incidents = useArgos((s) => s.incidents);
   const engagements = useArgos((s) => s.engagements);
   const movements = useArgos((s) => s.transportBoard?.movements ?? s.movements);
@@ -124,7 +131,7 @@ export default function RepartitionPage() {
   const [view, setView] = useState<View>("desk");
   const [newOpen, setNewOpen] = useState(false);
   const [cancelling, setCancelling] = useState<DispatchNeed | null>(null);
-  const activeIncidents = useMemo(() => incidents.filter((i) => i.st !== "closed"), [incidents]);
+  const activeIncidents = useMemo(() => incidents.filter(isActiveIncident), [incidents]);
 
   // Le choix de l'opérateur, puis le besoin RÉELLEMENT traité : tant que rien
   // n'est choisi (ou que le besoin choisi a disparu — demande soldée, incident
@@ -152,7 +159,8 @@ export default function RepartitionPage() {
   // Le statut tenu par le serveur, pas les ordres ouverts : une unité déployée
   // sans ordre suivi ici n'est pas disponible pour autant.
   const statut = useMemo(() => unitCounts(units), [units]);
-  const engagedIds = useMemo(() => new Set(engagements.map((e) => e.unitId)), [engagements]);
+  const commitments = useMemo(() => commitmentsOf(incidents, engagements), [incidents, engagements]);
+  const engagedIds = useMemo(() => new Set(commitments.map((x) => x.unitId)), [commitments]);
 
   const need: Need | null = useMemo(() => {
     if (!sel) return null;
@@ -174,7 +182,12 @@ export default function RepartitionPage() {
     () => (need ? recommend(need, units, { engagedUnitIds: engagedIds, weights }) : []),
     [need, units, engagedIds, weights],
   );
-  const best = suggestions.find((s) => !s.excluded);
+  // Pour un incident, la recommandation cherche un RENFORT : une unité qui y sert déjà n'en est pas un.
+  const already = useMemo(() => {
+    const inc = sel?.kind === "incident" ? incidents.find((i) => i.id === sel.id) : undefined;
+    return new Set(inc ? unitsOn(inc, engagements) : []);
+  }, [sel, incidents, engagements]);
+  const best = suggestions.find((s) => !s.excluded && !already.has(s.unit.id));
 
   // Sous xl le bureau s'empile : choisir un besoin amène les unités sous les
   // yeux, sinon rien ne semble se passer tant qu'on n'a pas fait défiler.
@@ -188,7 +201,7 @@ export default function RepartitionPage() {
 
   // Engager pour un besoin de la file le solde ensuite (demandes de moyens réelles).
   const openConfirm = (s: Suggestion, via: "manual" | "reco", queueId: string | undefined = sel?.kind === "queue" ? sel.id : undefined) => {
-    setReason(via === "reco" ? tpl(c.reco_reason, { score: s.score, eta: s.etaMin }) : "");
+    setReason(via === "reco" ? tpl(c.reco_reason, { score: s.score, eta: duree(s.etaMin) }) : "");
     setConfirm({ s, via, queueId });
   };
   const doEngage = () => {
@@ -214,6 +227,7 @@ export default function RepartitionPage() {
   };
 
   const engagementFor = (unitId: string) => engagements.find((e) => e.unitId === unitId);
+  const commitmentFor = (unitId: string) => commitments.find((x) => x.unitId === unitId);
   // Relever = annuler l'ordre : seul son émetteur le peut, les autres voient
   // l'unité engagée sans bouton.
   const canRelieve = (eng: Engagement) => !eng.id.startsWith("pending-") && (!eng.issuer || eng.issuer === me);
@@ -222,10 +236,8 @@ export default function RepartitionPage() {
   const openMoves = movements.filter((x) => x.status === "en_route" || x.status === "planned").length;
   const unitName = (id: string) => units.find((u) => u.id === id)?.nom ?? id;
   const incidentTitle = (id: string) => incidents.find((i) => i.id === id)?.titre ?? "";
-  const engagedOn = (incidentId: string) => engagements.filter((e) => e.incidentId === incidentId).length;
   const stateOf = (eng: Engagement) => <Pill tone={ENG_STATE[eng.state].tone} label={c[ENG_STATE[eng.state].key]} />;
 
-  const duree = (min: number) => `${f.n(min)} ${m.dispatch.min}`;
   const ratio = (a: number, b: number) => tpl(c.ratio, { a: f.n(a), b: f.n(b) });
   // La mesure écrite à côté de chaque jauge : la jauge dit la note du critère,
   // le texte dit la grandeur dont elle vient.
@@ -238,6 +250,9 @@ export default function RepartitionPage() {
       ]
     : [];
   const bestEngagement = best ? engagementFor(best.unit.id) : undefined;
+  const bestCommitment = best ? commitmentFor(best.unit.id) : undefined;
+  // L'ordre ouvert dit où en est l'unité ; sans ordre, la fiche d'incident dit où elle sert.
+  const commitmentPill = (x: Commitment) => (x.order ? stateOf(x.order) : <Pill tone="blue" label={tpl(c.on_incident, { ids: x.incidentIds.join(", ") })} />);
 
   const rowBase = "group flex w-full items-start gap-3 border-s-2 px-4 py-2.5 text-start transition-colors max-lg:min-h-[44px]";
   const rowCls = (active: boolean) => `${rowBase} ${active ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2"}`;
@@ -268,7 +283,7 @@ export default function RepartitionPage() {
           onChange={setView}
           options={[
             { value: "desk", label: c.view_desk },
-            { value: "engaged", label: c.view_engaged, count: engagements.length },
+            { value: "engaged", label: c.view_engaged, count: commitments.length },
             { value: "moves", label: c.view_moves, count: openMoves },
           ]}
         />
@@ -347,7 +362,7 @@ export default function RepartitionPage() {
                     {activeIncidents.map((i) => {
                       const active = sel?.kind === "incident" && sel.id === i.id;
                       const sev = sevBadge(i.sev, t);
-                      const n = engagedOn(i.id);
+                      const n = unitsOn(i, engagements).length;
                       return (
                         <li key={i.id} className="border-b border-line/60 last:border-b-0">
                           <button type="button" aria-pressed={active} onClick={() => pick({ kind: "incident", id: i.id })} className={rowCls(active)}>
@@ -441,12 +456,12 @@ export default function RepartitionPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 dir="auto" className="text-lg font-semibold tracking-tight text-fg">{best.unit.nom}</h3>
                         <Badge {...dispoBadge(best.unit.dispo, t)} />
-                        {bestEngagement && stateOf(bestEngagement)}
+                        {bestCommitment && commitmentPill(bestCommitment)}
                       </div>
                       <p dir="auto" className="mt-0.5 text-[13px] text-fg-2 [text-align:match-parent]">{best.unit.ville}</p>
                       {/* L'explication en clair : pourquoi cette unité, avant les jauges. */}
                       <p className="mt-2 max-w-prose text-[13px] leading-relaxed text-fg-2">
-                        {tpl(c.reco_why, { eta: f.n(best.etaMin), m: f.n(best.capMatched), r: f.n(best.capRequired), p: f.pct(best.unit.readiness) })}
+                        {tpl(c.reco_why, { eta: duree(best.etaMin), m: f.n(best.capMatched), r: f.n(best.capRequired), p: f.pct(best.unit.readiness) })}
                       </p>
                     </div>
                     <div className="ms-auto shrink-0 text-end">
@@ -567,6 +582,7 @@ export default function RepartitionPage() {
                 <ol>
                   {suggestions.map((s, i) => {
                     const eng = engagementFor(s.unit.id);
+                    const commitment = commitmentFor(s.unit.id);
                     // Une seule commande par ligne, rendue seulement si elle existe :
                     // engager une unité libre, relever celle qu'on a engagée soi-même.
                     const action = eng ? (
@@ -600,7 +616,7 @@ export default function RepartitionPage() {
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span dir="auto" className={`truncate text-sm font-semibold ${s.excluded ? "text-fg-2" : "text-fg"}`}>{s.unit.nom}</span>
                             {!s.excluded && best?.unit.id === s.unit.id && <Pill tone="gold" label={m.dispatch.best} />}
-                            {eng && stateOf(eng)}
+                            {commitment && commitmentPill(commitment)}
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
                             <span dir="auto">{s.unit.ville}</span>
@@ -618,9 +634,9 @@ export default function RepartitionPage() {
                         </div>
                         {!s.excluded && (
                           <>
-                            <div className="hidden w-16 shrink-0 text-center sm:block">
-                              <div className="font-mono text-sm font-semibold tabular-nums text-fg">{f.n(s.etaMin)}</div>
-                              <div className="text-[11px] text-fg-3">{m.dispatch.eta} · {m.dispatch.min}</div>
+                            <div className="hidden w-24 shrink-0 text-center sm:block">
+                              <div className="whitespace-nowrap text-sm font-semibold tabular-nums text-fg">{duree(s.etaMin)}</div>
+                              <div className="text-[11px] text-fg-3">{m.dispatch.eta}</div>
                             </div>
                             <div className="hidden w-20 shrink-0 text-center md:block">
                               <div className="text-sm font-semibold tabular-nums text-fg">{ratio(s.capMatched, s.capRequired)}</div>
@@ -649,26 +665,32 @@ export default function RepartitionPage() {
 
       {view === "engaged" && (
         <>
-          {engagements.length === 0 && <EmptyState carte label={tpl(c.eng_empty, { view: c.view_desk })} />}
+          {commitments.length === 0 && <EmptyState carte label={tpl(c.eng_empty, { view: c.view_desk })} />}
 
           {/* Tableau : à partir de md, la densité des colonnes redevient lisible. */}
-          {engagements.length > 0 && (
+          {commitments.length > 0 && (
             <div className="hidden md:block">
               <Table caption={c.view_engaged} headers={[m.common.unit, c.col_incident, c.col_state, m.dispatch.eta, c.col_issued, c.col_reason, m.common.actions]}>
-                {engagements.map((e) => (
-                  <tr key={e.id} className={TR}>
-                    <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{unitName(e.unitId)}</td>
+                {commitments.map(({ unitId, incidentIds, order }) => (
+                  <tr key={unitId} className={TR}>
+                    <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{unitName(unitId)}</td>
                     <td className={TD}>
-                      <span className="font-mono text-xs text-fg-2">{e.incidentId}</span>
-                      <span dir="auto" className="block max-w-[260px] truncate text-xs text-fg-3 [text-align:match-parent]">{incidentTitle(e.incidentId)}</span>
+                      <ul className="flex flex-col gap-1">
+                        {incidentIds.map((id) => (
+                          <li key={id}>
+                            <Link href={incidentHref(id)} className="font-mono text-xs text-fg-2 hover:text-accent hover:underline">{id}</Link>
+                            <span dir="auto" className="block max-w-[260px] truncate text-xs text-fg-3 [text-align:match-parent]">{incidentTitle(id)}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </td>
-                    <td className={TD}>{stateOf(e)}</td>
-                    <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{e.etaMin === undefined ? "—" : duree(e.etaMin)}</td>
-                    <td className={TD_MONO}><EventTime stack at={e.at} /></td>
-                    <td dir="auto" className={`${TD_MUTED} max-w-[320px] [text-align:match-parent]`}>{e.reason}</td>
+                    <td className={TD}>{order ? stateOf(order) : <Pill tone="blue" label={c.st_attached} />}</td>
+                    <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{order?.etaMin === undefined ? "—" : duree(order.etaMin)}</td>
+                    <td className={TD_MONO}><EventTime stack at={order?.at} /></td>
+                    <td dir="auto" className={`${TD_MUTED} max-w-[320px] [text-align:match-parent]`}>{order?.reason ?? c.reason_attached}</td>
                     <td className={TD}>
-                      {canRelieve(e) ? (
-                        <button className="btn-danger px-3 py-1.5 text-xs max-lg:min-h-[44px]" aria-label={tpl(c.relieve_named, { nom: unitName(e.unitId) })} onClick={() => void relieveUnit(e.unitId)}>
+                      {order && canRelieve(order) ? (
+                        <button className="btn-danger px-3 py-1.5 text-xs max-lg:min-h-[44px]" aria-label={tpl(c.relieve_named, { nom: unitName(unitId) })} onClick={() => void relieveUnit(unitId)}>
                           {m.dispatch.relieve}
                         </button>
                       ) : (
@@ -681,24 +703,30 @@ export default function RepartitionPage() {
             </div>
           )}
 
-          {/* Sous md : une carte par engagement — mêmes données que le tableau. */}
+          {/* Sous md : une carte par unité — mêmes données que le tableau. */}
           <ul className="flex flex-col gap-2 md:hidden">
-            {engagements.map((e) => (
-              <li key={e.id} className="carte flex flex-col gap-2 p-3">
+            {commitments.map(({ unitId, incidentIds, order }) => (
+              <li key={unitId} className="carte flex flex-col gap-2 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{unitName(e.unitId)}</div>
-                    <div className="font-mono text-xs text-fg-2">{e.incidentId}</div>
+                    <div dir="auto" className="text-sm font-semibold text-fg [text-align:match-parent]">{unitName(unitId)}</div>
+                    <div className="flex flex-wrap gap-x-3">
+                      {incidentIds.map((id) => (
+                        <Link key={id} href={incidentHref(id)} className="flex min-h-[32px] items-center font-mono text-xs text-fg-2 hover:text-accent hover:underline">{id}</Link>
+                      ))}
+                    </div>
                   </div>
-                  <span className="shrink-0">{stateOf(e)}</span>
+                  <span className="shrink-0">{order ? stateOf(order) : <Pill tone="blue" label={c.st_attached} />}</span>
                 </div>
-                <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-                  <Champ label={m.dispatch.eta} value={e.etaMin === undefined ? "—" : duree(e.etaMin)} chiffres />
-                  <Champ label={c.col_issued} value={f.when(e.at)} chiffres />
-                  <Champ label={c.col_reason} value={e.reason} wide donnee />
-                </dl>
-                {canRelieve(e) && (
-                  <button className="btn-danger min-h-[44px] w-full text-sm" aria-label={tpl(c.relieve_named, { nom: unitName(e.unitId) })} onClick={() => void relieveUnit(e.unitId)}>
+                {order && (
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
+                    <Champ label={m.dispatch.eta} value={order.etaMin === undefined ? "—" : duree(order.etaMin)} chiffres />
+                    <Champ label={c.col_issued} value={f.when(order.at)} chiffres />
+                    <Champ label={c.col_reason} value={order.reason} wide donnee />
+                  </dl>
+                )}
+                {order && canRelieve(order) && (
+                  <button className="btn-danger min-h-[44px] w-full text-sm" aria-label={tpl(c.relieve_named, { nom: unitName(unitId) })} onClick={() => void relieveUnit(unitId)}>
                     {m.dispatch.relieve}
                   </button>
                 )}

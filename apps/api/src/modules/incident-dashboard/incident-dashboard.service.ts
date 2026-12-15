@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { DomainService, type FeedItem, type Incident, type SubIncident } from "@/modules/domain/domain.service";
+import { DomainService, unitsNamedOn, type FeedItem, type Incident, type SubIncident } from "@/modules/domain/domain.service";
 import { DeploymentService, type DeployedPost } from "@/modules/domain/deployment.service";
 import { tollOf, type Toll } from "@/shared/casualties";
 import { MissionService } from "@/modules/missions/application/mission.service";
@@ -70,9 +70,12 @@ export class IncidentDashboardService {
     const incident = this.domain.listIncidents().find((i) => i.id === incidentId);
     if (!incident) throw new NotFoundException(`Incident inconnu : ${incidentId}`);
 
-    const engagedUnits = incident.responders?.units ?? [];
+    const open = await this.missions.list({ incidentId, openOnly: true });
+    // Au travail : les unités que la fiche nomme et celles qu'un ordre ouvert
+    // envoie ici, chacune une fois (même règle que les écrans).
+    const engagedUnits = new Set([...unitsNamedOn(incident), ...open.flatMap((m) => (m.payload.kind === "order" ? [m.payload.unitId] : []))]);
     const engagedHosps = incident.responders?.hospitals ?? [];
-    const units = this.domain.listUnits().filter((u) => engagedUnits.includes(u.id));
+    const units = this.domain.listUnits().filter((u) => engagedUnits.has(u.id));
     const hospitals = this.domain.listHospitals().filter((h) => engagedHosps.includes(h.id));
 
     const all = await this.missions.list({ incidentId });
@@ -82,8 +85,6 @@ export class IncidentDashboardService {
       byState[m.state] = (byState[m.state] ?? 0) + 1;
       byKind[m.kind] = (byKind[m.kind] ?? 0) + 1;
     }
-    const open = await this.missions.list({ incidentId, openOnly: true });
-
     return {
       incident,
       casualties: tollOf(incident.type, incident.casualties),
