@@ -79,3 +79,43 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+  deploy:
+    name: Deployment (certificates + compose + PowerShell)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Autorité et certificat HTTPS de la station (ADR 0031).
+      - name: Station certificates
+        run: sh deploy/https/certificats.test.sh
+      - name: Compose files
+        working-directory: deploy
+        env:
+          POSTGRES_PASSWORD: ci
+          AUTH_DEV_SECRET: ci
+          DOMAIN: iris.example.com
+          ACME_EMAIL: ci@example.com
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f compose.https.yml config --quiet
+          docker compose -f docker-compose.yml -f compose.letsencrypt.yml config --quiet
+      # Les scripts de la station sont écrits pour Windows : on vérifie au moins
+      # qu'ils se lisent, et que les noms trouvés font un certificat valable.
+      - name: PowerShell scripts
+        shell: pwsh
+        run: |
+          $bad = 0
+          foreach ($f in Get-ChildItem deploy/scripts/*.ps1) {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors)
+            foreach ($e in $errors) { $bad++; Write-Host "$($f.Name):$($e.Extent.StartLineNumber) $($e.Message)" }
+          }
+          if ($bad) { exit 1 }
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path deploy/scripts/install.ps1), [ref]$null, [ref]$null)
+          $fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq "Get-StationNames" }, $true)
+          Invoke-Expression $fn.Extent.Text
+          $env:STATION_NAMES = (Get-StationNames) -join ","
+          Write-Host "STATION_NAMES=$env:STATION_NAMES"
+          $env:CA_DIR = "/tmp/ca"; $env:TLS_DIR = "/tmp/tls"; $env:PUBLIC_DIR = "/tmp/public"
+          sh deploy/https/certificats.sh
+          exit $LASTEXITCODE

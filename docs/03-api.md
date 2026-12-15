@@ -28,6 +28,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | **publique** | Sonde de vivacité (publique) |
+| `GET` | `/api/station/iris-autorite.crt` | **publique** | Certificat de l'autorité HTTPS de la station, à installer sur chaque poste (public) |
 
 ## Authentification — `/api/auth`
 
@@ -386,7 +387,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-177 chemins · 225 opérations · 25 groupes.
+178 chemins · 226 opérations · 25 groupes.
 
 ## Modifier le contrat
 

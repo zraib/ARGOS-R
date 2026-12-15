@@ -51,7 +51,7 @@ Node uniquement (exigence de souveraineté).
 | `npm run dev:api` / `npm run dev:web` | un seul service |
 | `npm run setup` | `npm install` dans `packages/api-client`, `apps/api`, `apps/web` |
 | `npm run typecheck` | `tsc --noEmit` sur l'API puis le web (`noUnusedLocals` / `noUnusedParameters` actifs) |
-| `npm test` | **la gate** : API (jest, 1122 tests, en séquence) puis web (vitest, 581 tests) |
+| `npm test` | **la gate** : API (jest, 1125 tests, en séquence) puis web (vitest, 581 tests) |
 | `npm run test:api` / `npm run test:web` | une seule suite |
 | `npm run build` | build de production API + web |
 | `npm run openapi` | exporte `apps/api/openapi.json` depuis le code (copie de travail, non versionnée) |
@@ -141,6 +141,7 @@ Toutes les variables lues par le code, avec leur défaut. Gabarits :
 | `SMTP_FROM` | `argos@localhost` | expéditeur des notifications |
 | `SMTP_TLS` | `off` | `on` = connexion TLS implicite |
 | `SMTP_USER` / `SMTP_PASSWORD` | — | authentification PLAIN si le relais l'exige — **jamais commités** |
+| `STATION_CA_FILE` | — | certificat public de l'autorité HTTPS de la station, servi par `GET /api/station/iris-autorite.crt` (ADR 0031) ; posée par `deploy/compose.https.yml`, absente ailleurs (la route répond 404) |
 | `VOICE_ICE_SERVERS` | — (aucun : les postes se joignent sur le réseau local) | serveurs STUN/TURN servis aux postes pour les salles vocales (ADR 0029) : liste JSON `[{"urls":"turn:turn.exemple.ma:3478","username":"…","credential":"…"}]` ou adresses `stun:`/`turn:` séparées par des virgules. Utile seulement quand des postes sont derrière des réseaux différents ; une valeur illisible est signalée et ignorée |
 | `VOICE_MAX_PER_ROOM` | `8` | participants au plus par salle vocale (2 à 16) : chaque poste envoie sa voix à chacun des autres |
 
@@ -226,7 +227,7 @@ EMQX, martin, Traefik, mailpit) est dans `infra/compose/`.
 
 ```bash
 npm test              # API (jest --runInBand) puis web (vitest) — la gate
-npm run test:api      # 1122 tests, 130 suites
+npm run test:api      # 1125 tests, 131 suites
 npm run test:web      # 581 tests, 77 fichiers
 ```
 

@@ -89,6 +89,32 @@
         ]
       }
     },
+    "/api/station/iris-autorite.crt": {
+      "get": {
+        "operationId": "StationController_authority",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Certificat X.509 (PEM)",
+            "content": {
+              "application/x-x509-ca-cert": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La station n'a pas d'autorité propre (HTTP, ou certificat public)"
+          }
+        },
+        "summary": "Certificat de l'autorité HTTPS de la station, à installer sur chaque poste (public)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
     "/api/auth/dev-token": {
       "post": {
         "operationId": "AuthController_devToken",

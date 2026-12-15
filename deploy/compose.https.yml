@@ -1,20 +1,46 @@
 # ============================================================================
-# ARGOS / IRIS — HTTPS avec le certificat AUTO-SIGNÉ de la station
+# ARGOS / IRIS — HTTPS avec le certificat DE LA STATION (ADR 0031)
 #
 # À empiler sur docker-compose.yml (dans .env :
-#   COMPOSE_FILE=docker-compose.yml:compose.https.yml ). Publie le port HTTPS
-# (HTTPS_PORT, défaut 443), chiffre l'entrée `websecure` avec le certificat par
-# défaut de Traefik (auto-signé, engendré au démarrage) et renvoie le HTTP vers
-# le HTTPS. Les navigateurs avertissent une fois (émetteur inconnu) : accepter
-# l'exception sur chaque poste et téléphone ; la géolocalisation des téléphones
-# (partage de position) exige ce HTTPS, un simple http://<adresse> ne suffit pas.
-# Pour un certificat reconnu sans avertissement : compose.letsencrypt.yml
+#   COMPOSE_FILE=docker-compose.yml:compose.https.yml
+#   STATION_NAMES=iris.local,192.168.1.20      noms et adresses tapés par les postes ).
+# Publie le port HTTPS (HTTPS_PORT, défaut 443) et renvoie le HTTP vers le HTTPS.
+#
+# La station a sa propre autorité (service `certificats`). Chaque poste et
+# téléphone l'installe UNE fois, depuis
+#   https://<station>/api/station/iris-autorite.crt
+# et n'a plus d'avertissement, même si l'adresse change ensuite (README § 11.2).
+# Sans l'installer, l'avertissement s'accepte à la main sur chaque poste. Le
+# HTTPS est indispensable au micro des salles vocales et à la position des
+# téléphones : les navigateurs les refusent en http://<adresse>.
+# Pour un certificat reconnu partout sans rien installer : compose.letsencrypt.yml
 # (nom de domaine public requis).
 # ============================================================================
 services:
+  # Établit l'autorité au premier démarrage, puis le certificat du serveur ;
+  # s'arrête aussitôt. L'image est celle de la base : elle contient OpenSSL et
+  # elle est déjà sur la station, hors ligne comprise.
+  certificats:
+    image: timescale/timescaledb-ha:pg16.15-ts2.30.0
+    user: "0:0"
+    entrypoint: ["/bin/sh", "/https/certificats.sh"]
+    command: []
+    network_mode: none
+    environment:
+      STATION_NAMES: ${STATION_NAMES:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+    volumes:
+      - ./https/certificats.sh:/https/certificats.sh:ro
+      # La clé de l'autorité ne quitte pas ce volume, que lui seul monte.
+      - station_ca:/ca
+      - station_tls:/tls
+      - station_ca_public:/public
+    restart: "no"
+
   proxy:
     command:
-      - "--providers.file.filename=/etc/traefik/dynamic.yml"
+      # Un dossier, pas un fichier : le routage (dynamic.yml) et le certificat (tls.yml).
+      - "--providers.file.directory=/etc/traefik/conf.d"
       - "--providers.file.watch=true"
       - "--entrypoints.web.address=:80"
       # Vers le port PUBLIÉ (HTTPS_PORT), pas vers « :443 » en dur : si la station
@@ -26,5 +52,32 @@ services:
       - "--api.dashboard=false"
       - "--log.level=INFO"
       - "--accesslog=false"
+    environment:
+      # Sans effet sur Traefik : un changement de noms recrée le proxy, qui
+      # relit alors le nouveau certificat.
+      STATION_NAMES: ${STATION_NAMES:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
     ports:
       - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./traefik/dynamic.yml:/etc/traefik/conf.d/dynamic.yml:ro
+      - ./traefik/tls.yml:/etc/traefik/conf.d/tls.yml:ro
+      - station_tls:/tls:ro
+    depends_on:
+      certificats:
+        condition: service_completed_successfully
+
+  api:
+    environment:
+      STATION_CA_FILE: /station/iris-autorite.crt
+    volumes:
+      - station_ca_public:/station:ro
+    # Le certificat public doit exister avant que l'API le propose.
+    depends_on:
+      certificats:
+        condition: service_completed_successfully
+
+volumes:
+  station_ca:
+  station_tls:
+  station_ca_public:

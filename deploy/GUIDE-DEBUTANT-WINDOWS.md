@@ -424,22 +424,33 @@ New-NetFirewallRule -DisplayName "IRIS HTTPS" -Direction Inbound -Protocol TCP -
 puis, dans `.env`, `PUBLIC_URL=http://192.168.1.20` (votre adresse) et
 `docker compose up -d`. Les autres postes tapent `http://192.168.1.20`.
 
-**En HTTPS** — nécessaire pour que les téléphones puissent partager leur
-position (§ « Traceurs GPS ») : dans `.env`, retirez le `#` devant
+**En HTTPS** — nécessaire pour parler dans les salles vocales depuis un autre
+poste et pour que les téléphones partagent leur position (§ « Traceurs GPS ») : dans `.env`, retirez le `#` devant
 
 ```
 COMPOSE_FILE=docker-compose.yml:compose.https.yml
 ```
 
-mettez `PUBLIC_URL=https://192.168.1.20`, puis `docker compose up -d`. La
-station répond alors en `https://…` et renvoie automatiquement le `http://`
-vers le `https://`. Le certificat est celui de la station : le navigateur
-avertit une fois (« connexion non privée ») ; cliquez « Paramètres avancés »
-puis « Continuer » — sur chaque poste et téléphone.
+mettez `PUBLIC_URL=https://192.168.1.20` et, dans `STATION_NAMES`, toutes les
+adresses que les postes taperont (`STATION_NAMES=iris.local,192.168.1.20`),
+puis `docker compose up -d`. La station répond alors en `https://…` et renvoie
+automatiquement le `http://` vers le `https://`.
+
+Le certificat est signé par la station elle-même. Sur **chaque poste et
+téléphone, une fois** :
+
+1. ouvrez `https://192.168.1.20/api/station/iris-autorite.crt` ; le navigateur
+   avertit (« connexion non privée ») : « Paramètres avancés » puis
+   « Continuer ». Le fichier se télécharge ;
+2. installez-le comme **autorité de confiance** : le geste pour Windows, Mac,
+   iPhone et Android est dans le [README, § 11.2](README.md#112-https) ;
+3. fermez puis rouvrez le navigateur : `https://192.168.1.20` s'ouvre sans
+   avertissement, et le micro est proposé dans les salles vocales.
 
 > **Vérifiez** — `.\scripts\status.ps1` affiche la santé de l'API sur
-> `https://localhost` ; depuis un téléphone, `https://192.168.1.20` ouvre
-> l'écran de connexion après l'avertissement.
+> `https://localhost`, les noms couverts par le certificat et l'empreinte de
+> l'autorité ; depuis un téléphone qui l'a installée, `https://192.168.1.20`
+> ouvre l'écran de connexion sans avertissement.
 
 **Depuis Internet, sans intermédiaire.** C'est l'administrateur du réseau qui
 ouvre la porte, sur la passerelle de l'organisme : une redirection du port 443

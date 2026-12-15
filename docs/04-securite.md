@@ -431,11 +431,17 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   `password`…) : `[masqué]` à leur place (`common/logging/redact.ts`). Avant ce
   masque, le jeton de chaque compte s'écrivait en clair à chaque requête, lisible
   par quiconque lisait les journaux du conteneur.
+- **HTTPS sur le réseau local.** `deploy/compose.https.yml` fait signer le
+  certificat de la station par sa propre autorité ([ADR 0031](adr/0031-autorite-https-de-la-station.md)) :
+  limitée aux noms de la station et aux réseaux privés, sa clé ne quitte pas un
+  volume que seul le service `certificats` monte. Le certificat public se
+  télécharge sans compte (`GET /api/station/iris-autorite.crt`) ; l'empreinte à
+  comparer est celle que `status.ps1` affiche sur la station.
 - Aucune nouvelle dépendance runtime sans [ADR](adr/README.md).
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**1122 tests, 130 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**1125 tests, 131 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 

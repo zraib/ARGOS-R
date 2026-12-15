@@ -1,0 +1,16 @@
+# ============================================================================
+# ARGOS / IRIS — certificat HTTPS de la station (chargé par compose.https.yml)
+#
+# Le certificat vient du service `certificats` (deploy/https/certificats.sh).
+# Il est le certificat PAR DÉFAUT : un navigateur qui ouvre la station par son
+# adresse IP n'annonce aucun nom, Traefik ne pourrait donc pas en choisir un.
+# ============================================================================
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /tls/station.crt
+        keyFile: /tls/station.key
+  options:
+    default:
+      minVersion: VersionTLS12

@@ -194,7 +194,7 @@ calcule sur les tuiles d'altitude de la station et reste disponible.
 | Mettre à jour après un `git pull` | `docker compose up -d --build` |
 | Mettre à jour depuis un nouveau paquet | remplacer `images\` puis `.\scripts\install.ps1` (le `.env` est conservé) |
 | Montrer la station à distance, le temps d'une démonstration | `.\scripts\tunnel.ps1` (§ 10, ADR 0013) |
-| Joindre la station depuis le réseau ou Internet, en HTTPS | `.env` : `COMPOSE_FILE=…compose.https.yml` ou `…compose.letsencrypt.yml`, puis `docker compose up -d` (§ 11) |
+| Joindre la station depuis le réseau ou Internet, en HTTPS | `.env` : `COMPOSE_FILE=…compose.https.yml` et `STATION_NAMES`, ou `…compose.letsencrypt.yml`, puis `docker compose up -d` (§ 11) |
 | Journaux | `docker compose logs -f api` (ou `web`, `tiles`, `routing`, `proxy`) |
 | Sauvegarder (base + instantané + pièces jointes) | `.\scripts\backup.ps1 -Dest D:\sauvegardes\iris` |
 | Restaurer | `.\scripts\restore.ps1 -Stamp 20260914-103000 -Source D:\sauvegardes\iris` |
@@ -356,13 +356,43 @@ scripts (`install.ps1`, `status.ps1`, `backup.ps1`, `restore.ps1`) la lisent :
 
 | Ligne dans `.env` | Certificat | Quand |
 | --- | --- | --- |
-| `COMPOSE_FILE=docker-compose.yml:compose.https.yml` | auto-signé, engendré par le proxy | réseau local ; **indispensable au partage de position des téléphones et aux salles vocales** (les navigateurs n'accordent la géolocalisation et le micro qu'en HTTPS). Chaque poste et téléphone accepte l'avertissement une fois. |
+| `COMPOSE_FILE=docker-compose.yml:compose.https.yml` | signé par l'autorité de la station ([ADR 0031](../docs/adr/0031-autorite-https-de-la-station.md)) | réseau local ; **indispensable au partage de position des téléphones et aux salles vocales** (les navigateurs n'accordent la géolocalisation et le micro qu'en HTTPS). Chaque poste et téléphone installe l'autorité une fois (ci-dessous). |
 | `COMPOSE_FILE=docker-compose.yml:compose.letsencrypt.yml` | public (Let's Encrypt), renouvelé seul | Internet avec un **nom de domaine** (`DOMAIN`) qui pointe vers la passerelle de l'organisme et les ports 443 et 80 redirigés vers la station ; `ACME_EMAIL` requis. Aucun avertissement. |
 
 Puis `docker compose up -d` : le port `HTTPS_PORT` (443) est publié, le HTTP
 est renvoyé vers le HTTPS, `PUBLIC_URL` passe en `https://…`. Un `.env` neuf
 peut être écrit directement dans ce mode : `.\scripts\install.ps1 -Https`, ou
 `.\scripts\install.ps1 -Domain iris.exemple.ma -AcmeEmail admin@exemple.ma`.
+
+**Les noms de la station.** Avec `compose.https.yml`, le certificat ne vaut que
+pour ce que dit `STATION_NAMES` dans `.env` (plus `localhost` et l'hôte de
+`PUBLIC_URL`) : y mettre tout ce que les postes tapent, par exemple
+`STATION_NAMES=iris.local,192.168.1.20`. `install.ps1 -Https` y inscrit le nom
+de la machine et ses adresses. Quand l'adresse change : corriger la ligne,
+`docker compose up -d`, et c'est tout — les postes n'ont rien à refaire.
+
+**Installer l'autorité sur un poste, une fois.** Ouvrir
+`https://<station>/api/station/iris-autorite.crt` (accepter l'avertissement
+cette fois-là), comparer l'empreinte SHA-256 du fichier avec celle que
+`.\scripts\status.ps1` affiche sur la station, puis :
+
+| Poste | Geste |
+| --- | --- |
+| Windows (Chrome, Edge) | double-clic sur le fichier → *Installer un certificat* → *Utilisateur actuel* → *Placer tous les certificats dans le magasin suivant* → **Autorités de certification racines de confiance**. En une commande : `certutil -user -addstore Root iris-autorite.crt`. Sur un parc : stratégie de groupe. |
+| macOS (Safari, Chrome) | double-clic → le *Trousseau d'accès* s'ouvre → double-clic sur « IRIS - autorite de la station » → *Se fier* → **Toujours approuver** |
+| iPhone, iPad | ouvrir l'adresse **dans Safari** → *Autoriser* → *Réglages → Profil téléchargé → Installer*, puis *Réglages → Général → Informations → Réglages des certificats* → **activer** l'autorité IRIS |
+| Android | *Paramètres → Sécurité → Chiffrement et identifiants → Installer un certificat → Certificat CA*, puis choisir le fichier |
+| Firefox (tous systèmes) | s'il avertit encore : *Paramètres → Vie privée et sécurité → Certificats → Afficher les certificats → Autorités → Importer* |
+
+Fermer puis rouvrir le navigateur. L'autorité ne vaut que pour la station et
+les réseaux privés : l'installer n'ouvre rien sur Internet. Sans l'installer,
+tout fonctionne aussi, micro compris, une fois l'avertissement accepté — mais
+le navigateur peut le redemander, et l'opérateur perd l'habitude de s'en méfier.
+
+`docker compose run --rm --no-deps certificats etat` redit les noms couverts,
+l'échéance et l'empreinte. Le certificat du serveur dure un peu plus de deux
+ans et se renouvelle au démarrage quand l'échéance approche ; `status.ps1`
+prévient 60 jours avant.
 
 Rien ne change dans les images : une origine, des chemins relatifs, la CSP
 suit l'origine de la page. Le tunnel du § 10 ne s'emploie pas avec ces
@@ -381,7 +411,8 @@ Sur le routeur / pare-feu d'entrée du réseau (par l'administrateur réseau) :
 L'écran de connexion est alors ouvert à tout Internet : mots de passe forts,
 borne des échecs de connexion côté API (10 par compte / 15 min), journal
 d'audit. Sans nom de domaine, `compose.https.yml` fonctionne aussi depuis
-Internet (par l'adresse publique), avec l'avertissement de certificat.
+Internet (par l'adresse publique, à donner dans `STATION_NAMES` dès la première mise en
+route) ; les postes qui n'ont pas l'autorité voient l'avertissement.
 Un VPN de l'organisme reste la voie la plus sobre pour l'exploitation :
 la station n'est alors jointe que par des postes déjà authentifiés au réseau.
 
