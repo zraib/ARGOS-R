@@ -434,13 +434,31 @@ function extractJson(text: string): unknown | null {
   return null;
 }
 
+/** Texte du modèle, borné : coupé entre deux mots et suivi de « … », jamais au milieu d'un nom. */
+function borne(brut: unknown, max: number): string {
+  const t = typeof brut === "string" ? brut.trim() : "";
+  if (t.length <= max) return t;
+  const debut = t.slice(0, max);
+  const espace = debut.lastIndexOf(" ");
+  return `${(espace > max / 2 ? debut.slice(0, espace) : debut.slice(0, max - 1)).trimEnd()}…`;
+}
+
+/**
+ * Texte du modèle gardé seulement s'il ne porte aucun chiffre : il se trompait
+ * en comptant (« 11 incidents » à côté des 14 que l'écran affiche).
+ */
+function sansChiffre(brut: unknown, max: number): string {
+  const t = borne(brut, max);
+  return /\d/.test(t) ? "" : t;
+}
+
 /**
  * Libellé du modèle. Il rend parfois un identifiant (« surcharge_hospitaliere »)
  * au lieu d'une phrase : on prend la phrase du dictionnaire qui dit la même
  * chose, sinon les mots de l'identifiant.
  */
 function libelle(brut: unknown, max: number, hopital: SaTextKey): SaText | null {
-  const t = typeof brut === "string" ? brut.trim().slice(0, max) : "";
+  const t = borne(brut, max);
   if (!t) return null;
   if (/\s/.test(t) || !t.includes("_")) return t;
   if (/h[oô]s?pital|hospit/i.test(t)) return { key: hopital };
@@ -450,25 +468,28 @@ function libelle(brut: unknown, max: number, hopital: SaTextKey): SaText | null 
 }
 
 /**
- * Partage des rôles : les CHIFFRES (points chauds, anticipations) viennent du
- * moteur de règles, qui les compte sur les données. Le modèle apporte le score,
- * la synthèse, les facteurs et les risques. Il répétait une région, donnait des
- * parts qui dépassaient 100 % et demandait 50 hôpitaux de campagne pour 100
- * lits : ces champs ne lui sont plus demandés, ni lus s'il les envoie.
+ * Partage des rôles : les points chauds, les anticipations et les risques
+ * imminents viennent du moteur de règles, qui les tire des données. Le modèle
+ * apporte le score, la synthèse et les facteurs. Il répétait une région,
+ * demandait 50 hôpitaux de campagne pour 100 lits et annonçait « tempête
+ * côtière, Port de Tanger Med, 70 % » sans aucun incident à cet endroit : ces
+ * champs ne lui sont plus demandés, ni lus s'il les envoie.
  */
 function sanitizeSA(raw: unknown, fallback: SituationalAwareness): SituationalAwareness {
   if (!raw || typeof raw !== "object") return fallback;
   const r = raw as Record<string, unknown>;
   const scoreGlobal = Math.max(0, Math.min(100, Math.round(numOr(r.scoreGlobal, fallback.scoreGlobal))));
-  // Une synthèse rédigée par le modèle est un texte libre, borné ; sinon la phrase du moteur de règles.
-  const synthese: SaText = (typeof r.synthese === "string" ? r.synthese.slice(0, 200) : "") || fallback.synthese;
+  // Une synthèse du modèle est un texte libre, borné et sans chiffre ; sinon la
+  // phrase du moteur de règles, qui porte les comptes exacts.
+  const synthese: SaText = sansChiffre(r.synthese, 200) || fallback.synthese;
 
   const facteursCritiques: CriticalFactor[] = Array.isArray(r.facteursCritiques)
     ? (r.facteursCritiques as unknown[]).flatMap((f, idx): CriticalFactor[] => {
         const o = f && typeof f === "object" ? (f as Record<string, unknown>) : null;
         const label = libelle(o?.label, 120, "fac_hospital_tension");
         if (!o || !label) return [];
-        const value = typeof o.value === "number" ? o.value : typeof o.value === "string" ? o.value.replace(/_+/g, " ").slice(0, 24) : undefined;
+        // Un lieu, un établissement, une unité ; jamais un nombre avancé par le modèle.
+        const value = typeof o.value === "string" ? sansChiffre(o.value.replace(/_+/g, " "), 60) || undefined : undefined;
         return [{
           id: `fc-${idx}-${Date.now()}`,
           label,
@@ -479,29 +500,12 @@ function sanitizeSA(raw: unknown, fallback: SituationalAwareness): SituationalAw
       })
     : [];
 
-  const HORIZONS = ["2h", "6h", "24h"] as const;
-  const risques: NextRisk[] = Array.isArray(r.risquesProchaines)
-    ? (r.risquesProchaines as unknown[]).flatMap((nr, i): NextRisk[] => {
-        const o = nr && typeof nr === "object" ? (nr as Record<string, unknown>) : null;
-        if (!o) return [];
-        return [{
-          horizon: pickLL(o.horizon, HORIZONS) ?? HORIZONS[i % 3],
-          type: libelle(o.type, 80, "risk_hospital_sat") ?? { key: "risk_generic" },
-          niveau: pickLL(o.niveau, ["faible", "modere", "eleve", "critique"] as const) ?? "modere",
-          probabilitePct: Math.max(0, Math.min(100, Math.round(numOr(o.probabilitePct, 40)))),
-          zone: (typeof o.zone === "string" && o.zone.trim().slice(0, 80)) || { key: "zone_national" },
-        }];
-      })
-    : [];
-
   return {
     ...fallback,
     niveauGlobal: niveauDuScore(scoreGlobal),
     scoreGlobal,
     synthese,
     facteursCritiques: facteursCritiques.length ? facteursCritiques.slice(0, 6) : fallback.facteursCritiques,
-    // Un risque par horizon ; un horizon que le modèle oublie garde celui du moteur de règles.
-    risquesProchaines: HORIZONS.flatMap((h) => risques.find((x) => x.horizon === h) ?? fallback.risquesProchaines.find((x) => x.horizon === h) ?? []),
     generatedAt: Date.now(),
     fromAI: true,
   };
@@ -520,8 +524,8 @@ export function situationPrompt(input: { incidents: Incident[]; hospitals: Hospi
 export function parseSituation(text: string, fallback: SituationalAwareness, model: string): SituationalAwareness | null {
   const raw = extractJson(text);
   if (!raw || typeof raw !== "object") return null;
-  // Un objet sans aucun des champs attendus (« {} ») n'est pas une analyse :
+  // Un objet sans aucun des champs lus (« {} ») n'est pas une analyse :
   // l'écran afficherait le moteur de règles sous le nom du modèle.
-  if (!Object.keys(raw).some((k) => k in fallback)) return null;
+  if (!["scoreGlobal", "synthese", "facteursCritiques"].some((k) => k in raw)) return null;
   return { ...sanitizeSA(raw, fallback), modelName: model };
 }

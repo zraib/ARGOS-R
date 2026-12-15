@@ -126,7 +126,6 @@ export const ANTICIPATION_AR: AnticipationDict = {
       risk_aftershocks: "هزات ارتدادية وتفاقم الحصيلة",
       risk_hot_zone: "تدهور منطقة حرجة",
       risk_stable: "لم يُرصد أي خطر خاص",
-      risk_generic: "خطر عملياتي",
       zone_hospital_network: "الشبكة الاستشفائية",
       zone_epicentre: "منطقة مركز الزلزال",
       zone_national: "التراب الوطني",

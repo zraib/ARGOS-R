@@ -145,7 +145,6 @@ export const ANTICIPATION_FR = {
       risk_aftershocks: "Répliques sismiques et aggravation du bilan",
       risk_hot_zone: "Dégradation d'une zone critique",
       risk_stable: "Aucun risque particulier identifié",
-      risk_generic: "Risque opérationnel",
       zone_hospital_network: "Réseau hospitalier",
       zone_epicentre: "Zone épicentrale",
       zone_national: "Territoire national",

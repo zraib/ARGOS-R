@@ -44,7 +44,6 @@ export const SA_TEXT_KEYS = [
   "risk_aftershocks",
   "risk_hot_zone",
   "risk_stable",
-  "risk_generic",
   // zones sans nom propre
   "zone_hospital_network",
   "zone_epicentre",
@@ -99,7 +98,7 @@ export type CriticalFactor = {
   label: SaText;
   type: "capacite" | "saturation" | "blocage" | "evenement" | "materiel";
   impact: "haut" | "moyen" | "faible";
-  /** Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte. */
+  /** Valeur du facteur. Le moteur de règles rend un nombre, le modèle un nom (lieu, établissement, unité). */
   value?: number | string;
   /**
    * Nature d'une valeur numérique : pourcentage en points (`pct`). Sans elle,
@@ -181,7 +180,7 @@ export type SituationalAwareness = {
   niveauGlobal: GlobalAlertLevel;
   /** Score 0..100 — 0 = calme, 100 = crise majeure. */
   scoreGlobal: number;
-  /** Synthèse en une phrase courte : celle du niveau (moteur de règles) ou celle du modèle (≤ 200 caractères). */
+  /** Synthèse en une phrase courte : celle du niveau (moteur de règles) ou celle du modèle (≤ 200 caractères, sans chiffre). */
   synthese: SaText;
   /** Nombre RÉEL d'incidents actifs (toutes régions, sans le tronquage des cinq points chauds). */
   totalIncidents: number;

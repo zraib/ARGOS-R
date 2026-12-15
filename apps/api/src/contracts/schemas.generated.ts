@@ -2246,7 +2246,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "number"
           }
         ],
-        "description": "Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte."
+        "description": "Valeur du facteur. Le moteur de règles rend un nombre, le modèle un nom (lieu, établissement, unité)."
       },
       "unit": {
         "type": "string",
@@ -7923,7 +7923,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "fac_readiness_low",
           "fac_worsening",
           "risk_aftershocks",
-          "risk_generic",
           "risk_hospital_sat",
           "risk_hot_zone",
           "risk_stable",

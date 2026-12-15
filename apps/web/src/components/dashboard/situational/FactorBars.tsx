@@ -45,7 +45,7 @@ export function FactorBars({ data }: { data: CriticalFactor[] }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
                 <span dir="auto" className="min-w-0 break-words text-[13px] font-semibold leading-snug text-fg">{saText(f.label, a.pred.sa, fmt)}</span>
-                {valeur !== null && <bdi className="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{valeur}</bdi>}
+                {valeur !== null && <bdi className="max-w-[50%] shrink-0 break-words text-end text-[13px] font-semibold tabular-nums text-fg">{valeur}</bdi>}
               </div>
               <div className="mt-2 flex items-center gap-2.5">
                 <span className={`${BADGE} ${c.badge}`}>{a.pred.impact[f.impact]}</span>

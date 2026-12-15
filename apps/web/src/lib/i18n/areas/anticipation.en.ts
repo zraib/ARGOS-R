@@ -127,7 +127,6 @@ export const ANTICIPATION_EN: AnticipationDict = {
       risk_aftershocks: "Aftershocks and a rising casualty toll",
       risk_hot_zone: "Deterioration of a critical area",
       risk_stable: "No particular risk identified",
-      risk_generic: "Operational risk",
       zone_hospital_network: "Hospital network",
       zone_epicentre: "Epicentral area",
       zone_national: "National territory",

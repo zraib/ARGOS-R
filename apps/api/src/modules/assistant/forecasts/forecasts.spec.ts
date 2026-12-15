@@ -149,14 +149,40 @@ describe("situation — réponse du modèle : texte libre gardé, repli sur les 
       niveauGlobal: "vigilance",
       scoreGlobal: 52,
       synthese: "Vigilance : crue en cours dans le Souss.",
-      facteursCritiques: [{ label: "Routes coupées", type: "blocage", impact: "haut", value: "3 axes" }],
-      risquesProchaines: [{ horizon: "2h", type: "Montée des eaux", niveau: "eleve", probabilitePct: 70, zone: "Taroudant" }, { horizon: "6h" }],
+      facteursCritiques: [{ label: "Routes coupées", type: "blocage", impact: "haut", value: "Vallée du Souss" }],
     });
     const sa = parseSituation(`Voici l'analyse :\n${texte}`, regles, "qwen2.5:14b");
     expect(sa).not.toBeNull();
     expect(sa).toMatchObject({ fromAI: true, synthese: "Vigilance : crue en cours dans le Souss.", modelName: "qwen2.5:14b" });
-    expect(sa?.facteursCritiques[0]).toMatchObject({ label: "Routes coupées", value: "3 axes" });
-    expect(sa?.risquesProchaines[1]).toMatchObject({ type: { key: "risk_generic" }, zone: { key: "zone_national" } });
+    expect(sa?.facteursCritiques[0]).toMatchObject({ label: "Routes coupées", value: "Vallée du Souss" });
+  });
+
+  it("un texte trop long est coupé entre deux mots, et le dit", () => {
+    const valeur = (value: string) => parseSituation(JSON.stringify({ facteursCritiques: [{ label: "Surcharge hospitalière", value }] }), regles, "m")!.facteursCritiques[0].value;
+    expect(valeur("Hôpital Militaire Avicenne")).toBe("Hôpital Militaire Avicenne");
+    expect(valeur("Province d'Al Haouz et vallée de l'Ourika, communes d'Asni et d'Imlil")).toBe("Province d'Al Haouz et vallée de l'Ourika, communes d'Asni…");
+    const synthese = parseSituation(JSON.stringify({ synthese: "critique ".repeat(40) }), regles, "m")!.synthese as string;
+    expect(synthese.length).toBeLessThanOrEqual(200);
+    expect(synthese).toMatch(/critique…$/);
+  });
+
+  it("un chiffre avancé par le modèle n'est jamais affiché : il comptait faux", () => {
+    const sa = parseSituation(
+      JSON.stringify({
+        synthese: "11 incidents ouverts, surcharge hospitalière.",
+        facteursCritiques: [{ label: "Unités déployées", value: "9 sur 12" }, { label: "Séismes", value: 4 }],
+      }),
+      regles,
+      "m",
+    )!;
+    expect(sa.synthese).toEqual(regles.synthese);
+    expect(sa.facteursCritiques.map((f) => f.value)).toEqual([undefined, undefined]);
+  });
+
+  it("les risques imminents restent ceux des règles : le modèle en inventait, avec leur lieu", () => {
+    const tempete = { horizon: "24h", type: "tempête côtière", niveau: "modere", probabilitePct: 70, zone: "Port de Tanger Med" };
+    expect(parseSituation(JSON.stringify({ scoreGlobal: 60, risquesProchaines: [tempete] }), regles, "m")!.risquesProchaines).toEqual(regles.risquesProchaines);
+    expect(parseSituation(JSON.stringify({ risquesProchaines: [tempete] }), regles, "m")).toBeNull();
   });
 
   it("les chiffres restent ceux des règles, même si le modèle en envoie d'autres", () => {
@@ -171,18 +197,15 @@ describe("situation — réponse du modèle : texte libre gardé, repli sur les 
     expect(sa).toMatchObject({ scoreGlobal: 85, niveauGlobal: "alerte_rouge" });
   });
 
-  it("un identifiant rendu à la place d'un texte devient une phrase ; un risque par horizon", () => {
+  it("un identifiant rendu à la place d'un texte devient une phrase", () => {
     const sa = parseSituation(
       JSON.stringify({
         facteursCritiques: [{ label: "nouvel_incident" }, { label: "surcharge_hospitaliere" }],
-        risquesProchaines: [{ horizon: "2h", type: "surcharge_hospitaliere" }, { horizon: "2h", type: "Crue" }],
       }),
       regles,
       "m",
     )!;
     expect(sa.facteursCritiques.map((f) => f.label)).toEqual(["Nouvel incident", { key: "fac_hospital_tension" }]);
-    expect(sa.risquesProchaines.map((r) => r.horizon)).toEqual(["2h", "6h", "24h"]);
-    expect(sa.risquesProchaines[0].type).toEqual({ key: "risk_hospital_sat" });
   });
 
   it("sans synthèse rédigée, celle du moteur est gardée", () => {

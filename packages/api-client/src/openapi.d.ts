@@ -5537,7 +5537,7 @@ export interface components {
             type: "blocage" | "capacite" | "evenement" | "materiel" | "saturation";
             /** @enum {string} */
             impact: "faible" | "haut" | "moyen";
-            /** @description Chiffre du facteur. Le moteur de règles rend un nombre, le modèle un nombre ou un texte. */
+            /** @description Valeur du facteur. Le moteur de règles rend un nombre, le modèle un nom (lieu, établissement, unité). */
             value?: string | number;
             /**
              * @description Nature d'une valeur numérique : pourcentage en points (`pct`). Sans elle,
@@ -7427,7 +7427,7 @@ export interface components {
         /** @description Phrase du dictionnaire, désignée par sa clé, avec ses variables. */
         SaPhrase: {
             /** @enum {string} */
-            key: "fac_critical_many" | "fac_critical_one" | "fac_hospital_load" | "fac_hospital_load_high" | "fac_hospital_load_no_city" | "fac_hospital_tension" | "fac_improving" | "fac_none" | "fac_readiness_low" | "fac_worsening" | "risk_aftershocks" | "risk_generic" | "risk_hospital_sat" | "risk_hot_zone" | "risk_stable" | "stock_oos" | "stock_repair" | "syn_calm" | "syn_red" | "syn_red_bare" | "syn_red_no_hospital" | "syn_red_no_zone" | "syn_surveillance" | "syn_vigilance" | "zone_epicentre" | "zone_hospital_network" | "zone_national" | "zone_unknown";
+            key: "fac_critical_many" | "fac_critical_one" | "fac_hospital_load" | "fac_hospital_load_high" | "fac_hospital_load_no_city" | "fac_hospital_tension" | "fac_improving" | "fac_none" | "fac_readiness_low" | "fac_worsening" | "risk_aftershocks" | "risk_hospital_sat" | "risk_hot_zone" | "risk_stable" | "stock_oos" | "stock_repair" | "syn_calm" | "syn_red" | "syn_red_bare" | "syn_red_no_hospital" | "syn_red_no_zone" | "syn_surveillance" | "syn_vigilance" | "zone_epicentre" | "zone_hospital_network" | "zone_national" | "zone_unknown";
             vars?: components["schemas"]["SaVars"];
         };
         /**
