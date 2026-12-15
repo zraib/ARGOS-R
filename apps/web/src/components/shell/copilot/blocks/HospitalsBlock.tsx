@@ -4,7 +4,7 @@ import { NAV_ICONS } from "@/lib/icons";
 import { useDict, type AiMessage, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { BlockTable, BT_HEAD, BT_NUM, BT_NUM_BARE, BT_TD, BT_TD_MUTED, BT_TH, BT_TH_NUM, BT_TR, TONE_BAD, TONE_OK, TONE_WARN } from "./BlockTable";
-import { rowFreeIcu } from "@/lib/ai/assistant/rows";
+import { rowFreeIcu } from "@/lib/ai/copilot/answer";
 
 /** Établissements de santé : lits, occupation, réanimation libre, distance. */
 export function HospitalsBlock({ rows }: { rows: NonNullable<AiMessage["hospitals"]> }) {

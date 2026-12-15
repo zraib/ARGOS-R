@@ -1,16 +1,15 @@
 // ============================================================================
-// ARGOS — assistant IA · Types du domaine de l'assistant : question enrichie, contexte, réponse structurée.
+// IRIS — Copilot · Types du domaine de l'assistant : question enrichie, contexte, réponse structurée.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
-import type { DashStats, Hospital, Incident, SeismicEvent, Unit } from "@/lib/types";
-import type { TransportMovement } from "@/lib/transport";
-import type { Analytics, EquipItem } from "@/lib/data/modules";
-import type { LiveOrsecBoard } from "@/lib/orsec";
-import type { RiskPrediction } from "@/lib/ai/risk/types";
+import type { DashStats, Hospital, Incident, SeismicEvent, Unit } from "./sources";
+import type { TransportMovement } from "./sources";
+import type { Analytics, EquipItem } from "./sources";
+import type { LiveOrsecBoard } from "./sources";
+import type { RiskPrediction } from "./sources";
 
 export type AiIntent =
   | "reachability"
@@ -225,7 +224,7 @@ export interface AiContext {
   units: Unit[];
   hospitals?: Hospital[];
   equipment: EquipItem[];
-  /** Tableau ORSEC bâti sur les sources réelles (`lib/orsec.ts`) — `null` là où rien ne renseigne. */
+  /** Tableau ORSEC bâti sur les sources réelles (`sources.ts`) — `null` là où rien ne renseigne. */
   orsec: LiveOrsecBoard;
   dashStats?: DashStats | null;
   quakes?: SeismicEvent[];

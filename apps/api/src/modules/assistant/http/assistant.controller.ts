@@ -29,6 +29,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { AssistantService, type Caller } from "@/modules/assistant/application/assistant.service";
+import { CopilotService } from "@/modules/assistant/application/copilot.service";
 import { AssistantError } from "@/modules/assistant/domain/errors";
 import type { AssistantAnswer, AssistantModelList, AssistantSettingsView, AssistantStatus } from "@/modules/assistant/domain/views";
 import {
@@ -78,7 +79,10 @@ function clientGone(req: Request, res: Response): AbortSignal {
 @ApiBearerAuth()
 @Controller("assistant")
 export class AssistantController {
-  constructor(private readonly assistant: AssistantService) {}
+  constructor(
+    private readonly assistant: AssistantService,
+    private readonly copilotAnswers: CopilotService,
+  ) {}
 
   @Get("status")
   @RequirePermission("assistant:view")
@@ -104,19 +108,28 @@ export class AssistantController {
   @ApiOperation({
     summary: "Question au Copilot, réponse au fil de l'eau",
     description:
-      "Corps : la question et la conversation (le dernier message contient la question et les données que le compte peut lire). " +
-      "Réponse : NDJSON, une ligne `AssistantStreamEvent` par événement — `start`, des `token`, puis `done` ou `error` ; " +
-      "`refused` si la garde écarte la question, sans appel au modèle.",
+      "Corps : la question, les derniers messages, la page et le fuseau du poste — jamais les données : le serveur lit celles que le compte a le droit de lire. " +
+      "Réponse : NDJSON, une ligne `CopilotStreamEvent` par événement — d'abord `layer1` (réponse chiffrée et blocs de la première couche) ; " +
+      "si `layer1.answer.shortcut` est nul, le modèle suit : `start`, des `token`, puis `done` ou `error` (le poste garde alors la première couche). " +
+      "`refused` si la garde écarte la question, sans rien lire. Deux demandes déjà en cours pour le compte : une ligne `error` suit `layer1`.",
   })
-  @ApiResponse({ status: 200, description: "Flux NDJSON d'`AssistantStreamEvent`.", schema: { $ref: "#/components/schemas/AssistantStreamEvent" } })
-  @ApiResponse({ status: 400, description: "Conversation invalide (taille, question absente du dernier message)." })
-  @ApiResponse({ status: 429, description: "Deux demandes à l'assistant sont déjà en cours pour ce compte." })
+  @ApiResponse({ status: 200, description: "Flux NDJSON de `CopilotStreamEvent`.", schema: { $ref: "#/components/schemas/CopilotStreamEvent" } })
+  @ApiResponse({ status: 400, description: "Question vide ou trop longue, message renvoyé invalide." })
   async copilot(@Body() dto: CopilotRequestDto, @CurrentUser() user: AuthUser, @Req() req: Request, @Res() res: Response): Promise<void> {
     const signal = clientGone(req, res);
     let opened = false;
     try {
-      await this.assistant.copilot(
-        { question: dto.question, messages: dto.messages, lang: dto.lang ?? "fr", ...(dto.model ? { model: dto.model } : {}) },
+      await this.copilotAnswers.ask(
+        {
+          question: dto.question,
+          turns: dto.turns ?? [],
+          lang: dto.lang ?? "fr",
+          ...(dto.model ? { model: dto.model } : {}),
+          ...(dto.path ? { path: dto.path } : {}),
+          ...(dto.incidentId ? { incidentId: dto.incidentId.toUpperCase() } : {}),
+          ...(dto.timeZone ? { timeZone: dto.timeZone } : {}),
+        },
+        user,
         caller(user),
         (event) => {
           if (!opened) {

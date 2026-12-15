@@ -6,24 +6,50 @@
 // et ses droits, et l'API choisit le modèle, place la consigne, borne le
 // délai et donne la priorité aux questions des opérateurs sur les calculs de
 // fond. Le Copilot répond au fil de l'eau en NDJSON (une ligne JSON par
-// événement), lu ici avec le jeton de la session.
+// événement), lu ici avec le jeton de la session : d'abord la réponse de la
+// première couche (lue par le serveur sur les données du compte), puis le
+// texte du modèle quand elle ne suffit pas.
 // ============================================================================
 
 import { api, API_BASE, getStoredToken, handleUnauthorized } from "@/lib/api";
 import type { components } from "@/lib/api-client/openapi";
+import type { CopilotLayer1, CopilotStreamEvent } from "@/lib/ai/copilot/answer";
 
 export type AssistantStatus = components["schemas"]["AssistantStatus"];
 export type AssistantAnswer = components["schemas"]["AssistantAnswer"];
 export type AssistantModelList = components["schemas"]["AssistantModelList"];
 export type AssistantSettingsView = components["schemas"]["AssistantSettingsView"];
-export type AssistantStreamEvent = components["schemas"]["AssistantStreamEvent"];
 export type LlmStats = components["schemas"]["AssistantStats"];
 export type AssistantLang = "fr" | "en" | "ar";
 
-/** Un message de la conversation, tel que le poste l'envoie : jamais de consigne système. */
-export interface ConversationMessage {
+/**
+ * Un message déjà échangé, renvoyé avec la question : le serveur y cherche
+ * l'incident dont on parlait et en montre les deux derniers tours au modèle.
+ */
+export interface CopilotTurn {
   role: "user" | "assistant";
-  content: string;
+  text: string;
+  layer1?: string;
+  refused?: boolean;
+}
+
+/** Messages renvoyés avec une question, et caractères gardés par message (bornes du serveur). */
+export const COPILOT_TURNS = 15;
+export const COPILOT_TURN_CHARS = 4_000;
+
+/** Une question au Copilot : jamais de données ni de consigne, le serveur lit celles du compte. */
+export interface CopilotAsk {
+  question: string;
+  turns: CopilotTurn[];
+  lang: AssistantLang;
+  /** Modèle préféré du compte — retenu par le serveur seulement s'il y est autorisé. */
+  model?: string;
+  /** Page ouverte (une fiche d'incident désigne l'incident de la question). */
+  path?: string;
+  /** Incident sélectionné sur la carte. */
+  incidentId?: string;
+  /** Fuseau du poste : « aujourd'hui » se lit à son heure. */
+  timeZone?: string;
 }
 
 /** Message d'erreur lisible tiré d'une réponse d'erreur de l'API. */
@@ -109,24 +135,34 @@ export interface CopilotResult {
   /** Le compte a déjà deux demandes en cours (429). */
   busy?: boolean;
   stats?: LlmStats;
+  /** La réponse de la première couche, si le serveur l'a envoyée. */
+  layer1?: CopilotLayer1;
 }
 
 /**
- * Une question au Copilot, au fil de l'eau. `onToken` reçoit le texte CUMULÉ
- * à chaque fragment ; `onStart` le modèle annoncé par le serveur.
+ * Une question au Copilot, au fil de l'eau. `onLayer1` reçoit la réponse de la
+ * première couche, `onToken` le texte CUMULÉ du modèle à chaque fragment,
+ * `onStart` le modèle annoncé par le serveur. Quand la première couche suffit
+ * (`shortcut`), le flux s'arrête après elle : le résultat est `ok`, sans texte
+ * de modèle.
  */
 export async function askCopilot(
-  body: { question: string; messages: ConversationMessage[]; lang: AssistantLang; model?: string },
-  opts: { onToken: (acc: string) => void; onStart?: (model: string) => void; signal?: AbortSignal },
+  body: CopilotAsk,
+  opts: { onToken: (acc: string) => void; onStart?: (model: string) => void; onLayer1?: (answer: CopilotLayer1) => void; signal?: AbortSignal },
 ): Promise<CopilotResult> {
   let text = "";
   let model: string | undefined;
+  let layer1: CopilotLayer1 | undefined;
+  const withLayer1 = (r: CopilotResult): CopilotResult => (layer1 ? { ...r, layer1 } : r);
   try {
     const token = getStoredToken();
     const res = await fetch(`${API_BASE}/api/assistant/copilot`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        ...body,
+        turns: body.turns.slice(-COPILOT_TURNS).map((t) => ({ ...t, text: t.text.slice(0, COPILOT_TURN_CHARS) })),
+      }),
       signal: opts.signal,
     });
     if (res.status === 401) handleUnauthorized();
@@ -135,8 +171,11 @@ export async function askCopilot(
       return { ok: false, text: "", error: apiError(err, res.status), busy: res.status === 429 };
     }
     let result: CopilotResult | null = null;
-    const onEvent = (e: AssistantStreamEvent) => {
-      if (e.type === "start") {
+    const onEvent = (e: CopilotStreamEvent) => {
+      if (e.type === "layer1") {
+        layer1 = e.answer;
+        opts.onLayer1?.(e.answer);
+      } else if (e.type === "start") {
         model = e.model;
         opts.onStart?.(e.model);
       } else if (e.type === "token") {
@@ -163,7 +202,7 @@ export async function askCopilot(
         buf = buf.slice(nl + 1);
         if (!line) continue;
         try {
-          onEvent(JSON.parse(line) as AssistantStreamEvent);
+          onEvent(JSON.parse(line) as CopilotStreamEvent);
         } catch {
           /* ligne illisible : ignorée */
         }
@@ -171,14 +210,17 @@ export async function askCopilot(
     }
     if (buf.trim()) {
       try {
-        onEvent(JSON.parse(buf) as AssistantStreamEvent);
+        onEvent(JSON.parse(buf) as CopilotStreamEvent);
       } catch {
         /* fin de flux illisible : ignorée */
       }
     }
-    return result ?? { ok: false, text, model, error: "flux interrompu" };
+    if (result) return withLayer1(result);
+    // La première couche suffisait : le serveur n'a pas consulté le modèle.
+    if (layer1?.shortcut) return withLayer1({ ok: true, text: "" });
+    return withLayer1({ ok: false, text, model, error: "flux interrompu" });
   } catch (e) {
-    if (opts.signal?.aborted) return { ok: false, text, model, aborted: true, error: "interrompu" };
-    return { ok: false, text, model, error: e instanceof Error ? e.message : "API injoignable" };
+    if (opts.signal?.aborted) return withLayer1({ ok: false, text, model, aborted: true, error: "interrompu" });
+    return withLayer1({ ok: false, text, model, error: e instanceof Error ? e.message : "API injoignable" });
   }
 }

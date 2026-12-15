@@ -263,6 +263,31 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/forecasts/risk` | `dashboard:view` | Prédictions de risques : modèle de langage si son résultat est à jour, sinon moteur de règles |
 | `GET` | `/api/forecasts/situation` | `dashboard:view` | Conscience situationnelle : synthèse, menaces, tensions sur les moyens, recommandations |
 
+## transport
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/transport/movements` | `dispatch:view` | Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment |
+| `POST` | `/api/transport/movements` | `dispatch:create` | Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu |
+| `PATCH` | `/api/transport/movements/{id}` | `dispatch:update` | Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti |
+| `POST` | `/api/transport/movements/{id}/arrive` | `dispatch:update` | Arrivée d'un mouvement en route — 409 s'il n'est pas en route |
+| `POST` | `/api/transport/movements/{id}/cancel` | `dispatch:update` | Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé |
+| `POST` | `/api/transport/movements/{id}/depart` | `dispatch:update` | Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu |
+| `POST` | `/api/transport/movements/{id}/report` | `dispatch:update` | Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route |
+
+## roster
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/units/{unitId}/members` | `personnel:view` | Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne |
+| `POST` | `/api/units/{unitId}/members` | `personnel:create` | Inscrire une personne dans la liste nominative d'une unité |
+| `DELETE` | `/api/units/{unitId}/members/{memberId}` | `personnel:archive` | Retirer une personne de la liste nominative |
+| `PATCH` | `/api/units/{unitId}/members/{memberId}` | `personnel:update` | Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`) |
+| `GET` | `/api/units/{unitId}/vehicles` | `equipment:view` | Parc de véhicules d'une unité (immatriculations, états, historique) |
+| `POST` | `/api/units/{unitId}/vehicles` | `equipment:create` | Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement |
+| `DELETE` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:archive` | Retirer un véhicule du parc |
+| `PATCH` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:update` | Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`) |
+
 ## orsec
 
 | Méthode | Route | Accès | Rôle |
@@ -272,6 +297,25 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/orsec/decisions` | `orsec:create` | Consigner une décision dans la main courante (ajout seul : ni modification ni suppression) |
 | `PUT` | `/api/orsec/duty` | `orsec:update` | Remplacer la liste des officiers de permanence (liste complète) |
 | `PUT` | `/api/orsec/organisation` | `orsec:update` | Remplacer l'organigramme du commandement (liste complète) |
+
+## analytics
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/analytics` | `analytics:view` | Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage |
+
+## triage
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/triage` | `triage:view` | Tableau du triage : points de tri et fiches des victimes |
+| `POST` | `/api/triage/points` | `triage:create` | Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom |
+| `DELETE` | `/api/triage/points/{id}` | `triage:delete` | Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement |
+| `PATCH` | `/api/triage/points/{id}` | `triage:update` | Renommer, fermer ou rouvrir un point de tri |
+| `POST` | `/api/triage/victims` | `triage:create` | Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé |
+| `DELETE` | `/api/triage/victims/{id}` | `triage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
+| `POST` | `/api/triage/victims/{id}/retriage` | `triage:update` | Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre |
+| `POST` | `/api/triage/victims/{id}/stage` | `triage:update` | Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis |
 
 ## damage
 
@@ -293,19 +337,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/plans/{id}/activation` | `plans:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
 | `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché |
 
-## triage
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/triage` | `triage:view` | Tableau du triage : points de tri et fiches des victimes |
-| `POST` | `/api/triage/points` | `triage:create` | Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom |
-| `DELETE` | `/api/triage/points/{id}` | `triage:delete` | Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement |
-| `PATCH` | `/api/triage/points/{id}` | `triage:update` | Renommer, fermer ou rouvrir un point de tri |
-| `POST` | `/api/triage/victims` | `triage:create` | Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé |
-| `DELETE` | `/api/triage/victims/{id}` | `triage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
-| `POST` | `/api/triage/victims/{id}/retriage` | `triage:update` | Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre |
-| `POST` | `/api/triage/victims/{id}/stage` | `triage:update` | Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis |
-
 ## ics
 
 | Méthode | Route | Accès | Rôle |
@@ -315,12 +346,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/ics/{id}` | `ics:delete` | Retirer un formulaire (ouvert en double ou par erreur) — Super Administrateur seulement |
 | `PATCH` | `/api/ics/{id}` | `ics:update` | Modifier la période et des rubriques d'un formulaire en brouillon ou en révision — 409 s'il est approuvé |
 | `POST` | `/api/ics/{id}/status` | `ics:update` | Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis |
-
-## analytics
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/analytics` | `analytics:view` | Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage |
 
 ## dispatch
 
@@ -338,19 +363,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/inventory/movements` | `equipment:view` | Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) |
 | `POST` | `/api/inventory/movements` | `equipment:create` | Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc |
 
-## roster
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/units/{unitId}/members` | `personnel:view` | Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne |
-| `POST` | `/api/units/{unitId}/members` | `personnel:create` | Inscrire une personne dans la liste nominative d'une unité |
-| `DELETE` | `/api/units/{unitId}/members/{memberId}` | `personnel:archive` | Retirer une personne de la liste nominative |
-| `PATCH` | `/api/units/{unitId}/members/{memberId}` | `personnel:update` | Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`) |
-| `GET` | `/api/units/{unitId}/vehicles` | `equipment:view` | Parc de véhicules d'une unité (immatriculations, états, historique) |
-| `POST` | `/api/units/{unitId}/vehicles` | `equipment:create` | Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement |
-| `DELETE` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:archive` | Retirer un véhicule du parc |
-| `PATCH` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:update` | Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`) |
-
 ## field-hospitals
 
 | Méthode | Route | Accès | Rôle |
@@ -360,18 +372,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/hospitals/{id}/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
 | `DELETE` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) |
 | `PATCH` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir) |
-
-## transport
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/transport/movements` | `dispatch:view` | Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment |
-| `POST` | `/api/transport/movements` | `dispatch:create` | Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu |
-| `PATCH` | `/api/transport/movements/{id}` | `dispatch:update` | Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti |
-| `POST` | `/api/transport/movements/{id}/arrive` | `dispatch:update` | Arrivée d'un mouvement en route — 409 s'il n'est pas en route |
-| `POST` | `/api/transport/movements/{id}/cancel` | `dispatch:update` | Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé |
-| `POST` | `/api/transport/movements/{id}/depart` | `dispatch:update` | Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu |
-| `POST` | `/api/transport/movements/{id}/report` | `dispatch:update` | Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route |
 
 ## Exemple de bout en bout
 

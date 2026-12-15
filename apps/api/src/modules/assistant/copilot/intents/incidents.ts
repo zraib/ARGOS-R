@@ -1,9 +1,8 @@
 // ============================================================================
-// ARGOS — assistant IA · Intentions « incidents » : liste, détail, SITREP, anomalies, bilan humain.
+// IRIS — Copilot · Intentions « incidents » : liste, détail, SITREP, anomalies, bilan humain.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { resolveTarget } from "../enrich";
@@ -12,8 +11,9 @@ import { CITY_COORDS, DISPO_LABEL, INCIDENT_PLACE, SEV_LABEL, ST_LABEL, norm } f
 import { incidentRow, toAiRow } from "../rows";
 import { exampleIncidentId, suggestionsForIncident, withValidIncident } from "./guard";
 import type { AiAnswer, AiContext, AiSuggestion, AiUnitResult, IncSubIntent } from "../types";
-import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "@/lib/reco";
-import { orsecValue } from "@/lib/orsec";
+import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "../reco";
+import { orsecValue } from "../sources";
+import { zone } from "../clock";
 
 /**
  * Brouillon de SITREP rempli depuis les données du poste : incidents actifs,
@@ -31,7 +31,7 @@ export function sitrep(_q: string, ctx: AiContext): AiAnswer {
   const tete = actifs.slice(0, 5);
   const inTransit = ctx.movements.filter((m) => m.status === "en_route").length;
   const delayed = ctx.movements.filter((m) => m.status === "en_route" && m.delayMin > 0).length;
-  const stamp = new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  const stamp = new Date().toLocaleString("fr-FR", { timeZone: zone(), dateStyle: "short", timeStyle: "short" });
   const c = b.casualties;
   const text = [
     `SITREP — brouillon du ${stamp}`,

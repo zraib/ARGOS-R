@@ -58,7 +58,8 @@ premier message de l'assistant.
 
 Dans la même logique, poussée plus loin : `Copilot.tsx` ne garde que le bouton
 flottant ; le tiroir complet ([`CopilotBody.tsx`](../apps/web/src/components/shell/CopilotBody.tsx),
-avec `lib/ai/assistant.ts` — ~3 800 lignes cumulées) se charge à la première
+avec, à l'époque, `lib/ai/assistant.ts` — ~3 800 lignes cumulées ; la
+première couche est depuis passée sur le serveur, ADR 0030) se charge à la première
 ouverture **et reste monté ensuite**, pour que l'historique de conversation
 survive à la fermeture. Les moteurs IA asynchrones (`modelPredictor`,
 `situational`) passent en import-au-premier-usage dans le store.

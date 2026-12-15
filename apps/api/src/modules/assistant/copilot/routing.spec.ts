@@ -1,10 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { interpret } from "@/lib/ai/assistant";
-import type { AiContext } from "@/lib/ai/assistant";
-import type { Hospital, Incident, Unit } from "@/lib/types";
+import { interpret } from "@/modules/assistant/copilot/router";
+import type { AiContext } from "@/modules/assistant/copilot/types";
+import type { Hospital, Incident, Unit } from "@/modules/assistant/copilot/sources";
 
 // ============================================================================
-// Routeur de l'assistant — ce que les questions doivent atteindre
+// Routeur de la première couche du Copilot — ce que les questions doivent atteindre
 //
 // Deux règles verrouillées ici : une question « hôpitaux de <ville> » ne
 // répond QUE sur cette ville (elle partait sur le réseau national, ou sur les

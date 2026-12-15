@@ -20,7 +20,7 @@ import {
   TONE_OK,
   TONE_WARN,
 } from "./BlockTable";
-import { rowFreeBeds, rowFreeIcu } from "@/lib/ai/assistant/rows";
+import { rowFreeBeds, rowFreeIcu } from "@/lib/ai/copilot/answer";
 
 /**
  * Analyse croisée : incident cible, unités recommandées (scores décomposés),

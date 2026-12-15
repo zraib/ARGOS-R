@@ -93,6 +93,8 @@ import type { InventoryBoardView } from "@/modules/inventory/application/invento
 import type { MembersView, VehiclesView } from "@/modules/roster/application/roster.service";
 import type { FieldBoardView, FieldHospital } from "@/modules/field-hospitals/application/field-hospitals.service";
 import type { TransportBoardView, TransportMovement } from "@/modules/transport/application/transport.service";
+import type { CopilotStreamEvent } from "@/modules/assistant/application/copilot.service";
+import type { CopilotLayer1 } from "@/modules/assistant/copilot";
 import type { VoiceBoardView, VoiceJoined, VoiceRoomView } from "@/modules/voice/application/voice.service";
 
 export interface ContractTypes {
@@ -105,6 +107,8 @@ export interface ContractTypes {
   AssistantSettingsView: AssistantSettingsView;
   AssistantStatus: AssistantStatus;
   AssistantStreamEvent: AssistantStreamEvent;
+  CopilotLayer1: CopilotLayer1;
+  CopilotStreamEvent: CopilotStreamEvent;
   Attachment: Attachment;
   AuditEntry: AuditEntry;
   AuditVerification: AuditVerification;

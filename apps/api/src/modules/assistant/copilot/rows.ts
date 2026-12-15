@@ -1,16 +1,16 @@
 // ============================================================================
-// ARGOS — assistant IA · Projection des entités du domaine en lignes de réponse (tableaux de l'assistant).
+// IRIS — Copilot · Projection des entités du domaine en lignes de réponse (tableaux de l'assistant).
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { SEV_LABEL, ST_LABEL, sevLabel } from "./labels";
 import type { AiContext, AiHospitalRow, AiIncidentRow } from "./types";
-import type { Hospital, Incident } from "@/lib/types";
-import { etaMinutes, haversineKm } from "@/lib/reco";
-import { icuOccupancyPct, occupancyPct } from "@/lib/hospitals";
+import type { Hospital, Incident } from "./sources";
+import { etaMinutes, haversineKm } from "./reco";
+import { icuOccupancyPct, occupancyPct } from "./sources";
+import { zone } from "./clock";
 
 export function incidentRow(i: Incident): AiIncidentRow {
   return {
@@ -79,7 +79,7 @@ export function toAiRow(i: AiContext["incidents"][number]): AiIncidentRow {
     type: i.type ?? "—", sev: (sevLabel(i.sev ?? "medium") === "faible" ? "moyenne" : sevLabel(i.sev ?? "medium") === "moyen" ? "moyenne" : sevLabel(i.sev ?? "medium") === "élevé" ? "élevée" : "critique"),
     st: i.st === "prog" ? "en cours" : i.st === "closed" ? "fermé" : "ouvert",
     time: /^\d{4}-/.test(i.time ?? "")
-      ? new Date(i.time).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+      ? new Date(i.time).toLocaleTimeString("fr-FR", { timeZone: zone(), hour: "2-digit", minute: "2-digit" })
       : (i.time ?? "—"),
     lieu: i.adresse, coords: i.ll,
     declared: i.time,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiAnswerStats } from "@/lib/ai/assistant";
+import type { AiAnswerStats } from "@/lib/ai/copilot/answer";
 import { toneForLevel } from "../format";
 
 /** Indicateurs chiffrés d'une réponse, colorés par niveau. */

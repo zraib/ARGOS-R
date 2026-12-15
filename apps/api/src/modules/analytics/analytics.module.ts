@@ -29,5 +29,7 @@ import { TriageService } from "@/modules/triage/application/triage.service";
     { provide: ANALYTICS_CLOCK, useClass: SystemClock },
     AnalyticsService,
   ],
+  // Le Copilot lit les indicateurs pour répondre (ADR 0030).
+  exports: [AnalyticsService],
 })
 export class AnalyticsModule {}

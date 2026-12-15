@@ -1,47 +1,42 @@
 // ============================================================================
-// lib/ai/copilot/history.ts — l'historique que l'on montre au modèle
+// lib/ai/copilot/history.ts — ce que le poste garde et renvoie de la conversation
 //
-// LE BUDGET DE FENÊTRE EST UNE CONTRAINTE DURE. Qwen 2.5 14b : 32 768 jetons
-// au total, imposés par le GGUF ; Ollama refuse au-delà. Système ~1 500,
-// message utilisateur ~3 500, réponse 4 000 : il reste peu pour l'historique.
-// Deux tours (quatre messages), chacun tronqué, tiennent dans ~1 000 jetons —
-// facteur de sécurité ×3 sur la fenêtre.
+// Le serveur montre au modèle les deux derniers tours, tronqués (ADR 0030) :
+// le poste lui renvoie seulement les derniers messages du journal, sans
+// données. Il garde la purge douce de son journal, qui borne ce qu'il stocke.
 // ============================================================================
 
-/** Ce que l'historique a besoin de savoir d'un message du journal. */
+import { COPILOT_TURN_CHARS, COPILOT_TURNS, type CopilotTurn } from "@/lib/ai/client";
+
+/** Ce que la conversation a besoin de savoir d'un message du journal. */
 export interface LogEntryLike {
   id: string;
   role: string;
   text: string;
+  layer1?: string;
   refused?: boolean;
 }
 
-export type LlmMessage = { role: "system" | "user" | "assistant"; content: string };
-
-/** Tours conservés dans l'invite (un tour = question + réponse). */
-export const MAX_TURNS = 2;
 /** Au-delà de ce nombre de messages, le journal est purgé au prochain tour. */
 export const PURGE_ABOVE = 8;
 /** Ce que la purge garde : les 4 derniers messages (deux tours). */
 export const PURGE_KEEP = 4;
-export const MAX_ASSISTANT_CHARS = 800;
-export const MAX_USER_CHARS = 600;
 
 /**
- * Construit les messages d'historique à partir du journal.
- *
- * Les refus du garde-fou sont exclus : rejouer un refus apprendrait au modèle
- * la forme du refus, pas la conversation. La troncature est DURE : jamais
- * 40 000 jetons d'ancien markdown ne remontent dans l'invite.
+ * Les derniers messages du journal, tels que le serveur les attend : le
+ * serveur y cherche l'incident dont on parlait (« et le bilan ? ») et montre
+ * au modèle les deux derniers tours, sans les refus.
  */
-export function buildLlmHistory(log: LogEntryLike[], maxTurns = MAX_TURNS): LlmMessage[] {
-  const out: LlmMessage[] = [];
-  for (const m of log.slice(-(maxTurns * 2))) {
-    if (!m.text || !m.text.trim() || m.refused) continue;
-    let content = m.text;
-    if (m.role === "assistant" && content.length > MAX_ASSISTANT_CHARS) content = content.slice(0, MAX_ASSISTANT_CHARS) + "\n[…tronqué…]";
-    if (m.role === "user" && content.length > MAX_USER_CHARS) content = content.slice(0, MAX_USER_CHARS) + "\n[…trop long tronqué…]";
-    if (m.role === "user" || m.role === "assistant") out.push({ role: m.role, content });
+export function turnsFromLog(log: readonly LogEntryLike[]): CopilotTurn[] {
+  const out: CopilotTurn[] = [];
+  for (const m of log.slice(-COPILOT_TURNS)) {
+    if (m.role !== "user" && m.role !== "assistant") continue;
+    out.push({
+      role: m.role,
+      text: m.text.slice(0, COPILOT_TURN_CHARS),
+      ...(m.layer1 ? { layer1: m.layer1.slice(0, 500) } : {}),
+      ...(m.refused ? { refused: true } : {}),
+    });
   }
   return out;
 }

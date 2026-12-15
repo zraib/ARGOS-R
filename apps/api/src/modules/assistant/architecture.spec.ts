@@ -32,7 +32,7 @@ const inLayer = (layer: string) => files.filter((f) => f.includes(`/assistant/${
 
 describe("Architecture du module assistant — règle de dépendance", () => {
   it("le module contient ses couches", () => {
-    for (const layer of ["domain", "ports", "application", "infrastructure", "http", "forecasts"]) {
+    for (const layer of ["domain", "ports", "application", "infrastructure", "http", "forecasts", "copilot"]) {
       expect(inLayer(layer).length).toBeGreaterThan(0);
     }
   });
@@ -43,9 +43,9 @@ describe("Architecture du module assistant — règle de dépendance", () => {
     }
   });
 
-  it("les PORTS ne dépendent que du domaine", () => {
+  it("les PORTS ne dépendent que du domaine (et des formes de la première couche du Copilot)", () => {
     for (const file of inLayer("ports")) {
-      for (const spec of importsOf(file)) expect(spec).toMatch(/^@\/modules\/assistant\/(domain|ports)\//);
+      for (const spec of importsOf(file)) expect(spec).toMatch(/^@\/modules\/assistant\/(domain\/|ports\/|copilot(\/|$))/);
     }
   });
 
@@ -62,6 +62,21 @@ describe("Architecture du module assistant — règle de dépendance", () => {
         expect(spec).not.toMatch(/^@nestjs\//);
         expect(spec).not.toMatch(/^node:/);
         expect(spec).not.toMatch(/\/assistant\/(application|infrastructure|http|ports)\//);
+      }
+    }
+  });
+
+  it("la lecture des questions (première couche du Copilot) est PURE : ni Nest, ni runtime, ni réseau", () => {
+    for (const file of inLayer("copilot")) {
+      for (const spec of importsOf(file)) {
+        expect(spec).not.toMatch(/^@nestjs\//);
+        expect(spec).not.toMatch(/^node:/);
+        expect(spec).not.toMatch(/\/assistant\/(application|infrastructure|http|ports)\//);
+      }
+      // Les données des autres modules n'y entrent que par leurs formes.
+      const src = readFileSync(file, "utf8");
+      for (const m of src.matchAll(/(?:^|\n)\s*import\s+(type\s+)?[^;]*?from\s+["'](@\/modules\/(?!assistant\/)[^"']+)["']/g)) {
+        expect(`${m[2]} ${m[1] ? "type" : "value"}`).toBe(`${m[2]} type`);
       }
     }
   });

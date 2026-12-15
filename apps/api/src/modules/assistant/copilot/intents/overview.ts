@@ -1,18 +1,18 @@
 // ============================================================================
-// ARGOS — assistant IA · Intentions transverses : vue globale, analyse croisée, ORSEC, aide.
+// IRIS — Copilot · Intentions transverses : vue globale, analyse croisée, ORSEC, aide.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { COND_LABEL, DISPO_LABEL, INCIDENT_PLACE, SEV_LABEL, ST_LABEL, UNIT_CODE } from "../labels";
 import { hospitalRow, incidentRow, occupancyText } from "../rows";
 import type { AiAnswer, AiContext, AiCrossUnitEquip, AiCrossUnitRec, AiIncidentRow } from "../types";
-import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "@/lib/reco";
+import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "../reco";
 import { suggestionsForIncident, withValidIncident } from "./guard";
-import { orsecValue } from "@/lib/orsec";
-import { formatDayTime } from "@/lib/i18n/format";
+import { orsecValue } from "../sources";
+import { formatDayTime } from "../sources";
+import { zone } from "../clock";
 
 export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const s = ctx.dashStats ?? null;
@@ -38,7 +38,7 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const eqCrit = ctx.equipment.filter((e) => e.stock <= e.threshold || e.cond === "oos").length;
 
   const sections = [
-    `📋 VUE GLOBALE — IRIS · ${new Date().toLocaleString("fr-FR", { hour12: false })}`,
+    `📋 VUE GLOBALE — IRIS · ${new Date().toLocaleString("fr-FR", { timeZone: zone(), hour12: false })}`,
     ``,
     `INCIDENTS · ${active.length} actifs (${openSt} ouvertes, ${progSt} en cours) · ${high} sévérité HIGH`,
     ...active.slice(0, 5).map((i) => `  • ${i.id} ${SEV_LABEL[i.sev].toUpperCase()} ${i.titre} (${INCIDENT_PLACE[i.id] ?? i.region})`),
@@ -152,7 +152,7 @@ export function crossAnalysis(q: string, ctx: AiContext): AiAnswer {
       ...inv.map((e) => `  • ${e.desig} · stock ${e.stock}/${e.threshold} · unité ${e.unit} · état ${COND_LABEL[e.cond]}`),
       ``,
       nearQuakes.length ? `➤ CONTEXTE SISMIQUE (<100 km) :` : "➤ Aucun séisme significatif dans un rayon de 100 km.",
-      ...nearQuakes.map((qk) => `  • M${qk.mag.toFixed(1)} · ${qk.region} · profondeur ${qk.depth} km · ${new Date(qk.time).toLocaleString("fr-FR", { hour12: false })}`),
+      ...nearQuakes.map((qk) => `  • M${qk.mag.toFixed(1)} · ${qk.region} · profondeur ${qk.depth} km · ${new Date(qk.time).toLocaleString("fr-FR", { timeZone: zone(), hour12: false })}`),
     ];
     return {
       intent: "cross_analysis",

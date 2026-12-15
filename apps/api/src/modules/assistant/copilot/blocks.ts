@@ -1,5 +1,5 @@
 // ============================================================================
-// lib/ai/copilot/blocks.ts — ce que la réponse porte en plus du texte
+// IRIS — Copilot · ce que la réponse porte en plus du texte
 //
 // LES BLOCS STRUCTURÉS (incidents, hôpitaux, unités, séismes, équipements,
 // statistiques, analyse croisée) ne sont montés que si la Couche 1 a RECONNU
@@ -8,10 +8,10 @@
 // l'autorité d'un tableau : on laisse alors le modèle seul.
 // ============================================================================
 
-import type { AiAnswer } from "@/lib/ai/assistant";
+import type { AiAnswer } from "./types";
 
 /** Les champs structurés d'un message du Copilot, tels que le journal les stocke. */
-export interface StructuredBlocks {
+export interface CopilotBlocks {
   units?: AiAnswer["units"];
   incidents?: AiAnswer["incidents"];
   hospitals?: AiAnswer["hospitals"];
@@ -27,7 +27,7 @@ export function shouldMountBlocks(answer: Pick<AiAnswer, "intent">): boolean {
 }
 
 /** Les blocs de la réponse — ou aucun, si l'intention n'a pas été reconnue. */
-export function structuredBlocks(answer: AiAnswer, mount = shouldMountBlocks(answer)): StructuredBlocks {
+export function structuredBlocks(answer: AiAnswer, mount = shouldMountBlocks(answer)): CopilotBlocks {
   if (!mount) return {};
   return {
     units: answer.units,

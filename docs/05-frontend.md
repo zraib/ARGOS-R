@@ -106,8 +106,8 @@ apps/web/src/
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
     │                         areas/ (un jeu fr/en/ar par aire de la
     │                         plateforme), loader.ts (chargement paresseux EN/AR)
-    ├── ai/                   assistant/ (Couche 1 : interprétation et intents)
-    │                         · copilot/ (orchestration LLM) · draft/ (brouillon
+    ├── ai/                   copilot/ (tour de parole, réponse de la première
+    │                         couche lue par le serveur) · draft/ (brouillon
     │                         d'incident) · risk/ · situational/ · whatif/
     │                         · client.ts (demandes à /api/assistant) · config.ts
     ├── map/                  style, marqueurs, villes, Maroc, routage, vent ;
@@ -291,8 +291,7 @@ température et la consigne du Copilot, dans `/administration/parametres`
 | Dossier | Rôle |
 | --- | --- |
 | `ai/client.ts` | les demandes à l'API : état, modèles installés, préchauffage, tâches en un message (`runAssistantTask`), Copilot au fil de l'eau en NDJSON (`askCopilot`) |
-| `ai/assistant/` | **Couche 1** : interprétation déterministe de la question sur les données ARGOS (`interpret`), un fichier par famille d'intentions (`intents/`), construction du message envoyé au modèle (`prompt.ts`, quotas de lignes) |
-| `ai/copilot/` | orchestration du tour de parole : budget d'historique (`history.ts`), blocs structurés et raccourcis Couche 1 (`blocks.ts`), flux cadencé, garde-fou de fuite d'invite et verdict (`turn.ts`) |
+| `ai/copilot/` | le tour de parole : derniers échanges renvoyés avec la question et purge du fil (`history.ts`), types de la réponse de la première couche venus du contrat (`answer.ts`), flux cadencé, garde-fou de fuite d'invite et verdict (`turn.ts`) |
 | `ai/draft/` | moteur de brouillon d'incident : lexique, groupes sémantiques, réserves de formulations, choix reproductible par `salt` — **n'invente aucun fait** |
 | `ai/risk/` · `ai/situational/` · `ai/whatif/` | types et écriture des prévisions **calculées par le serveur** (risques, conscience situationnelle), évolution d'un incident, simulation |
 
@@ -302,8 +301,14 @@ modèle quand il est prêt (`pending`). Le magasin les relit sur l'événement
 temps réel `forecasts`, et à intervalle croissant tant qu'un calcul est en
 cours.
 
-Le composant `CopilotBody` ne garde que les gardes de sécurité (injection,
-salutations), l'appel à la Couche 1 et les écritures dans le journal ; la
+Le Copilot envoie la **question**, pas le message du modèle (ADR 0030) :
+`question`, les 15 derniers échanges, la page ouverte, l'incident sélectionné
+et le fuseau du poste. Le serveur lit la question (première couche) sur les
+données que le compte a le droit de lire, renvoie d'abord sa réponse chiffrée
+et ses blocs (événement `layer1`), puis fait répondre le modèle s'il le faut.
+Si le modèle se tait, le poste affiche la réponse chiffrée. Le composant
+`CopilotBody` ne garde que la garde locale (injection), la salutation
+immédiate et les écritures dans le journal ; la lecture des questions, la
 consigne système et le choix du modèle appartiennent au serveur.
 
 ## 8. Commandes

@@ -93,7 +93,8 @@ Négatives :
   tient une connexion HTTP ouverte (jusqu'à `LLM_TIMEOUT_MS`) ;
 - la Couche 1 du Copilot (interprétation déterministe des questions sur les
   données) reste dans le navigateur : le message envoyé au modèle est encore
-  construit par le poste, dans les limites de taille du serveur ;
+  construit par le poste, dans les limites de taille du serveur (fait depuis
+  par l'ADR 0030 : la question est lue par le serveur) ;
 - les réglages d'un poste dans son `localStorage` sont perdus (une préférence
   de modèle reste possible pour les comptes autorisés) ;
 - le service temps réel ne prévient que les rôles qui ont `comms:view` ; les
@@ -109,4 +110,4 @@ Négatives :
   des droits et des données de l'API.
 - **Déplacer aussi la Couche 1 dans l'API** : souhaitable, mais elle dépend de
   tout le modèle de données du poste et de ses dictionnaires ; reportée à un
-  lot dédié pour ne pas mêler deux refontes.
+  lot dédié pour ne pas mêler deux refontes. Ce lot est l'ADR 0030.

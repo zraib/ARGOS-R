@@ -1,14 +1,13 @@
 // ============================================================================
-// ARGOS — assistant IA · Enrichissement de la question par l'historique et résolution des cibles nommées.
+// IRIS — Copilot · Enrichissement de la question par l'historique et résolution des cibles nommées.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { INCIDENT_PLACE, norm } from "./labels";
 import type { EnrichedQuery, IncSubIntent, IntentTopicHint } from "./types";
-import type { Incident } from "@/lib/types";
+import type { Incident } from "./sources";
 
 /**
  * Enrichit une requête potentiellement vague ("quel est sa sévérité ?", "au niveau international")

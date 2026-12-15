@@ -5,25 +5,7 @@ import { usePathname } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { AI_ENABLED, AI_REFUS_RESPONSE, cleanFinalText, detectInjection, isSafeGreeting } from "@/lib/ai/config";
-import {
-  buildLlmHistory,
-  layer1Shortcut,
-  llmTimeoutMs,
-  measureLabel,
-  purgeLog,
-  runLlmTurn,
-  structuredBlocks,
-  type LlmMessage,
-} from "@/lib/ai/copilot";
-import {
-  buildLlmUserMessage,
-  enrichFromHistory,
-  interpret,
-  type AiAnswer,
-  type AiContext,
-} from "@/lib/ai/assistant";
-import type { RiskPrediction } from "@/lib/ai/risk/types";
-import { buildOrsecBoard } from "@/lib/orsec";
+import { llmTimeoutMs, measureLabel, purgeLog, runLlmTurn, turnsFromLog, type CopilotLayer1 } from "@/lib/ai/copilot";
 import { COPILOT_FAB_ID, CopilotFab } from "@/components/shell/copilot/CopilotFab";
 import { CopilotHeader, type ProviderStatus } from "@/components/shell/copilot/CopilotHeader";
 import { CopilotSettings } from "@/components/shell/copilot/CopilotSettings";
@@ -42,6 +24,15 @@ import type { MapFocusAction } from "@/components/shell/copilot/mapFocus";
  * Monté sur chaque écran, chargé au premier ⌘K (voir Copilot.tsx).
  */
 
+/** Fuseau du poste : le serveur lit « aujourd'hui » et les heures à cette heure-là. */
+function posteTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function CopilotBody() {
   const t = useDict();
   const a = useModules().admin;
@@ -50,21 +41,11 @@ export default function CopilotBody() {
   const copilotOpen = useArgos((s) => s.copilotOpen);
   const closeCopilot = useArgos((s) => s.closeCopilot);
 
+  // Les données ne servent ici qu'aux puces contextuelles : la question est
+  // lue par le serveur, sur les données que le compte a le droit de lire.
   const incidents = useArgos((s) => s.incidents);
-  const movements = useArgos((s) => s.movements);
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
-  const quakes = useArgos((s) => s.quakes);
-  const dashStats = useArgos((s) => s.dashStats);
-  const catalog = useArgos((s) => s.catalog);
-  const analytics = useArgos((s) => s.analytics);
-  const alertLevel = useArgos((s) => s.alertLevel);
-  const shelters = useArgos((s) => s.shelters);
-  const orsecBoard = useArgos((s) => s.orsecBoard);
-  const loadOrsec = useArgos((s) => s.loadOrsec);
-  const permissions = useArgos((s) => s.permissions);
-  // Module prédictions risques IA → transmis dans AiContext (Couche1 + buildLlmUserMessage)
-  const riskPredictions = useArgos((s) => s.riskPredictions);
   const selUnit = useArgos((s) => s.selUnit);
   const selHosp = useArgos((s) => s.selHosp);
   const selMarker = useArgos((s) => s.selMarker);
@@ -94,9 +75,9 @@ export default function CopilotBody() {
   const etaitOuvert = useRef(false);
 
   // Réponse à une salutation et suggestions dans la langue de session. La
-  // REQUÊTE envoyée au moteur reste la formulation canonique française : la
-  // Couche 1 (analyse d'intention) est réglée sur elle — le libellé affiché,
-  // lui, suit l'opérateur.
+  // REQUÊTE envoyée au serveur reste la formulation canonique française : la
+  // première couche (lecture de la question, côté serveur) est réglée sur
+  // elle — le libellé affiché, lui, suit l'opérateur.
   const emptySuggestions = useMemo(
     () => [
       { label: t.cp_sugg_situation, query: "Quelle est la situation actuelle ?" },
@@ -116,12 +97,6 @@ export default function CopilotBody() {
       alive = false;
     };
   }, [copilotOpen, loadAssistantStatus]);
-
-  // Le tableau ORSEC (plan, commandement, décisions) nourrit la synthèse ORSEC :
-  // relu à l'ouverture, sans requête pour un rôle qui ne le lit pas.
-  useEffect(() => {
-    if (copilotOpen) void loadOrsec();
-  }, [copilotOpen, loadOrsec, permissions]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -238,7 +213,7 @@ export default function CopilotBody() {
         return;
       }
 
-      // 🤝 Salutation détachée : réponse immédiate, ni Couche 1 ni modèle.
+      // 🤝 Salutation détachée : réponse immédiate, sans aller au serveur.
       // Zéro délai, zéro risque de fuite d'invite sur des données vides.
       if (isSafeGreeting(qRaw)) {
         setInput("");
@@ -250,120 +225,101 @@ export default function CopilotBody() {
       setInput("");
       pushAi({ role: "user", text: display ?? qRaw });
 
-      // 🧠 Couche 1 : la question, enrichie de l'historique, est interprétée
-      // sur les données ARGOS. C'est elle qui décide si le modèle est consulté.
-      const enriched = enrichFromHistory(qRaw, aiLog);
-      const q = enriched.query;
-      const pathInc = path.match(/\/incidents\/(INC-\d+)/i)?.[1];
-      const ctx: AiContext = {
-        incidents,
-        movements,
-        units,
-        hospitals,
-        quakes,
-        dashStats,
-        equipment: catalog.equipment,
-        // Tableau ORSEC des sources réelles : niveau, bilan et moyens du poste,
-        // plan, commandement et décisions tenus par le serveur (`/orsec`).
-        orsec: buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, board: orsecBoard }),
-        currentPath: path,
-        currentIncidentId: enriched.targetIncidentId || pathInc || (selMarker?.kind === "inc" ? selMarker.id : undefined),
-        riskPredictions,
-        analytics,
-      };
-      const answer = interpret(q, ctx);
-
-      // Intentions servies par la Couche 1 seule (voir lib/ai/copilot/blocks.ts).
-      const raccourci = layer1Shortcut(answer);
-      if (raccourci) {
-        const provider =
-          raccourci === "social"
-            ? t.cp_title
-            : raccourci === "cross_analysis"
-              ? a.cp_src_cross
-              : raccourci === "mobilizable_potential"
-                ? a.cp_src_potential
-                : t.cp_inv_src;
-        pushAi({
-          role: "assistant",
-          text: cleanFinalText(answer.text),
-          provider,
-          intent: answer.intent,
-          suggestions: answer.suggestions,
-          ...(raccourci === "social" ? {} : { deterministic: true, layer1: answer.layer1, ...structuredBlocks(answer, true) }),
-        });
-        setBusy(false);
-        return;
-      }
-
-      // Les prédictions de risque voyagent HORS du JSON de données : le
-      // constructeur d'invite les lit ici et les rend en contexte naturel,
-      // jamais en « valeur issue de … ».
-      const withRiskCtx = answer as AiAnswer & { _riskCtx?: RiskPrediction[] };
-      withRiskCtx._riskCtx = riskPredictions;
-
+      // 🧠 La question part au serveur : il la lit (première couche) sur les
+      // données que le compte a le droit de lire, renvoie sa réponse chiffrée,
+      // puis — si elle ne suffit pas — fait répondre le modèle. Le poste
+      // n'envoie que la question, les derniers échanges, sa page, l'incident
+      // sélectionné et son fuseau (ADR 0030).
+      //
       // Le fil ne montre que « traitement en cours » : les blocs structurés
-      // arrivent avec le texte final, jamais avant — l'utilisateur ne voit plus
-      // une réponse Couche 1 remplacée sous ses yeux.
-      // Le serveur donne priorité à l'opérateur : un calcul de fond en cours
-      // s'interrompt pour lui (mesuré : 26,9 s de premier jeton avec lui devant, 3,5 s sans).
+      // arrivent avec le texte final, jamais avant — l'utilisateur ne voit pas
+      // une réponse remplacée sous ses yeux. Le serveur donne priorité à
+      // l'opérateur : un calcul de fond en cours s'interrompt pour lui.
       let modele = modeleDemande ?? assistantStatus?.model ?? "";
       const etiquette = () => (modele ? `${moteur} (${modele})` : moteur);
-      const msgId = pushAi({ role: "assistant", text: t.cp_processing, provider: modele ? `${moteur} · ${modele}` : moteur, intent: answer.intent });
+      const msgId = pushAi({ role: "assistant", text: t.cp_processing, provider: modele ? `${moteur} · ${modele}` : moteur });
       setBusy(true);
       const t0 = Date.now();
-      const blocs = structuredBlocks(answer);
-      const repli = (llmError: string) =>
-        updateAi(msgId, {
-          text: cleanFinalText(answer.text),
-          provider: tpl(a.cp_src_data, { mode: answer.intent === "unknown" ? t.cp_partial : t.cp_detailed }),
-          deterministic: true,
-          intent: answer.intent,
-          llmError,
-          layer1: answer.layer1,
-          ...blocs,
-          suggestions: answer.suggestions,
-        });
+      // Ce que la première couche a lu : c'est elle qui reste si le modèle se tait.
+      const repli = (l1: CopilotLayer1 | undefined, llmError: string) =>
+        l1
+          ? updateAi(msgId, {
+              text: cleanFinalText(l1.text),
+              provider: tpl(a.cp_src_data, { mode: l1.intent === "unknown" ? t.cp_partial : t.cp_detailed }),
+              deterministic: true,
+              intent: l1.intent,
+              llmError,
+              layer1: l1.layer1,
+              ...l1.blocks,
+              suggestions: l1.suggestions,
+            })
+          : updateAi(msgId, { text: tpl(a.cp_err_server, { msg: llmError }), provider: moteur, deterministic: true, llmError });
       try {
-        // Purge douce du journal avant de construire l'historique.
+        // Purge douce du journal avant d'en renvoyer la fin.
         const purged = purgeLog(useArgos.getState().aiLog, aiLog);
         if (purged !== useArgos.getState().aiLog) useArgos.setState({ aiLog: purged });
         const lang = useArgos.getState().lang;
-        // La consigne système est celle du serveur : le poste n'envoie que la
-        // conversation et la question.
-        const messages: LlmMessage[] = [
-          ...buildLlmHistory(aiLog),
-          { role: "user", content: buildLlmUserMessage(q, withRiskCtx, lang, ctx) },
-        ];
-        const issue = await runLlmTurn({ question: q, messages, lang, model: modeleDemande }, {
-          onStart: (m) => {
-            modele = m;
+        const issue = await runLlmTurn(
+          {
+            question: qRaw,
+            turns: turnsFromLog(aiLog),
+            lang,
+            ...(modeleDemande ? { model: modeleDemande } : {}),
+            ...(path ? { path } : {}),
+            ...(selMarker?.kind === "inc" ? { incidentId: selMarker.id } : {}),
+            ...(posteTimeZone() ? { timeZone: posteTimeZone() } : {}),
           },
-          skipLeakGuard: isSafeGreeting(qRaw),
-          timeoutMs: llmTimeoutMs(status === "online", q),
-          onLeak: () =>
-            updateAi(msgId, {
-              text: AI_REFUS_RESPONSE,
-              provider: a.cp_src_leak,
-              refused: true,
-            }),
-          // Pendant le flux : texte + fournisseur seulement, SANS persistance.
-          onRender: (text, firstTokenSec) =>
-            updateAi(
-              msgId,
-              {
-                text,
-                provider: firstTokenSec
-                  ? tpl(a.cp_src_stream, { modele: etiquette(), s: firstTokenSec })
-                  : tpl(a.cp_src_wait, { modele: etiquette() }),
-              },
-              { persist: false },
-            ),
-        });
+          {
+            onStart: (m) => {
+              modele = m;
+            },
+            skipLeakGuard: isSafeGreeting(qRaw),
+            timeoutMs: llmTimeoutMs(status === "online", qRaw),
+            onLeak: () =>
+              updateAi(msgId, {
+                text: AI_REFUS_RESPONSE,
+                provider: a.cp_src_leak,
+                refused: true,
+              }),
+            // Pendant le flux : texte + fournisseur seulement, SANS persistance.
+            onRender: (text, firstTokenSec) =>
+              updateAi(
+                msgId,
+                {
+                  text,
+                  provider: firstTokenSec
+                    ? tpl(a.cp_src_stream, { modele: etiquette(), s: firstTokenSec })
+                    : tpl(a.cp_src_wait, { modele: etiquette() }),
+                },
+                { persist: false },
+              ),
+          },
+        );
         if (issue.kind === "leaked") return; // déjà remplacé par le refus
         if (issue.kind === "refused") {
           // Le garde-fou du serveur a refusé la question.
           updateAi(msgId, { text: AI_REFUS_RESPONSE, provider: t.cp_guard, refused: true });
+          return;
+        }
+        if (issue.kind === "layer1") {
+          // Intentions servies par la première couche seule : salutations,
+          // dispositif, potentiel mobilisable, équipements.
+          const l1 = issue.layer1;
+          const provider =
+            l1.shortcut === "social"
+              ? t.cp_title
+              : l1.shortcut === "cross_analysis"
+                ? a.cp_src_cross
+                : l1.shortcut === "mobilizable_potential"
+                  ? a.cp_src_potential
+                  : t.cp_inv_src;
+          updateAi(msgId, {
+            text: cleanFinalText(l1.text),
+            provider,
+            intent: l1.intent,
+            suggestions: l1.suggestions,
+            ...(l1.shortcut === "social" ? {} : { deterministic: true, layer1: l1.layer1, ...l1.blocks }),
+          });
           return;
         }
         if (issue.kind === "empty") {
@@ -373,7 +329,7 @@ export default function CopilotBody() {
               : issue.reason === "http"
                 ? issue.error ?? a.cp_err_empty
                 : a.cp_err_empty;
-          repli(labelValue(t, moteur, detail));
+          repli(issue.layer1, labelValue(t, moteur, detail));
           return;
         }
         // ✅ Modèle OK — texte du modèle, blocs si l'intention est reconnue.
@@ -381,21 +337,19 @@ export default function CopilotBody() {
         updateAi(msgId, {
           text: cleanFinalText(issue.text),
           provider: `${moteur} · ${issue.model ?? modele} · ${first}${tpl(a.cp_src_duration, { s: issue.durationSec })}${measureLabel(issue.stats)}`,
-          intent: answer.intent,
-          ...blocs,
-          suggestions: answer.suggestions,
+          ...(issue.layer1 ? { intent: issue.layer1.intent, ...issue.layer1.blocks, suggestions: issue.layer1.suggestions } : {}),
         });
       } catch (err) {
         const durationSec = ((Date.now() - t0) / 1000).toFixed(1);
         const msg = err instanceof Error ? err.message : a.cp_err_unknown;
         // eslint-disable-next-line no-console
         console.error("[Copilot] ask() runtime error:", err);
-        repli(tpl(a.cp_err_runtime, { s: durationSec, msg }));
+        repli(undefined, tpl(a.cp_err_runtime, { s: durationSec, msg }));
       } finally {
         setBusy(false);
       }
     },
-    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, analytics, alertLevel, shelters, orsecBoard, path, selMarker, status, moteur, modeleDemande, assistantStatus, riskPredictions, updateAi, a, t],
+    [busy, aiLog, pushAi, path, selMarker, status, moteur, modeleDemande, assistantStatus, updateAi, a, t],
   );
 
   /** « Afficher sur la carte » : sélectionner l'incident s'il existe, sinon centrer. */

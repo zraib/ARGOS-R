@@ -1,5 +1,5 @@
 // ============================================================================
-// ARGOS — assistant IA · Garde commune des intentions qui visent UN incident.
+// IRIS — Copilot · Garde commune des intentions qui visent UN incident.
 //
 // Cinq intentions répétaient les mêmes huit lignes : lire un identifiant
 // INC-xxxx, vérifier qu'il existe, sinon deviner la cible par le texte. Ici en
@@ -9,7 +9,7 @@
 // contexte, jamais d'un identifiant codé en dur.
 // ============================================================================
 
-import type { Incident } from "@/lib/types";
+import type { Incident } from "../sources";
 import { resolveTarget } from "../enrich";
 import type { AiAnswer, AiContext, AiIntent, AiSuggestion } from "../types";
 

@@ -21,8 +21,7 @@
 
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { AssistantError } from "@/modules/assistant/domain/errors";
-import { COPILOT_REFUSAL, COPILOT_SYSTEM_PROMPT, copilotSystemPrompt, type AssistantLang } from "@/modules/assistant/domain/prompts";
-import { detectInjection } from "@/modules/assistant/domain/guard";
+import { COPILOT_SYSTEM_PROMPT, copilotSystemPrompt, type AssistantLang } from "@/modules/assistant/domain/prompts";
 import {
   applySettingsPatch,
   chooseModel,
@@ -54,10 +53,11 @@ const MODELS_TTL_MS = 20_000;
 /** Un calcul de fond attend au plus ce délai que les opérateurs soient servis. */
 const BACKGROUND_WAIT_MS = 120_000;
 
-/** Ce qu'un appel du Copilot reçoit en plus de la conversation. */
+/**
+ * La conversation que le modèle du Copilot reçoit, bâtie par le serveur
+ * (`CopilotService`) : historique, puis question et données du compte.
+ */
 export interface CopilotRequest {
-  /** La question de l'opérateur, telle qu'elle figure dans le dernier message. */
-  question: string;
   messages: ConversationMessage[];
   lang: AssistantLang;
   /** Modèle préféré du compte (pris en compte seulement s'il est autorisé à choisir). */
@@ -267,21 +267,14 @@ export class AssistantService {
   }
 
   /**
-   * Le Copilot, au fil de l'eau. `emit` reçoit chaque événement du flux ; la
-   * promesse se résout quand le flux est fini (sur `done`, `error` ou `refused`).
+   * Le modèle du Copilot, au fil de l'eau, sur une conversation bâtie par le
+   * serveur (la garde et la première couche sont passées avant, dans
+   * `CopilotService`). `emit` reçoit chaque événement du flux ; la promesse se
+   * résout quand le flux est fini (sur `done` ou `error`).
    */
   async copilot(req: CopilotRequest, caller: Caller, emit: (e: AssistantStreamEvent) => void, signal?: AbortSignal): Promise<void> {
     const problem = conversationProblem(req.messages);
     if (problem) throw new AssistantError("invalid", problem);
-    const question = req.question.trim();
-    const last = req.messages[req.messages.length - 1].content;
-    if (!question) throw new AssistantError("invalid", "La question est vide.");
-    if (!last.includes(question)) throw new AssistantError("invalid", "La question ne figure pas dans le dernier message.");
-    // La garde d'abord : une tentative de détournement ne coûte aucun appel.
-    if (TASK_PROFILES.copilot.guardInput && detectInjection(question)) {
-      emit({ type: "refused", text: COPILOT_REFUSAL });
-      return;
-    }
     const t0 = Date.now();
     const { model } = await this.resolveModel(await this.preferredModel(caller, req.model));
     if (!this.enabled) {

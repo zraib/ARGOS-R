@@ -52,5 +52,7 @@ import {
     TransportService,
     TransportRegistrar,
   ],
+  // Le Copilot lit les mouvements des incidents visibles pour répondre (ADR 0030).
+  exports: [TransportService],
 })
 export class TransportModule {}

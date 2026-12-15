@@ -210,4 +210,5 @@ export const ADMIN_EN: AdminDict = {
   cp_err_empty: "empty response",
   cp_err_unknown: "unknown error",
   cp_err_runtime: "Error at T+{s} s: {msg}",
+  cp_err_server: "The server could not read the question: {msg}",
 };

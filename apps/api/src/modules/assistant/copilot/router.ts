@@ -1,9 +1,8 @@
 // ============================================================================
-// ARGOS — assistant IA · Le routeur d'intentions : `interpret()` — la seule entrée du moteur déterministe.
+// IRIS — Copilot · Le routeur d'intentions : `interpret()` — la seule entrée du moteur déterministe.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { classifyIncSubIntent, resolveTarget } from "./enrich";
@@ -18,6 +17,7 @@ import { mobilizablePotential, unitsStatus } from "./intents/units";
 import { buildCityRegex, norm, platformCities, platformRegionGroups } from "./labels";
 import { activityPeaks, last24hSummary, todayIncidents, todayVsYesterday, trendIncidents, trends, unusualEvolution } from "./temporal";
 import type { AiAnswer, AiContext } from "./types";
+import { localHour } from "./clock";
 
 /**
  * Helpers DYNAMIQUES (zéro hardcodé comme seule source) :
@@ -79,7 +79,7 @@ export function interpret(q: string, ctx: AiContext): AiAnswer {
     identiteCue.test(nq) ||
     (nq.length <= 120 && /tu es|tu est|qui\s+(est|es|sont|éta|êtes)\b|t['eê]s\s+qui|t['eê]s\s+quoi/i.test(nq) && /copilot|assistant|ia\b|ai\b|bot|robot|argos/.test(nq))
   ) {
-    const h = new Date().getHours();
+    const h = localHour(Date.now());
     // Si c'est une question IDENTITE (pas juste un bonjour), on précise 1 phrase + chips
     const justGreeting = /^(bonjour|bonsoir|salut|hey|hello|coucou|bjr|cc|bon apres|bonne apres midi|good morning|good evening)/.test(nq) || /^bonjour[ !,]*$|^bonsoir[ !,]*$|^salut[ !,]*$/.test(nq);
     const acc =

@@ -1,5 +1,5 @@
 // ============================================================================
-// ARGOS — assistant IA · Libellés, tables de correspondance et COORDONNÉES
+// IRIS — Copilot · Libellés, tables de correspondance et COORDONNÉES
 // DES VILLES.
 //
 // 🔴 RÈGLE 2026-09-12 : ZÉRO HARDCODÉ COMME SEULE SOURCE DE VÉRITÉ.

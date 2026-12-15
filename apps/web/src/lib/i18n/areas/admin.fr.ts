@@ -225,6 +225,7 @@ export const ADMIN_FR = {
   cp_err_empty: "réponse vide",
   cp_err_unknown: "erreur inconnue",
   cp_err_runtime: "Erreur à T+{s} s : {msg}",
+  cp_err_server: "La question n'a pas pu être lue par le serveur : {msg}",
 };
 
 export type AdminDict = typeof ADMIN_FR;

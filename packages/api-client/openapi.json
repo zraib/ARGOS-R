@@ -5996,7 +5996,7 @@
     },
     "/api/assistant/copilot": {
       "post": {
-        "description": "Corps : la question et la conversation (le dernier message contient la question et les données que le compte peut lire). Réponse : NDJSON, une ligne `AssistantStreamEvent` par événement — `start`, des `token`, puis `done` ou `error` ; `refused` si la garde écarte la question, sans appel au modèle.",
+        "description": "Corps : la question, les derniers messages, la page et le fuseau du poste — jamais les données : le serveur lit celles que le compte a le droit de lire. Réponse : NDJSON, une ligne `CopilotStreamEvent` par événement — d'abord `layer1` (réponse chiffrée et blocs de la première couche) ; si `layer1.answer.shortcut` est nul, le modèle suit : `start`, des `token`, puis `done` ou `error` (le poste garde alors la première couche). `refused` si la garde écarte la question, sans rien lire. Deux demandes déjà en cours pour le compte : une ligne `error` suit `layer1`.",
         "operationId": "AssistantController_copilot",
         "parameters": [],
         "requestBody": {
@@ -6011,20 +6011,17 @@
         },
         "responses": {
           "200": {
-            "description": "Flux NDJSON d'`AssistantStreamEvent`.",
+            "description": "Flux NDJSON de `CopilotStreamEvent`.",
             "content": {
               "application/x-ndjson": {
                 "schema": {
-                  "$ref": "#/components/schemas/AssistantStreamEvent"
+                  "$ref": "#/components/schemas/CopilotStreamEvent"
                 }
               }
             }
           },
           "400": {
-            "description": "Conversation invalide (taille, question absente du dernier message)."
-          },
-          "429": {
-            "description": "Deux demandes à l'assistant sont déjà en cours pour ce compte."
+            "description": "Question vide ou trop longue, message renvoyé invalide."
           }
         },
         "security": [
@@ -6333,6 +6330,637 @@
         ]
       }
     },
+    "/api/transport/movements": {
+      "get": {
+        "operationId": "TransportController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment",
+        "tags": [
+          "transport"
+        ]
+      },
+      "post": {
+        "operationId": "TransportController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTransportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}": {
+      "patch": {
+        "operationId": "TransportController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransportChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/depart": {
+      "post": {
+        "operationId": "TransportController_depart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/report": {
+      "post": {
+        "operationId": "TransportController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransportReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/arrive": {
+      "post": {
+        "operationId": "TransportController_arrive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Arrivée d'un mouvement en route — 409 s'il n'est pas en route",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/transport/movements/{id}/cancel": {
+      "post": {
+        "operationId": "TransportController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelTransportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TransportBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé",
+        "tags": [
+          "transport"
+        ]
+      }
+    },
+    "/api/units/{unitId}/members": {
+      "get": {
+        "operationId": "RosterController_members",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne",
+        "tags": [
+          "roster"
+        ]
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "RosterController_addMember",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'une unité",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
+    "/api/units/{unitId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'unité de la route. 404 si la personne n'est pas dans cette unité ou si l'unité de mutation est inconnue ; 409 si le matricule est pris.",
+        "operationId": "RosterController_updateMember",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`)",
+        "tags": [
+          "roster"
+        ]
+      },
+      "delete": {
+        "operationId": "RosterController_removeMember",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
+    "/api/units/{unitId}/vehicles": {
+      "get": {
+        "operationId": "RosterController_vehicles",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'une unité (immatriculations, états, historique)",
+        "tags": [
+          "roster"
+        ]
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "RosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable Équipement : ce n'est pas son parc, ou aucun parc ne lui est affecté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
+    "/api/units/{unitId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'unité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'unité de réaffectation est inconnue ; 409 si l'immatriculation est prise.",
+        "operationId": "RosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`)",
+        "tags": [
+          "roster"
+        ]
+      },
+      "delete": {
+        "operationId": "RosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
     "/api/orsec": {
       "get": {
         "operationId": "OrsecController_board",
@@ -6505,6 +7133,342 @@
         "summary": "Consigner une décision dans la main courante (ajout seul : ni modification ni suppression)",
         "tags": [
           "orsec"
+        ]
+      }
+    },
+    "/api/analytics": {
+      "get": {
+        "operationId": "AnalyticsController_view",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "AnalyticsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/triage": {
+      "get": {
+        "operationId": "TriageController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Tableau du triage : points de tri et fiches des victimes",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/points": {
+      "post": {
+        "operationId": "TriageController_openPoint",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPointDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/points/{id}": {
+      "patch": {
+        "operationId": "TriageController_changePoint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renommer, fermer ou rouvrir un point de tri",
+        "tags": [
+          "triage"
+        ]
+      },
+      "delete": {
+        "operationId": "TriageController_removePoint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims": {
+      "post": {
+        "operationId": "TriageController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVictimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}/retriage": {
+      "post": {
+        "operationId": "TriageController_retriage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetriageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}/stage": {
+      "post": {
+        "operationId": "TriageController_move",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis",
+        "tags": [
+          "triage"
+        ]
+      }
+    },
+    "/api/triage/victims/{id}": {
+      "delete": {
+        "operationId": "TriageController_removeVictim",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TriageBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une fiche (saisie en double) — Super Administrateur seulement",
+        "tags": [
+          "triage"
         ]
       }
     },
@@ -6884,315 +7848,6 @@
         ]
       }
     },
-    "/api/triage": {
-      "get": {
-        "operationId": "TriageController_board",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Tableau du triage : points de tri et fiches des victimes",
-        "tags": [
-          "triage"
-        ]
-      }
-    },
-    "/api/triage/points": {
-      "post": {
-        "operationId": "TriageController_openPoint",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewPointDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom",
-        "tags": [
-          "triage"
-        ]
-      }
-    },
-    "/api/triage/points/{id}": {
-      "patch": {
-        "operationId": "TriageController_changePoint",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PointChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Renommer, fermer ou rouvrir un point de tri",
-        "tags": [
-          "triage"
-        ]
-      },
-      "delete": {
-        "operationId": "TriageController_removePoint",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement",
-        "tags": [
-          "triage"
-        ]
-      }
-    },
-    "/api/triage/victims": {
-      "post": {
-        "operationId": "TriageController_record",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewVictimDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé",
-        "tags": [
-          "triage"
-        ]
-      }
-    },
-    "/api/triage/victims/{id}/retriage": {
-      "post": {
-        "operationId": "TriageController_retriage",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RetriageDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre",
-        "tags": [
-          "triage"
-        ]
-      }
-    },
-    "/api/triage/victims/{id}/stage": {
-      "post": {
-        "operationId": "TriageController_move",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MoveDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis",
-        "tags": [
-          "triage"
-        ]
-      }
-    },
-    "/api/triage/victims/{id}": {
-      "delete": {
-        "operationId": "TriageController_removeVictim",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "TriageBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TriageBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer une fiche (saisie en double) — Super Administrateur seulement",
-        "tags": [
-          "triage"
-        ]
-      }
-    },
     "/api/ics": {
       "get": {
         "operationId": "IcsController_board",
@@ -7378,33 +8033,6 @@
         "summary": "Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis",
         "tags": [
           "ics"
-        ]
-      }
-    },
-    "/api/analytics": {
-      "get": {
-        "operationId": "AnalyticsController_view",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "AnalyticsView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AnalyticsView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage",
-        "tags": [
-          "analytics"
         ]
       }
     },
@@ -7632,365 +8260,6 @@
         ]
       }
     },
-    "/api/units/{unitId}/members": {
-      "get": {
-        "operationId": "RosterController_members",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne",
-        "tags": [
-          "roster"
-        ]
-      },
-      "post": {
-        "description": "409 si le matricule figure déjà dans la station.",
-        "operationId": "RosterController_addMember",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewMemberDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire une personne dans la liste nominative d'une unité",
-        "tags": [
-          "roster"
-        ]
-      }
-    },
-    "/api/units/{unitId}/members/{memberId}": {
-      "patch": {
-        "description": "Rend la liste de l'unité de la route. 404 si la personne n'est pas dans cette unité ou si l'unité de mutation est inconnue ; 409 si le matricule est pris.",
-        "operationId": "RosterController_updateMember",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemberChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`)",
-        "tags": [
-          "roster"
-        ]
-      },
-      "delete": {
-        "operationId": "RosterController_removeMember",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "memberId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "MembersView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MembersView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer une personne de la liste nominative",
-        "tags": [
-          "roster"
-        ]
-      }
-    },
-    "/api/units/{unitId}/vehicles": {
-      "get": {
-        "operationId": "RosterController_vehicles",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Parc de véhicules d'une unité (immatriculations, états, historique)",
-        "tags": [
-          "roster"
-        ]
-      },
-      "post": {
-        "description": "409 si l'immatriculation figure déjà dans un parc.",
-        "operationId": "RosterController_addVehicle",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewVehicleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Responsable Équipement : ce n'est pas son parc, ou aucun parc ne lui est affecté."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement",
-        "tags": [
-          "roster"
-        ]
-      }
-    },
-    "/api/units/{unitId}/vehicles/{vehicleId}": {
-      "patch": {
-        "description": "Rend le parc de l'unité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'unité de réaffectation est inconnue ; 409 si l'immatriculation est prise.",
-        "operationId": "RosterController_updateVehicle",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VehicleChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`)",
-        "tags": [
-          "roster"
-        ]
-      },
-      "delete": {
-        "operationId": "RosterController_removeVehicle",
-        "parameters": [
-          {
-            "name": "unitId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "vehicleId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "VehiclesView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/VehiclesView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un véhicule du parc",
-        "tags": [
-          "roster"
-        ]
-      }
-    },
     "/api/field-hospitals": {
       "get": {
         "description": "Les repliés ne figurent pas ici : ils restent sur la fiche de leur établissement.",
@@ -8200,278 +8469,6 @@
         "summary": "Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état)",
         "tags": [
           "field-hospitals"
-        ]
-      }
-    },
-    "/api/transport/movements": {
-      "get": {
-        "operationId": "TransportController_board",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "TransportBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment",
-        "tags": [
-          "transport"
-        ]
-      },
-      "post": {
-        "operationId": "TransportController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewTransportDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "TransportBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu",
-        "tags": [
-          "transport"
-        ]
-      }
-    },
-    "/api/transport/movements/{id}": {
-      "patch": {
-        "operationId": "TransportController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransportChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TransportBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti",
-        "tags": [
-          "transport"
-        ]
-      }
-    },
-    "/api/transport/movements/{id}/depart": {
-      "post": {
-        "operationId": "TransportController_depart",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "TransportBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu",
-        "tags": [
-          "transport"
-        ]
-      }
-    },
-    "/api/transport/movements/{id}/report": {
-      "post": {
-        "operationId": "TransportController_report",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransportReportDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TransportBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route",
-        "tags": [
-          "transport"
-        ]
-      }
-    },
-    "/api/transport/movements/{id}/arrive": {
-      "post": {
-        "operationId": "TransportController_arrive",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "TransportBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Arrivée d'un mouvement en route — 409 s'il n'est pas en route",
-        "tags": [
-          "transport"
-        ]
-      }
-    },
-    "/api/transport/movements/{id}/cancel": {
-      "post": {
-        "operationId": "TransportController_cancel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CancelTransportDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "TransportBoardView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TransportBoardView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé",
-        "tags": [
-          "transport"
         ]
       }
     },
@@ -11358,7 +11355,7 @@
           "key"
         ]
       },
-      "ConversationMessageDto": {
+      "CopilotTurnDto": {
         "type": "object",
         "properties": {
           "role": {
@@ -11368,14 +11365,24 @@
               "assistant"
             ]
           },
-          "content": {
+          "text": {
             "type": "string",
-            "maxLength": 40000
+            "maxLength": 4000,
+            "description": "Texte du message (le poste n'en envoie que les 4000 premiers caractères)."
+          },
+          "layer1": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Ce que la première couche avait lu pour cette réponse."
+          },
+          "refused": {
+            "type": "boolean",
+            "description": "Refus de la garde : jamais rejoué au modèle."
           }
         },
         "required": [
           "role",
-          "content"
+          "text"
         ]
       },
       "CopilotRequestDto": {
@@ -11383,14 +11390,15 @@
         "properties": {
           "question": {
             "type": "string",
-            "description": "La question de l'opérateur, telle qu'elle figure dans le dernier message.",
+            "description": "La question de l'opérateur.",
             "maxLength": 4000
           },
-          "messages": {
-            "description": "L'historique puis le dernier message de l'opérateur (question et données qu'il peut lire). La consigne système est ajoutée par le serveur.",
+          "turns": {
+            "maxItems": 15,
+            "description": "Les derniers messages de la conversation, du plus ancien au plus récent. Les données ne sont PAS envoyées : le serveur lit celles du compte.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ConversationMessageDto"
+              "$ref": "#/components/schemas/CopilotTurnDto"
             }
           },
           "lang": {
@@ -11400,17 +11408,31 @@
               "en",
               "ar"
             ],
-            "default": "fr",
-            "description": "Langue de la réponse."
+            "description": "Langue de la réponse du modèle (`fr` si absente)."
           },
           "model": {
             "type": "string",
             "description": "Modèle préféré — retenu seulement pour un compte qui peut choisir (`assistant:update`) et s'il est installé."
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Page ouverte sur le poste : une fiche d'incident (`/incidents/INC-…`) désigne l'incident de la question."
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "Incident sélectionné sur la carte du poste.",
+            "example": "INC-2616"
+          },
+          "timeZone": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Fuseau IANA du poste (`Africa/Casablanca` si absent ou inconnu) : « aujourd'hui » et les heures se lisent à son heure.",
+            "example": "Africa/Casablanca"
           }
         },
         "required": [
-          "question",
-          "messages"
+          "question"
         ]
       },
       "IncidentDraftRequestDto": {
@@ -11481,6 +11503,392 @@
           }
         }
       },
+      "TransportPlaceDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom du lieu."
+          },
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position [longitude, latitude]."
+          }
+        },
+        "required": [
+          "label",
+          "ll"
+        ]
+      },
+      "NewTransportDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "rescue",
+              "medevac",
+              "supply",
+              "other"
+            ],
+            "description": "Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre."
+          },
+          "means": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Moyens en clair, pour ce que le parc des unités ne nomme pas."
+          },
+          "vehicleIds": {
+            "maxItems": 50,
+            "description": "Véhicules nommés du parc des unités (VH-…).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cargo": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Ce qui est transporté."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation libre."
+          },
+          "incidentId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "L'incident (INC-…), qui doit exister et être visible du compte."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Libellé du mouvement (« Convoi LOG-1 »)."
+          },
+          "origin": {
+            "description": "Point de départ.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "destination": {
+            "description": "Destination.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "durationMin": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Durée de trajet prévue, en minutes entières."
+          },
+          "depart": {
+            "type": "boolean",
+            "description": "Le mouvement part à l'instant (sinon il est inscrit prévu)."
+          }
+        },
+        "required": [
+          "incidentId",
+          "label",
+          "origin",
+          "destination",
+          "durationMin"
+        ]
+      },
+      "TransportChangeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "rescue",
+              "medevac",
+              "supply",
+              "other"
+            ],
+            "description": "Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre."
+          },
+          "means": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Moyens en clair, pour ce que le parc des unités ne nomme pas."
+          },
+          "vehicleIds": {
+            "maxItems": 50,
+            "description": "Véhicules nommés du parc des unités (VH-…).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cargo": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Ce qui est transporté."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation libre."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Libellé du mouvement."
+          },
+          "origin": {
+            "description": "Point de départ.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "destination": {
+            "description": "Destination.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportPlaceDto"
+              }
+            ]
+          },
+          "durationMin": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 10080,
+            "description": "Durée de trajet prévue, en minutes (avant le départ seulement)."
+          }
+        }
+      },
+      "TransportReportDto": {
+        "type": "object",
+        "properties": {
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Position du moment [longitude, latitude]."
+          },
+          "etaMin": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10080,
+            "description": "Temps restant annoncé, en minutes : il déplace l'arrivée attendue."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation (route coupée, panne, halte…)."
+          }
+        }
+      },
+      "CancelTransportDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Pourquoi le mouvement est annulé."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "NewMemberDto": {
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Matricule, unique dans la station (casse ignorée), mis en majuscules."
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom (initiale du prénom et nom)."
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "fonction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Spécialité."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "rest",
+              "unavailable"
+            ],
+            "description": "Disponibilité ; `available` par défaut."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Observation libre."
+          }
+        },
+        "required": [
+          "matricule",
+          "nom"
+        ]
+      },
+      "MemberChangeDto": {
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "fonction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "rest",
+              "unavailable"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Mutation : l'unité (U…) où la personne passe."
+          }
+        }
+      },
+      "NewVehicleDto": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Immatriculation, unique dans la station (casse ignorée), mise en majuscules."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "light",
+              "truck",
+              "ambulance",
+              "engineering",
+              "tanker",
+              "other"
+            ],
+            "description": "Catégorie : léger, transport, ambulance, engin, citerne, autre."
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Modèle ou désignation."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "engaged",
+              "maintenance",
+              "out_of_service"
+            ],
+            "description": "État ; `available` par défaut."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "plate",
+          "kind"
+        ]
+      },
+      "VehicleChangeDto": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "light",
+              "truck",
+              "ambulance",
+              "engineering",
+              "tanker",
+              "other"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "engaged",
+              "maintenance",
+              "out_of_service"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Réaffectation : l'unité (U…) dont le parc reçoit le véhicule."
+          }
+        }
+      },
       "ActivationDto": {
         "type": "object",
         "properties": {
@@ -11544,6 +11952,113 @@
         },
         "required": [
           "text"
+        ]
+      },
+      "NewPointDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Nom du point de tri (« PMA Amizmiz »)."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "PointChangeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Nouveau nom."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "true : rouvrir le point ; false : le fermer (plus d'enregistrement)."
+          }
+        }
+      },
+      "NewVictimDto": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "yellow",
+              "green",
+              "black"
+            ],
+            "description": "Catégorie START."
+          },
+          "pointId": {
+            "type": "string",
+            "description": "Point de tri ouvert où la victime est enregistrée (« TP-1 »)."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation : lésions, gestes faits."
+          }
+        },
+        "required": [
+          "tag",
+          "color",
+          "pointId"
+        ]
+      },
+      "RetriageDto": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "yellow",
+              "green",
+              "black"
+            ],
+            "description": "Catégorie après le nouveau tri (la même la confirme)."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Observation mise à jour ; absente, elle reste telle quelle."
+          }
+        },
+        "required": [
+          "color"
+        ]
+      },
+      "MoveDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "site",
+              "evacuating",
+              "hospital",
+              "released"
+            ],
+            "description": "Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point."
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige."
+          }
+        },
+        "required": [
+          "stage"
         ]
       },
       "NewAssessmentDto": {
@@ -11725,113 +12240,6 @@
         },
         "required": [
           "active"
-        ]
-      },
-      "NewPointDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Nom du point de tri (« PMA Amizmiz »)."
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "PointChangeDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Nouveau nom."
-          },
-          "open": {
-            "type": "boolean",
-            "description": "true : rouvrir le point ; false : le fermer (plus d'enregistrement)."
-          }
-        }
-      },
-      "NewVictimDto": {
-        "type": "object",
-        "properties": {
-          "tag": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
-          },
-          "color": {
-            "type": "string",
-            "enum": [
-              "red",
-              "yellow",
-              "green",
-              "black"
-            ],
-            "description": "Catégorie START."
-          },
-          "pointId": {
-            "type": "string",
-            "description": "Point de tri ouvert où la victime est enregistrée (« TP-1 »)."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Observation : lésions, gestes faits."
-          }
-        },
-        "required": [
-          "tag",
-          "color",
-          "pointId"
-        ]
-      },
-      "RetriageDto": {
-        "type": "object",
-        "properties": {
-          "color": {
-            "type": "string",
-            "enum": [
-              "red",
-              "yellow",
-              "green",
-              "black"
-            ],
-            "description": "Catégorie après le nouveau tri (la même la confirme)."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Observation mise à jour ; absente, elle reste telle quelle."
-          }
-        },
-        "required": [
-          "color"
-        ]
-      },
-      "MoveDto": {
-        "type": "object",
-        "properties": {
-          "stage": {
-            "type": "string",
-            "enum": [
-              "site",
-              "evacuating",
-              "hospital",
-              "released"
-            ],
-            "description": "Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point."
-          },
-          "destination": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige."
-          }
-        },
-        "required": [
-          "stage"
         ]
       },
       "NewIcsFormDto": {
@@ -12050,183 +12458,6 @@
           "itemId"
         ]
       },
-      "NewMemberDto": {
-        "type": "object",
-        "properties": {
-          "matricule": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Matricule, unique dans la station (casse ignorée), mis en majuscules."
-          },
-          "nom": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Nom (initiale du prénom et nom)."
-          },
-          "grade": {
-            "type": "string",
-            "maxLength": 30
-          },
-          "fonction": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "spec": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Spécialité."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "deployed",
-              "rest",
-              "unavailable"
-            ],
-            "description": "Disponibilité ; `available` par défaut."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200,
-            "description": "Observation libre."
-          }
-        },
-        "required": [
-          "matricule",
-          "nom"
-        ]
-      },
-      "MemberChangeDto": {
-        "type": "object",
-        "properties": {
-          "matricule": {
-            "type": "string",
-            "maxLength": 20
-          },
-          "nom": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "grade": {
-            "type": "string",
-            "maxLength": 30
-          },
-          "fonction": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "spec": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "deployed",
-              "rest",
-              "unavailable"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "unitId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Mutation : l'unité (U…) où la personne passe."
-          }
-        }
-      },
-      "NewVehicleDto": {
-        "type": "object",
-        "properties": {
-          "plate": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Immatriculation, unique dans la station (casse ignorée), mise en majuscules."
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "light",
-              "truck",
-              "ambulance",
-              "engineering",
-              "tanker",
-              "other"
-            ],
-            "description": "Catégorie : léger, transport, ambulance, engin, citerne, autre."
-          },
-          "model": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Modèle ou désignation."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "engaged",
-              "maintenance",
-              "out_of_service"
-            ],
-            "description": "État ; `available` par défaut."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "plate",
-          "kind"
-        ]
-      },
-      "VehicleChangeDto": {
-        "type": "object",
-        "properties": {
-          "plate": {
-            "type": "string",
-            "maxLength": 20
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "light",
-              "truck",
-              "ambulance",
-              "engineering",
-              "tanker",
-              "other"
-            ]
-          },
-          "model": {
-            "type": "string",
-            "maxLength": 80
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "available",
-              "engaged",
-              "maintenance",
-              "out_of_service"
-            ]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "unitId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "Réaffectation : l'unité (U…) dont le parc reçoit le véhicule."
-          }
-        }
-      },
       "NewFieldHospitalDto": {
         "type": "object",
         "properties": {
@@ -12332,215 +12563,6 @@
             "maxLength": 300
           }
         }
-      },
-      "TransportPlaceDto": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "maxLength": 80,
-            "description": "Nom du lieu."
-          },
-          "ll": {
-            "type": "array",
-            "items": {
-              "type": "number"
-            },
-            "minItems": 2,
-            "maxItems": 2,
-            "description": "Position [longitude, latitude]."
-          }
-        },
-        "required": [
-          "label",
-          "ll"
-        ]
-      },
-      "NewTransportDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "logistics",
-              "rescue",
-              "medevac",
-              "supply",
-              "other"
-            ],
-            "description": "Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre."
-          },
-          "means": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Moyens en clair, pour ce que le parc des unités ne nomme pas."
-          },
-          "vehicleIds": {
-            "maxItems": 50,
-            "description": "Véhicules nommés du parc des unités (VH-…).",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cargo": {
-            "type": "string",
-            "maxLength": 160,
-            "description": "Ce qui est transporté."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Observation libre."
-          },
-          "incidentId": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "L'incident (INC-…), qui doit exister et être visible du compte."
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Libellé du mouvement (« Convoi LOG-1 »)."
-          },
-          "origin": {
-            "description": "Point de départ.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TransportPlaceDto"
-              }
-            ]
-          },
-          "destination": {
-            "description": "Destination.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TransportPlaceDto"
-              }
-            ]
-          },
-          "durationMin": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 10080,
-            "description": "Durée de trajet prévue, en minutes entières."
-          },
-          "depart": {
-            "type": "boolean",
-            "description": "Le mouvement part à l'instant (sinon il est inscrit prévu)."
-          }
-        },
-        "required": [
-          "incidentId",
-          "label",
-          "origin",
-          "destination",
-          "durationMin"
-        ]
-      },
-      "TransportChangeDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "logistics",
-              "rescue",
-              "medevac",
-              "supply",
-              "other"
-            ],
-            "description": "Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre."
-          },
-          "means": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Moyens en clair, pour ce que le parc des unités ne nomme pas."
-          },
-          "vehicleIds": {
-            "maxItems": 50,
-            "description": "Véhicules nommés du parc des unités (VH-…).",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cargo": {
-            "type": "string",
-            "maxLength": 160,
-            "description": "Ce qui est transporté."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Observation libre."
-          },
-          "label": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "Libellé du mouvement."
-          },
-          "origin": {
-            "description": "Point de départ.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TransportPlaceDto"
-              }
-            ]
-          },
-          "destination": {
-            "description": "Destination.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TransportPlaceDto"
-              }
-            ]
-          },
-          "durationMin": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 10080,
-            "description": "Durée de trajet prévue, en minutes (avant le départ seulement)."
-          }
-        }
-      },
-      "TransportReportDto": {
-        "type": "object",
-        "properties": {
-          "ll": {
-            "type": "array",
-            "items": {
-              "type": "number"
-            },
-            "minItems": 2,
-            "maxItems": 2,
-            "description": "Position du moment [longitude, latitude]."
-          },
-          "etaMin": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 10080,
-            "description": "Temps restant annoncé, en minutes : il déplace l'arrivée attendue."
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Observation (route coupée, panne, halte…)."
-          }
-        }
-      },
-      "CancelTransportDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 300,
-            "description": "Pourquoi le mouvement est annulé."
-          }
-        },
-        "required": [
-          "reason"
-        ]
       },
       "VoiceJoinDto": {
         "type": "object",
@@ -12720,6 +12742,696 @@
           "token_type",
           "expires_in",
           "role"
+        ]
+      },
+      "AiAnswerStats": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number"
+          },
+          "prog": {
+            "type": "number"
+          },
+          "closed": {
+            "type": "number"
+          },
+          "high": {
+            "type": "number"
+          },
+          "medium": {
+            "type": "number"
+          },
+          "low": {
+            "type": "number"
+          },
+          "dead": {
+            "type": "number"
+          },
+          "injured": {
+            "type": "number"
+          },
+          "missing": {
+            "type": "number"
+          },
+          "rescued": {
+            "type": "number"
+          },
+          "unitsReady": {
+            "type": "number"
+          },
+          "unitsDeployed": {
+            "type": "number"
+          },
+          "avgReadiness": {
+            "type": "number"
+          },
+          "totalHospitals": {
+            "type": "number"
+          },
+          "totalLits": {
+            "type": "number"
+          },
+          "litsDisponibles": {
+            "type": "number"
+          },
+          "occMoyennePct": {
+            "type": "number"
+          },
+          "totalRea": {
+            "type": "number"
+          },
+          "reaDisponibles": {
+            "type": "number"
+          },
+          "etablissementsSousTension": {
+            "type": "number"
+          },
+          "etablissementsNonRenseignes": {
+            "type": "number",
+            "description": "Établissements qui n'ont pas déclaré leur occupation (hors des lits disponibles et des moyennes)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiAnswerStatsItem"
+            }
+          }
+        }
+      },
+      "AiAnswerStatsItem": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "level": {
+            "type": "number"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "level"
+        ]
+      },
+      "AiCrossBlock": {
+        "type": "object",
+        "properties": {
+          "incident": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AiIncidentRow"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "lieu": {
+                    "type": "string"
+                  },
+                  "coords": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              }
+            ]
+          },
+          "recommendedUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiCrossUnitRec"
+            }
+          },
+          "hospitals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiHospitalRow"
+            }
+          },
+          "unitEquipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiCrossUnitEquip"
+            }
+          },
+          "quakes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeismicEvent"
+            }
+          },
+          "mapFocus": {
+            "type": "object",
+            "properties": {
+              "ll": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "zoom": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string"
+              },
+              "incidentId": {
+                "type": "string",
+                "description": "si c'est un incident précis : son ID (on appelle focusIncident)"
+              }
+            },
+            "required": [
+              "ll",
+              "zoom"
+            ]
+          },
+          "temporal": {
+            "type": "object",
+            "properties": {
+              "today": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "number"
+                  },
+                  "severity": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "count",
+                  "severity",
+                  "ids"
+                ]
+              },
+              "last24h": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "number"
+                  },
+                  "severity": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "count",
+                  "severity",
+                  "ids"
+                ]
+              },
+              "yesterday": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "number"
+                  },
+                  "severity": {
+                    "type": "object",
+                    "properties": {},
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "count",
+                  "severity",
+                  "ids"
+                ]
+              },
+              "trend": {
+                "type": "string",
+                "enum": [
+                  "decreasing",
+                  "increasing",
+                  "stable"
+                ]
+              },
+              "deltaPct": {
+                "type": "number"
+              },
+              "peakHour": {
+                "type": "string"
+              },
+              "unusual": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "today",
+              "last24h"
+            ]
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nom": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "number"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "critique",
+                    "faible",
+                    "moyen",
+                    "élevé"
+                  ]
+                },
+                "ll": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "nom",
+                "count",
+                "severity",
+                "ids"
+              ]
+            }
+          }
+        }
+      },
+      "AiCrossUnitEquip": {
+        "type": "object",
+        "properties": {
+          "unitName": {
+            "type": "string"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "desig": {
+                  "type": "string"
+                },
+                "stock": {
+                  "type": "number"
+                },
+                "cond": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "desig",
+                "stock",
+                "cond"
+              ]
+            }
+          }
+        },
+        "required": [
+          "unitName",
+          "equipment"
+        ]
+      },
+      "AiCrossUnitRec": {
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "nom": {
+                "type": "string"
+              },
+              "ville": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "nom",
+              "ville"
+            ]
+          },
+          "score": {
+            "type": "number"
+          },
+          "timeScore": {
+            "type": "number"
+          },
+          "capScore": {
+            "type": "number"
+          },
+          "regionScore": {
+            "type": "number"
+          },
+          "dispoScore": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "unit",
+          "score",
+          "timeScore",
+          "capScore",
+          "regionScore",
+          "dispoScore"
+        ]
+      },
+      "AiHospitalRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "ville": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "occPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Taux d'occupation déclaré (%) ; `null` tant que l'établissement n'a rien déclaré."
+          },
+          "icuPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Taux d'occupation déclaré de la réanimation (%) ; `null` sans déclaration."
+          },
+          "lits": {
+            "type": "number"
+          },
+          "rea": {
+            "type": "number"
+          },
+          "distKm": {
+            "type": "number"
+          },
+          "distanceKm": {
+            "type": "number"
+          },
+          "etaMin": {
+            "type": "number"
+          },
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nom",
+          "ville",
+          "occPct",
+          "icuPct",
+          "lits",
+          "rea"
+        ]
+      },
+      "AiIncidentRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "sev": {
+            "type": "string"
+          },
+          "st": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "casualties": {
+            "type": "object",
+            "properties": {
+              "dead": {
+                "type": "number"
+              },
+              "injured": {
+                "type": "number"
+              },
+              "missing": {
+                "type": "number"
+              },
+              "rescued": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "dead",
+              "injured",
+              "missing"
+            ]
+          },
+          "lieu": {
+            "type": "string"
+          },
+          "coords": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "declared": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titre",
+          "region",
+          "type",
+          "sev",
+          "st",
+          "time"
+        ]
+      },
+      "AiIntent": {
+        "type": "string",
+        "enum": [
+          "activity_peaks",
+          "anomaly",
+          "casualties_summary",
+          "critical_concentration",
+          "cross_analysis",
+          "equipment_critical_status",
+          "equipment_search",
+          "global_overview",
+          "greeting",
+          "help",
+          "hospitals_by_city",
+          "hospitals_nearest",
+          "hospitals_status",
+          "incident_details",
+          "incidents_list",
+          "incidents_near_city",
+          "last24h_summary",
+          "mobilizable_potential",
+          "orsec_summary",
+          "reachability",
+          "riskiest_zone",
+          "risks_prediction",
+          "risks_zone",
+          "seismic_status",
+          "sitrep",
+          "social",
+          "today_incidents",
+          "today_vs_yesterday",
+          "touched_zones",
+          "trend_incidents",
+          "trends",
+          "units_status",
+          "unknown",
+          "unusual_evolution"
+        ]
+      },
+      "AiSuggestion": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "query"
+        ]
+      },
+      "AiTopEquip": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "desig": {
+            "type": "string"
+          },
+          "cat": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number"
+          },
+          "cond": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "seuil": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "desig",
+          "cat",
+          "stock",
+          "cond",
+          "unit"
+        ]
+      },
+      "AiUnitResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "ville": {
+            "type": "string"
+          },
+          "etaMin": {
+            "type": "number"
+          },
+          "caps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dispo": {
+            "type": "string"
+          },
+          "within": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string",
+            "description": "Champs enrichis Copilot (optionnels pour rétro-compat)"
+          },
+          "readiness": {
+            "type": "number"
+          },
+          "score": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "nom",
+          "ville",
+          "etaMin",
+          "caps",
+          "dispo",
+          "within"
         ]
       },
       "AircraftCodeKind": {
@@ -13015,10 +13727,10 @@
           {
             "type": "object",
             "properties": {
-              "morgue": {
+              "equipment": {
                 "type": "string"
               },
-              "equipment": {
+              "morgue": {
                 "type": "string"
               },
               "hospital": {
@@ -13879,6 +14591,258 @@
           "categories",
           "messages",
           "members"
+        ]
+      },
+      "CopilotBlocks": {
+        "description": "Les champs structurés d'un message du Copilot, tels que le journal les stocke.",
+        "type": "object",
+        "properties": {
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUnitResult"
+            }
+          },
+          "incidents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiIncidentRow"
+            }
+          },
+          "hospitals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiHospitalRow"
+            }
+          },
+          "quakes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string"
+                },
+                "mag": {
+                  "type": "number"
+                },
+                "depth": {
+                  "type": "number"
+                },
+                "time": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "region",
+                "mag",
+                "depth",
+                "time"
+              ]
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiTopEquip"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AiAnswerStats"
+          },
+          "cross": {
+            "$ref": "#/components/schemas/AiCrossBlock"
+          }
+        }
+      },
+      "CopilotLayer1": {
+        "description": "Ce que la première couche rend au poste, avant tout appel au modèle.",
+        "type": "object",
+        "properties": {
+          "intent": {
+            "$ref": "#/components/schemas/AiIntent"
+          },
+          "layer1": {
+            "type": "string",
+            "description": "Ce qui a été lu, en clair (transparence)."
+          },
+          "text": {
+            "type": "string",
+            "description": "La réponse chiffrée ; c'est elle qui s'affiche si le modèle ne répond pas."
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/AiSuggestion"
+                }
+              ]
+            }
+          },
+          "blocks": {
+            "$ref": "#/components/schemas/CopilotBlocks"
+          },
+          "shortcut": {
+            "type": "string",
+            "enum": [
+              "cross_analysis",
+              "equipment",
+              "mobilizable_potential",
+              "social"
+            ],
+            "nullable": true,
+            "description": "Non nul : la première couche suffit, le modèle n'est pas consulté."
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "L'incident auquel la question a été rattachée, s'il y en a un."
+          }
+        },
+        "required": [
+          "intent",
+          "layer1",
+          "text",
+          "blocks",
+          "shortcut"
+        ]
+      },
+      "CopilotStreamEvent": {
+        "description": "Un événement du flux du Copilot (une ligne NDJSON de `POST /assistant/copilot`) :\nceux du modèle, précédés de `layer1`, la réponse de la première couche.\nQuand `layer1.answer.shortcut` n'est pas nul, le flux s'arrête là.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "start"
+                ]
+              },
+              "model": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "model"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "token"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "refused"
+                ]
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "done"
+                ]
+              },
+              "model": {
+                "type": "string"
+              },
+              "durationMs": {
+                "type": "number"
+              },
+              "stats": {
+                "$ref": "#/components/schemas/AssistantStats"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "durationMs"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              },
+              "model": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              },
+              "durationMs": {
+                "type": "number"
+              },
+              "timeout": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "model",
+              "error",
+              "durationMs"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "layer1"
+                ]
+              },
+              "answer": {
+                "$ref": "#/components/schemas/CopilotLayer1"
+              }
+            },
+            "required": [
+              "type",
+              "answer"
+            ]
+          }
         ]
       },
       "Correspondent": {
