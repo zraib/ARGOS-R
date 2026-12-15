@@ -120,7 +120,18 @@ export function JournalPanel({ board, className }: { board: OrsecBoardView; clas
                 <h3 className="surtitre mb-2">{fmt.dateLong(g.at)}</h3>
                 <ol className="flex flex-col">
                   {g.entries.map((e) => {
+                    // Le plan ORSEC (déclenché, levé), ou un plan du registre : l'écran
+                    // nomme le geste ; pour un plan du registre, le texte dit lequel.
                     const plan = e.kind !== "decision";
+                    const declenche = e.kind === "activation" || e.kind === "plan_activation";
+                    const titre =
+                      e.kind === "activation"
+                        ? a.entry_activation
+                        : e.kind === "stand_down"
+                          ? a.entry_stand_down
+                          : e.kind === "plan_activation"
+                            ? a.entry_plan_activation
+                            : a.entry_plan_stand_down;
                     return (
                       <li key={e.id} className="flex gap-3 border-b border-line/60 py-2.5 first:pt-0 last:border-b-0 last:pb-0 sm:gap-4">
                         <time dateTime={e.at} className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-fg-3">
@@ -128,10 +139,15 @@ export function JournalPanel({ board, className }: { board: OrsecBoardView; clas
                         </time>
                         <div className="min-w-0 flex-1">
                           {plan ? (
-                            <p className="flex items-center gap-2 text-sm font-semibold leading-snug text-fg">
-                              <Icon path={e.kind === "activation" ? UI_ICONS.alert : UI_ICONS.power} size={14} className="shrink-0 text-fg-2" />
-                              {e.kind === "activation" ? a.entry_activation : a.entry_stand_down}
-                            </p>
+                            <>
+                              <p className="flex items-center gap-2 text-sm font-semibold leading-snug text-fg">
+                                <Icon path={declenche ? UI_ICONS.alert : UI_ICONS.power} size={14} className="shrink-0 text-fg-2" />
+                                {titre}
+                              </p>
+                              {e.text && (
+                                <p dir="auto" className="mt-0.5 break-words text-sm leading-snug text-fg [text-align:match-parent]">{e.text}</p>
+                              )}
+                            </>
                           ) : (
                             <p dir="auto" className="whitespace-pre-line break-words text-sm leading-snug text-fg rtl:text-right">
                               {e.text}

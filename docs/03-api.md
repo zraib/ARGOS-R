@@ -280,6 +280,17 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/damage/{id}` | `damage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
 | `PATCH` | `/api/damage/{id}` | `damage:update` | Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas |
 
+## plans
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/plans` | `plans:view` | Registre des plans : les déclenchés d'abord, puis par état et par nom |
+| `POST` | `/api/plans` | `plans:create` | Inscrire un plan (brouillon par défaut) |
+| `DELETE` | `/api/plans/{id}` | `plans:delete` | Retirer un plan (inscription en double) — Super Administrateur seulement |
+| `PATCH` | `/api/plans/{id}` | `plans:update` | Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré |
+| `POST` | `/api/plans/{id}/activation` | `plans:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
+| `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -293,7 +304,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-143 chemins · 177 opérations · 16 groupes.
+147 chemins · 183 opérations · 17 groupes.
 
 ## Modifier le contrat
 

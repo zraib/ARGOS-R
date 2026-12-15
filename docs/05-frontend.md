@@ -92,7 +92,7 @@ apps/web/src/
     ├── store/shared.ts       types de session/UI, clés de persistance, garde IA
     ├── store/slices/         session · ui · domain · seismic · map · missions
     │                         · nrbc · realtime · ai · aviation · chat · flood
-    │                         · fire · wards · orsec · damage
+    │                         · fire · wards · orsec · damage · plans
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
@@ -141,7 +141,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation/prediction` | conscience situationnelle et risques calculés |
 | `/anticipation/analytique` | indicateurs et graphiques |
 | `/anticipation/orsec` | tableau ORSEC : bilan et moyens du poste ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
-| `/anticipation/plans` | dépôt de plans et activation |
+| `/anticipation/plans` | registre des plans tenu par le serveur : inscription, cycle de vie, version en vigueur figée, déclenchement et levée inscrits dans la main courante ORSEC, historique de chaque plan (ADR 0020) |
 | **Capacité** | |
 | `/capacite` | vue d'ensemble des moyens |
 | `/capacite/unites` | unités : cartes + détail (personnel, équipements, véhicules) |
@@ -205,6 +205,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `fire` | feux de forêt : simulateur de propagation (ADR 0011) |
 | `wards` | services de soins déclarés par établissement |
 | `orsec` | tableau ORSEC lu sur l'API (plan, organigramme, permanence, main courante) et ses gestes ; relu sur l'événement temps réel `orsec` (ADR 0018) |
+| `plans` | registre des plans lu sur l'API et ses gestes (inscrire, modifier, changer d'état, déclencher, lever, retirer) ; relu sur l'événement temps réel `plans` (ADR 0020) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client

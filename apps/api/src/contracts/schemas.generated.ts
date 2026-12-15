@@ -967,12 +967,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue."
       },
-      "plans": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/PlanRecord"
-        }
-      },
       "ics": {
         "type": "array",
         "items": {
@@ -998,7 +992,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "triageFlow",
       "victims",
       "shelters",
-      "plans",
       "ics",
       "reports",
       "analytics"
@@ -4448,7 +4441,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "text": {
         "type": "string",
-        "description": "Texte de la décision ; vide pour l'activation et la levée (l'écran les nomme)."
+        "description": "Texte de la décision ; pour un plan du registre, sa référence et son nom\n(« PL-9 · Plan Inondation ») ; vide pour le plan ORSEC (l'écran le nomme)."
       }
     },
     "required": [
@@ -4461,11 +4454,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "OrsecEntryKind": {
-    "description": "Nature d'une entrée de la main courante.",
+    "description": "Nature d'une entrée de la main courante : une décision, le déclenchement ou\nla levée du plan ORSEC, ou le déclenchement ou la levée d'un plan du\nregistre des plans (ADR 0020).",
     "type": "string",
     "enum": [
       "activation",
       "decision",
+      "plan_activation",
+      "plan_stand_down",
       "stand_down"
     ]
   },
@@ -4851,48 +4846,198 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "av"
     ]
   },
-  "PlanRecord": {
+  "PlanEvent": {
+    "description": "Un geste sur le plan.",
     "type": "object",
     "properties": {
-      "id": {
+      "kind": {
+        "$ref": "#/components/schemas/PlanEventKind"
+      },
+      "at": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
+      },
+      "by": {
         "type": "string"
       },
-      "name": {
-        "type": "string"
-      },
-      "type": {
-        "type": "string"
-      },
-      "zone": {
-        "type": "string"
-      },
-      "version": {
-        "type": "string"
-      },
-      "updated": {
+      "byName": {
         "type": "string"
       },
       "status": {
-        "$ref": "#/components/schemas/PlanStatus"
+        "type": "string",
+        "enum": [
+          "active",
+          "draft",
+          "expired",
+          "review"
+        ],
+        "description": "État pris (création, changement d'état)."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PlanField"
+        },
+        "description": "Champs modifiés (modification)."
+      },
+      "version": {
+        "type": "string",
+        "description": "Version après le geste (création, modification de la version)."
       }
     },
     "required": [
-      "id",
+      "kind",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "PlanEventKind": {
+    "description": "Nature d'un geste de l'historique.",
+    "type": "string",
+    "enum": [
+      "created",
+      "edited",
+      "status",
+      "stood_down",
+      "triggered"
+    ]
+  },
+  "PlanField": {
+    "description": "Champs du contenu d'un plan.",
+    "type": "string",
+    "enum": [
       "name",
+      "note",
       "type",
-      "zone",
       "version",
-      "updated",
-      "status"
+      "zone"
     ]
   },
   "PlanStatus": {
+    "description": "Où en est le plan : brouillon, en révision, en vigueur, expiré.",
     "type": "string",
     "enum": [
       "active",
       "draft",
       "expired",
       "review"
+    ]
+  },
+  "PlanTrigger": {
+    "description": "Le plan est déclenché : depuis quand, par qui.",
+    "type": "object",
+    "properties": {
+      "since": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "since",
+      "by",
+      "byName"
+    ]
+  },
+  "PlanView": {
+    "description": "Un plan tel que l'écran le reçoit (sans le marqueur de démonstration).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "« PL-<n> », attribué par le serveur."
+      },
+      "zone": {
+        "type": "string",
+        "description": "Territoire couvert (région, province, « National »)."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PlanEvent"
+        },
+        "description": "Gestes, du plus ancien au plus récent."
+      },
+      "note": {
+        "type": "string",
+        "description": "Note libre : objet, référence du document, service pilote ; peut être vide."
+      },
+      "name": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "description": "Famille du plan (« Risque », « Spécialisé », « Contingence »…), en texte libre."
+      },
+      "version": {
+        "type": "string",
+        "description": "Version du document (« v4.2 »)."
+      },
+      "status": {
+        "$ref": "#/components/schemas/PlanStatus"
+      },
+      "triggered": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanTrigger"
+          }
+        ],
+        "nullable": true,
+        "description": "Le plan est-il déclenché ; null sinon."
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernier geste (ISO 8601)."
+      }
+    },
+    "required": [
+      "id",
+      "zone",
+      "history",
+      "note",
+      "name",
+      "type",
+      "version",
+      "status",
+      "triggered",
+      "updatedAt"
+    ]
+  },
+  "PlansRegisterView": {
+    "description": "Ce que l'écran reçoit.",
+    "type": "object",
+    "properties": {
+      "plans": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PlanView"
+        },
+        "description": "Les plans : déclenchés d'abord, puis en vigueur, en révision, brouillons, expirés ; par nom."
+      },
+      "canCreate": {
+        "type": "boolean",
+        "description": "Le compte peut inscrire un plan (`plans:create`)."
+      },
+      "canEdit": {
+        "type": "boolean",
+        "description": "Le compte peut modifier, faire changer d'état, déclencher et lever un plan (`plans:update`)."
+      },
+      "canDelete": {
+        "type": "boolean",
+        "description": "Le compte peut retirer un plan (`plans:delete`, Super Administrateur)."
+      }
+    },
+    "required": [
+      "plans",
+      "canCreate",
+      "canEdit",
+      "canDelete"
     ]
   },
   "PlumeLevel": {

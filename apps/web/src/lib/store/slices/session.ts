@@ -246,6 +246,8 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       orsecStatus: "idle",
       damageBoard: null,
       damageStatus: "idle",
+      plansRegister: null,
+      plansStatus: "idle",
     });
     get().resetDomain();
   },
@@ -259,11 +261,13 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
     }
     // Les permissions du rôle quitté ne valent pas pour le nouveau : inconnues
     // jusqu'à leur relecture.
-    // Le tableau ORSEC et le relevé des dommages portent les droits du rôle
-    // quitté (consigner, déclencher, évaluer) : ils sont relus avec ceux du nouveau.
+    // Le tableau ORSEC, le relevé des dommages et le registre des plans portent
+    // les droits du rôle quitté (consigner, déclencher, évaluer, inscrire) : ils
+    // sont relus avec ceux du nouveau.
     set({
       token, role, mustChooseRole: false, permissions: null,
       orsecBoard: null, orsecStatus: "idle", damageBoard: null, damageStatus: "idle",
+      plansRegister: null, plansStatus: "idle",
     });
     void get().refreshAccess();
   },

@@ -2592,6 +2592,76 @@ export interface paths {
         patch: operations["DamageController_reassess"];
         trace?: never;
     };
+    "/api/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registre des plans : les déclenchés d'abord, puis par état et par nom */
+        get: operations["PlansController_register"];
+        put?: never;
+        /** Inscrire un plan (brouillon par défaut) */
+        post: operations["PlansController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un plan (inscription en double) — Super Administrateur seulement */
+        delete: operations["PlansController_remove"];
+        options?: never;
+        head?: never;
+        /** Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré */
+        patch: operations["PlansController_edit"];
+        trace?: never;
+    };
+    "/api/plans/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché */
+        post: operations["PlansController_setStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état */
+        post: operations["PlansController_setActivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3749,6 +3819,46 @@ export interface components {
             /** @description Observation libre. */
             note?: string;
         };
+        NewPlanDto: {
+            /** @description Nom du plan. */
+            name: string;
+            /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…). */
+            type: string;
+            /** @description Territoire couvert (région, province, « National »). */
+            zone: string;
+            /** @description Version du document (« v4.2 »). */
+            version: string;
+            /** @description Note libre : objet, référence du document, service pilote. */
+            note?: string;
+            /**
+             * @description État de départ : brouillon (par défaut), en révision ou en vigueur.
+             * @enum {string}
+             */
+            status?: "draft" | "review" | "active";
+        };
+        PlanContentDto: {
+            /** @description Nom du plan. */
+            name: string;
+            /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…). */
+            type: string;
+            /** @description Territoire couvert (région, province, « National »). */
+            zone: string;
+            /** @description Version du document (« v4.2 »). */
+            version: string;
+            /** @description Note libre : objet, référence du document, service pilote. */
+            note?: string;
+        };
+        PlanStatusDto: {
+            /**
+             * @description Nouvel état. Passages permis : draft → review ; review → active | draft ; active → review | expired ; expired → draft.
+             * @enum {string}
+             */
+            status: "draft" | "review" | "active" | "expired";
+        };
+        PlanActivationDto: {
+            /** @description true : déclencher le plan (en vigueur seulement) ; false : le lever. */
+            active: boolean;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -4095,7 +4205,6 @@ export interface components {
             victims: components["schemas"]["Victim"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
-            plans: components["schemas"]["PlanRecord"][];
             ics: components["schemas"]["IcsForm"][];
             reports: components["schemas"]["Report"][];
             analytics: components["schemas"]["Analytics"];
@@ -5287,14 +5396,19 @@ export interface components {
             author: string;
             /** @description Nom de l'auteur au moment de l'entrée. */
             authorName: string;
-            /** @description Texte de la décision ; vide pour l'activation et la levée (l'écran les nomme). */
+            /**
+             * @description Texte de la décision ; pour un plan du registre, sa référence et son nom
+             *     (« PL-9 · Plan Inondation ») ; vide pour le plan ORSEC (l'écran le nomme).
+             */
             text: string;
         };
         /**
-         * @description Nature d'une entrée de la main courante.
+         * @description Nature d'une entrée de la main courante : une décision, le déclenchement ou
+         *     la levée du plan ORSEC, ou le déclenchement ou la levée d'un plan du
+         *     registre des plans (ADR 0020).
          * @enum {string}
          */
-        OrsecEntryKind: "activation" | "decision" | "stand_down";
+        OrsecEntryKind: "activation" | "decision" | "plan_activation" | "plan_stand_down" | "stand_down";
         /** @description Une fonction tenue par une personne (organigramme ou permanence). */
         OrsecPost: {
             id: string;
@@ -5362,17 +5476,77 @@ export interface components {
             spec: string;
             av: components["schemas"]["Availability"];
         };
-        PlanRecord: {
-            id: string;
-            name: string;
-            type: string;
-            zone: string;
-            version: string;
-            updated: string;
-            status: components["schemas"]["PlanStatus"];
+        /** @description Un geste sur le plan. */
+        PlanEvent: {
+            kind: components["schemas"]["PlanEventKind"];
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            by: string;
+            byName: string;
+            /**
+             * @description État pris (création, changement d'état).
+             * @enum {string}
+             */
+            status?: "active" | "draft" | "expired" | "review";
+            /** @description Champs modifiés (modification). */
+            fields?: components["schemas"]["PlanField"][];
+            /** @description Version après le geste (création, modification de la version). */
+            version?: string;
         };
-        /** @enum {string} */
+        /**
+         * @description Nature d'un geste de l'historique.
+         * @enum {string}
+         */
+        PlanEventKind: "created" | "edited" | "status" | "stood_down" | "triggered";
+        /**
+         * @description Champs du contenu d'un plan.
+         * @enum {string}
+         */
+        PlanField: "name" | "note" | "type" | "version" | "zone";
+        /**
+         * @description Où en est le plan : brouillon, en révision, en vigueur, expiré.
+         * @enum {string}
+         */
         PlanStatus: "active" | "draft" | "expired" | "review";
+        /** @description Le plan est déclenché : depuis quand, par qui. */
+        PlanTrigger: {
+            /** @description Horodatage serveur (ISO 8601). */
+            since: string;
+            by: string;
+            byName: string;
+        };
+        /** @description Un plan tel que l'écran le reçoit (sans le marqueur de démonstration). */
+        PlanView: {
+            /** @description « PL-<n> », attribué par le serveur. */
+            id: string;
+            /** @description Territoire couvert (région, province, « National »). */
+            zone: string;
+            /** @description Gestes, du plus ancien au plus récent. */
+            history: components["schemas"]["PlanEvent"][];
+            /** @description Note libre : objet, référence du document, service pilote ; peut être vide. */
+            note: string;
+            name: string;
+            /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…), en texte libre. */
+            type: string;
+            /** @description Version du document (« v4.2 »). */
+            version: string;
+            status: components["schemas"]["PlanStatus"];
+            /** @description Le plan est-il déclenché ; null sinon. */
+            triggered: components["schemas"]["PlanTrigger"] | null;
+            /** @description Dernier geste (ISO 8601). */
+            updatedAt: string;
+        };
+        /** @description Ce que l'écran reçoit. */
+        PlansRegisterView: {
+            /** @description Les plans : déclenchés d'abord, puis en vigueur, en révision, brouillons, expirés ; par nom. */
+            plans: components["schemas"]["PlanView"][];
+            /** @description Le compte peut inscrire un plan (`plans:create`). */
+            canCreate: boolean;
+            /** @description Le compte peut modifier, faire changer d'état, déclencher et lever un plan (`plans:update`). */
+            canEdit: boolean;
+            /** @description Le compte peut retirer un plan (`plans:delete`, Super Administrateur). */
+            canDelete: boolean;
+        };
         /**
          * @description Sévérité d'une zone du panache (pilote la couleur côté carte).
          * @enum {string}
@@ -10830,6 +11004,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DamageBoardView"];
+                };
+            };
+        };
+    };
+    PlansController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPlanDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanContentDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanStatusDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    PlansController_setActivation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanActivationDto"];
+            };
+        };
+        responses: {
+            /** @description PlansRegisterView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlansRegisterView"];
                 };
             };
         };

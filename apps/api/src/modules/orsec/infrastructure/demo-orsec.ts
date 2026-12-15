@@ -30,6 +30,8 @@ export function demoOrsecState(now: Date): OrsecState {
     ],
     journal: [
       { id: "demo-j-1", kind: "activation", at: ago(2 * 24 * 60 + 35), ...by("Gén. R. Alaoui"), text: "" },
+      // Le plan séisme du registre des plans, déclenché avec ORSEC (demo-plans.ts).
+      { id: "demo-j-6", kind: "plan_activation", at: ago(2 * 24 * 60 + 30), ...by("Gén. R. Alaoui"), text: "PL-014 · ORSEC Séisme — Haut Atlas" },
       { id: "demo-j-2", kind: "decision", at: ago(10 * 60), ...by("Gén. R. Alaoui"), text: "Déploiement HMC Amizmiz (60 lits) et Talat N'Yaaqoub (40 lits)." },
       { id: "demo-j-3", kind: "decision", at: ago(95), ...by("Col. M. El Fassi"), text: "Priorité déblaiement axe RP2010 — réouverture visée 14h00." },
       { id: "demo-j-4", kind: "decision", at: ago(65), ...by("Col. K. Benjelloun"), text: "Ouverture du pont aérien Agadir–Amizmiz (7e RA)." },

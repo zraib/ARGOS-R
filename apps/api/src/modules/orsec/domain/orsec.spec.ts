@@ -10,6 +10,7 @@ import {
   decisionText,
   emptyOrsecState,
   normalisePosts,
+  planEntry,
   restoreOrsecState,
   setActivation,
   type OrsecEntry,
@@ -90,6 +91,21 @@ describe("ORSEC — déclenchement et levée", () => {
     expect(() => setActivation(emptyOrsecState(), false, actor, "t", "O-1")).toThrow(OrsecStateError);
     const s = setActivation(emptyOrsecState(), true, actor, "t", "O-1");
     expect(() => setActivation(s, true, actor, "t", "O-2")).toThrow(OrsecStateError);
+  });
+});
+
+describe("ORSEC — plans du registre", () => {
+  it("le déclenchement et la levée d'un plan s'inscrivent sans toucher à l'état du plan ORSEC", () => {
+    const on = planEntry(emptyOrsecState(), true, "  PL-009 ·  Plan Inondation ", actor, "2026-12-15T10:00:00Z", "O-1");
+    const off = planEntry(on, false, "PL-009 · Plan Inondation", actor, "2026-12-15T11:00:00Z", "O-2");
+    expect(off.activation.active).toBe(false);
+    expect(off.journal).toEqual([
+      { id: "O-1", kind: "plan_activation", at: "2026-12-15T10:00:00Z", author: "m.test", authorName: "Cdt Test", text: "PL-009 · Plan Inondation" },
+      { id: "O-2", kind: "plan_stand_down", at: "2026-12-15T11:00:00Z", author: "m.test", authorName: "Cdt Test", text: "PL-009 · Plan Inondation" },
+    ]);
+    expect(() => planEntry(off, true, "   ", actor, "2026-12-15T12:00:00Z", "O-3")).toThrow(OrsecValidationError);
+    // Les deux natures survivent à la relecture.
+    expect(restoreOrsecState(JSON.parse(JSON.stringify(off))).journal.map((e) => e.kind)).toEqual(["plan_activation", "plan_stand_down"]);
   });
 });
 

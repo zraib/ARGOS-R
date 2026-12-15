@@ -207,8 +207,6 @@ export interface ModulesDict {
     st_draft: string;
     st_review: string;
     st_expired: string;
-    activate: string;
-    checklist: string;
     
   };
   ics: {

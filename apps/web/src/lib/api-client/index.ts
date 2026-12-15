@@ -70,6 +70,10 @@ export type OrsecPostBody = Json<NonNullable<paths["/api/orsec/duty"]["put"]["re
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
 export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["requestBody"]>>;
 export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["patch"]["requestBody"]>>;
+/** Registre des plans : inscription, contenu, état (contrat OpenAPI). */
+export type NewPlanBody = Json<NonNullable<paths["/api/plans"]["post"]["requestBody"]>>;
+export type PlanContentBody = Json<NonNullable<paths["/api/plans/{id}"]["patch"]["requestBody"]>>;
+export type PlanStatusBody = Json<NonNullable<paths["/api/plans/{id}/status"]["post"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -407,6 +411,22 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.PATCH("/api/damage/{id}", { params: { path: { id } }, body }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`damage:delete`). */
     deleteDamage: (id: string) => client.DELETE("/api/damage/{id}", { params: { path: { id } } }),
+
+    // --- registre des plans (ADR 0020) ---
+    /** Les plans, déclenchés d'abord (permission `plans:view`). */
+    getPlans: () => client.GET("/api/plans"),
+    /** Inscrit un plan ; l'auteur et l'heure sont ceux du serveur (`plans:create`). */
+    createPlan: (body: NewPlanBody) => client.POST("/api/plans", { body }),
+    /** Modifie le contenu d'un plan en brouillon ou en révision (`plans:update`). */
+    editPlan: (id: string, body: PlanContentBody) => client.PATCH("/api/plans/{id}", { params: { path: { id } }, body }),
+    /** Fait changer un plan d'état, selon les passages permis (`plans:update`). */
+    setPlanStatus: (id: string, status: PlanStatusBody["status"]) =>
+      client.POST("/api/plans/{id}/status", { params: { path: { id } }, body: { status } }),
+    /** Déclenche ou lève un plan en vigueur ; la main courante ORSEC l'inscrit (`plans:update`). */
+    setPlanActivation: (id: string, active: boolean) =>
+      client.POST("/api/plans/{id}/activation", { params: { path: { id } }, body: { active } }),
+    /** Retire un plan (inscription en double) — Super Administrateur (`plans:delete`). */
+    deletePlan: (id: string) => client.DELETE("/api/plans/{id}", { params: { path: { id } } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

@@ -44,7 +44,7 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   n'est servie qu'au rôle qui tient la permission de lecture de son module
   (`CATALOG_SECTION_PERMISSION` — parc et mouvements sous `equipment:view`,
   effectifs sous `personnel:view`, triage et victimes sous `triage:view`,
-  abris, plans, ICS, rapports et analyses sous leur `:view`) ;
+  abris, ICS, rapports et analyses sous leur `:view`) ;
   `dashboard:view` les ouvre toutes. Une section fermée garde sa forme, vide.
   Verrouillé par `modules/domain/catalog-reader.spec.ts`.
 - **Archiver un incident** (`PATCH /incidents/:id` avec `archived`) exige
@@ -425,7 +425,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**774 tests, 83 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**807 tests, 87 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -449,8 +449,9 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `assistant/http/assistant.authz.spec.ts` · `assistant/application/assistant.service.spec.ts` | 401 sans jeton, chaque tâche refusée sans le droit de son écran, réglages réservés à `settings`, consigne `system` venue du poste, injection refusée sans appel au modèle, troisième demande simultanée d'un compte, modèle non installé ou choisi par un compte sans `assistant:update` |
 | `orsec/http/orsec.authz.spec.ts` · `orsec/application/orsec.service.spec.ts` | 401 sans jeton, lecture refusée sans `orsec:view`, décision sans `orsec:create`, plan ou listes sans `orsec:update` ; auteur et heure d'une décision pris de la session et du serveur, champ en trop refusé ; pas de modification ni de suppression d'une entrée de la main courante |
 | `damage/http/damage.authz.spec.ts` · `damage/application/damage.service.spec.ts` · `iam/feature-grants.spec.ts` | 401 sans jeton, lecture refusée sans `damage:view`, fiche ouverte sans `damage:create`, réévaluation sans `damage:update`, retrait par un autre que le Super Administrateur ; évaluateur et heure pris de la session et du serveur, champ en trop refusé, grade 5 déclaré habitable ; une case de menu rouverte après que le Super Administrateur l'a refermée |
+| `plans/http/plans.authz.spec.ts` · `plans/application/plans.service.spec.ts` | 401 sans jeton, lecture refusée sans `plans:view`, inscription sans `plans:create`, contenu, état ou déclenchement sans `plans:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; passage d'état hors de la table, plan en vigueur modifié, plan non en vigueur déclenché, plan déclenché changé d'état ou retiré (409) ; déclenchement et levée inscrits dans la main courante ORSEC |
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
-| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
+| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
 
 **Ajouter une route sensible sans `@RequirePermission` n'est plus seulement une
 régression de sécurité : c'est un test rouge.**

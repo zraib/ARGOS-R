@@ -194,29 +194,6 @@ export const SHELTERS: Shelter[] = [
   { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", capacity: 500, occupants: 312, staff: 14, supplies: "ok", needs: "Sanitaires", adults: 168, children: 112, elderly: 32 },
 ];
 
-// --- Plans ----------------------------------------------------------------
-export type PlanStatus = "active" | "draft" | "review" | "expired";
-export interface PlanRecord {
-  id: string;
-  name: string;
-  type: string;
-  zone: string;
-  version: string;
-  updated: string;
-  status: PlanStatus;
-}
-
-export const PLANS: PlanRecord[] = [
-  { id: "PL-014", name: "ORSEC Séisme — Haut Atlas", type: "ORSEC / Risque", zone: "Marrakech-Safi", version: "v4.2", updated: "J-2", status: "active" },
-  { id: "PL-009", name: "Plan Inondation — Bassin de l'Ourika", type: "Risque", zone: "Marrakech-Safi", version: "v3.0", updated: "J-30", status: "active" },
-  { id: "PL-021", name: "Plan Héliportage EVASAN", type: "Spécialisé", zone: "National", version: "v2.1", updated: "J-12", status: "active" },
-  { id: "PL-018", name: "Plan NRBC — Zone portuaire", type: "Risque", zone: "Casablanca-Settat", version: "v1.4", updated: "J-90", status: "review" },
-  { id: "PL-025", name: "Plan Feux de forêt — Rif", type: "Risque", zone: "Tanger-Tétouan-Al Hoceïma", version: "v2.0", updated: "J-45", status: "active" },
-  { id: "PL-007", name: "Plan Grand Froid — Moyen Atlas", type: "Risque", zone: "Béni Mellal-Khénifra", version: "v1.2", updated: "J-210", status: "expired" },
-  { id: "PL-030", name: "Contingence Épidémie — Sud", type: "Contingence", zone: "Drâa-Tafilalet", version: "v0.9", updated: "J-8", status: "draft" },
-  { id: "PL-012", name: "Plan Évacuation urbaine — Agadir", type: "Zone", zone: "Souss-Massa", version: "v3.3", updated: "J-60", status: "active" },
-];
-
 // --- Formulaires ICS ------------------------------------------------------
 export type IcsStatus = "draft" | "review" | "approved";
 export interface IcsForm {
