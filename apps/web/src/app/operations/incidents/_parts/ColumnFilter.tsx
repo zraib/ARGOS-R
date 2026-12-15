@@ -87,7 +87,7 @@ export function ColumnFilter({
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={activeF ? tpl(rg.filter_on, { col: label, n: selected.length }) : tpl(rg.filter_by, { col: label })}
-        className={`cible-tactile flex shrink-0 items-center justify-center gap-0.5 rounded-md p-0.5 transition-colors ${activeF ? "text-accent" : "text-fg-3 hover:text-fg"}`}
+        className={`cible-tactile flex shrink-0 items-center justify-center gap-0.5 rounded-md p-0.5 transition-colors lg:px-1.5 lg:py-[5.5px] ${activeF ? "text-accent" : "text-fg-3 hover:text-fg"}`}
       >
         <Icon path={UI_ICONS.caretDown} size={13} strokeWidth={2.5} />
         {activeF && (

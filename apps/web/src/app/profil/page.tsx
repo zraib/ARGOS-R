@@ -219,8 +219,9 @@ export default function ProfilPage() {
               {/* L'avatar entier déclenche le sélecteur de fichier : la pastille
                   d'appareil photo seule ferait une cible de 28 px, intenable au
                   doigt. Un <span> à l'intérieur, jamais un bouton imbriqué. */}
-              <button type="button" onClick={() => fileRef.current?.click()} title={t.pr_photo} aria-label={t.pr_photo} className="group relative shrink-0 rounded-full">
-                <Avatar nom={nom || nom0} photo={photo} size={72} />
+              <button type="button" onClick={() => fileRef.current?.click()} title={t.pr_photo} className="group relative shrink-0 rounded-full">
+                <span className="sr-only">{t.pr_photo}</span>
+                <span aria-hidden><Avatar nom={nom || nom0} photo={photo} size={72} /></span>
                 <span className="absolute -bottom-1 -end-1 flex h-7 w-7 items-center justify-center rounded-full border border-line-strong bg-surface text-fg-2 shadow-card transition-colors group-hover:text-fg">
                   <Icon path={UI_ICONS.camera} size={13} />
                 </span>

@@ -322,8 +322,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
               absolue) doit rester ancré ICI, sinon il allonge le document entier. */}
           <main
             id="contenu"
-            tabIndex={-1}
-            className={`flex min-h-0 flex-1 flex-col outline-none ${
+            // Une page qui défile s'atteint au clavier : sans cela, un écran de
+            // lecture (Analytique, Prédiction) ne se parcourt qu'à la souris.
+            tabIndex={bleed ? -1 : 0}
+            className={`flex min-h-0 flex-1 flex-col ${bleed ? "outline-none" : "focus-visible:-outline-offset-2"} ${
               bleed ? "relative overflow-hidden" : `relative overflow-y-auto p-3 sm:p-4 lg:p-6 ${aiVisible || commsVisible ? "pb-24 sm:pb-24 lg:pb-24" : ""}`
             }`}
           >
