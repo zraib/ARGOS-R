@@ -87,6 +87,7 @@ import type {
 import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules/assistant/application/forecasts.service";
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
+import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -147,6 +148,7 @@ export interface ContractTypes {
   OrsecBoardView: OrsecBoardView;
   OwnProfile: OwnProfile;
   PermissionName: PermissionName;
+  PlansRegisterView: PlansRegisterView;
   PlumeView: PlumeView;
   Presence: Presence;
   QueueItem: QueueItem;

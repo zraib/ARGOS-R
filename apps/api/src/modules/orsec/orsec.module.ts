@@ -22,5 +22,7 @@ import { ORSEC_CLOCK, ORSEC_DIRECTORY, ORSEC_EVENTS, ORSEC_STORE } from "@/modul
     { provide: ORSEC_CLOCK, useClass: SystemClock },
     OrsecService,
   ],
+  // Le registre des plans inscrit ses déclenchements dans la main courante.
+  exports: [OrsecService],
 })
 export class OrsecModule {}

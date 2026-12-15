@@ -77,6 +77,10 @@ Négatives :
   sa valeur de preuve.
 - **Garder ces données dans le catalogue** : le catalogue est en lecture seule
   et sert des données de référence, pas un état qui change pendant une crise.
+- **Un journal propre à chaque plan du registre** : depuis l'ADR 0020, le
+  déclenchement et la levée d'un plan du registre s'inscrivent aussi dans la
+  main courante (natures `plan_activation` et `plan_stand_down`), qui reste
+  le journal unique de la crise.
 - **Le relevé des dommages** (autre fonction attendue en Anticipation) a été
   écarté de cette étape : dans la matrice, aucun rôle hors Super Administrateur
   ne peut l'écrire (voir ADR 0009). C'est une décision de doctrine — prise

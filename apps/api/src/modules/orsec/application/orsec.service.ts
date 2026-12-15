@@ -2,7 +2,8 @@
 // IRIS — cas d'usage du tableau ORSEC
 //
 // Lire le tableau, déclencher ou lever le plan, tenir l'organigramme et la
-// permanence, consigner une décision. L'auteur de chaque geste est le compte
+// permanence, consigner une décision ; inscrire le déclenchement ou la levée
+// d'un plan du registre (appelé par le module `plans`). L'auteur de chaque geste est le compte
 // de la session (nom relu dans le registre), l'heure est celle du serveur :
 // rien de cela ne vient du corps de la requête.
 // ============================================================================
@@ -13,6 +14,7 @@ import {
   appendEntry,
   decisionText,
   normalisePosts,
+  planEntry,
   setActivation,
   type OrsecActivation,
   type OrsecActor,
@@ -110,6 +112,15 @@ export class OrsecService {
     const entry: OrsecEntry = { id: this.nextId(), kind: "decision", at: this.at(), author: actor.username, authorName: actor.name, text: body };
     this.commit({ ...this.state, journal: appendEntry(this.state.journal, entry) });
     return this.view(rights);
+  }
+
+  /**
+   * Le registre des plans a déclenché ou levé un plan : la main courante le
+   * dit, sous le nom du compte qui l'a fait. Aucun droit `orsec` n'est exigé
+   * ici : le module `plans` a déjà vérifié `plans:update`.
+   */
+  notePlan(active: boolean, label: string, username: string): void {
+    this.commit(planEntry(this.state, active, label, this.actor(username), this.at(), this.nextId()));
   }
 
   /** Limites, pour la documentation de l'API et les tests. */

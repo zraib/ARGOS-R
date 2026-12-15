@@ -31,8 +31,13 @@ export interface OrsecPost {
   name: string;
 }
 
-/** Nature d'une entrée de la main courante. */
-export type OrsecEntryKind = "decision" | "activation" | "stand_down";
+/**
+ * Nature d'une entrée de la main courante : une décision, le déclenchement ou
+ * la levée du plan ORSEC, ou le déclenchement ou la levée d'un plan du
+ * registre des plans (ADR 0020).
+ */
+export type OrsecEntryKind = "decision" | "activation" | "stand_down" | "plan_activation" | "plan_stand_down";
+export const ORSEC_ENTRY_KINDS: readonly OrsecEntryKind[] = ["decision", "activation", "stand_down", "plan_activation", "plan_stand_down"];
 
 /** Une entrée de la main courante. */
 export interface OrsecEntry {
@@ -44,7 +49,10 @@ export interface OrsecEntry {
   author: string;
   /** Nom de l'auteur au moment de l'entrée. */
   authorName: string;
-  /** Texte de la décision ; vide pour l'activation et la levée (l'écran les nomme). */
+  /**
+   * Texte de la décision ; pour un plan du registre, sa référence et son nom
+   * (« PL-9 · Plan Inondation ») ; vide pour le plan ORSEC (l'écran le nomme).
+   */
   text: string;
 }
 
@@ -145,6 +153,17 @@ export function setActivation(state: OrsecState, active: boolean, actor: OrsecAc
   };
 }
 
+/**
+ * Inscrit le déclenchement ou la levée d'un plan du registre. Le texte est la
+ * référence et le nom du plan, tels que le registre les tient.
+ */
+export function planEntry(state: OrsecState, active: boolean, label: string, actor: OrsecActor, at: string, id: string): OrsecState {
+  const text = clean(label).slice(0, ORSEC_LIMITS.decisionChars);
+  if (!text) throw new OrsecValidationError("Le plan doit être nommé.");
+  const entry: OrsecEntry = { id, kind: active ? "plan_activation" : "plan_stand_down", at, author: actor.username, authorName: actor.name, text };
+  return { ...state, journal: appendEntry(state.journal, entry) };
+}
+
 /** Relit un état enregistré : ce qui est illisible est écarté, jamais inventé. */
 export function restoreOrsecState(raw: unknown): OrsecState {
   const base = emptyOrsecState();
@@ -158,7 +177,7 @@ export function restoreOrsecState(raw: unknown): OrsecState {
           .map((p) => ({ id: p.id, role: str(p.role), name: str(p.name) }))
           .filter((p) => p.role && p.name)
       : [];
-  const kinds: OrsecEntryKind[] = ["decision", "activation", "stand_down"];
+  const kinds = ORSEC_ENTRY_KINDS;
   const journal: OrsecEntry[] = Array.isArray(r.journal)
     ? r.journal
         .filter((e): e is OrsecEntry => !!e && typeof e === "object" && typeof e.id === "string" && kinds.includes(e.kind) && typeof e.at === "string")

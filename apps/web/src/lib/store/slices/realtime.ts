@@ -185,6 +185,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().damageBoard) void get().loadDamage();
           return;
         }
+        if (e.kind === "plans") {
+          // Un plan a été inscrit, modifié, déclenché, levé ou retiré : même règle.
+          if (get().plansRegister) void get().loadPlans();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();
