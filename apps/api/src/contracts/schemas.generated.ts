@@ -899,15 +899,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "email"
     ]
   },
-  "Availability": {
-    "type": "string",
-    "enum": [
-      "available",
-      "deployed",
-      "rest",
-      "unavailable"
-    ]
-  },
   "AvlPriority": {
     "description": "Priorité déclarée par le boîtier pour un enregistrement.",
     "type": "string",
@@ -956,12 +947,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Parc d'équipement de toutes les unités."
       },
-      "roster": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/PersonRecord"
-        }
-      },
       "workOrders": {
         "type": "array",
         "items": {
@@ -984,7 +969,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "equipment",
-      "roster",
       "workOrders",
       "shelters",
       "reports"
@@ -3701,6 +3685,121 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "initials"
     ]
   },
+  "MemberView": {
+    "description": "Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "`PE-n`."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RosterEvent"
+        }
+      },
+      "grade": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "available",
+          "deployed",
+          "rest",
+          "unavailable"
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "unitId": {
+        "type": "string"
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "fonction": {
+        "type": "string"
+      },
+      "spec": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "history",
+      "grade",
+      "note",
+      "status",
+      "createdAt",
+      "updatedAt",
+      "unitId",
+      "matricule",
+      "nom",
+      "fonction",
+      "spec"
+    ]
+  },
+  "MembersView": {
+    "description": "La liste nominative d'une unité.",
+    "type": "object",
+    "properties": {
+      "unitId": {
+        "type": "string"
+      },
+      "unitName": {
+        "type": "string"
+      },
+      "declared": {
+        "type": "number",
+        "description": "L'effectif que l'unité déclare (un nombre, tenu par la fiche de l'unité)."
+      },
+      "members": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MemberView"
+        },
+        "description": "Par disponibilité (déployés d'abord), puis par nom."
+      },
+      "units": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UnitRef"
+        },
+        "description": "Les unités de la station, triées par nom (destinations d'une mutation)."
+      },
+      "canAdd": {
+        "type": "boolean"
+      },
+      "canEdit": {
+        "type": "boolean"
+      },
+      "canRemove": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "unitId",
+      "unitName",
+      "declared",
+      "members",
+      "units",
+      "canAdd",
+      "canEdit",
+      "canRemove"
+    ]
+  },
   "Milestone": {
     "description": "Jalon franchi, horodaté et attribué.",
     "type": "object",
@@ -5339,41 +5438,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "modules"
     ]
   },
-  "PersonRecord": {
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "grade": {
-        "type": "string"
-      },
-      "nom": {
-        "type": "string"
-      },
-      "unit": {
-        "type": "string"
-      },
-      "fonction": {
-        "type": "string"
-      },
-      "spec": {
-        "type": "string"
-      },
-      "av": {
-        "$ref": "#/components/schemas/Availability"
-      }
-    },
-    "required": [
-      "id",
-      "grade",
-      "nom",
-      "unit",
-      "fonction",
-      "spec",
-      "av"
-    ]
-  },
   "PlanEvent": {
     "description": "Un geste sur le plan.",
     "type": "object",
@@ -6470,6 +6534,57 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "resp_morgue",
       "resp_unit",
       "resp_equipment"
+    ]
+  },
+  "RosterEvent": {
+    "description": "Un geste sur une fiche.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "added",
+          "changed",
+          "status",
+          "transferred"
+        ]
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string",
+        "description": "`status` : la disponibilité ou l'état d'avant et d'après."
+      },
+      "to": {
+        "type": "string"
+      },
+      "fromName": {
+        "type": "string",
+        "description": "`transferred` : les noms des unités de départ et d'arrivée."
+      },
+      "toName": {
+        "type": "string"
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "`changed` : les champs modifiés."
+      }
+    },
+    "required": [
+      "kind",
+      "at",
+      "by",
+      "byName"
     ]
   },
   "SaPhrase": {
@@ -8266,6 +8381,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll"
     ]
   },
+  "UnitRef": {
+    "description": "Une unité de la station, pour nommer celle où l'on mute une fiche.",
+    "type": "object",
+    "properties": {
+      "unitId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "unitId",
+      "name"
+    ]
+  },
   "UpdatedProfile": {
     "description": "Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo.",
     "type": "object",
@@ -8329,6 +8460,114 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind",
       "speed",
       "route"
+    ]
+  },
+  "VehicleView": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "`VH-n`."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RosterEvent"
+        }
+      },
+      "note": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "ambulance",
+          "engineering",
+          "light",
+          "other",
+          "tanker",
+          "truck"
+        ]
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "available",
+          "engaged",
+          "maintenance",
+          "out_of_service"
+        ]
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "unitId": {
+        "type": "string"
+      },
+      "plate": {
+        "type": "string"
+      },
+      "model": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "history",
+      "note",
+      "kind",
+      "status",
+      "createdAt",
+      "updatedAt",
+      "unitId",
+      "plate",
+      "model"
+    ]
+  },
+  "VehiclesView": {
+    "description": "Le parc de véhicules d'une unité.",
+    "type": "object",
+    "properties": {
+      "unitId": {
+        "type": "string"
+      },
+      "unitName": {
+        "type": "string"
+      },
+      "vehicles": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VehicleView"
+        },
+        "description": "Par état (engagés d'abord), puis par immatriculation."
+      },
+      "units": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/UnitRef"
+        }
+      },
+      "canAdd": {
+        "type": "boolean"
+      },
+      "canEdit": {
+        "type": "boolean"
+      },
+      "canRemove": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "unitId",
+      "unitName",
+      "vehicles",
+      "units",
+      "canAdd",
+      "canEdit",
+      "canRemove"
     ]
   },
   "VoiceMember": {

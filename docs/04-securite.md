@@ -43,7 +43,7 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
 - `GET catalog` est ouverte, **son contenu ne l'est pas** : chaque section
   n'est servie qu'au rôle qui tient la permission de lecture de son module
   (`CATALOG_SECTION_PERMISSION` — parc d'équipement sous `equipment:view`,
-  effectifs sous `personnel:view`, abris et rapports sous leur `:view`) ;
+  abris et rapports sous leur `:view`) ;
   `dashboard:view` les ouvre toutes. Une section fermée garde sa forme, vide.
   Verrouillé par `modules/domain/catalog-reader.spec.ts`.
 - **Archiver un incident** (`PATCH /incidents/:id` avec `archived`) exige
@@ -424,7 +424,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**966 tests, 106 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**994 tests, 110 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -455,7 +455,8 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `analytics/http/analytics.authz.spec.ts` · `iam/domain-reads.spec.ts` | 401 sans jeton, analytique refusée (403) sans `analytics:view` ; analytique absente du catalogue ; la permission de `GET /analytics` recopiée à l'identique par le poste |
 | `dispatch/http/dispatch.authz.spec.ts` · `dispatch/application/dispatch.service.spec.ts` | 401 sans jeton, lecture refusée sans `dispatch:view`, besoin inscrit sans `dispatch:create`, annulé sans `dispatch:update`, servi sans `dispatch:update` et `missions:create` ; besoin d'un incident hors de la portée du compte (404, en lecture comme en écriture) ; auteur et heure pris de la session et du serveur, champ en trop refusé (400) ; besoin déjà servi ou annulé, unité déjà engagée (409), et dans ces cas aucun ordre émis ; besoin remis dans la file quand l'unité refuse l'ordre ou que son émetteur la relève |
 | `inventory/http/inventory.authz.spec.ts` · `inventory/application/inventory.service.spec.ts` | 401 sans jeton, journal refusé sans `equipment:view`, mouvement inscrit sans `equipment:create` ; responsable de parc sans parc affecté ou sur un autre parc que le sien (403) ; auteur, heure et stock après le mouvement pris de la session et du serveur, champ en trop refusé (400) ; sortie ou transfert au-delà du stock, correction sans écart (409) ; transfert vers le même parc, sortie sans lieu ni incident, correction sans motif (400) ; article, parc ou incident inconnus (404), et dans ces cas le stock ne bouge pas ; mouvements absents du catalogue |
-| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` · `analytics/architecture.spec.ts` · `dispatch/architecture.spec.ts` · `inventory/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
+| `roster/http/roster.authz.spec.ts` · `roster/application/roster.service.spec.ts` · `roster/domain/roster.spec.ts` | 401 sans jeton ; liste nominative refusée sans `personnel:view`, et au Responsable Unité hors de son unité (403) ; inscrire, modifier, muter réservés à `personnel:create`/`:update`, retirer à `personnel:archive` (super-administrateur seul) ; parc de véhicules lu sous `equipment:view`, écrit par le Responsable Équipement dans son seul parc (403 ailleurs ou sans parc) et par l'administration partout ; ce que l'écran peut proposer (`canAdd`, `canEdit`, `canRemove`) calculé par le serveur pour cette unité ; matricule ou immatriculation déjà pris (409), fiche hors de l'unité de la route ou unité de mutation inconnue (404), champ en trop ou modification vide (400) ; auteur et heure pris de la session et du serveur ; effectifs absents du catalogue |
+| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` · `analytics/architecture.spec.ts` · `dispatch/architecture.spec.ts` · `inventory/architecture.spec.ts` · `roster/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
 
 **Ajouter une route sensible sans `@RequirePermission` n'est plus seulement une
 régression de sécurité : c'est un test rouge.**

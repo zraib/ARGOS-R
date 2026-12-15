@@ -15,8 +15,6 @@ export type EquipCondition = Schemas["EquipCondition"];
 /** Article du parc d'équipement d'une unité (contrat OpenAPI). */
 export type EquipItem = Schemas["EquipItem"];
 
-export type Availability = Schemas["Availability"];
-export type PersonRecord = Schemas["PersonRecord"];
 
 export type WoPriority = Schemas["WoPriority"];
 export type WoStatus = Schemas["WoStatus"];
@@ -55,7 +53,6 @@ export type Catalog = Schemas["Catalog"];
 /** Catalogue de bootstrap (vide) avant chargement depuis l'API. */
 export const EMPTY_CATALOG: Catalog = {
   equipment: [],
-  roster: [],
   workOrders: [],
   shelters: [],
   reports: [],

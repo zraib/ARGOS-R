@@ -49,34 +49,6 @@ export const EQUIPMENT: EquipItem[] = [
   { id: "EQ-1126", desig: "Groupe froid mortuaire", cat: "Logistique", unit: "2e GL", unitId: "U4", stock: 2, threshold: 2, cond: "ok" },
 ];
 
-export type Availability = "available" | "deployed" | "rest" | "unavailable";
-export interface PersonRecord {
-  id: string;
-  grade: string;
-  nom: string;
-  unit: string;
-  fonction: string;
-  spec: string;
-  av: Availability;
-}
-
-export const ROSTER: PersonRecord[] = [
-  { id: "MLE-20481", grade: "Cne.", nom: "Y. El Amrani", unit: "1er GI", fonction: "Chef de section", spec: "SAR urbain", av: "deployed" },
-  { id: "MLE-20517", grade: "Lt.", nom: "K. Bouazza", unit: "1er GI", fonction: "Opérateur radio", spec: "Transmissions", av: "available" },
-  { id: "MLE-20560", grade: "Adj.", nom: "R. Rahmouni", unit: "3e BG", fonction: "Sapeur sauveteur", spec: "Déblaiement", av: "deployed" },
-  { id: "MLE-20604", grade: "Sgt.", nom: "H. Sebti", unit: "3e BG", fonction: "Conducteur d'engin", spec: "Génie", av: "deployed" },
-  { id: "MLE-20638", grade: "Méd. Cdt.", nom: "S. Ouazzani", unit: "7e RA", fonction: "Médecin d'unité", spec: "Médecine d'urgence", av: "deployed" },
-  { id: "MLE-20671", grade: "Inf. Maj.", nom: "N. Idrissi", unit: "7e RA", fonction: "Infirmier chef", spec: "Réanimation", av: "available" },
-  { id: "MLE-20702", grade: "Cne.", nom: "A. Kabbaj", unit: "2e GL", fonction: "Officier logistique", spec: "Ravitaillement", av: "available" },
-  { id: "MLE-20744", grade: "Sgt.", nom: "M. Lamrani", unit: "2e GL", fonction: "Conducteur PL", spec: "Transport", av: "deployed" },
-  { id: "MLE-20789", grade: "Lt.", nom: "F. Zeroual", unit: "5e BS", fonction: "Chef d'équipe", spec: "Soutien", av: "rest" },
-  { id: "MLE-20810", grade: "Cpl.", nom: "T. Bennis", unit: "5e BS", fonction: "Électromécanicien", spec: "Maintenance", av: "available" },
-  { id: "MLE-20853", grade: "Cne.", nom: "O. Haddadi", unit: "4e NRBC", fonction: "Officier NRBC", spec: "Décontamination", av: "unavailable" },
-  { id: "MLE-20897", grade: "Adj.", nom: "L. Mounir", unit: "4e NRBC", fonction: "Spécialiste détection", spec: "NRBC", av: "available" },
-  { id: "MLE-20921", grade: "Sgt.", nom: "D. El Amrani", unit: "1er GI", fonction: "Maître-chien", spec: "Cynotechnie", av: "deployed" },
-  { id: "MLE-20958", grade: "1re Cl.", nom: "B. Sebti", unit: "3e BG", fonction: "Sapeur", spec: "Sauvetage", av: "rest" },
-];
-
 export type WoPriority = "low" | "medium" | "high" | "urgent";
 export type WoStatus = "requested" | "approved" | "assigned" | "inprogress" | "done" | "verified";
 export interface WorkOrder {

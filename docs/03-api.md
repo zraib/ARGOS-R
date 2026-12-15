@@ -335,6 +335,19 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/inventory/movements` | `equipment:view` | Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) |
 | `POST` | `/api/inventory/movements` | `equipment:create` | Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc |
 
+## roster
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/units/{unitId}/members` | `personnel:view` | Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne |
+| `POST` | `/api/units/{unitId}/members` | `personnel:create` | Inscrire une personne dans la liste nominative d'une unité |
+| `DELETE` | `/api/units/{unitId}/members/{memberId}` | `personnel:archive` | Retirer une personne de la liste nominative |
+| `PATCH` | `/api/units/{unitId}/members/{memberId}` | `personnel:update` | Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`) |
+| `GET` | `/api/units/{unitId}/vehicles` | `equipment:view` | Parc de véhicules d'une unité (immatriculations, états, historique) |
+| `POST` | `/api/units/{unitId}/vehicles` | `equipment:create` | Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement |
+| `DELETE` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:archive` | Retirer un véhicule du parc |
+| `PATCH` | `/api/units/{unitId}/vehicles/{vehicleId}` | `equipment:update` | Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`) |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -348,7 +361,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-161 chemins · 202 opérations · 22 groupes.
+165 chemins · 210 opérations · 23 groupes.
 
 ## Modifier le contrat
 

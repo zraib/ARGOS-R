@@ -50,6 +50,8 @@ export type RealtimeEvent =
   | { kind: "dispatch" }
   /** Le journal des mouvements de stock a changé (mouvement inscrit) : les écrans qui le montrent le relisent. */
   | { kind: "inventory" }
+  /** La liste nominative ou le parc de véhicules d'unités a changé (fiche inscrite, modifiée, mutée, retirée) : les écrans qui montrent ces unités relisent ce qu'ils voient. */
+  | { kind: "roster"; unitIds: string[] }
   /** Accusé d'une conversation directe : le correspondant a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
   | { kind: "receipt"; channelId: string; by: string; state: "delivered" | "read"; upToId: number }
   /** Le correspondant écrit — transitoire, jamais gardé. */
