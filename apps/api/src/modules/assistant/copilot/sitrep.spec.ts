@@ -1,10 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { interpret } from "@/lib/ai/assistant";
-import type { AiContext } from "@/lib/ai/assistant";
-import { buildOrsecBoard } from "@/lib/orsec";
-import type { Incident } from "@/lib/types";
+import { interpret } from "@/modules/assistant/copilot/router";
+import type { AiContext } from "@/modules/assistant/copilot/types";
+import { buildOrsecBoard, type Incident } from "@/modules/assistant/copilot/sources";
 
-// Le brouillon de SITREP ne cite que ce que le poste sait : plus d'opération,
+// Le brouillon de SITREP ne cite que ce que la station sait : plus d'opération,
 // de lieu ni d'échéance écrits dans le code.
 const ctxAvec = (incidents: Incident[], alertLevel: 1 | 2 | 3 | 4): AiContext => ({
   incidents,

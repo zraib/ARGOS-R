@@ -1,9 +1,8 @@
 // ============================================================================
-// ARGOS — assistant IA · Intentions « hôpitaux » : état, plus proches, accessibilité.
+// IRIS — Copilot · Intentions « hôpitaux » : état, plus proches, accessibilité.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { resolveTarget } from "../enrich";
@@ -11,8 +10,8 @@ import { parseCapability, parseEquipCategory, parseThreshold } from "./equipment
 import { DISPO_LABEL, INCIDENT_PLACE, UNIT_CODE, norm } from "../labels";
 import { byOccupancyDesc, hospitalRow, incidentRow, occupancyText, rowFreeBeds, rowFreeIcu } from "../rows";
 import type { AiAnswer, AiContext, AiHospitalRow, AiUnitResult } from "../types";
-import { etaMinutes, UNIT_CAPS, CAP_LABELS } from "@/lib/reco";
-import type { Hospital } from "@/lib/types";
+import { etaMinutes, UNIT_CAPS, CAP_LABELS } from "../reco";
+import type { Hospital } from "../sources";
 import { exampleIncidentId, suggestionsForIncident, suggestionsGeneric, withValidIncident } from "./guard";
 
 // --- Intentions : existentes (gardées) ------------------------------------

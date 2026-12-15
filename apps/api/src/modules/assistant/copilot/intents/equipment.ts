@@ -1,14 +1,13 @@
 // ============================================================================
-// ARGOS — assistant IA · Intentions « équipements » : recherche, seuils, ruptures.
+// IRIS — Copilot · Intentions « équipements » : recherche, seuils, ruptures.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { COND_LABEL, norm } from "../labels";
 import type { AiAnswer, AiContext } from "../types";
-import { type Capability } from "@/lib/reco";
+import { type Capability } from "../reco";
 
 /**
  * Vue STOCKS CRITIQUES / ÉTAT DES ÉQUIPEMENTS (ruptures, HS, sous seuil).

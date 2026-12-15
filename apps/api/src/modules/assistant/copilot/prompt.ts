@@ -1,16 +1,15 @@
 // ============================================================================
-// ARGOS — assistant IA · Construction du message utilisateur transmis au modèle (contexte borné, jamais exhaustif).
+// IRIS — Copilot · Construction du message utilisateur transmis au modèle (contexte borné, jamais exhaustif).
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import type { AiAnswer, AiContext, AiCrossBlock, AiHospitalRow, AiIncidentRow } from "./types";
-import type { Bar } from "@/lib/data/modules";
+import type { Bar } from "./sources";
 import { buildOperationalSnapshot } from "./snapshot";
 import { rowFreeBeds, rowFreeIcu } from "./rows";
-import type { RiskPrediction } from "@/lib/ai/risk/types";
+import type { RiskPrediction } from "./sources";
 
 /** Message utilisateur transmis au LLM : requête + résultat Couche 1 à reformuler. */
 export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" | "en" | "ar" = "fr", ctx?: AiContext): string {

@@ -48,6 +48,696 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "role"
     ]
   },
+  "AiAnswerStats": {
+    "type": "object",
+    "properties": {
+      "open": {
+        "type": "number"
+      },
+      "prog": {
+        "type": "number"
+      },
+      "closed": {
+        "type": "number"
+      },
+      "high": {
+        "type": "number"
+      },
+      "medium": {
+        "type": "number"
+      },
+      "low": {
+        "type": "number"
+      },
+      "dead": {
+        "type": "number"
+      },
+      "injured": {
+        "type": "number"
+      },
+      "missing": {
+        "type": "number"
+      },
+      "rescued": {
+        "type": "number"
+      },
+      "unitsReady": {
+        "type": "number"
+      },
+      "unitsDeployed": {
+        "type": "number"
+      },
+      "avgReadiness": {
+        "type": "number"
+      },
+      "totalHospitals": {
+        "type": "number"
+      },
+      "totalLits": {
+        "type": "number"
+      },
+      "litsDisponibles": {
+        "type": "number"
+      },
+      "occMoyennePct": {
+        "type": "number"
+      },
+      "totalRea": {
+        "type": "number"
+      },
+      "reaDisponibles": {
+        "type": "number"
+      },
+      "etablissementsSousTension": {
+        "type": "number"
+      },
+      "etablissementsNonRenseignes": {
+        "type": "number",
+        "description": "Établissements qui n'ont pas déclaré leur occupation (hors des lits disponibles et des moyennes)."
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiAnswerStatsItem"
+        }
+      }
+    }
+  },
+  "AiAnswerStatsItem": {
+    "type": "object",
+    "properties": {
+      "label": {
+        "type": "string"
+      },
+      "value": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      },
+      "level": {
+        "type": "number"
+      },
+      "key": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "label",
+      "value",
+      "level"
+    ]
+  },
+  "AiCrossBlock": {
+    "type": "object",
+    "properties": {
+      "incident": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AiIncidentRow"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "lieu": {
+                "type": "string"
+              },
+              "coords": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        ]
+      },
+      "recommendedUnits": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiCrossUnitRec"
+        }
+      },
+      "hospitals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiHospitalRow"
+        }
+      },
+      "unitEquipment": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiCrossUnitEquip"
+        }
+      },
+      "quakes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SeismicEvent"
+        }
+      },
+      "mapFocus": {
+        "type": "object",
+        "properties": {
+          "ll": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "zoom": {
+            "type": "number"
+          },
+          "label": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "si c'est un incident précis : son ID (on appelle focusIncident)"
+          }
+        },
+        "required": [
+          "ll",
+          "zoom"
+        ]
+      },
+      "temporal": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "number"
+              },
+              "severity": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "count",
+              "severity",
+              "ids"
+            ]
+          },
+          "last24h": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "number"
+              },
+              "severity": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "count",
+              "severity",
+              "ids"
+            ]
+          },
+          "yesterday": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "number"
+              },
+              "severity": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "count",
+              "severity",
+              "ids"
+            ]
+          },
+          "trend": {
+            "type": "string",
+            "enum": [
+              "decreasing",
+              "increasing",
+              "stable"
+            ]
+          },
+          "deltaPct": {
+            "type": "number"
+          },
+          "peakHour": {
+            "type": "string"
+          },
+          "unusual": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "today",
+          "last24h"
+        ]
+      },
+      "zones": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "nom": {
+              "type": "string"
+            },
+            "count": {
+              "type": "number"
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "critique",
+                "faible",
+                "moyen",
+                "élevé"
+              ]
+            },
+            "ll": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "nom",
+            "count",
+            "severity",
+            "ids"
+          ]
+        }
+      }
+    }
+  },
+  "AiCrossUnitEquip": {
+    "type": "object",
+    "properties": {
+      "unitName": {
+        "type": "string"
+      },
+      "equipment": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "desig": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "number"
+            },
+            "cond": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "desig",
+            "stock",
+            "cond"
+          ]
+        }
+      }
+    },
+    "required": [
+      "unitName",
+      "equipment"
+    ]
+  },
+  "AiCrossUnitRec": {
+    "type": "object",
+    "properties": {
+      "unit": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "ville": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nom",
+          "ville"
+        ]
+      },
+      "score": {
+        "type": "number"
+      },
+      "timeScore": {
+        "type": "number"
+      },
+      "capScore": {
+        "type": "number"
+      },
+      "regionScore": {
+        "type": "number"
+      },
+      "dispoScore": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "unit",
+      "score",
+      "timeScore",
+      "capScore",
+      "regionScore",
+      "dispoScore"
+    ]
+  },
+  "AiHospitalRow": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "ville": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "occPct": {
+        "type": "number",
+        "nullable": true,
+        "description": "Taux d'occupation déclaré (%) ; `null` tant que l'établissement n'a rien déclaré."
+      },
+      "icuPct": {
+        "type": "number",
+        "nullable": true,
+        "description": "Taux d'occupation déclaré de la réanimation (%) ; `null` sans déclaration."
+      },
+      "lits": {
+        "type": "number"
+      },
+      "rea": {
+        "type": "number"
+      },
+      "distKm": {
+        "type": "number"
+      },
+      "distanceKm": {
+        "type": "number"
+      },
+      "etaMin": {
+        "type": "number"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "nom",
+      "ville",
+      "occPct",
+      "icuPct",
+      "lits",
+      "rea"
+    ]
+  },
+  "AiIncidentRow": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string"
+      },
+      "sev": {
+        "type": "string"
+      },
+      "st": {
+        "type": "string"
+      },
+      "time": {
+        "type": "string"
+      },
+      "casualties": {
+        "type": "object",
+        "properties": {
+          "dead": {
+            "type": "number"
+          },
+          "injured": {
+            "type": "number"
+          },
+          "missing": {
+            "type": "number"
+          },
+          "rescued": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "dead",
+          "injured",
+          "missing"
+        ]
+      },
+      "lieu": {
+        "type": "string"
+      },
+      "coords": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "declared": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "titre",
+      "region",
+      "type",
+      "sev",
+      "st",
+      "time"
+    ]
+  },
+  "AiIntent": {
+    "type": "string",
+    "enum": [
+      "activity_peaks",
+      "anomaly",
+      "casualties_summary",
+      "critical_concentration",
+      "cross_analysis",
+      "equipment_critical_status",
+      "equipment_search",
+      "global_overview",
+      "greeting",
+      "help",
+      "hospitals_by_city",
+      "hospitals_nearest",
+      "hospitals_status",
+      "incident_details",
+      "incidents_list",
+      "incidents_near_city",
+      "last24h_summary",
+      "mobilizable_potential",
+      "orsec_summary",
+      "reachability",
+      "riskiest_zone",
+      "risks_prediction",
+      "risks_zone",
+      "seismic_status",
+      "sitrep",
+      "social",
+      "today_incidents",
+      "today_vs_yesterday",
+      "touched_zones",
+      "trend_incidents",
+      "trends",
+      "units_status",
+      "unknown",
+      "unusual_evolution"
+    ]
+  },
+  "AiSuggestion": {
+    "type": "object",
+    "properties": {
+      "label": {
+        "type": "string"
+      },
+      "query": {
+        "type": "string"
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "primary",
+          "secondary"
+        ]
+      }
+    },
+    "required": [
+      "label",
+      "query"
+    ]
+  },
+  "AiTopEquip": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "desig": {
+        "type": "string"
+      },
+      "cat": {
+        "type": "string"
+      },
+      "stock": {
+        "type": "number"
+      },
+      "cond": {
+        "type": "string"
+      },
+      "unit": {
+        "type": "string"
+      },
+      "seuil": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "desig",
+      "cat",
+      "stock",
+      "cond",
+      "unit"
+    ]
+  },
+  "AiUnitResult": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "ville": {
+        "type": "string"
+      },
+      "etaMin": {
+        "type": "number"
+      },
+      "caps": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "dispo": {
+        "type": "string"
+      },
+      "within": {
+        "type": "boolean"
+      },
+      "type": {
+        "type": "string",
+        "description": "Champs enrichis Copilot (optionnels pour rétro-compat)"
+      },
+      "readiness": {
+        "type": "number"
+      },
+      "score": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "nom",
+      "ville",
+      "etaMin",
+      "caps",
+      "dispo",
+      "within"
+    ]
+  },
   "AircraftCodeKind": {
     "description": "Nature du code saisi par l'opérateur, déduite de sa forme.",
     "type": "string",
@@ -341,10 +1031,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       {
         "type": "object",
         "properties": {
-          "morgue": {
+          "equipment": {
             "type": "string"
           },
-          "equipment": {
+          "morgue": {
             "type": "string"
           },
           "hospital": {
@@ -1205,6 +1895,258 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "categories",
       "messages",
       "members"
+    ]
+  },
+  "CopilotBlocks": {
+    "description": "Les champs structurés d'un message du Copilot, tels que le journal les stocke.",
+    "type": "object",
+    "properties": {
+      "units": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiUnitResult"
+        }
+      },
+      "incidents": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiIncidentRow"
+        }
+      },
+      "hospitals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiHospitalRow"
+        }
+      },
+      "quakes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "region": {
+              "type": "string"
+            },
+            "mag": {
+              "type": "number"
+            },
+            "depth": {
+              "type": "number"
+            },
+            "time": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "region",
+            "mag",
+            "depth",
+            "time"
+          ]
+        }
+      },
+      "equipment": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AiTopEquip"
+        }
+      },
+      "stats": {
+        "$ref": "#/components/schemas/AiAnswerStats"
+      },
+      "cross": {
+        "$ref": "#/components/schemas/AiCrossBlock"
+      }
+    }
+  },
+  "CopilotLayer1": {
+    "description": "Ce que la première couche rend au poste, avant tout appel au modèle.",
+    "type": "object",
+    "properties": {
+      "intent": {
+        "$ref": "#/components/schemas/AiIntent"
+      },
+      "layer1": {
+        "type": "string",
+        "description": "Ce qui a été lu, en clair (transparence)."
+      },
+      "text": {
+        "type": "string",
+        "description": "La réponse chiffrée ; c'est elle qui s'affiche si le modèle ne répond pas."
+      },
+      "suggestions": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/components/schemas/AiSuggestion"
+            }
+          ]
+        }
+      },
+      "blocks": {
+        "$ref": "#/components/schemas/CopilotBlocks"
+      },
+      "shortcut": {
+        "type": "string",
+        "enum": [
+          "cross_analysis",
+          "equipment",
+          "mobilizable_potential",
+          "social"
+        ],
+        "nullable": true,
+        "description": "Non nul : la première couche suffit, le modèle n'est pas consulté."
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'incident auquel la question a été rattachée, s'il y en a un."
+      }
+    },
+    "required": [
+      "intent",
+      "layer1",
+      "text",
+      "blocks",
+      "shortcut"
+    ]
+  },
+  "CopilotStreamEvent": {
+    "description": "Un événement du flux du Copilot (une ligne NDJSON de `POST /assistant/copilot`) :\nceux du modèle, précédés de `layer1`, la réponse de la première couche.\nQuand `layer1.answer.shortcut` n'est pas nul, le flux s'arrête là.",
+    "anyOf": [
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "start"
+            ]
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "model"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "token"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "refused"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "done"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/AssistantStats"
+          }
+        },
+        "required": [
+          "type",
+          "model",
+          "durationMs"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "error"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "timeout": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "model",
+          "error",
+          "durationMs"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "layer1"
+            ]
+          },
+          "answer": {
+            "$ref": "#/components/schemas/CopilotLayer1"
+          }
+        },
+        "required": [
+          "type",
+          "answer"
+        ]
+      }
     ]
   },
   "Correspondent": {

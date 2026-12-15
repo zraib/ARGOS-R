@@ -1,9 +1,8 @@
 // ============================================================================
-// ARGOS — assistant IA · Intentions « unités » : état et potentiel mobilisable.
+// IRIS — Copilot · Intentions « unités » : état et potentiel mobilisable.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import {
@@ -12,8 +11,8 @@ import {
   type RegionGroup,
 } from "../labels";
 import type { AiAnswer, AiContext } from "../types";
-import { etaMinutes, UNIT_CAPS, CAP_LABELS, type Capability, haversineKm } from "@/lib/reco";
-import type { Incident } from "@/lib/types";
+import { etaMinutes, UNIT_CAPS, CAP_LABELS, type Capability, haversineKm } from "../reco";
+import type { Incident } from "../sources";
 import { suggestionsForIncident, suggestionsGeneric, withValidIncident } from "./guard";
 
 export function unitsStatus(_q: string, ctx: AiContext): AiAnswer {

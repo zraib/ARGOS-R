@@ -1,15 +1,14 @@
 // ============================================================================
-// ARGOS — assistant IA · Intentions « risques » : zones, concentrations, prédictions.
+// IRIS — Copilot · Intentions « risques » : zones, concentrations, prédictions.
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { norm, sevRank } from "../labels";
 import { hospitalRow, toAiRow } from "../rows";
 import type { AiAnswer, AiContext, AiCrossBlock } from "../types";
-import type { RiskPrediction } from "@/lib/ai/risk/types";
+import type { RiskPrediction } from "../sources";
 
 // --- GÉOGRAPHIQUE (nouveaux §6.22) ------------------------------------------
 

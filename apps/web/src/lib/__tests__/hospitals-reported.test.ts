@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { freeBeds, freeIcuBeds, icuOccupancyPct, isReported, occupancyPct } from "@/lib/hospitals";
-import { hospitalRow, occupancyText, rowFreeBeds } from "@/lib/ai/assistant/rows";
 import type { Hospital } from "@/lib/types";
 
 // Un établissement qui n'a pas DÉCLARÉ son occupation (`reportedAt` absent) a
@@ -26,13 +25,5 @@ describe("occupation déclarée", () => {
     expect(freeIcuBeds(h)).toBe(15);
     expect(occupancyPct(h)).toBe(75);
     expect(icuOccupancyPct(h)).toBe(25);
-  });
-
-  it("l'assistant écrit « non renseignée », pas 0 % ni des lits libres", () => {
-    const row = hospitalRow(hop("H1"));
-    expect(row.occPct).toBeNull();
-    expect(rowFreeBeds(row)).toBeNull();
-    expect(occupancyText(row)).toMatch(/non renseignée/);
-    expect(occupancyText(row)).not.toMatch(/lits libres/);
   });
 });

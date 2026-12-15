@@ -101,8 +101,7 @@ lib/i18n/     trois langues, fichiers séparés, parité vérifiée par test
 | Dossier de `lib/` | Contenu | Tests |
 | --- | --- | --- |
 | `store/` | `shared.ts` + `slices/{session,ui,domain,seismic,map,missions,nrbc,realtime,ai,aviation}.ts` | — (comportement couvert par les écrans) |
-| `ai/assistant/` | Couche 1 : `router.ts` (`interpret`), `intents/*`, `prompt.ts`, `enrich.ts`, `temporal.ts`, `labels.ts` | — |
-| `ai/copilot/` | `history.ts` · `blocks.ts` · `turn.ts` | copilot.test |
+| `ai/copilot/` | `history.ts` · `answer.ts` · `turn.ts` (la première couche est sur le serveur : `apps/api/src/modules/assistant/copilot/`) | copilot.test, client.test |
 | `ai/draft/` | `lexicon.ts` · `semantic.ts` · `pools.ts` · `proposal.ts` | draft.test |
 | `ai/risk/` · `ai/situational/` · `ai/whatif/` | moteurs de prédiction et de simulation | — |
 | `map/` | `canvas/{dem,weather-raster,weather-grid,weather-render,quakes,plume}.ts`, `wind.ts`, style, marqueurs | canvas.test, wind.test |

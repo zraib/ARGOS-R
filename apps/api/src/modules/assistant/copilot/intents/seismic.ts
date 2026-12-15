@@ -1,13 +1,13 @@
 // ============================================================================
-// ARGOS — assistant IA · Intention « sismologie ».
+// IRIS — Copilot · Intention « sismologie ».
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { norm } from "../labels";
 import type { AiAnswer, AiContext } from "../types";
+import { zone } from "../clock";
 
 export function seismicStatus(q: string, ctx: AiContext): AiAnswer {
   const nq = norm(q);
@@ -87,7 +87,7 @@ export function seismicStatus(q: string, ctx: AiContext): AiAnswer {
   const lines: string[] = [];
   if (desiredCount === 1 && top.length === 1) {
     const qk = top[0];
-    const t = new Date(qk.time).toLocaleString("fr-FR", { hour12: false });
+    const t = new Date(qk.time).toLocaleString("fr-FR", { timeZone: zone(), hour12: false });
     lines.push(
       `DERNIER SÉISME · région = ${region} · seuil M ≥ ${minMag} · 1 événement (le ${sortByTime ? "plus récent" : "plus fort"})`,
     );
@@ -100,7 +100,7 @@ export function seismicStatus(q: string, ctx: AiContext): AiAnswer {
     );
     lines.push(
       ...top.map((qk) => {
-        const t = new Date(qk.time).toLocaleString("fr-FR", { hour12: false });
+        const t = new Date(qk.time).toLocaleString("fr-FR", { timeZone: zone(), hour12: false });
         return `  • M${qk.mag.toFixed(1)}${qk.magType ? ` (${qk.magType})` : ""} · ${qk.region} · ${qk.depth} km · ${t}${qk.agency ? ` · agence ${qk.agency}` : ""}`;
       }),
     );

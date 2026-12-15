@@ -8,8 +8,7 @@
 
 import { type StreamHandle } from "@/lib/realtime/stream";
 import type { components } from "@/lib/api-client/openapi";
-import type { AiIncidentRow, AiHospitalRow, AiTopEquip, AiAnswerStats, AiCrossBlock, AiSuggestion } from "@/lib/ai/assistant";
-import type { AiUnitResult } from "@/lib/ai/assistant";
+import type { AiAnswerStats, AiCrossBlock, AiHospitalRow, AiIncidentRow, AiIntent, AiSuggestion, AiTopEquip, AiUnitResult } from "@/lib/ai/copilot/answer";
 import type { Assignments, Role } from "@/lib/roles";
 
 
@@ -186,7 +185,7 @@ export interface AiMessage {
   layer1?: string;
   /** Intention détectée par la Couche 1 (si connue) — sert au déclenchement
    *  d'actions comme « Télécharger PDF » sur les synthèses de situation. */
-  intent?: import("@/lib/ai/assistant/types").AiIntent;
+  intent?: AiIntent;
   units?: AiUnitResult[];
   /** Données structurées renvoyées par la Couche 1 (tableaux sous le markdown */
   incidents?: AiIncidentRow[];

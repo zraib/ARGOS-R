@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Copilot — lecture du flux NDJSON de l'API.
 //
 // Le poste ne parle qu'à `/api/assistant/copilot` : une ligne JSON par
-// événement (start, token, refused, done, error). Ces tests tiennent la
-// lecture : texte cumulé, modèle annoncé, refus du garde-fou, délai du serveur,
-// compte déjà occupé, ligne coupée entre deux paquets.
+// événement (layer1, start, token, refused, done, error). Ces tests tiennent
+// la lecture : réponse de la première couche, texte cumulé, modèle annoncé,
+// refus du garde-fou, délai du serveur, compte déjà occupé, ligne coupée
+// entre deux paquets.
 // ============================================================================
 
 const unauthorized = vi.hoisted(() => ({ calls: 0 }));
@@ -34,7 +35,7 @@ function flux(morceaux: string[], status = 200): Response {
 }
 
 const ligne = (e: object) => `${JSON.stringify(e)}\n`;
-const question = { question: "Situation ?", messages: [{ role: "user" as const, content: "Situation ?" }], lang: "fr" as const };
+const question = { question: "Situation ?", turns: [], lang: "fr" as const, timeZone: "Africa/Casablanca" };
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -61,14 +62,34 @@ describe("askCopilot", () => {
     expect(r).toMatchObject({ ok: true, text: "Deux incidents", model: "qwen2.5:14b", stats: { outputTokens: 2 } });
   });
 
-  it("envoie la question à l'API avec le jeton de session, jamais de consigne système", async () => {
+  it("envoie la question, la fin de la conversation et le fuseau — jamais de données ni de consigne", async () => {
     fetchMock.mockResolvedValue(flux([ligne({ type: "done", model: "m", durationMs: 1 })]));
-    await askCopilot(question, { onToken: () => undefined });
+    const turns = Array.from({ length: 20 }, (_, i) => ({ role: (i % 2 ? "assistant" : "user") as "user" | "assistant", text: `m${i}`.padEnd(5000, ".") }));
+    await askCopilot({ ...question, turns, path: "/operations/incidents/INC-2616" }, { onToken: () => undefined });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("http://api.test/api/assistant/copilot");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer jeton");
-    const corps = JSON.parse(String(init.body)) as { messages: { role: string }[] };
-    expect(corps.messages.every((m) => m.role !== "system")).toBe(true);
+    const corps = JSON.parse(String(init.body)) as Record<string, unknown> & { turns: { text: string }[] };
+    expect(Object.keys(corps).sort()).toEqual(["lang", "path", "question", "timeZone", "turns"]);
+    expect(corps.turns).toHaveLength(15);
+    expect(corps.turns[0].text.startsWith("m5")).toBe(true);
+    expect(corps.turns.every((t) => t.text.length <= 4000)).toBe(true);
+  });
+
+  it("la réponse de la première couche arrive d'abord, et suffit quand le serveur le dit", async () => {
+    const layer1 = { intent: "mobilizable_potential", layer1: "potentiel", text: "12 unités", blocks: {}, shortcut: "mobilizable_potential" };
+    fetchMock.mockResolvedValue(flux([ligne({ type: "layer1", answer: layer1 })]));
+    let recu: unknown = null;
+    const r = await askCopilot(question, { onToken: () => undefined, onLayer1: (a) => (recu = a) });
+    expect(recu).toEqual(layer1);
+    expect(r).toEqual({ ok: true, text: "", layer1 });
+  });
+
+  it("le modèle se tait : la première couche reste jointe au résultat", async () => {
+    const layer1 = { intent: "units_status", layer1: "unités", text: "5 prêtes", blocks: {}, shortcut: null };
+    fetchMock.mockResolvedValue(flux([ligne({ type: "layer1", answer: layer1 }), ligne({ type: "error", model: "", error: "Une demande est déjà en cours.", durationMs: 0 })]));
+    const r = await askCopilot(question, { onToken: () => undefined });
+    expect(r).toMatchObject({ ok: false, error: "Une demande est déjà en cours.", layer1 });
   });
 
   it("une ligne coupée entre deux paquets est lue entière", async () => {

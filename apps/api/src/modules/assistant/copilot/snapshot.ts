@@ -1,6 +1,6 @@
 // ============================================================================
-// ARGOS — assistant IA · Instantané opérationnel transmis au modèle à CHAQUE
-// question, calculé en temps réel depuis le contexte (magasin → AiContext).
+// IRIS — Copilot · Instantané opérationnel transmis au modèle à CHAQUE
+// question, calculé en temps réel depuis le contexte (données du compte → AiContext).
 //
 // C'est la seule source d'agrégats (totaux, moyennes, répartitions) que le
 // modèle a le droit d'utiliser : sans lui, il reprenait des chiffres de
@@ -8,7 +8,7 @@
 // typé sur le domaine (pas de lecture « au cas où » de champs inexistants).
 // ============================================================================
 
-import { aggregateCasualties, filterActiveIncidents } from "@/lib/derive";
+import { aggregateCasualties, filterActiveIncidents } from "./sources";
 import type { AiContext } from "./types";
 
 interface CasualtyPerTypeLight {

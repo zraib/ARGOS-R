@@ -35,7 +35,10 @@ CSEM/EMSC pour la sismologie, Open-Meteo pour la météo.
 Le **moteur de langage** de la station (Ollama, ou un serveur compatible
 OpenAI comme vLLM) n'est joint que par le module `assistant` de l'API :
 aucun navigateur ne connaît son adresse (voir
-[ADR 0017](adr/0017-assistant-derriere-le-serveur.md)).
+[ADR 0017](adr/0017-assistant-derriere-le-serveur.md)). Le Copilot y envoie
+sa question ; le serveur la lit sur les données que le compte a le droit de
+lire et construit lui-même le message du modèle
+([ADR 0030](adr/0030-premiere-couche-du-copilot-sur-le-serveur.md)).
 
 ## 2. Le contrat d'abord
 
@@ -109,7 +112,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `aviation` | suivi aérien ADS-B, appariement des aéronefs (ADR 0004) | hexagonal | flux OpenSky ou d'exercice |
 | `tracking` | traceurs GPS FMC920 : registre (liste blanche), écouteur TCP Codec 8/8E (ADR 0008) | hexagonal | mémoire + instantané dev |
 | `realtime` | flux SSE (messages, canaux, présence), pièces jointes des communications (lot COMMS) ; chaque flux porte l'identifiant de son onglet, ce qui dit aux salles vocales quand un onglet a perdu sa liaison | services + contrôleur | disque (`ARGOS_ATTACHMENTS_DIR`) |
-| `assistant` | seul chemin vers le moteur de langage : Copilot en flux NDJSON, brouillon d'incident, synthèses Hospinet, prévisions de risque et de situation calculées une fois pour la station, réglages de la station ; priorité aux opérateurs sur les calculs de fond (ADR 0017) | hexagonal | réglages dans l'instantané (`assistant`) ; runtime par `LLM_*` |
+| `assistant` | seul chemin vers le moteur de langage : Copilot en flux NDJSON (le serveur lit la question sur les données que le compte peut lire, ADR 0030), brouillon d'incident, synthèses Hospinet, prévisions de risque et de situation calculées une fois pour la station, réglages de la station ; priorité aux opérateurs sur les calculs de fond (ADR 0017) | hexagonal | réglages dans l'instantané (`assistant`) ; runtime par `LLM_*` |
 | `orsec` | tableau ORSEC : déclenchement et levée du plan, organigramme du commandement, officiers de permanence, main courante en ajout seul (auteur et heure du serveur) ; événement temps réel `orsec` (ADR 0018) | hexagonal | instantané (`orsec`) |
 | `plans` | registre des plans : inscription, cycle de vie (brouillon, révision, en vigueur, expiré), version en vigueur figée, déclenchement et levée d'un plan en vigueur inscrits dans la main courante ORSEC, historique des gestes ; événement temps réel `plans` (ADR 0020) | hexagonal | instantané (`plans`) |
 | `triage` | triage de masse : points de tri ouverts et fermés, une fiche par étiquette (catégorie START, point, parcours sur site → évacuation → admission ou sortie, destination, observation), nouveau tri, historique des gestes, auteur et heure du serveur ; événement temps réel `triage` (ADR 0021) | hexagonal | instantané (`triage`) |

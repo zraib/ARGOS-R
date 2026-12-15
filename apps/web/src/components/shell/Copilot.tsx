@@ -8,9 +8,9 @@ import { CopilotFab } from "@/components/shell/copilot/CopilotFab";
 // ARGOS — coquille du Copilot : la FAB seule, le corps à la demande
 //
 // AppFrame monte ce composant sur CHAQUE écran. Avant cette coupe, il tirait
-// statiquement le tiroir complet et lib/ai/assistant.ts (~3 800 lignes à eux
-// deux) dans le graphe initial de toutes les routes — pour une modale fermée
-// par défaut. La coquille ne garde que le bouton flottant ; le corps arrive au
+// statiquement le tiroir complet (et, à l'époque, la première couche du
+// Copilot, ~3 800 lignes à eux deux, passée depuis sur le serveur) dans le
+// graphe initial de toutes les routes — pour une modale fermée par défaut. La coquille ne garde que le bouton flottant ; le corps arrive au
 // premier ⌘K et RESTE monté ensuite (l'historique survit aux fermetures).
 //
 // Le bouton est `CopilotFab`, le même que le corps affiche quand le tiroir est

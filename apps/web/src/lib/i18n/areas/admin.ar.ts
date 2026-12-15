@@ -214,4 +214,5 @@ export const ADMIN_AR: AdminDict = {
   cp_err_empty: "رد فارغ",
   cp_err_unknown: "خطأ غير معروف",
   cp_err_runtime: "خطأ عند T+{s} ث: {msg}",
+  cp_err_server: "تعذّر على الخادم قراءة السؤال: {msg}",
 };

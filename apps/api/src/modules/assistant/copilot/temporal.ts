@@ -1,14 +1,14 @@
 // ============================================================================
-// ARGOS — assistant IA · Fenêtres temporelles, tendances et pics d'activité (calculs purs sur les incidents).
+// IRIS — Copilot · Fenêtres temporelles, tendances et pics d'activité (calculs purs sur les incidents).
 //
-// Extrait de l'ancien `assistant.ts` (2 782 lignes) lors de la refactorisation :
-// même code, découpé par responsabilité pour être lisible, testable et
-// modifiable sans relire le tout. Voir `index.ts` pour la surface publique.
+// Première couche du Copilot, tenue par le serveur depuis l'ADR 0030 (elle
+// tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
 import { sevLabel, sevRank } from "./labels";
 import { toAiRow } from "./rows";
 import type { AiAnswer, AiAnswerStats, AiContext, TemporalBucket } from "./types";
+import { localHour, localTimeOn, zone } from "./clock";
 
 export function trends(_q: string, ctx: AiContext): AiAnswer {
   const s = ctx.dashStats;
@@ -106,9 +106,7 @@ function incidentTs(_ctx: AiContext, inc: AiContext["incidents"][number]): numbe
     if (!Number.isNaN(ms)) return ms;
     if (/^\d{1,2}:\d{2}/.test(inc.time)) {
       const [h, mm] = inc.time.split(":").map((n) => parseInt(n, 10) || 0);
-      const d = new Date();
-      d.setHours(h, mm, 0, 0);
-      return d.getTime();
+      return localTimeOn(Date.now(), 0, h, mm);
     }
   }
   return Date.now();
@@ -121,12 +119,12 @@ function windowIncidents(ctx: AiContext, predicate: (ts: number) => boolean): Ai
 
 /** Incidents survenus AUJOURD'HUI (minuit → maintenant). */
 export function todayIncidents(_q: string, ctx: AiContext): AiAnswer {
-  const D = new Date(); const mid0 = new Date(D.getFullYear(), D.getMonth(), D.getDate(), 0, 0, 0).getTime();
+  const D = new Date(); const mid0 = localTimeOn(D.getTime());
   const list = windowIncidents(ctx, (ts) => ts >= mid0);
   const rows = list.map(toAiRow);
   const counts = sevCounts(list);
   const text =
-    `📅 **Incidents survenus aujourd'hui** (${D.toLocaleDateString("fr-FR")}) :\n` +
+    `📅 **Incidents survenus aujourd'hui** (${D.toLocaleDateString("fr-FR", { timeZone: zone() })}) :\n` +
     `• Total déclaré : **${rows.length}**\n` +
     `• Critique ${counts.critique ?? 0} · Élevé ${counts.élevé ?? 0} · Moyen ${counts.moyen ?? 0} · Faible ${counts.faible ?? 0}\n` +
     (rows.length ? rows.slice(0, 3).map((r) => `  ▸ ${r.id} · ${r.titre} · ${r.region} · ${r.sev}`).join("\n") : "Aucun incident documenté aujourd'hui.");
@@ -195,16 +193,16 @@ export function last24hSummary(_q: string, ctx: AiContext): AiAnswer {
 
 
 function todayBucket(ctx: AiContext): TemporalBucket {
-  const D = new Date(); const mid0 = new Date(D.getFullYear(), D.getMonth(), D.getDate(), 0, 0, 0).getTime();
+  const mid0 = localTimeOn(Date.now());
   const list = windowIncidents(ctx, (ts) => ts >= mid0);
   return { count: list.length, severity: sevCounts(list), ids: list.map(i => i.id) };
 }
 
 
 function yesterdayBucket(ctx: AiContext): TemporalBucket {
-  const D = new Date();
-  const yStart = new Date(D.getFullYear(), D.getMonth(), D.getDate() - 1, 0, 0, 0).getTime();
-  const yEnd = new Date(D.getFullYear(), D.getMonth(), D.getDate(), 0, 0, 0).getTime();
+  const now = Date.now();
+  const yStart = localTimeOn(now, -1);
+  const yEnd = localTimeOn(now);
   const list = windowIncidents(ctx, (ts) => ts >= yStart && ts < yEnd);
   return { count: list.length, severity: sevCounts(list), ids: list.map(i => i.id) };
 }
@@ -268,7 +266,7 @@ function pickPeak(ctx: AiContext): string | null {
     const ts = incidentTs(ctx, i);
     if (!ts) continue;
     if (Date.now() - ts > 7 * 24 * 3600 * 1000) continue; // 7j fenêtre
-    const h = new Date(ts).getHours();
+    const h = localHour(ts);
     byHour.set(h, (byHour.get(h) ?? 0) + 1);
   }
   if (!byHour.size) return null;
@@ -283,7 +281,7 @@ export function activityPeaks(_q: string, ctx: AiContext): AiAnswer {
   for (const i of ctx.incidents) {
     const ts = incidentTs(ctx, i);
     if (!ts || Date.now() - ts > 7 * 24 * 3600 * 1000) continue;
-    const h = new Date(ts).getHours();
+    const h = localHour(ts);
     byHour.set(h, (byHour.get(h) ?? 0) + 1);
   }
   const sorted = [...byHour.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);

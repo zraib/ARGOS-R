@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildLlmHistory, purgeLog, MAX_TURNS } from "@/lib/ai/copilot/history";
-import { layer1Shortcut, shouldMountBlocks, structuredBlocks } from "@/lib/ai/copilot/blocks";
+import { purgeLog, turnsFromLog } from "@/lib/ai/copilot/history";
+import { rowFreeBeds, rowFreeIcu } from "@/lib/ai/copilot/answer";
 import { llmTimeoutMs, measureLabel } from "@/lib/ai/copilot/turn";
-import type { AiAnswer } from "@/lib/ai/assistant";
 
 // ============================================================================
 // Orchestration du Copilot (lib/ai/copilot)
 //
-// Ces règles vivaient dans le composant, hors de portée des tests. Elles
-// protègent trois choses : la fenêtre de contexte du modèle (historique borné),
-// l'honnêteté de l'affichage (pas de blocs sous une intention incomprise) et
-// la patience accordée à un modèle local (délais réalistes).
+// Ce qui reste au poste depuis que la première couche tourne sur le serveur
+// (ADR 0030) : la conversation renvoyée (bornée), la purge du journal, les
+// lits libres d'une ligne d'hôpital et la patience accordée à un modèle local.
 // ============================================================================
 
 const msg = (role: string, text: string, extra: Partial<{ id: string; refused: boolean }> = {}) => ({
@@ -20,24 +18,21 @@ const msg = (role: string, text: string, extra: Partial<{ id: string; refused: b
   refused: extra.refused,
 });
 
-describe("historique montré au modèle", () => {
-  it("ne garde que les deux derniers tours", () => {
-    const log = Array.from({ length: 10 }, (_, i) => msg(i % 2 ? "assistant" : "user", `m${i}`));
-    const h = buildLlmHistory(log);
-    expect(h).toHaveLength(MAX_TURNS * 2);
-    expect(h[0].content).toBe("m6");
+describe("conversation renvoyée au serveur", () => {
+  it("les quinze derniers messages, texte borné, refus signalés", () => {
+    const log = [
+      ...Array.from({ length: 20 }, (_, i) => msg(i % 2 ? "assistant" : "user", `m${i}`)),
+      msg("assistant", "x".repeat(5000), { refused: true }),
+    ];
+    const turns = turnsFromLog(log);
+    expect(turns).toHaveLength(15);
+    expect(turns[0].text).toBe("m6");
+    expect(turns[14]).toEqual({ role: "assistant", text: "x".repeat(4000), refused: true });
   });
 
-  it("exclut les refus du garde-fou et les messages vides", () => {
-    const h = buildLlmHistory([msg("user", "q"), msg("assistant", "refus", { refused: true }), msg("assistant", "   ")]);
-    expect(h).toEqual([{ role: "user", content: "q" }]);
-  });
-
-  it("tronque DUR : jamais 40 000 caractères d'ancien markdown", () => {
-    const h = buildLlmHistory([msg("assistant", "x".repeat(5000)), msg("user", "y".repeat(5000))]);
-    expect(h[0].content.length).toBeLessThan(900);
-    expect(h[0].content).toMatch(/tronqué/);
-    expect(h[1].content.length).toBeLessThan(700);
+  it("garde ce que la première couche avait lu, et rien d'autre que les rôles de la conversation", () => {
+    const turns = turnsFromLog([{ id: "s", role: "system", text: "consigne" }, { id: "a", role: "assistant", text: "r", layer1: "détail INC-2616" }]);
+    expect(turns).toEqual([{ role: "assistant", text: "r", layer1: "détail INC-2616" }]);
   });
 });
 
@@ -54,23 +49,12 @@ describe("purge douce du journal", () => {
   });
 });
 
-describe("blocs structurés", () => {
-  const answer = { intent: "hospitals", units: [1], hospitals: [2], topEquip: [3] } as unknown as AiAnswer;
-
-  it("aucun bloc sous une intention incomprise", () => {
-    expect(shouldMountBlocks({ intent: "unknown" } as unknown as AiAnswer)).toBe(false);
-    expect(structuredBlocks({ ...answer, intent: "unknown" } as AiAnswer)).toEqual({});
-  });
-
-  it("les équipements sont renommés `equipment` pour le journal", () => {
-    expect(structuredBlocks(answer)).toMatchObject({ units: [1], hospitals: [2], equipment: [3] });
-  });
-
-  it("les intentions servies par la Couche 1 seule sont nommées", () => {
-    expect(layer1Shortcut({ intent: "greeting" } as unknown as AiAnswer)).toBe("social");
-    expect(layer1Shortcut({ intent: "equipment_critical_status" } as unknown as AiAnswer)).toBe("equipment");
-    expect(layer1Shortcut({ intent: "cross_analysis" } as unknown as AiAnswer)).toBe("cross_analysis");
-    expect(layer1Shortcut({ intent: "hospitals" } as unknown as AiAnswer)).toBeNull();
+describe("lits libres d'une ligne d'hôpital", () => {
+  it("rien d'inventé sans déclaration", () => {
+    expect(rowFreeBeds({ occPct: null, lits: 200 })).toBeNull();
+    expect(rowFreeIcu({ icuPct: null, rea: 20 })).toBeNull();
+    expect(rowFreeBeds({ occPct: 75, lits: 200 })).toBe(50);
+    expect(rowFreeIcu({ icuPct: 25, rea: 20 })).toBe(15);
   });
 });
 

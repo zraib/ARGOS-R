@@ -2265,7 +2265,7 @@ export interface paths {
         put?: never;
         /**
          * Question au Copilot, réponse au fil de l'eau
-         * @description Corps : la question et la conversation (le dernier message contient la question et les données que le compte peut lire). Réponse : NDJSON, une ligne `AssistantStreamEvent` par événement — `start`, des `token`, puis `done` ou `error` ; `refused` si la garde écarte la question, sans appel au modèle.
+         * @description Corps : la question, les derniers messages, la page et le fuseau du poste — jamais les données : le serveur lit celles que le compte a le droit de lire. Réponse : NDJSON, une ligne `CopilotStreamEvent` par événement — d'abord `layer1` (réponse chiffrée et blocs de la première couche) ; si `layer1.answer.shortcut` est nul, le modèle suit : `start`, des `token`, puis `done` ou `error` (le poste garde alors la première couche). `refused` si la garde écarte la question, sans rien lire. Deux demandes déjà en cours pour le compte : une ligne `error` suit `layer1`.
          */
         post: operations["AssistantController_copilot"];
         delete?: never;
@@ -2417,6 +2417,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transport/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment */
+        get: operations["TransportController_board"];
+        put?: never;
+        /** Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu */
+        post: operations["TransportController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti */
+        patch: operations["TransportController_update"];
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/depart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu */
+        post: operations["TransportController_depart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route */
+        post: operations["TransportController_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/arrive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arrivée d'un mouvement en route — 409 s'il n'est pas en route */
+        post: operations["TransportController_arrive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transport/movements/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé */
+        post: operations["TransportController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units/{unitId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne */
+        get: operations["RosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'une unité
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["RosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units/{unitId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer une personne de la liste nominative */
+        delete: operations["RosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`)
+         * @description Rend la liste de l'unité de la route. 404 si la personne n'est pas dans cette unité ou si l'unité de mutation est inconnue ; 409 si le matricule est pris.
+         */
+        patch: operations["RosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/units/{unitId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'une unité (immatriculations, états, historique) */
+        get: operations["RosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["RosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units/{unitId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un véhicule du parc */
+        delete: operations["RosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`)
+         * @description Rend le parc de l'unité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'unité de réaffectation est inconnue ; 409 si l'immatriculation est prise.
+         */
+        patch: operations["RosterController_updateVehicle"];
+        trace?: never;
+    };
     "/api/orsec": {
         parameters: {
             query?: never;
@@ -2502,106 +2689,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/damage": {
+    "/api/analytics": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Relevé des dommages : une fiche par bâtiment évalué, la dernière évaluée d'abord */
-        get: operations["DamageController_board"];
-        put?: never;
-        /** Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session) */
-        post: operations["DamageController_record"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/damage/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
+        /** Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage */
+        get: operations["AnalyticsController_view"];
         put?: never;
         post?: never;
-        /** Retirer une fiche (saisie en double) — Super Administrateur seulement */
-        delete: operations["DamageController_remove"];
-        options?: never;
-        head?: never;
-        /** Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas */
-        patch: operations["DamageController_reassess"];
-        trace?: never;
-    };
-    "/api/plans": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Registre des plans : les déclenchés d'abord, puis par état et par nom */
-        get: operations["PlansController_register"];
-        put?: never;
-        /** Inscrire un plan (brouillon par défaut) */
-        post: operations["PlansController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plans/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer un plan (inscription en double) — Super Administrateur seulement */
-        delete: operations["PlansController_remove"];
-        options?: never;
-        head?: never;
-        /** Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré */
-        patch: operations["PlansController_edit"];
-        trace?: never;
-    };
-    "/api/plans/{id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché */
-        post: operations["PlansController_setStatus"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/plans/{id}/activation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état */
-        post: operations["PlansController_setActivation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2728,6 +2826,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/damage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Relevé des dommages : une fiche par bâtiment évalué, la dernière évaluée d'abord */
+        get: operations["DamageController_board"];
+        put?: never;
+        /** Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session) */
+        post: operations["DamageController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/damage/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer une fiche (saisie en double) — Super Administrateur seulement */
+        delete: operations["DamageController_remove"];
+        options?: never;
+        head?: never;
+        /** Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas */
+        patch: operations["DamageController_reassess"];
+        trace?: never;
+    };
+    "/api/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registre des plans : les déclenchés d'abord, puis par état et par nom */
+        get: operations["PlansController_register"];
+        put?: never;
+        /** Inscrire un plan (brouillon par défaut) */
+        post: operations["PlansController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un plan (inscription en double) — Super Administrateur seulement */
+        delete: operations["PlansController_remove"];
+        options?: never;
+        head?: never;
+        /** Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré */
+        patch: operations["PlansController_edit"];
+        trace?: never;
+    };
+    "/api/plans/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché */
+        post: operations["PlansController_setStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plans/{id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état */
+        post: operations["PlansController_setActivation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ics": {
         parameters: {
             query?: never;
@@ -2775,23 +2979,6 @@ export interface paths {
         put?: never;
         /** Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis */
         post: operations["IcsController_setStatus"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/analytics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage */
-        get: operations["AnalyticsController_view"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2874,90 +3061,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/units/{unitId}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne */
-        get: operations["RosterController_members"];
-        put?: never;
-        /**
-         * Inscrire une personne dans la liste nominative d'une unité
-         * @description 409 si le matricule figure déjà dans la station.
-         */
-        post: operations["RosterController_addMember"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/units/{unitId}/members/{memberId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer une personne de la liste nominative */
-        delete: operations["RosterController_removeMember"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`)
-         * @description Rend la liste de l'unité de la route. 404 si la personne n'est pas dans cette unité ou si l'unité de mutation est inconnue ; 409 si le matricule est pris.
-         */
-        patch: operations["RosterController_updateMember"];
-        trace?: never;
-    };
-    "/api/units/{unitId}/vehicles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Parc de véhicules d'une unité (immatriculations, états, historique) */
-        get: operations["RosterController_vehicles"];
-        put?: never;
-        /**
-         * Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement
-         * @description 409 si l'immatriculation figure déjà dans un parc.
-         */
-        post: operations["RosterController_addVehicle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/units/{unitId}/vehicles/{vehicleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Retirer un véhicule du parc */
-        delete: operations["RosterController_removeVehicle"];
-        options?: never;
-        head?: never;
-        /**
-         * Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`)
-         * @description Rend le parc de l'unité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'unité de réaffectation est inconnue ; 409 si l'immatriculation est prise.
-         */
-        patch: operations["RosterController_updateVehicle"];
-        trace?: never;
-    };
     "/api/field-hospitals": {
         parameters: {
             query?: never;
@@ -3018,109 +3121,6 @@ export interface paths {
          * @description 404 s'il n'est pas rattaché à cet établissement ; 409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.
          */
         patch: operations["FieldHospitalsController_update"];
-        trace?: never;
-    };
-    "/api/transport/movements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Mouvements de transport des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés, avec leur avancement et leur position du moment */
-        get: operations["TransportController_board"];
-        put?: never;
-        /** Inscrire un mouvement pour un incident visible, prévu ou parti à l'instant — 404 si l'incident ou un véhicule est inconnu */
-        post: operations["TransportController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transport/movements/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Modifier un mouvement prévu ou en route — 409 s'il est arrivé ou annulé, ou pour la durée d'un mouvement déjà parti */
-        patch: operations["TransportController_update"];
-        trace?: never;
-    };
-    "/api/transport/movements/{id}/depart": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Départ d'un mouvement prévu : le serveur fixe l'heure de départ et l'arrivée prévue — 409 s'il n'est pas prévu */
-        post: operations["TransportController_depart"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transport/movements/{id}/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Point de situation d'un mouvement en route : position, temps restant, observation — 409 s'il n'est pas en route */
-        post: operations["TransportController_report"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transport/movements/{id}/arrive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Arrivée d'un mouvement en route — 409 s'il n'est pas en route */
-        post: operations["TransportController_arrive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/transport/movements/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Annuler un mouvement prévu ou en route, motif à l'appui — 409 s'il est arrivé ou déjà annulé */
-        post: operations["TransportController_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/comms/voice": {
@@ -4287,24 +4287,40 @@ export interface components {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
         };
-        ConversationMessageDto: {
+        CopilotTurnDto: {
             /** @enum {string} */
             role: "user" | "assistant";
-            content: string;
+            /** @description Texte du message (le poste n'en envoie que les 4000 premiers caractères). */
+            text: string;
+            /** @description Ce que la première couche avait lu pour cette réponse. */
+            layer1?: string;
+            /** @description Refus de la garde : jamais rejoué au modèle. */
+            refused?: boolean;
         };
         CopilotRequestDto: {
-            /** @description La question de l'opérateur, telle qu'elle figure dans le dernier message. */
+            /** @description La question de l'opérateur. */
             question: string;
-            /** @description L'historique puis le dernier message de l'opérateur (question et données qu'il peut lire). La consigne système est ajoutée par le serveur. */
-            messages: components["schemas"]["ConversationMessageDto"][];
+            /** @description Les derniers messages de la conversation, du plus ancien au plus récent. Les données ne sont PAS envoyées : le serveur lit celles du compte. */
+            turns?: components["schemas"]["CopilotTurnDto"][];
             /**
-             * @description Langue de la réponse.
-             * @default fr
+             * @description Langue de la réponse du modèle (`fr` si absente).
              * @enum {string}
              */
-            lang: "fr" | "en" | "ar";
+            lang?: "fr" | "en" | "ar";
             /** @description Modèle préféré — retenu seulement pour un compte qui peut choisir (`assistant:update`) et s'il est installé. */
             model?: string;
+            /** @description Page ouverte sur le poste : une fiche d'incident (`/incidents/INC-…`) désigne l'incident de la question. */
+            path?: string;
+            /**
+             * @description Incident sélectionné sur la carte du poste.
+             * @example INC-2616
+             */
+            incidentId?: string;
+            /**
+             * @description Fuseau IANA du poste (`Africa/Casablanca` si absent ou inconnu) : « aujourd'hui » et les heures se lisent à son heure.
+             * @example Africa/Casablanca
+             */
+            timeZone?: string;
         };
         IncidentDraftRequestDto: {
             /** @description Les faits et la demande ; la consigne système est ajoutée par le serveur. */
@@ -4330,6 +4346,137 @@ export interface components {
             /** @description Consigne du Copilot ; vide = celle d'IRIS. */
             systemPrompt?: string;
         };
+        TransportPlaceDto: {
+            /** @description Nom du lieu. */
+            label: string;
+            /** @description Position [longitude, latitude]. */
+            ll: [
+                number,
+                number
+            ];
+        };
+        NewTransportDto: {
+            /**
+             * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
+             * @enum {string}
+             */
+            kind?: "logistics" | "rescue" | "medevac" | "supply" | "other";
+            /** @description Moyens en clair, pour ce que le parc des unités ne nomme pas. */
+            means?: string;
+            /** @description Véhicules nommés du parc des unités (VH-…). */
+            vehicleIds?: string[];
+            /** @description Ce qui est transporté. */
+            cargo?: string;
+            /** @description Observation libre. */
+            note?: string;
+            /** @description L'incident (INC-…), qui doit exister et être visible du compte. */
+            incidentId: string;
+            /** @description Libellé du mouvement (« Convoi LOG-1 »). */
+            label: string;
+            /** @description Point de départ. */
+            origin: components["schemas"]["TransportPlaceDto"];
+            /** @description Destination. */
+            destination: components["schemas"]["TransportPlaceDto"];
+            /** @description Durée de trajet prévue, en minutes entières. */
+            durationMin: number;
+            /** @description Le mouvement part à l'instant (sinon il est inscrit prévu). */
+            depart?: boolean;
+        };
+        TransportChangeDto: {
+            /**
+             * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
+             * @enum {string}
+             */
+            kind?: "logistics" | "rescue" | "medevac" | "supply" | "other";
+            /** @description Moyens en clair, pour ce que le parc des unités ne nomme pas. */
+            means?: string;
+            /** @description Véhicules nommés du parc des unités (VH-…). */
+            vehicleIds?: string[];
+            /** @description Ce qui est transporté. */
+            cargo?: string;
+            /** @description Observation libre. */
+            note?: string;
+            /** @description Libellé du mouvement. */
+            label?: string;
+            /** @description Point de départ. */
+            origin?: components["schemas"]["TransportPlaceDto"];
+            /** @description Destination. */
+            destination?: components["schemas"]["TransportPlaceDto"];
+            /** @description Durée de trajet prévue, en minutes (avant le départ seulement). */
+            durationMin?: number;
+        };
+        TransportReportDto: {
+            /** @description Position du moment [longitude, latitude]. */
+            ll?: [
+                number,
+                number
+            ];
+            /** @description Temps restant annoncé, en minutes : il déplace l'arrivée attendue. */
+            etaMin?: number;
+            /** @description Observation (route coupée, panne, halte…). */
+            note?: string;
+        };
+        CancelTransportDto: {
+            /** @description Pourquoi le mouvement est annulé. */
+            reason: string;
+        };
+        NewMemberDto: {
+            /** @description Matricule, unique dans la station (casse ignorée), mis en majuscules. */
+            matricule: string;
+            /** @description Nom (initiale du prénom et nom). */
+            nom: string;
+            grade?: string;
+            fonction?: string;
+            /** @description Spécialité. */
+            spec?: string;
+            /**
+             * @description Disponibilité ; `available` par défaut.
+             * @enum {string}
+             */
+            status?: "available" | "deployed" | "rest" | "unavailable";
+            /** @description Observation libre. */
+            note?: string;
+        };
+        MemberChangeDto: {
+            matricule?: string;
+            nom?: string;
+            grade?: string;
+            fonction?: string;
+            spec?: string;
+            /** @enum {string} */
+            status?: "available" | "deployed" | "rest" | "unavailable";
+            note?: string;
+            /** @description Mutation : l'unité (U…) où la personne passe. */
+            unitId?: string;
+        };
+        NewVehicleDto: {
+            /** @description Immatriculation, unique dans la station (casse ignorée), mise en majuscules. */
+            plate: string;
+            /**
+             * @description Catégorie : léger, transport, ambulance, engin, citerne, autre.
+             * @enum {string}
+             */
+            kind: "light" | "truck" | "ambulance" | "engineering" | "tanker" | "other";
+            /** @description Modèle ou désignation. */
+            model?: string;
+            /**
+             * @description État ; `available` par défaut.
+             * @enum {string}
+             */
+            status?: "available" | "engaged" | "maintenance" | "out_of_service";
+            note?: string;
+        };
+        VehicleChangeDto: {
+            plate?: string;
+            /** @enum {string} */
+            kind?: "light" | "truck" | "ambulance" | "engineering" | "tanker" | "other";
+            model?: string;
+            /** @enum {string} */
+            status?: "available" | "engaged" | "maintenance" | "out_of_service";
+            note?: string;
+            /** @description Réaffectation : l'unité (U…) dont le parc reçoit le véhicule. */
+            unitId?: string;
+        };
         ActivationDto: {
             /** @description true : déclencher le plan ; false : le lever. */
             active: boolean;
@@ -4349,6 +4496,47 @@ export interface components {
         DecisionDto: {
             /** @description La décision, telle qu'elle est consignée. */
             text: string;
+        };
+        NewPointDto: {
+            /** @description Nom du point de tri (« PMA Amizmiz »). */
+            name: string;
+        };
+        PointChangeDto: {
+            /** @description Nouveau nom. */
+            name?: string;
+            /** @description true : rouvrir le point ; false : le fermer (plus d'enregistrement). */
+            open?: boolean;
+        };
+        NewVictimDto: {
+            /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
+            tag: string;
+            /**
+             * @description Catégorie START.
+             * @enum {string}
+             */
+            color: "red" | "yellow" | "green" | "black";
+            /** @description Point de tri ouvert où la victime est enregistrée (« TP-1 »). */
+            pointId: string;
+            /** @description Observation : lésions, gestes faits. */
+            note?: string;
+        };
+        RetriageDto: {
+            /**
+             * @description Catégorie après le nouveau tri (la même la confirme).
+             * @enum {string}
+             */
+            color: "red" | "yellow" | "green" | "black";
+            /** @description Observation mise à jour ; absente, elle reste telle quelle. */
+            note?: string;
+        };
+        MoveDto: {
+            /**
+             * @description Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point.
+             * @enum {string}
+             */
+            stage: "site" | "evacuating" | "hospital" | "released";
+            /** @description Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige. */
+            destination?: string;
         };
         NewAssessmentDto: {
             /** @description Grade de dommage EMS-98 : 1 négligeable … 5 destruction. */
@@ -4415,47 +4603,6 @@ export interface components {
         PlanActivationDto: {
             /** @description true : déclencher le plan (en vigueur seulement) ; false : le lever. */
             active: boolean;
-        };
-        NewPointDto: {
-            /** @description Nom du point de tri (« PMA Amizmiz »). */
-            name: string;
-        };
-        PointChangeDto: {
-            /** @description Nouveau nom. */
-            name?: string;
-            /** @description true : rouvrir le point ; false : le fermer (plus d'enregistrement). */
-            open?: boolean;
-        };
-        NewVictimDto: {
-            /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
-            tag: string;
-            /**
-             * @description Catégorie START.
-             * @enum {string}
-             */
-            color: "red" | "yellow" | "green" | "black";
-            /** @description Point de tri ouvert où la victime est enregistrée (« TP-1 »). */
-            pointId: string;
-            /** @description Observation : lésions, gestes faits. */
-            note?: string;
-        };
-        RetriageDto: {
-            /**
-             * @description Catégorie après le nouveau tri (la même la confirme).
-             * @enum {string}
-             */
-            color: "red" | "yellow" | "green" | "black";
-            /** @description Observation mise à jour ; absente, elle reste telle quelle. */
-            note?: string;
-        };
-        MoveDto: {
-            /**
-             * @description Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point.
-             * @enum {string}
-             */
-            stage: "site" | "evacuating" | "hospital" | "released";
-            /** @description Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige. */
-            destination?: string;
         };
         NewIcsFormDto: {
             /** @description Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »). */
@@ -4541,63 +4688,6 @@ export interface components {
             /** @description Note libre ; requise pour une correction (pourquoi le stock compté diffère). */
             note?: string;
         };
-        NewMemberDto: {
-            /** @description Matricule, unique dans la station (casse ignorée), mis en majuscules. */
-            matricule: string;
-            /** @description Nom (initiale du prénom et nom). */
-            nom: string;
-            grade?: string;
-            fonction?: string;
-            /** @description Spécialité. */
-            spec?: string;
-            /**
-             * @description Disponibilité ; `available` par défaut.
-             * @enum {string}
-             */
-            status?: "available" | "deployed" | "rest" | "unavailable";
-            /** @description Observation libre. */
-            note?: string;
-        };
-        MemberChangeDto: {
-            matricule?: string;
-            nom?: string;
-            grade?: string;
-            fonction?: string;
-            spec?: string;
-            /** @enum {string} */
-            status?: "available" | "deployed" | "rest" | "unavailable";
-            note?: string;
-            /** @description Mutation : l'unité (U…) où la personne passe. */
-            unitId?: string;
-        };
-        NewVehicleDto: {
-            /** @description Immatriculation, unique dans la station (casse ignorée), mise en majuscules. */
-            plate: string;
-            /**
-             * @description Catégorie : léger, transport, ambulance, engin, citerne, autre.
-             * @enum {string}
-             */
-            kind: "light" | "truck" | "ambulance" | "engineering" | "tanker" | "other";
-            /** @description Modèle ou désignation. */
-            model?: string;
-            /**
-             * @description État ; `available` par défaut.
-             * @enum {string}
-             */
-            status?: "available" | "engaged" | "maintenance" | "out_of_service";
-            note?: string;
-        };
-        VehicleChangeDto: {
-            plate?: string;
-            /** @enum {string} */
-            kind?: "light" | "truck" | "ambulance" | "engineering" | "tanker" | "other";
-            model?: string;
-            /** @enum {string} */
-            status?: "available" | "engaged" | "maintenance" | "out_of_service";
-            note?: string;
-            /** @description Réaffectation : l'unité (U…) dont le parc reçoit le véhicule. */
-            unitId?: string;
-        };
         NewFieldHospitalDto: {
             /** @description Nom, unique dans la station (casse ignorée). */
             nom: string;
@@ -4641,80 +4731,6 @@ export interface components {
             /** @enum {string} */
             kind?: "mil_field" | "civ_field";
             note?: string;
-        };
-        TransportPlaceDto: {
-            /** @description Nom du lieu. */
-            label: string;
-            /** @description Position [longitude, latitude]. */
-            ll: [
-                number,
-                number
-            ];
-        };
-        NewTransportDto: {
-            /**
-             * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
-             * @enum {string}
-             */
-            kind?: "logistics" | "rescue" | "medevac" | "supply" | "other";
-            /** @description Moyens en clair, pour ce que le parc des unités ne nomme pas. */
-            means?: string;
-            /** @description Véhicules nommés du parc des unités (VH-…). */
-            vehicleIds?: string[];
-            /** @description Ce qui est transporté. */
-            cargo?: string;
-            /** @description Observation libre. */
-            note?: string;
-            /** @description L'incident (INC-…), qui doit exister et être visible du compte. */
-            incidentId: string;
-            /** @description Libellé du mouvement (« Convoi LOG-1 »). */
-            label: string;
-            /** @description Point de départ. */
-            origin: components["schemas"]["TransportPlaceDto"];
-            /** @description Destination. */
-            destination: components["schemas"]["TransportPlaceDto"];
-            /** @description Durée de trajet prévue, en minutes entières. */
-            durationMin: number;
-            /** @description Le mouvement part à l'instant (sinon il est inscrit prévu). */
-            depart?: boolean;
-        };
-        TransportChangeDto: {
-            /**
-             * @description Nature : logistique, sauvetage, évacuation sanitaire, ravitaillement, autre.
-             * @enum {string}
-             */
-            kind?: "logistics" | "rescue" | "medevac" | "supply" | "other";
-            /** @description Moyens en clair, pour ce que le parc des unités ne nomme pas. */
-            means?: string;
-            /** @description Véhicules nommés du parc des unités (VH-…). */
-            vehicleIds?: string[];
-            /** @description Ce qui est transporté. */
-            cargo?: string;
-            /** @description Observation libre. */
-            note?: string;
-            /** @description Libellé du mouvement. */
-            label?: string;
-            /** @description Point de départ. */
-            origin?: components["schemas"]["TransportPlaceDto"];
-            /** @description Destination. */
-            destination?: components["schemas"]["TransportPlaceDto"];
-            /** @description Durée de trajet prévue, en minutes (avant le départ seulement). */
-            durationMin?: number;
-        };
-        TransportReportDto: {
-            /** @description Position du moment [longitude, latitude]. */
-            ll?: [
-                number,
-                number
-            ];
-            /** @description Temps restant annoncé, en minutes : il déplace l'arrivée attendue. */
-            etaMin?: number;
-            /** @description Observation (route coupée, panne, halte…). */
-            note?: string;
-        };
-        CancelTransportDto: {
-            /** @description Pourquoi le mouvement est annulé. */
-            reason: string;
         };
         VoiceJoinDto: {
             /**
@@ -4782,6 +4798,191 @@ export interface components {
              * @enum {string}
              */
             role: "admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali";
+        };
+        AiAnswerStats: {
+            open?: number;
+            prog?: number;
+            closed?: number;
+            high?: number;
+            medium?: number;
+            low?: number;
+            dead?: number;
+            injured?: number;
+            missing?: number;
+            rescued?: number;
+            unitsReady?: number;
+            unitsDeployed?: number;
+            avgReadiness?: number;
+            totalHospitals?: number;
+            totalLits?: number;
+            litsDisponibles?: number;
+            occMoyennePct?: number;
+            totalRea?: number;
+            reaDisponibles?: number;
+            etablissementsSousTension?: number;
+            /** @description Établissements qui n'ont pas déclaré leur occupation (hors des lits disponibles et des moyennes). */
+            etablissementsNonRenseignes?: number;
+            items?: components["schemas"]["AiAnswerStatsItem"][];
+        };
+        AiAnswerStatsItem: {
+            label: string;
+            value: string | number;
+            level: number;
+            key?: string;
+        };
+        AiCrossBlock: {
+            incident?: components["schemas"]["AiIncidentRow"] & {
+                lieu?: string;
+                coords?: [
+                    number,
+                    number
+                ];
+            };
+            recommendedUnits?: components["schemas"]["AiCrossUnitRec"][];
+            hospitals?: components["schemas"]["AiHospitalRow"][];
+            unitEquipment?: components["schemas"]["AiCrossUnitEquip"][];
+            quakes?: components["schemas"]["SeismicEvent"][];
+            mapFocus?: {
+                ll: [
+                    number,
+                    number
+                ];
+                zoom: number;
+                label?: string;
+                /** @description si c'est un incident précis : son ID (on appelle focusIncident) */
+                incidentId?: string;
+            };
+            temporal?: {
+                today: {
+                    count: number;
+                    severity: {
+                        [key: string]: number;
+                    };
+                    ids: string[];
+                };
+                last24h: {
+                    count: number;
+                    severity: {
+                        [key: string]: number;
+                    };
+                    ids: string[];
+                };
+                yesterday?: {
+                    count: number;
+                    severity: {
+                        [key: string]: number;
+                    };
+                    ids: string[];
+                };
+                /** @enum {string} */
+                trend?: "decreasing" | "increasing" | "stable";
+                deltaPct?: number;
+                peakHour?: string;
+                unusual?: boolean;
+            };
+            zones?: {
+                nom: string;
+                count: number;
+                /** @enum {string} */
+                severity: "critique" | "faible" | "moyen" | "élevé";
+                ll?: [
+                    number,
+                    number
+                ];
+                ids: string[];
+            }[];
+        };
+        AiCrossUnitEquip: {
+            unitName: string;
+            equipment: {
+                desig: string;
+                stock: number;
+                cond: string;
+            }[];
+        };
+        AiCrossUnitRec: {
+            unit: {
+                id: string;
+                nom: string;
+                ville: string;
+                type?: string;
+            };
+            score: number;
+            timeScore: number;
+            capScore: number;
+            regionScore: number;
+            dispoScore: number;
+        };
+        AiHospitalRow: {
+            id: string;
+            nom: string;
+            ville: string;
+            kind?: string;
+            /** @description Taux d'occupation déclaré (%) ; `null` tant que l'établissement n'a rien déclaré. */
+            occPct: number | null;
+            /** @description Taux d'occupation déclaré de la réanimation (%) ; `null` sans déclaration. */
+            icuPct: number | null;
+            lits: number;
+            rea: number;
+            distKm?: number;
+            distanceKm?: number;
+            etaMin?: number;
+            ll?: [
+                number,
+                number
+            ];
+            name?: string;
+        };
+        AiIncidentRow: {
+            id: string;
+            titre: string;
+            region: string;
+            type: string;
+            sev: string;
+            st: string;
+            time: string;
+            casualties?: {
+                dead: number;
+                injured: number;
+                missing: number;
+                rescued?: number;
+            };
+            lieu?: string;
+            coords?: [
+                number,
+                number
+            ];
+            declared?: string;
+        };
+        /** @enum {string} */
+        AiIntent: "activity_peaks" | "anomaly" | "casualties_summary" | "critical_concentration" | "cross_analysis" | "equipment_critical_status" | "equipment_search" | "global_overview" | "greeting" | "help" | "hospitals_by_city" | "hospitals_nearest" | "hospitals_status" | "incident_details" | "incidents_list" | "incidents_near_city" | "last24h_summary" | "mobilizable_potential" | "orsec_summary" | "reachability" | "riskiest_zone" | "risks_prediction" | "risks_zone" | "seismic_status" | "sitrep" | "social" | "today_incidents" | "today_vs_yesterday" | "touched_zones" | "trend_incidents" | "trends" | "units_status" | "unknown" | "unusual_evolution";
+        AiSuggestion: {
+            label: string;
+            query: string;
+            /** @enum {string} */
+            priority?: "primary" | "secondary";
+        };
+        AiTopEquip: {
+            id: string;
+            desig: string;
+            cat: string;
+            stock: number;
+            cond: string;
+            unit: string;
+            seuil?: number;
+        };
+        AiUnitResult: {
+            id: string;
+            nom: string;
+            ville: string;
+            etaMin: number;
+            caps: string[];
+            dispo: string;
+            within: boolean;
+            /** @description Champs enrichis Copilot (optionnels pour rétro-compat) */
+            type?: string;
+            readiness?: number;
+            score?: number;
         };
         /**
          * @description Nature du code saisi par l'opérateur, déduite de sa forme.
@@ -4898,8 +5099,8 @@ export interface components {
          *     résolus par le même chemin (`resolveScope`), à chaque requête.
          */
         Assignments: {
-            morgue?: string;
             equipment?: string;
+            morgue?: string;
             hospital?: string;
             unit?: string;
             shelter?: string;
@@ -5218,6 +5419,74 @@ export interface components {
                 online: components["schemas"]["Member"][];
                 offline: components["schemas"]["Member"][];
             };
+        };
+        /** @description Les champs structurés d'un message du Copilot, tels que le journal les stocke. */
+        CopilotBlocks: {
+            units?: components["schemas"]["AiUnitResult"][];
+            incidents?: components["schemas"]["AiIncidentRow"][];
+            hospitals?: components["schemas"]["AiHospitalRow"][];
+            quakes?: {
+                id: string;
+                region: string;
+                mag: number;
+                depth: number;
+                time: string;
+            }[];
+            equipment?: components["schemas"]["AiTopEquip"][];
+            stats?: components["schemas"]["AiAnswerStats"];
+            cross?: components["schemas"]["AiCrossBlock"];
+        };
+        /** @description Ce que la première couche rend au poste, avant tout appel au modèle. */
+        CopilotLayer1: {
+            intent: components["schemas"]["AiIntent"];
+            /** @description Ce qui a été lu, en clair (transparence). */
+            layer1: string;
+            /** @description La réponse chiffrée ; c'est elle qui s'affiche si le modèle ne répond pas. */
+            text: string;
+            suggestions?: (string | components["schemas"]["AiSuggestion"])[];
+            blocks: components["schemas"]["CopilotBlocks"];
+            /**
+             * @description Non nul : la première couche suffit, le modèle n'est pas consulté.
+             * @enum {string|null}
+             */
+            shortcut: "cross_analysis" | "equipment" | "mobilizable_potential" | "social" | null;
+            /** @description L'incident auquel la question a été rattachée, s'il y en a un. */
+            incidentId?: string;
+        };
+        /**
+         * @description Un événement du flux du Copilot (une ligne NDJSON de `POST /assistant/copilot`) :
+         *     ceux du modèle, précédés de `layer1`, la réponse de la première couche.
+         *     Quand `layer1.answer.shortcut` n'est pas nul, le flux s'arrête là.
+         */
+        CopilotStreamEvent: {
+            /** @enum {string} */
+            type: "start";
+            model: string;
+        } | {
+            /** @enum {string} */
+            type: "token";
+            text: string;
+        } | {
+            /** @enum {string} */
+            type: "refused";
+            text: string;
+        } | {
+            /** @enum {string} */
+            type: "done";
+            model: string;
+            durationMs: number;
+            stats?: components["schemas"]["AssistantStats"];
+        } | {
+            /** @enum {string} */
+            type: "error";
+            model: string;
+            error: string;
+            durationMs: number;
+            timeout?: boolean;
+        } | {
+            /** @enum {string} */
+            type: "layer1";
+            answer: components["schemas"]["CopilotLayer1"];
         };
         /** @description Un correspondant d'une conversation directe : son matricule, son nom affiché. */
         Correspondent: {
@@ -11947,24 +12216,17 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Flux NDJSON d'`AssistantStreamEvent`. */
+            /** @description Flux NDJSON de `CopilotStreamEvent`. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/x-ndjson": components["schemas"]["AssistantStreamEvent"];
+                    "application/x-ndjson": components["schemas"]["CopilotStreamEvent"];
                 };
             };
-            /** @description Conversation invalide (taille, question absente du dernier message). */
+            /** @description Question vide ou trop longue, message renvoyé invalide. */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Deux demandes à l'assistant sont déjà en cours pour ce compte. */
-            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12190,6 +12452,375 @@ export interface operations {
             };
         };
     };
+    TransportController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTransportDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransportChangeDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_depart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransportReportDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_arrive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    TransportController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelTransportDto"];
+            };
+        };
+        responses: {
+            /** @description TransportBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportBoardView"];
+                };
+            };
+        };
+    };
+    RosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    RosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable Équipement : ce n'est pas son parc, ou aucun parc ne lui est affecté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    RosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
     OrsecController_board: {
         parameters: {
             query?: never;
@@ -12302,6 +12933,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrsecBoardView"];
+                };
+            };
+        };
+    };
+    AnalyticsController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AnalyticsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsView"];
+                };
+            };
+        };
+    };
+    TriageController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_openPoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPointDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_removePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_changePoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointChangeDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVictimDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_retriage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetriageDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_removeVictim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
                 };
             };
         };
@@ -12542,196 +13383,6 @@ export interface operations {
             };
         };
     };
-    TriageController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_openPoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewPointDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_removePoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_changePoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PointChangeDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_record: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVictimDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_retriage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RetriageDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_move: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MoveDto"];
-            };
-        };
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
-    TriageController_removeVictim: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TriageBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TriageBoardView"];
-                };
-            };
-        };
-    };
     IcsController_board: {
         parameters: {
             query?: never;
@@ -12846,26 +13497,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IcsBoardView"];
-                };
-            };
-        };
-    };
-    AnalyticsController_view: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description AnalyticsView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalyticsView"];
                 };
             };
         };
@@ -13024,209 +13655,6 @@ export interface operations {
             };
         };
     };
-    RosterController_members: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    RosterController_addMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewMemberDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    RosterController_removeMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    RosterController_updateMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-                memberId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MemberChangeDto"];
-            };
-        };
-        responses: {
-            /** @description MembersView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MembersView"];
-                };
-            };
-        };
-    };
-    RosterController_vehicles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    RosterController_addVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewVehicleDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-            /** @description Responsable Équipement : ce n'est pas son parc, ou aucun parc ne lui est affecté. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    RosterController_removeVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
-    RosterController_updateVehicle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                unitId: string;
-                vehicleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VehicleChangeDto"];
-            };
-        };
-        responses: {
-            /** @description VehiclesView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclesView"];
-                };
-            };
-        };
-    };
     FieldHospitalsController_network: {
         parameters: {
             query?: never;
@@ -13348,172 +13776,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FieldBoardView"];
-                };
-            };
-        };
-    };
-    TransportController_board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TransportBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportBoardView"];
-                };
-            };
-        };
-    };
-    TransportController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewTransportDto"];
-            };
-        };
-        responses: {
-            /** @description TransportBoardView */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportBoardView"];
-                };
-            };
-        };
-    };
-    TransportController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransportChangeDto"];
-            };
-        };
-        responses: {
-            /** @description TransportBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportBoardView"];
-                };
-            };
-        };
-    };
-    TransportController_depart: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TransportBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportBoardView"];
-                };
-            };
-        };
-    };
-    TransportController_report: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransportReportDto"];
-            };
-        };
-        responses: {
-            /** @description TransportBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportBoardView"];
-                };
-            };
-        };
-    };
-    TransportController_arrive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description TransportBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportBoardView"];
-                };
-            };
-        };
-    };
-    TransportController_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CancelTransportDto"];
-            };
-        };
-        responses: {
-            /** @description TransportBoardView */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TransportBoardView"];
                 };
             };
         };

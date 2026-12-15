@@ -1,8 +1,8 @@
 // ============================================================================
 // lib/ai/copilot/turn.ts — un tour de parole avec le modèle, en flux
 //
-// CE QUE CE MODULE FAIT : pose la question à l'API (`askCopilot`), rend le
-// flux à cadence fixe, surveille la fuite d'invite, borne le délai — et coupe
+// CE QUE CE MODULE FAIT : pose la question à l'API (`askCopilot`), reçoit la
+// réponse de la première couche (lue par le serveur), rend le flux à cadence fixe, surveille la fuite d'invite, borne le délai — et coupe
 // alors la requête, ce qui libère la place du compte côté serveur — et
 // QUALIFIE l'issue (texte reçu, réponse vide, délai expiré, erreur, refus de
 // la garde, fuite détectée). Il ne touche ni au magasin ni à React :
@@ -18,8 +18,8 @@
 // ============================================================================
 
 import { cleanFinalText, detectLeakedPrompt } from "@/lib/ai/config";
-import { askCopilot, type AssistantLang, type LlmStats } from "@/lib/ai/client";
-import type { LlmMessage } from "./history";
+import { askCopilot, type CopilotAsk, type LlmStats } from "@/lib/ai/client";
+import type { CopilotLayer1 } from "./answer";
 
 /** Cadence de rendu du flux à l'écran. */
 export const RENDU_MS = 80;
@@ -47,6 +47,8 @@ export function measureLabel(stats: LlmStats | undefined): string {
 }
 
 export interface TurnOptions {
+  /** La réponse de la première couche est arrivée (avant le modèle). */
+  onLayer1?: (answer: CopilotLayer1) => void;
   /** Le serveur annonce le modèle qui répond. */
   onStart?: (model: string) => void;
   /** Rendu intermédiaire : texte nettoyé + secondes jusqu'au premier jeton (null tant qu'aucun). */
@@ -58,20 +60,20 @@ export interface TurnOptions {
   timeoutMs: number;
 }
 
+/**
+ * L'issue d'un tour. `layer1` : la réponse de la première couche quand le
+ * serveur l'a envoyée — c'est elle qui s'affiche si le modèle ne répond pas.
+ * `kind: "layer1"` : la première couche suffisait, le modèle n'a pas été consulté.
+ */
 export type TurnOutcome =
   | { kind: "leaked"; durationSec: string }
   | { kind: "refused"; text: string; durationSec: string }
-  | { kind: "empty"; reason: "timeout" | "http" | "blank"; error?: string; model?: string; durationSec: string }
-  | { kind: "ok"; text: string; model?: string; stats?: LlmStats; firstTokenSec: string | null; durationSec: string };
+  | { kind: "layer1"; layer1: CopilotLayer1; durationSec: string }
+  | { kind: "empty"; reason: "timeout" | "http" | "blank"; error?: string; model?: string; durationSec: string; layer1?: CopilotLayer1 }
+  | { kind: "ok"; text: string; model?: string; stats?: LlmStats; firstTokenSec: string | null; durationSec: string; layer1?: CopilotLayer1 };
 
-/** Ce que le tour envoie : la question, la conversation (sans consigne système), la langue. */
-export interface TurnRequest {
-  question: string;
-  messages: LlmMessage[];
-  lang: AssistantLang;
-  /** Modèle préféré du compte — retenu par le serveur seulement s'il y est autorisé. */
-  model?: string;
-}
+/** Ce que le tour envoie : la question, les derniers échanges, la page et le fuseau — jamais de données. */
+export type TurnRequest = CopilotAsk;
 
 /** Un tour complet : flux, rendu cadencé, garde-fou, délai, verdict. */
 export async function runLlmTurn(request: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
@@ -93,16 +95,9 @@ export async function runLlmTurn(request: TurnRequest, opts: TurnOptions): Promi
   // Le délai COUPE la requête : le serveur arrête le modèle et rend la place.
   const ctrl = new AbortController();
   const delai = setTimeout(() => ctrl.abort(), opts.timeoutMs);
-  const res = await askCopilot(
-    {
-      question: request.question,
-      // Jamais de consigne système depuis le poste : le serveur la place lui-même.
-      messages: request.messages.flatMap((m) => (m.role === "system" ? [] : [{ role: m.role, content: m.content }])),
-      lang: request.lang,
-      ...(request.model ? { model: request.model } : {}),
-    },
-    {
+  const res = await askCopilot(request, {
       signal: ctrl.signal,
+      onLayer1: opts.onLayer1,
       onStart: opts.onStart,
       onToken: (acc) => {
         if (finished || leaked) return;
@@ -126,8 +121,7 @@ export async function runLlmTurn(request: TurnRequest, opts: TurnOptions): Promi
           }
         }, attente);
       },
-    },
-  );
+    });
   clearTimeout(delai);
   finished = true;
   if (renduPrevu) clearTimeout(renduPrevu);
@@ -135,14 +129,17 @@ export async function runLlmTurn(request: TurnRequest, opts: TurnOptions): Promi
 
   if (leaked) return { kind: "leaked", durationSec };
   if (res.refused) return { kind: "refused", text: res.text, durationSec };
+  const layer1 = res.layer1;
+  if (layer1?.shortcut) return { kind: "layer1", layer1, durationSec };
   if (!opts.skipLeakGuard && detectLeakedPrompt(llmText)) {
     fuite();
     return { kind: "leaked", durationSec };
   }
+  const l1 = layer1 ? { layer1 } : {};
   if (!res.ok || !llmText.trim()) {
-    if (res.aborted) return { kind: "empty", reason: "timeout", model: res.model, durationSec };
-    if (!res.ok && typeof res.error === "string") return { kind: "empty", reason: "http", error: res.error, model: res.model, durationSec };
-    return { kind: "empty", reason: "blank", model: res.model, durationSec };
+    if (res.aborted) return { kind: "empty", reason: "timeout", model: res.model, durationSec, ...l1 };
+    if (!res.ok && typeof res.error === "string") return { kind: "empty", reason: "http", error: res.error, model: res.model, durationSec, ...l1 };
+    return { kind: "empty", reason: "blank", model: res.model, durationSec, ...l1 };
   }
   return {
     kind: "ok",
@@ -151,5 +148,6 @@ export async function runLlmTurn(request: TurnRequest, opts: TurnOptions): Promi
     stats: res.stats,
     firstTokenSec: firstTokenAt ? sec(firstTokenAt - t0) : null,
     durationSec,
+    ...l1,
   };
 }

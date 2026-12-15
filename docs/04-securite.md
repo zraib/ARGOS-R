@@ -409,7 +409,12 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   avant tout appel ; tailles bornées, deux demandes en cours par compte
   (`429` au-delà), délai `LLM_TIMEOUT_MS`. L'adresse du moteur (`LLM_URL`) se
   règle sur la station et jamais depuis l'interface. Le port 11434 d'Ollama
-  ne s'ouvre pas sur le réseau.
+  ne s'ouvre pas sur le réseau. Depuis l'ADR 0030, le Copilot n'envoie que sa
+  question : le serveur la lit sur les données que le compte a le droit de
+  lire, chaque liste sous le droit de sa route (`incidents:view` et la
+  doctrine de visibilité, `hospinet:view`, `teams:view`, `orsec:view`…), et
+  construit lui-même le message du modèle. Un compte ne peut donc pas obtenir
+  par le Copilot une donnée que son écran ne lui montre pas.
 - Les flux externes (EMSC, Open-Meteo) sont **proxifiés par l'API**, avec cache
   et dégradation gracieuse. Le navigateur ne contacte jamais une source tierce.
 - **Exposition temporaire par tunnel** (ADR 0013, `deploy/scripts/tunnel.ps1`) :
@@ -430,7 +435,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**1082 tests, 124 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**1111 tests, 129 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -452,7 +457,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |
 | `orders/http/orders.authz.spec.ts` · `missions/http/missions.authz.spec.ts` | 401/403 sur les routes des bons de travail et des missions, cycle de vie via HTTP |
 | `realtime/comms.spec.ts` | routes du centre de communication **gardées**, participer ≠ administrer (`comms_admin`), présence = connexion, pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin |
-| `assistant/http/assistant.authz.spec.ts` · `assistant/application/assistant.service.spec.ts` | 401 sans jeton, chaque tâche refusée sans le droit de son écran, réglages réservés à `settings`, consigne `system` venue du poste, injection refusée sans appel au modèle, troisième demande simultanée d'un compte, modèle non installé ou choisi par un compte sans `assistant:update` |
+| `assistant/http/assistant.authz.spec.ts` · `assistant/application/assistant.service.spec.ts` | 401 sans jeton, chaque tâche refusée sans le droit de son écran, réglages réservés à `settings`, consigne `system` venue du poste, injection refusée sans appel au modèle ni lecture des données, troisième demande simultanée d'un compte, modèle non installé ou choisi par un compte sans `assistant:update` ; Copilot : ancien champ `messages`, échange `system`, plus de 15 échanges ou incident mal formé refusés (400), données lues sous les droits du compte (un rôle sans Hospinet ni incidents n'en reçoit aucun), incidents cités tous visibles par `GET /incidents` |
 | `orsec/http/orsec.authz.spec.ts` · `orsec/application/orsec.service.spec.ts` | 401 sans jeton, lecture refusée sans `orsec:view`, décision sans `orsec:create`, plan ou listes sans `orsec:update` ; auteur et heure d'une décision pris de la session et du serveur, champ en trop refusé ; pas de modification ni de suppression d'une entrée de la main courante |
 | `damage/http/damage.authz.spec.ts` · `damage/application/damage.service.spec.ts` · `iam/feature-grants.spec.ts` | 401 sans jeton, lecture refusée sans `damage:view`, fiche ouverte sans `damage:create`, réévaluation sans `damage:update`, retrait par un autre que le Super Administrateur ; évaluateur et heure pris de la session et du serveur, champ en trop refusé, grade 5 déclaré habitable ; une case de menu rouverte après que le Super Administrateur l'a refermée |
 | `plans/http/plans.authz.spec.ts` · `plans/application/plans.service.spec.ts` | 401 sans jeton, lecture refusée sans `plans:view`, inscription sans `plans:create`, contenu, état ou déclenchement sans `plans:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; passage d'état hors de la table, plan en vigueur modifié, plan non en vigueur déclenché, plan déclenché changé d'état ou retiré (409) ; déclenchement et levée inscrits dans la main courante ORSEC |
