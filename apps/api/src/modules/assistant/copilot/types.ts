@@ -92,6 +92,10 @@ export interface AiHospitalRow {
   icuPct: number | null;
   lits: number;
   rea: number;
+  /** Lits libres déclarés (armés − occupés − réservés) ; `null` sans déclaration. */
+  litsLibres: number | null;
+  /** Lits de réanimation libres déclarés ; `null` sans déclaration. */
+  reaLibres: number | null;
   distKm?: number;
   distanceKm?: number;
   etaMin?: number;

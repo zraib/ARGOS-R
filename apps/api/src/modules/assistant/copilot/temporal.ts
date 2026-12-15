@@ -66,7 +66,7 @@ export function trends(_q: string, ctx: AiContext): AiAnswer {
       high: sev.high, medium: sev.medium, low: sev.low,
       unitsReady: u.ready, unitsDeployed: u.deployed, avgReadiness: u.avgReadiness,
     },
-    hospitals: hospOcc.slice(0, 5).map((h) => ({ id: h.id, nom: h.nom, ville: h.ville, kind: h.kind, occPct: h.occPct, icuPct: h.icuPct, lits: 0, rea: 0 })),
+    hospitals: hospOcc.slice(0, 5).map((h) => ({ id: h.id, nom: h.nom, ville: h.ville, kind: h.kind, occPct: h.occPct, icuPct: h.icuPct, lits: 0, rea: 0, litsLibres: null, reaLibres: null })),
     suggestions: [
       "Situation globale",
       "Liste les incidents en sévérité élevée",

@@ -4924,6 +4924,10 @@ export interface components {
             icuPct: number | null;
             lits: number;
             rea: number;
+            /** @description Lits libres déclarés (armés − occupés − réservés) ; `null` sans déclaration. */
+            litsLibres: number | null;
+            /** @description Lits de réanimation libres déclarés ; `null` sans déclaration. */
+            reaLibres: number | null;
             distKm?: number;
             distanceKm?: number;
             etaMin?: number;

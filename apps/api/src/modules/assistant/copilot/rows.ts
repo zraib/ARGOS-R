@@ -9,7 +9,7 @@ import { SEV_LABEL, ST_LABEL, sevLabel } from "./labels";
 import type { AiContext, AiHospitalRow, AiIncidentRow } from "./types";
 import type { Hospital, Incident } from "./sources";
 import { etaMinutes, haversineKm } from "./reco";
-import { icuOccupancyPct, occupancyPct } from "./sources";
+import { freeBeds, freeIcuBeds, icuOccupancyPct, occupancyPct } from "./sources";
 import { zone } from "./clock";
 
 export function incidentRow(i: Incident): AiIncidentRow {
@@ -26,16 +26,6 @@ export function incidentRow(i: Incident): AiIncidentRow {
 }
 
 
-/** Lits libres d'une ligne déclarée ; `null` sans déclaration. */
-export function rowFreeBeds(h: AiHospitalRow): number | null {
-  return h.occPct === null ? null : Math.max(0, h.lits - Math.round((h.occPct * h.lits) / 100));
-}
-
-/** Lits de réanimation libres d'une ligne déclarée ; `null` sans déclaration. */
-export function rowFreeIcu(h: AiHospitalRow): number | null {
-  return h.icuPct === null ? null : Math.max(0, h.rea - Math.round((h.icuPct * h.rea) / 100));
-}
-
 /** Tri : établissements déclarés du plus au moins saturé, puis ceux qui n'ont rien déclaré. */
 export function byOccupancyDesc(a: AiHospitalRow, b: AiHospitalRow): number {
   return (b.occPct ?? -1) - (a.occPct ?? -1);
@@ -48,7 +38,7 @@ export function byOccupancyDesc(a: AiHospitalRow, b: AiHospitalRow): number {
  */
 export function occupancyText(h: AiHospitalRow): string {
   if (h.occPct === null) return `occupation non renseignée (${h.lits} lits armés, REA ${h.rea})`;
-  return `occ ${h.occPct}% (${rowFreeBeds(h)} lits libres sur ${h.lits}) · REA ${h.icuPct ?? 0}% (${rowFreeIcu(h) ?? 0} REA libres sur ${h.rea})`;
+  return `occ ${h.occPct}% (${h.litsLibres ?? 0} lits libres sur ${h.lits}) · REA ${h.icuPct ?? 0}% (${h.reaLibres ?? 0} REA libres sur ${h.rea})`;
 }
 
 export function hospitalRow(h: Hospital, fromLL?: [number, number]): AiHospitalRow {
@@ -64,6 +54,9 @@ export function hospitalRow(h: Hospital, fromLL?: [number, number]): AiHospitalR
     icuPct,
     lits: h.lits,
     rea: h.rea,
+    // Comptés sur les chiffres déclarés, jamais déduits du taux arrondi.
+    litsLibres: freeBeds(h),
+    reaLibres: freeIcuBeds(h),
   };
   if (fromLL) {
     row.distanceKm = Math.round(haversineKm(h.ll, fromLL) * 10) / 10;

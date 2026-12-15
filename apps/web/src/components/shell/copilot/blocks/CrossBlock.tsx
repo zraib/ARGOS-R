@@ -20,7 +20,6 @@ import {
   TONE_OK,
   TONE_WARN,
 } from "./BlockTable";
-import { rowFreeBeds, rowFreeIcu } from "@/lib/ai/copilot/answer";
 
 /**
  * Analyse croisée : incident cible, unités recommandées (scores décomposés),
@@ -98,16 +97,14 @@ export function CrossBlock({ cross }: { cross: NonNullable<AiMessage["cross"]> }
           <tbody>
             {cross.hospitals.map((h) => {
               // Sans déclaration (`occPct` nul) : « — », jamais 0 % ni des lits libres supposés.
-              const litsLibres = rowFreeBeds(h);
-              const reaLibre = rowFreeIcu(h);
               const occ = h.occPct;
               return (
                 <tr key={`ch-${h.id}`} className={BT_TR}>
                   <td className={BT_TD}>{h.nom}</td>
                   <td className={BT_NUM}>{h.distanceKm != null ? tpl(a.cp_km, { n: h.distanceKm.toFixed(1) }) : "—"}</td>
                   <td className={occ === null ? BT_NUM : `${BT_NUM_BARE} ${occ >= 90 ? TONE_BAD : TONE_OK}`}>{occ === null ? "—" : `${occ}%`}</td>
-                  <td className={BT_NUM}>{litsLibres ?? "—"}</td>
-                  <td className={BT_NUM}>{reaLibre ?? "—"}</td>
+                  <td className={BT_NUM}>{h.litsLibres ?? "—"}</td>
+                  <td className={BT_NUM}>{h.reaLibres ?? "—"}</td>
                 </tr>
               );
             })}

@@ -204,16 +204,16 @@ export function aggregateCasualties(
 
 // --- Occupation déclarée des hôpitaux -------------------------------------------
 
-type Occupation = Pick<Hospital, "reportedAt" | "lits" | "occ" | "rea" | "reaOcc">;
+type Occupation = Pick<Hospital, "reportedAt" | "lits" | "occ" | "reserved" | "rea" | "reaOcc">;
 
 /** L'établissement a-t-il déclaré son occupation ? */
 export function isReported(h: Pick<Hospital, "reportedAt">): boolean {
   return Boolean(h.reportedAt);
 }
 
-/** Lits libres déclarés (armés − occupés) ; `null` sans déclaration. */
+/** Lits libres déclarés (armés − occupés − réservés, comme dans Hospinet) ; `null` sans déclaration. */
 export function freeBeds(h: Occupation): number | null {
-  return isReported(h) ? Math.max(0, h.lits - h.occ) : null;
+  return isReported(h) ? Math.max(0, h.lits - h.occ - (h.reserved ?? 0)) : null;
 }
 
 /** Lits de réanimation libres déclarés ; `null` sans déclaration. */

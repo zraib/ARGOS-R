@@ -8,7 +8,7 @@
 import { resolveTarget } from "../enrich";
 import { parseCapability, parseEquipCategory, parseThreshold } from "./equipment";
 import { DISPO_LABEL, INCIDENT_PLACE, UNIT_CODE, norm } from "../labels";
-import { byOccupancyDesc, hospitalRow, incidentRow, occupancyText, rowFreeBeds, rowFreeIcu } from "../rows";
+import { byOccupancyDesc, hospitalRow, incidentRow, occupancyText } from "../rows";
 import type { AiAnswer, AiContext, AiHospitalRow, AiUnitResult } from "../types";
 import { etaMinutes, UNIT_CAPS, CAP_LABELS } from "../reco";
 import type { Hospital } from "../sources";
@@ -178,7 +178,7 @@ function agregat(rows: AiHospitalRow[]) {
     return d.length ? Math.round(d.reduce((a, h) => a + (h[k] ?? 0), 0) / d.length) : null;
   };
   const litsDeclares = declares.reduce((s, h) => s + h.lits, 0);
-  const litsDispo = declares.reduce((s, h) => s + (rowFreeBeds(h) ?? 0), 0);
+  const litsDispo = declares.reduce((s, h) => s + (h.litsLibres ?? 0), 0);
   return {
     declares: declares.length,
     nonDeclares: rows.length - declares.length,
@@ -186,7 +186,7 @@ function agregat(rows: AiHospitalRow[]) {
     reaTot: rows.reduce((s, h) => s + h.rea, 0),
     litsDispo,
     marge: litsDeclares ? Math.round((litsDispo * 100) / litsDeclares) : 0,
-    reaDispo: declares.reduce((s, h) => s + (rowFreeIcu(h) ?? 0), 0),
+    reaDispo: declares.reduce((s, h) => s + (h.reaLibres ?? 0), 0),
     saturated: declares.filter((h) => (h.occPct ?? 0) >= 90 || (h.icuPct ?? 0) >= 95),
     avg: (arr: AiHospitalRow[]) => moyenne(arr, "occPct"),
     avgRea: (arr: AiHospitalRow[]) => moyenne(arr, "icuPct"),
