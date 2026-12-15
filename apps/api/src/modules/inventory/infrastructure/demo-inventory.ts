@@ -27,11 +27,15 @@ const PARC_U4: Person = { by: "demo-parc-u4", byName: "Cne. A. Kabbaj" };
 const PARC_U5: Person = { by: "demo-parc-u5", byName: "Lt. F. Zeroual" };
 
 /**
- * Les heures sont prises entre l'incident et maintenant, jamais dans le futur :
- * `t(0.5)` tombe à mi-chemin, quelle que soit l'heure du démarrage.
+ * Les heures sont prises entre l'ouverture du DERNIER des incidents et
+ * maintenant, jamais dans le futur : `t(0.5)` tombe à mi-chemin, quelle que
+ * soit l'heure du démarrage. Une seule horloge pour tous les mouvements garde
+ * l'ordre des numéros : deux horloges (une par incident) se croisaient selon
+ * l'heure du jour, et le plus ancien mouvement passait en tête du journal.
  */
-function clockFor(incidentId: string, now: Date): (frac: number) => string {
-  const start = Date.parse(SEED_INCIDENTS.find((i) => i.id === incidentId)?.createdAt ?? "") || now.getTime() - 6 * 3_600_000;
+function clockFor(incidentIds: readonly string[], now: Date): (frac: number) => string {
+  const starts = incidentIds.map((id) => Date.parse(SEED_INCIDENTS.find((i) => i.id === id)?.createdAt ?? "")).filter((t) => !Number.isNaN(t));
+  const start = starts.length > 0 ? Math.max(...starts) : now.getTime() - 6 * 3_600_000;
   const span = Math.max(now.getTime() - start, 60_000);
   return (frac) => new Date(start + Math.round(span * frac)).toISOString();
 }
@@ -58,18 +62,17 @@ interface DemoMove {
 
 /** Les mouvements de démonstration, du plus ancien au plus récent. */
 function demoMoves(now: Date): DemoMove[] {
-  const seisme = clockFor("INC-2616", now);
-  const crues = clockFor("INC-2617", now);
+  const t = clockFor(["INC-2616", "INC-2617"], now);
   return [
-    { n: 4448, type: "out", itemId: "EQ-1094", delta: -3, at: crues(0.15), who: PARC_U2, place: "Vallée de l'Ourika", incidentId: "INC-2617" },
-    { n: 4452, type: "in", itemId: "EQ-1071", delta: 10, at: seisme(0.2), who: MAGASIN, place: "Réserve santé" },
-    { n: 4457, type: "out", itemId: "EQ-1088", delta: -2, at: seisme(0.3), who: PARC_U4, place: "PC Opérations Amizmiz", incidentId: "INC-2616" },
-    { n: 4461, type: "out", itemId: "EQ-1063", delta: -1, at: seisme(0.4), who: PARC_U5, place: "Zone Al Haouz", incidentId: "INC-2616" },
-    { n: 4465, type: "out", itemId: "EQ-1044", delta: -2, at: seisme(0.5), who: PARC_U2, place: "Zone Al Haouz", incidentId: "INC-2616" },
-    { n: 4468, type: "in", itemId: "EQ-1058", delta: 20, at: seisme(0.6), who: MAGASIN, place: "Base logistique EMG" },
-    { n: 4469, type: "adjust", itemId: "EQ-1119", delta: -2, at: seisme(0.7), who: PARC_U5, note: "Deux citernes percées au déchargement, réformées." },
-    { n: 4470, type: "transfer", itemId: "EQ-1012", delta: -4, at: seisme(0.8), who: PARC_U1, toUnitId: "U2" },
-    { n: 4471, type: "out", itemId: "EQ-1031", delta: -12, at: seisme(0.9), who: PARC_U4, place: "HMC Amizmiz", incidentId: "INC-2616" },
+    { n: 4448, type: "out", itemId: "EQ-1094", delta: -3, at: t(0.15), who: PARC_U2, place: "Vallée de l'Ourika", incidentId: "INC-2617" },
+    { n: 4452, type: "in", itemId: "EQ-1071", delta: 10, at: t(0.2), who: MAGASIN, place: "Réserve santé" },
+    { n: 4457, type: "out", itemId: "EQ-1088", delta: -2, at: t(0.3), who: PARC_U4, place: "PC Opérations Amizmiz", incidentId: "INC-2616" },
+    { n: 4461, type: "out", itemId: "EQ-1063", delta: -1, at: t(0.4), who: PARC_U5, place: "Zone Al Haouz", incidentId: "INC-2616" },
+    { n: 4465, type: "out", itemId: "EQ-1044", delta: -2, at: t(0.5), who: PARC_U2, place: "Zone Al Haouz", incidentId: "INC-2616" },
+    { n: 4468, type: "in", itemId: "EQ-1058", delta: 20, at: t(0.6), who: MAGASIN, place: "Base logistique EMG" },
+    { n: 4469, type: "adjust", itemId: "EQ-1119", delta: -2, at: t(0.7), who: PARC_U5, note: "Deux citernes percées au déchargement, réformées." },
+    { n: 4470, type: "transfer", itemId: "EQ-1012", delta: -4, at: t(0.8), who: PARC_U1, toUnitId: "U2" },
+    { n: 4471, type: "out", itemId: "EQ-1031", delta: -12, at: t(0.9), who: PARC_U4, place: "HMC Amizmiz", incidentId: "INC-2616" },
   ];
 }
 
