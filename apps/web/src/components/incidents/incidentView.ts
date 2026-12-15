@@ -5,7 +5,8 @@
 // même façon sur les trois écrans.
 // ============================================================================
 
-import { casualtyKind, getIncidentDate, type CasualtyDim } from "@/lib/derive";
+import { tollKeysOf, type Toll, type TollKey } from "@/lib/casualties";
+import { getIncidentDate } from "@/lib/derive";
 import { tpl } from "@/lib/i18n/format";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
@@ -39,33 +40,24 @@ export function ageLabel(from: Date | null, now: number, a: OperationsDict["age"
   return tpl(a.days, { d: Math.floor(h / 24), h: h % 24 });
 }
 
-export interface Toll {
-  dead: number;
-  /** Blessés — ou infectés (épidémie), contaminés (NRBC, chimique). */
-  second: number;
-  secondLabel: string;
-  missing: number;
-  /** Faux tant qu'aucun bilan n'a été déclaré : on affiche alors des tirets, pas des zéros. */
-  declared: boolean;
+/** Un chiffre du bilan, avec son libellé dans la langue de la session. */
+export interface TollFigure {
+  key: TollKey;
+  label: string;
+  value: number;
 }
 
 /**
- * Bilan humain d'un incident, lu comme le fait la situation nationale : sur une
- * épidémie ou un incident chimique, les « blessés » saisis sont des infectés
- * ou des contaminés, sauf si le champ dédié est renseigné.
+ * Les chiffres à montrer pour un bilan déjà lu : décès, la nature centrale du
+ * type (blessés, infectés ou contaminés), toute autre nature présente, disparus.
  */
-export function tollOf(inc: Pick<Incident, "type" | "casualties">, w: ModulesDict["wizard"]): Toll {
-  const c = inc.casualties;
-  const kind = casualtyKind(inc.type);
-  const injured = c?.injured ?? 0;
-  const pick = (explicit: number | undefined) => (explicit && explicit > 0 ? explicit : injured);
-  return {
-    dead: c?.dead ?? 0,
-    second: kind === "epidemic" ? pick(c?.infected) : kind === "hazmat" ? pick(c?.contaminated) : injured,
-    secondLabel: kind === "epidemic" ? w.infected : kind === "hazmat" ? w.contaminated : w.injured,
-    missing: c?.missing ?? 0,
-    declared: c != null,
-  };
+export function tollFigures(type: string, t: Toll, w: ModulesDict["wizard"]): TollFigure[] {
+  return tollKeysOf(type, t).map((key) => ({ key, label: w[key], value: t[key] }));
+}
+
+/** Le bilan sur une ligne : « Décès 2 · Infectés 43 · Disparus 0 » ; un chiffre ne quitte pas son libellé. */
+export function tollLine(type: string, t: Toll, w: ModulesDict["wizard"], n: (v: number) => string): string {
+  return tollFigures(type, t, w).map((x) => `${x.label}\u00a0${n(x.value)}`).join(" · ");
 }
 
 /** Ordre de la mosaïque : les incidents critiques d'abord, puis du plus récent au plus ancien. */
@@ -83,36 +75,4 @@ export function mosaicOrder(a: Incident, b: Incident): number {
 /** Texte de recherche sans casse ni accents : « seisme » trouve « Séisme ». */
 export function fold(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-}
-
-/** Libellé de chaque dimension du bilan humain, par sa clé. */
-export function casualtyLabels(m: ModulesDict): Record<CasualtyDim["key"], string> {
-  return {
-    dead: m.wizard.dead,
-    injured: m.wizard.injured,
-    missing: m.wizard.missing,
-    infected: m.wizard.infected,
-    contaminated: m.wizard.contaminated,
-    exposed: m.operations.toll.exposed,
-    rescued: m.operations.toll.rescued,
-  };
-}
-
-// `lib/derive` rend certaines dimensions par leur libellé français, sans clé :
-// on retrouve la clé ici pour les dire dans la langue de la session. Un libellé
-// inconnu est affiché tel quel plutôt que perdu.
-const DIM_BY_SOURCE_LABEL: Record<string, CasualtyDim["key"]> = {
-  "Décès": "dead",
-  "Blessés": "injured",
-  "Disparus": "missing",
-  "Infectés": "infected",
-  "Contaminés": "contaminated",
-  "Exposés": "exposed",
-  "Secourus": "rescued",
-};
-
-/** Traduit un libellé de dimension rendu par `lib/derive`. */
-export function casualtyLabelOf(source: string, labels: Record<CasualtyDim["key"], string>): string {
-  const key = DIM_BY_SOURCE_LABEL[source];
-  return key ? labels[key] : source;
 }

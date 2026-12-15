@@ -5,6 +5,7 @@
 // tournait dans le navigateur). Entrée publique : `index.ts`.
 // ============================================================================
 
+import { tollOf, tollText } from "@/shared/casualties";
 import { COND_LABEL, DISPO_LABEL, INCIDENT_PLACE, SEV_LABEL, ST_LABEL, UNIT_CODE } from "../labels";
 import { hospitalRow, incidentRow, occupancyText } from "../rows";
 import type { AiAnswer, AiContext, AiCrossUnitEquip, AiCrossUnitRec, AiIncidentRow } from "../types";
@@ -45,7 +46,7 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
     (active.length > 5 ? `    … et ${active.length - 5} autres.` : ""),
     ``,
     `BILAN HUMAIN · niveau d'alerte ${orsec.planLevel}`,
-    `  Décès ${orsec.casualties.dead} · Blessés ${orsec.casualties.injured} · Disparus ${orsec.casualties.missing} · Secourus ${orsecValue(orsec.casualties.rescued)}`,
+    `  ${tollText(orsec.casualties, " · ")} · secourus ${orsecValue(orsec.casualties.rescued)}`,
     ``,
     `SANTÉ (réseau militaire · ${milHosps.length} établissements)`,
     `  Occupation moyenne lits : ${orsecValue(avgHospOcc, "%")} · Occupation moyenne REA : ${orsecValue(avgHospRea, "%")} · Charge du réseau ${orsecValue(orsec.hospitalLoad, "%")}`,
@@ -73,6 +74,7 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
       open: openSt, prog: progSt, closed: s?.status?.closed ?? 0,
       high, medium: active.filter((i) => i.sev === "medium").length, low: active.filter((i) => i.sev === "low").length,
       dead: orsec.casualties.dead, injured: orsec.casualties.injured, missing: orsec.casualties.missing,
+      infected: orsec.casualties.infected, contaminated: orsec.casualties.contaminated,
       ...(orsec.casualties.rescued === null ? {} : { rescued: orsec.casualties.rescued }),
       unitsReady: uReady, unitsDeployed: uDeployed, avgReadiness: avgR,
       items: [
@@ -137,7 +139,7 @@ export function crossAnalysis(q: string, ctx: AiContext): AiAnswer {
 
     const lines: string[] = [
       `ANALYSE CROISÉE · ${target.id} — ${target.titre} (${place}) · sév. ${SEV_LABEL[target.sev]} · ${ST_LABEL[target.st]}`,
-      `Incident · type ${target.type} · déclaré ${target.time}${target.casualties ? ` · bilan D${target.casualties.dead}/B${target.casualties.injured}/?${target.casualties.missing}` : ""}`,
+      `Incident · type ${target.type} · déclaré ${target.time}${target.casualties ? ` · bilan ${tollText(tollOf(target.type, target.casualties))}` : ""}`,
       ``,
       `➤ UNITÉS CLASSÉES IRIS (score brut, sans préconisation d'engagement) :`,
       ...unitRecs.map((r, i) => {
@@ -180,7 +182,7 @@ export function orsecSummary(_q: string, ctx: AiContext): AiAnswer {
   const lines = [
     `TABLEAU ORSEC · niveau d'alerte ${b.planLevel}`,
     plan,
-    `Bilan humain consolidé : Décès ${b.casualties.dead} · Blessés ${b.casualties.injured} · Disparus ${b.casualties.missing} · Secourus ${orsecValue(b.casualties.rescued)}`,
+    `Bilan humain consolidé : ${tollText(b.casualties, " · ")} · secourus ${orsecValue(b.casualties.rescued)}`,
     `Moyens engagés : ${b.units.engaged} unités (${b.units.available} dispo) · ${b.personnel.engaged} personnels (effectifs déclarés) · véhicules ${orsecValue(b.vehicles.engaged)}`,
     `Système de santé : charge hospitalière ${orsecValue(b.hospitalLoad, "%")} · Abris actifs ${b.sheltersActive}`,
     `Organisation de la chaîne de commandement :`,
@@ -196,6 +198,7 @@ export function orsecSummary(_q: string, ctx: AiContext): AiAnswer {
     text: lines.join("\n"),
     stats: {
       dead: b.casualties.dead, injured: b.casualties.injured, missing: b.casualties.missing,
+      infected: b.casualties.infected, contaminated: b.casualties.contaminated,
       ...(b.casualties.rescued === null ? {} : { rescued: b.casualties.rescued }),
       unitsDeployed: b.units.engaged, unitsReady: b.units.available,
     },

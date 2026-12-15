@@ -9,6 +9,7 @@
 // ============================================================================
 
 import type { AlertLevel, Hospital, Incident, Shelter, Unit } from "@/modules/domain/domain.types";
+import { addTolls, casualtyKind, sumTolls, tollOf, type Toll } from "@/shared/casualties";
 import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { SeismicEvent } from "@/modules/domain/seismic.service";
@@ -45,159 +46,34 @@ export function filterActiveIncidents<T extends { st?: string; archived?: boolea
 
 // --- Bilan humain consolidé ----------------------------------------------------
 
-export function isEpidemicType(type: string | null | undefined): boolean {
-  if (!type) return false;
-  const t = String(type).toLowerCase();
-  return (
-    t === "epidemic" ||
-    t.includes("epidemi") ||
-    t.includes("epidem") ||
-    t === "pandemic" ||
-    t === "outbreak" ||
-    t.includes("maladie") ||
-    t.includes("chamber") === false && (t.includes("cholera") || t === "foyer")
-  );
-}
-
-export function isHazmatType(type: string | null | undefined): boolean {
-  if (!type) return false;
-  const t = String(type).toLowerCase();
-  if (["nrbc", "nrbcc", "nrb", "cbrn", "cbrnc", "chemical", "industrial", "chimique", "radiologique", "nucleaire", "biologique_risk", "toxic", "toxique"].includes(t)) return true;
-  if (t.includes("nrbc") || t.includes("cbrn")) return true;
-  if (t.includes("chim") && !t.includes("chirurg")) return true;
-  if (t.includes("industriel") || t.includes("industrial")) return true;
-  if (t.includes("radiol") || t.includes("nucle") || t.includes("toxique") || t.includes("toxic")) return true;
-  if (t.includes("gaz") && (t.includes("tox") || t.includes("indust") || t.includes("cbrn") || t.includes("nrbc"))) return true;
-  return false;
-}
-
-export function casualtyKind(incType: string | null | undefined): "trauma" | "epidemic" | "hazmat" {
-  if (isEpidemicType(incType)) return "epidemic";
-  if (isHazmatType(incType)) return "hazmat";
-  return "trauma";
-}
-
-/** Une ligne agrégée PAR TYPE d'incident (pour la colonne par type). */
-export interface CasualtyPerType {
+/** Une ligne agrégée PAR TYPE d'incident. */
+export interface CasualtyPerType extends Toll {
   type: string;
-  dead: number;
-  injured: number;
-  missing: number;
-  infected: number;
-  exposed: number;
-  contaminated: number;
-  rescued: number;
-  /** Σ toutes dimensions victimaires */
-  total: number;
 }
 
-/** Totaux bilan humain + 4 KPIs dynamiques pour la tuile casualties. */
+/** Bilan consolidé et détail par type, lus par `tollOf` : une personne n'est comptée qu'une fois. */
 export interface CasualtyAggregate {
   byType: CasualtyPerType[];
-  topImpact: Array<{ incident: Incident; impact: number }>;
-  totals: {
-    dead: number; injured: number; missing: number; rescued: number;
-    infected: number; exposed: number; contaminated: number;
-  };
+  totals: Toll;
   flags: { hasEpidemic: boolean; hasNrb: boolean; hasTrauma: boolean };
 }
 
-export function aggregateCasualties(
-  incidents: Incident[],
-  dashStats: DashStats | null | undefined,
-  topLimit = 4,
-  perTypeLimit = 6,): CasualtyAggregate {
+/** Agrège les bilans des incidents non archivés, comme `GET /dashboard/stats`. */
+export function aggregateCasualties(incidents: Incident[], perTypeLimit = 6): CasualtyAggregate {
+  const list = incidents.filter((i) => !i.archived);
   const byType = new Map<string, CasualtyPerType>();
-  const totals = { dead: 0, injured: 0, missing: 0, infected: 0, exposed: 0, contaminated: 0, rescued: 0 };
-  const topImpact: Array<{ incident: Incident; impact: number }> = [];
-
-  for (const inc of incidents) {
-    const c = inc.casualties;
-    const d = c?.dead ?? 0;
-    const miss = c?.missing ?? 0;
-    const injuredRaw = c?.injured ?? 0;
-    const kind = casualtyKind(inc.type); // trauma | epidemic | hazmat
-
-    // — Alias rétro-compat : injured → infect / contam / exposé
-    // Pour ÉPIDÉMIE : infecté (injured si champ infecté absent)
-    const infected =
-      c?.infected ??
-      (kind === "epidemic" && injuredRaw > 0
-        ? injuredRaw
-        : 0);
-    // Pour HAZMAT (NRBC / industriel / chimique) : contaminé (injured si absent)
-    // → exposed aussi (fallback exposé si contaminé absent mais injured là)
-    const contaminated =
-      c?.contaminated ??
-      (kind === "hazmat" && injuredRaw > 0
-        ? injuredRaw
-        : 0);
-    // Les « exposés » ne sont pas saisis par incident : ils se lisent depuis
-    // les blessés d'un incident NRBC quand aucun contaminé n'est déclaré.
-    const exposed = kind === "hazmat" && contaminated === 0 && injuredRaw > 0 ? injuredRaw : 0;
-    // Semantic injured (la dim VICTIME PRINCIPALE pour l'UI)
-    const semanticInjured =
-      kind === "epidemic"
-        ? infected
-        : kind === "hazmat"
-          ? contaminated > 0
-            ? contaminated
-            : exposed
-          : injuredRaw;
-
-    const impact = d + semanticInjured + miss + infected + exposed + contaminated;
-
-    totals.dead += d;
-    totals.injured += injuredRaw; // blessés "brut" stats trauma
-    totals.missing += miss;
-    totals.infected += infected;
-    totals.exposed += exposed;
-    totals.contaminated += contaminated;
-
-    if (impact > 0) topImpact.push({ incident: inc, impact });
-
-    const cur = byType.get(inc.type) ?? {
-      type: inc.type,
-      dead: 0, injured: 0, missing: 0, infected: 0, exposed: 0, contaminated: 0, rescued: 0, total: 0,
-    };
-    cur.dead += d; cur.injured += injuredRaw; cur.missing += miss;
-    cur.infected += infected; cur.exposed += exposed; cur.contaminated += contaminated;
-    cur.total += impact;
-    byType.set(inc.type, cur);
+  for (const i of list) {
+    const t = tollOf(i.type, i.casualties);
+    const cur = byType.get(i.type);
+    byType.set(i.type, { type: i.type, ...(cur ? addTolls(cur, t) : t) });
   }
-
-  const sortedTypes = [...byType.values()].sort((a, b) => b.total - a.total).slice(0, perTypeLimit);
-  const sortedTop = [...topImpact].sort((a, b) => b.impact - a.impact).slice(0, topLimit);
-
-  // Fusion avec le bilan de l'API (DashStats.casualties) : il est la SOMME des
-  // bilans des incidents non archivés, donc les mêmes incidents que la liste
-  // locale. Le plus grand des deux l'emporte, sans jamais additionner : une
-  // addition compterait deux fois chaque infecté ou contaminé.
-  const fromDash = dashStats?.casualties;
-  const aggTotals = {
-    dead: Math.max(totals.dead, fromDash?.dead ?? 0),
-    injured: Math.max(totals.injured, fromDash?.injured ?? 0),
-    missing: Math.max(totals.missing, fromDash?.missing ?? 0),
-    rescued: totals.rescued,
-    infected: Math.max(totals.infected, fromDash?.infected ?? 0),
-    exposed: totals.exposed,
-    contaminated: Math.max(totals.contaminated, fromDash?.contaminated ?? 0),
-  };
-
-  const hasEpi =
-    aggTotals.infected > 0 || incidents.some((i) => casualtyKind(i.type) === "epidemic");
-  const hasNrb =
-    aggTotals.contaminated > 0 ||
-    aggTotals.exposed > 0 ||
-    incidents.some((i) => casualtyKind(i.type) === "hazmat");
-  const hasTrauma = aggTotals.injured > 0 && !hasEpi && !hasNrb;
-  const flags = { hasEpidemic: hasEpi, hasNrb: hasNrb, hasTrauma };
-
+  const totals = sumTolls(list);
+  const hasEpidemic = totals.infected > 0 || list.some((i) => casualtyKind(i.type) === "epidemic");
+  const hasNrb = totals.contaminated > 0 || list.some((i) => casualtyKind(i.type) === "hazmat");
   return {
-    byType: sortedTypes,
-    topImpact: sortedTop,
-    totals: aggTotals,
-    flags,
+    byType: [...byType.values()].sort((a, b) => b.total - a.total).slice(0, perTypeLimit),
+    totals,
+    flags: { hasEpidemic, hasNrb, hasTrauma: totals.injured > 0 },
   };
 }
 
@@ -239,7 +115,7 @@ export function icuOccupancyPct(h: Occupation): number | null {
 export interface LiveOrsecBoard {
   /** Niveau d'alerte national (API `/alert-level`). */
   planLevel: 1 | 2 | 3 | 4;
-  casualties: { dead: number; injured: number; missing: number; rescued: number | null };
+  casualties: Toll & { rescued: number | null };
   units: { engaged: number; available: number };
   /** Effectifs déclarés des unités déployées / prêtes. */
   personnel: { engaged: number; available: number };
@@ -259,7 +135,7 @@ export interface LiveOrsecBoard {
 export interface OrsecSources {
   alertLevel: 1 | 2 | 3 | 4;
   dashStats: DashStats | null;
-  incidents: Pick<Incident, "archived" | "casualties">[];
+  incidents: Pick<Incident, "type" | "archived" | "casualties">[];
   units: Pick<Unit, "dispo" | "eff">[];
   hospitals: Pick<Hospital, "lits" | "occ" | "reportedAt">[];
   shelters: unknown[];
@@ -269,18 +145,7 @@ export interface OrsecSources {
 
 /** Assemble le tableau ORSEC à partir des sources réelles. */
 export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
-  const fromStats = src.dashStats?.casualties;
-  const fromIncidents = src.incidents
-    .filter((i) => !i.archived)
-    .reduce(
-      (a, i) => ({
-        dead: a.dead + (i.casualties?.dead ?? 0),
-        injured: a.injured + (i.casualties?.injured ?? 0),
-        missing: a.missing + (i.casualties?.missing ?? 0),
-      }),
-      { dead: 0, injured: 0, missing: 0 },
-    );
-  const cas = fromStats ?? fromIncidents;
+  const cas = src.dashStats?.casualties ?? sumTolls(src.incidents.filter((i) => !i.archived));
 
   const deployed = src.units.filter((u) => u.dispo === "deployed");
   const ready = src.units.filter((u) => u.dispo === "ready");
@@ -301,7 +166,7 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
     .map((e) => ({ time: formatDayTime(e.at, "fr"), author: e.authorName || e.author, decision: e.text }));
   return {
     planLevel: src.alertLevel,
-    casualties: { dead: cas.dead, injured: cas.injured, missing: cas.missing, rescued: null },
+    casualties: { ...cas, rescued: null },
     units: { engaged: deployed.length, available: ready.length },
     personnel: { engaged: eff(deployed), available: eff(ready) },
     vehicles: { engaged: null, available: null },

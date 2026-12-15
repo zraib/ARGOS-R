@@ -12,12 +12,13 @@
 //   - charge hosp.  → `/hospitals` (lits occupés / lits armés)
 //   - abris         → `/shelters`
 //   - plan, organigramme, permanence, décisions → `/orsec` (ADR 0018)
-// Sans source, la valeur est `null` et l'écran affiche « — » : secourus et
-// véhicules n'ont aujourd'hui aucune source. Un compte qui ne lit pas `/orsec`
+// Sans source, la valeur est `null` et l'écran affiche « — » : les véhicules
+// n'ont aujourd'hui aucune source. Un compte qui ne lit pas `/orsec`
 // a un plan inconnu (`null`) et des listes vides.
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
+import { sumTolls, type Toll } from "@/lib/casualties";
 import { formatDayTime } from "@/lib/i18n/format";
 import type { DashStats, Hospital, Incident, Unit } from "@/lib/types";
 
@@ -31,7 +32,8 @@ export type OrsecEntry = Schemas["OrsecEntry"];
 export interface LiveOrsecBoard {
   /** Niveau d'alerte national (API `/alert-level`). */
   planLevel: 1 | 2 | 3 | 4;
-  casualties: { dead: number; injured: number; missing: number; rescued: number | null };
+  /** Bilan consolidé, chaque personne comptée une fois (`lib/casualties.ts`). */
+  casualties: Toll;
   units: { engaged: number; available: number };
   /** Effectifs déclarés des unités déployées / prêtes. */
   personnel: { engaged: number; available: number };
@@ -51,7 +53,7 @@ export interface LiveOrsecBoard {
 export interface OrsecSources {
   alertLevel: 1 | 2 | 3 | 4;
   dashStats: DashStats | null;
-  incidents: Pick<Incident, "archived" | "casualties">[];
+  incidents: Pick<Incident, "type" | "archived" | "casualties">[];
   units: Pick<Unit, "dispo" | "eff">[];
   hospitals: Pick<Hospital, "lits" | "occ" | "reportedAt">[];
   shelters: unknown[];
@@ -61,18 +63,7 @@ export interface OrsecSources {
 
 /** Assemble le tableau ORSEC à partir des sources réelles. */
 export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
-  const fromStats = src.dashStats?.casualties;
-  const fromIncidents = src.incidents
-    .filter((i) => !i.archived)
-    .reduce(
-      (a, i) => ({
-        dead: a.dead + (i.casualties?.dead ?? 0),
-        injured: a.injured + (i.casualties?.injured ?? 0),
-        missing: a.missing + (i.casualties?.missing ?? 0),
-      }),
-      { dead: 0, injured: 0, missing: 0 },
-    );
-  const cas = fromStats ?? fromIncidents;
+  const cas = src.dashStats?.casualties ?? sumTolls(src.incidents.filter((i) => !i.archived));
 
   const deployed = src.units.filter((u) => u.dispo === "deployed");
   const ready = src.units.filter((u) => u.dispo === "ready");
@@ -93,7 +84,7 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
     .map((e) => ({ time: formatDayTime(e.at, "fr"), author: e.authorName || e.author, decision: e.text }));
   return {
     planLevel: src.alertLevel,
-    casualties: { dead: cas.dead, injured: cas.injured, missing: cas.missing, rescued: null },
+    casualties: cas,
     units: { engaged: deployed.length, available: ready.length },
     personnel: { engaged: eff(deployed), available: eff(ready) },
     vehicles: { engaged: null, available: null },

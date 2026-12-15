@@ -11,6 +11,7 @@ import { AI_ENABLED } from "@/lib/ai/config";
 import { HREF } from "@/lib/nav";
 import type { Incident } from "@/lib/types";
 import { typeLabel } from "@/lib/helpers";
+import { casualtyEquivalents } from "@/lib/ai/shared";
 import { buildBaseline, simulateWhatIf } from "@/lib/ai/whatif/incidentWhatif";
 import { DEFAULT_DELTAS, type WhatIfContext, type WhatIfDeltas, type WhatIfImpact, type WhatIfPreset } from "@/lib/ai/whatif/types";
 import { changedLevers, haversineKm, parseISO } from "@/components/whatif/parts/shared";
@@ -89,11 +90,12 @@ export function WhatIfPageShell() {
     // =============== BILAN HUMAIN (FIDÈLE : parent + TOUS sous-incidents SOMMÉS) ===============
     // Les victimes sont souvent saisies SUR les sous-incidents (ex: Saturation hospitalière)
     // et PAS sur l'incident parent. ON SOMME TOUT pour correspondre à l'UI incidents.
-    const { dead, injured: inj, missing: mis } = casualtiesOf(incident);
-    const casualties = dead * 10 + inj * 3 + mis * 2;
+    // Infectés et contaminés pèsent comme des blessés.
+    const bilan = casualtiesOf(incident);
+    const casualties = casualtyEquivalents(bilan);
 
     // Affectés = (décès+blessés+disparus)*4 + sous-incidents*15 (fidèle moteur)
-    const affected = (inj + mis + dead) * 4 + (incident.subIncidents?.length ?? 0) * 15;
+    const affected = bilan.total * 4 + (incident.subIncidents?.length ?? 0) * 15;
 
     let windKmh = 12;
     let rain24Mm = 4;

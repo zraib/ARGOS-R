@@ -5,10 +5,11 @@
 // Pas d'inférence LLM ici : reproductibilité et auditabilité exigées.
 // ========================================================================
 import type { Incident, Hospital, Unit, WeatherForecast, SeismicEvent, DashStats, Severity } from "@/lib/types";
+import { addTolls, tollOf } from "@/lib/casualties";
 import type { RiskPrediction, RiskFactor, RiskLevel, RiskDataSource } from "./types";
 import {
   levelOf, probabilityPctOf, horizonMinutes,
-  haversineKm, sumCasualties, roundDuration5, parseDurationSafe,
+  haversineKm, casualtyEquivalents, roundDuration5, parseDurationSafe,
   clamp01, clamp100,
 } from "@/lib/ai/shared";
 
@@ -141,16 +142,17 @@ const f1Sev = (inc: Incident): EvolutionFactor => {
 // F2 · Bilan humain (poids 0.18) · deaths ×10, injured ×3, missing ×2
 // ========================================================================
 const F2 = (inc: Incident): EvolutionFactor => {
-  // Utilise helper sumCasualties (parent + sous-incidents, déjà avec plafond / 200 équivalents)
+  // Le parent et ses sous-incidents, lus par la règle commune : les infectés et
+  // les contaminés comptent (une épidémie déclarée valait zéro victime).
   const w = F_WEIGHTS[1];
-  const sum = sumCasualties(inc.casualties, inc.subIncidents as unknown as Array<{ casualties?: import("@/lib/types").Incident["casualties"] }>);
-  // Plafond historique moteur évolution : 50 équivalents = 1.0 (gardé pour rétrocompatibilité, sumCasualties a / 200)
-  const raw = clamp01(sum.equivalents / 50);
+  const sum = (inc.subIncidents ?? []).reduce((a, s) => addTolls(a, tollOf(s.type, s.casualties)), tollOf(inc.type, inc.casualties));
+  // Plafond du moteur d'évolution : 50 équivalents = 1,0.
+  const raw = clamp01(casualtyEquivalents(sum) / 50);
   return {
     label: F_LABELS[1],
     weight: w,
     sources: F_SOURCES[1],
-    rawValue: `dead:${sum.dead} · inj:${sum.injured} · mis:${sum.missing}`,
+    rawValue: `dead:${sum.dead} · inj:${sum.injured + sum.infected + sum.contaminated} · mis:${sum.missing}`,
     rawScore: raw,
     weightedScore: clamp100(raw * w * 100),
   };

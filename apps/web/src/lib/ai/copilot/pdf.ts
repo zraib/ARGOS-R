@@ -1154,6 +1154,8 @@ export function buildBlocksFromMessage(msg: AiMessage): Block[] {
     }
     if (s.dead !== undefined) pairs.push({ label: "Décès (ORSEC)", value: s.dead });
     if (s.injured !== undefined) pairs.push({ label: "Blessés", value: s.injured });
+    if (s.infected) pairs.push({ label: "Infectés", value: s.infected });
+    if (s.contaminated) pairs.push({ label: "Contaminés", value: s.contaminated });
     if (s.missing !== undefined) pairs.push({ label: "Disparus", value: s.missing });
     if (s.rescued !== undefined) pairs.push({ label: "Secourus", value: s.rescued });
     if (s.unitsReady !== undefined) pairs.push({ label: "Unités prêtes", value: s.unitsReady });

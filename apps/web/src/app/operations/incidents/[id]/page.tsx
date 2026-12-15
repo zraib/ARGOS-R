@@ -19,9 +19,10 @@ import { DeployedPosts } from "@/components/incidents/DeployedPosts";
 import { ageLabel, declaredAt } from "@/components/incidents/incidentView";
 import { useNow } from "@/components/incidents/useNow";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
+import { primaryKey } from "@/lib/casualties";
 import { formatIncidentTime } from "@/lib/derive";
 import { hazardLabel, occBarClass, sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
-import { tpl } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
 import { canEditIncident } from "@/lib/roles";
@@ -179,6 +180,8 @@ export default function IncidentDashboardPage() {
   }
 
   const i = dash.incident;
+  // Blessés, infectés ou contaminés : le chiffre central de ce type d'incident.
+  const centrale = primaryKey(i.type);
   const critical = i.sev === "high";
   const sev = sevBadge(i.sev, t);
   const st = stBadge(i.st, t);
@@ -278,7 +281,14 @@ export default function IncidentDashboardPage() {
       {/* --- les chiffres qui décident : deux de front sur téléphone, trois ensuite, cinq sur grand écran --- */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label={t.wz_dead} value={n(dash.casualties.dead)} icon={UI_ICONS.alert} tint="danger" />
-        <StatTile label={t.wz_injured} value={n(dash.casualties.injured)} icon={UI_ICONS.hospitals} tint="amber" />
+        {/* Le chiffre central suit la nature de l'incident ; les blessés d'un incident chimique s'ajoutent en complément. */}
+        <StatTile
+          label={m.wizard[centrale]}
+          value={n(dash.casualties[centrale])}
+          icon={UI_ICONS.hospitals}
+          tint="amber"
+          sub={centrale !== "injured" && dash.casualties.injured > 0 ? labelValue(t, t.wz_injured, n(dash.casualties.injured)) : undefined}
+        />
         <StatTile label={t.wz_missing} value={n(dash.casualties.missing)} icon={UI_ICONS.users} tint="gray" />
         <StatTile label={t.det_personnel} value={n(dash.engagement.personnel)} icon={UI_ICONS.shield} tint="blue" />
         {/* La cinquième tuile finit sa rangée tant que la grille n'a pas cinq colonnes. */}

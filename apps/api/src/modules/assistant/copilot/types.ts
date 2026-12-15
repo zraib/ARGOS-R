@@ -74,7 +74,7 @@ export interface AiIncidentRow {
   sev: string;
   st: string;
   time: string;
-  casualties?: { dead: number; injured: number; missing: number; rescued?: number };
+  casualties?: { dead: number; injured: number; missing: number; infected?: number; contaminated?: number; rescued?: number };
   lieu?: string;
   coords?: [number, number];
   declared?: string;
@@ -132,6 +132,8 @@ export interface AiAnswerStats {
   low?: number;
   dead?: number;
   injured?: number;
+  infected?: number;
+  contaminated?: number;
   missing?: number;
   rescued?: number;
   unitsReady?: number;

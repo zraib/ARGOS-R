@@ -8,7 +8,9 @@ import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { UI_ICONS } from "@/lib/icons";
 import { sevBadge, typeLabel } from "@/lib/helpers";
+import { addTolls, tollOf, type Toll } from "@/lib/casualties";
 import { formatIncidentTime, getIncidentDate } from "@/lib/derive";
+import { tollLine } from "@/components/incidents/incidentView";
 import type { Incident } from "@/lib/types";
 import type { WhatIfBaseline, WhatIfContext } from "@/lib/ai/whatif/types";
 import { fmtDuration } from "@/components/whatif/parts/shared";
@@ -16,16 +18,11 @@ import { BaselineStat } from "@/components/whatif/parts/BaselineStat";
 import { StepTitle } from "@/components/whatif/parts/StepNav";
 
 /** Bilan humain d'un incident : le parent et tous ses sous-incidents, sommés. */
-export function casualtiesOf(incident: Incident): { dead: number; injured: number; missing: number } {
-  let dead = incident.casualties?.dead ?? 0;
-  let injured = incident.casualties?.injured ?? 0;
-  let missing = incident.casualties?.missing ?? 0;
-  for (const s of incident.subIncidents || []) {
-    dead += s.casualties?.dead ?? 0;
-    injured += s.casualties?.injured ?? 0;
-    missing += s.casualties?.missing ?? 0;
-  }
-  return { dead, injured, missing };
+export function casualtiesOf(incident: Incident): Toll {
+  return (incident.subIncidents ?? []).reduce(
+    (a, s) => addTolls(a, tollOf(s.type, s.casualties)),
+    tollOf(incident.type, incident.casualties),
+  );
 }
 
 /** Personnes affectées, quand l'incident les porte. */
@@ -55,7 +52,6 @@ export function BasePanel({
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const sev = sevBadge(incident.sev, t);
   const c = casualtiesOf(incident);
-  const victims = c.dead + c.injured + c.missing;
 
   return (
     <Panel
@@ -98,8 +94,8 @@ export function BasePanel({
           <BaselineStat label={w.m_risk} value={tpl(m.score, { n: f.n(Math.round(baseline.score)) })} />
           <BaselineStat
             label={w.m_victims}
-            value={victims === 0 ? w.none_f : tpl(m.victims_total, { n: f.n(victims) })}
-            sub={tpl(w.casualties_line, { d: c.dead, b: c.injured, m: c.missing })}
+            value={c.total === 0 ? w.none_f : tpl(m.victims_total, { n: f.n(c.total) })}
+            sub={tollLine(incident.type, c, md.wizard, f.n)}
           />
           <BaselineStat label={w.m_affected} value={f.n(affectedOf(incident))} />
           <BaselineStat label={w.m_units} value={f.n(ctx.deployedUnits)} />

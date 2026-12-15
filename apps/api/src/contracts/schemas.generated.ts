@@ -75,6 +75,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "injured": {
         "type": "number"
       },
+      "infected": {
+        "type": "number"
+      },
+      "contaminated": {
+        "type": "number"
+      },
       "missing": {
         "type": "number"
       },
@@ -570,6 +576,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "number"
           },
           "missing": {
+            "type": "number"
+          },
+          "infected": {
+            "type": "number"
+          },
+          "contaminated": {
             "type": "number"
           },
           "rescued": {
@@ -2502,7 +2514,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ]
       },
       "casualties": {
-        "$ref": "#/components/schemas/Casualties"
+        "$ref": "#/components/schemas/Toll"
       },
       "hospitals": {
         "type": "array",
@@ -4181,27 +4193,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/Incident"
       },
       "casualties": {
-        "type": "object",
-        "properties": {
-          "dead": {
-            "type": "number"
-          },
-          "injured": {
-            "type": "number"
-          },
-          "missing": {
-            "type": "number"
-          },
-          "total": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "dead",
-          "injured",
-          "missing",
-          "total"
-        ]
+        "$ref": "#/components/schemas/Toll"
       },
       "engagement": {
         "type": "object",
@@ -9130,6 +9122,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "tempPassword"
+    ]
+  },
+  "Toll": {
+    "description": "Bilan lu : cinq natures disjointes et leur somme.",
+    "type": "object",
+    "properties": {
+      "dead": {
+        "type": "number"
+      },
+      "injured": {
+        "type": "number"
+      },
+      "infected": {
+        "type": "number"
+      },
+      "contaminated": {
+        "type": "number"
+      },
+      "missing": {
+        "type": "number"
+      },
+      "total": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "dead",
+      "injured",
+      "infected",
+      "contaminated",
+      "missing",
+      "total"
     ]
   },
   "TrackedAircraft": {

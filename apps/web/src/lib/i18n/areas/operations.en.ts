@@ -19,8 +19,6 @@ export const OPERATIONS_EN: OperationsDict = {
     since: "for {age}",
   },
   toll: {
-    exposed: "Exposed",
-    rescued: "Rescued",
     total: "Total",
     named: "{n} of {total}",
   },
@@ -130,7 +128,6 @@ export const OPERATIONS_EN: OperationsDict = {
     all: "All · {n}",
     list_title: "{name} · {n}",
     reset_filter: "Show all categories",
-    toll_total: "Total human toll",
     address: "Address",
     address_none: "Not provided",
     lnglat: "long. {lng} · lat. {lat}",
@@ -138,7 +135,6 @@ export const OPERATIONS_EN: OperationsDict = {
     xy: "x {x} · y {y}",
     responders: "Attached responders",
     sub_hint: "Attached secondary hazards",
-    sub_toll: "Deaths {dead} · Injured {injured} · Missing {missing}",
   },
   wizard: {
     steps_label: "Declaration steps",

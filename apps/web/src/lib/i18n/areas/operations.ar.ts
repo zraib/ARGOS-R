@@ -19,8 +19,6 @@ export const OPERATIONS_AR: OperationsDict = {
     since: "منذ {age}",
   },
   toll: {
-    exposed: "المعرّضون",
-    rescued: "المُنقَذون",
     total: "المجموع",
     named: "{n} من {total}",
   },
@@ -130,7 +128,6 @@ export const OPERATIONS_AR: OperationsDict = {
     all: "الكل · {n}",
     list_title: "{name} · {n}",
     reset_filter: "عرض كل الفئات",
-    toll_total: "مجموع الحصيلة البشرية",
     address: "العنوان",
     address_none: "غير مُدخَل",
     lnglat: "خط الطول {lng} · خط العرض {lat}",
@@ -138,7 +135,6 @@ export const OPERATIONS_AR: OperationsDict = {
     xy: "x {x} · y {y}",
     responders: "المتدخلون الملحقون",
     sub_hint: "مخاطر ثانوية ملحقة",
-    sub_toll: "الوفيات {dead} · الجرحى {injured} · المفقودون {missing}",
   },
   wizard: {
     steps_label: "مراحل التصريح",

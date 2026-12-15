@@ -65,6 +65,7 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
     declare: i.declared ?? i.time, type: i.type, lieu: i.lieu,
     bilan_humain: i.casualties ? {
       deces: i.casualties.dead, blesses: i.casualties.injured,
+      infectes: i.casualties.infected ?? 0, contamines: i.casualties.contaminated ?? 0,
       disparus: i.casualties.missing, secourus: i.casualties.rescued ?? 0,
     } : undefined,
   }));
