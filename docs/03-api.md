@@ -304,6 +304,16 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/triage/victims/{id}/retriage` | `triage:update` | Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre |
 | `POST` | `/api/triage/victims/{id}/stage` | `triage:update` | Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis |
 
+## ics
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/ics` | `ics:view` | Formulaires ICS des incidents que le compte voit, le dernier modifié d'abord |
+| `POST` | `/api/ics` | `ics:create` | Ouvrir un formulaire ICS pour un incident visible (en brouillon) — 404 si l'incident est inconnu ou hors de portée |
+| `DELETE` | `/api/ics/{id}` | `ics:delete` | Retirer un formulaire (ouvert en double ou par erreur) — Super Administrateur seulement |
+| `PATCH` | `/api/ics/{id}` | `ics:update` | Modifier la période et des rubriques d'un formulaire en brouillon ou en révision — 409 s'il est approuvé |
+| `POST` | `/api/ics/{id}/status` | `ics:update` | Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -317,7 +327,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-154 chemins · 191 opérations · 18 groupes.
+157 chemins · 196 opérations · 19 groupes.
 
 ## Modifier le contrat
 

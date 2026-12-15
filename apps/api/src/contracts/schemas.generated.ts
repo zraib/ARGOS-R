@@ -952,12 +952,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue."
       },
-      "ics": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/IcsForm"
-        }
-      },
       "reports": {
         "type": "array",
         "items": {
@@ -974,7 +968,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "roster",
       "workOrders",
       "shelters",
-      "ics",
       "reports",
       "analytics"
     ]
@@ -2581,48 +2574,200 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nIncidents"
     ]
   },
-  "IcsForm": {
+  "IcsApproval": {
+    "description": "Qui a approuvé le formulaire, et quand.",
     "type": "object",
     "properties": {
-      "code": {
-        "type": "string"
-      },
-      "titleKey": {
+      "at": {
         "type": "string",
-        "enum": [
-          "f201",
-          "f202",
-          "f203",
-          "f204",
-          "f205",
-          "f206",
-          "f209",
-          "f214"
-        ]
+        "description": "Horodatage serveur (ISO 8601)."
       },
-      "incident": {
+      "by": {
         "type": "string"
       },
-      "status": {
-        "$ref": "#/components/schemas/IcsStatus"
-      },
-      "updated": {
-        "type": "string"
-      },
-      "author": {
+      "byName": {
         "type": "string"
       }
     },
     "required": [
-      "code",
-      "titleKey",
-      "incident",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "IcsBoardView": {
+    "description": "Ce que l'écran reçoit.",
+    "type": "object",
+    "properties": {
+      "forms": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IcsFormView"
+        },
+        "description": "Les formulaires des incidents que le compte voit, le dernier modifié d'abord."
+      },
+      "canCreate": {
+        "type": "boolean",
+        "description": "Le compte peut ouvrir un formulaire (`ics:create`)."
+      },
+      "canEdit": {
+        "type": "boolean",
+        "description": "Le compte peut modifier un formulaire et le faire changer d'état (`ics:update`)."
+      },
+      "canDelete": {
+        "type": "boolean",
+        "description": "Le compte peut retirer un formulaire (`ics:delete`, Super Administrateur)."
+      }
+    },
+    "required": [
+      "forms",
+      "canCreate",
+      "canEdit",
+      "canDelete"
+    ]
+  },
+  "IcsEvent": {
+    "description": "Un geste sur le formulaire.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "$ref": "#/components/schemas/IcsEventKind"
+      },
+      "at": {
+        "type": "string",
+        "description": "Horodatage serveur (ISO 8601)."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "draft",
+          "review"
+        ],
+        "description": "État pris (changement d'état)."
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Ce qui a changé (modification) : « period » ou le nom d'une rubrique."
+      }
+    },
+    "required": [
+      "kind",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "IcsEventKind": {
+    "description": "Nature d'un geste de l'historique.",
+    "type": "string",
+    "enum": [
+      "created",
+      "edited",
+      "status"
+    ]
+  },
+  "IcsFormView": {
+    "description": "Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration).",
+    "type": "object",
+    "properties": {
+      "approved": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/IcsApproval"
+          }
+        ],
+        "nullable": true,
+        "description": "L'approbation en cours ; null tant que le formulaire n'est pas approuvé."
+      },
+      "id": {
+        "type": "string",
+        "description": "« FI-<n> », attribué par le serveur."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IcsEvent"
+        },
+        "description": "Gestes, du plus ancien au plus récent."
+      },
+      "kind": {
+        "$ref": "#/components/schemas/IcsKind"
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'incident que le formulaire documente."
+      },
+      "period": {
+        "type": "string",
+        "description": "Période opérationnelle (« J0 07:00 → 19:00 »), en texte libre ; peut être vide."
+      },
+      "sections": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Les rubriques de sa nature, toutes présentes (vides si rien n'est écrit)."
+      },
+      "status": {
+        "$ref": "#/components/schemas/IcsStatus"
+      },
+      "createdAt": {
+        "type": "string",
+        "description": "Création (ISO 8601) et rédacteur."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernier geste (ISO 8601)."
+      }
+    },
+    "required": [
+      "approved",
+      "id",
+      "history",
+      "kind",
+      "incidentId",
+      "period",
+      "sections",
       "status",
-      "updated",
-      "author"
+      "createdAt",
+      "by",
+      "byName",
+      "updatedAt"
+    ]
+  },
+  "IcsKind": {
+    "description": "Nature du formulaire, par son numéro ICS.",
+    "type": "string",
+    "enum": [
+      "201",
+      "202",
+      "203",
+      "204",
+      "205",
+      "206",
+      "209",
+      "214"
     ]
   },
   "IcsStatus": {
+    "description": "Où en est le formulaire : brouillon, en révision, approuvé.",
     "type": "string",
     "enum": [
       "approved",
@@ -4950,6 +5095,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Note libre : objet, référence du document, service pilote ; peut être vide."
       },
+      "status": {
+        "$ref": "#/components/schemas/PlanStatus"
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernier geste (ISO 8601)."
+      },
       "name": {
         "type": "string"
       },
@@ -4961,9 +5113,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Version du document (« v4.2 »)."
       },
-      "status": {
-        "$ref": "#/components/schemas/PlanStatus"
-      },
       "triggered": {
         "allOf": [
           {
@@ -4972,10 +5121,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ],
         "nullable": true,
         "description": "Le plan est-il déclenché ; null sinon."
-      },
-      "updatedAt": {
-        "type": "string",
-        "description": "Dernier geste (ISO 8601)."
       }
     },
     "required": [
@@ -4983,12 +5128,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "zone",
       "history",
       "note",
+      "status",
+      "updatedAt",
       "name",
       "type",
       "version",
-      "status",
-      "triggered",
-      "updatedAt"
+      "triggered"
     ]
   },
   "PlansRegisterView": {
@@ -7612,13 +7757,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "boolean",
         "description": "On y enregistre des victimes tant qu'il est ouvert."
       },
-      "name": {
-        "type": "string"
-      },
-      "updatedAt": {
-        "type": "string",
-        "description": "Dernier geste sur le point (ISO 8601)."
-      },
       "createdAt": {
         "type": "string",
         "description": "Ouverture (ISO 8601, heure du serveur)."
@@ -7628,16 +7766,23 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "byName": {
         "type": "string"
+      },
+      "updatedAt": {
+        "type": "string",
+        "description": "Dernier geste sur le point (ISO 8601)."
+      },
+      "name": {
+        "type": "string"
       }
     },
     "required": [
       "id",
       "open",
-      "name",
-      "updatedAt",
       "createdAt",
       "by",
-      "byName"
+      "byName",
+      "updatedAt",
+      "name"
     ]
   },
   "TriageStage": {

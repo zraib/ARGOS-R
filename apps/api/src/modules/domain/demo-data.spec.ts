@@ -111,7 +111,7 @@ describe("SEED_DEMO_DATA", () => {
     expect(rendu.snapshot).toEqual({ lits: hospitals[0].lits, rea: hospitals[0].rea });
 
     const catalog = new m.catalog.CatalogService(svc).all();
-    for (const k of ["movements", "roster", "workOrders", "ics", "reports"] as const) {
+    for (const k of ["movements", "roster", "workOrders", "reports"] as const) {
       expect(catalog[k]).toEqual([]);
     }
 

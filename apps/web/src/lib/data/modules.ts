@@ -31,9 +31,6 @@ export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 /** Abri d'hébergement tel que le serveur le renvoie (contrat OpenAPI). */
 export type Shelter = Schemas["Shelter"];
 
-export type IcsStatus = Schemas["IcsStatus"];
-export type IcsForm = Schemas["IcsForm"];
-
 export type ReportStatus = Schemas["ReportStatus"];
 export type Report = Schemas["Report"];
 
@@ -51,7 +48,6 @@ export const EMPTY_CATALOG: Catalog = {
   roster: [],
   workOrders: [],
   shelters: [],
-  ics: [],
   reports: [],
   analytics: {
     kpis: { avgResponse: null, evacAdmit: null, closedRate: null, util: null },

@@ -89,6 +89,7 @@ import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 import type { TriageBoardView } from "@/modules/triage/application/triage.service";
+import type { IcsBoardView } from "@/modules/ics/application/ics.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -128,6 +129,7 @@ export interface ContractTypes {
   HealthStatus: HealthStatus;
   Hospital: Hospital;
   HospitalWard: HospitalWard;
+  IcsBoardView: IcsBoardView;
   Incident: Incident;
   IncidentDashboard: IncidentDashboard;
   IncidentDeleted: IncidentDeleted;

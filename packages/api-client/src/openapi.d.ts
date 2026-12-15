@@ -2782,6 +2782,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Formulaires ICS des incidents que le compte voit, le dernier modifié d'abord */
+        get: operations["IcsController_board"];
+        put?: never;
+        /** Ouvrir un formulaire ICS pour un incident visible (en brouillon) — 404 si l'incident est inconnu ou hors de portée */
+        post: operations["IcsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ics/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un formulaire (ouvert en double ou par erreur) — Super Administrateur seulement */
+        delete: operations["IcsController_remove"];
+        options?: never;
+        head?: never;
+        /** Modifier la période et des rubriques d'un formulaire en brouillon ou en révision — 409 s'il est approuvé */
+        patch: operations["IcsController_edit"];
+        trace?: never;
+    };
+    "/api/ics/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis */
+        post: operations["IcsController_setStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4020,6 +4073,36 @@ export interface components {
             /** @description Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige. */
             destination?: string;
         };
+        NewIcsFormDto: {
+            /** @description Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »). */
+            period?: string;
+            /** @description Rubriques, par nature : 201 → situation, objectives, actions, organization, resources ; 202 → objectives, emphasis, weather, safety ; 203 → command, general, branches ; 204 → division, resources, work, instructions, communications ; 205 → channels, instructions ; 206 → aid, transport, hospitals, procedures ; 209 → summary, casualties, threats, resources, outlook ; 214 → unit, activities. Chacune 4000 caractères au plus. Seules les rubriques données changent. */
+            sections?: {
+                [key: string]: string;
+            };
+            /**
+             * @description Nature du formulaire, par son numéro ICS.
+             * @enum {string}
+             */
+            kind: "201" | "202" | "203" | "204" | "205" | "206" | "209" | "214";
+            /** @description L'incident documenté (INC-…), qui doit exister et être visible du compte. */
+            incidentId: string;
+        };
+        IcsContentDto: {
+            /** @description Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »). */
+            period?: string;
+            /** @description Rubriques, par nature : 201 → situation, objectives, actions, organization, resources ; 202 → objectives, emphasis, weather, safety ; 203 → command, general, branches ; 204 → division, resources, work, instructions, communications ; 205 → channels, instructions ; 206 → aid, transport, hospitals, procedures ; 209 → summary, casualties, threats, resources, outlook ; 214 → unit, activities. Chacune 4000 caractères au plus. Seules les rubriques données changent. */
+            sections?: {
+                [key: string]: string;
+            };
+        };
+        IcsStatusDto: {
+            /**
+             * @description Nouvel état. Passages permis : draft → review ; review → approved | draft ; approved → review.
+             * @enum {string}
+             */
+            status: "draft" | "review" | "approved";
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -4363,7 +4446,6 @@ export interface components {
             workOrders: components["schemas"]["WorkOrder"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
-            ics: components["schemas"]["IcsForm"][];
             reports: components["schemas"]["Report"][];
             analytics: components["schemas"]["Analytics"];
         };
@@ -4939,16 +5021,78 @@ export interface components {
             poids: number;
             nIncidents: number;
         };
-        IcsForm: {
-            code: string;
-            /** @enum {string} */
-            titleKey: "f201" | "f202" | "f203" | "f204" | "f205" | "f206" | "f209" | "f214";
-            incident: string;
-            status: components["schemas"]["IcsStatus"];
-            updated: string;
-            author: string;
+        /** @description Qui a approuvé le formulaire, et quand. */
+        IcsApproval: {
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            by: string;
+            byName: string;
         };
-        /** @enum {string} */
+        /** @description Ce que l'écran reçoit. */
+        IcsBoardView: {
+            /** @description Les formulaires des incidents que le compte voit, le dernier modifié d'abord. */
+            forms: components["schemas"]["IcsFormView"][];
+            /** @description Le compte peut ouvrir un formulaire (`ics:create`). */
+            canCreate: boolean;
+            /** @description Le compte peut modifier un formulaire et le faire changer d'état (`ics:update`). */
+            canEdit: boolean;
+            /** @description Le compte peut retirer un formulaire (`ics:delete`, Super Administrateur). */
+            canDelete: boolean;
+        };
+        /** @description Un geste sur le formulaire. */
+        IcsEvent: {
+            kind: components["schemas"]["IcsEventKind"];
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            by: string;
+            byName: string;
+            /**
+             * @description État pris (changement d'état).
+             * @enum {string}
+             */
+            status?: "approved" | "draft" | "review";
+            /** @description Ce qui a changé (modification) : « period » ou le nom d'une rubrique. */
+            fields?: string[];
+        };
+        /**
+         * @description Nature d'un geste de l'historique.
+         * @enum {string}
+         */
+        IcsEventKind: "created" | "edited" | "status";
+        /** @description Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration). */
+        IcsFormView: {
+            /** @description L'approbation en cours ; null tant que le formulaire n'est pas approuvé. */
+            approved: components["schemas"]["IcsApproval"] | null;
+            /** @description « FI-<n> », attribué par le serveur. */
+            id: string;
+            /** @description Gestes, du plus ancien au plus récent. */
+            history: components["schemas"]["IcsEvent"][];
+            kind: components["schemas"]["IcsKind"];
+            /** @description L'incident que le formulaire documente. */
+            incidentId: string;
+            /** @description Période opérationnelle (« J0 07:00 → 19:00 »), en texte libre ; peut être vide. */
+            period: string;
+            /** @description Les rubriques de sa nature, toutes présentes (vides si rien n'est écrit). */
+            sections: {
+                [key: string]: string;
+            };
+            status: components["schemas"]["IcsStatus"];
+            /** @description Création (ISO 8601) et rédacteur. */
+            createdAt: string;
+            by: string;
+            byName: string;
+            /** @description Dernier geste (ISO 8601). */
+            updatedAt: string;
+        };
+        /**
+         * @description Nature du formulaire, par son numéro ICS.
+         * @enum {string}
+         */
+        IcsKind: "201" | "202" | "203" | "204" | "205" | "206" | "209" | "214";
+        /**
+         * @description Où en est le formulaire : brouillon, en révision, approuvé.
+         * @enum {string}
+         */
         IcsStatus: "approved" | "draft" | "review";
         Incident: {
             id: string;
@@ -5683,16 +5827,16 @@ export interface components {
             history: components["schemas"]["PlanEvent"][];
             /** @description Note libre : objet, référence du document, service pilote ; peut être vide. */
             note: string;
+            status: components["schemas"]["PlanStatus"];
+            /** @description Dernier geste (ISO 8601). */
+            updatedAt: string;
             name: string;
             /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…), en texte libre. */
             type: string;
             /** @description Version du document (« v4.2 »). */
             version: string;
-            status: components["schemas"]["PlanStatus"];
             /** @description Le plan est-il déclenché ; null sinon. */
             triggered: components["schemas"]["PlanTrigger"] | null;
-            /** @description Dernier geste (ISO 8601). */
-            updatedAt: string;
         };
         /** @description Ce que l'écran reçoit. */
         PlansRegisterView: {
@@ -6667,13 +6811,13 @@ export interface components {
             id: string;
             /** @description On y enregistre des victimes tant qu'il est ouvert. */
             open: boolean;
-            name: string;
-            /** @description Dernier geste sur le point (ISO 8601). */
-            updatedAt: string;
             /** @description Ouverture (ISO 8601, heure du serveur). */
             createdAt: string;
             by: string;
             byName: string;
+            /** @description Dernier geste sur le point (ISO 8601). */
+            updatedAt: string;
+            name: string;
         };
         /**
          * @description Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre.
@@ -11560,6 +11704,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    IcsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description IcsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcsBoardView"];
+                };
+            };
+        };
+    };
+    IcsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewIcsFormDto"];
+            };
+        };
+        responses: {
+            /** @description IcsBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcsBoardView"];
+                };
+            };
+        };
+    };
+    IcsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description IcsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcsBoardView"];
+                };
+            };
+        };
+    };
+    IcsController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IcsContentDto"];
+            };
+        };
+        responses: {
+            /** @description IcsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcsBoardView"];
+                };
+            };
+        };
+    };
+    IcsController_setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IcsStatusDto"];
+            };
+        };
+        responses: {
+            /** @description IcsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IcsBoardView"];
                 };
             };
         };

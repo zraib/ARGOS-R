@@ -10,7 +10,7 @@ import { ROLES, roleHasPermission, type Permission } from "@/shared/permissions"
 // ============================================================================
 // Catalogue — une route ouverte, un contenu qui suit les droits du compte.
 //
-// `GET /catalog` nourrit cinq écrans (moyens, abris, ICS, rapports,
+// `GET /catalog` nourrit quatre écrans (moyens, abris, rapports,
 // analytique). Chaque section n'est servie qu'à qui
 // peut lire son module ; le tableau de bord général les lit toutes. Ce test
 // tient les deux moitiés de la règle : un rôle reçoit ce à quoi il a droit, et
