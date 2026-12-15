@@ -14,8 +14,9 @@
 # Usage :  .\scripts\install.ps1 [-NoStart] [-HttpPort 8080] [-Https] [-Domain iris.exemple.ma -AcmeEmail admin@exemple.ma]
 #   -NoStart    charge les images et écrit .env, sans démarrer.
 #   -HttpPort   port HTTP de la station si le 80 est pris (inscrit dans .env).
-#   -Https      HTTPS avec le certificat auto-signé de la station (réseau local,
-#               téléphones qui partagent leur position) — README § 11.
+#   -Https      HTTPS avec le certificat de la station (réseau local, salles
+#               vocales, téléphones qui partagent leur position) — README § 11.
+#               Le certificat vaut pour le nom de cette machine et ses adresses.
 #   -Domain     HTTPS avec un certificat public Let's Encrypt : nom de domaine
 #               qui pointe vers la passerelle de l'organisme, ports 443 et 80
 #               redirigés vers la station ; -AcmeEmail obligatoire avec lui.
@@ -76,7 +77,7 @@ function New-Secret {
 
 # Adresse locale de la station : https si .env active un des empilements HTTPS
 # (compose.https.yml / compose.letsencrypt.yml — README § 11), sinon http. Le
-# certificat auto-signé est accepté pour les sondes de ce script seulement.
+# certificat de la station est accepté pour les sondes de ce script seulement.
 function Get-EnvValue([string]$file, [string]$key, [string]$default) {
   if (-not (Test-Path $file)) { return $default }
   $line = Get-Content $file | Where-Object { $_ -match "^\s*$key=(.*)$" } | Select-Object -Last 1
@@ -92,6 +93,24 @@ function Get-StationUrl([string]$file) {
   }
   $p = [int](Get-EnvValue $file "HTTP_PORT" "80")
   if ($p -eq 80) { return "http://localhost" } else { return "http://localhost:$p" }
+}
+
+# Ce que les postes du réseau peuvent taper pour joindre cette machine : son nom,
+# son nom en .local, ses adresses IPv4 — sans celles des réseaux internes de
+# Docker et de WSL, que personne d'autre ne joint.
+function Get-StationNames {
+  $hostName = [System.Net.Dns]::GetHostName().ToLower()
+  $names = @($hostName, "$hostName.local")
+  foreach ($nic in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+    if ($nic.OperationalStatus -ne "Up" -or $nic.NetworkInterfaceType -eq "Loopback") { continue }
+    if ("$($nic.Name) $($nic.Description)" -match "WSL|Docker|Hyper-V|vEthernet") { continue }
+    foreach ($a in $nic.GetIPProperties().UnicastAddresses) {
+      $ip = $a.Address.ToString()
+      if ($a.Address.AddressFamily -eq "InterNetwork" -and $ip -notlike "169.254.*") { $names += $ip }
+    }
+  }
+  # Un nom de machine Windows peut contenir un « _ », qu'un certificat n'admet pas.
+  return @($names | Where-Object { $_ -match "^[a-z0-9.-]+$" } | Select-Object -Unique)
 }
 
 # --- 1. Docker Desktop --------------------------------------------------------
@@ -153,6 +172,7 @@ if (Test-Path $envFile) {
   } elseif ($Https) {
     $content = $content -replace "(?m)^#COMPOSE_FILE=docker-compose.yml:compose.https.yml$", "COMPOSE_FILE=docker-compose.yml:compose.https.yml"
     $content = $content -replace "(?m)^PUBLIC_URL=.*$", "PUBLIC_URL=https://localhost"
+    $content = $content -replace "(?m)^STATION_NAMES=.*$", ("STATION_NAMES=" + ((Get-StationNames) -join ","))
   }
   # UTF-8 sans BOM : docker compose lit le fichier tel quel.
   [System.IO.File]::WriteAllText($envFile, $content, (New-Object System.Text.UTF8Encoding($false)))
@@ -195,12 +215,18 @@ if ($up) { Ok "API en ligne" } else { Warn "l'API ne répond pas encore — dock
 # n'en porte pas : l'API l'a alors tiré elle-même et écrit dans son journal.
 $founderCode = "voir : docker compose logs api | Select-String fondateur"
 $envText = Get-Content $envFile -Raw
+
+# Autorité de la station : ce que chaque poste installe une fois (README § 11.2).
+$caHint = ""
+if ((Get-EnvValue $envFile "COMPOSE_FILE" "") -match "compose\.https\.yml") {
+  $caHint = "`n  Certificat à installer sur chaque poste :  $url/api/station/iris-autorite.crt  (README § 11.2)`n  Adresses couvertes    :  $(Get-EnvValue $envFile "STATION_NAMES" "localhost")"
+}
 if ($envText -match "(?m)^FOUNDER_INITIAL_CODE=(\S+)") { $founderCode = $Matches[1] }
 
 Write-Host @"
 
   Poste de commandement :  $url$(if ($Domain) { "   (public : https://$Domain)" })
-  Depuis un autre poste :  la même adresse avec l'IP de la station (ipconfig) — pare-feu : autoriser le port $port en entrée (README § 11)
+  Depuis un autre poste :  la même adresse avec l'IP de la station (ipconfig) — pare-feu : autoriser le port $port en entrée (README § 11)$caHint
   Compte fondateur      :  m.zraib  /  code temporaire $founderCode  (station neuve ; à changer à la première connexion)
   État de la station    :  .\scripts\status.ps1
   Fond de carte         :  $mapHint

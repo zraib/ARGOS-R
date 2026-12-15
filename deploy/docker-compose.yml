@@ -14,7 +14,7 @@
 #   http://localhost            (ou http://<nom-ou-IP-de-la-station>)
 #
 # HTTPS (exposer la station au réseau ou à Internet sans relais tiers) :
-#   COMPOSE_FILE=docker-compose.yml:compose.https.yml         certificat auto-signé
+#   COMPOSE_FILE=docker-compose.yml:compose.https.yml         certificat de la station (STATION_NAMES)
 #   COMPOSE_FILE=docker-compose.yml:compose.letsencrypt.yml   certificat public (DOMAIN)
 # dans .env — voir README.md § 11.
 #

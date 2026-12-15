@@ -75,7 +75,7 @@ quelqu'un pour se présenter les uns aux autres.
    servi aux postes par `GET /comms/voice`.
 10. **Le micro exige HTTPS** (ou la station elle-même en `localhost`) : c'est
     la règle des navigateurs. Sans elle, l'écran dit pourquoi on ne peut pas
-    entrer. Le déploiement HTTPS existant (`compose.https.yml`) suffit.
+    entrer. Le déploiement HTTPS (`compose.https.yml`, ADR 0031) suffit.
 11. **Le poste dit qui parle** en mesurant localement le niveau de chaque voix
     reçue et de la sienne ; rien de cela ne passe par le serveur. Le micro
     coupé, lui, est annoncé aux autres par le serveur.

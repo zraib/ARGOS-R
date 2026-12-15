@@ -4,7 +4,7 @@ $deploy = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 docker compose --project-directory $deploy ps
 # Adresse locale de la station : https si .env active un des empilements HTTPS
 # (compose.https.yml / compose.letsencrypt.yml — README § 11), sinon http. Le
-# certificat auto-signé est accepté pour les sondes de ce script seulement.
+# certificat de la station est accepté pour les sondes de ce script seulement.
 function Get-EnvValue([string]$file, [string]$key, [string]$default) {
   if (-not (Test-Path $file)) { return $default }
   $line = Get-Content $file | Where-Object { $_ -match "^\s*$key=(.*)$" } | Select-Object -Last 1
@@ -25,6 +25,14 @@ $envFile = Join-Path $deploy ".env"
 $url = Get-StationUrl $envFile
 Write-Host "`nSanté de l'API ($url) :"
 try { (Invoke-WebRequest -UseBasicParsing "$url/api/health").Content } catch { Write-Host "  injoignable : $_" }
+# Certificat de la station (compose.https.yml) : noms couverts, échéance et
+# empreinte de l'autorité — à comparer avec celle que le poste affiche avant de
+# l'installer (README § 11.2).
+if ((Get-EnvValue $envFile "COMPOSE_FILE" "") -match "compose\.https\.yml") {
+  Write-Host ""
+  docker compose --project-directory $deploy run --rm --no-deps certificats etat
+  Write-Host "  à installer : $url/api/station/iris-autorite.crt"
+}
 # Tuiles : seulement en fond de carte souverain (MAP_TILES dans .env) ; en
 # externe, le navigateur appelle les fournisseurs et la station n'en sert pas.
 $mapMode = "external"
