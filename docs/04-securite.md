@@ -420,16 +420,23 @@ Exigences du `MASTER_PLAN.md` §4.3 :
   d'heure → `429`), tunnel ou pas.
 - **Aucun secret dans le dépôt.** `.env.example` sert de gabarit ; le secret de
   développement (`AUTH_DEV_SECRET`) doit être remplacé en production.
+- **Aucun jeton dans les journaux.** Le journal des requêtes (pino-http) masque
+  l'en-tête `Authorization`, les cookies (`Cookie`, `Set-Cookie`) et les
+  paramètres d'adresse qui portent un secret (`token`, `access_token`,
+  `password`…) : `[masqué]` à leur place (`common/logging/redact.ts`). Avant ce
+  masque, le jeton de chaque compte s'écrivait en clair à chaque requête, lisible
+  par quiconque lisait les journaux du conteneur.
 - Aucune nouvelle dépendance runtime sans [ADR](adr/README.md).
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**1080 tests, 123 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**1082 tests, 124 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
 | Suite | Ce qu'elle refuse de laisser passer |
 | --- | --- |
+| `common/logging/redact.spec.ts` | un jeton de session, un cookie ou un jeton passé dans l'adresse écrit en clair dans le journal des requêtes |
 | `iam/authz.spec.ts` | 401 sans jeton, permissions résolues depuis le rôle, 403 sur accès non autorisé, intégrité de la chaîne d'audit |
 | `iam/authz-coverage.spec.ts` | **toute route sans marqueur d'accès** (`@RequirePermission` / `@SelfService` / `@Public`) |
 | `iam/keycloak.spec.ts` | **le mode production** : RS256 vérifié contre un JWKS (joué par un serveur local avec une clé générée), émetteur et audience contrôlés, expiration, autre clé et HS256 refusés, rôle ARGOS résolu depuis `realm_access.roles` ; hors mode dev l'API ne fabrique aucun jeton |

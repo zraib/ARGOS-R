@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { LoggerModule } from "nestjs-pino";
+import { httpLogRedaction } from "@/common/logging/redact";
 import configuration from "@/config/configuration";
 import { JwtAuthGuard } from "@/common/guards/jwt-auth.guard";
 import { PermissionsGuard } from "@/common/guards/permissions.guard";
@@ -41,6 +42,8 @@ import { TriageModule } from "@/modules/triage/triage.module";
       pinoHttp: {
         transport: process.env.NODE_ENV === "production" ? undefined : { target: "pino-pretty", options: { singleLine: true } },
         autoLogging: true,
+        // Jamais de jeton de session ni de cookie en clair dans le journal.
+        ...httpLogRedaction(),
       },
     }),
     DatabaseModule,

@@ -331,37 +331,82 @@ export interface HospinetSummaryResult {
   fallback: boolean;
   /** Erreur éventuelle (debug). Vide quand ok. */
   error?: string;
+  /** La demande a été annulée par l'écran (faits remplacés, page quittée) : rien à afficher. */
+  aborted?: boolean;
 }
 
 /**
- * Génère le paragraphe de synthèse du réseau Hospinet.
- * D'abord en LLM local si dispo ; sinon `generateSummaryFallback`, écrit avec
- * la formulation reçue (`wording`).
+ * Ce qui change la synthèse : les faits, sans l'heure de leur calcul. Deux
+ * jeux de faits de même clé donnent la même synthèse ; l'écran ne redemande
+ * le modèle que quand la clé change.
+ */
+export function summaryKey(f: HospinetFacts): string {
+  const { generatedAt: _at, ...rest } = f;
+  return JSON.stringify(rest);
+}
+
+/**
+ * Attentes avant de réessayer quand le serveur répond « deux demandes déjà en
+ * cours pour ce compte » (429) : une question au Copilot ou un autre onglet
+ * occupe la place, elle se libère vite. Au-delà, le calcul direct reste.
+ */
+export const BUSY_RETRY_MS: readonly number[] = [1_500, 4_000];
+
+/** Attend `ms`, ou moins si `signal` s'interrompt. */
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    }
+    signal?.addEventListener("abort", done, { once: true });
+  });
+}
+
+/** Options d'une demande de synthèse. */
+export interface SummaryOptions {
+  /** Interrompt la demande en cours (le serveur libère aussitôt la place du compte). */
+  signal?: AbortSignal;
+  /** Attentes entre deux essais quand le compte est occupé (tests : `[]` ou `[0]`). */
+  busyRetryMs?: readonly number[];
+}
+
+/**
+ * Génère le paragraphe de synthèse à partir de faits déjà agrégés.
+ * D'abord par le modèle si l'API répond ; sinon `generateSummaryFallback`,
+ * écrit avec la formulation reçue (`wording`).
  * Toujours au moins une chaîne non vide (garantie).
  */
-export async function generateHospinetSummary(
-  hospitals: Hospital[],
-  fieldHosps: FieldHospital[],
-  wardsByHosp: WardsByHospital,
-  wording: SummaryWording,
-): Promise<HospinetSummaryResult> {
-  const facts = aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp);
+export async function summarizeHospinetFacts(facts: HospinetFacts, wording: SummaryWording, opts: SummaryOptions = {}): Promise<HospinetSummaryResult> {
   const fallbackText = generateSummaryFallback(facts, wording);
 
   if (!AI_ENABLED) {
     return { text: fallbackText, fallback: true, error: "IA désactivée (feature flag)" };
   }
 
+  const retries = opts.busyRetryMs ?? BUSY_RETRY_MS;
+  const prompt = factsToUserPrompt(facts);
   try {
-    const res = await runAssistantTask("hospinet-summary", factsToUserPrompt(facts));
-    if (!res.ok || !res.text) {
-      return { text: fallbackText, fallback: true, error: res.error ?? "LLM sans réponse" };
+    for (let attempt = 0; ; attempt++) {
+      const res = await runAssistantTask("hospinet-summary", prompt, opts.signal);
+      if (opts.signal?.aborted) return { text: fallbackText, fallback: true, error: "annulé", aborted: true };
+      if (res.busy && attempt < retries.length) {
+        await pause(retries[attempt], opts.signal);
+        if (opts.signal?.aborted) return { text: fallbackText, fallback: true, error: "annulé", aborted: true };
+        continue;
+      }
+      if (!res.ok || !res.text) {
+        return { text: fallbackText, fallback: true, error: res.error ?? "LLM sans réponse" };
+      }
+      const extracted = extractTextBlock(res.text);
+      if (!sanitizeHospinetSummary(extracted, facts)) {
+        return { text: fallbackText, fallback: true, error: "Sanction anti-dérive : lexique interdit ou peu de chiffres conformes" };
+      }
+      return { text: extracted, fallback: false };
     }
-    const extracted = extractTextBlock(res.text);
-    if (!sanitizeHospinetSummary(extracted, facts)) {
-      return { text: fallbackText, fallback: true, error: "Sanction anti-dérive : lexique interdit ou peu de chiffres conformes" };
-    }
-    return { text: extracted, fallback: false };
   } catch (e) {
     return {
       text: fallbackText,
@@ -369,4 +414,17 @@ export async function generateHospinetSummary(
       error: e instanceof Error ? e.message : "runtime",
     };
   }
+}
+
+/**
+ * Génère le paragraphe de synthèse du réseau Hospinet (agrège puis rédige).
+ */
+export async function generateHospinetSummary(
+  hospitals: Hospital[],
+  fieldHosps: FieldHospital[],
+  wardsByHosp: WardsByHospital,
+  wording: SummaryWording,
+  opts: SummaryOptions = {},
+): Promise<HospinetSummaryResult> {
+  return summarizeHospinetFacts(aggregateHospitalsFacts(hospitals, fieldHosps, wardsByHosp), wording, opts);
 }
