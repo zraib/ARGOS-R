@@ -68,12 +68,13 @@ export function UserMenu() {
         className="flex items-center gap-2.5 rounded-lg py-1 pe-1.5 ps-1 transition-colors hover:bg-surface-3"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${sh.top_account} — ${nom}`}
       >
-        <Avatar nom={nom} photo={sessionUser?.photo} size={32} />
-        <span className="hidden min-w-0 text-start xl:block">
+        <span aria-hidden className="shrink-0"><Avatar nom={nom} photo={sessionUser?.photo} size={32} /></span>
+        {/* Sous `xl`, le nom n'est plus à l'écran mais reste lu : c'est lui qui nomme le bouton. */}
+        <span className="sr-only text-start xl:not-sr-only xl:min-w-0">
           <span className="block max-w-[150px] truncate text-xs font-semibold leading-tight text-fg">{nom}</span>
           <span className="block max-w-[150px] truncate text-[11px] leading-tight text-fg-3">{m.roles[role]}</span>
+          <span className="sr-only"> — {sh.top_account}</span>
         </span>
         <Icon
           path={UI_ICONS.chevronDown}

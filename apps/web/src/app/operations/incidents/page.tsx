@@ -276,7 +276,7 @@ export default function IncidentsPage() {
     <Link
       href={incidentHref(i.id)}
       title={t.idash_title}
-      className={`whitespace-nowrap font-mono text-xs text-fg-2 underline-offset-2 hover:text-accent hover:underline ${touch ? "-my-[15px] inline-block py-[15px]" : ""}`}
+      className={`whitespace-nowrap font-mono text-xs text-fg-2 underline-offset-2 hover:text-accent hover:underline ${touch ? "-my-[15px] inline-block py-[15px]" : "inline-flex min-h-6 items-center"}`}
     >
       {i.id}
     </Link>
@@ -284,7 +284,7 @@ export default function IncidentsPage() {
   // Nom : avec sous-incidents → déplie l'arborescence ; sinon → fiche détaillée.
   const nameButton = (i: Incident, subCount: number, isOpen: boolean): ReactNode => (
     <button
-      className="group flex min-w-0 items-start gap-1.5 text-start text-sm font-medium text-fg max-lg:-my-3 max-lg:py-3"
+      className="group flex min-w-0 items-start gap-1.5 text-start text-sm font-medium text-fg max-lg:-my-3 max-lg:py-3 lg:py-0.5"
       aria-expanded={subCount > 0 ? isOpen : undefined}
       onClick={() => (subCount > 0 ? toggleExpand(i.id) : setViewInc(i))}
     >

@@ -91,7 +91,8 @@ export function TopBar() {
         href={HOME_HREF}
         // Le logo ramène au globe ET rouvre la fenêtre des sections.
         onClick={openLauncher}
-        aria-label={sh.top_home}
+        // Le nom lu commence par le texte affiché : on le dit à voix haute pour l'activer.
+        aria-label={`${t.app} — ${sh.top_home}`}
         aria-current={pathname === HOME_HREF ? "page" : undefined}
         className="flex shrink-0 items-center gap-2.5 rounded-lg py-1 pe-2 ps-1 transition-colors hover:bg-surface-3"
       >

@@ -255,7 +255,7 @@ export default function RepartitionPage() {
   const commitmentPill = (x: Commitment) => (x.order ? stateOf(x.order) : <Pill tone="blue" label={tpl(c.on_incident, { ids: x.incidentIds.join(", ") })} />);
 
   const rowBase = "group flex w-full items-start gap-3 border-s-2 px-4 py-2.5 text-start transition-colors max-lg:min-h-[44px]";
-  const rowCls = (active: boolean) => `${rowBase} ${active ? "border-accent bg-accent/10" : "border-transparent hover:bg-surface-2"}`;
+  const rowCls = (active: boolean) => `${rowBase} ${active ? "border-accent bg-accent/5" : "border-transparent hover:bg-surface-2"}`;
   const groupHead = "sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-surface-2 px-4 py-1.5";
   // Texte de second rang d'une ligne : un cran plus foncé sur la ligne choisie, dont le fond est teinté.
   const sub = (active: boolean) => (active ? "text-fg-2" : "text-fg-3");

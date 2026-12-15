@@ -106,14 +106,13 @@ export default function WorkOrdersPage() {
   const tile = (v: number | undefined) => (v === undefined ? "—" : v);
   const openLabel = (o: OrderSnapshot) => tpl(c.open_named, { id: o.id });
 
-  /** Carte d'un bon : toute la carte ouvre sa fiche. `status` l'ajoute là où la colonne ne le dit pas. */
+  /** Carte d'un bon : toute la carte ouvre sa fiche, et son texte entier (priorité, échéance) la nomme à voix haute. `status` l'ajoute là où la colonne ne le dit pas. */
   const card = (w: OrderSnapshot, status = false) => {
     const p = PRIORITY[w.priority];
     return (
       <button
         type="button"
         onClick={() => setSelId(w.id)}
-        aria-label={`${openLabel(w)} — ${w.subject}`}
         className="carte flex w-full flex-col gap-2 p-3 text-start transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-raised"
       >
         <span className="flex w-full items-center justify-between gap-2">

@@ -22,7 +22,8 @@ export function LanguageMenu() {
   usePopover({ open, close: () => setOpen(false), root: ref, trigger: buttonRef, menu: true });
 
   const current = LANGUAGES.find((l) => l.id === lang);
-  const label = `${a.lang_label} — ${current?.name ?? lang}`;
+  // Le code affiché (« FR ») fait partie du nom lu par les lecteurs d'écran.
+  const label = `${lang.toUpperCase()} — ${a.lang_label} — ${current?.name ?? lang}`;
 
   return (
     <div ref={ref} className="relative shrink-0">
