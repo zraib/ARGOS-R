@@ -441,7 +441,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**1148 tests, 133 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**1151 tests, 133 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 

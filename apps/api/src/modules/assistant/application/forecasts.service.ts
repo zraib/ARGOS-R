@@ -138,10 +138,11 @@ export class ForecastsService {
   situationForecast(): SituationForecast {
     const signature = this.signature();
     if (this.situation?.signature === signature) {
+      const { predictions, risquesProchaines } = this.rulesSituation(signature);
       return {
         // Les chiffres viennent des règles, recalculés à l'heure de la lecture :
         // ceux gardés avec la synthèse annonçaient des heures déjà passées.
-        awareness: { ...this.situation.value, predictions: this.rulesSituation(signature).predictions },
+        awareness: { ...this.situation.value, predictions, risquesProchaines },
         origin: "ai_model",
         model: this.situation.model,
         pending: false,

@@ -205,16 +205,16 @@ Retourne UNIQUEMENT un objet JSON valide (pas de texte, pas de markdown) :
 {
   "scoreGlobal": 0..100,
   "synthese": "1 PHRASE ≤ 180 car. Style court, actionnable.",
-  "facteursCritiques": [ { "label", "type":"capacite|saturation|blocage|evenement|materiel", "impact":"haut|moyen|faible", "value"?:string|number } ] (4..6),
-  "risquesProchaines": [ { "horizon":"2h|6h|24h", "type", "niveau":"faible|modere|eleve|critique", "probabilitePct":0..100, "zone" } ] (3 — horizons distincts)
+  "facteursCritiques": [ { "label", "type":"capacite|saturation|blocage|evenement|materiel", "impact":"haut|moyen|faible", "value"?:string } ] (4..6)
 }
 
 RÈGLES :
-- AUCUNE INVENTION. Tous chiffres 100% données du contexte.
-- "label", "type" d'un risque et "zone" sont des textes français lus par un officier (« Surcharge hospitalière »), jamais des identifiants (« surcharge_hospitaliere »).
+- AUCUNE INVENTION : seulement ce que dit le contexte.
+- AUCUN CHIFFRE dans "synthese" ni dans "value" : IRIS compte et affiche les nombres à côté.
+- "label" est un texte français lu par un officier (« Surcharge hospitalière »), jamais un identifiant (« surcharge_hospitaliere »). "value" est le lieu, l'établissement ou l'unité du contexte, en 40 caractères au plus.
 - scoreGlobal : 0-19 calme, 20-44 surveillance, 45-74 vigilance, 75-100 alerte rouge.
-- Synthèse = CITER nb incidents ouverts/critiques + 1 point critique.
-- IRIS calcule lui-même les points chauds et les capacités : ne les renvoie pas.`;
+- Synthèse = la situation en clair + LE point critique et son lieu.
+- IRIS calcule lui-même les points chauds, les capacités et les risques imminents : ne les renvoie pas.`;
 
 /** Langues de réponse du Copilot (celle de la session de l'opérateur). */
 export type AssistantLang = "fr" | "en" | "ar";
