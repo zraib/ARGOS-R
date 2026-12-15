@@ -2,7 +2,7 @@
 
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { kindLabel } from "@/lib/hospitals";
 import { useHospitalWards } from "@/lib/useHospitalWards";
@@ -16,8 +16,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import {
   aggregateHospitalsFacts,
-  generateHospinetSummary,
   generateSummaryFallback,
+  summarizeHospinetFacts,
+  summaryKey,
   type SummaryWording,
 } from "@/lib/ai/llmHospinetSummary";
 import { fmtInt, fmtPct, occLabelKey, occLevel, type ExpandedKey, type KpiProps } from "@/components/health/parts/shared";
@@ -32,6 +33,15 @@ import { HealthGlyph } from "@/components/health/HealthGlyph";
 import { LOAD_FILL, LOAD_TEXT, LOAD_TONE } from "@/components/responsibility/Shared";
 
 const END = "block text-end";
+
+/**
+ * Délai de calme avant de demander la synthèse au modèle. À l'ouverture, les
+ * hôpitaux, les hôpitaux de campagne puis les services arrivent l'un après
+ * l'autre : chaque arrivée change les faits. Sans ce délai, l'écran envoyait
+ * une demande par arrivée, la troisième était refusée (deux demandes en cours
+ * par compte) et ce refus s'affichait « hors ligne ».
+ */
+const SETTLE_MS = 700;
 
 /**
  * Vue d'ensemble du réseau : la synthèse en un paragraphe, ses repères
@@ -73,33 +83,50 @@ export function HospinetIAPanel() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [expanded, setExpanded] = useState<ExpandedKey>(null);
 
-  // Le calcul direct s'affiche tout de suite ; le modèle local le remplace s'il répond.
+  // Le calcul direct s'affiche tout de suite ; le modèle local le remplace s'il
+  // répond. Une seule demande à la fois : quand les faits changent, la demande
+  // en cours est annulée (le serveur libère la place du compte) et la suivante
+  // part une fois les données posées.
+  const factsKey = useMemo(() => summaryKey(facts), [facts]);
+  const latest = useRef({ facts, wording });
   useEffect(() => {
-    let alive = true;
-    setText(fallback);
-    setIsFallback(true);
-    setBusy(true);
-    void (async () => {
-      const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp, wording);
-      if (!alive) return;
-      setText(res.text);
-      setIsFallback(res.fallback);
-      setError(res.error);
-      setBusy(false);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [hospitals, fieldHosps, wardsByHosp, fallback, wording]);
+    latest.current = { facts, wording };
+  }, [facts, wording]);
+  const pending = useRef<AbortController | null>(null);
 
-  async function refresh() {
-    if (busy) return;
-    setBusy(true);
-    const res = await generateHospinetSummary(hospitals, fieldHosps, wardsByHosp, wording);
+  async function ask(signal: AbortSignal) {
+    const res = await summarizeHospinetFacts(latest.current.facts, latest.current.wording, { signal });
+    if (signal.aborted || res.aborted) return;
     setText(res.text);
     setIsFallback(res.fallback);
     setError(res.error);
     setBusy(false);
+  }
+
+  useEffect(() => {
+    pending.current?.abort();
+    const ctrl = new AbortController();
+    pending.current = ctrl;
+    setIsFallback(true);
+    setError(undefined);
+    setBusy(true);
+    const timer = setTimeout(() => void ask(ctrl.signal), SETTLE_MS);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+    // `ask` lit les faits du moment par `latest` : seule la clé des faits relance.
+  }, [factsKey]);
+  // Page quittée : la demande lancée par « Régénérer » s'arrête aussi.
+  useEffect(() => () => pending.current?.abort(), []);
+
+  function refresh() {
+    if (busy) return;
+    pending.current?.abort();
+    const ctrl = new AbortController();
+    pending.current = ctrl;
+    setBusy(true);
+    void ask(ctrl.signal);
   }
 
   const freePct = facts.lits > 0 ? Math.round((facts.free / facts.lits) * 100) : 0;
@@ -126,7 +153,7 @@ export function HospinetIAPanel() {
         actions={
           <>
             {!busy && <Pill tone={isFallback ? "gray" : "blue"} label={isFallback ? s.ia_source_local : s.ia_source_ai} />}
-            <button type="button" onClick={() => void refresh()} disabled={busy} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
+            <button type="button" onClick={refresh} disabled={busy} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
               <Icon path={UI_ICONS.refresh} size={14} className={busy ? "animate-spin motion-reduce:animate-none" : ""} />
               <span className="max-sm:sr-only">{busy ? t.hn_ia_loading : t.hn_ia_regenerate}</span>
             </button>

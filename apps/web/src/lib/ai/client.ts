@@ -70,8 +70,14 @@ export type AssistantTask = "incident-draft" | "incident-paraphrase" | "hospinet
  * (runtime injoignable, délai, droit refusé, deux demandes déjà en cours…).
  * L'écran garde alors sa version calculée sans modèle.
  */
-export async function runAssistantTask(task: AssistantTask, prompt: string, signal?: AbortSignal): Promise<AssistantAnswer> {
-  const failed = (error: string): AssistantAnswer => ({ ok: false, text: "", model: "", error, durationMs: 0 });
+/** Réponse d'une tâche, avec ce que le poste sait en plus de l'échec. */
+export type AssistantTaskResult = AssistantAnswer & {
+  /** Le compte a déjà deux demandes en cours (429) : réessayer un peu plus tard. */
+  busy?: boolean;
+};
+
+export async function runAssistantTask(task: AssistantTask, prompt: string, signal?: AbortSignal): Promise<AssistantTaskResult> {
+  const failed = (error: string): AssistantTaskResult => ({ ok: false, text: "", model: "", error, durationMs: 0 });
   try {
     const res =
       task === "incident-draft" || task === "incident-paraphrase"
@@ -80,7 +86,8 @@ export async function runAssistantTask(task: AssistantTask, prompt: string, sign
           ? await api.summarizeHospinet(prompt, signal)
           : await api.justifyHospitals(prompt, signal);
     if (res.data) return res.data;
-    return failed(apiError(res.error, res.response.status));
+    const status = res.response.status;
+    return { ...failed(apiError(res.error, status)), ...(status === 429 ? { busy: true } : {}) };
   } catch (e) {
     if (signal?.aborted) return { ...failed("annulé"), error: "annulé" };
     return failed(e instanceof Error ? e.message : "API injoignable");
