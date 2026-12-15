@@ -83,6 +83,8 @@ export type TriageMoveBody = Json<NonNullable<paths["/api/triage/victims/{id}/st
 export type NewIcsFormBody = Json<NonNullable<paths["/api/ics"]["post"]["requestBody"]>>;
 export type IcsContentBody = Json<NonNullable<paths["/api/ics/{id}"]["patch"]["requestBody"]>>;
 export type IcsStatusBody = Json<NonNullable<paths["/api/ics/{id}/status"]["post"]["requestBody"]>>;
+export type NewNeedBody = Json<NonNullable<paths["/api/dispatch/needs"]["post"]["requestBody"]>>;
+export type ServeNeedBody = Json<NonNullable<paths["/api/dispatch/needs/{id}/serve"]["post"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -340,7 +342,6 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.DELETE("/api/equipment-parks/{id}/items/{eid}", { params: { path: { id, eid } } }),
     getFieldHospitals: () => client.GET("/api/field-hospitals"),
     getFeed: () => client.GET("/api/feed"),
-    getDispatchQueue: () => client.GET("/api/dispatch/queue"),
     getDispatchMovements: () => client.GET("/api/dispatch/movements"),
     getCatalog: () => client.GET("/api/catalog"),
     /** Analytique de la station : délais sur 30 jours, tendance, utilisation, saturation, issues du triage. */
@@ -472,6 +473,18 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/ics/{id}/status", { params: { path: { id } }, body: { status } }),
     /** Retire un formulaire ouvert en double — Super Administrateur (`ics:delete`). */
     deleteIcsForm: (id: string) => client.DELETE("/api/ics/{id}", { params: { path: { id } } }),
+
+    // --- file du répartiteur (ADR 0024) ---
+    /** Les besoins des incidents que le compte voit (permission `dispatch:view`). */
+    getDispatchNeeds: () => client.GET("/api/dispatch/needs"),
+    /** Inscrit un besoin pour un incident visible (`dispatch:create`). */
+    createDispatchNeed: (body: NewNeedBody) => client.POST("/api/dispatch/needs", { body }),
+    /** Sert un besoin : émet un ordre vers l'unité (`dispatch:update` et `missions:create`). */
+    serveDispatchNeed: (id: string, body: ServeNeedBody) =>
+      client.POST("/api/dispatch/needs/{id}/serve", { params: { path: { id } }, body }),
+    /** Annule un besoin qui attend, motif à l'appui (`dispatch:update`). */
+    cancelDispatchNeed: (id: string, reason: string) =>
+      client.POST("/api/dispatch/needs/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

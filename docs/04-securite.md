@@ -424,7 +424,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**896 tests, 98 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**931 tests, 102 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -453,7 +453,8 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `triage/http/triage.authz.spec.ts` · `triage/application/triage.service.spec.ts` | 401 sans jeton, lecture refusée sans `triage:view`, point ou fiche sans `triage:create`, nouveau tri, déplacement ou point changé sans `triage:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; étiquette déjà prise, point fermé, passage hors de la table, nouveau tri d'une victime partie, point retiré avec des fiches (409) ; évacuation sans destination (400) |
 | `ics/http/ics.authz.spec.ts` · `ics/application/ics.service.spec.ts` | 401 sans jeton, lecture refusée sans `ics:view`, formulaire ouvert sans `ics:create`, rédaction ou changement d'état sans `ics:update`, retrait par un autre que le Super Administrateur ; formulaire d'un incident hors de la portée du compte (404, en lecture comme en écriture), TACOM ou cellule bleue non déployés qui ne voient rien ; auteur et heure pris de la session et du serveur, champ en trop ou rubrique inconnue du type refusés (400) ; passage d'état hors de la table, formulaire approuvé modifié (409) ; formulaires retirés avec leur incident |
 | `analytics/http/analytics.authz.spec.ts` · `iam/domain-reads.spec.ts` | 401 sans jeton, analytique refusée (403) sans `analytics:view` ; analytique absente du catalogue ; la permission de `GET /analytics` recopiée à l'identique par le poste |
-| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` · `analytics/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
+| `dispatch/http/dispatch.authz.spec.ts` · `dispatch/application/dispatch.service.spec.ts` | 401 sans jeton, lecture refusée sans `dispatch:view`, besoin inscrit sans `dispatch:create`, annulé sans `dispatch:update`, servi sans `dispatch:update` et `missions:create` ; besoin d'un incident hors de la portée du compte (404, en lecture comme en écriture) ; auteur et heure pris de la session et du serveur, champ en trop refusé (400) ; besoin déjà servi ou annulé, unité déjà engagée (409), et dans ces cas aucun ordre émis ; besoin remis dans la file quand l'unité refuse l'ordre ou que son émetteur la relève |
+| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` · `analytics/architecture.spec.ts` · `dispatch/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
 
 **Ajouter une route sensible sans `@RequirePermission` n'est plus seulement une
 régression de sécurité : c'est un test rouge.**

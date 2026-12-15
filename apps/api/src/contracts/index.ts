@@ -25,7 +25,6 @@ import type {
   MissingSitreps,
   MorgueSite,
   MortuaryRecord,
-  QueueItem,
   Shelter,
   Sitrep,
   SitrepList,
@@ -91,6 +90,7 @@ import type { PlansRegisterView } from "@/modules/plans/application/plans.servic
 import type { TriageBoardView } from "@/modules/triage/application/triage.service";
 import type { IcsBoardView } from "@/modules/ics/application/ics.service";
 import type { AnalyticsView } from "@/modules/analytics/application/analytics.service";
+import type { DispatchBoardView } from "@/modules/dispatch/application/dispatch.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -132,6 +132,7 @@ export interface ContractTypes {
   Hospital: Hospital;
   HospitalWard: HospitalWard;
   IcsBoardView: IcsBoardView;
+  DispatchBoardView: DispatchBoardView;
   Incident: Incident;
   IncidentDashboard: IncidentDashboard;
   IncidentDeleted: IncidentDeleted;
@@ -156,7 +157,6 @@ export interface ContractTypes {
   PlansRegisterView: PlansRegisterView;
   PlumeView: PlumeView;
   Presence: Presence;
-  QueueItem: QueueItem;
   Reference: Reference;
   Responsible: Responsible;
   RiskEnvelope: RiskEnvelope;

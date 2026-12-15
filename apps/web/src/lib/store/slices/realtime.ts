@@ -202,6 +202,17 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().icsBoard) void get().loadIcs();
           return;
         }
+        if (e.kind === "dispatch") {
+          // Un besoin a été inscrit, servi, annulé, ou est revenu dans la file
+          // (son ordre est tombé) : même règle. Les engagements sont relus
+          // avec : un besoin revenu libère l'unité dont l'ordre est tombé, et
+          // l'écran ne doit pas la montrer encore engagée jusqu'au relevé suivant.
+          if (get().dispatchBoard) {
+            void get().loadDispatch();
+            void get().loadMissions();
+          }
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

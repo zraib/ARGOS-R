@@ -25,6 +25,7 @@ import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { DamageModule } from "@/modules/damage/damage.module";
 import { IcsModule } from "@/modules/ics/ics.module";
 import { AnalyticsModule } from "@/modules/analytics/analytics.module";
+import { DispatchModule } from "@/modules/dispatch/dispatch.module";
 import { PlansModule } from "@/modules/plans/plans.module";
 import { TriageModule } from "@/modules/triage/triage.module";
 
@@ -57,6 +58,7 @@ import { TriageModule } from "@/modules/triage/triage.module";
     TriageModule,
     IcsModule,
     AnalyticsModule,
+    DispatchModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis

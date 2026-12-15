@@ -536,16 +536,6 @@ export interface FeedItem {
   incidentId?: string;
 }
 
-export interface QueueItem {
-  id: string;
-  kind: "logistics" | "evac" | "shelter";
-  label: string;
-  incidentId: string;
-  target: [number, number];
-  type: Incident["type"];
-  urgency: "urgent" | "high" | "medium";
-}
-
 export interface TransportMovement {
   id: string;
   mission: string;

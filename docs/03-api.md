@@ -98,7 +98,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/dashboard/stats` | `dashboard:view` | Statistiques de commandement : évolution 30 j, gravité, bilan humain, saturation hospitalière, posture des unités |
 | `GET` | `/api/deployable-posts` | `incidents:update` | Comptes déployables, avec leur affectation courante. |
 | `GET` | `/api/dispatch/movements` | `dispatch:view` | Mouvements de transport en cours |
-| `GET` | `/api/dispatch/queue` | `dispatch:view` | File de dispatching (besoins entrants) |
 | `GET` | `/api/equipment-parks/{id}/items` | `equipment:view` | Parc d'équipement d'une unité |
 | `POST` | `/api/equipment-parks/{id}/items` | `equipment:create` | Ajouter un article — dans SON parc uniquement |
 | `DELETE` | `/api/equipment-parks/{id}/items/{eid}` | `equipment:archive` | Sortir un article du parc — dans SON parc uniquement |
@@ -320,6 +319,15 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `GET` | `/api/analytics` | `analytics:view` | Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage |
 
+## dispatch
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/dispatch/needs` | `dispatch:view` | Besoins de la file des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui en sont sortis |
+| `POST` | `/api/dispatch/needs` | `dispatch:create` | Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée |
+| `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:update` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
+| `POST` | `/api/dispatch/needs/{id}/serve` | `dispatch:update` | Servir un besoin : émettre un ordre vers une unité libre, et sortir le besoin de la file |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -333,7 +341,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-158 chemins · 197 opérations · 20 groupes.
+160 chemins · 200 opérations · 21 groupes.
 
 ## Modifier le contrat
 

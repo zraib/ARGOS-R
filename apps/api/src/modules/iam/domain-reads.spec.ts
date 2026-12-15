@@ -8,7 +8,7 @@ import { ROLES, roleHasPermission, type Permission } from "@/shared/permissions"
 // ============================================================================
 // Lectures du domaine — la permission que chaque route exige.
 //
-// À l'ouverture d'une session, le poste relit dix-neuf routes d'un coup. Il
+// À l'ouverture d'une session, le poste relit dix-huit routes d'un coup. Il
 // n'envoie que celles que le rôle actif peut lire, d'après une table recopiée
 // de ce côté-ci (`DOMAIN_READS`, apps/web/src/lib/store/slices/domain.ts) : les
 // deux paquets ne s'importent pas, ce test tient l'accord. Si une route change
@@ -23,7 +23,6 @@ const LECTURES: [string, Permission | null][] = [
   ["/api/hospitals", "hospinet:view"],
   ["/api/field-hospitals", "hospinet:view"],
   ["/api/feed", "dashboard:view"],
-  ["/api/dispatch/queue", "dispatch:view"],
   ["/api/dispatch/movements", "dispatch:view"],
   ["/api/catalog", null],
   ["/api/comms", "comms:view"],

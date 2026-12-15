@@ -93,7 +93,7 @@ apps/web/src/
     ├── store/slices/         session · ui · domain · seismic · map · missions
     │                         · nrbc · realtime · ai · aviation · chat · flood
     │                         · fire · wards · orsec · damage · plans
-    │                         · triage · ics
+    │                         · triage · ics · dispatch
     ├── api.ts · config.ts    accès API (jeton, base) et configuration
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
     ├── i18n/                 translations.{fr,en,ar} (cœur), modules.{fr,en,ar},
@@ -161,7 +161,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/incidents/[id]` | tableau de bord d'une opération |
 | `/operations/situation` | situation nationale, évolution |
 | `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, séismes, météo |
-| `/operations/repartition` | répartiteur : recommandations explicables |
+| `/operations/repartition` | répartiteur : recommandations explicables ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, l'annuler avec motif ; un besoin revient quand son ordre tombe), besoins sortis de la file (ADR 0024) |
 | `/operations/triage` | triage de masse tenu par le serveur : compteurs START déduits des fiches, parcours des victimes, points de tri (ouvrir, fermer, renommer), une fiche par étiquette (enregistrer, retrier, évacuer, admettre, laisser libre), historique de chaque fiche (ADR 0021) |
 | `/operations/bons-de-travail` | bons de travail |
 | `/operations/dommages` | relevé des dommages (EMS-98) tenu par le serveur : fiches ouvertes et réévaluées par les agents sur le terrain, historique de chaque bâtiment (ADR 0019) |
@@ -183,7 +183,7 @@ L'assistant IA n'a pas d'écran : c'est la fenêtre flottante (⌘K).
 
 ## 4. Store
 
-Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **quinze
+Un seul magasin **Zustand** (`useArgos`), mais assemblé à partir de **vingt
 tranches** typées (`lib/store/slices/*.ts`), chacune exportant son interface et
 son `StateCreator` ; `ArgosState` est leur réunion. Une tranche voit tout l'état
 par `set`/`get` mais **n'importe jamais une autre tranche** — elles ne
@@ -209,6 +209,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `plans` | registre des plans lu sur l'API et ses gestes (inscrire, modifier, changer d'état, déclencher, lever, retirer) ; relu sur l'événement temps réel `plans` (ADR 0020) |
 | `triage` | triage lu sur l'API et ses gestes (ouvrir, fermer, renommer, retirer un point ; enregistrer, retrier, faire avancer, retirer une fiche) ; relu sur l'événement temps réel `triage` (ADR 0021) |
 | `ics` | formulaires ICS lus sur l'API et leurs gestes (ouvrir, rédiger, soumettre, approuver, renvoyer, rouvrir, retirer) ; relus sur l'événement temps réel `ics` (ADR 0022) |
+| `dispatch` | file du répartiteur lue sur l'API et ses gestes (inscrire, servir, annuler un besoin) ; servir relit les engagements ; relue avec les engagements sur l'événement temps réel `dispatch` (ADR 0024) |
 | `damage` | relevé des dommages lu sur l'API et ses gestes (ouvrir, réévaluer, retirer) ; relu sur l'événement temps réel `damage` (ADR 0019) |
 
 Les données du domaine sont chargées depuis l'API au montage, via le client

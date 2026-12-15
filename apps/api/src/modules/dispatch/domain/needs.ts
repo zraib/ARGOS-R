@@ -1,0 +1,412 @@
+// ============================================================================
+// IRIS — les besoins de la file du répartiteur
+//
+// Règles pures, sans NestJS ni stockage (ADR 0024).
+//
+// Un besoin est ce qu'une opération réclame : une évacuation, de la logistique,
+// de quoi tenir un abri. Il appartient à UN incident, porte une urgence et un
+// point où le servir (par défaut, celui de l'incident).
+//
+// Il vit peu de temps et finit d'une de deux façons :
+// - servi : une unité est engagée pour lui (un ordre part vers elle) ;
+// - annulé : la conduite le retire de la file, motif à l'appui (doublon, besoin
+//   couvert autrement, devenu sans objet).
+//
+// Un besoin servi n'est pas figé : si l'ordre qui le sert tombe (l'unité le
+// refuse, son émetteur la relève), le besoin revient dans la file. Sinon il
+// resterait « servi » par une unité qui n'y va pas.
+// ============================================================================
+
+/** Nature du besoin : logistique, évacuation sanitaire, abris. */
+export type NeedKind = "logistics" | "evac" | "shelter";
+export const NEED_KINDS: readonly NeedKind[] = ["logistics", "evac", "shelter"];
+
+/** Urgence, de la plus forte à la plus faible. */
+export type NeedUrgency = "urgent" | "high" | "medium";
+export const NEED_URGENCIES: readonly NeedUrgency[] = ["urgent", "high", "medium"];
+
+/** Où en est le besoin : dans la file, servi, annulé. */
+export type NeedStatus = "open" | "served" | "cancelled";
+export const NEED_STATUSES: readonly NeedStatus[] = ["open", "served", "cancelled"];
+
+/** Pourquoi un besoin servi revient dans la file : l'ordre a été refusé, ou annulé. */
+export type NeedReopenCause = "declined" | "cancelled";
+export const NEED_REOPEN_CAUSES: readonly NeedReopenCause[] = ["declined", "cancelled"];
+
+/** Qui agit : le compte de la session, jamais un nom saisi dans la requête. */
+export interface NeedActor {
+  username: string;
+  /** Nom affiché au moment du geste (grade et nom). */
+  name: string;
+}
+
+/** L'engagement qui sert le besoin. */
+export interface NeedAssignment {
+  unitId: string;
+  /** Nom de l'unité au moment de l'engagement. */
+  unitName: string;
+  /** L'ordre émis vers l'unité (mission « M-… »). */
+  missionId: string;
+  /** Horodatage serveur (ISO 8601). */
+  at: string;
+  by: string;
+  byName: string;
+}
+
+/** Nature d'un geste de l'historique. */
+export type NeedEventKind = "created" | "served" | "cancelled" | "reopened";
+export const NEED_EVENT_KINDS: readonly NeedEventKind[] = ["created", "served", "cancelled", "reopened"];
+
+/** Un geste sur le besoin. */
+export interface NeedEvent {
+  kind: NeedEventKind;
+  /** Horodatage serveur (ISO 8601). */
+  at: string;
+  by: string;
+  byName: string;
+  /** Unité engagée (servi) ou dont l'ordre est tombé (revenu dans la file). */
+  unitId?: string;
+  /** L'ordre émis (servi) ou tombé (revenu dans la file). */
+  missionId?: string;
+  /** Pourquoi le besoin est revenu dans la file. */
+  cause?: NeedReopenCause;
+  /** Motif : de l'engagement, de l'annulation, ou du refus de l'unité. */
+  note?: string;
+}
+
+/** Un besoin de la file. */
+export interface DispatchNeed {
+  /** « REQ-<n> », attribué par le serveur. */
+  id: string;
+  kind: NeedKind;
+  urgency: NeedUrgency;
+  /** Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
+  label: string;
+  incidentId: string;
+  /** Où servir le besoin [longitude, latitude]. */
+  target: [number, number];
+  status: NeedStatus;
+  /** L'engagement en cours ; null tant que le besoin n'est pas servi. */
+  served: NeedAssignment | null;
+  /** Motif de l'annulation ; vide tant que le besoin n'est pas annulé. */
+  cancelNote: string;
+  /** Création (ISO 8601) et auteur. */
+  createdAt: string;
+  by: string;
+  byName: string;
+  /** Dernier geste (ISO 8601). */
+  updatedAt: string;
+  /** Gestes, du plus ancien au plus récent. */
+  history: NeedEvent[];
+  /** Besoin de démonstration (retiré quand `SEED_DEMO_DATA=off`). */
+  seeded?: boolean;
+}
+
+/** L'état tenu par le module. */
+export interface DispatchState {
+  needs: DispatchNeed[];
+  /** Compteur des identifiants attribués (jamais réutilisés). */
+  seq: number;
+}
+
+/** Création : ce qui est demandé, pour quel incident, avec quelle urgence ; le point est facultatif. */
+export interface NewNeedInput {
+  kind: unknown;
+  urgency: unknown;
+  label: unknown;
+  incidentId: unknown;
+  target?: unknown;
+}
+
+/** L'unité engagée et l'ordre émis vers elle. */
+export interface ServeInput {
+  unitId: string;
+  unitName: string;
+  missionId: string;
+  /** Motif de l'engagement, déjà validé (`reasonOf`). */
+  reason: string;
+}
+
+export const NEED_LIMITS = {
+  labelChars: 160,
+  /** Motifs (engagement, annulation). */
+  noteChars: 200,
+  /** Gestes gardés par besoin ; les plus anciens sortent au-delà (sauf la création). */
+  history: 30,
+  /** Besoins au plus sur la station. */
+  needs: 5000,
+} as const;
+
+export function emptyDispatchState(): DispatchState {
+  return { needs: [], seq: 0 };
+}
+
+/** Une saisie refusée : ce qui ne va pas, en une phrase. */
+export class NeedValidationError extends Error {}
+
+/** Le besoin (ou l'incident, ou l'unité) visé n'existe pas. */
+export class NeedNotFoundError extends Error {}
+
+/** Le geste n'a pas de sens dans l'état présent du besoin. */
+export class NeedStateError extends Error {}
+
+/** Espaces de tête et de queue retirés, blancs internes ramenés à un seul. */
+const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
+
+function kindOf(input: unknown): NeedKind {
+  if (!NEED_KINDS.includes(input as NeedKind)) throw new NeedValidationError(`Nature attendue : ${NEED_KINDS.join(", ")}.`);
+  return input as NeedKind;
+}
+
+function urgencyOf(input: unknown): NeedUrgency {
+  if (!NEED_URGENCIES.includes(input as NeedUrgency)) throw new NeedValidationError(`Urgence attendue : ${NEED_URGENCIES.join(", ")}.`);
+  return input as NeedUrgency;
+}
+
+function labelOf(input: unknown): string {
+  if (input !== undefined && typeof input !== "string") throw new NeedValidationError("L'objet du besoin est un texte.");
+  const label = clean(input);
+  if (!label) throw new NeedValidationError("L'objet du besoin est requis.");
+  if (label.length > NEED_LIMITS.labelChars) throw new NeedValidationError(`Objet : ${NEED_LIMITS.labelChars} caractères au plus.`);
+  return label;
+}
+
+/** Un motif obligatoire (engagement, annulation), nettoyé et borné. */
+export function reasonOf(input: unknown, what: string): string {
+  if (input !== undefined && typeof input !== "string") throw new NeedValidationError(`${what} : un texte est attendu.`);
+  const reason = clean(input);
+  if (!reason) throw new NeedValidationError(`${what} : requis.`);
+  if (reason.length > NEED_LIMITS.noteChars) throw new NeedValidationError(`${what} : ${NEED_LIMITS.noteChars} caractères au plus.`);
+  return reason;
+}
+
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Un point [longitude, latitude] valide. */
+export function isPoint(v: unknown): v is [number, number] {
+  return Array.isArray(v) && v.length === 2 && finite(v[0]) && finite(v[1]) && Math.abs(v[0]) <= 180 && Math.abs(v[1]) <= 90;
+}
+
+function targetOf(input: unknown, fallback: [number, number]): [number, number] {
+  if (input === undefined || input === null) return [fallback[0], fallback[1]];
+  if (!isPoint(input)) throw new NeedValidationError("Le point est [longitude, latitude], en degrés.");
+  return [input[0], input[1]];
+}
+
+/**
+ * Ajoute un geste à l'historique, dans sa limite. La création reste toujours
+ * en tête : c'est elle qui dit qui a inscrit le besoin.
+ */
+function withEvent(history: readonly NeedEvent[], event: NeedEvent): NeedEvent[] {
+  const next = [...history, event];
+  if (next.length <= NEED_LIMITS.history) return next;
+  const [first, ...rest] = next;
+  return first.kind === "created" ? [first, ...rest.slice(rest.length - (NEED_LIMITS.history - 1))] : next.slice(-NEED_LIMITS.history);
+}
+
+function find(state: DispatchState, id: string): number {
+  const index = state.needs.findIndex((n) => n.id === id);
+  if (index < 0) throw new NeedNotFoundError(`Besoin ${id} introuvable.`);
+  return index;
+}
+
+function replaceAt(state: DispatchState, index: number, need: DispatchNeed): DispatchState {
+  const needs = [...state.needs];
+  needs[index] = need;
+  return { ...state, needs };
+}
+
+/**
+ * Inscrit un besoin dans la file. L'incident a été vérifié par le cas d'usage
+ * (il existe, et le compte le voit), qui donne aussi son point : le domaine ne
+ * connaît pas les incidents.
+ */
+export function createNeed(
+  state: DispatchState,
+  input: NewNeedInput,
+  incidentPoint: [number, number],
+  actor: NeedActor,
+  at: string,
+  id: string,
+): DispatchState {
+  const kind = kindOf(input.kind);
+  const urgency = urgencyOf(input.urgency);
+  const label = labelOf(input.label);
+  const incidentId = clean(input.incidentId);
+  if (!incidentId) throw new NeedValidationError("L'incident est requis.");
+  const target = targetOf(input.target, incidentPoint);
+  if (state.needs.length >= NEED_LIMITS.needs) throw new NeedStateError(`La station tient ${NEED_LIMITS.needs} besoins au plus.`);
+  const need: DispatchNeed = {
+    id,
+    kind,
+    urgency,
+    label,
+    incidentId,
+    target,
+    status: "open",
+    served: null,
+    cancelNote: "",
+    createdAt: at,
+    by: actor.username,
+    byName: actor.name,
+    updatedAt: at,
+    history: [{ kind: "created", at, by: actor.username, byName: actor.name }],
+  };
+  return { ...state, needs: [...state.needs, need] };
+}
+
+/**
+ * Le besoin attend-il encore dans la file ? Vérifié AVANT d'émettre l'ordre
+ * qui le servira : un besoin déjà servi ou annulé ne fait partir aucun ordre.
+ */
+export function assertOpen(state: DispatchState, id: string): DispatchNeed {
+  const need = state.needs[find(state, id)];
+  if (need.status === "served") throw new NeedStateError(`Le besoin ${id} est déjà servi par ${need.served?.unitName || need.served?.unitId || "une unité"}.`);
+  if (need.status === "cancelled") throw new NeedStateError(`Le besoin ${id} est annulé.`);
+  return need;
+}
+
+/** Le besoin est servi : une unité est engagée, l'ordre est parti. */
+export function serveNeed(state: DispatchState, id: string, input: ServeInput, actor: NeedActor, at: string): DispatchState {
+  assertOpen(state, id);
+  const index = find(state, id);
+  const need = state.needs[index];
+  const served: NeedAssignment = { unitId: input.unitId, unitName: input.unitName, missionId: input.missionId, at, by: actor.username, byName: actor.name };
+  const event: NeedEvent = { kind: "served", at, by: actor.username, byName: actor.name, unitId: input.unitId, missionId: input.missionId, note: input.reason };
+  return replaceAt(state, index, { ...need, status: "served", served, updatedAt: at, history: withEvent(need.history, event) });
+}
+
+/** Le besoin quitte la file sans engagement, motif à l'appui. */
+export function cancelNeed(state: DispatchState, id: string, note: unknown, actor: NeedActor, at: string): DispatchState {
+  const index = find(state, id);
+  const need = state.needs[index];
+  if (need.status === "served") {
+    throw new NeedStateError(`Le besoin ${id} est servi par ${need.served?.unitName || need.served?.unitId || "une unité"} : relevez-la d'abord.`);
+  }
+  if (need.status === "cancelled") throw new NeedStateError(`Le besoin ${id} est déjà annulé.`);
+  const reason = reasonOf(note, "Motif de l'annulation");
+  const event: NeedEvent = { kind: "cancelled", at, by: actor.username, byName: actor.name, note: reason };
+  return replaceAt(state, index, { ...need, status: "cancelled", cancelNote: reason, updatedAt: at, history: withEvent(need.history, event) });
+}
+
+/**
+ * L'ordre qui servait un besoin est tombé (refusé par l'unité, annulé par son
+ * émetteur) : le besoin revient dans la file. Rend l'état tel quel (même
+ * objet) si aucun besoin servi n'attend cet ordre.
+ */
+export function reopenNeed(
+  state: DispatchState,
+  missionId: string,
+  cause: NeedReopenCause,
+  note: string,
+  actor: NeedActor,
+  at: string,
+): DispatchState {
+  const index = state.needs.findIndex((n) => n.status === "served" && n.served?.missionId === missionId);
+  if (index < 0) return state;
+  const need = state.needs[index];
+  const reason = clean(note).slice(0, NEED_LIMITS.noteChars);
+  const event: NeedEvent = {
+    kind: "reopened",
+    at,
+    by: actor.username,
+    byName: actor.name,
+    unitId: need.served?.unitId,
+    missionId,
+    cause,
+    ...(reason ? { note: reason } : {}),
+  };
+  return replaceAt(state, index, { ...need, status: "open", served: null, updatedAt: at, history: withEvent(need.history, event) });
+}
+
+/** Retire les besoins d'un incident supprimé ; rend le nombre retiré. */
+export function removeIncidentNeeds(state: DispatchState, incidentId: string): { state: DispatchState; removed: number } {
+  const needs = state.needs.filter((n) => n.incidentId !== incidentId);
+  return { state: needs.length === state.needs.length ? state : { ...state, needs }, removed: state.needs.length - needs.length };
+}
+
+/** Numéro d'un identifiant « REQ-<n> » (0 s'il n'en a pas). */
+export function needNumber(id: string): number {
+  return Number(/^REQ-(\d+)$/.exec(id)?.[1] ?? 0);
+}
+
+const URGENCY_RANK: Record<NeedUrgency, number> = { urgent: 0, high: 1, medium: 2 };
+
+/**
+ * L'ordre de la file : d'abord les besoins qui attendent, le plus urgent en
+ * tête puis celui qui attend depuis le plus longtemps ; ensuite ceux qui en
+ * sont sortis, le plus récent d'abord.
+ */
+export function compareNeeds(a: DispatchNeed, b: DispatchNeed): number {
+  const openA = a.status === "open";
+  const openB = b.status === "open";
+  if (openA !== openB) return openA ? -1 : 1;
+  if (openA) {
+    return URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency] || a.createdAt.localeCompare(b.createdAt) || needNumber(a.id) - needNumber(b.id);
+  }
+  return b.updatedAt.localeCompare(a.updatedAt) || needNumber(b.id) - needNumber(a.id);
+}
+
+/** Relit un état enregistré : ce qui est illisible est écarté, jamais inventé. */
+export function restoreDispatchState(raw: unknown): DispatchState {
+  const base = emptyDispatchState();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Partial<DispatchState>;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const event = (v: unknown): NeedEvent | null => {
+    if (!v || typeof v !== "object") return null;
+    const e = v as Partial<NeedEvent>;
+    if (!NEED_EVENT_KINDS.includes(e.kind as NeedEventKind) || typeof e.at !== "string") return null;
+    return {
+      kind: e.kind as NeedEventKind,
+      at: e.at,
+      by: str(e.by),
+      byName: str(e.byName),
+      ...(str(e.unitId) ? { unitId: str(e.unitId) } : {}),
+      ...(str(e.missionId) ? { missionId: str(e.missionId) } : {}),
+      ...(NEED_REOPEN_CAUSES.includes(e.cause as NeedReopenCause) ? { cause: e.cause } : {}),
+      ...(str(e.note) ? { note: str(e.note) } : {}),
+    };
+  };
+  const needs: DispatchNeed[] = [];
+  const seen = new Set<string>();
+  for (const v of Array.isArray(r.needs) ? r.needs : []) {
+    if (!v || typeof v !== "object") continue;
+    const n = v as Partial<DispatchNeed>;
+    if (typeof n.id !== "string" || seen.has(n.id) || !NEED_KINDS.includes(n.kind as NeedKind) || !NEED_URGENCIES.includes(n.urgency as NeedUrgency)) continue;
+    if (!NEED_STATUSES.includes(n.status as NeedStatus) || !str(n.incidentId) || !str(n.label) || !isPoint(n.target)) continue;
+    if (typeof n.createdAt !== "string" || typeof n.updatedAt !== "string") continue;
+    const s = n.served as Partial<NeedAssignment> | null | undefined;
+    const served: NeedAssignment | null =
+      n.status === "served" && s && typeof s === "object" && str(s.unitId) && str(s.missionId) && typeof s.at === "string"
+        ? { unitId: str(s.unitId), unitName: str(s.unitName), missionId: str(s.missionId), at: s.at, by: str(s.by), byName: str(s.byName) }
+        : null;
+    // Un besoin « servi » sans engagement lisible n'est servi par personne : il revient dans la file.
+    const status: NeedStatus = n.status === "served" && !served ? "open" : (n.status as NeedStatus);
+    const history = (Array.isArray(n.history) ? n.history : [])
+      .map(event)
+      .filter((e): e is NeedEvent => e !== null)
+      .slice(-NEED_LIMITS.history);
+    seen.add(n.id);
+    needs.push({
+      id: n.id,
+      kind: n.kind as NeedKind,
+      urgency: n.urgency as NeedUrgency,
+      label: str(n.label),
+      incidentId: str(n.incidentId),
+      target: [n.target[0], n.target[1]],
+      status,
+      served,
+      cancelNote: status === "cancelled" ? str(n.cancelNote) : "",
+      createdAt: n.createdAt,
+      by: str(n.by),
+      byName: str(n.byName),
+      updatedAt: n.updatedAt,
+      history,
+      ...(n.seeded === true ? { seeded: true } : {}),
+    });
+  }
+  // Le compteur ne repart jamais sous un identifiant déjà attribué.
+  const saved = typeof r.seq === "number" && Number.isFinite(r.seq) && r.seq >= 0 ? Math.floor(r.seq) : 0;
+  return { needs, seq: Math.max(saved, ...needs.map((n) => needNumber(n.id))) };
+}

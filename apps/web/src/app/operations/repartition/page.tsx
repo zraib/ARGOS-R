@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useArgos, useModules, useDict, type Engagement } from "@/lib/store";
-import { type QueueItem, type QueueKind, type Urgency } from "@/lib/data/dispatch";
+import { NEED_LIMITS, closedNeeds, lastReopen, queueOf, type DispatchNeed, type QueueItem, type Urgency } from "@/lib/data/dispatch";
 import { recommend, needFromIncident, capsFor, DEFAULT_WEIGHTS, type Need, type Suggestion, type Weights } from "@/lib/reco";
 import { Modal } from "@/components/ui/Modal";
 import { Icon } from "@/components/ui/Icon";
@@ -18,12 +18,17 @@ import { dispoBadge, sevBadge } from "@/lib/helpers";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
+import { NewNeedModal } from "./_parts/NewNeedModal";
+import { CancelNeedModal } from "./_parts/CancelNeedModal";
+import { failureText } from "./_parts/failure";
 
 type View = "desk" | "engaged" | "moves";
 /** Le besoin choisi. Une demande garde son incident : soldée, elle quitte la file et la sélection retombe sur lui. */
 type Sel = { kind: "incident"; id: string } | { kind: "queue"; id: string; incidentId: string };
 
 const URGENCY: Record<Urgency, Tone> = { urgent: "red", high: "amber", medium: "blue" };
+/** Besoins sortis de la file montrés au plus : les plus récents. */
+const CLOSED_SHOWN = 20;
 const URGENCY_KEY: Record<Urgency, "urg_urgent" | "urg_high" | "urg_medium"> = { urgent: "urg_urgent", high: "urg_high", medium: "urg_medium" };
 
 // Les trois temps d'un engagement, toujours dits ET colorés : l'ordre attend
@@ -37,6 +42,8 @@ const ENG_STATE: Record<Engagement["state"], { tone: Tone; key: "st_issued" | "s
 };
 
 const WKEYS: (keyof Weights)[] = ["travel", "capability", "readiness", "availability"];
+/** Délai d'arrivée annoncé au plus (serveur : une semaine). */
+const MAX_ETA_MIN = 7 * 24 * 60;
 
 /**
  * Jauge de score 0–100 : verte au-dessus de 70, ambre au-dessus de 45, neutre
@@ -65,10 +72,11 @@ function Champ({ label, value, chiffres, wide, donnee }: { label: string; value:
 /**
  * Répartition — recommandation d'unités pour un besoin, engagements et file.
  * Un engagement est une mission « ordre » (`/missions`) : engager l'émet,
- * relever l'annule (émetteur seul) ; une demande de moyens de la file est
- * soldée sur l'API (destinataire seul). Rien n'est gardé dans le navigateur
- * seul. Les besoins servis par `/dispatch/queue` n'ont pas de route de
- * clôture : ils restent affichés tant que l'API les sert.
+ * relever l'annule (émetteur seul). La file mêle deux sources : les besoins
+ * tenus par le serveur (`/dispatch/needs`, ADR 0024), qu'on inscrit, qu'on
+ * sert en engageant une unité (le serveur émet l'ordre) ou qu'on annule ; et
+ * les demandes de moyens du terrain, soldées par leur boucle (destinataire
+ * seul). Rien n'est gardé dans le navigateur seul.
  *
  * Le bureau met face à face ce qui DEMANDE (à gauche : demandes de moyens,
  * incidents actifs) et ce qui est DISPONIBLE (à droite : les unités classées
@@ -85,40 +93,32 @@ export default function RepartitionPage() {
   const incidents = useArgos((s) => s.incidents);
   const engagements = useArgos((s) => s.engagements);
   const movements = useArgos((s) => s.movements);
-  const seededQueue = useArgos((s) => s.queue);
   const resourceRequests = useArgos((s) => s.resourceRequests);
+  const board = useArgos((s) => s.dispatchBoard);
+  const boardStatus = useArgos((s) => s.dispatchStatus);
+  const loadDispatch = useArgos((s) => s.loadDispatch);
+  const permissions = useArgos((s) => s.permissions);
+  const serveNeed = useArgos((s) => s.serveNeed);
+  // La file se lit à l'arrivée sur l'écran, puis à chaque changement de droits ;
+  // le flux temps réel la relit ensuite quand un autre poste y touche.
+  useEffect(() => {
+    void loadDispatch();
+  }, [loadDispatch, permissions]);
   /**
-   * La file du répartiteur, DANS LES DEUX SENS (lot P2-a).
-   *
-   * Aux besoins de démonstration s'ajoutent les demandes réellement émises
-   * depuis le terrain — hôpital saturé, abri à court d'eau. Elles arrivent au
-   * MÊME endroit : un répartiteur n'a pas deux files à surveiller.
+   * La file du répartiteur, DANS LES DEUX SENS (lot P2-a) : les demandes
+   * émises depuis le terrain (hôpital saturé, abri à court d'eau) et les
+   * besoins inscrits par la conduite arrivent au MÊME endroit.
    */
-  const queue = useMemo(() => {
-    const fromField: QueueItem[] = resourceRequests.map((m) => {
-      const urg = m.payload.kind === "resource_request" ? m.payload.urgency : "medium";
-      const inc = incidents.find((i) => i.id === m.incidentId);
-      return {
-        id: m.id,
-        kind: "logistics",
-        label: m.label,
-        incidentId: m.incidentId,
-        target: inc?.ll ?? [-7.6, 31.9],
-        type: inc?.type ?? "industrial",
-        // La reco ne connaît que 4 niveaux ; « high » d'une demande devient
-        // « urgent » côté file pour ne pas la faire disparaître sous les
-        // besoins seedés.
-        urgency: urg === "high" ? "urgent" : urg === "low" ? "medium" : "high",
-      } as QueueItem;
-    });
-    return [...fromField, ...seededQueue];
-  }, [resourceRequests, seededQueue, incidents]);
+  const queue = useMemo(() => queueOf(board?.needs ?? [], resourceRequests, incidents), [board, resourceRequests, incidents]);
+  const closed = useMemo(() => closedNeeds(board?.needs ?? []), [board]);
   const engageUnit = useArgos((s) => s.engageUnit);
   const relieveUnit = useArgos((s) => s.relieveUnit);
   const resolveQueueItem = useArgos((s) => s.resolveQueueItem);
   const showToast = useArgos((s) => s.showToast);
 
   const [view, setView] = useState<View>("desk");
+  const [newOpen, setNewOpen] = useState(false);
+  const [cancelling, setCancelling] = useState<DispatchNeed | null>(null);
   const activeIncidents = useMemo(() => incidents.filter((i) => i.st !== "closed"), [incidents]);
 
   // Le choix de l'opérateur, puis le besoin RÉELLEMENT traité : tant que rien
@@ -157,6 +157,10 @@ export default function RepartitionPage() {
   }, [sel, incidents, queue]);
 
   const selectedIncidentId = !sel ? "" : sel.kind === "incident" ? sel.id : sel.incidentId;
+  // Le besoin de la file choisi (pas une demande du terrain) : il se sert par le serveur.
+  const selNeed = sel?.kind === "queue" ? (board?.needs.find((n) => n.id === sel.id && n.status === "open") ?? null) : null;
+  // Servir un besoin émet un ordre : le compte doit pouvoir le faire.
+  const engageAllowed = !selNeed || (board?.canEngage ?? false);
 
   const suggestions = useMemo(
     () => (need ? recommend(need, units, { engagedUnitIds: engagedIds, weights }) : []),
@@ -185,6 +189,15 @@ export default function RepartitionPage() {
     const incidentId = selectedIncidentId;
     setConfirm(null);
     setReason("");
+    // Un besoin de la file : le serveur émet l'ordre et sort le besoin de la file, ensemble.
+    const servi = queueId ? board?.needs.find((n) => n.id === queueId) : undefined;
+    if (servi) {
+      const etaMin = Math.min(MAX_ETA_MIN, Math.max(0, Math.round(sug.etaMin)));
+      void serveNeed(servi.id, { unitId: sug.unit.id, reason: reason.trim(), etaMin }).then((r) => {
+        showToast(r.ok ? tpl(c.need_served, { unit: sug.unit.nom, id: servi.id }) : failureText(r.reason, c));
+      });
+      return;
+    }
     void engageUnit(sug.unit.id, incidentId, reason.trim(), sug.etaMin).then((ok) => {
       if (!ok) return;
       showToast(tpl(c.engaged_toast, { unit: sug.unit.id, incident: incidentId }));
@@ -256,7 +269,20 @@ export default function RepartitionPage() {
         <div className="grid gap-4 xl:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] xl:items-start">
           {/* Côté besoins : ce qui demande des moyens. La liste défile dans son
               panneau et reste sous les yeux pendant qu'on parcourt les unités. */}
-          <Panel title={c.needs_title} subtitle={c.needs_hint} flush className="xl:sticky xl:top-0">
+          <Panel
+            title={c.needs_title}
+            subtitle={c.needs_hint}
+            flush
+            className="xl:sticky xl:top-0"
+            actions={
+              board?.canCreate ? (
+                <button type="button" className="btn-secondaire whitespace-nowrap px-3 py-1.5 text-xs max-lg:min-h-[44px]" onClick={() => setNewOpen(true)}>
+                  <Icon path={UI_ICONS.plus} size={13} strokeWidth={2.4} />
+                  {c.new_need}
+                </button>
+              ) : undefined
+            }
+          >
             <div className="max-h-[22rem] overflow-y-auto overscroll-contain rounded-b-card xl:max-h-[calc(100dvh-13.5rem)]">
               <section aria-labelledby="besoins-demandes">
                 <div className={groupHead}>
@@ -264,21 +290,32 @@ export default function RepartitionPage() {
                   {queue.length > 0 && <Pill tone="amber" size="sm" label={labelValue(t, c.waiting, f.n(queue.length))} />}
                 </div>
                 {queue.length === 0 ? (
-                  <p className="px-4 py-3 text-xs text-fg-3">{c.no_requests}</p>
+                  <p className="px-4 py-3 text-xs text-fg-3">{boardStatus === "error" ? c.queue_error : c.no_requests}</p>
                 ) : (
                   <ul>
                     {queue.map((q: QueueItem) => {
                       const active = sel?.kind === "queue" && sel.id === q.id;
+                      const besoin = q.source === "need" ? board?.needs.find((n) => n.id === q.id) : undefined;
+                      const retour = besoin ? lastReopen(besoin) : null;
                       return (
                         <li key={q.id} className="border-b border-line/60 last:border-b-0">
                           <button type="button" aria-pressed={active} onClick={() => pick({ kind: "queue", id: q.id, incidentId: q.incidentId })} className={rowCls(active)}>
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <Pill tone={URGENCY[q.urgency]} label={m.dispatch[URGENCY_KEY[q.urgency]]} />
-                                <span className="text-xs text-fg-2">{c.kinds[q.kind as QueueKind]}</span>
+                                <span className="text-xs text-fg-2">{c.kinds[q.kind]}</span>
                               </span>
                               <span dir="auto" className="mt-1 block text-[13px] font-medium leading-snug text-fg [text-align:match-parent]">{q.label}</span>
-                              <span className={`mt-0.5 block font-mono text-[11px] ${sub(active)}`}>{q.incidentId}</span>
+                              <span className={`mt-0.5 block text-[11px] ${sub(active)}`}>
+                                {q.source === "need" ? <span className="font-mono">{q.id}</span> : c.src_request}
+                                <span aria-hidden="true"> · </span>
+                                <span className="font-mono">{q.incidentId}</span>
+                              </span>
+                              {retour && (
+                                <span className="mt-1 block text-[11px] text-amber-800 dark:text-amber-300">
+                                  {tpl(retour.cause === "declined" ? c.reopened_declined : c.reopened_cancelled, { unit: unitName(retour.unitId ?? "") })}
+                                </span>
+                              )}
                             </span>
                             {chevron(active)}
                           </button>
@@ -323,11 +360,62 @@ export default function RepartitionPage() {
                   </ul>
                 )}
               </section>
+
+              {/* Ce qui est sorti de la file : servi par une unité, ou annulé. Replié par défaut. */}
+              {closed.length > 0 && (
+                <section aria-labelledby="besoins-sortis" className="border-t border-line">
+                  <details className="group">
+                    <summary className={`${groupHead} cursor-pointer list-none max-lg:min-h-[44px] [&::-webkit-details-marker]:hidden`}>
+                      <span className="flex items-center gap-1.5">
+                        <Icon path={UI_ICONS.chevronRight} size={12} strokeWidth={2.4} className="shrink-0 text-fg-3 transition-transform group-open:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:group-open:rotate-90" />
+                        <h3 id="besoins-sortis" className="surtitre">{c.grp_closed}</h3>
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-fg-3">{f.n(closed.length)}</span>
+                    </summary>
+                    <ul>
+                      {closed.slice(0, CLOSED_SHOWN).map((n) => (
+                        <li key={n.id} className="border-b border-line/60 px-4 py-2.5 last:border-b-0">
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-mono text-[11px] text-fg-3">{n.id}</span>
+                            <Pill
+                              tone={n.status === "served" ? "green" : "gray"}
+                              size="sm"
+                              label={n.status === "served" ? tpl(c.closed_served, { unit: n.served?.unitName || n.served?.unitId || "" }) : c.closed_cancelled}
+                            />
+                          </span>
+                          <span dir="auto" className="mt-1 block text-[13px] leading-snug text-fg-2 [text-align:match-parent]">{n.label}</span>
+                          {n.status === "cancelled" && n.cancelNote && (
+                            <span dir="auto" className="mt-0.5 block text-xs text-fg-3 [text-align:match-parent]">{n.cancelNote}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </section>
+              )}
             </div>
           </Panel>
 
           {/* Côté moyens : ce qui est disponible pour le besoin choisi. */}
           <div ref={moyens} className="flex min-w-0 scroll-mt-3 flex-col gap-4">
+            {/* Le besoin choisi : d'où il vient, et l'annuler s'il n'a plus d'objet. */}
+            {selNeed && (
+              <div className="carte flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+                <div className="min-w-0 flex-1 basis-56">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-mono text-xs text-fg-2">{selNeed.id}</span>
+                    <Pill tone={URGENCY[selNeed.urgency]} label={m.dispatch[URGENCY_KEY[selNeed.urgency]]} />
+                    <span className="text-xs text-fg-2">{c.kinds[selNeed.kind]}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-fg-3">{tpl(c.need_meta, { by: selNeed.byName || selNeed.by, time: f.dayTime(selNeed.createdAt) })}</p>
+                </div>
+                {board?.canEdit && (
+                  <button type="button" className="btn-discret w-full text-xs max-lg:min-h-[44px] sm:w-auto" onClick={() => setCancelling(selNeed)}>
+                    {c.cancel_need}
+                  </button>
+                )}
+              </div>
+            )}
             <Panel
               title={m.dispatch.reco_title}
               subtitle={need ? <span dir="auto">{need.label}</span> : m.dispatch.select_need}
@@ -391,7 +479,7 @@ export default function RepartitionPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
                     <p className="min-w-0 flex-1 basis-56 text-xs text-fg-3">{m.dispatch.reco_hint}</p>
-                    {!bestEngagement && (
+                    {!bestEngagement && engageAllowed && (
                       <button className="btn-primaire w-full text-sm sm:w-auto" onClick={() => openConfirm(best, "reco")}>
                         <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} />
                         {c.apply_reco}
@@ -482,7 +570,7 @@ export default function RepartitionPage() {
                           {m.dispatch.relieve}
                         </button>
                       ) : null
-                    ) : !s.excluded ? (
+                    ) : !s.excluded && engageAllowed ? (
                       <button
                         className="btn-secondaire w-full px-3 py-1.5 text-xs sm:w-auto"
                         aria-label={tpl(c.engage_named, { nom: s.unit.nom })}
@@ -684,6 +772,11 @@ export default function RepartitionPage() {
                 <span className="font-mono">{selectedIncidentId}</span>
                 <span dir="auto" className="min-w-0 truncate text-fg-3">{incidentTitle(selectedIncidentId)}</span>
               </div>
+              {confirm.queueId && need && (
+                <p dir="auto" className="mt-1 text-xs text-fg-2 [text-align:match-parent]">
+                  <span className="font-mono text-fg-3">{confirm.queueId}</span> · {need.label}
+                </p>
+              )}
               <div className="mt-2 text-xs tabular-nums text-fg-2">
                 {labelValue(t, m.dispatch.eta, duree(confirm.s.etaMin))} · {labelValue(t, m.dispatch.score, tpl(m.operations.evolution.score, { n: f.n(confirm.s.score) }))}
               </div>
@@ -691,7 +784,7 @@ export default function RepartitionPage() {
             <div>
               <label htmlFor="motif-engagement" className="mb-1 block text-xs font-medium text-fg-2">{m.dispatch.reason}</label>
               {/* 16 px sur mobile : sous ce seuil iOS zoome au focus et décale la page. */}
-              <textarea id="motif-engagement" dir="auto" className="input-champ text-base md:text-sm" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={m.dispatch.reason_ph} autoFocus />
+              <textarea id="motif-engagement" dir="auto" className="input-champ text-base md:text-sm" rows={3} maxLength={NEED_LIMITS.note} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={m.dispatch.reason_ph} autoFocus />
             </div>
             <p className="text-xs text-fg-3">{m.dispatch.audit_note}</p>
             <div className="flex flex-wrap justify-end gap-2">
@@ -701,6 +794,14 @@ export default function RepartitionPage() {
           </div>
         )}
       </Modal>
+
+      <NewNeedModal
+        open={newOpen}
+        onClose={() => setNewOpen(false)}
+        defaultIncident={selectedIncidentId}
+        onCreated={(id, incidentId) => pick({ kind: "queue", id, incidentId })}
+      />
+      <CancelNeedModal need={cancelling} onClose={() => setCancelling(null)} />
     </div>
   );
 }

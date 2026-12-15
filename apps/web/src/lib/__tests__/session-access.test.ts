@@ -107,7 +107,6 @@ const ROUTES_DOMAINE: Record<keyof typeof DOMAIN_READS, string> = {
   hospitals: "/api/hospitals",
   fieldHosps: "/api/field-hospitals",
   feed: "/api/feed",
-  queue: "/api/dispatch/queue",
   movements: "/api/dispatch/movements",
   catalog: "/api/catalog",
   comms: "/api/comms",
@@ -581,14 +580,14 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
   const routesLues = () => chemins().filter((p) => Object.values(ROUTES_DOMAINE).includes(p)).sort();
   const toutes = Object.values(ROUTES_DOMAINE).sort();
 
-  it("la table des lectures couvre les dix-neuf routes du chargement", () => {
+  it("la table des lectures couvre les dix-huit routes du chargement", () => {
     expect(Object.keys(DOMAIN_READS).sort()).toEqual(Object.keys(ROUTES_DOMAINE).sort());
     // Ouvertes à tout compte connecté : le référentiel, et le catalogue — dont le
     // serveur ne sert à chaque rôle que les sections qu'il peut lire.
     expect(Object.entries(DOMAIN_READS).filter(([, p]) => p === null).map(([k]) => k)).toEqual(["catalog", "reference"]);
   });
 
-  it("le Super Administrateur (joker) lit les dix-neuf routes", async () => {
+  it("le Super Administrateur (joker) lit les dix-huit routes", async () => {
     ouvrirSession("superadmin");
     await useArgos.getState().loadDomain({ ai: false });
     expect(routesLues()).toEqual(toutes);
@@ -648,7 +647,6 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.hospitals).toEqual([]);
     expect(s.fieldHosps).toEqual([]);
     expect(s.feed).toEqual([]);
-    expect(s.queue).toEqual([]);
     expect(s.movements).toEqual([]);
     expect(s.posts).toEqual([]);
     expect(s.shelters).toEqual([]);

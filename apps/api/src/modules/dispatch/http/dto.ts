@@ -1,0 +1,70 @@
+// ============================================================================
+// IRIS — DTO HTTP de la file du répartiteur (validation de surface et documentation)
+//
+// Les règles fines (texte nettoyé, point valide, besoin encore ouvert, unité
+// libre) sont celles du domaine et du cas d'usage ; ici, la forme et les bornes.
+// ============================================================================
+
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { NEED_KINDS, NEED_LIMITS, NEED_URGENCIES, type NeedKind, type NeedUrgency } from "@/modules/dispatch/domain/needs";
+
+export class NewNeedDto {
+  @ApiProperty({ enum: NEED_KINDS, description: "Nature du besoin : logistique, évacuation sanitaire, abris." })
+  @IsIn(NEED_KINDS)
+  kind!: NeedKind;
+
+  @ApiProperty({ enum: NEED_URGENCIES, description: "Urgence, de la plus forte à la plus faible." })
+  @IsIn(NEED_URGENCIES)
+  urgency!: NeedUrgency;
+
+  @ApiProperty({ maxLength: NEED_LIMITS.labelChars, description: "Ce qui est demandé, et où." })
+  @IsString()
+  @MaxLength(NEED_LIMITS.labelChars * 2)
+  label!: string;
+
+  @ApiProperty({ maxLength: 40, description: "L'incident (INC-…), qui doit exister et être visible du compte." })
+  @IsString()
+  @MaxLength(40)
+  incidentId!: string;
+
+  @ApiPropertyOptional({
+    type: "array",
+    items: { type: "number" },
+    minItems: 2,
+    maxItems: 2,
+    description: "Où servir le besoin [longitude, latitude] ; par défaut, le point de l'incident.",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(2)
+  @IsNumber({ allowNaN: false, allowInfinity: false }, { each: true })
+  target?: [number, number];
+}
+
+export class ServeNeedDto {
+  @ApiProperty({ maxLength: 40, description: "L'unité engagée (U…)." })
+  @IsString()
+  @MaxLength(40)
+  unitId!: string;
+
+  @ApiProperty({ maxLength: NEED_LIMITS.noteChars, description: "Motif de l'engagement, repris dans l'ordre émis." })
+  @IsString()
+  @MaxLength(NEED_LIMITS.noteChars * 2)
+  reason!: string;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 10080, description: "Délai d'arrivée annoncé, en minutes entières." })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10080)
+  etaMin?: number;
+}
+
+export class CancelNeedDto {
+  @ApiProperty({ maxLength: NEED_LIMITS.noteChars, description: "Pourquoi le besoin quitte la file (doublon, couvert autrement, sans objet)." })
+  @IsString()
+  @MaxLength(NEED_LIMITS.noteChars * 2)
+  reason!: string;
+}

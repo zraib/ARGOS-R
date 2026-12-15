@@ -112,6 +112,23 @@ describe("MissionService — le cycle nominal", () => {
     expect((await service.milestone(id, RESP_U2, "en_route")).acceptedAt).toBe("2026-08-30T09:04:00.000Z");
   });
 
+  it("prévient les modules inscrits de chaque transition ; un abonné qui échoue ne fait pas échouer le geste", async () => {
+    const { service, events } = build();
+    const seen: string[] = [];
+    service.observe(() => {
+      throw new Error("abonné en panne");
+    });
+    service.observe(async (e) => {
+      seen.push(`${e.type}:${e.actor ?? ""}`);
+    });
+    const { id } = await issueOrder(service);
+    const declined = await service.decline(id, RESP_U2, "Unité en maintenance");
+    expect(declined.state).toBe("declined");
+    expect(seen).toEqual(["mission.issued:c.tacom", "mission.declined:r.u2"]);
+    // Le diffuseur reçoit toujours les événements, avant les abonnés.
+    expect(events.events.map((e) => e.type)).toEqual(["mission.issued", "mission.declined"]);
+  });
+
   it("numérote les missions en séquence continue", async () => {
     const { service } = build();
     await issueOrder(service);

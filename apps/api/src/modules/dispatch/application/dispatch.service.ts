@@ -1,0 +1,250 @@
+// ============================================================================
+// IRIS — cas d'usage de la file du répartiteur
+//
+// Lire la file, y inscrire un besoin, le servir en engageant une unité, ou
+// l'annuler. L'auteur de chaque geste est le compte de la session (nom relu
+// dans le registre des comptes), l'heure est celle du serveur : rien de cela
+// ne vient du corps de la requête.
+//
+// Servir un besoin émet un ordre vers l'unité par la boucle des missions, puis
+// marque le besoin servi : les deux ou rien. Si l'ordre tombe ensuite (refusé,
+// annulé), le besoin revient dans la file (`orderDropped`).
+//
+// Un besoin appartient à un incident : le compte ne lit et ne touche que les
+// besoins des incidents qu'il voit (doctrine de visibilité, que la couche HTTP
+// résout en `sees`). Hors de sa portée, un besoin lui est « introuvable ».
+// ============================================================================
+
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  NEED_LIMITS,
+  NeedNotFoundError,
+  NeedStateError,
+  NeedValidationError,
+  assertOpen,
+  cancelNeed,
+  compareNeeds,
+  createNeed,
+  reasonOf,
+  removeIncidentNeeds,
+  reopenNeed,
+  serveNeed,
+  type DispatchNeed,
+  type DispatchState,
+  type NeedActor,
+  type NeedReopenCause,
+  type NewNeedInput,
+} from "@/modules/dispatch/domain/needs";
+import {
+  DISPATCH_CLOCK,
+  DISPATCH_DIRECTORY,
+  DISPATCH_EVENTS,
+  DISPATCH_INCIDENTS,
+  DISPATCH_ORDERS,
+  DISPATCH_STORE,
+  DISPATCH_UNITS,
+  type DispatchClock,
+  type DispatchDirectory,
+  type DispatchEvents,
+  type DispatchIncidents,
+  type DispatchOrders,
+  type DispatchStore,
+  type DispatchUnits,
+  type OrderIssuer,
+} from "@/modules/dispatch/ports/dispatch.ports";
+
+/** Un besoin tel que l'écran le reçoit : sans le marqueur de démonstration, avec la nature de son incident. */
+export type NeedView = Omit<DispatchNeed, "seeded"> & {
+  /** Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues. */
+  incidentType: string;
+};
+
+/** Ce que l'écran reçoit. */
+export interface DispatchBoardView {
+  /** Les besoins des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui sont sortis de la file. */
+  needs: NeedView[];
+  /** Le compte peut inscrire un besoin (`dispatch:create`). */
+  canCreate: boolean;
+  /** Le compte peut annuler un besoin (`dispatch:update`). */
+  canEdit: boolean;
+  /** Le compte peut servir un besoin, c'est-à-dire émettre un ordre (`dispatch:update` et `missions:create`). */
+  canEngage: boolean;
+}
+
+/** Ce que le compte peut faire ici. */
+export interface DispatchRights {
+  canCreate: boolean;
+  canEdit: boolean;
+  canEngage: boolean;
+}
+
+/** Le compte qui lit ou agit : son matricule, son rôle d'émetteur, ses droits, les incidents qu'il voit. */
+export interface DispatchReader {
+  username: string;
+  issuer: OrderIssuer;
+  rights: DispatchRights;
+  sees(incidentId: string): boolean;
+}
+
+/** Engager une unité pour un besoin. */
+export interface ServeNeedInput {
+  unitId: unknown;
+  reason: unknown;
+  etaMin?: unknown;
+}
+
+const needId = (n: number) => `REQ-${n}`;
+/** Longueur d'objet d'une mission (boucle des missions). */
+const ORDER_LABEL_CHARS = 200;
+/** Délai d'arrivée annoncé, au plus une semaine. */
+const MAX_ETA_MIN = 7 * 24 * 60;
+/** L'auteur d'une transition sans compte (annulation en cascade). */
+const SYSTEM: NeedActor = { username: "système", name: "Système" };
+
+@Injectable()
+export class DispatchService {
+  private state: DispatchState;
+  /** Besoins dont l'ordre est en cours d'émission : un second engagement attend la fin du premier. */
+  private readonly serving = new Set<string>();
+
+  constructor(
+    @Inject(DISPATCH_STORE) private readonly store: DispatchStore,
+    @Inject(DISPATCH_DIRECTORY) private readonly directory: DispatchDirectory,
+    @Inject(DISPATCH_INCIDENTS) private readonly incidents: DispatchIncidents,
+    @Inject(DISPATCH_UNITS) private readonly units: DispatchUnits,
+    @Inject(DISPATCH_ORDERS) private readonly orders: DispatchOrders,
+    @Inject(DISPATCH_EVENTS) private readonly events: DispatchEvents,
+    @Inject(DISPATCH_CLOCK) private readonly clock: DispatchClock,
+  ) {
+    this.state = store.load();
+  }
+
+  view(reader: DispatchReader): DispatchBoardView {
+    const needs = this.state.needs
+      .filter((n) => reader.sees(n.incidentId))
+      .sort(compareNeeds)
+      .map(({ seeded: _seeded, ...n }) => ({
+        ...n,
+        target: [n.target[0], n.target[1]] as [number, number],
+        served: n.served ? { ...n.served } : null,
+        history: n.history.map((e) => ({ ...e })),
+        incidentType: this.incidents.find(n.incidentId)?.type ?? "",
+      }));
+    return { needs, ...reader.rights };
+  }
+
+  create(input: NewNeedInput, reader: DispatchReader): DispatchBoardView {
+    const incidentId = typeof input.incidentId === "string" ? input.incidentId.trim() : "";
+    // Inconnu ou hors de portée : la même réponse, pour ne rien apprendre au
+    // compte d'une opération qu'il ne voit pas.
+    const incident = incidentId ? this.incidents.find(incidentId) : undefined;
+    if (incidentId && (!incident || !reader.sees(incidentId))) throw new NeedNotFoundError(`Incident ${incidentId} inconnu.`);
+    const next = createNeed(
+      this.state,
+      { ...input, incidentId },
+      incident?.point ?? [0, 0],
+      this.actor(reader.username),
+      this.at(),
+      needId(this.state.seq + 1),
+    );
+    this.commit({ ...next, seq: this.state.seq + 1 });
+    return this.view(reader);
+  }
+
+  /**
+   * Sert un besoin : émet un ordre vers l'unité, puis marque le besoin servi.
+   * Tout est vérifié AVANT l'émission (besoin ouvert, motif, unité connue et
+   * libre) : un ordre ne part jamais pour un besoin qui ne peut pas le recevoir.
+   */
+  async serve(id: string, input: ServeNeedInput, reader: DispatchReader): Promise<DispatchBoardView> {
+    this.visible(id, reader);
+    const need = assertOpen(this.state, id);
+    if (this.serving.has(id)) throw new NeedStateError(`Une unité est déjà en cours d'engagement pour le besoin ${id}.`);
+    const reason = reasonOf(input.reason, "Motif de l'engagement");
+    const etaMin = etaOf(input.etaMin);
+    const unitId = typeof input.unitId === "string" ? input.unitId.trim() : "";
+    if (!unitId) throw new NeedValidationError("L'unité est requise.");
+    const unitName = this.units.nameOf(unitId);
+    if (unitName === undefined) throw new NeedNotFoundError(`Unité ${unitId} inconnue.`);
+
+    this.serving.add(id);
+    try {
+      if (await this.orders.engaged(unitId)) throw new NeedStateError(`L'unité ${unitName || unitId} est déjà engagée.`);
+      const missionId = await this.orders.issue({
+        incidentId: need.incidentId,
+        unitId,
+        label: `${unitName || unitId} — ${need.id} · ${reason}`.slice(0, ORDER_LABEL_CHARS),
+        note: `Besoin ${need.id} : ${need.label}`,
+        ...(etaMin !== undefined ? { etaMin } : {}),
+        from: reader.issuer,
+      });
+      this.commit(serveNeed(this.state, id, { unitId, unitName: unitName || unitId, missionId, reason }, this.actor(reader.username), this.at()));
+    } finally {
+      this.serving.delete(id);
+    }
+    return this.view(reader);
+  }
+
+  cancel(id: string, note: unknown, reader: DispatchReader): DispatchBoardView {
+    this.visible(id, reader);
+    this.commit(cancelNeed(this.state, id, note, this.actor(reader.username), this.at()));
+    return this.view(reader);
+  }
+
+  /**
+   * L'ordre `missionId` est tombé (refusé par l'unité, annulé par son
+   * émetteur) : le besoin qu'il servait revient dans la file. Rend `true` si
+   * un besoin est revenu.
+   */
+  orderDropped(missionId: string, cause: NeedReopenCause, note: string, by?: string): boolean {
+    const actor = by && by !== SYSTEM.username ? this.actor(by) : SYSTEM;
+    const next = reopenNeed(this.state, missionId, cause, note, actor, this.at());
+    if (next === this.state) return false;
+    this.commit(next);
+    return true;
+  }
+
+  /** Un incident est supprimé : ses besoins partent avec lui. Rend le nombre retiré. */
+  dropIncident(incidentId: string): number {
+    const { state, removed } = removeIncidentNeeds(this.state, incidentId);
+    if (removed > 0) this.commit(state);
+    return removed;
+  }
+
+  /** Des opérateurs ont-ils inscrit des besoins pour cet incident ? (Les besoins d'exemple ne comptent pas.) */
+  documents(incidentId: string): boolean {
+    return this.state.needs.some((n) => n.incidentId === incidentId && n.seeded !== true);
+  }
+
+  /** Limites, pour la documentation de l'API et les tests. */
+  static readonly limits = NEED_LIMITS;
+
+  /** Le besoin existe et le compte voit son incident ; sinon, introuvable. */
+  private visible(id: string, reader: DispatchReader): void {
+    const need = this.state.needs.find((n) => n.id === id);
+    if (!need || !reader.sees(need.incidentId)) throw new NeedNotFoundError(`Besoin ${id} introuvable.`);
+  }
+
+  private actor(username: string): NeedActor {
+    return { username, name: this.directory.nameOf(username) || username };
+  }
+
+  private at(): string {
+    return this.clock.now().toISOString();
+  }
+
+  private commit(next: DispatchState): void {
+    this.state = next;
+    this.store.save(this.state);
+    this.events.changed();
+  }
+}
+
+/** Délai d'arrivée annoncé : un nombre entier de minutes, facultatif. */
+function etaOf(input: unknown): number | undefined {
+  if (input === undefined || input === null) return undefined;
+  if (typeof input !== "number" || !Number.isInteger(input) || input < 0 || input > MAX_ETA_MIN) {
+    throw new NeedValidationError(`Délai d'arrivée : un nombre entier de minutes, entre 0 et ${MAX_ETA_MIN}.`);
+  }
+  return input;
+}

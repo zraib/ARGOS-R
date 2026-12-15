@@ -1421,23 +1421,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dispatch/queue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** File de dispatching (besoins entrants) */
-        get: operations["DashboardController_queue"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/dispatch/movements": {
         parameters: {
             query?: never;
@@ -2852,6 +2835,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dispatch/needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Besoins de la file des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui en sont sortis */
+        get: operations["DispatchController_board"];
+        put?: never;
+        /** Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée */
+        post: operations["DispatchController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/needs/{id}/serve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Servir un besoin : émettre un ordre vers une unité libre, et sortir le besoin de la file
+         * @description Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.
+         */
+        post: operations["DispatchController_serve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/needs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé */
+        post: operations["DispatchController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4120,6 +4158,39 @@ export interface components {
              */
             status: "draft" | "review" | "approved";
         };
+        NewNeedDto: {
+            /**
+             * @description Nature du besoin : logistique, évacuation sanitaire, abris.
+             * @enum {string}
+             */
+            kind: "logistics" | "evac" | "shelter";
+            /**
+             * @description Urgence, de la plus forte à la plus faible.
+             * @enum {string}
+             */
+            urgency: "urgent" | "high" | "medium";
+            /** @description Ce qui est demandé, et où. */
+            label: string;
+            /** @description L'incident (INC-…), qui doit exister et être visible du compte. */
+            incidentId: string;
+            /** @description Où servir le besoin [longitude, latitude] ; par défaut, le point de l'incident. */
+            target?: [
+                number,
+                number
+            ];
+        };
+        ServeNeedDto: {
+            /** @description L'unité engagée (U…). */
+            unitId: string;
+            /** @description Motif de l'engagement, repris dans l'ordre émis. */
+            reason: string;
+            /** @description Délai d'arrivée annoncé, en minutes entières. */
+            etaMin?: number;
+        };
+        CancelNeedDto: {
+            /** @description Pourquoi le besoin quitte la file (doublon, couvert autrement, sans objet). */
+            reason: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -4741,6 +4812,17 @@ export interface components {
             nom: string;
             grade?: string;
             roles: ("admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali")[];
+        };
+        /** @description Ce que l'écran reçoit. */
+        DispatchBoardView: {
+            /** @description Les besoins des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui sont sortis de la file. */
+            needs: components["schemas"]["NeedView"][];
+            /** @description Le compte peut inscrire un besoin (`dispatch:create`). */
+            canCreate: boolean;
+            /** @description Le compte peut annuler un besoin (`dispatch:update`). */
+            canEdit: boolean;
+            /** @description Le compte peut servir un besoin, c'est-à-dire émettre un ordre (`dispatch:update` et `missions:create`). */
+            canEngage: boolean;
         };
         /** @enum {string} */
         EquipCondition: "ok" | "oos" | "repair";
@@ -5622,6 +5704,88 @@ export interface components {
         MyTracker: {
             tracker: components["schemas"]["Tracker"] | null;
         };
+        /** @description L'engagement qui sert le besoin. */
+        NeedAssignment: {
+            unitId: string;
+            /** @description Nom de l'unité au moment de l'engagement. */
+            unitName: string;
+            /** @description L'ordre émis vers l'unité (mission « M-… »). */
+            missionId: string;
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            by: string;
+            byName: string;
+        };
+        /** @description Un geste sur le besoin. */
+        NeedEvent: {
+            kind: components["schemas"]["NeedEventKind"];
+            /** @description Horodatage serveur (ISO 8601). */
+            at: string;
+            by: string;
+            byName: string;
+            /** @description Unité engagée (servi) ou dont l'ordre est tombé (revenu dans la file). */
+            unitId?: string;
+            /** @description L'ordre émis (servi) ou tombé (revenu dans la file). */
+            missionId?: string;
+            /**
+             * @description Pourquoi le besoin est revenu dans la file.
+             * @enum {string}
+             */
+            cause?: "cancelled" | "declined";
+            /** @description Motif : de l'engagement, de l'annulation, ou du refus de l'unité. */
+            note?: string;
+        };
+        /**
+         * @description Nature d'un geste de l'historique.
+         * @enum {string}
+         */
+        NeedEventKind: "cancelled" | "created" | "reopened" | "served";
+        /**
+         * @description Nature du besoin : logistique, évacuation sanitaire, abris.
+         * @enum {string}
+         */
+        NeedKind: "evac" | "logistics" | "shelter";
+        /**
+         * @description Où en est le besoin : dans la file, servi, annulé.
+         * @enum {string}
+         */
+        NeedStatus: "cancelled" | "open" | "served";
+        /**
+         * @description Urgence, de la plus forte à la plus faible.
+         * @enum {string}
+         */
+        NeedUrgency: "high" | "medium" | "urgent";
+        /** @description Un besoin tel que l'écran le reçoit : sans le marqueur de démonstration, avec la nature de son incident. */
+        NeedView: {
+            /** @description « REQ-<n> », attribué par le serveur. */
+            id: string;
+            /** @description Gestes, du plus ancien au plus récent. */
+            history: components["schemas"]["NeedEvent"][];
+            kind: components["schemas"]["NeedKind"];
+            incidentId: string;
+            status: components["schemas"]["NeedStatus"];
+            /** @description Création (ISO 8601) et auteur. */
+            createdAt: string;
+            by: string;
+            byName: string;
+            /** @description Dernier geste (ISO 8601). */
+            updatedAt: string;
+            urgency: components["schemas"]["NeedUrgency"];
+            /** @description Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
+            label: string;
+            /** @description Où servir le besoin [longitude, latitude]. */
+            target: [
+                number,
+                number
+            ];
+            /** @description L'engagement en cours ; null tant que le besoin n'est pas servi. */
+            served: components["schemas"]["NeedAssignment"] | null;
+            /** @description Motif de l'annulation ; vide tant que le besoin n'est pas annulé. */
+            cancelNote: string;
+        } & {
+            /** @description Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues. */
+            incidentType: string;
+        };
         NextRisk: {
             /** @enum {string} */
             horizon: "24h" | "2h" | "6h";
@@ -5986,20 +6150,6 @@ export interface components {
                 number,
                 number
             ];
-        };
-        QueueItem: {
-            id: string;
-            /** @enum {string} */
-            kind: "evac" | "logistics" | "shelter";
-            label: string;
-            incidentId: string;
-            target: [
-                number,
-                number
-            ];
-            type: string;
-            /** @enum {string} */
-            urgency: "high" | "medium" | "urgent";
         };
         /** @description Une modification d'un dossier mortuaire : signée, datée, champ par champ. */
         RecordChange: {
@@ -9471,26 +9621,6 @@ export interface operations {
             };
         };
     };
-    DashboardController_queue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Liste de QueueItem */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QueueItem"][];
-                };
-            };
-        };
-    };
     DashboardController_movements: {
         parameters: {
             query?: never;
@@ -11870,6 +12000,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyticsView"];
+                };
+            };
+        };
+    };
+    DispatchController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DispatchBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchBoardView"];
+                };
+            };
+        };
+    };
+    DispatchController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewNeedDto"];
+            };
+        };
+        responses: {
+            /** @description DispatchBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchBoardView"];
+                };
+            };
+        };
+    };
+    DispatchController_serve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServeNeedDto"];
+            };
+        };
+        responses: {
+            /** @description DispatchBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchBoardView"];
+                };
+            };
+            /** @description Le compte n'émet pas d'ordres (`missions:create`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DispatchController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelNeedDto"];
+            };
+        };
+        responses: {
+            /** @description DispatchBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchBoardView"];
                 };
             };
         };
