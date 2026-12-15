@@ -343,6 +343,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getDispatchQueue: () => client.GET("/api/dispatch/queue"),
     getDispatchMovements: () => client.GET("/api/dispatch/movements"),
     getCatalog: () => client.GET("/api/catalog"),
+    /** Analytique de la station : délais sur 30 jours, tendance, utilisation, saturation, issues du triage. */
+    getAnalytics: () => client.GET("/api/analytics"),
     getComms: () => client.GET("/api/comms"),
     /** Envoie un message, avec ou sans pièce jointe déjà versée. */
     sendMessage: (channelId: string, txt: string, attachment?: CommsAttachment) =>

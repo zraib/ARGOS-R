@@ -339,7 +339,7 @@ describe("SEED_DEMO_DATA", () => {
     expect(Date.parse(h2.reportedAt!)).not.toBeNaN();
     const stats = svc.stats().hospitals.find((x) => x.id === h2.id);
     expect(stats?.occPct).toBe(0);
-    expect(svc.computeAnalytics().hospitalSat.map((b) => b.label)).toEqual([`[${h2.id}] ${h2.nom} · ${h2.ville}`]);
+    expect(svc.stats().hospitals.filter((x) => x.occPct !== null).map((x) => x.id)).toEqual([h2.id]);
   });
 
   // --- bons de travail -----------------------------------------------------------

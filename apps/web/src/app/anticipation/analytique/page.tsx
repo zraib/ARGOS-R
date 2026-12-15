@@ -2,11 +2,12 @@
 
 import { useMemo, type ReactNode } from "react";
 import { useArgos, useModules, useDict } from "@/lib/store";
+import { EMPTY_ANALYTICS } from "@/lib/data/modules";
 import { Panel } from "@/components/ui/Panel";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { ChartCard, type ChartDatum } from "@/components/charts/ChartCard";
 import { DonutChart } from "@/components/charts/DonutChart";
-import { SERIE } from "@/components/charts/palette";
+import { SERIE, SERIE_ETAPES, SERIE_TRIAGE } from "@/components/charts/palette";
 import { LivePill, StatTile } from "@/components/flux/FluxUI";
 import { KPI_ICONS, NAV_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
@@ -58,8 +59,9 @@ function Bloc({ id, titre, children }: { id: string; titre: string; children: Re
 }
 
 export default function AnalytiquePage() {
-  const catalog = useArgos((s) => s.catalog);
-  const a = catalog.analytics;
+  // Calculée par le serveur (`GET /analytics`), relue avec le domaine et à
+  // chaque changement du triage ; vide tant qu'elle n'est pas arrivée.
+  const a = useArgos((s) => s.analytics) ?? EMPTY_ANALYTICS;
   const m = useModules();
   const t = useDict();
   const incidents = useArgos((s) => s.incidents);
@@ -107,15 +109,18 @@ export default function AnalytiquePage() {
         }
       : { tone: "green", label: ma.st_nominal, texte: tpl(ma.synth_nominal, { p: num(a.kpis.closedRate) }) };
 
-  // Délais d'intervention et utilisation globale : ARGOS ne les mesure pas
-  // encore (l'API rend `null`). La tuile le dit au lieu d'afficher un chiffre.
+  // Délais : moyennes du serveur sur la fenêtre (30 jours), avec le nombre de
+  // mesures ; sans mesure, la tuile le dit au lieu d'afficher un chiffre.
+  // L'utilisation globale n'a pas de source : « Non suivi pour l'instant ».
   const minutes = (v: number | null) => (v === null ? "—" : `${fmt.n(v)}\u00a0${ma.minutes}`);
+  const mesures = (n: number, gabarit: string) =>
+    n > 0 ? tpl(gabarit, { n: fmt.n(n), d: a.windowDays }) : tpl(ma.kpi_no_measure, { d: a.windowDays });
   const pourcent = (v: number | null) => (v === null ? "—" : fmt.pct(v));
   // La sous-ligne se pose SOUS la valeur (tuile de `FluxUI`) : à côté du
   // chiffre, « Non suivi pour l'instant » se brisait en trois lignes au téléphone.
   const kpis: { label: string; value: string; icon: string; teinte: string; sub: string }[] = [
-    { label: ma.kpi_response, value: minutes(a.kpis.avgResponse), icon: KPI_ICONS.incidents, teinte: TEINTE.info, sub: ma.not_tracked },
-    { label: ma.kpi_evac_admit, value: minutes(a.kpis.evacAdmit), icon: KPI_ICONS.beds, teinte: TEINTE.neutre, sub: ma.not_tracked },
+    { label: ma.kpi_response, value: minutes(a.kpis.avgResponse), icon: KPI_ICONS.incidents, teinte: TEINTE.info, sub: mesures(a.samples.avgResponse, ma.kpi_response_sub) },
+    { label: ma.kpi_evac_admit, value: minutes(a.kpis.evacAdmit), icon: KPI_ICONS.beds, teinte: TEINTE.neutre, sub: mesures(a.samples.evacAdmit, ma.kpi_evac_sub) },
     {
       label: ma.kpi_closed, value: pourcent(a.kpis.closedRate), icon: KPI_ICONS.units,
       teinte: (a.kpis.closedRate ?? 0) >= 50 ? TEINTE.nominal : TEINTE.tendu, sub: tpl(ma.kpi_remaining, { n: openCount }),
@@ -123,13 +128,27 @@ export default function AnalytiquePage() {
     { label: ma.kpi_util, value: pourcent(a.kpis.util), icon: NAV_ICONS.res, teinte: TEINTE.info, sub: ma.not_tracked },
   ];
 
-  // Seuls les graphiques qui ont une source : temps de réponse et issues du
-  // triage (`null` côté API) ne sont pas tracés ; l'utilisation et la
-  // saturation disparaissent tant qu'aucune donnée ne les alimente.
+  // Seuls les graphiques qui ont une source : délais par étape et issues du
+  // triage n'apparaissent qu'avec une mesure ou une fiche (`null` sinon) ;
+  // l'utilisation et la saturation disparaissent tant qu'aucune donnée ne les
+  // alimente. Les étapes et les issues sont nommées et teintées ici, par leur
+  // clé (la couleur du serveur ne suit pas le thème clair ou sombre).
+  const etapes: ChartDatum[] = (a.responseTimes ?? []).map((b) => ({
+    ...b,
+    label: ma.steps[b.key as keyof typeof ma.steps] ?? b.label,
+    couleur: SERIE_ETAPES[b.key ?? ""] ?? b.couleur,
+    subtitle: b.samples ? tpl(ma.step_samples, { n: fmt.n(b.samples) }) : undefined,
+  }));
+  const issues: ChartDatum[] = (a.triageOutcomes ?? []).map((b) => ({
+    ...b,
+    label: ma.outcomes[b.key as keyof typeof ma.outcomes] ?? b.label,
+    couleur: SERIE_TRIAGE[b.key ?? ""] ?? b.couleur,
+  }));
+  const fiches = issues.reduce((n, b) => n + b.value, 0);
   const graphiques: { titre: string; eyebrow: string; pill?: string; tone: Tone; node: ReactNode }[] = [
-    ...(a.responseTimes ? [{
-      titre: ma.response_times, eyebrow: ma.ch_window, tone: "gray" as Tone,
-      node: <ChartCard titre={ma.response_times} type="bars" data={a.responseTimes} bare />,
+    ...(etapes.length > 0 ? [{
+      titre: ma.response_times, eyebrow: tpl(ma.ch_steps, { d: a.windowDays }), tone: "gray" as Tone,
+      node: <ChartCard titre={ma.response_times} type="bars" data={etapes} unite={ma.minutes} bare />,
     }] : []),
     {
       titre: ma.incident_trend, eyebrow: lastTrend ? tpl(ma.ch_today, { n: lastTrend }) : ma.ch_window,
@@ -137,9 +156,9 @@ export default function AnalytiquePage() {
       tone: trendDelta > 0 ? "amber" : trendDelta < 0 ? "green" : "gray",
       node: <ChartCard titre={ma.incident_trend} type="columns" data={a.incidentTrend} bare />,
     },
-    ...(a.triageOutcomes ? [{
-      titre: ma.triage_outcomes, eyebrow: ma.ch_triage_zones, tone: "gray" as Tone,
-      node: <DonutChart titre={ma.triage_outcomes} data={a.triageOutcomes} bare />,
+    ...(issues.length > 0 ? [{
+      titre: ma.triage_outcomes, eyebrow: tpl(ma.ch_triage_records, { n: fmt.n(fiches) }), tone: "gray" as Tone,
+      node: <DonutChart titre={ma.triage_outcomes} data={issues} bare />,
     }] : []),
     ...((a.resourceUtil ?? []).length > 0 ? [{
       titre: ma.resource_util, eyebrow: ma.ch_measured, tone: "gray" as Tone,

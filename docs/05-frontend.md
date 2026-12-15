@@ -140,7 +140,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation` | veille : niveau d'alerte, séismes récents, fil des événements |
 | `/anticipation/sismologie` | activité sismique CSEM/EMSC en direct |
 | `/anticipation/prediction` | conscience situationnelle et risques calculés |
-| `/anticipation/analytique` | indicateurs et graphiques |
+| `/anticipation/analytique` | indicateurs et graphiques calculés par le serveur (`GET /analytics`) : délai moyen d'intervention et d'évacuation sur 30 jours avec leur nombre de mesures, délai par étape, tendance, utilisation, saturation, issues du triage (ADR 0023) |
 | `/anticipation/orsec` | tableau ORSEC : bilan et moyens du poste ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
 | `/anticipation/plans` | registre des plans tenu par le serveur : inscription, cycle de vie, version en vigueur figée, déclenchement et levée inscrits dans la main courante ORSEC, historique de chaque plan (ADR 0020) |
 | **Capacité** | |
@@ -193,7 +193,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | --- | --- |
 | `session` | jeton, rôle actif, profil, drapeaux, matrice rôle→fonctionnalités, permissions du rôle |
 | `ui` | langue et dictionnaires, thème, navigation, toasts, assistant de déclaration, Copilot |
-| `domain` | incidents, unités, hôpitaux, fil, catalogue, statistiques — chargés depuis l'API |
+| `domain` | incidents, unités, hôpitaux, fil, catalogue, statistiques, analytique — chargés depuis l'API ; l'analytique est aussi relue sur l'événement temps réel `triage` |
 | `seismic` | flux EMSC, alerte globale, focus séisme |
 | `map` | couches, 3D/satellite, sélection, grille météo |
 | `missions` | boucle fermée (ADR 0007), niveau d'alerte, comptes rendus |

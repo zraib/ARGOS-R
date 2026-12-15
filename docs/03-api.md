@@ -314,6 +314,12 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `PATCH` | `/api/ics/{id}` | `ics:update` | Modifier la période et des rubriques d'un formulaire en brouillon ou en révision — 409 s'il est approuvé |
 | `POST` | `/api/ics/{id}/status` | `ics:update` | Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis |
 
+## analytics
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/analytics` | `analytics:view` | Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -327,7 +333,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-157 chemins · 196 opérations · 19 groupes.
+158 chemins · 197 opérations · 20 groupes.
 
 ## Modifier le contrat
 

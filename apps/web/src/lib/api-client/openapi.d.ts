@@ -2835,6 +2835,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage */
+        get: operations["AnalyticsController_view"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4170,23 +4187,35 @@ export interface components {
             /** @enum {number} */
             level: 2 | 1 | 3 | 4;
         };
-        /**
-         * @description Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des
-         *     graphiques. `null` = pas de source réelle dans ARGOS aujourd'hui ; les
-         *     écrans affichent « — » ou masquent le graphique.
-         */
-        Analytics: {
+        /** @description Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur. */
+        AnalyticsBar: {
+            /** @description Clé stable de la barre, quand l'écran la traduit (étapes, issues du triage). */
+            key?: string;
+            label: string;
+            value: number;
+            couleur: string;
+            /** @description Nombre de mesures derrière une moyenne. */
+            samples?: number;
+        };
+        AnalyticsView: {
             kpis: {
-                /** @description Délai moyen alerte → arrivée sur site (min). Non suivi : `null`. */
+                /** @description Délai moyen alerte → arrivée sur site d'une unité engagée (min), sur la fenêtre ; `null` sans mesure. */
                 avgResponse: number | null;
-                /** @description Délai moyen évacuation → admission (min). Non suivi : `null`. */
+                /** @description Délai moyen départ en évacuation → admission à l'hôpital (min), sur la fenêtre ; `null` sans mesure. */
                 evacAdmit: number | null;
                 /** @description Part des incidents clos (%) ; `null` sans incident. */
                 closedRate: number | null;
                 /** @description Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`. */
                 util: number | null;
             };
-            /** @description Temps de réponse par étape. Les horodatages d'étape ne sont pas tenus : `null`. */
+            /** @description Nombre de mesures derrière les deux délais moyens. */
+            samples: {
+                avgResponse: number;
+                evacAdmit: number;
+            };
+            /** @description Fenêtre des délais, en jours. */
+            windowDays: number;
+            /** @description Délai moyen de chaque étape mesurée sur la fenêtre (min) ; `null` sans aucune mesure. */
             responseTimes: components["schemas"]["AnalyticsBar"][] | null;
             /** @description Incidents déclarés par jour sur 7 jours (dates réelles seulement). */
             incidentTrend: components["schemas"]["AnalyticsBar"][];
@@ -4194,14 +4223,8 @@ export interface components {
             resourceUtil: components["schemas"]["AnalyticsBar"][];
             /** @description Les 6 établissements les plus saturés parmi ceux qui ont déclaré leurs chiffres. */
             hospitalSat: components["schemas"]["AnalyticsBar"][];
-            /** @description Issues du triage. Les triages ne sont pas encore tenus par le domaine : `null`. */
+            /** @description Où en sont les victimes triées (toutes les fiches) ; `null` sans fiche. */
             triageOutcomes: components["schemas"]["AnalyticsBar"][] | null;
-        };
-        /** @description Une barre d'histogramme de l'analytique : libellé, valeur, couleur. */
-        AnalyticsBar: {
-            label: string;
-            value: number;
-            couleur: string;
         };
         /**
          * @description Entités affectées à un compte, une par nature au plus.
@@ -4447,7 +4470,6 @@ export interface components {
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
             reports: components["schemas"]["Report"][];
-            analytics: components["schemas"]["Analytics"];
         };
         /** @description Canal du centre de communication : thématique, d'incident ou conversation directe. */
         Channel: {
@@ -5446,6 +5468,12 @@ export interface components {
             reason?: string;
             payload: components["schemas"]["MissionPayload"];
             issuedAt: string;
+            /**
+             * @description Acceptation par le destinataire (ISO 8601) : avec l'émission et les
+             *     jalons, elle mesure les délais d'intervention. Absente tant que la
+             *     mission n'est pas acceptée, et sur les missions d'avant qu'on la note.
+             */
+            acceptedAt?: string;
             updatedAt: string;
         };
         /** @description Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
@@ -11822,6 +11850,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IcsBoardView"];
+                };
+            };
+        };
+    };
+    AnalyticsController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description AnalyticsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsView"];
                 };
             };
         };

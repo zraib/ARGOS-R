@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional, type OnApplicationBootstrap, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
 import { resolveShelterTypology, type ShelterTypologyInput } from "@/modules/domain/shelter.rules";
-import { computeAnalyticsOf, computeStats, type DomainSnapshot } from "@/modules/domain/domain.analytics";
+import { computeStats, type DomainSnapshot } from "@/modules/domain/domain.analytics";
 import { PROVINCES_MA, llToSvg, type Province } from "@/modules/domain/provinces.data";
 import { CITIES_MA, type CityDef } from "@/modules/domain/cities.data";
 import { EQUIPMENT, SHELTERS, type EquipItem } from "@/modules/domain/catalog.data";
@@ -1838,12 +1838,11 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return { incidents: this.incidents, units: this.units, hospitals: this.hospitals, equipment: this.equipment };
   }
 
-  // ========================================================================
-  // Analytique · KPI + graphiques calculés depuis les DONNÉES RÉELLES du
-  // domaine (domain.analytics.ts) ; ce qui n'a pas de source vaut `null`.
-  // ========================================================================
-
-  computeAnalytics() {
-    return computeAnalyticsOf(this.snapshot());
+  /**
+   * Ce que lit l'analytique de la station (`modules/analytics`) : incidents,
+   * unités, hôpitaux et équipements, en lecture seule.
+   */
+  analyticsFacts(): Readonly<DomainSnapshot> {
+    return this.snapshot();
   }
 }

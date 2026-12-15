@@ -88,13 +88,11 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
   }));
   if (answer.quakes?.length) data.seismes = answer.quakes.slice(0, LLM_MAX_ROWS);
 
-  // 🔥🔥 NOUVEAU : Module Analytique opérationnelle (100% calcul temps réel NestJS
-  //    DomainService.computeAnalytics()). Injecté systématiquement dans le JSON
-  //    transmis au LLM. Permet au LLM de répondre à : taux clôture, délai
-  //    réponse (alerte→site, évac→admission), tendance 7 derniers jours,
-  //    saturation hospitalière TOP 6 avec ville, utilisation des moyens par
-  //    ressource (Pers / Véh / Eq / Hôp), agrégat zones TRIAGE (rouge/jaune/
-  //    vert/noir). Token safe : ~1500 caractères max pour tout analytics.
+  // Analytique de la station, calculée par le serveur (`GET /analytics`) :
+  // taux de clôture, délais alerte → sur site et évacuation → admission sur
+  // 30 jours (avec le nombre de mesures), délai par étape, tendance sur
+  // 7 jours, saturation hospitalière (6 premiers établissements), utilisation
+  // des moyens, issues des fiches de triage. Environ 1 500 caractères.
   if (answer.analytics) {
     const a = answer.analytics;
     type AnalytiqueBar = { label?: string; nom?: string; ville?: string; valeur: number; couleur: string };
@@ -119,12 +117,14 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
         taux_cloture_pct: a.kpis.closedRate,
         utilisation_moyens_pct: a.kpis.util,
       },
+      // Nombre de mesures derrière chaque délai moyen, sur la fenêtre.
+      mesures: { delai_reponse: a.samples.avgResponse, evac_vers_admission: a.samples.evacAdmit, fenetre_jours: a.windowDays },
       // `null` = indicateur sans source dans ARGOS : le modèle doit le dire, pas l'estimer.
       temps_reponse_etapes: a.responseTimes?.map((b) => cleanBar(b, true)) ?? null,
       tendance_incidents_7j: a.incidentTrend.map((b) => cleanBar(b, true)),
       utilisation_des_moyens: a.resourceUtil.map((b) => cleanBar(b, true)),
       saturation_hospitaliere_top6: a.hospitalSat.map((b) => cleanBar(b, true)),
-      resultat_zones_triage: a.triageOutcomes?.map((b) => cleanBar(b, true)) ?? null,
+      issues_du_triage: a.triageOutcomes?.map((b) => cleanBar(b, true)) ?? null,
     };
   }
 
