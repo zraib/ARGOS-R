@@ -92,6 +92,7 @@ import type { IcsBoardView } from "@/modules/ics/application/ics.service";
 import type { AnalyticsView } from "@/modules/analytics/application/analytics.service";
 import type { DispatchBoardView } from "@/modules/dispatch/application/dispatch.service";
 import type { InventoryBoardView } from "@/modules/inventory/application/inventory.service";
+import type { MembersView, VehiclesView } from "@/modules/roster/application/roster.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -135,6 +136,8 @@ export interface ContractTypes {
   IcsBoardView: IcsBoardView;
   DispatchBoardView: DispatchBoardView;
   InventoryBoardView: InventoryBoardView;
+  MembersView: MembersView;
+  VehiclesView: VehiclesView;
   Incident: Incident;
   IncidentDashboard: IncidentDashboard;
   IncidentDeleted: IncidentDeleted;

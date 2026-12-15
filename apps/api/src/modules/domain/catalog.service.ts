@@ -1,10 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import {
   REPORTS,
-  ROSTER,
   WORK_ORDERS,
   type EquipItem,
-  type PersonRecord,
   type Report,
   type WorkOrder,
 } from "@/modules/domain/catalog.data";
@@ -17,7 +15,6 @@ import { DomainService } from "@/modules/domain/domain.service";
 export interface Catalog {
   /** Parc d'équipement de toutes les unités. */
   equipment: EquipItem[];
-  roster: PersonRecord[];
   workOrders: WorkOrder[];
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
   shelters: Shelter[];
@@ -30,24 +27,24 @@ export interface Catalog {
  */
 export const CATALOG_SECTION_PERMISSION = {
   equipment: "equipment:view",
-  roster: "personnel:view",
   workOrders: "workorders:view",
   shelters: "shelters:view",
   reports: "reports:view",
 } as const satisfies Record<keyof Catalog, Permission>;
 
 /**
- * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
- * travail, abris, rapports. Le tableau ORSEC (`modules/orsec`), le relevé des
+ * Catalogue des modules opérationnels (Phase 2) : inventaire, bons de travail,
+ * abris, rapports. Le tableau ORSEC (`modules/orsec`), le relevé des
  * dommages (`modules/damage`), le registre des plans (`modules/plans`), le
  * triage (`modules/triage`), les formulaires ICS (`modules/ics`),
  * l'analytique (`modules/analytics`), la file du répartiteur
- * (`modules/dispatch`) et le journal des mouvements de stock
- * (`modules/inventory`) ont leur module.
+ * (`modules/dispatch`), le journal des mouvements de stock
+ * (`modules/inventory`) et la liste nominative et le parc de véhicules des
+ * unités (`modules/roster`) ont leur module.
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
- * Les sections figées (personnel, bons, rapports) sont de
+ * Les sections figées (bons, rapports) sont de
  * la démonstration : vides sans SEED_DEMO_DATA. Le parc d'équipement et les
  * abris sont ceux du domaine, réels dans les deux cas.
  */
@@ -72,7 +69,6 @@ export class CatalogService {
     const plein = this.all();
     return {
       equipment: ouvert("equipment") ? plein.equipment : [],
-      roster: ouvert("roster") ? plein.roster : [],
       workOrders: ouvert("workOrders") ? plein.workOrders : [],
       shelters: ouvert("shelters") ? plein.shelters : [],
       reports: ouvert("reports") ? plein.reports : [],
@@ -83,7 +79,6 @@ export class CatalogService {
     const demo = this.demo;
     return {
       equipment: this.domain.listEquipment(),
-      roster: demo ? ROSTER : [],
       workOrders: demo ? WORK_ORDERS : [],
       shelters: this.domain.listShelters(),
       reports: demo ? REPORTS : [],

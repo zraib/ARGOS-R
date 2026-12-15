@@ -2911,6 +2911,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/units/{unitId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne */
+        get: operations["RosterController_members"];
+        put?: never;
+        /**
+         * Inscrire une personne dans la liste nominative d'une unité
+         * @description 409 si le matricule figure déjà dans la station.
+         */
+        post: operations["RosterController_addMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units/{unitId}/members/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer une personne de la liste nominative */
+        delete: operations["RosterController_removeMember"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`)
+         * @description Rend la liste de l'unité de la route. 404 si la personne n'est pas dans cette unité ou si l'unité de mutation est inconnue ; 409 si le matricule est pris.
+         */
+        patch: operations["RosterController_updateMember"];
+        trace?: never;
+    };
+    "/api/units/{unitId}/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parc de véhicules d'une unité (immatriculations, états, historique) */
+        get: operations["RosterController_vehicles"];
+        put?: never;
+        /**
+         * Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement
+         * @description 409 si l'immatriculation figure déjà dans un parc.
+         */
+        post: operations["RosterController_addVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/units/{unitId}/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer un véhicule du parc */
+        delete: operations["RosterController_removeVehicle"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`)
+         * @description Rend le parc de l'unité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'unité de réaffectation est inconnue ; 409 si l'immatriculation est prise.
+         */
+        patch: operations["RosterController_updateVehicle"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4233,6 +4317,63 @@ export interface components {
             /** @description Note libre ; requise pour une correction (pourquoi le stock compté diffère). */
             note?: string;
         };
+        NewMemberDto: {
+            /** @description Matricule, unique dans la station (casse ignorée), mis en majuscules. */
+            matricule: string;
+            /** @description Nom (initiale du prénom et nom). */
+            nom: string;
+            grade?: string;
+            fonction?: string;
+            /** @description Spécialité. */
+            spec?: string;
+            /**
+             * @description Disponibilité ; `available` par défaut.
+             * @enum {string}
+             */
+            status?: "available" | "deployed" | "rest" | "unavailable";
+            /** @description Observation libre. */
+            note?: string;
+        };
+        MemberChangeDto: {
+            matricule?: string;
+            nom?: string;
+            grade?: string;
+            fonction?: string;
+            spec?: string;
+            /** @enum {string} */
+            status?: "available" | "deployed" | "rest" | "unavailable";
+            note?: string;
+            /** @description Mutation : l'unité (U…) où la personne passe. */
+            unitId?: string;
+        };
+        NewVehicleDto: {
+            /** @description Immatriculation, unique dans la station (casse ignorée), mise en majuscules. */
+            plate: string;
+            /**
+             * @description Catégorie : léger, transport, ambulance, engin, citerne, autre.
+             * @enum {string}
+             */
+            kind: "light" | "truck" | "ambulance" | "engineering" | "tanker" | "other";
+            /** @description Modèle ou désignation. */
+            model?: string;
+            /**
+             * @description État ; `available` par défaut.
+             * @enum {string}
+             */
+            status?: "available" | "engaged" | "maintenance" | "out_of_service";
+            note?: string;
+        };
+        VehicleChangeDto: {
+            plate?: string;
+            /** @enum {string} */
+            kind?: "light" | "truck" | "ambulance" | "engineering" | "tanker" | "other";
+            model?: string;
+            /** @enum {string} */
+            status?: "available" | "engaged" | "maintenance" | "out_of_service";
+            note?: string;
+            /** @description Réaffectation : l'unité (U…) dont le parc reçoit le véhicule. */
+            unitId?: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -4551,8 +4692,6 @@ export interface components {
             phone: string;
             email: string;
         };
-        /** @enum {string} */
-        Availability: "available" | "deployed" | "rest" | "unavailable";
         /**
          * @description Priorité déclarée par le boîtier pour un enregistrement.
          * @enum {string}
@@ -4577,7 +4716,6 @@ export interface components {
         Catalog: {
             /** @description Parc d'équipement de toutes les unités. */
             equipment: components["schemas"]["EquipItem"][];
-            roster: components["schemas"]["PersonRecord"][];
             workOrders: components["schemas"]["WorkOrder"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
@@ -5525,6 +5663,37 @@ export interface components {
             av: string;
             initials: string;
         };
+        /** @description Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration. */
+        MemberView: {
+            /** @description `PE-n`. */
+            id: string;
+            history: components["schemas"]["RosterEvent"][];
+            grade: string;
+            note: string;
+            /** @enum {string} */
+            status: "available" | "deployed" | "rest" | "unavailable";
+            createdAt: string;
+            updatedAt: string;
+            unitId: string;
+            matricule: string;
+            nom: string;
+            fonction: string;
+            spec: string;
+        };
+        /** @description La liste nominative d'une unité. */
+        MembersView: {
+            unitId: string;
+            unitName: string;
+            /** @description L'effectif que l'unité déclare (un nombre, tenu par la fiche de l'unité). */
+            declared: number;
+            /** @description Par disponibilité (déployés d'abord), puis par nom. */
+            members: components["schemas"]["MemberView"][];
+            /** @description Les unités de la station, triées par nom (destinations d'une mutation). */
+            units: components["schemas"]["UnitRef"][];
+            canAdd: boolean;
+            canEdit: boolean;
+            canRemove: boolean;
+        };
         /** @description Jalon franchi, horodaté et attribué. */
         Milestone: {
             /** @enum {string} */
@@ -6053,15 +6222,6 @@ export interface components {
                 [key: string]: "memory" | "postgres";
             };
         };
-        PersonRecord: {
-            id: string;
-            grade: string;
-            nom: string;
-            unit: string;
-            fonction: string;
-            spec: string;
-            av: components["schemas"]["Availability"];
-        };
         /** @description Un geste sur le plan. */
         PlanEvent: {
             kind: components["schemas"]["PlanEventKind"];
@@ -6436,6 +6596,22 @@ export interface components {
             resp_morgue: components["schemas"]["RoleFeatureSet"];
             resp_unit: components["schemas"]["RoleFeatureSet"];
             resp_equipment: components["schemas"]["RoleFeatureSet"];
+        };
+        /** @description Un geste sur une fiche. */
+        RosterEvent: {
+            /** @enum {string} */
+            kind: "added" | "changed" | "status" | "transferred";
+            at: string;
+            by: string;
+            byName: string;
+            /** @description `status` : la disponibilité ou l'état d'avant et d'après. */
+            from?: string;
+            to?: string;
+            /** @description `transferred` : les noms des unités de départ et d'arrivée. */
+            fromName?: string;
+            toName?: string;
+            /** @description `changed` : les champs modifiés. */
+            fields?: string[];
         };
         /** @description Phrase du dictionnaire, désignée par sa clé, avec ses variables. */
         SaPhrase: {
@@ -7133,6 +7309,11 @@ export interface components {
                 number
             ];
         };
+        /** @description Une unité de la station, pour nommer celle où l'on mute une fiche. */
+        UnitRef: {
+            unitId: string;
+            name: string;
+        };
         /** @description Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo. */
         UpdatedProfile: {
             /** @description Nom affiché (« Prénom Nom »), comme dans le profil. */
@@ -7154,6 +7335,32 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        VehicleView: {
+            /** @description `VH-n`. */
+            id: string;
+            history: components["schemas"]["RosterEvent"][];
+            note: string;
+            /** @enum {string} */
+            kind: "ambulance" | "engineering" | "light" | "other" | "tanker" | "truck";
+            /** @enum {string} */
+            status: "available" | "engaged" | "maintenance" | "out_of_service";
+            createdAt: string;
+            updatedAt: string;
+            unitId: string;
+            plate: string;
+            model: string;
+        };
+        /** @description Le parc de véhicules d'une unité. */
+        VehiclesView: {
+            unitId: string;
+            unitName: string;
+            /** @description Par état (engagés d'abord), puis par immatriculation. */
+            vehicles: components["schemas"]["VehicleView"][];
+            units: components["schemas"]["UnitRef"][];
+            canAdd: boolean;
+            canEdit: boolean;
+            canRemove: boolean;
         };
         /** @description Participant d'un salon vocal. */
         VoiceMember: {
@@ -12247,6 +12454,209 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RosterController_members: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_addMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMemberDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_removeMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_updateMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberChangeDto"];
+            };
+        };
+        responses: {
+            /** @description MembersView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersView"];
+                };
+            };
+        };
+    };
+    RosterController_vehicles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    RosterController_addVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVehicleDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+            /** @description Responsable Équipement : ce n'est pas son parc, ou aucun parc ne lui est affecté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RosterController_removeVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
+            };
+        };
+    };
+    RosterController_updateVehicle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: string;
+                vehicleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleChangeDto"];
+            };
+        };
+        responses: {
+            /** @description VehiclesView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclesView"];
+                };
             };
         };
     };

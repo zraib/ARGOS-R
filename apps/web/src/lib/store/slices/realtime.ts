@@ -219,6 +219,14 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().inventoryBoard) void get().loadInventory();
           return;
         }
+        if (e.kind === "roster") {
+          // La liste nominative ou le parc d'unités a changé : la fiche ouverte
+          // se relit si son unité est de celles-là.
+          const unitIds = (e.data as { unitIds?: string[] }).unitIds ?? [];
+          const open = get().rosterUnit;
+          if (open && unitIds.includes(open)) void get().loadRoster();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

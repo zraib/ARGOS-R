@@ -89,7 +89,7 @@ modules à venir — méthode et playbook dans
 
 ## 4. Modules de l'API
 
-Vingt et un modules NestJS, un dossier par module sous `apps/api/src/modules/`.
+Vingt-deux modules NestJS, un dossier par module sous `apps/api/src/modules/`.
 Les modules « hexagonaux » séparent `domain/` (règles), `application/` (cas
 d'usage), `ports/` (interfaces), `infrastructure/` (adaptateurs) et `http/`
 (contrôleurs) ; un test d'architecture (`architecture.spec.ts`) refuse tout
@@ -117,6 +117,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `analytics` | analytique de la station, recalculée à chaque lecture : délais d'intervention (alerte → acceptation → départ → sur site, sur les missions d'engagement d'unité) et d'évacuation (tri → évacuation → admission, sur les fiches de triage) en moyenne sur 30 jours avec leur nombre de mesures, tendance, clôture, utilisation, saturation, issues du triage ; lit le domaine, les missions et le triage sans rien écrire (ADR 0023) | hexagonal | aucun (calcul) |
 | `dispatch` | file du répartiteur : besoins inscrits pour un incident (nature, urgence, objet, point), servis par l'engagement d'une unité (le serveur émet l'ordre), annulés avec motif, remis dans la file quand l'ordre est refusé ou annulé, historique des gestes, portée de l'incident ; événement temps réel `dispatch` (ADR 0024) | hexagonal | instantané (`dispatch`) |
 | `inventory` | journal des mouvements de stock des parcs d'équipement : entrée, sortie (vers un lieu ou un incident), transfert d'un parc à l'autre, correction d'inventaire avec motif ; le serveur fait varier le stock et note le stock après le mouvement, l'auteur et l'heure ; ajout, changement de quantité et retrait d'un article dans un parc inscrits d'office ; un responsable de parc n'agit que sur le sien ; événement temps réel `inventory` (ADR 0025) | hexagonal | instantané (`inventory`) ; stock dans le domaine |
+| `roster` | liste nominative et parc de véhicules de chaque unité : une fiche par personne (matricule unique, grade, fonction, spécialité, disponibilité) et par véhicule (immatriculation unique, catégorie, modèle, état), mutation d'une unité à l'autre, historique de chaque fiche ; personnel sous `personnel`, véhicules sous `equipment`, un responsable cantonné à son unité ou à son parc ; événement temps réel `roster` (ADR 0026) | hexagonal | instantané (`roster`) |
 | `damage` | relevé des dommages : une fiche par bâtiment (grade EMS-98, habitabilité, observation), ouverte et réévaluée par les agents sur le terrain, historique des évaluations, auteur et heure du serveur ; événement temps réel `damage` (ADR 0019) | hexagonal | instantané (`damage`) |
 
 Transverse : `common/guards` (JWT, permissions, périmètre), `common/decorators`

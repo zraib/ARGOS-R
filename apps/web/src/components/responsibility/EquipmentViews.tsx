@@ -4,6 +4,9 @@
 // Pas de tableau de bord dédié (non demandé) : les deux routes affichent la
 // gestion, précédée d'un bandeau d'alerte sur les articles sous seuil.
 // Écriture via /equipment-parks/:unitId/items, cantonnée (@RequireScope("equipment")).
+// Sous l'inventaire, le parc de véhicules nommés (/units/:unitId/vehicles,
+// ADR 0026) : le responsable du parc n'ouvre pas la liste des unités, c'est
+// donc ici qu'il inscrit et suit ses véhicules.
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -17,6 +20,7 @@ import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { FIELD, FormError, IconButton, LABEL, Loading, RespHeader, ROW, Section } from "@/components/responsibility/Shared";
 import type { components } from "@/lib/api-client/openapi";
 import { StatTile } from "@/components/ui/StatTile";
+import { VehiclesPanel, useUnitRoster } from "@/components/roster/RosterPanels";
 
 /** Article du parc d'équipement (contrat OpenAPI). */
 export type EquipItem = components["schemas"]["EquipItem"];
@@ -38,6 +42,8 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
   const [editing, setEditing] = useState<EquipItem | null>(null);
   const [adding, setAdding] = useState(false);
   const [confirmDel, setConfirmDel] = useState<EquipItem | null>(null);
+  const vehicles = useArgos((s) => s.unitVehicles);
+  useUnitRoster(unitId);
 
   const load = useCallback(async () => {
     const res = await api.getParkItems(unitId);
@@ -121,6 +127,10 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
             })}
           </ul>
         )}
+      </Section>
+
+      <Section title={t.vehicles} count={vehicles?.unitId === unitId ? vehicles.vehicles.length : undefined}>
+        <VehiclesPanel />
       </Section>
 
       {(adding || editing) && (

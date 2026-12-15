@@ -86,6 +86,11 @@ export type IcsStatusBody = Json<NonNullable<paths["/api/ics/{id}/status"]["post
 export type NewNeedBody = Json<NonNullable<paths["/api/dispatch/needs"]["post"]["requestBody"]>>;
 export type ServeNeedBody = Json<NonNullable<paths["/api/dispatch/needs/{id}/serve"]["post"]["requestBody"]>>;
 export type NewMovementBody = Json<NonNullable<paths["/api/inventory/movements"]["post"]["requestBody"]>>;
+/** Liste nominative et parc de véhicules d'une unité : inscription et modification (contrat OpenAPI). */
+export type NewMemberBody = Json<NonNullable<paths["/api/units/{unitId}/members"]["post"]["requestBody"]>>;
+export type MemberChangeBody = Json<NonNullable<paths["/api/units/{unitId}/members/{memberId}"]["patch"]["requestBody"]>>;
+export type NewVehicleBody = Json<NonNullable<paths["/api/units/{unitId}/vehicles"]["post"]["requestBody"]>>;
+export type VehicleChangeBody = Json<NonNullable<paths["/api/units/{unitId}/vehicles/{vehicleId}"]["patch"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -492,6 +497,26 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getInventoryMovements: () => client.GET("/api/inventory/movements"),
     /** Inscrit un mouvement et fait varier le stock (`equipment:create`, son parc pour un Responsable Équipement). */
     recordInventoryMovement: (body: NewMovementBody) => client.POST("/api/inventory/movements", { body }),
+
+    // --- liste nominative et parc de véhicules des unités (ADR 0026) ---
+    /** La liste nominative d'une unité (`personnel:view` ; la sienne seulement pour un Responsable Unité). */
+    getUnitMembers: (unitId: string) => client.GET("/api/units/{unitId}/members", { params: { path: { unitId } } }),
+    addUnitMember: (unitId: string, body: NewMemberBody) =>
+      client.POST("/api/units/{unitId}/members", { params: { path: { unitId } }, body }),
+    /** Champs, disponibilité, ou mutation (`unitId`) ; rend la liste de l'unité de départ. */
+    updateUnitMember: (unitId: string, memberId: string, body: MemberChangeBody) =>
+      client.PATCH("/api/units/{unitId}/members/{memberId}", { params: { path: { unitId, memberId } }, body }),
+    removeUnitMember: (unitId: string, memberId: string) =>
+      client.DELETE("/api/units/{unitId}/members/{memberId}", { params: { path: { unitId, memberId } } }),
+    /** Le parc de véhicules d'une unité (`equipment:view`). */
+    getUnitVehicles: (unitId: string) => client.GET("/api/units/{unitId}/vehicles", { params: { path: { unitId } } }),
+    addUnitVehicle: (unitId: string, body: NewVehicleBody) =>
+      client.POST("/api/units/{unitId}/vehicles", { params: { path: { unitId } }, body }),
+    /** Champs, état, ou réaffectation (`unitId`) ; rend le parc de l'unité de départ. */
+    updateUnitVehicle: (unitId: string, vehicleId: string, body: VehicleChangeBody) =>
+      client.PATCH("/api/units/{unitId}/vehicles/{vehicleId}", { params: { path: { unitId, vehicleId } }, body }),
+    removeUnitVehicle: (unitId: string, vehicleId: string) =>
+      client.DELETE("/api/units/{unitId}/vehicles/{vehicleId}", { params: { path: { unitId, vehicleId } } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

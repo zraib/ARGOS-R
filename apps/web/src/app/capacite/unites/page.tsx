@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
+import { mayRead } from "@/lib/permissions";
 import { Icon } from "@/components/ui/Icon";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -29,6 +30,7 @@ import {
 } from "@/components/opsnet/OpsnetParts";
 import type { components } from "@/lib/api-client/openapi";
 import type { Unit } from "@/lib/types";
+import { MembersPanel, VehiclesPanel, useUnitRoster } from "@/components/roster/RosterPanels";
 
 type EquipItem = components["schemas"]["EquipItem"];
 /** Parc lu sur l'API : `null` pendant la lecture, `"denied"` si la lecture est refusée. */
@@ -40,9 +42,10 @@ const COND_TONES: Record<EquipItem["cond"], Tone> = { ok: "green", repair: "ambe
 
 /**
  * Unités — la liste et la fiche d'une unité. Équipement : le parc réel de
- * l'unité (`/equipment-parks/:id/items`). Personnel et véhicules : seul
- * l'effectif déclaré est connu ; aucune route ne sert encore la liste
- * nominative ni le parc de véhicules d'une unité — un état vide le dit.
+ * l'unité (`/equipment-parks/:id/items`). Personnel et véhicules : la liste
+ * nominative et le parc de véhicules tenus par le serveur
+ * (`/units/:id/members`, `/units/:id/vehicles`, ADR 0026), chacun lu
+ * seulement si le rôle en a le droit.
  */
 export default function EquipesPage() {
   const units = useArgos((s) => s.units);
@@ -149,6 +152,12 @@ function FicheUnite({ unit }: { unit: Unit }) {
   const [volet, setVolet] = useState<Volet>("pers");
   const [park, setPark] = useState<Park>(null);
   const unitId = unit.id;
+  const permissions = useArgos((s) => s.permissions);
+  const membres = useArgos((s) => s.unitMembers);
+  const vehicules = useArgos((s) => s.unitVehicles);
+
+  // La liste nominative et le parc de l'unité ouverte.
+  useUnitRoster(unitId);
 
   useEffect(() => {
     let vivant = true;
@@ -167,11 +176,14 @@ function FicheUnite({ unit }: { unit: Unit }) {
   }, [unitId]);
 
   const items = Array.isArray(park) ? park : [];
+  // Un volet n'apparaît que pour un rôle qui le lit (matrice du serveur) ; droits encore inconnus : tous.
+  const lit = (permission: string) => permissions === null || mayRead(permissions, permission);
   const volets: SegmentedOption<Volet>[] = [
-    { value: "pers", label: t.personnel },
-    { value: "equip", label: t.equipment, count: Array.isArray(park) ? park.length : undefined },
-    { value: "veh", label: t.vehicles },
-  ];
+    { value: "pers" as const, label: t.personnel, count: membres?.unitId === unitId ? membres.members.length : undefined },
+    { value: "equip" as const, label: t.equipment, count: Array.isArray(park) ? park.length : undefined },
+    { value: "veh" as const, label: t.vehicles, count: vehicules?.unitId === unitId ? vehicules.vehicles.length : undefined },
+  ].filter((o) => lit(o.value === "pers" ? "personnel:view" : "equipment:view"));
+  const courant: Volet | null = volets.some((o) => o.value === volet) ? volet : volets[0]?.value ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -212,19 +224,21 @@ function FicheUnite({ unit }: { unit: Unit }) {
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented options={volets} value={volet} onChange={setVolet} label={c.units.tabs} />
-      </div>
+      {courant && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented options={volets} value={courant} onChange={setVolet} label={c.units.tabs} />
+        </div>
+      )}
 
-      {volet === "pers" && <EmptyState carte label={t.roster_not_provided} />}
-      {volet === "veh" && <EmptyState carte label={t.vehicles_not_provided} />}
+      {courant === "pers" && <MembersPanel />}
+      {courant === "veh" && <VehiclesPanel />}
 
-      {volet === "equip" && park === null && <Chargement />}
-      {volet === "equip" && park === "denied" && <EmptyState carte label={t.not_provided} />}
-      {volet === "equip" && Array.isArray(park) && items.length === 0 && <EmptyState carte label={m.resp.e_empty} />}
+      {courant === "equip" && park === null && <Chargement />}
+      {courant === "equip" && park === "denied" && <EmptyState carte label={t.not_provided} />}
+      {courant === "equip" && Array.isArray(park) && items.length === 0 && <EmptyState carte label={m.resp.e_empty} />}
 
       {/* Tableau : à partir de `md`, quatre colonnes redeviennent lisibles. */}
-      {volet === "equip" && items.length > 0 && (
+      {courant === "equip" && items.length > 0 && (
         <div className="hidden md:block">
           <Table caption={c.units.equipment_caption} headers={[t.h_desig, t.h_cat, t.h_qty, t.h_state]}>
             {items.map((e) => {
@@ -248,7 +262,7 @@ function FicheUnite({ unit }: { unit: Unit }) {
       )}
 
       {/* Sous `md` : une carte par article — mêmes colonnes, aucune donnée perdue. */}
-      {volet === "equip" && items.length > 0 && (
+      {courant === "equip" && items.length > 0 && (
         <ul className="flex flex-col gap-2 md:hidden">
           {items.map((e) => {
             const low = e.stock < e.threshold;

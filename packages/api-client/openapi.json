@@ -7682,6 +7682,365 @@
           "inventory"
         ]
       }
+    },
+    "/api/units/{unitId}/members": {
+      "get": {
+        "operationId": "RosterController_members",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne",
+        "tags": [
+          "roster"
+        ]
+      },
+      "post": {
+        "description": "409 si le matricule figure déjà dans la station.",
+        "operationId": "RosterController_addMember",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une personne dans la liste nominative d'une unité",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
+    "/api/units/{unitId}/members/{memberId}": {
+      "patch": {
+        "description": "Rend la liste de l'unité de la route. 404 si la personne n'est pas dans cette unité ou si l'unité de mutation est inconnue ; 409 si le matricule est pris.",
+        "operationId": "RosterController_updateMember",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`)",
+        "tags": [
+          "roster"
+        ]
+      },
+      "delete": {
+        "operationId": "RosterController_removeMember",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MembersView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembersView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une personne de la liste nominative",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
+    "/api/units/{unitId}/vehicles": {
+      "get": {
+        "operationId": "RosterController_vehicles",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Parc de véhicules d'une unité (immatriculations, états, historique)",
+        "tags": [
+          "roster"
+        ]
+      },
+      "post": {
+        "description": "409 si l'immatriculation figure déjà dans un parc.",
+        "operationId": "RosterController_addVehicle",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVehicleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable Équipement : ce n'est pas son parc, ou aucun parc ne lui est affecté."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement",
+        "tags": [
+          "roster"
+        ]
+      }
+    },
+    "/api/units/{unitId}/vehicles/{vehicleId}": {
+      "patch": {
+        "description": "Rend le parc de l'unité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'unité de réaffectation est inconnue ; 409 si l'immatriculation est prise.",
+        "operationId": "RosterController_updateVehicle",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`)",
+        "tags": [
+          "roster"
+        ]
+      },
+      "delete": {
+        "operationId": "RosterController_removeVehicle",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vehicleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "VehiclesView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un véhicule du parc",
+        "tags": [
+          "roster"
+        ]
+      }
     }
   },
   "info": {
@@ -11025,6 +11384,183 @@
           "itemId"
         ]
       },
+      "NewMemberDto": {
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Matricule, unique dans la station (casse ignorée), mis en majuscules."
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom (initiale du prénom et nom)."
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "fonction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Spécialité."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "rest",
+              "unavailable"
+            ],
+            "description": "Disponibilité ; `available` par défaut."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Observation libre."
+          }
+        },
+        "required": [
+          "matricule",
+          "nom"
+        ]
+      },
+      "MemberChangeDto": {
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "fonction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "spec": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "rest",
+              "unavailable"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Mutation : l'unité (U…) où la personne passe."
+          }
+        }
+      },
+      "NewVehicleDto": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Immatriculation, unique dans la station (casse ignorée), mise en majuscules."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "light",
+              "truck",
+              "ambulance",
+              "engineering",
+              "tanker",
+              "other"
+            ],
+            "description": "Catégorie : léger, transport, ambulance, engin, citerne, autre."
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Modèle ou désignation."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "engaged",
+              "maintenance",
+              "out_of_service"
+            ],
+            "description": "État ; `available` par défaut."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "plate",
+          "kind"
+        ]
+      },
+      "VehicleChangeDto": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "light",
+              "truck",
+              "ambulance",
+              "engineering",
+              "tanker",
+              "other"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "engaged",
+              "maintenance",
+              "out_of_service"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unitId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Réaffectation : l'unité (U…) dont le parc reçoit le véhicule."
+          }
+        }
+      },
       "AccessToken": {
         "description": "Jeton de session signé par l'API (comptes gérés, mode dev).",
         "type": "object",
@@ -11922,15 +12458,6 @@
           "email"
         ]
       },
-      "Availability": {
-        "type": "string",
-        "enum": [
-          "available",
-          "deployed",
-          "rest",
-          "unavailable"
-        ]
-      },
       "AvlPriority": {
         "description": "Priorité déclarée par le boîtier pour un enregistrement.",
         "type": "string",
@@ -11979,12 +12506,6 @@
             },
             "description": "Parc d'équipement de toutes les unités."
           },
-          "roster": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PersonRecord"
-            }
-          },
           "workOrders": {
             "type": "array",
             "items": {
@@ -12007,7 +12528,6 @@
         },
         "required": [
           "equipment",
-          "roster",
           "workOrders",
           "shelters",
           "reports"
@@ -14724,6 +15244,121 @@
           "initials"
         ]
       },
+      "MemberView": {
+        "description": "Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "`PE-n`."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterEvent"
+            }
+          },
+          "grade": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "deployed",
+              "rest",
+              "unavailable"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "matricule": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "fonction": {
+            "type": "string"
+          },
+          "spec": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "history",
+          "grade",
+          "note",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "unitId",
+          "matricule",
+          "nom",
+          "fonction",
+          "spec"
+        ]
+      },
+      "MembersView": {
+        "description": "La liste nominative d'une unité.",
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": "string"
+          },
+          "declared": {
+            "type": "number",
+            "description": "L'effectif que l'unité déclare (un nombre, tenu par la fiche de l'unité)."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberView"
+            },
+            "description": "Par disponibilité (déployés d'abord), puis par nom."
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitRef"
+            },
+            "description": "Les unités de la station, triées par nom (destinations d'une mutation)."
+          },
+          "canAdd": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canRemove": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unitId",
+          "unitName",
+          "declared",
+          "members",
+          "units",
+          "canAdd",
+          "canEdit",
+          "canRemove"
+        ]
+      },
       "Milestone": {
         "description": "Jalon franchi, horodaté et attribué.",
         "type": "object",
@@ -16362,41 +16997,6 @@
           "modules"
         ]
       },
-      "PersonRecord": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "grade": {
-            "type": "string"
-          },
-          "nom": {
-            "type": "string"
-          },
-          "unit": {
-            "type": "string"
-          },
-          "fonction": {
-            "type": "string"
-          },
-          "spec": {
-            "type": "string"
-          },
-          "av": {
-            "$ref": "#/components/schemas/Availability"
-          }
-        },
-        "required": [
-          "id",
-          "grade",
-          "nom",
-          "unit",
-          "fonction",
-          "spec",
-          "av"
-        ]
-      },
       "PlanEvent": {
         "description": "Un geste sur le plan.",
         "type": "object",
@@ -17493,6 +18093,57 @@
           "resp_morgue",
           "resp_unit",
           "resp_equipment"
+        ]
+      },
+      "RosterEvent": {
+        "description": "Un geste sur une fiche.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "added",
+              "changed",
+              "status",
+              "transferred"
+            ]
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "`status` : la disponibilité ou l'état d'avant et d'après."
+          },
+          "to": {
+            "type": "string"
+          },
+          "fromName": {
+            "type": "string",
+            "description": "`transferred` : les noms des unités de départ et d'arrivée."
+          },
+          "toName": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`changed` : les champs modifiés."
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "byName"
         ]
       },
       "SaPhrase": {
@@ -19289,6 +19940,22 @@
           "ll"
         ]
       },
+      "UnitRef": {
+        "description": "Une unité de la station, pour nommer celle où l'on mute une fiche.",
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unitId",
+          "name"
+        ]
+      },
       "UpdatedProfile": {
         "description": "Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo.",
         "type": "object",
@@ -19352,6 +20019,114 @@
           "kind",
           "speed",
           "route"
+        ]
+      },
+      "VehicleView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "`VH-n`."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterEvent"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ambulance",
+              "engineering",
+              "light",
+              "other",
+              "tanker",
+              "truck"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "engaged",
+              "maintenance",
+              "out_of_service"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "history",
+          "note",
+          "kind",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "unitId",
+          "plate",
+          "model"
+        ]
+      },
+      "VehiclesView": {
+        "description": "Le parc de véhicules d'une unité.",
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string"
+          },
+          "unitName": {
+            "type": "string"
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VehicleView"
+            },
+            "description": "Par état (engagés d'abord), puis par immatriculation."
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitRef"
+            }
+          },
+          "canAdd": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canRemove": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unitId",
+          "unitName",
+          "vehicles",
+          "units",
+          "canAdd",
+          "canEdit",
+          "canRemove"
         ]
       },
       "VoiceMember": {
