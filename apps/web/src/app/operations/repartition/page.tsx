@@ -15,7 +15,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { dispoBadge, sevBadge } from "@/lib/helpers";
+import { dispoBadge, dispoLabel, sevBadge } from "@/lib/helpers";
 import { unitCounts } from "@/lib/units";
 import { isActiveIncident } from "@/lib/derive";
 import { commitmentsOf, unitsOn, type Commitment } from "@/lib/engagements";
@@ -246,7 +246,7 @@ export default function RepartitionPage() {
         { label: m.dispatch.b_travel, v: best.breakdown.travel, extra: duree(best.etaMin) },
         { label: m.dispatch.b_cap, v: best.breakdown.capability, extra: ratio(best.capMatched, best.capRequired) },
         { label: m.dispatch.b_readiness, v: best.breakdown.readiness, extra: f.pct(best.unit.readiness) },
-        { label: m.dispatch.b_avail, v: best.breakdown.availability, extra: f.n(best.breakdown.availability) },
+        { label: m.dispatch.b_avail, v: best.breakdown.availability, extra: dispoLabel(best.unit.dispo, t) },
       ]
     : [];
   const bestEngagement = best ? engagementFor(best.unit.id) : undefined;
@@ -473,7 +473,7 @@ export default function RepartitionPage() {
                   <dl className="grid gap-x-8 gap-y-2.5 rounded-xl border border-line bg-surface-2 p-3 sm:grid-cols-2">
                     {criteria.map((r) => (
                       <div key={r.label} className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_4.5rem] items-center gap-2 text-xs">
-                        <dt className="truncate text-fg-2">{r.label}</dt>
+                        <dt className="text-fg-2">{r.label}</dt>
                         <dd><ScoreBar value={r.v} label={tpl(c.crit_score, { label: r.label })} /></dd>
                         <dd className="text-end tabular-nums text-fg">{r.extra}</dd>
                       </div>

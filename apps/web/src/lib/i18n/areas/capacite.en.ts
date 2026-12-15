@@ -28,7 +28,7 @@ export const CAPACITE_EN: CapaciteDict = {
     field_sites: "Field hospitals",
     field_empty: "No field hospital deployed",
     morgue: "Mortuary sites open",
-    morgue_places: "Places",
+    morgue_places: "Refrigerated places",
     morgue_full: "Full",
     morgue_empty: "No mortuary site declared",
     shelters: "Free shelter places",

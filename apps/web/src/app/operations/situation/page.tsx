@@ -362,6 +362,7 @@ export default function DashboardPage() {
         const shown = detail ? dashStats.hospitals : dashStats.hospitals.slice(0, CAP.hospitals);
         return (
           <div className="flex flex-col gap-3">
+            <p className="text-xs text-fg-3">{si.hospitals_order}</p>
             <ul className="flex flex-col gap-3">
               {shown.map((h) => (
                 // Le nom sur sa ligne, la jauge dessous : tous commencent par

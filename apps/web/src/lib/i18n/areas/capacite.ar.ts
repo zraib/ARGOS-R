@@ -28,7 +28,7 @@ export const CAPACITE_AR: CapaciteDict = {
     field_sites: "المستشفيات الميدانية",
     field_empty: "لم يُنشر أي مستشفى ميداني",
     morgue: "المشارح المفتوحة",
-    morgue_places: "الأماكن",
+    morgue_places: "أماكن مبرّدة",
     morgue_full: "ممتلئة",
     morgue_empty: "لم يُصرَّح بأي مشرحة",
     shelters: "أماكن الإيواء الشاغرة",

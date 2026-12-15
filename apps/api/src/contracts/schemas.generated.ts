@@ -924,7 +924,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "properties": {
       "key": {
         "type": "string",
-        "description": "Clé stable de la barre, quand l'écran la traduit (étapes, issues du triage)."
+        "description": "Clé stable de la barre, quand l'écran la traduit (étapes, moyens, issues du triage)."
       },
       "label": {
         "type": "string"

@@ -9,6 +9,18 @@ import type { Role } from "@/lib/roles";
 import { ROLES } from "@/lib/roles";
 import type { NavKey } from "@/lib/nav";
 
+/** Un grade abrégé en tête d'un nom : « Cdt. », « Lt-Col. » (plusieurs lettres, puis un point). */
+const GRADE_ABREGE = /^[A-Za-zÀ-ÿ-]{2,}\.$/;
+
+/**
+ * Nom précédé du grade. Un nom qui porte déjà le sien (« Cdt. H. Alami ») reste
+ * tel quel : l'annuaire affichait « Commandant Cdt. H. Alami ».
+ */
+export function nomAvecGrade(u: { nom: string; grade?: string | null }): string {
+  const premier = u.nom.trim().split(/\s+/)[0] ?? "";
+  return u.grade && !GRADE_ABREGE.test(premier) ? `${u.grade} ${u.nom}` : u.nom;
+}
+
 /**
  * Initiales pour l'avatar (2 lettres). Un grade abrégé en tête (« Cdt. »,
  * « Lt-Col. » : plusieurs lettres suivies d'un point) n'est pas un prénom et
@@ -16,7 +28,7 @@ import type { NavKey } from "@/lib/nav";
  */
 export function initials(nom: string): string {
   const mots = nom.trim().split(/\s+/).filter(Boolean);
-  const sansGrade = mots.length > 1 && /^[A-Za-zÀ-ÿ-]{2,}\.$/.test(mots[0]) ? mots.slice(1) : mots;
+  const sansGrade = mots.length > 1 && GRADE_ABREGE.test(mots[0]) ? mots.slice(1) : mots;
   const lettres = sansGrade
     .map((m) => m.replace(/^[^A-Za-zÀ-ÿ]+/, "")[0] ?? "")
     .filter(Boolean)

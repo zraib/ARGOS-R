@@ -120,6 +120,7 @@ export const OPERATIONS_FR = {
     score_short: "{n} / 100",
     score: "Score {n} / 100",
     as_of: "Situation au {date}",
+    hospitals_order: "Réseau militaire en tête, puis les hôpitaux civils les plus chargés.",
     top_impact: "Bilans les plus lourds",
     no_toll: "Aucun bilan déclaré.",
     total_victims: "Total des victimes : {n}",

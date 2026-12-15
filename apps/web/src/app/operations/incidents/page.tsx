@@ -414,7 +414,9 @@ export default function IncidentsPage() {
       ) : (
         <>
           {/* Tableau : à partir de md, la densité redevient lisible. */}
-          <div className="hidden md:block">
+          {/* Colonnes resserrées sous 1536 px, et actions collées au bord : à
+              1280 px, « Modifier » et « Archiver » sortaient du cadre. */}
+          <div className="hidden max-2xl:[&_td]:px-2.5 max-2xl:[&_th]:px-2.5 md:block [&_th:last-child]:sticky [&_th:last-child]:end-0 [&_th:last-child]:bg-surface">
             <Table
               caption={rg.caption}
               headers={[
@@ -431,7 +433,7 @@ export default function IncidentsPage() {
                 const isOpen = subCount > 0 && expanded.includes(i.id);
                 return (
                   <Fragment key={i.id}>
-                    <tr className={isOpen ? "border-b border-transparent bg-surface-2" : TR}>
+                    <tr className={`group/ligne ${isOpen ? "border-b border-transparent bg-surface-2" : TR}`}>
                       {/* La référence loge sous le titre : une colonne de moins, et le
                           tableau tient sans défilement horizontal sur un écran de bureau. */}
                       <td className={`${TD} min-w-[13rem]`}>
@@ -444,7 +446,7 @@ export default function IncidentsPage() {
                       <td className={TD}>{statusControl(i)}</td>
                       <td className={TD}>{evolution(i) ?? <span className="text-xs text-fg-3">—</span>}</td>
                       <td className={TD_MONO}><EventTime stack at={i.createdAt} time={formatIncidentWhen(i)} /></td>
-                      <td className={TD}>
+                      <td className={`${TD} sticky end-0 transition-colors ${isOpen ? "bg-surface-2" : "bg-surface group-hover/ligne:bg-surface-2"}`}>
                         <div className="flex items-center justify-end gap-0.5">{rowActions(i)}</div>
                       </td>
                     </tr>

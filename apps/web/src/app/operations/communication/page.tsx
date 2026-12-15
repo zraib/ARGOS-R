@@ -18,6 +18,8 @@ import { ATTACHMENT_ACCEPT, uploadAttachment } from "@/lib/comms/attachments";
 import { receiptState } from "@/lib/comms/receipts";
 import { correspondentOf, isOnline } from "@/lib/chat";
 import type { Channel } from "@/lib/types";
+import type { Role } from "@/lib/roles";
+import { initials, nomAvecGrade } from "@/lib/data/users";
 import { VoiceRoomPanel } from "@/components/voice/VoiceRoomPanel";
 import { Segmented } from "@/components/ui/Segmented";
 import { EventTime } from "@/components/ui/EventTime";
@@ -213,15 +215,19 @@ export default function CommunicationPage() {
     if (e.key === "Escape") setNewCatOpen(false);
     if (e.key === "Enter" && newCat.trim()) { addCategory(newCat); setNewCat(""); setNewCatOpen(false); }
   };
-  /** Ouvre la boîte de création et tire l'annuaire (une fois suffit). */
+  /** Ouvre la boîte de création. */
   const ouvrirNouveauCanal = (catId: string) => {
     setNewChanCat(catId);
     setNewChan("");
     setNewChanMembres([]);
     setNewChanKind("text");
     setRechercheMembre("");
-    if (comDirectory.length === 0) void loadCommsDirectory();
   };
+  // L'annuaire donne les noms : sans lui, la liste des présents n'affiche que des
+  // matricules. Il se lit donc à l'ouverture de l'écran.
+  useEffect(() => {
+    void loadCommsDirectory();
+  }, [loadCommsDirectory]);
   const fermerNouveauCanal = () => setNewChanCat(null);
   const creerCanal = () => {
     if (!newChanCat || !newChan.trim()) return;
@@ -232,13 +238,12 @@ export default function CommunicationPage() {
   const ouvrirParticipants = () => {
     setParticipantsOuvert(true);
     setRechercheParticipant("");
-    if (comDirectory.length === 0) void loadCommsDirectory();
   };
   /** Nom lisible d'un matricule ; à défaut, le matricule lui-même. */
   const nomDe = (matricule: string) => {
-    const u = comDirectory.find((x) => x.matricule === matricule);
+    const u = comDirectory.find((x) => x.matricule.toLowerCase() === matricule.toLowerCase());
     if (!u) return matricule;
-    return u.grade ? `${u.grade} ${u.nom}` : u.nom;
+    return nomAvecGrade(u);
   };
   const convoquer = async (matricule: string) => {
     if (!selChan || majParticipants) return;
@@ -653,7 +658,7 @@ export default function CommunicationPage() {
                     >
                       <span className="relative shrink-0">
                         <span aria-hidden="true" className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-semibold ${isSelf(u.matricule) ? "bg-accent-fill text-accent-on" : PORTRAIT}`}>
-                          {u.matricule.slice(0, 2).toUpperCase()}
+                          {initials(nomDe(u.matricule))}
                         </span>
                         {/* Propriété logique : la pastille reste du bon côté en RTL. */}
                         <span aria-hidden="true" className="absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-surface bg-emerald-500" />
@@ -662,18 +667,18 @@ export default function CommunicationPage() {
                         <span className="flex items-center gap-1">
                           {/* Déployé sur une opération : le raccourci mène à sa position sur la carte. */}
                           <DeployedShortcut matricule={u.matricule} />
-                          <span className="min-w-0 truncate text-[13px] font-medium text-fg">{u.matricule}</span>
+                          <span className="min-w-0 truncate text-[13px] font-medium text-fg">{nomDe(u.matricule)}</span>
                           {isSelf(u.matricule) && <span className="shrink-0 text-xs text-fg-3">· {c.you}</span>}
                         </span>
                         <span className="block truncate text-xs text-fg-3">
-                          {u.role}
+                          {mods.roles[u.role as Role] ?? u.role}
                           {/* Deux onglets d'un même officier font UN présent : on le dit
                               plutôt que de le compter deux fois. */}
                           {u.sessions > 1 && ` · ${tpl(c.sessions, { n: u.sessions })}`}
                         </span>
                       </span>
                       {!isSelf(u.matricule) && (
-                        <button onClick={() => ouvrirDirect(u.matricule)} title={tpl(c.dm, { nom: u.matricule })} aria-label={tpl(c.dm, { nom: u.matricule })} className={iconBtnCls}>
+                        <button onClick={() => ouvrirDirect(u.matricule)} title={tpl(c.dm, { nom: nomDe(u.matricule) })} aria-label={tpl(c.dm, { nom: nomDe(u.matricule) })} className={iconBtnCls}>
                           <Icon path={UI_ICONS.send} size={14} />
                         </button>
                       )}
@@ -773,7 +778,7 @@ export default function CommunicationPage() {
                     >
                       <Icon path={UI_ICONS.plus} size={14} strokeWidth={2.2} className="shrink-0 text-accent" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-fg">{u.grade ? `${u.grade} ${u.nom}` : u.nom}</span>
+                        <span className="block truncate text-[13px] font-medium text-fg">{nomAvecGrade(u)}</span>
                         <span className="block truncate font-mono text-[11px] text-fg-3">{u.matricule}</span>
                       </span>
                     </button>
@@ -847,7 +852,7 @@ export default function CommunicationPage() {
                       <label key={u.matricule} className={`${listRow} cursor-pointer transition-colors ${choisi ? "bg-accent/10" : "hover:bg-surface-2"}`}>
                         <input type="checkbox" className="size-4 shrink-0 accent-accent-fill" checked={choisi} onChange={() => basculerMembre(u.matricule)} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium text-fg">{u.grade ? `${u.grade} ${u.nom}` : u.nom}</span>
+                          <span className="block truncate text-[13px] font-medium text-fg">{nomAvecGrade(u)}</span>
                           <span className="block truncate font-mono text-[11px] text-fg-3">{u.matricule}</span>
                         </span>
                       </label>

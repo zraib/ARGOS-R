@@ -40,7 +40,7 @@ export const CAPACITE_FR = {
     field_sites: "Hôpitaux de campagne",
     field_empty: "Aucun hôpital de campagne déployé",
     morgue: "Sites mortuaires ouverts",
-    morgue_places: "Emplacements",
+    morgue_places: "Emplacements réfrigérés",
     morgue_full: "Pleins",
     morgue_empty: "Aucun site mortuaire déclaré",
     shelters: "Places d'abri libres",
