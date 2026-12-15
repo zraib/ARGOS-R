@@ -158,6 +158,11 @@ describe("bilan humain", () => {
     expect(buildCasualties(EMPTY_FORM)).toBeUndefined();
   });
 
+  it("le compteur central du type part même à zéro : une correction à zéro n'est pas perdue", () => {
+    expect(buildCasualties({ ...EMPTY_FORM, type: "epidemic", infected: "0" })).toEqual({ dead: 0, injured: 0, missing: 0, infected: 0 });
+    expect(buildCasualties({ ...EMPTY_FORM, type: "nrbc", dead: "1", contaminated: "" })).toEqual({ dead: 1, injured: 0, missing: 0, contaminated: 0 });
+  });
+
   it("infectés et contaminés ne figurent que s'ils sont non nuls", () => {
     expect(buildCasualties({ ...EMPTY_FORM, dead: "2", injured: "5" })).toEqual({ dead: 2, injured: 5, missing: 0 });
     expect(buildCasualties({ ...EMPTY_FORM, infected: "7" })).toEqual({ dead: 0, injured: 0, missing: 0, infected: 7 });
@@ -247,6 +252,13 @@ describe("rouvrir une fiche", () => {
     // Une fiche sans bilan ne remplit pas de zéros.
     expect(formFromIncident({ ...inc, casualties: undefined } as Incident).dead).toBe("");
     expect(formFromIncident({ ...inc, desc: undefined } as Incident).desc).toBe("");
+  });
+
+  it("un bilan ancien (infectés rangés dans « blessés ») rouvre dans le champ demandé, et ressort compté une fois", () => {
+    const inc = { id: "INC-3", type: "epidemic", titre: "Choléra", ll: [-5.8, 30.3], casualties: { dead: 2, injured: 43, missing: 0 } } as unknown as Incident;
+    const f = formFromIncident(inc);
+    expect(f).toMatchObject({ dead: "2", infected: "43", injured: "" });
+    expect(buildCasualties(f)).toEqual({ dead: 2, injured: 0, missing: 0, infected: 43 });
   });
 
   it("avec le référentiel, le découpage administratif est relu sur le point de la fiche", () => {

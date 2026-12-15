@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { DomainService, type FeedItem, type Incident, type SubIncident } from "@/modules/domain/domain.service";
 import { DeploymentService, type DeployedPost } from "@/modules/domain/deployment.service";
+import { tollOf, type Toll } from "@/shared/casualties";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import type { Role } from "@/shared/permissions";
 
@@ -30,7 +31,8 @@ import type { Role } from "@/shared/permissions";
 /** Ce qu'un commandement doit voir en arrivant sur une opération. */
 export interface IncidentDashboard {
   incident: Incident;
-  casualties: { dead: number; injured: number; missing: number; total: number };
+  /** Bilan lu par `tollOf` : natures disjointes, et leur somme. */
+  casualties: Toll;
   engagement: {
     units: { id: string; nom: string; eff: number; dispo: string; readiness: number }[];
     /** `libres` et `saturation` valent `null` tant que l'établissement n'a rien déclaré (`Hospital.reportedAt`). */
@@ -73,8 +75,6 @@ export class IncidentDashboardService {
     const units = this.domain.listUnits().filter((u) => engagedUnits.includes(u.id));
     const hospitals = this.domain.listHospitals().filter((h) => engagedHosps.includes(h.id));
 
-    const c = incident.casualties ?? { dead: 0, injured: 0, missing: 0 };
-
     const all = await this.missions.list({ incidentId });
     const byState: Record<string, number> = {};
     const byKind: Record<string, number> = {};
@@ -86,7 +86,7 @@ export class IncidentDashboardService {
 
     return {
       incident,
-      casualties: { ...c, total: c.dead + c.injured + c.missing },
+      casualties: tollOf(incident.type, incident.casualties),
       engagement: {
         units: units.map((u) => ({ id: u.id, nom: u.nom, eff: u.eff, dispo: u.dispo, readiness: u.readiness })),
         hospitals: hospitals.map((h) => {

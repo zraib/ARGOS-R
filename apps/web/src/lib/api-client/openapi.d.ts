@@ -4825,6 +4825,8 @@ export interface components {
             low?: number;
             dead?: number;
             injured?: number;
+            infected?: number;
+            contaminated?: number;
             missing?: number;
             rescued?: number;
             unitsReady?: number;
@@ -4966,6 +4968,8 @@ export interface components {
                 dead: number;
                 injured: number;
                 missing: number;
+                infected?: number;
+                contaminated?: number;
                 rescued?: number;
             };
             lieu?: string;
@@ -5621,7 +5625,7 @@ export interface components {
                 prog: number;
                 closed: number;
             };
-            casualties: components["schemas"]["Casualties"];
+            casualties: components["schemas"]["Toll"];
             /**
              * @description Saturation par établissement. `occPct` / `icuPct` valent `null` tant que
              *     l'établissement n'a rien déclaré (`Hospital.reportedAt` absent).
@@ -6212,12 +6216,7 @@ export interface components {
         /** @description Ce qu'un commandement doit voir en arrivant sur une opération. */
         IncidentDashboard: {
             incident: components["schemas"]["Incident"];
-            casualties: {
-                dead: number;
-                injured: number;
-                missing: number;
-                total: number;
-            };
+            casualties: components["schemas"]["Toll"];
             engagement: {
                 units: {
                     id: string;
@@ -7882,6 +7881,15 @@ export interface components {
         /** @description Code provisoire d'un compte : `null` une fois le mot de passe choisi. */
         TempCode: {
             tempPassword: string | null;
+        };
+        /** @description Bilan lu : cinq natures disjointes et leur somme. */
+        Toll: {
+            dead: number;
+            injured: number;
+            infected: number;
+            contaminated: number;
+            missing: number;
+            total: number;
         };
         /** @description Un aéronef inscrit à la surveillance par un opérateur. */
         TrackedAircraft: {

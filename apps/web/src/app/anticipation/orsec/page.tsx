@@ -7,10 +7,10 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { StatTile } from "@/components/ui/StatTile";
-import { StatTile as FluxStatTile } from "@/components/flux/FluxUI";
 import { Pill } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { TOLL_KEYS, type TollKey } from "@/lib/casualties";
 import { buildOrsecBoard } from "@/lib/orsec";
 import { loadState } from "@/app/anticipation/_parts/load";
 import { Notice } from "@/app/administration/_parts/AdminUI";
@@ -27,6 +27,15 @@ const LEVEL_STYLE: Record<1 | 2 | 3 | 4, { chip: string; text: string; fill: str
   2: { chip: "bg-amber-500/15 text-amber-800 dark:text-amber-400", text: "text-amber-800 dark:text-amber-400", fill: "bg-amber-500" },
   3: { chip: "bg-orange-500/15 text-orange-800 dark:text-orange-400", text: "text-orange-800 dark:text-orange-400", fill: "bg-orange-500" },
   4: { chip: "bg-danger-500/15 text-red-700 dark:text-danger-400", text: "text-red-700 dark:text-danger-400", fill: "bg-danger-500" },
+};
+
+/** Icône et teinte de chaque nature du bilan : seuls les décès portent le rouge. */
+const TOLL_TILE: Record<TollKey, { icon: string; tint: "danger" | "amber" | "gray" }> = {
+  dead: { icon: KPI_ICONS.incidents, tint: "danger" },
+  contaminated: { icon: UI_ICONS.alert, tint: "amber" },
+  infected: { icon: UI_ICONS.alert, tint: "amber" },
+  injured: { icon: UI_ICONS.ambulance, tint: "amber" },
+  missing: { icon: UI_ICONS.search, tint: "gray" },
 };
 
 /** Bascule le plein écran du navigateur (mode « grand écran » de la salle de crise). */
@@ -69,7 +78,6 @@ export default function OrsecPage() {
   // « NIVEAU 3 · VIGILANCE RENFORCÉE » : le chiffre est déjà dans la pastille.
   const levelName = levelLabel.includes("·") ? levelLabel.slice(levelLabel.indexOf("·") + 1).trim() : levelLabel;
   const ls = LEVEL_STYLE[b.planLevel];
-  const dash = (v: number | null) => (v === null ? "—" : fmt.n(v));
   const load = b.hospitalLoad;
   const etat = load === null ? null : loadState(load);
 
@@ -111,20 +119,14 @@ export default function OrsecPage() {
         </button>
       </section>
 
-      {/* Bilan humain : quatre chiffres clés. « Secourus » n'a pas encore de source. */}
+      {/* Bilan humain : les six chiffres de la situation nationale, dans le même ordre. */}
       <section aria-labelledby="orsec-bilan" className="flex flex-col gap-2.5">
         <h2 id="orsec-bilan" className="surtitre">{m.orsec.casualties}</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label={m.orsec.n_dead} value={fmt.n(b.casualties.dead)} icon={KPI_ICONS.incidents} tint="danger" />
-          <StatTile label={m.orsec.n_injured} value={fmt.n(b.casualties.injured)} icon={UI_ICONS.ambulance} tint="amber" />
-          <StatTile label={m.orsec.n_missing} value={fmt.n(b.casualties.missing)} icon={UI_ICONS.search} tint="gray" />
-          <FluxStatTile
-            label={m.orsec.n_rescued}
-            value={dash(b.casualties.rescued)}
-            icon={UI_ICONS.shield}
-            iconWrap="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-            sub={b.casualties.rescued === null ? m.orsec.not_provided : undefined}
-          />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {TOLL_KEYS.map((k) => (
+            <StatTile key={k} label={m.wizard[k]} value={fmt.n(b.casualties[k])} icon={TOLL_TILE[k].icon} tint={TOLL_TILE[k].tint} />
+          ))}
+          <StatTile label={m.operations.toll.total} value={fmt.n(b.casualties.total)} icon={UI_ICONS.users} tint="sec" />
         </div>
       </section>
 

@@ -12797,6 +12797,12 @@
           "injured": {
             "type": "number"
           },
+          "infected": {
+            "type": "number"
+          },
+          "contaminated": {
+            "type": "number"
+          },
           "missing": {
             "type": "number"
           },
@@ -13292,6 +13298,12 @@
                 "type": "number"
               },
               "missing": {
+                "type": "number"
+              },
+              "infected": {
+                "type": "number"
+              },
+              "contaminated": {
                 "type": "number"
               },
               "rescued": {
@@ -15224,7 +15236,7 @@
             ]
           },
           "casualties": {
-            "$ref": "#/components/schemas/Casualties"
+            "$ref": "#/components/schemas/Toll"
           },
           "hospitals": {
             "type": "array",
@@ -16903,27 +16915,7 @@
             "$ref": "#/components/schemas/Incident"
           },
           "casualties": {
-            "type": "object",
-            "properties": {
-              "dead": {
-                "type": "number"
-              },
-              "injured": {
-                "type": "number"
-              },
-              "missing": {
-                "type": "number"
-              },
-              "total": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "dead",
-              "injured",
-              "missing",
-              "total"
-            ]
+            "$ref": "#/components/schemas/Toll"
           },
           "engagement": {
             "type": "object",
@@ -21852,6 +21844,38 @@
         },
         "required": [
           "tempPassword"
+        ]
+      },
+      "Toll": {
+        "description": "Bilan lu : cinq natures disjointes et leur somme.",
+        "type": "object",
+        "properties": {
+          "dead": {
+            "type": "number"
+          },
+          "injured": {
+            "type": "number"
+          },
+          "infected": {
+            "type": "number"
+          },
+          "contaminated": {
+            "type": "number"
+          },
+          "missing": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "dead",
+          "injured",
+          "infected",
+          "contaminated",
+          "missing",
+          "total"
         ]
       },
       "TrackedAircraft": {

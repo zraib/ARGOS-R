@@ -17,9 +17,7 @@ interface CasualtyPerTypeLight {
   blesses: number;
   infectes: number;
   contamines: number;
-  exposes: number;
   disparus: number;
-  secourus: number;
   total: number;
 }
 
@@ -43,11 +41,11 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
 
   // Bilan humain — le MÊME agrégateur que le tableau de bord et la page
   // incidents : chaque dimension reste explicite (contaminés ≠ blessés).
-  const agg = aggregateCasualties(incidents, ctx.dashStats ?? null, 0, 10);
+  const agg = aggregateCasualties(incidents, 10);
   const t = agg.totals;
   const parType: CasualtyPerTypeLight[] = agg.byType.map((r) => ({
     type: r.type, deces: r.dead, blesses: r.injured, infectes: r.infected, contamines: r.contaminated,
-    exposes: r.exposed, disparus: r.missing, secourus: r.rescued, total: r.total,
+    disparus: r.missing, total: r.total,
   }));
 
   // Hôpitaux : répartition par tension d'occupation. Un établissement sans
@@ -92,12 +90,12 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
       types_incidents: countBy(ouverts, (i) => i.type, 12),
       bilan_humain_global: {
         deces: t.dead, blesses: t.injured, infectes: t.infected, contamines: t.contaminated,
-        exposes: t.exposed, disparus: t.missing, secourus: t.rescued,
-        total_victimes_reference: t.dead + t.injured + t.infected + t.contaminated + t.exposed + t.missing,
+        disparus: t.missing,
+        total_victimes_reference: t.total,
         semantique_par_categorie: {
           trauma_classique: { total: t.injured, label: "Blessés (traumatismes : incendies, inondations, accidents, séismes…)", presente: agg.flags.hasTrauma },
           epidemie_biologique: { total: t.infected, label: "Infectés (épidémies, foyers de maladie)", presente: agg.flags.hasEpidemic },
-          nrbc_chimique_hazmat: { contamines: t.contaminated, exposes: t.exposed, label: "Contaminés + Exposés (NRBC, chimique, industriel)", presente: agg.flags.hasNrb },
+          nrbc_chimique_hazmat: { total: t.contaminated, label: "Contaminés (NRBC, chimique, industriel)", presente: agg.flags.hasNrb },
         },
       },
       bilan_humain_par_type_incident: parType,
@@ -137,7 +135,7 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
           plan_declenche: o.plan ? o.plan.active : null,
           plan_depuis: o.plan?.since ?? null,
           decisions_recentes: o.decisions.slice(-3).map((d) => `${d.time} · ${d.author} : ${d.decision}`),
-          casualties: { deces: o.casualties.dead, blesses: o.casualties.injured, disparus: o.casualties.missing, secourus: o.casualties.rescued },
+          casualties: { deces: o.casualties.dead, blesses: o.casualties.injured, infectes: o.casualties.infected, contamines: o.casualties.contaminated, disparus: o.casualties.missing, secourus: o.casualties.rescued },
           moyens: { unites_engagees: o.units.engaged, unites_disponibles: o.units.available, personnels_engages: o.personnel.engaged, vehicules_engages: o.vehicles.engaged },
           charge_hospitaliere_pct: o.hospitalLoad,
           abris_actifs: o.sheltersActive,

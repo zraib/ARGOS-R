@@ -12,7 +12,9 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { canRemoveSubIncident } from "@/lib/roles";
 import type { Incident, SubIncident } from "@/lib/types";
 import { llTxt } from "@/app/operations/incidents/_parts/shared";
+import { tollOf } from "@/lib/casualties";
 import { formatIncidentHour } from "@/lib/derive";
+import { tollFigures } from "@/components/incidents/incidentView";
 import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 
 
@@ -22,7 +24,8 @@ import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
  */
 export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: SubIncident }) {
   const t = useDict();
-  const op = useModules().operations;
+  const m = useModules();
+  const op = m.operations;
   const sd = op.detail;
   const f = useFormat();
   const lang = useArgos((s) => s.lang);
@@ -85,13 +88,9 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
       </div>
       {(c || sub.ll) && (
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-2">
-          {c && (
-            <>
-              <div className="flex gap-1"><dt>{t.wz_dead}</dt><dd className="font-semibold tabular-nums text-fg">{n(c.dead)}</dd></div>
-              <div className="flex gap-1"><dt>{t.wz_injured}</dt><dd className="font-semibold tabular-nums text-fg">{n(c.injured)}</dd></div>
-              <div className="flex gap-1"><dt>{t.wz_missing}</dt><dd className="font-semibold tabular-nums text-fg">{n(c.missing)}</dd></div>
-            </>
-          )}
+          {c && tollFigures(sub.type, tollOf(sub.type, c), m.wizard).map((x) => (
+            <div key={x.key} className="flex gap-1"><dt>{x.label}</dt><dd className="font-semibold tabular-nums text-fg">{n(x.value)}</dd></div>
+          ))}
           {sub.ll && (
             <div className="flex gap-1">
               <dt className="sr-only">{t.f_coords}</dt>

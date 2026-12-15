@@ -177,10 +177,6 @@ export interface ModulesDict {
     org: string;
     col_decision: string;
     roster: string;
-    n_dead: string;
-    n_injured: string;
-    n_missing: string;
-    n_rescued: string;
     engaged: string;
     available: string;
     load: string;
@@ -724,7 +720,6 @@ export interface ModulesDict {
   whatif: {
     region_immediate: string;
     delta_hint: string;
-    casualties_line: string;
     affected_suffix: string;
     type_sev: string;
     

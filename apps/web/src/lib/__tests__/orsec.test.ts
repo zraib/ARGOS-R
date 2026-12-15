@@ -8,7 +8,7 @@ describe("tableau ORSEC — sources réelles seulement", () => {
   it("station vide : zéros réels, « non renseigné » pour ce qui n'a pas de source, listes vides", () => {
     const b = buildOrsecBoard(vide);
     expect(b.planLevel).toBe(1);
-    expect(b.casualties).toEqual({ dead: 0, injured: 0, missing: 0, rescued: null });
+    expect(b.casualties).toEqual({ dead: 0, injured: 0, infected: 0, contaminated: 0, missing: 0, total: 0 });
     expect(b.vehicles).toEqual({ engaged: null, available: null });
     expect(b.hospitalLoad).toBeNull();
     expect(b.sheltersActive).toBe(0);
@@ -22,15 +22,17 @@ describe("tableau ORSEC — sources réelles seulement", () => {
       alertLevel: 4,
       dashStats: null,
       incidents: [
-        { casualties: { dead: 2, injured: 5, missing: 1 } },
-        { casualties: { dead: 9, injured: 9, missing: 9 }, archived: true },
+        { type: "earthquake", casualties: { dead: 2, injured: 5, missing: 1 } },
+        // Les « blessés » d'une épidémie sans compteur dédié sont des infectés, comptés une fois.
+        { type: "epidemic", casualties: { dead: 0, injured: 40, missing: 0 } },
+        { type: "flood", casualties: { dead: 9, injured: 9, missing: 9 }, archived: true },
       ],
       units: [{ dispo: "deployed", eff: 120 }, { dispo: "ready", eff: 80 }, { dispo: "standby", eff: 40 }],
       hospitals: [{ lits: 100, occ: 60, reportedAt: "2026-12-01T08:00:00Z" }, { lits: 100, occ: 80, reportedAt: "2026-12-01T08:00:00Z" }, { lits: 500, occ: 0 }],
       shelters: [{}, {}],
     });
     expect(b.planLevel).toBe(4);
-    expect(b.casualties).toEqual({ dead: 2, injured: 5, missing: 1, rescued: null });
+    expect(b.casualties).toEqual({ dead: 2, injured: 5, infected: 40, contaminated: 0, missing: 1, total: 48 });
     expect(b.units).toEqual({ engaged: 1, available: 1 });
     expect(b.personnel).toEqual({ engaged: 120, available: 80 });
     expect(b.hospitalLoad).toBe(70);
@@ -39,7 +41,7 @@ describe("tableau ORSEC — sources réelles seulement", () => {
 
   it("le bilan des statistiques serveur prime sur la somme locale", () => {
     const dashStats = { casualties: { dead: 7, injured: 3, missing: 0 } } as DashStats;
-    expect(buildOrsecBoard({ ...vide, dashStats, incidents: [{ casualties: { dead: 1, injured: 1, missing: 1 } }] }).casualties.dead).toBe(7);
+    expect(buildOrsecBoard({ ...vide, dashStats, incidents: [{ type: "flood", casualties: { dead: 1, injured: 1, missing: 1 } }] }).casualties.dead).toBe(7);
   });
 
   it("plan, organigramme, permanence et décisions viennent du tableau servi par /orsec", () => {

@@ -23,8 +23,6 @@ export const OPERATIONS_FR = {
   },
   // --- bilan humain : dimensions absentes du dictionnaire de l'assistant ---
   toll: {
-    exposed: "Exposés",
-    rescued: "Secourus",
     total: "Total",
     named: "{n} sur {total}",
   },
@@ -141,7 +139,6 @@ export const OPERATIONS_FR = {
     all: "Toutes · {n}",
     list_title: "{name} · {n}",
     reset_filter: "Voir toutes les catégories",
-    toll_total: "Total du bilan humain",
     address: "Adresse",
     address_none: "Non renseignée",
     lnglat: "long. {lng} · lat. {lat}",
@@ -149,7 +146,6 @@ export const OPERATIONS_FR = {
     xy: "x {x} · y {y}",
     responders: "Intervenants rattachés",
     sub_hint: "Aléas secondaires rattachés",
-    sub_toll: "Décès {dead} · Blessés {injured} · Disparus {missing}",
   },
   // --- assistant de déclaration ---
   wizard: {

@@ -10,7 +10,7 @@
 
 import { distKm, nearestProvince, provinceLL, resolvePoint } from "@/lib/geo";
 import type { CreateIncidentBody } from "@/lib/api-client";
-import { casualtyKind } from "@/lib/derive";
+import { casualtyKind, primaryKey, tollOf } from "@/lib/casualties";
 import { llToSvg, svgToLL, typeLabel } from "@/lib/helpers";
 import type { City, Incident, IncidentTypeDef, Lang, NrbcDetails, NrbcFamily, Province } from "@/lib/types";
 
@@ -185,6 +185,11 @@ export function locationLocks(form: Pick<WizardForm, "locMode">): { admin: boole
  */
 export function formFromIncident(inc: Incident, geo?: GeoRef): WizardForm {
   const c = inc.casualties;
+  // Un bilan ancien range les infectés ou les contaminés dans « blessés » : la
+  // fiche rouverte les montre dans le champ que l'étape Victimes demande.
+  const centrale = primaryKey(inc.type);
+  const lu = tollOf(inc.type, c);
+  const compteur = (k: CasualtyField) => (c && (k === centrale || lu[k] > 0) ? String(lu[k]) : "");
   const base: WizardForm = {
     ...EMPTY_FORM,
     type: inc.type,
@@ -193,10 +198,10 @@ export function formFromIncident(inc: Incident, geo?: GeoRef): WizardForm {
     adresse: inc.adresse ?? "",
     region: inc.region ?? "",
     dead: c ? String(c.dead) : "",
-    injured: c ? String(c.injured) : "",
+    injured: compteur("injured"),
     missing: c ? String(c.missing) : "",
-    infected: c ? String(c.infected ?? "") : "",
-    contaminated: c ? String(c.contaminated ?? "") : "",
+    infected: compteur("infected"),
+    contaminated: compteur("contaminated"),
     units: inc.responders?.units ?? [],
     hospitals: inc.responders?.hospitals ?? [],
     morgues: inc.responders?.morgues ?? [],
@@ -289,22 +294,27 @@ export type CasualtiesBody = {
   contaminated?: number;
 };
 
-/** Le bilan à envoyer — ou rien du tout si aucun compteur n'est renseigné. */
+/**
+ * Le bilan à envoyer — ou rien du tout si aucun compteur n'est renseigné. Le
+ * compteur central du type part toujours, même à zéro : sans lui, le serveur
+ * garderait l'ancien chiffre et une correction à zéro serait perdue.
+ */
 export function buildCasualties(
-  form: Pick<WizardForm, "dead" | "injured" | "missing" | "infected" | "contaminated">,
+  form: Pick<WizardForm, "type" | "dead" | "injured" | "missing" | "infected" | "contaminated">,
 ): CasualtiesBody | undefined {
   const dead = parseCount(form.dead);
   const injured = parseCount(form.injured);
   const missing = parseCount(form.missing);
   const infected = parseCount(form.infected);
   const contaminated = parseCount(form.contaminated);
-  if (dead + injured + missing + infected + contaminated === 0) return undefined;
+  if ([form.dead, form.injured, form.missing, form.infected, form.contaminated].every((x) => x.trim() === "")) return undefined;
+  const centrale = primaryKey(form.type);
   return {
     dead,
     injured,
     missing,
-    ...(infected > 0 ? { infected } : {}),
-    ...(contaminated > 0 ? { contaminated } : {}),
+    ...(infected > 0 || centrale === "infected" ? { infected } : {}),
+    ...(contaminated > 0 || centrale === "contaminated" ? { contaminated } : {}),
   };
 }
 

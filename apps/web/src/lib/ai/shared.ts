@@ -4,6 +4,8 @@
 // — AUCUN CHANGEMENT FONCTIONNEL : mêmes sorties, mêmes paliers
 // ============================================================
 
+import type { Toll } from "@/lib/casualties";
+
 // ---------------- Types partagés ----------------
 export type RiskLevel = "faible" | "modere" | "eleve" | "critique";
 export type Trend = "amelioration" | "stabilite" | "aggravation";
@@ -112,27 +114,10 @@ export function roundDuration5(mins: number): number {
   return Math.floor(mins / 5) * 5;
 }
 
-// ---------------- Bilan humain (somme casualties parent+sous) ----------------
-export interface CasualtiesCount { dead: number; injured: number; missing: number; }
-export function sumCasualties(
-  base: Partial<CasualtiesCount> | undefined | null,
-  subs?: Array<{ casualties?: Partial<CasualtiesCount> | null } | null | undefined> | null,
-): { dead: number; injured: number; missing: number; equivalents: number } {
-  const b: CasualtiesCount = {
-    dead: Math.max(0, base?.dead ?? 0),
-    injured: Math.max(0, base?.injured ?? 0),
-    missing: Math.max(0, base?.missing ?? 0),
-  };
-  if (subs) {
-    for (const s of subs) {
-      if (!s || !s.casualties) continue;
-      b.dead += Math.max(0, s.casualties.dead ?? 0);
-      b.injured += Math.max(0, s.casualties.injured ?? 0);
-      b.missing += Math.max(0, s.casualties.missing ?? 0);
-    }
-  }
-  const equivalents = b.dead * 10 + b.injured * 3 + b.missing * 2;
-  return { ...b, equivalents };
+// ---------------- Bilan humain (poids d'une victime selon sa nature) ----------------
+/** Équivalents-victimes : un décès pèse 10, un blessé, infecté ou contaminé 3, un disparu 2. */
+export function casualtyEquivalents(t: Toll): number {
+  return t.dead * 10 + (t.injured + t.infected + t.contaminated) * 3 + t.missing * 2;
 }
 
 // ---------------- Saturation hôpital (MAX occ/lits < 60km) ----------------

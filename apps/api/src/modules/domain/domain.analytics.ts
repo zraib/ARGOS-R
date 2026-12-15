@@ -15,7 +15,8 @@
 
 import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
-import type { Casualties, Hospital, Incident, Unit } from "@/modules/domain/domain.types";
+import { sumTolls, type Toll } from "@/shared/casualties";
+import type { Hospital, Incident, Unit } from "@/modules/domain/domain.types";
 
 /** Ce que les calculs ont besoin de voir du domaine. */
 export interface DomainSnapshot {
@@ -37,8 +38,8 @@ export interface DashStats {
   undated: number;
   severity: { high: number; medium: number; low: number };
   status: { open: number; prog: number; closed: number };
-  /** Bilan humain : somme des bilans des incidents non archivés. */
-  casualties: Casualties;
+  /** Bilan humain : somme des bilans des incidents non archivés, chaque personne comptée une fois (`tollOf`). */
+  casualties: Toll;
   /**
    * Saturation par établissement. `occPct` / `icuPct` valent `null` tant que
    * l'établissement n'a rien déclaré (`Hospital.reportedAt` absent).
@@ -143,15 +144,7 @@ export function computeStats(snap: DomainSnapshot, now: Date = new Date()): Dash
   // Le bilan venait d'une CONSTANTE du tableau ORSEC de démonstration (42 décès,
   // 318 blessés…) : un poste réel affichait ces chiffres sans aucun incident.
   // Il est désormais la somme des bilans déclarés sur les incidents en cours.
-  const enCours = snap.incidents.filter((i) => !i.archived);
-  const somme = (k: keyof Casualties) => enCours.reduce((s, i) => s + (i.casualties?.[k] ?? 0), 0);
-  const casualties: Casualties = {
-    dead: somme("dead"),
-    injured: somme("injured"),
-    missing: somme("missing"),
-    infected: somme("infected"),
-    contaminated: somme("contaminated"),
-  };
+  const casualties = sumTolls(snap.incidents.filter((i) => !i.archived));
 
   return { evolution, undated, severity, status, casualties, hospitals, units };
 }

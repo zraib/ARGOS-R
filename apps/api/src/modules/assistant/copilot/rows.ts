@@ -11,6 +11,7 @@ import type { Hospital, Incident } from "./sources";
 import { etaMinutes, haversineKm } from "./reco";
 import { freeBeds, freeIcuBeds, icuOccupancyPct, occupancyPct } from "./sources";
 import { zone } from "./clock";
+import { tollOf } from "@/shared/casualties";
 
 export function incidentRow(i: Incident): AiIncidentRow {
   return {
@@ -21,7 +22,7 @@ export function incidentRow(i: Incident): AiIncidentRow {
     sev: SEV_LABEL[i.sev] ?? i.sev,
     st: ST_LABEL[i.st] ?? i.st,
     time: i.time,
-    casualties: i.casualties ? { ...i.casualties } : undefined,
+    casualties: i.casualties ? tollOf(i.type, i.casualties) : undefined,
   };
 }
 

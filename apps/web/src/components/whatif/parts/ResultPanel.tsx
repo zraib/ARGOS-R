@@ -13,6 +13,7 @@ import type { WhatIfContext, WhatIfImpact, WhatIfSubMetric } from "@/lib/ai/what
 import { actionLabel, factorLabel, interpretText, probabilityText, regionName } from "@/lib/ai/whatif/texts";
 import { DELTA_ICONS, beforeAfter, fmtDuration, signed } from "@/components/whatif/parts/shared";
 import { affectedOf, casualtiesOf } from "@/components/whatif/parts/BasePanel";
+import { tollLine } from "@/components/incidents/incidentView";
 import { BeforeAfter } from "@/components/whatif/parts/BeforeAfter";
 import { DeltaBadge } from "@/components/whatif/parts/DeltaBadge";
 import { Gauge } from "@/components/whatif/parts/Gauge";
@@ -70,7 +71,7 @@ export function ResultPanel({
     if (key === "casualties") {
       const c = casualtiesOf(incident);
       const aff = affectedOf(incident);
-      return tpl(w.casualties_line, { d: c.dead, b: c.injured, m: c.missing }) + (aff ? tpl(w.affected_suffix, { a: aff }) : "");
+      return tollLine(incident.type, c, md.wizard, f.n) + (aff ? tpl(w.affected_suffix, { a: aff }) : "");
     }
     if (key === "severity") {
       return tpl(w.type_sev, { type: typeLabel(incident.type, incidentTypes, lang), sev: sevBadge(incident.sev, t).label });

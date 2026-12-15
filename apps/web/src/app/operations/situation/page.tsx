@@ -16,7 +16,8 @@ import { SERIE } from "@/components/charts/palette";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dispoLabel, occBarClass, sevBadge, typeLabel } from "@/lib/helpers";
 import { HealthGlyph } from "@/components/health/HealthGlyph";
-import { aggregateCasualties, filterActiveIncidents, incidentColor, semanticChipsForType } from "@/lib/derive";
+import { TOLL_KEYS } from "@/lib/casualties";
+import { aggregateCasualties, filterActiveIncidents, incidentColor } from "@/lib/derive";
 import { freeBeds, isReported } from "@/lib/hospitals";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -24,7 +25,7 @@ import type { HospitalKind, Incident, Lang, UnitReadiness } from "@/lib/types";
 import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
-import { casualtyLabelOf, casualtyLabels } from "@/components/incidents/incidentView";
+import { tollFigures } from "@/components/incidents/incidentView";
 
 // ============================================================================
 // Situation nationale — le tableau de bord du pays.
@@ -94,7 +95,6 @@ export default function DashboardPage() {
   const effTotal = units.reduce((a, u) => a + u.eff, 0);
   const byDispo = DISPOS.map((d) => ({ d, n: units.filter((u) => u.dispo === d).length }));
   const fmtInt = f.n;
-  const dimLabels = useMemo(() => casualtyLabels(m), [m]);
 
   // 5e KPI : niveau global de conscience situationnelle (IA + repli).
   const kpiSA = useMemo(() => {
@@ -142,14 +142,19 @@ export default function DashboardPage() {
   const unitsSplit = byDispo.map((x) => labelValue(t, dispoLabel(x.d, t), fmtInt(x.n))).join(" · ");
 
   // ===== Bilan humain · un seul useMemo via le helper source unique (derive.ts)
-  const { casualtiesByType, topImpactIncidents, semKpis } = useMemo(() => {
-    const { byType, topImpact, kpis: k } = aggregateCasualties(incidents, dashStats);
+  const { casualtiesByType, topImpactIncidents, totals } = useMemo(() => {
+    const { byType, topImpact, totals: somme } = aggregateCasualties(incidents);
     return {
       casualtiesByType: byType,
       topImpactIncidents: topImpact.map((x) => ({ i: x.incident, impact: x.impact })),
-      semKpis: k,
+      totals: somme,
     };
-  }, [incidents, dashStats]);
+  }, [incidents]);
+  // Cinq natures et leur somme, dans l'ordre de lecture commun : un zéro se lit en retrait.
+  const tollKpis = [
+    ...TOLL_KEYS.map((key) => ({ key, label: m.wizard[key], value: totals[key] })),
+    { key: "total" as const, label: m.operations.toll.total, value: totals.total },
+  ];
 
   const titleOf: Record<TileId, string> = {
     evolution: t.dash_evolution,
@@ -226,11 +231,11 @@ export default function DashboardPage() {
         const list = detail ? LIST_SCROLL : LIST;
         return (
           <div className={cn("flex w-full flex-col gap-3", detail && "h-full min-h-0")}>
-            {/* ==== Dimensions systématiques · Décès · Contaminés · Infectés · Blessés · Disparus · Secourus (+ Exposés si > 0) ==== */}
+            {/* ==== Toujours les six mêmes : Décès · Contaminés · Infectés · Blessés · Disparus · Total ==== */}
             <dl className="grid shrink-0 grid-cols-3 gap-1.5 lg:grid-cols-6">
-              {semKpis.map((k) => (
+              {tollKpis.map((k) => (
                 <div key={k.key} className="flex min-w-0 flex-col-reverse rounded-lg bg-surface-2 px-2 py-1.5 text-center">
-                  <dt className="truncate text-[11px] leading-tight text-fg-2" title={dimLabels[k.key]}>{dimLabels[k.key]}</dt>
+                  <dt className="truncate text-[11px] leading-tight text-fg-2" title={k.label}>{k.label}</dt>
                   {/* Seuls les décès portent le rouge ; un zéro se lit en retrait. */}
                   <dd className={cn("text-xl font-semibold leading-tight tabular-nums", k.value === 0 ? "text-fg-3" : k.key === "dead" ? "text-red-700 dark:text-danger-400" : "text-fg")}>
                     {fmtInt(k.value)}
@@ -257,8 +262,7 @@ export default function DashboardPage() {
                     <li className={LIST_EMPTY}>{si.no_toll}</li>
                   ) : byTypeShown.map((r) => {
                     const active = filterType === r.type;
-                    const { main, secondary } = semanticChipsForType(r);
-                    const chips = main ? [main, ...secondary] : secondary;
+                    const chips = tollFigures(r.type, r, m.wizard).filter((x) => x.value > 0);
                     return (
                       <li key={r.type}>
                         <button
@@ -276,12 +280,12 @@ export default function DashboardPage() {
                               <span className="sr-only">{tpl(si.total_victims, { n: fmtInt(r.total) })}</span>
                             </span>
                           </span>
-                          {/* Ligne 2 · détail par dimension (contaminés, exposés…) */}
+                          {/* Ligne 2 · détail par nature (contaminés, infectés…) */}
                           {chips.length > 0 && (
                             <span className="flex w-full flex-wrap gap-x-3 gap-y-0.5 ps-4 text-xs text-fg-2">
                               {chips.map((ch) => (
-                                <span key={ch.label}>
-                                  {casualtyLabelOf(ch.label, dimLabels)} <span className="font-medium tabular-nums text-fg">{fmtInt(ch.v)}</span>
+                                <span key={ch.key}>
+                                  {ch.label} <span className="font-medium tabular-nums text-fg">{fmtInt(ch.value)}</span>
                                 </span>
                               ))}
                             </span>

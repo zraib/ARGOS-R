@@ -9,6 +9,7 @@
 // entrées → mêmes sorties).
 // ========================================================================
 import type { Hospital, Incident, Unit } from "@/modules/domain/domain.service";
+import { tollOf } from "@/shared/casualties";
 import { clamp01, clamp100, haversineKm } from "@/modules/domain/risk.shared";
 import type {
   RiskContext,
@@ -192,12 +193,13 @@ function scoreIncident(inc: Incident, now: number): { score: number; factors: Ri
 
   // Bilan humain (si renseigné) — ×12 pts avant ×20
   if (inc.casualties) {
-    const total = (inc.casualties.injured ?? 0) + (inc.casualties.dead ?? 0) + (inc.casualties.missing ?? 0);
+    // Infectés et contaminés compris : une épidémie déclarée valait zéro victime.
+    const { total } = tollOf(inc.type, inc.casualties);
     if (total > 0) {
       const w = clamp01(total / 12);
       score += clamp100(w * 12);
       factors.push({
-        label: `Bilan humain connu : ${total} victime(s) (blessés/décès/disparus)`,
+        label: `Bilan humain connu : ${total} victime(s)`,
         weight: clamp01(w * 0.16),
         sources: ["incidents.actifs"],
         rawValue: `total=${total}`,

@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
+import { tollOf } from "@/shared/casualties";
 import { DomainService } from "@/modules/domain/domain.service";
 import { CreateIncidentDto, UpdateIncidentDto } from "@/modules/domain/dto";
 
@@ -75,14 +76,18 @@ describe("bilan humain — compteurs d'épidémie et NRBC", () => {
 // ============================================================================
 
 describe("bilan du tableau de bord — compté sur les incidents", () => {
-  const somme = (d: DomainService, k: "dead" | "injured" | "missing") =>
-    d.listIncidents().filter((i) => !i.archived).reduce((s, i) => s + (i.casualties?.[k] ?? 0), 0);
+  // Lu par `tollOf` : les « blessés » d'une épidémie ou d'un incident chimique
+  // sont des infectés ou des contaminés, pas des blessés de plus.
+  const somme = (d: DomainService, k: "dead" | "injured" | "infected" | "contaminated" | "missing") =>
+    d.listIncidents().filter((i) => !i.archived).reduce((s, i) => s + tollOf(i.type, i.casualties)[k], 0);
 
   it("additionne les bilans des incidents en cours", () => {
     const d = new DomainService();
     const c = d.stats().casualties;
     expect(c.dead).toBe(somme(d, "dead"));
     expect(c.injured).toBe(somme(d, "injured"));
+    expect(c.infected).toBe(somme(d, "infected"));
+    expect(c.contaminated).toBe(somme(d, "contaminated"));
     expect(c.missing).toBe(somme(d, "missing"));
   });
 

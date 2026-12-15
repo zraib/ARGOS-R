@@ -21,7 +21,9 @@ import { Icon as IcoUI } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { sevBadge, stBadge, subTypeLabel, typeIcon, typeLabel } from "@/lib/helpers";
-import { casualtyKind, formatIncidentTime } from "@/lib/derive";
+import { tollOf } from "@/lib/casualties";
+import { formatIncidentTime } from "@/lib/derive";
+import { tollFigures, tollLine } from "@/components/incidents/incidentView";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, Lang, SubIncident } from "@/lib/types";
@@ -65,64 +67,10 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
 
   if (!incident) return null;
 
-  const dead = incident.casualties?.dead ?? 0;
-  const missing = incident.casualties?.missing ?? 0;
-  const injuredRaw = incident.casualties?.injured ?? 0;
-  const kind = casualtyKind(incident.type); // trauma | epidemic | hazmat
+  // Le total s'ajoute toujours : il est la somme des chiffres qui le précèdent.
+  const toll = tollOf(incident.type, incident.casualties);
+  const kpis = tollFigures(incident.type, toll, m.wizard);
 
-  // — Alias sémantiques (même logique que aggregateCasualties)
-  // Règle : un nombre saisi "injured" sur un formulaire CBRN/NRBC/ÉPIDÉMIE
-  // correspond sémantiquement pas à des "blessés" mais contaminés/infectés.
-  // → S'il y a un champ explicite, on le prend. Sinon alias injured→sémantique
-  const infectedExplicit = incident.casualties?.infected ?? 0;
-  const contaminatedExplicit = incident.casualties?.contaminated ?? 0;
-
-  let infected = infectedExplicit;
-  let contaminated = contaminatedExplicit;
-  // Les « exposés » ne sont pas saisis : ils se lisent depuis les blessés d'un incident NRBC.
-  let exposed = 0;
-
-  if (kind === "epidemic" && infected === 0 && injuredRaw > 0) {
-    infected = injuredRaw;
-  }
-  if (kind === "hazmat") {
-    if (contaminated === 0 && injuredRaw > 0) contaminated = injuredRaw;
-    if (exposed === 0 && contaminated === 0 && injuredRaw > 0) exposed = injuredRaw;
-  }
-
-  // Victime sémantiquement "primaire" pour Total affiché & affichage KPI #2
-  const semanticVictim =
-    kind === "epidemic"
-      ? infected
-      : kind === "hazmat"
-        ? contaminated > 0
-          ? contaminated
-          : exposed
-        : injuredRaw;
-
-  // — Liste des chiffres du bilan (ordre Décès → primaire → autres > 0 puis Disparus)
-  type KpiLine = { label: string; value: number; dead?: boolean };
-  const kpis: KpiLine[] = [];
-  const pushKpi = (label: string, value: number, dead = false) => kpis.push({ label, value, dead });
-  pushKpi(m.wizard.dead, dead, true);
-
-  if (kind === "epidemic") {
-    if (infected > 0) pushKpi(m.wizard.infected, infected);
-    if (injuredRaw > 0 && injuredRaw !== infected) pushKpi(m.wizard.injured, injuredRaw);
-  } else if (kind === "hazmat") {
-    if (contaminated > 0) pushKpi(m.wizard.contaminated, contaminated);
-    if (exposed > 0 && exposed !== contaminated) pushKpi(m.operations.toll.exposed, exposed);
-    if (injuredRaw > 0 && injuredRaw !== contaminated && injuredRaw !== exposed) pushKpi(m.wizard.injured, injuredRaw);
-  } else {
-    if (injuredRaw > 0) pushKpi(m.wizard.injured, injuredRaw);
-  }
-
-  if (missing > 0) pushKpi(m.wizard.missing, missing);
-  if (kpis.length < 4) pushKpi(m.operations.toll.total, dead + semanticVictim + missing);
-  // Quatre chiffres au plus dans la grille ; au-delà, le total et le reste
-  // passent sur une ligne de complément.
-  const finalKpis = kpis.slice(0, 4);
-  const totalValue = dead + semanticVictim + missing;
   const sev = sevBadge(incident.sev, t);
   const st = stBadge(incident.st, t);
 
@@ -183,29 +131,15 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
           </div>
         </div>
 
-        {/* ==== Bilan humain : quatre chiffres au plus ==== */}
+        {/* ==== Bilan humain : les natures présentes, puis leur somme ==== */}
         <section>
           <h3 className={cn(SUBHEAD, "mb-1.5")}>{t.wz_casualties}</h3>
-          <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            {finalKpis.map((k, idx) => (
-              <Kpi key={`${k.label}-${idx}`} label={k.label} value={n(k.value)} strong={k.dead && k.value > 0} />
+          <dl className="grid grid-cols-2 gap-2 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">
+            {kpis.map((k) => (
+              <Kpi key={k.key} label={k.label} value={n(k.value)} strong={k.key === "dead" && k.value > 0} />
             ))}
+            <Kpi label={m.operations.toll.total} value={n(toll.total)} />
           </dl>
-          {/* Complément si plus de quatre dimensions : le total, puis le reste. */}
-          {kpis.length > 4 && (
-            <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-surface-2 px-3 py-2 text-xs">
-              <div className="flex items-baseline gap-1.5">
-                <dt className="text-fg-2">{bl.toll_total}</dt>
-                <dd className="text-sm font-semibold tabular-nums text-fg">{n(totalValue)}</dd>
-              </div>
-              {kpis.slice(4).map((k, idx) => (
-                <div key={`${k.label}-extra-${idx}`} className="flex items-baseline gap-1.5">
-                  <dt className="text-fg-2">{k.label}</dt>
-                  <dd className="font-semibold tabular-nums text-fg">{n(k.value)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
         </section>
 
         {/* ==== Deux colonnes : localisation | intervenants ==== */}
@@ -305,7 +239,9 @@ function Kpi({ label, value, strong }: { label: string; value: string; strong?: 
 
 function SubIncidentRow({ sub, name }: { sub: SubIncident; name: string }) {
   const t = useDict();
-  const bl = useModules().operations.blocks;
+  const m = useModules();
+  const bl = m.operations.blocks;
+  const { n } = useFormat();
   const sev = sevBadge(sub.sev, t);
   return (
     <li className="flex items-start gap-2.5 rounded-lg bg-surface-2 px-2.5 py-2">
@@ -326,7 +262,7 @@ function SubIncidentRow({ sub, name }: { sub: SubIncident; name: string }) {
           {sub.ll && <span className="tabular-nums text-fg-3">{tpl(bl.lnglat, { lng: sub.ll[0].toFixed(3), lat: sub.ll[1].toFixed(3) })}</span>}
           {sub.casualties && (
             <span className="tabular-nums">
-              {tpl(bl.sub_toll, { dead: sub.casualties.dead, injured: sub.casualties.injured, missing: sub.casualties.missing })}
+              {tollLine(sub.type, tollOf(sub.type, sub.casualties), m.wizard, n)}
             </span>
           )}
         </div>

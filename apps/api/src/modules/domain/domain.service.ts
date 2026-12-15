@@ -813,8 +813,18 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // optionnels absents comme `undefined`, et un Object.assign brut effacerait
     // les valeurs existantes (titre, type, gravité…) lors d'une mise à jour partielle.
     const wasClosed = inc.st === "closed";
+    const bilan = inc.casualties;
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (inc as unknown as Record<string, unknown>)[k] = v;
+    }
+    // Même règle DANS le bilan : un écran qui ne corrige que décès, blessés et
+    // disparus ne doit pas effacer les infectés ou les contaminés déclarés.
+    if (patch.casualties && bilan) {
+      inc.casualties = {
+        ...patch.casualties,
+        infected: patch.casualties.infected ?? bilan.infected,
+        contaminated: patch.casualties.contaminated ?? bilan.contaminated,
+      };
     }
     touched(inc);
     // Clôture datée au passage à « closed » ; une réouverture retire la date.

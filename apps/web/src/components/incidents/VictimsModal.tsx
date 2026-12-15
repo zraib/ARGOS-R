@@ -10,13 +10,15 @@ import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { nearestSites } from "@/lib/morgue";
 import { canEditIncident } from "@/lib/roles";
+import { TOLL_KEYS, primaryKey, tollOf, type TollKey } from "@/lib/casualties";
 import { fromLocalInput, isAnonymous, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
 import { EMPTY_IDENTITY, IdentityFields, identityBody, identityDraftOf, inputCls, labelCls, type IdentityDraft } from "@/components/morgue/IdentityFields";
 import type { Incident, IncidentVictim, MortuaryRecord, VictimKind } from "@/lib/types";
 
 // ============================================================================
 // Le bilan des victimes d'un incident, affiné par les intervenants après la
-// déclaration : les COMPTEURS (décédés, blessés, disparus) et, quand on les
+// déclaration : les COMPTEURS (décédés, blessés, disparus, et les infectés ou
+// les contaminés selon la nature de l'incident) et, quand on les
 // connaît, les personnes — pour un décédé, l'identification PRÉLIMINAIRE
 // (nom, prénom, CNI, sexe, âge, heure du décès), à confirmer par la morgue
 // à laquelle on l'affecte : le dossier s'ouvre là-bas, réception à confirmer.
@@ -37,7 +39,14 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
   const live = useArgos((s) => s.incidents.find((i) => i.id === incident.id)) ?? incident;
   const [victims, setVictims] = useState<IncidentVictim[]>([]);
   const [records, setRecords] = useState<MortuaryRecord[]>([]);
-  const [counts, setCounts] = useState({ dead: String(live.casualties?.dead ?? 0), injured: String(live.casualties?.injured ?? 0), missing: String(live.casualties?.missing ?? 0) });
+  // Les compteurs suivent la nature de l'incident : un chimique compte ses
+  // contaminés ET ses blessés, une épidémie ses infectés.
+  const centrale = primaryKey(live.type);
+  const champs = TOLL_KEYS.filter((k) => k === "dead" || k === "injured" || k === "missing" || k === centrale);
+  const [counts, setCounts] = useState<Record<TollKey, string>>(() => {
+    const lu = tollOf(live.type, live.casualties);
+    return { dead: String(lu.dead), contaminated: String(lu.contaminated), infected: String(lu.infected), injured: String(lu.injured), missing: String(lu.missing) };
+  });
   const [editing, setEditing] = useState<Draft | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [assigning, setAssigning] = useState<IncidentVictim | null>(null);
@@ -75,7 +84,13 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
     setError(null);
     try {
       const n = (s: string) => Math.max(0, parseInt(s, 10) || 0);
-      const res = await api.updateIncident(incident.id, { casualties: { dead: n(counts.dead), injured: n(counts.injured), missing: n(counts.missing) } });
+      const casualties = {
+        dead: n(counts.dead),
+        injured: n(counts.injured),
+        missing: n(counts.missing),
+        ...(centrale === "injured" ? {} : { [centrale]: n(counts[centrale]) }),
+      };
+      const res = await api.updateIncident(incident.id, { casualties });
       if (refuse(res)) return;
       await loadDomain();
       showToast(m.victims.counts_saved);
@@ -216,9 +231,9 @@ export function VictimsModal({ incident, onClose }: { incident: Incident; onClos
 
         {/* --- les compteurs ------------------------------------------------- */}
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface-2 p-3">
-          {(["dead", "injured", "missing"] as VictimKind[]).map((k) => (
+          {champs.map((k) => (
             <div key={k} className="min-w-[110px] flex-1">
-              <label htmlFor={`${uid}-n-${k}`} className={labelCls}>{kindLabel[k]}</label>
+              <label htmlFor={`${uid}-n-${k}`} className={labelCls}>{m.wizard[k]}</label>
               <input id={`${uid}-n-${k}`} type="number" inputMode="numeric" min={0} className={`${inputCls} font-mono`} value={counts[k]} disabled={!canCount} onChange={(e) => setCounts((c) => ({ ...c, [k]: e.target.value }))} />
             </div>
           ))}
