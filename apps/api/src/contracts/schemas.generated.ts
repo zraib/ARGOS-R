@@ -956,12 +956,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Parc d'équipement de toutes les unités."
       },
-      "movements": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Movement"
-        }
-      },
       "roster": {
         "type": "array",
         "items": {
@@ -990,7 +984,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "equipment",
-      "movements",
       "roster",
       "workOrders",
       "shelters",
@@ -3446,6 +3439,46 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "by"
     ]
   },
+  "InventoryBoardView": {
+    "description": "Ce que l'écran reçoit.",
+    "type": "object",
+    "properties": {
+      "movements": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MovementView"
+        },
+        "description": "Les mouvements les plus récents d'abord (au plus 500)."
+      },
+      "total": {
+        "type": "number",
+        "description": "Mouvements gardés au journal."
+      },
+      "canRecord": {
+        "type": "boolean",
+        "description": "Le compte peut inscrire un mouvement."
+      },
+      "park": {
+        "type": "string",
+        "nullable": true,
+        "description": "Le seul parc (identifiant d'unité) où il peut inscrire ; `null` : tous."
+      },
+      "parks": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ParkRef"
+        },
+        "description": "Les parcs de la station avec leur nom, triés : de quoi nommer le parc du\ncompte et les destinations d'un transfert, même pour un compte qui ne lit\npas le référentiel des unités."
+      }
+    },
+    "required": [
+      "movements",
+      "total",
+      "canRecord",
+      "park",
+      "parks"
+    ]
+  },
   "LoginSession": {
     "description": "Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie.",
     "type": "object",
@@ -4238,51 +4271,125 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt"
     ]
   },
-  "Movement": {
+  "MovementView": {
+    "description": "Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration.",
     "type": "object",
     "properties": {
       "id": {
+        "type": "string",
+        "description": "`MV-n`, dans l'ordre d'inscription."
+      },
+      "note": {
         "type": "string"
       },
-      "date": {
+      "at": {
         "type": "string"
       },
-      "type": {
-        "$ref": "#/components/schemas/MovementType"
-      },
-      "item": {
-        "type": "string"
-      },
-      "qty": {
-        "type": "number"
-      },
-      "from": {
-        "type": "string"
-      },
-      "to": {
-        "type": "string"
+      "incidentId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Sortie : l'incident pour lequel le matériel part, s'il y en a un."
       },
       "by": {
         "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "adjust",
+          "in",
+          "out",
+          "transfer"
+        ]
+      },
+      "cause": {
+        "type": "string",
+        "enum": [
+          "count",
+          "created",
+          "removed"
+        ],
+        "nullable": true,
+        "description": "Correction seulement : sa cause. `null` pour les trois autres natures."
+      },
+      "itemId": {
+        "type": "string",
+        "description": "L'article dont le stock a varié (celui du parc de départ pour un transfert)."
+      },
+      "item": {
+        "type": "string",
+        "description": "Sa désignation au moment du mouvement (l'article peut changer de nom ou sortir du parc)."
+      },
+      "cat": {
+        "type": "string"
+      },
+      "unitId": {
+        "type": "string",
+        "description": "Le parc dont le stock a varié : celui qui reçoit pour une entrée, celui qui envoie sinon."
+      },
+      "unitName": {
+        "type": "string"
+      },
+      "qty": {
+        "type": "number",
+        "description": "Quantité déplacée, toujours positive (pour une correction : l'écart)."
+      },
+      "delta": {
+        "type": "number",
+        "description": "Variation du stock de l'article, signée (+ entrée, − sortie et transfert, ± correction)."
+      },
+      "stockAfter": {
+        "type": "number",
+        "description": "Stock de l'article après le mouvement."
+      },
+      "toUnitId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Transfert : le parc qui reçoit."
+      },
+      "toUnitName": {
+        "type": "string",
+        "nullable": true
+      },
+      "toItemId": {
+        "type": "string",
+        "nullable": true,
+        "description": "Transfert : l'article qui a reçu (créé s'il n'existait pas)."
+      },
+      "from": {
+        "type": "string",
+        "description": "D'où vient le matériel, tel qu'affiché."
+      },
+      "to": {
+        "type": "string",
+        "description": "Où il va, tel qu'affiché."
       }
     },
     "required": [
       "id",
-      "date",
+      "note",
+      "at",
+      "incidentId",
+      "by",
+      "byName",
       "type",
+      "cause",
+      "itemId",
       "item",
+      "cat",
+      "unitId",
+      "unitName",
       "qty",
+      "delta",
+      "stockAfter",
+      "toUnitId",
+      "toUnitName",
+      "toItemId",
       "from",
-      "to",
-      "by"
-    ]
-  },
-  "MovementType": {
-    "type": "string",
-    "enum": [
-      "in",
-      "out",
-      "transfer"
+      "to"
     ]
   },
   "MyTracker": {
@@ -4938,6 +5045,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "roles"
     ]
   },
+  "ParkRef": {
+    "description": "Un parc : l'unité qui le tient et son nom.",
+    "type": "object",
+    "properties": {
+      "unitId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "unitId",
+      "name"
+    ]
+  },
   "Party": {
     "description": "Partie prenante d'une mission. `entity` cantonne la boucle à une entité\nprécise (unité U2, hôpital H4…) et sert la portée ABAC : c'est ce champ qui\npermet de dire « cette mission est pour VOUS » sans interroger l'annuaire.",
     "type": "object",
@@ -5380,12 +5503,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Dernier geste (ISO 8601)."
       },
-      "name": {
-        "type": "string"
-      },
       "type": {
         "type": "string",
         "description": "Famille du plan (« Risque », « Spécialisé », « Contingence »…), en texte libre."
+      },
+      "name": {
+        "type": "string"
       },
       "version": {
         "type": "string",
@@ -5408,8 +5531,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "note",
       "status",
       "updatedAt",
-      "name",
       "type",
+      "name",
       "version",
       "triggered"
     ]

@@ -48,6 +48,8 @@ export type RealtimeEvent =
   | { kind: "ics" }
   /** La file du répartiteur a changé (besoin inscrit, servi, annulé, revenu dans la file) : les écrans qui la montrent relisent ce qu'ils voient. */
   | { kind: "dispatch" }
+  /** Le journal des mouvements de stock a changé (mouvement inscrit) : les écrans qui le montrent le relisent. */
+  | { kind: "inventory" }
   /** Accusé d'une conversation directe : le correspondant a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
   | { kind: "receipt"; channelId: string; by: string; state: "delivered" | "read"; upToId: number }
   /** Le correspondant écrit — transitoire, jamais gardé. */

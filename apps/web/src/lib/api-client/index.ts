@@ -85,6 +85,7 @@ export type IcsContentBody = Json<NonNullable<paths["/api/ics/{id}"]["patch"]["r
 export type IcsStatusBody = Json<NonNullable<paths["/api/ics/{id}/status"]["post"]["requestBody"]>>;
 export type NewNeedBody = Json<NonNullable<paths["/api/dispatch/needs"]["post"]["requestBody"]>>;
 export type ServeNeedBody = Json<NonNullable<paths["/api/dispatch/needs/{id}/serve"]["post"]["requestBody"]>>;
+export type NewMovementBody = Json<NonNullable<paths["/api/inventory/movements"]["post"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -485,6 +486,12 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Annule un besoin qui attend, motif à l'appui (`dispatch:update`). */
     cancelDispatchNeed: (id: string, reason: string) =>
       client.POST("/api/dispatch/needs/{id}/cancel", { params: { path: { id } }, body: { reason } }),
+
+    // --- journal des mouvements de stock (ADR 0025) ---
+    /** Les mouvements de stock des parcs, les plus récents d'abord (permission `equipment:view`). */
+    getInventoryMovements: () => client.GET("/api/inventory/movements"),
+    /** Inscrit un mouvement et fait varier le stock (`equipment:create`, son parc pour un Responsable Équipement). */
+    recordInventoryMovement: (body: NewMovementBody) => client.POST("/api/inventory/movements", { body }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

@@ -212,6 +212,17 @@ function compte(n: number, singulier: string, pluriel: string): string {
 /** Nature d'une entité de démonstration qu'un autre module peut encore utiliser. */
 export type DemoEntityKind = "incident" | "unit" | "shelter" | "morgue";
 
+/**
+ * Un changement fait à un parc d'équipement par sa gestion (ajout, correction
+ * du stock, retrait d'un article), avec le compte qui l'a fait. Le journal des
+ * mouvements de stock s'y inscrit (`observeEquipment`) : le domaine ignore
+ * qu'il existe.
+ */
+export type EquipmentChange =
+  | { kind: "created"; item: EquipItem; by: string }
+  | { kind: "stock"; item: EquipItem; before: number; by: string }
+  | { kind: "removed"; item: EquipItem; by: string };
+
 /** Données de référence (`GET /reference`) : provinces, villes, itinéraires animés. */
 export interface Reference {
   provinces: Province[];
@@ -1765,34 +1776,103 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return unitId ? this.equipment.filter((e) => e.unitId === unitId) : this.equipment;
   }
 
-  /** Ajoute un article au parc d'une unité (id séquentiel EQ-<n>). */
-  addEquipment(unitId: string, unitLabel: string, input: Omit<EquipItem, "id" | "unit" | "unitId">): EquipItem {
+  /** Un article, quel que soit son parc. */
+  findEquipment(eid: string): EquipItem | undefined {
+    return this.equipment.find((x) => x.id === eid);
+  }
+
+  private readonly equipmentObservers: ((change: EquipmentChange) => void)[] = [];
+
+  /**
+   * S'inscrit aux changements faits par la gestion des parcs. Un observateur
+   * qui échoue est journalisé : il ne défait pas le geste.
+   */
+  observeEquipment(fn: (change: EquipmentChange) => void): void {
+    this.equipmentObservers.push(fn);
+  }
+
+  private notifyEquipment(change: EquipmentChange): void {
+    for (const fn of this.equipmentObservers) {
+      try {
+        fn(change);
+      } catch (e) {
+        this.log.error(`Suivi du parc impossible (${change.kind} ${change.item.id}) : ${(e as Error).message}`);
+      }
+    }
+  }
+
+  private nextEquipmentId(): string {
     const n = Math.max(0, ...this.equipment.map((e) => parseInt(e.id.replace(/\D/g, ""), 10) || 0)) + 1;
-    const item: EquipItem = { ...input, id: `EQ-${n}`, unit: unitLabel, unitId };
+    return `EQ-${n}`;
+  }
+
+  /** Ajoute un article au parc d'une unité (id séquentiel EQ-<n>). `by` : le compte qui l'ajoute. */
+  addEquipment(unitId: string, unitLabel: string, input: Omit<EquipItem, "id" | "unit" | "unitId">, by = "système"): EquipItem {
+    const item: EquipItem = { ...input, id: this.nextEquipmentId(), unit: unitLabel, unitId };
     this.equipment.push(item);
     this.persist();
+    this.notifyEquipment({ kind: "created", item: { ...item }, by });
     return item;
   }
 
-  /** Mise à jour d'un article — restreinte au parc de l'unité `unitId`. */
-  updateEquipment(unitId: string, eid: string, patch: Partial<Omit<EquipItem, "id" | "unit" | "unitId">>): EquipItem | undefined {
+  /** Mise à jour d'un article — restreinte au parc de l'unité `unitId`. `by` : le compte qui la fait. */
+  updateEquipment(unitId: string, eid: string, patch: Partial<Omit<EquipItem, "id" | "unit" | "unitId">>, by = "système"): EquipItem | undefined {
     const e = this.equipment.find((x) => x.id === eid && x.unitId === unitId);
     if (!e) return undefined;
+    const before = e.stock;
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (e as unknown as Record<string, unknown>)[k] = v;
     }
     touched(e);
     this.persist();
+    if (e.stock !== before) this.notifyEquipment({ kind: "stock", item: { ...e }, before, by });
     return e;
   }
 
-  /** Sort un article du parc — restreint au parc de l'unité `unitId`. */
-  removeEquipment(unitId: string, eid: string): boolean {
+  /** Sort un article du parc — restreint au parc de l'unité `unitId`. `by` : le compte qui le retire. */
+  removeEquipment(unitId: string, eid: string, by = "système"): boolean {
     const i = this.equipment.findIndex((x) => x.id === eid && x.unitId === unitId);
     if (i < 0) return false;
-    this.equipment.splice(i, 1);
+    const [item] = this.equipment.splice(i, 1);
     this.persist();
+    this.notifyEquipment({ kind: "removed", item: { ...item }, by });
     return true;
+  }
+
+  /**
+   * Fait varier le stock d'un article (mouvement de stock). Ne prévient pas
+   * les observateurs : c'est le journal des mouvements qui l'appelle. Rend le
+   * stock après le mouvement, ou `undefined` si l'article n'existe pas.
+   */
+  shiftEquipmentStock(eid: string, delta: number): number | undefined {
+    const e = this.equipment.find((x) => x.id === eid);
+    if (!e) return undefined;
+    e.stock = Math.max(0, e.stock + delta);
+    touched(e);
+    this.persist();
+    return e.stock;
+  }
+
+  /**
+   * Un parc reçoit `qty` exemplaires d'un article (transfert depuis un autre
+   * parc) : ils rejoignent l'article de même désignation s'il en a un, sinon un
+   * nouvel article est créé (seuil 0, même catégorie et même état). Rend
+   * l'article qui les a reçus, ou `undefined` si l'unité n'existe pas.
+   */
+  receiveEquipment(unitId: string, model: Pick<EquipItem, "desig" | "cat" | "cond">, qty: number): EquipItem | undefined {
+    const unit = this.findUnit(unitId);
+    if (!unit) return undefined;
+    const key = model.desig.trim().toLocaleLowerCase("fr");
+    let e = this.equipment.find((x) => x.unitId === unitId && x.desig.trim().toLocaleLowerCase("fr") === key);
+    if (e) {
+      e.stock += qty;
+      touched(e);
+    } else {
+      e = { id: this.nextEquipmentId(), desig: model.desig, cat: model.cat, unit: unit.nom, unitId, stock: qty, threshold: 0, cond: model.cond };
+      this.equipment.push(e);
+    }
+    this.persist();
+    return e;
   }
 
   listFeed(): FeedItem[] {

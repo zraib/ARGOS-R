@@ -328,6 +328,13 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:update` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
 | `POST` | `/api/dispatch/needs/{id}/serve` | `dispatch:update` | Servir un besoin : émettre un ordre vers une unité libre, et sortir le besoin de la file |
 
+## inventory
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/inventory/movements` | `equipment:view` | Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) |
+| `POST` | `/api/inventory/movements` | `equipment:create` | Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc |
+
 ## Exemple de bout en bout
 
 ```bash
@@ -341,7 +348,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-160 chemins · 200 opérations · 21 groupes.
+161 chemins · 202 opérations · 22 groupes.
 
 ## Modifier le contrat
 
