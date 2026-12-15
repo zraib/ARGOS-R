@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { purgeLog, turnsFromLog } from "@/lib/ai/copilot/history";
-import { rowFreeBeds, rowFreeIcu } from "@/lib/ai/copilot/answer";
 import { llmTimeoutMs, measureLabel } from "@/lib/ai/copilot/turn";
 
 // ============================================================================
@@ -46,15 +45,6 @@ describe("purge douce du journal", () => {
     const all = [msg("system", "salut", { id: "sys-1" }), ...Array.from({ length: 9 }, (_, i) => msg("user", `m${i}`, { id: `ai-${i}` }))];
     const p = purgeLog(all, all);
     expect(p.map((m) => m.id)).toEqual(["sys-1", "ai-5", "ai-6", "ai-7", "ai-8"]);
-  });
-});
-
-describe("lits libres d'une ligne d'hôpital", () => {
-  it("rien d'inventé sans déclaration", () => {
-    expect(rowFreeBeds({ occPct: null, lits: 200 })).toBeNull();
-    expect(rowFreeIcu({ icuPct: null, rea: 20 })).toBeNull();
-    expect(rowFreeBeds({ occPct: 75, lits: 200 })).toBe(50);
-    expect(rowFreeIcu({ icuPct: 25, rea: 20 })).toBe(15);
   });
 });
 

@@ -127,3 +127,14 @@ Négatives :
 - **Un paquet partagé entre l'API et le poste dès ce lot** : demande de
   passer le dépôt en espaces de travail npm et de revoir les deux
   constructions Docker ; reporté avec le moteur de risque partagé.
+
+## Complément du 15 décembre 2026 : les chiffres du Copilot sont ceux des écrans
+
+- **Lits libres** : chaque ligne d'hôpital porte `litsLibres` et `reaLibres`,
+  comptés par le serveur (armés − occupés − réservés, la règle d'Hospinet). Ils
+  étaient déduits du taux arrondi, ce qui décalait les totaux de quelques lits.
+- **Incidents critiques** : l'instantané donne `critiques_en_cours`, compté sur
+  les seuls incidents actifs, et le même compte région par région (zéro compris),
+  que le modèle inventait sinon. La vue globale ne compte plus les clôturés.
+- **Listes raccourcies** : le message du modèle n'annonce plus leur nombre de
+  lignes comme un total (« 6 incidents au total » pour 11 en cours).

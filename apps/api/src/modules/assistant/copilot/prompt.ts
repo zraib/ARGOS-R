@@ -8,7 +8,6 @@
 import type { AiAnswer, AiContext, AiCrossBlock, AiHospitalRow, AiIncidentRow } from "./types";
 import type { Bar } from "./sources";
 import { buildOperationalSnapshot } from "./snapshot";
-import { rowFreeBeds, rowFreeIcu } from "./rows";
 import type { RiskPrediction } from "./sources";
 
 /** Message utilisateur transmis au LLM : requête + résultat Couche 1 à reformuler. */
@@ -75,8 +74,8 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
     // `null` = établissement qui n'a pas déclaré son occupation : non renseigné, pas « tout libre ».
     lits: h.lits, occupation_pct: h.occPct,
     occupation_rea_pct: h.icuPct ?? null,
-    rea: h.rea, rea_libres: rowFreeIcu(h),
-    lits_disponibles: rowFreeBeds(h),
+    rea: h.rea, rea_libres: h.reaLibres,
+    lits_disponibles: h.litsLibres,
     distance_km: h.distKm ?? null,
   }));
 
@@ -157,11 +156,13 @@ export function buildLlmUserMessage(query: string, answer: AiAnswer, lang: "fr" 
   })();
 
   // Notes contextuelles EN FRANÇAIS NATUREL (pas dans JSON → pas de fuite de noms de champs)
+  // Une liste peut être raccourcie en amont : son nombre de lignes n'est pas un
+  // total. Les totaux se lisent dans SNAPSHOT_OPERATIONNEL.
   const ctxNotes: string[] = [];
-  if (answer.hospitals?.length) ctxNotes.push(`${answer.hospitals.length} établissements de santé au total, ${Math.min(LLM_MAX_ROWS_HOPITAUX, answer.hospitals.length)} détaillé(s) dans JSON (tous transmis sauf si >200).`);
-  if (answer.incidents?.length) ctxNotes.push(`${answer.incidents.length} incidents au total, ${Math.min(LLM_MAX_ROWS_INCIDENTS, answer.incidents.length)} détaillé(s).`);
-  if (answer.units?.length) ctxNotes.push(`${answer.units.length} unités au total, ${Math.min(LLM_MAX_ROWS_UNITES, answer.units.length)} détaillée(s).`);
-  if (answer.topEquip?.length) ctxNotes.push(`${answer.topEquip.length} références équipement au total, ${Math.min(LLM_MAX_ROWS_EQUIP, answer.topEquip.length)} détaillée(s).`);
+  if (answer.hospitals?.length) ctxNotes.push(`Liste « hopitaux » : ${Math.min(LLM_MAX_ROWS_HOPITAUX, answer.hospitals.length)} ligne(s) détaillée(s), pas un total.`);
+  if (answer.incidents?.length) ctxNotes.push(`Liste « incidents » : ${Math.min(LLM_MAX_ROWS_INCIDENTS, answer.incidents.length)} ligne(s) détaillée(s), pas un total ; nombre en cours et nombre de critiques : SNAPSHOT_OPERATIONNEL.`);
+  if (answer.units?.length) ctxNotes.push(`Liste « unites » : ${Math.min(LLM_MAX_ROWS_UNITES, answer.units.length)} ligne(s) détaillée(s), pas un total.`);
+  if (answer.topEquip?.length) ctxNotes.push(`Liste « equipements » : ${Math.min(LLM_MAX_ROWS_EQUIP, answer.topEquip.length)} ligne(s) détaillée(s), pas un total.`);
   if (riskTop.length) {
     const items = riskTop.map((p, i) => `${i + 1}. ${p.label} · score ${p.score}/100 · ${p.level === "eleve" ? "élevé" : p.level === "modere" ? "modéré" : p.level} · horizon ${p.horizon}`).join(" ; ");
     ctxNotes.push(`Prédictions risques · ${riskTop.length} estimation(s) prioritaires : ${items}.`);

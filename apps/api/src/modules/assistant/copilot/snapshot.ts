@@ -39,6 +39,7 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
   const units = ctx.units ?? [];
   const equipment = ctx.equipment ?? [];
   const ouverts = filterActiveIncidents(incidents);
+  const critiques = ouverts.filter((i) => i.sev === "high");
 
   // Bilan humain — le MÊME agrégateur que le tableau de bord et la page
   // incidents : chaque dimension reste explicite (contaminés ≠ blessés).
@@ -75,8 +76,15 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
     incidents: {
       total_catalogues: incidents.length,
       en_cours_ouverts: ouverts.length,
+      // Même règle que le compteur « Critiques » des écrans.
+      critiques_en_cours: critiques.length,
       fermes_archives: Math.max(0, incidents.length - ouverts.length),
-      regions_impactees: countBy(ouverts, (i) => i.region, 12),
+      // Critiques région par région : sans ce compte, le modèle répartissait
+      // lui-même le total.
+      regions_impactees: countBy(ouverts, (i) => i.region, 12).map((r) => ({
+        ...r,
+        critiques: critiques.filter((i) => (i.region.trim() || "—") === r.nom).length,
+      })),
       types_incidents: countBy(ouverts, (i) => i.type, 12),
       bilan_humain_global: {
         deces: t.dead, blesses: t.injured, infectes: t.infected, contamines: t.contaminated,

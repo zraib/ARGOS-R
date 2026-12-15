@@ -493,6 +493,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "rea": {
         "type": "number"
       },
+      "litsLibres": {
+        "type": "number",
+        "nullable": true,
+        "description": "Lits libres déclarés (armés − occupés − réservés) ; `null` sans déclaration."
+      },
+      "reaLibres": {
+        "type": "number",
+        "nullable": true,
+        "description": "Lits de réanimation libres déclarés ; `null` sans déclaration."
+      },
       "distKm": {
         "type": "number"
       },
@@ -521,7 +531,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "occPct",
       "icuPct",
       "lits",
-      "rea"
+      "rea",
+      "litsLibres",
+      "reaLibres"
     ]
   },
   "AiIncidentRow": {

@@ -1,4 +1,4 @@
-import { hospitalRow, occupancyText, rowFreeBeds } from "@/modules/assistant/copilot/rows";
+import { hospitalRow, occupancyText } from "@/modules/assistant/copilot/rows";
 import { freeBeds, freeIcuBeds, icuOccupancyPct, isReported, occupancyPct, type Hospital } from "@/modules/assistant/copilot/sources";
 
 // Un établissement qui n'a pas DÉCLARÉ son occupation (`reportedAt` absent) a
@@ -27,7 +27,8 @@ describe("occupation déclarée", () => {
   it("l'assistant écrit « non renseignée », pas 0 % ni des lits libres", () => {
     const row = hospitalRow(hop("H1"));
     expect(row.occPct).toBeNull();
-    expect(rowFreeBeds(row)).toBeNull();
+    expect(row.litsLibres).toBeNull();
+    expect(row.reaLibres).toBeNull();
     expect(occupancyText(row)).toMatch(/non renseignée/);
     expect(occupancyText(row)).not.toMatch(/lits libres/);
   });

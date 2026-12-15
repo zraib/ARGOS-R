@@ -11,13 +11,13 @@ import type { AiAnswer, AiContext, AiCrossUnitEquip, AiCrossUnitRec, AiIncidentR
 import { CAP_LABELS, recommend, needFromIncident, haversineKm } from "../reco";
 import { suggestionsForIncident, withValidIncident } from "./guard";
 import { orsecValue } from "../sources";
-import { formatDayTime } from "../sources";
+import { filterActiveIncidents, formatDayTime } from "../sources";
 import { zone } from "../clock";
 
 export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const s = ctx.dashStats ?? null;
   const orsec = ctx.orsec;
-  const active = ctx.incidents.filter((i) => !i.archived);
+  const active = filterActiveIncidents(ctx.incidents);
   const openSt = active.filter((i) => i.st === "open").length;
   const progSt = active.filter((i) => i.st === "prog").length;
   const high = active.filter((i) => i.sev === "high").length;
