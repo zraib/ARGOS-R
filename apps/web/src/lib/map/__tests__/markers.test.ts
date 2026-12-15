@@ -12,10 +12,11 @@ import {
   postMarkerName,
   sevDigit,
   unitMarkerName,
+  vehMarkerHTML,
   vehMarkerName,
   type MarkerWording,
 } from "@/lib/map/markers";
-import type { FieldHospital, Hospital, Incident, Unit, VehRoute } from "@/lib/types";
+import type { FieldHospital, Hospital, Incident, Unit } from "@/lib/types";
 
 const FR: MarkerWording = { t: FR_DICT, c: FR_MODULES.carte, sante: FR_MODULES.sante };
 const AR: MarkerWording = { t: AR_DICT, c: AR_MODULES.carte, sante: AR_MODULES.sante };
@@ -82,8 +83,17 @@ describe("noms des repères, lus par les lecteurs d'écran", () => {
   it("nomme un poste, un convoi et un aéronef", () => {
     expect(postMarkerName("OPCOM", undefined, FR)).toBe("OPCOM — poste d'opération");
     expect(postMarkerName("ABRI", "Lycée Ibn Sina", FR)).toBe("ABRI Lycée Ibn Sina — poste d'opération");
-    expect(vehMarkerName({ id: "V-1", label: "Convoi Alpha" } as VehRoute, FR)).toBe("Convoi Alpha — convoi");
+    expect(vehMarkerName({ id: "TR-1", label: "Convoi Alpha" }, FR)).toBe("Convoi Alpha — convoi");
+    expect(vehMarkerName({ id: "TR-1", label: "" }, FR)).toBe("TR-1 — convoi");
     expect(acftMarkerName("Canadair 01", "airborne", FR)).toBe("Canadair 01 — aéronef, en vol");
     expect(acftMarkerName("Canadair 01", "no_signal", FR)).toBe(`Canadair 01 — aéronef, ${FR_DICT.acft_no_signal}`);
+  });
+
+  it("un convoi en retard passe à l'ambre ; une position estimée n'est qu'un contour", () => {
+    const html = (delayMin: number, source: string) => vehMarkerHTML({ id: "TR-1", delayMin, position: { source } }, false);
+    expect(html(0, "report")).toContain("background:#3B82F6");
+    expect(html(12, "tracker")).toContain("background:#F59E0B");
+    expect(html(0, "estimate")).toContain("background:transparent");
+    expect(html(0, "estimate")).toContain("border:2px solid #3B82F6");
   });
 });

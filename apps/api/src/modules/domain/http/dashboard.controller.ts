@@ -68,14 +68,6 @@ export class DashboardController {
     return this.domain.listFeed();
   }
 
-  @Get("dispatch/movements")
-  @ApiReturns("TransportMovement", { array: true })
-  @RequirePermission("dispatch:view")
-  @ApiOperation({ summary: "Mouvements de transport en cours" })
-  movements() {
-    return this.domain.listMovements();
-  }
-
   @Get("reference")
   @SelfService()
   @ApiReturns("Reference")

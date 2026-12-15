@@ -1,10 +1,11 @@
 // ============================================================================
 // components/map/layers/markers.ts — marqueurs DOM (unités, hôpitaux, hôpitaux
-// de campagne, incidents, véhicules) et itinéraires d'animation des convois.
+// de campagne, incidents, convois) et trajets des convois en route.
 //
 // Les marqueurs sont reconstruits en bloc à chaque changement de données ou de
-// couche ; les véhicules avancent le long de leur route dans la boucle rAF.
-// Code déplacé verbatim depuis MapCanvas.tsx (R-7).
+// couche. Un convoi est posé à la position que le serveur lui donne (boîtier,
+// point de situation, ou estimation à l'heure) ; il bouge quand les mouvements
+// sont relus, pas entre deux lectures (ADR 0028).
 // ============================================================================
 
 import maplibregl from "maplibre-gl";
@@ -24,25 +25,17 @@ import {
   unitMarkerName,
   vehMarkerHTML,
   vehMarkerName,
-  vehPos,
   type MarkerWording,
 } from "@/lib/map/markers";
 import { POST_FILL, postCaption, postCode } from "@/lib/posts";
 import { MAP_GOLD } from "@/lib/map/palette";
 import { MARKERS_MIN_ZOOM } from "@/lib/map/globe";
 import { lngLatOnPlanet } from "@/components/map/parts/surface";
+import { onTheRoad } from "@/lib/transport";
 import type { MarkerKind } from "@/lib/types";
-
-export interface VehMarker {
-  mk: maplibregl.Marker;
-  routeIndex: number;
-}
 
 export class MarkersRuntime {
   markers: maplibregl.Marker[] = [];
-  veh: VehMarker[] = [];
-  /** Progression [0,1[ de chaque convoi sur sa route (posée au premier tracé). */
-  vehProg: number[] = [0.1, 0.45, 0.7];
   /** Dernière position du pointeur sur la carte (px CSS) : où un poste a été lâché. */
   pointeur: { x: number; y: number } | null = null;
   /** La carte dont le pointeur est suivi (une carte recréée se re-branche). */
@@ -110,8 +103,6 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
 
   rt.markers.forEach((m) => m.remove());
   rt.markers = [];
-  rt.veh.forEach((v) => v.mk.remove());
-  rt.veh = [];
 
   const add = (ll: [number, number], el: HTMLElement, nom: string) => {
     const mk = new maplibregl.Marker({ element: el }).setLngLat(ll).addTo(map);
@@ -163,15 +154,12 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   }
 
   if (L.vehicles) {
-    // Convois rendus par l'API : aucun (démonstration coupée, aucun suivi
-    // réel), la carte n'en montre aucun.
-    useArgos.getState().vehRoutes.forEach((v, routeIndex) => {
+    // Les convois en route que le compte voit, à leur position du moment.
+    onTheRoad(useArgos.getState().movements).forEach((v) => {
       const el = mkEl(vehMarkerHTML(v, isSel("veh", v.id)), "veh", v.id);
-      rt.vehProg[routeIndex] ??= (0.1 + routeIndex * 0.35) % 1;
-      const start = vehPos(v.route, rt.vehProg[routeIndex]);
-      const mk = new maplibregl.Marker({ element: el }).setLngLat(start).addTo(map);
+      const mk = new maplibregl.Marker({ element: el }).setLngLat(v.position.ll).addTo(map);
       nameMarker(mk, vehMarkerName(v, w));
-      rt.veh.push({ mk, routeIndex });
+      rt.markers.push(mk);
     });
   }
 
@@ -181,7 +169,7 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   // rafraîchissement de position ferait clignoter toute la carte. Ils ont leur
   // propre registre, déplacé par `setLngLat`. Voir l'effet « suivi aérien ».
 
-  // Les itinéraires suivent la liste COURANTE : la référence arrive après le
+  // Les trajets suivent la liste COURANTE : les mouvements arrivent après le
   // montage de la carte, et une liste vide n'en trace aucun.
   const routes = map.getSource("routes") as maplibregl.GeoJSONSource | undefined;
   routes?.setData(routesData());
@@ -190,30 +178,23 @@ export function syncMarkers(rt: MarkersRuntime, map: maplibregl.Map | null) {
   }
 }
 
-/** Les itinéraires des convois connus, en GeoJSON. */
+/**
+ * Le trajet de chaque convoi en route, en GeoJSON : du départ à sa position du
+ * moment, puis jusqu'à la destination. Le serveur ne connaît pas la route
+ * suivie : la ligne relie les points, elle ne dessine pas l'itinéraire.
+ */
 function routesData(): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   return {
     type: "FeatureCollection",
-    features: useArgos.getState().vehRoutes.map((v) => ({
+    features: onTheRoad(useArgos.getState().movements).map((v) => ({
       type: "Feature" as const,
       properties: { id: v.id },
-      geometry: { type: "LineString" as const, coordinates: v.route },
+      geometry: { type: "LineString" as const, coordinates: [v.origin.ll, v.position.ll, v.destination.ll] },
     })),
   };
 }
 
-/** Avance chaque convoi le long de sa route (appelé à chaque image). */
-export function animateVehicles(rt: MarkersRuntime, dt: number): void {
-  rt.veh.forEach(({ mk, routeIndex }) => {
-    const v = useArgos.getState().vehRoutes[routeIndex];
-    // La liste a changé depuis le dernier tracé : le prochain `syncMarkers` refait les marqueurs.
-    if (!v) return;
-    rt.vehProg[routeIndex] = ((rt.vehProg[routeIndex] ?? 0) + v.speed * dt) % 1;
-    mk.setLngLat(vehPos(v.route, rt.vehProg[routeIndex]));
-  });
-}
-
-/** Ligne des itinéraires de convois (appelée par setupStyle ; idempotente). */
+/** Ligne des trajets de convois (appelée par setupStyle ; idempotente). */
 export function setupRoutesLayer(map: maplibregl.Map): void {
     if (!map.getSource("routes")) {
       map.addSource("routes", { type: "geojson", data: routesData() });

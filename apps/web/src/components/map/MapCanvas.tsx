@@ -27,7 +27,7 @@ import { demElevation, demZoomFor } from "@/lib/map/canvas/dem";
 import { WX_GRADIENT, WX_T_MAX, WX_T_MIN, wxDays, wxFmtTime } from "@/lib/map/canvas/weather-raster";
 import { ACFT_POLL_MS, ACFT_FRAME_MS } from "@/lib/map/canvas/weather-render";
 import { apply3d, applyBase, terrainFollower } from "@/components/map/layers/base";
-import { MarkersRuntime, animateVehicles, setupRoutesLayer, syncMarkers } from "@/components/map/layers/markers";
+import { MarkersRuntime, setupRoutesLayer, syncMarkers } from "@/components/map/layers/markers";
 import { initialCamera, useHomeCamera } from "@/components/map/parts/useHomeCamera";
 import { useHomeDescent } from "@/components/map/parts/homeDescent";
 import { SituationLabel } from "@/components/map/parts/SituationLabel";
@@ -154,8 +154,8 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // Postes d'opération (lot #12) : la liste ET le mode — un poste devient
   // saisissable quand le mode s'allume, il faut donc rebâtir les marqueurs.
   const posts = useArgos((s) => s.posts);
-  // Convois : la carte se retrace quand la référence (itinéraires) arrive ou change.
-  const vehRoutes = useArgos((s) => s.vehRoutes);
+  // Convois : la carte se retrace quand les mouvements sont relus (positions du moment).
+  const movements = useArgos((s) => s.movements);
   const mapEdit = useArgos((s) => s.mapEdit);
   const armedPost = useArgos((s) => s.armedPost);
   const map3d = useArgos((s) => s.map3d);
@@ -372,26 +372,24 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     readyRef.current = true;
     syncMarkers(markersRt.current, map);
 
-    // Boucle d'animation : convois, pulsation sismique, défilement météo. Une
-    // seule rAF pour toute la carte — et seulement tant que quelque chose
-    // bouge. Sans convoi, sans séisme affiché, sans météo, elle s'arrête : la
+    // Boucle d'animation : pulsation sismique, défilement météo. Une seule rAF
+    // pour toute la carte — et seulement tant que quelque chose bouge. Sans
+    // séisme affiché, sans météo, elle s'arrête : la
     // pulsation sismique réécrit un style, et chaque réécriture redessine tout
     // le globe ; à vide, la carte ne doit plus rien redessiner tant qu'on n'y
     // touche pas. Un changement du magasin la relance.
     const anime = () => {
       const st = useArgos.getState();
-      const convois = st.layers.vehicles && st.vehRoutes.length > 0;
       const seismes = st.quakesOn && st.quakes.length > 0;
-      return convois || seismes || weatherAnimating(wx, st.wxLayers);
+      return seismes || weatherAnimating(wx, st.wxLayers);
     };
     let last = 0;
     let lastPulse = 0;
     let tourne = false;
     const step = (now: number) => {
-      // Première image après une relance : pas de saut des convois ni des heures.
+      // Première image après une relance : pas de saut des heures.
       const dt = last ? (now - last) / 1000 : 0;
       last = now;
-      animateVehicles(markersRt.current, dt);
       // Pulsation « ping sonar » (throttle ~15 fps).
       if (now - lastPulse > 66) {
         lastPulse = now;
@@ -544,7 +542,6 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       mapRef.current = null;
       setCarte(null);
       markersRt.current.markers = [];
-      markersRt.current.veh = [];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -586,7 +583,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // lecteurs d'écran, écrit dans la langue de l'écran.
   useEffect(() => {
     if (readyRef.current) syncMarkers(markersRt.current, mapRef.current);
-  }, [layers, selMarker, incidents, fieldHosps, posts, mapEdit, vehRoutes, t, c]);
+  }, [layers, selMarker, incidents, fieldHosps, posts, mapEdit, movements, t, c]);
 
   // Chip armé, ou point de départ d'une inondation attendu : le curseur le dit avant le clic.
   useEffect(() => {

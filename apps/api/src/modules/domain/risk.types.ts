@@ -8,7 +8,7 @@
 // ARGOS · Module IA Prédiction Risques — Types stables
 // 100% données réelles ARGOS, AUCUNE invention.
 // ========================================================================
-import type { Hospital, Incident, TransportMovement, Unit } from "@/modules/domain/domain.service";
+import type { Hospital, Incident, Unit } from "@/modules/domain/domain.service";
 
 export type RiskLevel = "faible" | "modere" | "eleve" | "critique";
 
@@ -110,7 +110,6 @@ export interface RiskContext {
   incidents: Incident[];
   hospitals: Hospital[];
   units: Unit[];
-  movements?: TransportMovement[];
   dashStats: {
     evolution: { d: string; opened: number; closed: number }[];
     severity: { high: number; medium: number; low: number };

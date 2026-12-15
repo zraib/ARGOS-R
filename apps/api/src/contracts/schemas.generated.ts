@@ -2184,6 +2184,42 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "reportedByName"
     ]
   },
+  "FleetVehicle": {
+    "description": "Un véhicule nommé du parc des unités.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "plate": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "model": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string"
+      },
+      "unitId": {
+        "type": "string"
+      },
+      "unitName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "plate",
+      "kind",
+      "model",
+      "status",
+      "unitId",
+      "unitName"
+    ]
+  },
   "FlightFeedHealth": {
     "description": "État d'un fournisseur de positions : disponible, ou refusé jusqu'à quand et pourquoi.",
     "type": "object",
@@ -4576,6 +4612,113 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt"
     ]
   },
+  "MovementPosition": {
+    "description": "La position du moment d'un mouvement en route, et d'où elle vient.",
+    "type": "object",
+    "properties": {
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "at": {
+        "type": "string"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "estimate",
+          "report",
+          "tracker"
+        ],
+        "description": "`tracker` : un boîtier ; `report` : un point de situation ; `estimate` : calculée sur la ligne droite, à l'heure."
+      }
+    },
+    "required": [
+      "ll",
+      "at",
+      "source"
+    ]
+  },
+  "MovementReading": {
+    "type": "object",
+    "properties": {
+      "progress": {
+        "type": "number",
+        "description": "0 à 100 ; un mouvement en route plafonne à 99 tant que son arrivée n'est pas déclarée."
+      },
+      "progressBasis": {
+        "type": "string",
+        "enum": [
+          "none",
+          "position",
+          "time"
+        ],
+        "description": "Sur quoi l'avancement repose : la distance restante, ou le temps écoulé."
+      },
+      "etaMin": {
+        "type": "number",
+        "description": "Minutes avant l'arrivée attendue (la durée prévue avant le départ, 0 une fois arrivé ou annulé)."
+      },
+      "delayMin": {
+        "type": "number",
+        "description": "Minutes de retard sur l'arrivée prévue au départ."
+      },
+      "overdue": {
+        "type": "boolean",
+        "description": "En route, l'heure d'arrivée attendue est passée."
+      },
+      "position": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MovementPosition"
+          }
+        ],
+        "nullable": true,
+        "description": "En route seulement."
+      }
+    },
+    "required": [
+      "progress",
+      "progressBasis",
+      "etaMin",
+      "delayMin",
+      "overdue",
+      "position"
+    ]
+  },
+  "MovementVehicle": {
+    "description": "Un véhicule d'un mouvement, tel que l'écran le nomme.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "plate": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "unitName": {
+        "type": "string"
+      },
+      "found": {
+        "type": "boolean",
+        "description": "Le véhicule est encore au parc (il a pu en être retiré depuis)."
+      }
+    },
+    "required": [
+      "id",
+      "plate",
+      "kind",
+      "unitName",
+      "found"
+    ]
+  },
   "MovementView": {
     "description": "Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration.",
     "type": "object",
@@ -6209,7 +6352,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "Reference": {
-    "description": "Données de référence (`GET /reference`) : provinces, villes, itinéraires animés.",
+    "description": "Données de référence (`GET /reference`) : provinces et villes.",
     "type": "object",
     "properties": {
       "provinces": {
@@ -6223,18 +6366,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/components/schemas/CityDef"
         }
-      },
-      "vehRoutes": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/VehRoute"
-        }
       }
     },
     "required": [
       "provinces",
-      "cities",
-      "vehRoutes"
+      "cities"
     ]
   },
   "Report": {
@@ -8267,47 +8403,300 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "no_signal"
     ]
   },
-  "TransportMovement": {
+  "TransportBoardView": {
+    "description": "Ce que l'écran reçoit.",
     "type": "object",
     "properties": {
-      "id": {
-        "type": "string"
+      "movements": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TransportMovement"
+        },
+        "description": "Les mouvements des incidents que le compte voit : en route d'abord, puis prévus, puis arrivés et annulés."
       },
-      "mission": {
-        "type": "string"
+      "canCreate": {
+        "type": "boolean",
+        "description": "Le compte peut inscrire un mouvement (`dispatch:create`)."
       },
-      "vehicles": {
-        "type": "string"
+      "canEdit": {
+        "type": "boolean",
+        "description": "Le compte peut modifier, faire partir, suivre, annuler (`dispatch:update`)."
       },
-      "origin": {
-        "type": "string"
-      },
-      "destination": {
-        "type": "string"
-      },
-      "cargo": {
-        "type": "string"
-      },
-      "progress": {
-        "type": "number"
-      },
-      "etaMin": {
-        "type": "number"
-      },
-      "delayMin": {
-        "type": "number"
+      "fleet": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FleetVehicle"
+        },
+        "description": "Les véhicules nommés des unités, pour composer un mouvement (vide sans droit d'écriture ou sans lecture de l'équipement)."
       }
     },
     "required": [
-      "id",
-      "mission",
-      "vehicles",
-      "origin",
-      "destination",
-      "cargo",
-      "progress",
-      "etaMin",
-      "delayMin"
+      "movements",
+      "canCreate",
+      "canEdit",
+      "fleet"
+    ]
+  },
+  "TransportEvent": {
+    "description": "Un geste sur une fiche.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "arrived",
+          "cancelled",
+          "changed",
+          "created",
+          "departed",
+          "report"
+        ]
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "`changed` : les champs modifiés."
+      },
+      "note": {
+        "type": "string",
+        "description": "`report`, `cancelled` : l'observation ou le motif."
+      },
+      "etaMin": {
+        "type": "number",
+        "description": "`report` : le temps restant annoncé, en minutes."
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "`report` : la position annoncée."
+      }
+    },
+    "required": [
+      "kind",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
+  "TransportMovement": {
+    "description": "Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration, avec ce qui se calcule à la lecture.",
+    "allOf": [
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "`TR-n`."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransportEvent"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "medevac",
+              "other",
+              "rescue",
+              "supply"
+            ]
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "arrived",
+              "cancelled",
+              "en_route",
+              "planned"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "cancelNote": {
+            "type": "string"
+          },
+          "means": {
+            "type": "string",
+            "description": "Moyens en clair (ce que le parc des unités ne nomme pas : hélicoptère, camions loués…)."
+          },
+          "vehicleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Véhicules nommés (`VH-n`) du parc des unités."
+          },
+          "origin": {
+            "$ref": "#/components/schemas/TransportPlace"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/TransportPlace"
+          },
+          "cargo": {
+            "type": "string"
+          },
+          "durationMin": {
+            "type": "number",
+            "description": "Durée de trajet prévue, en minutes."
+          },
+          "departAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Heure du départ, `null` avant."
+          },
+          "plannedEtaAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Heure d'arrivée prévue au départ (départ + durée) : la référence du retard."
+          },
+          "etaAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Heure d'arrivée attendue, revue par les points de situation."
+          },
+          "arrivedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastReport": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransportReport"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "history",
+          "note",
+          "kind",
+          "incidentId",
+          "status",
+          "createdAt",
+          "updatedAt",
+          "label",
+          "cancelNote",
+          "means",
+          "vehicleIds",
+          "origin",
+          "destination",
+          "cargo",
+          "durationMin",
+          "departAt",
+          "plannedEtaAt",
+          "etaAt",
+          "arrivedAt",
+          "cancelledAt",
+          "lastReport"
+        ]
+      },
+      {
+        "$ref": "#/components/schemas/MovementReading"
+      },
+      {
+        "type": "object",
+        "properties": {
+          "incidentTitle": {
+            "type": "string",
+            "description": "Titre de l'incident."
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MovementVehicle"
+            }
+          }
+        },
+        "required": [
+          "incidentTitle",
+          "vehicles"
+        ]
+      }
+    ]
+  },
+  "TransportPlace": {
+    "description": "Un lieu nommé et sa position [longitude, latitude].",
+    "type": "object",
+    "properties": {
+      "label": {
+        "type": "string"
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "required": [
+      "label",
+      "ll"
+    ]
+  },
+  "TransportReport": {
+    "description": "Le dernier point de situation déclaré.",
+    "type": "object",
+    "properties": {
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "nullable": true,
+        "description": "Position déclarée, `null` si le point n'en donnait pas."
+      },
+      "at": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ll",
+      "at",
+      "byName"
     ]
   },
   "TriageBoardView": {
@@ -8490,6 +8879,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Dernier geste (ISO 8601)."
       },
+      "destination": {
+        "type": "string",
+        "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
+      },
       "tag": {
         "type": "string",
         "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
@@ -8504,10 +8897,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "stage": {
         "$ref": "#/components/schemas/TriageStage"
       },
-      "destination": {
-        "type": "string",
-        "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
-      },
       "triagedAt": {
         "type": "string",
         "description": "Premier tri (ISO 8601, heure du serveur)."
@@ -8518,11 +8907,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "history",
       "note",
       "updatedAt",
+      "destination",
       "tag",
       "color",
       "pointId",
       "stage",
-      "destination",
       "triagedAt"
     ]
   },
@@ -8629,43 +9018,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "deleted"
-    ]
-  },
-  "VehRoute": {
-    "description": "Itinéraire animé sur la carte (convoi, rotation d'hélicoptère).",
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "label": {
-        "type": "string"
-      },
-      "kind": {
-        "type": "string"
-      },
-      "speed": {
-        "type": "number",
-        "description": "Unités de progression par seconde."
-      },
-      "route": {
-        "type": "array",
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          },
-          "minItems": 2,
-          "maxItems": 2
-        }
-      }
-    },
-    "required": [
-      "id",
-      "label",
-      "kind",
-      "speed",
-      "route"
     ]
   },
   "VehicleView": {

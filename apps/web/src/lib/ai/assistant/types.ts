@@ -7,7 +7,7 @@
 // ============================================================================
 
 import type { DashStats, Hospital, Incident, SeismicEvent, Unit } from "@/lib/types";
-import type { TransportMovement } from "@/lib/data/dispatch";
+import type { TransportMovement } from "@/lib/transport";
 import type { Analytics, EquipItem } from "@/lib/data/modules";
 import type { LiveOrsecBoard } from "@/lib/orsec";
 import type { RiskPrediction } from "@/lib/ai/risk/types";

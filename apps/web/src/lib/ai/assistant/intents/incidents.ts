@@ -29,8 +29,8 @@ export function sitrep(_q: string, ctx: AiContext): AiAnswer {
     .sort((a, c) => (poids[c.sev] ?? 0) - (poids[a.sev] ?? 0));
   const graves = actifs.filter((i) => i.sev === "high").length;
   const tete = actifs.slice(0, 5);
-  const inTransit = ctx.movements.filter((m) => m.progress < 100).length;
-  const delayed = ctx.movements.filter((m) => m.delayMin > 0).length;
+  const inTransit = ctx.movements.filter((m) => m.status === "en_route").length;
+  const delayed = ctx.movements.filter((m) => m.status === "en_route" && m.delayMin > 0).length;
   const stamp = new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
   const c = b.casualties;
   const text = [
@@ -63,11 +63,11 @@ export function sitrep(_q: string, ctx: AiContext): AiAnswer {
 
 
 export function anomaly(_q: string, ctx: AiContext): AiAnswer {
-  const delayed = ctx.movements.filter((m) => m.delayMin > 0).sort((a, b) => b.delayMin - a.delayMin);
+  const delayed = ctx.movements.filter((m) => m.status === "en_route" && m.delayMin > 0).sort((a, b) => b.delayMin - a.delayMin);
   const text = delayed.length
-    ? [`${delayed.length} mouvement(s) en écart sur les itinéraires planifiés :`,
-       ...delayed.map((m) => `• ${m.id} ${m.mission} — retard +${m.delayMin} min (${m.origin} → ${m.destination}), progression ${m.progress} %.`)].join("\n")
-    : "Aucune anomalie : tous les mouvements sont conformes à l'itinéraire planifié.";
+    ? [`${delayed.length} mouvement(s) en retard sur l'arrivée prévue au départ :`,
+       ...delayed.map((m) => `• ${m.id} ${m.label} — retard +${m.delayMin} min (${m.origin.label} → ${m.destination.label}), avancement ${m.progress} %.`)].join("\n")
+    : "Aucune anomalie : aucun mouvement en route n'est en retard sur son arrivée prévue.";
   return { intent: "anomaly", layer1: "analyse des écarts sur les mouvements de transport", text };
 }
 

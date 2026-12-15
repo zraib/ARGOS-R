@@ -107,7 +107,7 @@ const ROUTES_DOMAINE: Record<keyof typeof DOMAIN_READS, string> = {
   hospitals: "/api/hospitals",
   fieldHosps: "/api/field-hospitals",
   feed: "/api/feed",
-  movements: "/api/dispatch/movements",
+  movements: "/api/transport/movements",
   catalog: "/api/catalog",
   comms: "/api/comms",
   reference: "/api/reference",
@@ -124,7 +124,8 @@ const ROUTES_DOMAINE: Record<keyof typeof DOMAIN_READS, string> = {
 const CORPS_DOMAINE: Record<string, unknown> = {
   "/api/catalog": { ...EMPTY_CATALOG, marque: "catalogue du serveur" },
   "/api/comms": { categories: [{ id: "cat1", name: "Opérations", chans: [] }], messages: { c1: [{ id: 1, who: "PC", txt: "RAS" }] }, members: { online: ["PC"], offline: [], voice: [] } },
-  "/api/reference": { provinces: [{ id: "p1" }], cities: [{ id: "v1" }], vehRoutes: [] },
+  "/api/reference": { provinces: [{ id: "p1" }], cities: [{ id: "v1" }] },
+  "/api/transport/movements": { movements: [{ id: "TR-1" }], canCreate: false, canEdit: false, fleet: [] },
   "/api/dashboard/stats": { marque: "statistiques du serveur" },
   "/api/analytics": { marque: "analytique du serveur" },
   "/api/sub-incident-types": { types: [{ id: "st1" }], byParent: { feu: ["st1"] } },
@@ -599,6 +600,9 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.analytics).toEqual({ marque: "analytique du serveur" });
     expect(s.comCats).toHaveLength(1);
     expect(s.provinces).toHaveLength(1);
+    // Les mouvements de transport : la liste de la carte et le tableau de la répartition, d'une même lecture.
+    expect(s.movements).toEqual([{ id: "TR-1" }]);
+    expect(s.transportBoard).toMatchObject({ movements: [{ id: "TR-1" }], canCreate: false });
   });
 
   it("un rôle n'envoie que les lectures que ses permissions ouvrent — aucune requête vouée au refus", async () => {
@@ -648,6 +652,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.fieldHosps).toEqual([]);
     expect(s.feed).toEqual([]);
     expect(s.movements).toEqual([]);
+    expect(s.transportBoard).toBeNull();
     expect(s.posts).toEqual([]);
     expect(s.shelters).toEqual([]);
     expect(s.morgues).toEqual([]);

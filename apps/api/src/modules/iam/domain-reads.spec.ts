@@ -23,7 +23,7 @@ const LECTURES: [string, Permission | null][] = [
   ["/api/hospitals", "hospinet:view"],
   ["/api/field-hospitals", "hospinet:view"],
   ["/api/feed", "dashboard:view"],
-  ["/api/dispatch/movements", "dispatch:view"],
+  ["/api/transport/movements", "dispatch:view"],
   ["/api/catalog", null],
   ["/api/comms", "comms:view"],
   ["/api/reference", null],

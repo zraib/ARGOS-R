@@ -24,6 +24,7 @@ import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/disp
 import { createInventorySlice, type InventorySlice } from "@/lib/store/slices/inventory";
 import { createRosterSlice, type RosterSlice } from "@/lib/store/slices/roster";
 import { createFieldHospitalsSlice, type FieldHospitalsSlice } from "@/lib/store/slices/field-hospitals";
+import { createTransportSlice, type TransportSlice } from "@/lib/store/slices/transport";
 import type { Dict } from "@/lib/i18n/translations";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { setFormatLang } from "@/lib/i18n/format";
@@ -38,7 +39,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, FieldHospitalsSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, FieldHospitalsSlice, TransportSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -64,6 +65,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createInventorySlice(...a),
   ...createRosterSlice(...a),
   ...createFieldHospitalsSlice(...a),
+  ...createTransportSlice(...a),
 }));
 
 // Les formateurs de nombres et de dates suivent la langue de l'interface, y

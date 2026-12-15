@@ -36,7 +36,7 @@ export function useSelection(): SelInfo | null {
   const posts = useArgos((s) => s.posts);
   const shelters = useArgos((s) => s.shelters);
   const responsables = useArgos((s) => s.responsables);
-  const vehRoutes = useArgos((s) => s.vehRoutes);
+  const movements = useArgos((s) => s.movements);
   const fieldHosps = useArgos((s) => s.fieldHosps);
   const mapEdit = useArgos((s) => s.mapEdit);
   const deletePost = useArgos((s) => s.deletePost);
@@ -144,8 +144,26 @@ export function useSelection(): SelInfo | null {
   }
 
   if (kind === "veh") {
-    const v = vehRoutes.find((x) => x.id === id);
-    return v ? { titre: v.label, sub: v.kind, badgeType: "active", badgeLabel: t.u_deployed, lines: [{ k: t.col_status, v: "—" }] } : null;
+    // Un convoi en route (ADR 0028) : où il en est, quand il arrive, d'où vient sa position.
+    const v = movements.find((x) => x.id === id);
+    if (!v) return null;
+    const tr = m.conduite.transport;
+    const enRetard = v.overdue || v.delayMin > 0;
+    const lines = [
+      { k: tr.f_origin, v: v.origin.label },
+      { k: tr.f_destination, v: v.destination.label },
+      { k: tr.col_progress, v: f.pct(v.progress) },
+      ...(v.etaAt ? [{ k: tr.col_arrival, v: tpl(tr.expected, { time: f.dayTime(v.etaAt) }) }] : []),
+      ...(v.position ? [{ k: tr.position, v: tpl(tr.position_at, { source: tr.sources[v.position.source], time: f.dayTime(v.position.at) }) }] : []),
+    ];
+    return {
+      titre: v.label,
+      sub: `${v.id} · ${tr.kinds[v.kind]}`,
+      badgeType: enRetard ? "on_hold" : "active",
+      badgeLabel: v.overdue ? tr.overdue : enRetard ? tpl(tr.late, { n: f.n(v.delayMin) }) : tr.statuses.en_route,
+      lines,
+      action: () => { clearSelection(); router.push(HREF.dispatch); },
+    };
   }
 
   if (kind === "field") {

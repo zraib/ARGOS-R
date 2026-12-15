@@ -22,8 +22,8 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const progSt = active.filter((i) => i.st === "prog").length;
   const high = active.filter((i) => i.sev === "high").length;
   const mov = ctx.movements;
-  const inTransit = mov.filter((m) => m.progress < 100).length;
-  const delayed = mov.filter((m) => m.delayMin > 0).length;
+  const inTransit = mov.filter((m) => m.status === "en_route").length;
+  const delayed = mov.filter((m) => m.status === "en_route" && m.delayMin > 0).length;
   const hospitals = ctx.hospitals ?? [];
   // Moyennes sur les seuls établissements militaires qui ont déclaré leur occupation.
   const milHosps = hospitals.filter((h) => h.kind === "mil" && h.reportedAt);

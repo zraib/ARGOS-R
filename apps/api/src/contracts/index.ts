@@ -27,7 +27,6 @@ import type {
   Shelter,
   Sitrep,
   SitrepList,
-  TransportMovement,
   Unit,
 } from "@/modules/domain/domain.types";
 import type { Deleted, Ok } from "@/contracts/common";
@@ -93,6 +92,7 @@ import type { DispatchBoardView } from "@/modules/dispatch/application/dispatch.
 import type { InventoryBoardView } from "@/modules/inventory/application/inventory.service";
 import type { MembersView, VehiclesView } from "@/modules/roster/application/roster.service";
 import type { FieldBoardView, FieldHospital } from "@/modules/field-hospitals/application/field-hospitals.service";
+import type { TransportBoardView, TransportMovement } from "@/modules/transport/application/transport.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
@@ -185,6 +185,7 @@ export interface ContractTypes {
   TempCode: TempCode;
   TrackedAircraft: TrackedAircraft;
   Tracker: Tracker;
+  TransportBoardView: TransportBoardView;
   TransportMovement: TransportMovement;
   TriageBoardView: TriageBoardView;
   Unit: Unit;

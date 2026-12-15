@@ -13,10 +13,8 @@ import {
   MORGUE_SEEDS,
   MORTUARY_RECORD_SEEDS,
   MORTUARY_SEED_DRIFT,
-  MOVEMENT_SEEDS,
   SEED_INCIDENTS,
   SEED_UNITS,
-  VEH_ROUTE_SEEDS,
   WARD_SEEDS,
   hospitalSeeds,
 } from "@/modules/domain/seed.data";
@@ -38,9 +36,9 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 
 // Les types du domaine vivent dans domain.types.ts ; ré-exportés ici pour les
 // importateurs existants (contrôleurs, autres modules).
-export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
+export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, TransportMovement, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType, VehRoute } from "@/modules/domain/domain.types";
+import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
 import { checkPost, type PostLookup } from "@/modules/domain/post.rules";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
 
@@ -221,11 +219,10 @@ export type EquipmentChange =
   | { kind: "stock"; item: EquipItem; before: number; by: string }
   | { kind: "removed"; item: EquipItem; by: string };
 
-/** Données de référence (`GET /reference`) : provinces, villes, itinéraires animés. */
+/** Données de référence (`GET /reference`) : provinces et villes. */
 export interface Reference {
   provinces: Province[];
   cities: CityDef[];
-  vehRoutes: VehRoute[];
 }
 
 @Injectable()
@@ -1866,24 +1863,14 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return this.feed.slice(0, 8);
   }
 
-  /** Mouvements de transport de démonstration — ARGOS ne suit pas encore de vrais convois. */
-  private readonly movements: TransportMovement[] = this.demo ? structuredClone(MOVEMENT_SEEDS) : [];
-
-  listMovements(): TransportMovement[] {
-    return this.movements;
-  }
-
-  // --- données de référence (géographie, routes d'animation de la carte) ----
+  // --- données de référence (géographie) ------------------------------------
 
   // Les 75 provinces/préfectures du Royaume, coordonnées SVG dérivées des
   // coordonnées géographiques (transformation partagée avec le frontend).
   private readonly provinces: Province[] = PROVINCES_MA.map((p) => ({ ...p, ...llToSvg(p.ll) }));
 
-  /** Convois animés de démonstration : sans démonstration, la carte n'en montre aucun. */
-  private readonly vehRoutes: VehRoute[] = this.demo ? structuredClone(VEH_ROUTE_SEEDS) : [];
-
   reference(): Reference {
-    return { provinces: this.provinces, cities: CITIES_MA, vehRoutes: this.vehRoutes };
+    return { provinces: this.provinces, cities: CITIES_MA };
   }
 
   // --- statistiques de commandement (tableau de bord national) -------------

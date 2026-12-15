@@ -96,8 +96,6 @@ describe("SEED_DEMO_DATA", () => {
     expect(svc.listMortuaryRegistry()).toEqual([]);
     expect(svc.listEquipment()).toEqual([]);
     expect(svc.listFeed()).toEqual([]);
-    expect(svc.listMovements()).toEqual([]);
-    expect(svc.reference().vehRoutes).toEqual([]);
 
     const hospitals = svc.listHospitals();
     expect(hospitals).toHaveLength(HOSPITALS_MA.length);

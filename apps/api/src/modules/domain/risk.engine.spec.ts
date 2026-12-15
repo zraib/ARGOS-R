@@ -22,7 +22,6 @@ describe("moteur de risques côté API", () => {
       incidents: domain.listIncidents(),
       hospitals: domain.listHospitals(),
       units: domain.listUnits(),
-      movements: domain.listMovements(),
       dashStats: domain.stats(),
       now,
     };
@@ -39,7 +38,6 @@ describe("moteur de risques côté API", () => {
       incidents: domain.listIncidents(),
       hospitals: domain.listHospitals(),
       units: domain.listUnits(),
-      movements: domain.listMovements(),
       dashStats: domain.stats(),
     });
     // Le contrat du panneau : 1..12 prédictions, score borné, libellé présent.

@@ -29,12 +29,11 @@ import type {
   Responsible,
   SubIncidentCatalog,
   Unit,
-  VehRoute,
 } from "@/lib/types";
 import { FEED_POOL } from "@/lib/data/seed";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead, type Permissions } from "@/lib/permissions";
-import type { TransportMovement } from "@/lib/data/dispatch";
+import type { TransportMovement } from "@/lib/transport";
 import { EMPTY_CATALOG, type Analytics, type Catalog, Shelter } from "@/lib/data/modules";
 import { throttledReload } from "@/lib/realtime/throttle";
 import {
@@ -111,7 +110,7 @@ export interface DomainSlice {
   // --- données de référence (depuis l'API) ---
   provinces: Province[];
   cities: City[];
-  vehRoutes: VehRoute[];
+  /** Les mouvements de transport que le compte voit (carte, assistant) ; le tableau complet est dans la tranche `transport`. */
   movements: TransportMovement[];
   /** Charge les entités de domaine depuis l'API (incidents, unités, hôpitaux, fil). */
   /**
@@ -257,7 +256,6 @@ function emptyDomainData(): Pick<
   | "shelters"
   | "morgues"
   | "deployable"
-  | "vehRoutes"
   | "movements"
 > {
   return {
@@ -278,7 +276,6 @@ function emptyDomainData(): Pick<
     shelters: [],
     morgues: [],
     deployable: [],
-    vehRoutes: [],
     movements: [],
   };
 }
@@ -332,7 +329,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       lire(perms, "hospitals", () => api.getHospitals()),
       lire(perms, "fieldHosps", () => api.getFieldHospitals()),
       lire(perms, "feed", () => api.getFeed()),
-      lire(perms, "movements", () => api.getDispatchMovements()),
+      lire(perms, "movements", () => api.getTransportMovements()),
       lire(perms, "catalog", () => api.getCatalog()),
       lire(perms, "comms", () => api.getComms()),
       lire(perms, "reference", () => api.getReference()),
@@ -349,6 +346,10 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     const commsBody = comms.etat === "lue" ? comms.corps : undefined;
     const commsFermees = comms.etat === "fermee";
     const referenceBody = reference.etat === "lue" ? reference.corps : undefined;
+    // Les mouvements de transport : la liste (carte, assistant) et le tableau
+    // de l'écran de répartition suivent la même lecture.
+    const transportBody = movements.etat === "lue" ? movements.corps : undefined;
+    const transportFerme = movements.etat === "fermee";
     set((s) => ({
       // Décrits par le contrat : le type vient du serveur, sans conversion.
       incidents: retenir(incidents, s.incidents, []),
@@ -356,7 +357,8 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       hospitals: retenir(hospitals, s.hospitals, []),
       fieldHosps: retenir(fieldHosps, s.fieldHosps, []),
       feed: retenir(feed, s.feed, []),
-      movements: retenir(movements, s.movements, []),
+      movements: transportFerme ? [] : transportBody?.movements ?? s.movements,
+      transportBoard: transportFerme ? null : transportBody ?? s.transportBoard,
       posts: retenir(posts, s.posts, []),
       shelters: retenir(shelters, s.shelters, []),
       morgues: retenir(morgues, s.morgues, []),
@@ -372,7 +374,6 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       comMembers: commsFermees ? EMPTY_MEMBERS : commsBody?.members ?? s.comMembers,
       provinces: referenceBody?.provinces ?? s.provinces,
       cities: referenceBody?.cities ?? s.cities,
-      vehRoutes: referenceBody?.vehRoutes ?? s.vehRoutes,
       domainLoaded: true,
     }));
     // Prévisions (risques, situation) : calculées par le serveur, relues ici.
@@ -625,11 +626,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
         const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
         feed = [{ time, c: item.c, txt: item.txt }, ...s.feed].slice(0, 8);
       }
-      // Fait progresser les mouvements de transport vers leur destination.
-      const movements = s.movements.map((mv) =>
-        mv.progress >= 100 ? mv : { ...mv, progress: Math.min(100, mv.progress + 1), etaMin: Math.max(0, mv.etaMin - 1) },
-      );
-      return { tick: s.tick + 1, feed, movements };
+      return { tick: s.tick + 1, feed };
     }),
 });
 

@@ -299,14 +299,6 @@ export interface ModulesDict {
     b_readiness: string;
     b_avail: string;
     caps_required: string;
-    mv_mission: string;
-    mv_vehicles: string;
-    mv_origin: string;
-    mv_dest: string;
-    mv_cargo: string;
-    mv_progress: string;
-    mv_delay: string;
-    mv_ontime: string;
     queue_title: string;
     treat: string;
     urg_urgent: string;
@@ -324,7 +316,6 @@ export interface ModulesDict {
     sim_active: string;
     weights_title: string;
     weights_eta_unit: string;
-    mv_empty: string;
     relieved: string;
     relieve_failed: string;
     queue_failed: string;

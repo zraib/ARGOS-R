@@ -56,7 +56,7 @@ export function wxToUV(pt: { wind: number[]; windDir: number[] }, s: number, com
   return comp === "u" ? sp * Math.sin(rad) : sp * Math.cos(rad);
 }
 
-/** Carte opérationnelle MapLibre : marqueurs en direct, convois animés, bascule 2D/3D + fond. */
+/** Carte opérationnelle MapLibre : marqueurs en direct, convois à leur position du moment, bascule 2D/3D + fond. */
 /**
  * Cadence d'interrogation du flux. Le palier public d'OpenSky publie un point
  * toutes les ~10 s ; sonder plus vite ne rapporterait rien et consommerait du
