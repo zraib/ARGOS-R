@@ -8,7 +8,7 @@
 // typé sur le domaine (pas de lecture « au cas où » de champs inexistants).
 // ============================================================================
 
-import { aggregateCasualties, filterActiveIncidents } from "./sources";
+import { aggregateCasualties, filterActiveIncidents, freeBeds, freeIcuBeds, isReported } from "./sources";
 import type { AiContext } from "./types";
 
 interface CasualtyPerTypeLight {
@@ -50,11 +50,13 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
     exposes: r.exposed, disparus: r.missing, secourus: r.rescued, total: r.total,
   }));
 
-  // Hôpitaux : répartition par tension d'occupation.
-  let confortables = 0, enTension = 0, satures = 0, sommeOcc = 0, echantillons = 0, litsTot = 0, reaTot = 0;
+  // Hôpitaux : répartition par tension d'occupation. Un établissement sans
+  // déclaration n'est pas un établissement vide : il est compté à part.
+  let nonRenseignes = 0, confortables = 0, enTension = 0, satures = 0, sommeOcc = 0, echantillons = 0, litsTot = 0, reaTot = 0;
   for (const h of hospitals) {
     litsTot += h.lits;
     reaTot += h.rea;
+    if (!isReported(h)) { nonRenseignes += 1; continue; }
     const pct = h.lits > 0 ? Math.round((h.occ / h.lits) * 100) : 0;
     if (pct > 0) { sommeOcc += pct; echantillons += 1; }
     if (pct >= 92) satures += 1;
@@ -62,13 +64,15 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
     else confortables += 1;
   }
 
-  // Unités : prêtes ou en attente, déployées, readiness moyenne.
-  const pretes = units.filter((u) => u.dispo === "ready" || u.dispo === "standby").length;
+  // Unités : statut tenu par le serveur, compté comme au tableau ORSEC :
+  // une unité en alerte est donnée à part, ni disponible ni engagée.
+  const disponibles = units.filter((u) => u.dispo === "ready").length;
+  const enAlerte = units.filter((u) => u.dispo === "standby").length;
   const deployees = units.filter((u) => u.dispo === "deployed").length;
   const readiness = units.length ? Math.round(units.reduce((s, u) => s + u.readiness, 0) / units.length) : null;
 
   // Équipements : références sous le seuil ou hors service.
-  const ruptures = equipment.filter((e) => (e.threshold > 0 && e.stock <= e.threshold) || e.cond === "oos").length;
+  const ruptures = equipment.filter((e) => e.stock < e.threshold || e.cond === "oos").length;
 
   const o = ctx.orsec;
   return {
@@ -101,17 +105,23 @@ export function buildOperationalSnapshot(ctx: AiContext): Record<string, unknown
     hopitaux: {
       total_etablissements: hospitals.length,
       par_type: countBy(hospitals, (h) => h.kind ?? "—", 8),
-      confortables_pct_inf_75: confortables,
-      en_tension_pct_75_a_91: enTension,
-      satures_pct_sup_92: satures,
+      // Des nombres d'établissements : nommés par leurs seuils en pour cent, le
+      // modèle les écrivait comme des pourcentages.
+      nombre_etablissements_par_occupation: {
+        confortables, en_tension: enTension, satures, non_renseignes: nonRenseignes,
+        seuils: "confortable sous 75 % d'occupation, en tension de 75 à 91 %, saturé dès 92 %",
+      },
       taux_occupation_moyen_pct: echantillons ? Math.round((sommeOcc / echantillons) * 10) / 10 : null,
       lits_total: litsTot,
       lits_rea_total: reaTot,
+      lits_disponibles_total: hospitals.reduce((s, h) => s + (freeBeds(h) ?? 0), 0),
+      lits_rea_disponibles_total: hospitals.reduce((s, h) => s + (freeIcuBeds(h) ?? 0), 0),
     },
     unites: {
       total_unites: units.length,
       par_ville: countBy(units, (u) => u.ville, 10),
-      pretes_ou_disponibles: pretes,
+      disponibles,
+      en_alerte: enAlerte,
       deployees_ou_engagees: deployees,
       readiness_moyen_pct: readiness,
     },

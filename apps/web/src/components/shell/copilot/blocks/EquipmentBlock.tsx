@@ -23,7 +23,7 @@ export function EquipmentBlock({ rows }: { rows: NonNullable<AiMessage["equipmen
       </thead>
       <tbody>
         {rows.map((e, idx) => {
-          const sousSeuil = e.seuil != null && e.stock <= e.seuil;
+          const sousSeuil = e.seuil != null && e.stock < e.seuil;
           const isHS = /hs|hors|servis|oos|répar/i.test(e.cond);
           const alert = isHS ? "red" : sousSeuil ? "amber" : "green";
           const label = isHS ? m.copilot.state_hs : sousSeuil ? m.copilot.state_below : m.copilot.state_ok;

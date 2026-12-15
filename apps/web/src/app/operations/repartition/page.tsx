@@ -15,6 +15,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { dispoBadge, sevBadge } from "@/lib/helpers";
+import { unitCounts } from "@/lib/units";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
@@ -147,6 +148,9 @@ export default function RepartitionPage() {
   const isSim = WKEYS.some((k) => Math.abs(weights[k] - DEFAULT_WEIGHTS[k]) > 0.001);
   const wSum = WKEYS.reduce((a, k) => a + weights[k], 0) || 1;
 
+  // Le statut tenu par le serveur, pas les ordres ouverts : une unité déployée
+  // sans ordre suivi ici n'est pas disponible pour autant.
+  const statut = useMemo(() => unitCounts(units), [units]);
   const engagedIds = useMemo(() => new Set(engagements.map((e) => e.unitId)), [engagements]);
 
   const need: Need | null = useMemo(() => {
@@ -249,8 +253,8 @@ export default function RepartitionPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile label={m.dispatch.strip_ops} value={activeIncidents.length} icon={KPI_ICONS.incidents} tint={activeIncidents.length > 0 ? "danger" : "gray"} />
         <StatTile label={m.dispatch.strip_queue} value={queue.length} icon={NAV_ICONS.dispatch} tint={queue.length > 0 ? "amber" : "gray"} />
-        <StatTile label={m.dispatch.strip_available} value={units.length - engagements.length} icon={NAV_ICONS.res} tint="green" />
-        <StatTile label={m.dispatch.strip_units} value={engagements.length} icon={KPI_ICONS.units} tint="blue" />
+        <StatTile label={m.dispatch.strip_available} value={statut.ready} sub={statut.standby > 0 ? `${t.u_standby} ${f.n(statut.standby)}` : undefined} icon={NAV_ICONS.res} tint="green" />
+        <StatTile label={m.dispatch.strip_units} value={statut.deployed} icon={KPI_ICONS.units} tint="blue" />
         <div className="max-sm:col-span-2">
           <StatTile label={m.dispatch.strip_movements} value={movingCount} icon={UI_ICONS.truck} tint="gray" />
         </div>

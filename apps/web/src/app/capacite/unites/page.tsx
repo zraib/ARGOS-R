@@ -13,6 +13,7 @@ import { Table, TR, TD, TD_MUTED, TD_STRONG } from "@/components/ui/Table";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { AddUnitModal } from "@/components/org/AddEntityModals";
 import { dispoLabel } from "@/lib/helpers";
+import { unitCounts } from "@/lib/units";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import {
@@ -72,14 +73,7 @@ function ListeUnites() {
 
   const canManage = role === "superadmin" || role === "admin";
 
-  const compte = useMemo(
-    () => ({
-      ready: units.filter((u) => u.dispo === "ready").length,
-      standby: units.filter((u) => u.dispo === "standby").length,
-      deployed: units.filter((u) => u.dispo === "deployed").length,
-    }),
-    [units],
-  );
+  const compte = useMemo(() => unitCounts(units), [units]);
   const vues = useMemo(() => {
     const motif = q.trim().toLocaleLowerCase();
     return units.filter(

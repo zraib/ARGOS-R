@@ -143,7 +143,7 @@ export function equipmentSearch(q: string, ctx: AiContext): AiAnswer {
   }).filter((r) => r.score > 0 || parseEquipCategory(q)).sort((a, b) => b.score - a.score);
 
   const top = rows.slice(0, 10).map((r) => r.e);
-  const critical = top.filter((e) => e.stock <= e.threshold || e.cond === "oos");
+  const critical = top.filter((e) => e.stock < e.threshold || e.cond === "oos");
   const text = top.length === 0
     ? `Aucun équipement ne correspond à « ${q.trim()} ». Rechercher par catégorie : Énergie, Campement, Médical, ou par désignation (ex. « groupe électrogène », « tente »).`
     : [

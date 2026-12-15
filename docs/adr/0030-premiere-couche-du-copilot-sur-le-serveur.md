@@ -138,3 +138,12 @@ Négatives :
   que le modèle inventait sinon. La vue globale ne compte plus les clôturés.
 - **Listes raccourcies** : le message du modèle n'annonce plus leur nombre de
   lignes comme un total (« 6 incidents au total » pour 11 en cours).
+- **Hôpitaux par niveau d'occupation** : l'instantané donne des nombres
+  d'établissements, nommés comme tels (le modèle les écrivait « 58 % »), avec
+  les non renseignés à part, et les totaux de lits libres.
+- **Unités** : disponibles (prêtes), en alerte et déployées sont lues sur le
+  statut tenu par le serveur, comme au tableau ORSEC. L'écran Répartition compte
+  désormais sur ce même statut (`lib/units.ts`) ; il retranchait ses seuls ordres
+  ouverts du total et affichait disponibles des unités déployées.
+- **Stock** : un article est en alerte sous son seuil, pas au seuil exact, comme
+  dans Moyens.
