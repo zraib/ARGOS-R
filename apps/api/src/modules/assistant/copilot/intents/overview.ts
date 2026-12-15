@@ -35,7 +35,7 @@ export function globalOverview(_q: string, ctx: AiContext): AiAnswer {
   const avgR = units.length ? Math.round(units.reduce((a, u) => a + u.readiness, 0) / units.length) : 0;
   const quakes = ctx.quakes ?? [];
   const quakeHigh = quakes.filter((q) => q.mag >= 4.5).length;
-  const eqCrit = ctx.equipment.filter((e) => e.stock <= e.threshold || e.cond === "oos").length;
+  const eqCrit = ctx.equipment.filter((e) => e.stock < e.threshold || e.cond === "oos").length;
 
   const sections = [
     `📋 VUE GLOBALE — IRIS · ${new Date().toLocaleString("fr-FR", { timeZone: zone(), hour12: false })}`,
