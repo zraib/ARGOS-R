@@ -48,6 +48,22 @@ describe("reproductibilité", () => {
   });
 });
 
+describe("titre sans mots-clés", () => {
+  it("un type qui commence par « Incident » ne le répète pas", () => {
+    const nrbc: DescriptionProposalInput = {
+      ...base,
+      type: "nrbc",
+      keywords: "",
+      incidentTypes: [{ id: "nrbc", labels: { fr: "Incident NRBC / chimique", ar: "حادث كيميائي", en: "CBRN / chemical incident" } } as never],
+    };
+    for (const salt of [0, 1, 2, 3, 4]) {
+      const titre = pickTitle(nrbc, salt);
+      expect(titre).toContain("Incident NRBC / chimique");
+      expect(titre.match(/Incident/g)).toHaveLength(1);
+    }
+  });
+});
+
 describe("aucun fait inventé", () => {
   it("sans chiffre en entrée, aucun chiffre en sortie", () => {
     // Une magnitude « 6.2 » ou « 3 victimes » sortis de nulle part seraient

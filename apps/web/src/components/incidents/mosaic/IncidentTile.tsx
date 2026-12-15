@@ -76,9 +76,12 @@ export function IncidentTile({ incident: i, now }: { incident: Incident; now: nu
               <HazardIcon kind={FAMILY_PICTOGRAM[i.nrbc.family]} size={16} label={hazardLabel(FAMILY_PICTOGRAM[i.nrbc.family], t)} className="shrink-0" />
             )}
           </div>
-          <div className="font-mono text-[11px] leading-tight text-fg-3">{i.id}</div>
+          {/* La gravité partage la ligne de la référence : le type garde toute la largeur. */}
+          <div className="mt-0.5 flex items-center justify-between gap-2">
+            <span className="font-mono text-[11px] leading-tight text-fg-3">{i.id}</span>
+            <Badge type={sev.type} label={sev.label} />
+          </div>
         </div>
-        <Badge type={sev.type} label={sev.label} />
       </div>
 
       <div className="min-w-0">

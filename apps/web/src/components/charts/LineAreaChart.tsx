@@ -19,6 +19,7 @@ import { useDict } from "@/lib/store";
 import { labelValue } from "@/lib/i18n/format";
 import { Panel } from "@/components/ui/Panel";
 import { SERIE } from "@/components/charts/palette";
+import { graduations } from "@/lib/graduations";
 
 export interface EvolutionPoint {
   d: string;
@@ -66,8 +67,7 @@ export function LineAreaChart({ titre, data, labelOpened, labelClosed, bare = fa
     data.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(get(p)).toFixed(1)}`).join(" ");
   const area = `${line((p) => p.opened)} L${xAt(data.length - 1).toFixed(1)},${(PAD.top + innerH).toFixed(1)} L${PAD.left},${(PAD.top + innerH).toFixed(1)} Z`;
 
-  // Graduations Y (4 lignes, sans doublon quand le maximum est petit).
-  const ticks = [...new Set([0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f)))].filter((v) => v > 0);
+  const ticks = graduations(max);
   // Étiquettes X : autant que la largeur en loge, la dernière toujours — une
   // voisine trop proche d'elle s'efface plutôt que de la chevaucher.
   const dernier = data.length - 1;

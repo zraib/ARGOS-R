@@ -110,6 +110,7 @@ export const OPERATIONS_EN: OperationsDict = {
     score_short: "{n} / 100",
     score: "Score {n} / 100",
     as_of: "Situation as of {date}",
+    hospitals_order: "Military network first, then the busiest civilian hospitals.",
     top_impact: "Heaviest tolls",
     no_toll: "No toll declared.",
     total_victims: "Total casualties: {n}",

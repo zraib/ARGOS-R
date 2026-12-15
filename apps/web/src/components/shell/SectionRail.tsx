@@ -104,7 +104,8 @@ export function SectionRail() {
             <Icon path={it.icon} size={17} className={active ? "text-sec" : "text-fg-3 transition-colors group-hover:text-fg-2"} />
             {!expanded && count > 0 && <span aria-hidden className="absolute -end-1 -top-1 h-2 w-2 rounded-full bg-danger-500" />}
           </span>
-          {expanded && <span className="min-w-0 flex-1 truncate text-start">{label}</span>}
+          {/* Un nom d'écran ne se tronque pas : trop long, il passe sur deux lignes. */}
+          {expanded && <span className="min-w-0 flex-1 py-1 text-start leading-tight">{label}</span>}
           {expanded && count > 0 && (
             <span className="rounded-full bg-danger-600 px-1.5 text-[11px] font-bold leading-[18px] text-white">{count}</span>
           )}

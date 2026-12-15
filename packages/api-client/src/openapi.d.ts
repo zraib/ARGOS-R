@@ -5069,7 +5069,7 @@ export interface components {
         };
         /** @description Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur. */
         AnalyticsBar: {
-            /** @description Clé stable de la barre, quand l'écran la traduit (étapes, issues du triage). */
+            /** @description Clé stable de la barre, quand l'écran la traduit (étapes, moyens, issues du triage). */
             key?: string;
             label: string;
             value: number;

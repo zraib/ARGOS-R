@@ -82,8 +82,7 @@ export function pickTitle(input: DescriptionProposalInput, salt: number): string
     const poolSimple = [
       `${labelC} à ${lieu}`,
       `${labelC} — ${lieu}`,
-      `Signalement : ${labelC} ${lieu}`,
-      `Incident · ${labelC} sur ${lieu}`,
+      `Signalement : ${labelC} — ${lieu}`,
     ];
     return poolSimple[((salt % poolSimple.length) + poolSimple.length) % poolSimple.length];
   }

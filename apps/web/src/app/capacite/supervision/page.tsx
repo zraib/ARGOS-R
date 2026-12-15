@@ -35,6 +35,7 @@ import { ShelterDashboard, type Shelter } from "@/components/responsibility/Shel
 import { MorgueDashboard, type MorgueSite } from "@/components/responsibility/MorgueViews";
 import { EquipmentPark } from "@/components/responsibility/EquipmentViews";
 import { StatTile } from "@/components/ui/StatTile";
+import { nomAvecGrade } from "@/lib/data/users";
 
 /** Entité supervisable, réduite à ce qu'il faut pour la lister. */
 interface Entity {
@@ -286,7 +287,7 @@ export default function SupervisionPage() {
                       // L'état se lit au point ET au mot : jamais à la couleur seule.
                       <span className="flex min-w-0 items-center gap-1.5 text-fg-2">
                         <span className={`h-2 w-2 shrink-0 rounded-full ${en ? "bg-emerald-500" : "bg-fg-3"}`} aria-hidden="true" />
-                        <span dir="auto" className="truncate">{holder.grade ? `${holder.grade} ${holder.nom}` : holder.nom}</span>
+                        <span dir="auto" className="truncate">{nomAvecGrade(holder)}</span>
                         <span className={`shrink-0 ${en ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-fg-3"}`}>· {en ? t.cm_online : t.cm_offline}</span>
                       </span>
                     ) : (

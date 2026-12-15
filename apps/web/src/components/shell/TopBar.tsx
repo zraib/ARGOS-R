@@ -109,7 +109,7 @@ export function TopBar() {
               href={areaEntryHref(s, ctx)}
               data-section={s.key}
               aria-current={active ? "page" : undefined}
-              className={`group relative flex items-center gap-2 px-3 text-[13px] font-medium transition-colors xl:px-4 ${active ? "text-fg" : "text-fg-2 hover:text-fg"}`}
+              className={`group relative flex items-center gap-2 px-3 text-[13px] font-medium transition-colors min-[1400px]:px-4 ${active ? "text-fg" : "text-fg-2 hover:text-fg"}`}
             >
               <Icon path={s.icon} size={16} className={`transition-colors ${active ? "text-sec" : "text-fg-3 group-hover:text-sec"}`} />
               <span>{areaLabel(s.key, t)}</span>

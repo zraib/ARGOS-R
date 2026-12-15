@@ -110,6 +110,7 @@ export const OPERATIONS_AR: OperationsDict = {
     score_short: "{n} / 100",
     score: "المؤشر {n} / 100",
     as_of: "الوضعية بتاريخ {date}",
+    hospitals_order: "الشبكة العسكرية أولاً، ثم المستشفيات المدنية الأكثر إشغالاً.",
     top_impact: "أثقل الحصائل",
     no_toll: "لم يُصرَّح بأي حصيلة.",
     total_victims: "مجموع الضحايا: {n}",

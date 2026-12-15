@@ -93,10 +93,17 @@ export default function AnalytiquePage() {
   const peakSat = useMemo(() => Math.max(0, ...hospitalSat.map((h) => h.value)), [hospitalSat]);
   const lastTrend = a.incidentTrend?.[a.incidentTrend.length - 1]?.value ?? 0;
   const prevTrend = a.incidentTrend?.[a.incidentTrend.length - 2]?.value ?? lastTrend;
-  const trendDelta = prevTrend === 0 ? 0 : Math.round(((lastTrend - prevTrend) / prevTrend) * 100);
   /** État du réseau au pic d'occupation, aux paliers et aux mots d'Hospinet. */
   const etatPic = loadState(peakSat);
   /** Un indicateur sans source vaut `null` : on écrit « — », jamais un chiffre. */
+  // Les jours portent leur date dans la langue de l'écran, à la place des
+  // « J-6 … Auj. » de l'API, qui restaient en français.
+  const tendance = (a.incidentTrend ?? []).map((b, i, tous) => {
+    const recul = tous.length - 1 - i;
+    const jour = new Date();
+    jour.setDate(jour.getDate() - recul);
+    return { ...b, label: recul === 0 ? ma.ch_day_today : fmt.dayShort(jour) };
+  });
   const num = (v: number | null | undefined) => (v === null || v === undefined ? "—" : fmt.n(v));
 
   const date = fmt.date(new Date());
@@ -151,10 +158,12 @@ export default function AnalytiquePage() {
       node: <ChartCard titre={ma.response_times} type="bars" data={etapes} unite={ma.minutes} bare />,
     }] : []),
     {
-      titre: ma.incident_trend, eyebrow: lastTrend ? tpl(ma.ch_today, { n: lastTrend }) : ma.ch_window,
-      pill: trendDelta > 0 ? tpl(ma.ch_vs_prev_up, { d: trendDelta }) : trendDelta < 0 ? tpl(ma.ch_vs_prev_down, { d: trendDelta }) : ma.ch_stable,
-      tone: trendDelta > 0 ? "amber" : trendDelta < 0 ? "green" : "gray",
-      node: <ChartCard titre={ma.incident_trend} type="columns" data={a.incidentTrend} bare />,
+      titre: ma.incident_trend, eyebrow: tpl(ma.ch_today, { n: fmt.n(lastTrend) }),
+      // Deux comptes, pas un pourcentage : la journée n'est pas finie, et « −100 % »
+      // au petit matin ne voulait rien dire.
+      pill: tpl(ma.ch_yesterday, { n: fmt.n(prevTrend) }),
+      tone: lastTrend > prevTrend ? "amber" : "gray",
+      node: <ChartCard titre={ma.incident_trend} type="columns" data={tendance} bare />,
     },
     ...(issues.length > 0 ? [{
       titre: ma.triage_outcomes, eyebrow: tpl(ma.ch_triage_records, { n: fmt.n(fiches) }), tone: "gray" as Tone,
@@ -162,7 +171,7 @@ export default function AnalytiquePage() {
     }] : []),
     ...((a.resourceUtil ?? []).length > 0 ? [{
       titre: ma.resource_util, eyebrow: ma.ch_measured, tone: "gray" as Tone,
-      node: <ChartCard titre={ma.resource_util} type="bars" data={a.resourceUtil} unite="%" max={100} bare />,
+      node: <ChartCard titre={ma.resource_util} type="bars" data={a.resourceUtil.map((b) => ({ ...b, label: ma.means[b.key as keyof typeof ma.means] ?? b.label }))} unite="%" max={100} bare />,
     }] : []),
     ...(hasSat ? [{
       titre: ma.hospital_sat, eyebrow: tpl(ma.ch_peak, { p: peakSat, n: hospitalSat.length }), pill: m.capacite.etat[etatPic.key], tone: etatPic.tone,

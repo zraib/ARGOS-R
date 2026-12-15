@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { tpl } from "@/lib/i18n/format";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import type { Role } from "@/lib/roles";
 import type { DirectoryEntry, PresenceUser } from "@/lib/types";
 
 /** Nom lisible d'un compte d'après l'annuaire ; à défaut, son matricule. */
@@ -29,6 +30,7 @@ export function NewChatPopover({
   onClose: () => void;
 }) {
   const t = useDict();
+  const { roles } = useModules();
   const rtOnline = useArgos((s) => s.rtOnline);
   const sessionUser = useArgos((s) => s.sessionUser);
   const comDirectory = useArgos((s) => s.comDirectory);
@@ -123,7 +125,7 @@ export function NewChatPopover({
         {connectes.length > 0 && (
           <div className="surtitre px-3 pb-0.5 pt-2 text-emerald-700 dark:text-emerald-400">{t.ch_online_now}</div>
         )}
-        {connectes.map((u) => ligne(u.matricule, u.role, true))}
+        {connectes.map((u) => ligne(u.matricule, roles[u.role as Role] ?? u.role, true))}
         {annuaire.length > 0 && (
           <div className="surtitre px-3 pb-0.5 pt-2">{t.ch_directory}</div>
         )}

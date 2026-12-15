@@ -251,7 +251,7 @@ export interface ModulesDict {
     st_attention: string; st_nominal: string; synth_tension: string; synth_critical: string; synth_nominal: string;
     hero_incidents: string; hero_ongoing: string; hero_closed: string; hero_high: string; lbl_response: string; lbl_closure: string; lbl_means: string;
     kpi_remaining: string; section_charts: string; section_notes: string;
-    ch_today: string; ch_window: string; ch_vs_prev_up: string; ch_vs_prev_down: string; ch_stable: string;
+    ch_today: string; ch_yesterday: string; ch_day_today: string;
     ch_peak: string; 
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
     note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
@@ -266,6 +266,8 @@ export interface ModulesDict {
     /** Indicateur sans source réelle dans IRIS (utilisation globale des moyens). */
     not_tracked: string;
     /** Ce que mesure le graphique d'utilisation : seules les familles suivies. */
+    /** Ce que mesure chaque barre de « Utilisation des moyens ». */
+    means: { units: string; equipment: string; beds: string };
     ch_measured: string;
     /** Aucun établissement n'a déclaré son occupation. */
     note_no_reports: string;

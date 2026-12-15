@@ -79,7 +79,7 @@ export interface TriageFact {
 
 /** Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur. */
 export interface AnalyticsBar {
-  /** Clé stable de la barre, quand l'écran la traduit (étapes, issues du triage). */
+  /** Clé stable de la barre, quand l'écran la traduit (étapes, moyens, issues du triage). */
   key?: string;
   label: string;
   value: number;
@@ -295,16 +295,16 @@ export function computeAnalytics(domain: DomainFacts, orders: OrderFact[], triag
   // Personnel et véhicules n'ont pas de suivi d'engagement : absents.
   const resourceUtil: AnalyticsBar[] = [];
   if (domain.units.length > 0) {
-    resourceUtil.push({ label: "Unités", value: pct(domain.units.filter((u) => u.dispo === "deployed").length, domain.units.length), couleur: "#C9A84C" });
+    resourceUtil.push({ key: "units", label: "Unités", value: pct(domain.units.filter((u) => u.dispo === "deployed").length, domain.units.length), couleur: "#C9A84C" });
   }
   if (domain.equipment.length > 0) {
     const ok = domain.equipment.filter((e) => e.stock >= e.threshold && e.cond === "ok").length;
-    resourceUtil.push({ label: "Équipements", value: pct(ok, domain.equipment.length), couleur: "#10B981" });
+    resourceUtil.push({ key: "equipment", label: "Équipements", value: pct(ok, domain.equipment.length), couleur: "#10B981" });
   }
   if (declares.length > 0) {
     const occ = declares.reduce((s, h) => s + h.occ, 0);
     const lits = declares.reduce((s, h) => s + h.lits, 0);
-    resourceUtil.push({ label: "Hôpitaux", value: pct(occ, lits), couleur: "#EF4444" });
+    resourceUtil.push({ key: "beds", label: "Hôpitaux", value: pct(occ, lits), couleur: "#EF4444" });
   }
 
   // ---- issues du triage : toutes les fiches, où en est chaque victime -------
