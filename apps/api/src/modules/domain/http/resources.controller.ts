@@ -113,11 +113,12 @@ export class ResourcesController {
   @RequirePermission("equipment:create")
   @RequireScope("equipment")
   @ApiOperation({ summary: "Ajouter un article — dans SON parc uniquement" })
-  addParkItem(@Param("id") id: string, @Body() dto: CreateEquipDto) {
+  addParkItem(@Param("id") id: string, @Body() dto: CreateEquipDto, @CurrentUser() user: AuthUser) {
     const unit = this.domain.findUnit(id);
     if (!unit) throw new NotFoundException(`Unité introuvable : ${id}`);
     // Le libellé affiché reste celui de l'unité : jamais saisi par le client.
-    return this.domain.addEquipment(id, unit.nom, dto);
+    // Le compte est passé pour le journal des mouvements (stock de départ).
+    return this.domain.addEquipment(id, unit.nom, dto, user.username);
   }
 
   @Patch("equipment-parks/:id/items/:eid")
@@ -125,8 +126,9 @@ export class ResourcesController {
   @RequirePermission("equipment:update")
   @RequireScope("equipment")
   @ApiOperation({ summary: "Modifier un article — dans SON parc uniquement" })
-  updateParkItem(@Param("id") id: string, @Param("eid") eid: string, @Body() dto: UpdateEquipDto) {
-    const e = this.domain.updateEquipment(id, eid, dto);
+  updateParkItem(@Param("id") id: string, @Param("eid") eid: string, @Body() dto: UpdateEquipDto, @CurrentUser() user: AuthUser) {
+    // Un stock corrigé ici est inscrit au journal des mouvements comme une correction d'inventaire.
+    const e = this.domain.updateEquipment(id, eid, dto, user.username);
     if (!e) throw new NotFoundException(`Article introuvable dans le parc ${id} : ${eid}`);
     return e;
   }
@@ -136,8 +138,8 @@ export class ResourcesController {
   @RequirePermission("equipment:archive")
   @RequireScope("equipment")
   @ApiOperation({ summary: "Sortir un article du parc — dans SON parc uniquement" })
-  removeParkItem(@Param("id") id: string, @Param("eid") eid: string) {
-    if (!this.domain.removeEquipment(id, eid)) {
+  removeParkItem(@Param("id") id: string, @Param("eid") eid: string, @CurrentUser() user: AuthUser) {
+    if (!this.domain.removeEquipment(id, eid, user.username)) {
       throw new NotFoundException(`Article introuvable dans le parc ${id} : ${eid}`);
     }
     return { ok: true as const };

@@ -2890,6 +2890,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) */
+        get: operations["InventoryController_board"];
+        put?: never;
+        /**
+         * Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc
+         * @description 409 si une sortie ou un transfert prend plus que le stock, ou si une correction ne change rien. 404 si l'article, le parc destinataire ou l'incident est inconnu (ou l'incident hors de portée).
+         */
+        post: operations["InventoryController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4191,6 +4212,27 @@ export interface components {
             /** @description Pourquoi le besoin quitte la file (doublon, couvert autrement, sans objet). */
             reason: string;
         };
+        NewMovementDto: {
+            /**
+             * @description Entrée (le parc reçoit), sortie (le parc envoie), transfert (vers un autre parc) ou correction (le stock compté).
+             * @enum {string}
+             */
+            type: "in" | "out" | "transfer" | "adjust";
+            /** @description L'article (EQ-…) dont le stock varie : celui du parc qui reçoit pour une entrée, qui envoie sinon. */
+            itemId: string;
+            /** @description Entrée, sortie, transfert : la quantité. */
+            qty?: number;
+            /** @description Correction : le stock compté. */
+            counted?: number;
+            /** @description Entrée : d'où vient le matériel. Sortie : où il va. */
+            place?: string;
+            /** @description Transfert : le parc qui reçoit (identifiant de son unité, U…). */
+            toUnitId?: string;
+            /** @description Sortie : l'incident pour lequel le matériel part (INC-…), visible du compte. */
+            incidentId?: string;
+            /** @description Note libre ; requise pour une correction (pourquoi le stock compté diffère). */
+            note?: string;
+        };
         /** @description Jeton de session signé par l'API (comptes gérés, mode dev). */
         AccessToken: {
             access_token: string;
@@ -4535,7 +4577,6 @@ export interface components {
         Catalog: {
             /** @description Parc d'équipement de toutes les unités. */
             equipment: components["schemas"]["EquipItem"][];
-            movements: components["schemas"]["Movement"][];
             roster: components["schemas"]["PersonRecord"][];
             workOrders: components["schemas"]["WorkOrder"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
@@ -5413,6 +5454,23 @@ export interface components {
             /** @description Âge (années), si connu. */
             age?: number;
         };
+        /** @description Ce que l'écran reçoit. */
+        InventoryBoardView: {
+            /** @description Les mouvements les plus récents d'abord (au plus 500). */
+            movements: components["schemas"]["MovementView"][];
+            /** @description Mouvements gardés au journal. */
+            total: number;
+            /** @description Le compte peut inscrire un mouvement. */
+            canRecord: boolean;
+            /** @description Le seul parc (identifiant d'unité) où il peut inscrire ; `null` : tous. */
+            park: string | null;
+            /**
+             * @description Les parcs de la station avec leur nom, triés : de quoi nommer le parc du
+             *     compte et les destinations d'un transfert, même pour un compte qui ne lit
+             *     pas le référentiel des unités.
+             */
+            parks: components["schemas"]["ParkRef"][];
+        };
         /** @description Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie. */
         LoginSession: {
             /** @description Tous les rôles du compte ; le rôle actif est le premier. */
@@ -5688,18 +5746,47 @@ export interface components {
              */
             seeded?: boolean;
         };
-        Movement: {
+        /** @description Un mouvement tel que l'écran le reçoit : sans le marqueur de démonstration. */
+        MovementView: {
+            /** @description `MV-n`, dans l'ordre d'inscription. */
             id: string;
-            date: string;
-            type: components["schemas"]["MovementType"];
-            item: string;
-            qty: number;
-            from: string;
-            to: string;
+            note: string;
+            at: string;
+            /** @description Sortie : l'incident pour lequel le matériel part, s'il y en a un. */
+            incidentId: string | null;
             by: string;
+            byName: string;
+            /** @enum {string} */
+            type: "adjust" | "in" | "out" | "transfer";
+            /**
+             * @description Correction seulement : sa cause. `null` pour les trois autres natures.
+             * @enum {string|null}
+             */
+            cause: "count" | "created" | "removed" | null;
+            /** @description L'article dont le stock a varié (celui du parc de départ pour un transfert). */
+            itemId: string;
+            /** @description Sa désignation au moment du mouvement (l'article peut changer de nom ou sortir du parc). */
+            item: string;
+            cat: string;
+            /** @description Le parc dont le stock a varié : celui qui reçoit pour une entrée, celui qui envoie sinon. */
+            unitId: string;
+            unitName: string;
+            /** @description Quantité déplacée, toujours positive (pour une correction : l'écart). */
+            qty: number;
+            /** @description Variation du stock de l'article, signée (+ entrée, − sortie et transfert, ± correction). */
+            delta: number;
+            /** @description Stock de l'article après le mouvement. */
+            stockAfter: number;
+            /** @description Transfert : le parc qui reçoit. */
+            toUnitId: string | null;
+            toUnitName: string | null;
+            /** @description Transfert : l'article qui a reçu (créé s'il n'existait pas). */
+            toItemId: string | null;
+            /** @description D'où vient le matériel, tel qu'affiché. */
+            from: string;
+            /** @description Où il va, tel qu'affiché. */
+            to: string;
         };
-        /** @enum {string} */
-        MovementType: "in" | "out" | "transfer";
         /** @description Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun. */
         MyTracker: {
             tracker: components["schemas"]["Tracker"] | null;
@@ -5920,6 +6007,11 @@ export interface components {
             roles: ("admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali")[];
             photo?: string;
         };
+        /** @description Un parc : l'unité qui le tient et son nom. */
+        ParkRef: {
+            unitId: string;
+            name: string;
+        };
         /**
          * @description Partie prenante d'une mission. `entity` cantonne la boucle à une entité
          *     précise (unité U2, hôpital H4…) et sert la portée ABAC : c'est ce champ qui
@@ -6022,9 +6114,9 @@ export interface components {
             status: components["schemas"]["PlanStatus"];
             /** @description Dernier geste (ISO 8601). */
             updatedAt: string;
-            name: string;
             /** @description Famille du plan (« Risque », « Spécialisé », « Contingence »…), en texte libre. */
             type: string;
+            name: string;
             /** @description Version du document (« v4.2 »). */
             version: string;
             /** @description Le plan est-il déclenché ; null sinon. */
@@ -12104,6 +12196,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DispatchBoardView"];
                 };
+            };
+        };
+    };
+    InventoryController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description InventoryBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryBoardView"];
+                };
+            };
+        };
+    };
+    InventoryController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMovementDto"];
+            };
+        };
+        responses: {
+            /** @description InventoryBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryBoardView"];
+                };
+            };
+            /** @description Responsable Équipement : l'article n'est pas dans son parc, ou aucun parc ne lui est affecté. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1,11 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import {
-  MOVEMENTS,
   REPORTS,
   ROSTER,
   WORK_ORDERS,
   type EquipItem,
-  type Movement,
   type PersonRecord,
   type Report,
   type WorkOrder,
@@ -19,7 +17,6 @@ import { DomainService } from "@/modules/domain/domain.service";
 export interface Catalog {
   /** Parc d'équipement de toutes les unités. */
   equipment: EquipItem[];
-  movements: Movement[];
   roster: PersonRecord[];
   workOrders: WorkOrder[];
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
@@ -33,7 +30,6 @@ export interface Catalog {
  */
 export const CATALOG_SECTION_PERMISSION = {
   equipment: "equipment:view",
-  movements: "equipment:view",
   roster: "personnel:view",
   workOrders: "workorders:view",
   shelters: "shelters:view",
@@ -44,12 +40,14 @@ export const CATALOG_SECTION_PERMISSION = {
  * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
  * travail, abris, rapports. Le tableau ORSEC (`modules/orsec`), le relevé des
  * dommages (`modules/damage`), le registre des plans (`modules/plans`), le
- * triage (`modules/triage`), les formulaires ICS (`modules/ics`) et
- * l'analytique (`modules/analytics`) ont leur module.
+ * triage (`modules/triage`), les formulaires ICS (`modules/ics`),
+ * l'analytique (`modules/analytics`), la file du répartiteur
+ * (`modules/dispatch`) et le journal des mouvements de stock
+ * (`modules/inventory`) ont leur module.
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
- * Les sections figées (mouvements, personnel, bons, rapports) sont de
+ * Les sections figées (personnel, bons, rapports) sont de
  * la démonstration : vides sans SEED_DEMO_DATA. Le parc d'équipement et les
  * abris sont ceux du domaine, réels dans les deux cas.
  */
@@ -74,7 +72,6 @@ export class CatalogService {
     const plein = this.all();
     return {
       equipment: ouvert("equipment") ? plein.equipment : [],
-      movements: ouvert("movements") ? plein.movements : [],
       roster: ouvert("roster") ? plein.roster : [],
       workOrders: ouvert("workOrders") ? plein.workOrders : [],
       shelters: ouvert("shelters") ? plein.shelters : [],
@@ -86,7 +83,6 @@ export class CatalogService {
     const demo = this.demo;
     return {
       equipment: this.domain.listEquipment(),
-      movements: demo ? MOVEMENTS : [],
       roster: demo ? ROSTER : [],
       workOrders: demo ? WORK_ORDERS : [],
       shelters: this.domain.listShelters(),

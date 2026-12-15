@@ -42,7 +42,7 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   par `authz-coverage.spec.ts`.
 - `GET catalog` est ouverte, **son contenu ne l'est pas** : chaque section
   n'est servie qu'au rôle qui tient la permission de lecture de son module
-  (`CATALOG_SECTION_PERMISSION` — parc et mouvements sous `equipment:view`,
+  (`CATALOG_SECTION_PERMISSION` — parc d'équipement sous `equipment:view`,
   effectifs sous `personnel:view`, abris et rapports sous leur `:view`) ;
   `dashboard:view` les ouvre toutes. Une section fermée garde sa forme, vide.
   Verrouillé par `modules/domain/catalog-reader.spec.ts`.
@@ -424,7 +424,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**931 tests, 102 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**966 tests, 106 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -454,7 +454,8 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `ics/http/ics.authz.spec.ts` · `ics/application/ics.service.spec.ts` | 401 sans jeton, lecture refusée sans `ics:view`, formulaire ouvert sans `ics:create`, rédaction ou changement d'état sans `ics:update`, retrait par un autre que le Super Administrateur ; formulaire d'un incident hors de la portée du compte (404, en lecture comme en écriture), TACOM ou cellule bleue non déployés qui ne voient rien ; auteur et heure pris de la session et du serveur, champ en trop ou rubrique inconnue du type refusés (400) ; passage d'état hors de la table, formulaire approuvé modifié (409) ; formulaires retirés avec leur incident |
 | `analytics/http/analytics.authz.spec.ts` · `iam/domain-reads.spec.ts` | 401 sans jeton, analytique refusée (403) sans `analytics:view` ; analytique absente du catalogue ; la permission de `GET /analytics` recopiée à l'identique par le poste |
 | `dispatch/http/dispatch.authz.spec.ts` · `dispatch/application/dispatch.service.spec.ts` | 401 sans jeton, lecture refusée sans `dispatch:view`, besoin inscrit sans `dispatch:create`, annulé sans `dispatch:update`, servi sans `dispatch:update` et `missions:create` ; besoin d'un incident hors de la portée du compte (404, en lecture comme en écriture) ; auteur et heure pris de la session et du serveur, champ en trop refusé (400) ; besoin déjà servi ou annulé, unité déjà engagée (409), et dans ces cas aucun ordre émis ; besoin remis dans la file quand l'unité refuse l'ordre ou que son émetteur la relève |
-| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` · `analytics/architecture.spec.ts` · `dispatch/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
+| `inventory/http/inventory.authz.spec.ts` · `inventory/application/inventory.service.spec.ts` | 401 sans jeton, journal refusé sans `equipment:view`, mouvement inscrit sans `equipment:create` ; responsable de parc sans parc affecté ou sur un autre parc que le sien (403) ; auteur, heure et stock après le mouvement pris de la session et du serveur, champ en trop refusé (400) ; sortie ou transfert au-delà du stock, correction sans écart (409) ; transfert vers le même parc, sortie sans lieu ni incident, correction sans motif (400) ; article, parc ou incident inconnus (404), et dans ces cas le stock ne bouge pas ; mouvements absents du catalogue |
+| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` · `analytics/architecture.spec.ts` · `dispatch/architecture.spec.ts` · `inventory/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
 
 **Ajouter une route sensible sans `@RequirePermission` n'est plus seulement une
 régression de sécurité : c'est un test rouge.**

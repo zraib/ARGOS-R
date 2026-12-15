@@ -213,6 +213,12 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           }
           return;
         }
+        if (e.kind === "inventory") {
+          // Un mouvement de stock a été inscrit : même règle. Les stocks des
+          // articles, eux, arrivent avec l'événement du domaine (catalogue).
+          if (get().inventoryBoard) void get().loadInventory();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

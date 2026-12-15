@@ -33,17 +33,6 @@ export interface EquipItem {
    */
   seeded?: boolean;
 }
-export type MovementType = "in" | "out" | "transfer";
-export interface Movement {
-  id: string;
-  date: string;
-  type: MovementType;
-  item: string;
-  qty: number;
-  from: string;
-  to: string;
-  by: string;
-}
 
 export const EQUIPMENT: EquipItem[] = [
   { id: "EQ-1012", desig: "Groupe électrogène 20 kVA", cat: "Énergie", unit: "1er GI", unitId: "U1", stock: 14, threshold: 6, cond: "ok" },
@@ -58,17 +47,6 @@ export const EQUIPMENT: EquipItem[] = [
   { id: "EQ-1102", desig: "Détecteur multigaz NRBC", cat: "NRBC", unit: "4e NRBC", unitId: "U6", stock: 7, threshold: 4, cond: "ok" },
   { id: "EQ-1119", desig: "Citerne souple 5 000 L", cat: "Eau", unit: "5e BS", unitId: "U5", stock: 1, threshold: 3, cond: "oos" },
   { id: "EQ-1126", desig: "Groupe froid mortuaire", cat: "Logistique", unit: "2e GL", unitId: "U4", stock: 2, threshold: 2, cond: "ok" },
-];
-
-export const MOVEMENTS: Movement[] = [
-  { id: "MV-4471", date: "Aujourd'hui 07:20", type: "out", item: "Tente modulaire 12 places", qty: 12, from: "2e GL — Fès", to: "HMC Amizmiz", by: "Lt-Col. S. Amrani" },
-  { id: "MV-4470", date: "Aujourd'hui 06:05", type: "transfer", item: "Groupe électrogène 20 kVA", qty: 4, from: "1er GI — Rabat", to: "3e BG — Marrakech", by: "Col. Y. Benjelloun" },
-  { id: "MV-4468", date: "Hier 18:40", type: "in", item: "Radio tactique PR4G", qty: 20, from: "Base logistique EMG", to: "1er GI — Rabat", by: "Magasinier" },
-  { id: "MV-4465", date: "Hier 14:12", type: "out", item: "Kit de déblaiement hydraulique", qty: 2, from: "3e BG — Marrakech", to: "Zone Al Haouz", by: "Lt-Col. A. Tazi" },
-  { id: "MV-4461", date: "J-1 09:30", type: "transfer", item: "Station de potabilisation", qty: 1, from: "5e BS — Oujda", to: "Zone Al Haouz", by: "Cdt. H. Berrada" },
-  { id: "MV-4457", date: "J-2 16:00", type: "in", item: "Brancards pliants", qty: 10, from: "Réserve santé", to: "7e RA — Agadir", by: "Magasinier" },
-  { id: "MV-4452", date: "J-2 11:25", type: "out", item: "Ballon d'éclairage 2 kW", qty: 2, from: "2e GL — Fès", to: "PC Opérations Amizmiz", by: "Lt-Col. S. Amrani" },
-  { id: "MV-4448", date: "J-3 08:10", type: "transfer", item: "Motopompe thermique", qty: 3, from: "3e BG — Marrakech", to: "Vallée de l'Ourika", by: "Lt-Col. A. Tazi" },
 ];
 
 export type Availability = "available" | "deployed" | "rest" | "unavailable";
