@@ -90,11 +90,13 @@ import type { DamageBoardView } from "@/modules/damage/application/damage.servic
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 import type { TriageBoardView } from "@/modules/triage/application/triage.service";
 import type { IcsBoardView } from "@/modules/ics/application/ics.service";
+import type { AnalyticsView } from "@/modules/analytics/application/analytics.service";
 
 export interface ContractTypes {
   AccessToken: AccessToken;
   AircraftStates: AircraftStates;
   AlertLevel: AlertLevel;
+  AnalyticsView: AnalyticsView;
   AssistantAnswer: AssistantAnswer;
   AssistantModelList: AssistantModelList;
   AssistantSettingsView: AssistantSettingsView;

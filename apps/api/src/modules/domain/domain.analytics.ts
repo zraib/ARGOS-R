@@ -1,6 +1,8 @@
 // ============================================================================
-// ARGOS — statistiques de commandement et analytique, calculées sur un
-// INSTANTANÉ du domaine.
+// ARGOS — statistiques de commandement, calculées sur un INSTANTANÉ du
+// domaine. L'analytique de la station (délais, tendance, saturation, issues
+// du triage) est calculée par `modules/analytics`, qui lit aussi les missions
+// et le triage.
 //
 // Fonctions pures : elles ne lisent que ce qu'on leur donne et n'écrivent
 // rien. Sorties du service pour être testées avec des données construites à
@@ -152,100 +154,4 @@ export function computeStats(snap: DomainSnapshot, now: Date = new Date()): Dash
   };
 
   return { evolution, undated, severity, status, casualties, hospitals, units };
-}
-
-/** Une barre d'histogramme de l'analytique : libellé, valeur, couleur. */
-export interface AnalyticsBar {
-  label: string;
-  value: number;
-  couleur: string;
-}
-
-/**
- * Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des
- * graphiques. `null` = pas de source réelle dans ARGOS aujourd'hui ; les
- * écrans affichent « — » ou masquent le graphique.
- */
-export interface Analytics {
-  kpis: {
-    /** Délai moyen alerte → arrivée sur site (min). Non suivi : `null`. */
-    avgResponse: number | null;
-    /** Délai moyen évacuation → admission (min). Non suivi : `null`. */
-    evacAdmit: number | null;
-    /** Part des incidents clos (%) ; `null` sans incident. */
-    closedRate: number | null;
-    /** Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`. */
-    util: number | null;
-  };
-  /** Temps de réponse par étape. Les horodatages d'étape ne sont pas tenus : `null`. */
-  responseTimes: AnalyticsBar[] | null;
-  /** Incidents déclarés par jour sur 7 jours (dates réelles seulement). */
-  incidentTrend: AnalyticsBar[];
-  /** Taux par famille de moyens — seulement celles qu'on mesure (unités, équipements, hôpitaux). */
-  resourceUtil: AnalyticsBar[];
-  /** Les 6 établissements les plus saturés parmi ceux qui ont déclaré leurs chiffres. */
-  hospitalSat: AnalyticsBar[];
-  /** Issues du triage. Les triages ne sont pas encore tenus par le domaine : `null`. */
-  triageOutcomes: AnalyticsBar[] | null;
-}
-
-export function computeAnalyticsOf(snap: DomainSnapshot, now: Date = new Date()): Analytics {
-  const pct = (num: number, den: number) => (den === 0 ? 0 : Math.round((num / den) * 100));
-
-  // ---- KPIs ------------------------------------------------------------
-  // Délais de réponse, d'évacuation et utilisation globale : ARGOS ne tient
-  // ni les horodatages d'étape d'une intervention, ni l'engagement du
-  // personnel et des véhicules. Ils étaient ESTIMÉS à partir de la gravité et
-  // de coefficients supposés ; ils valent désormais `null`.
-  const total = snap.incidents.length;
-  const closedRate = total === 0 ? null : pct(snap.incidents.filter((i) => i.st === "closed").length, total);
-
-  // ---- incidentTrend : 7 derniers jours, dates de déclaration réelles -----
-  const incidentTrend = parJour(snap.incidents, 7, now).map((j, i) => ({
-    label: i === 6 ? "Auj." : `J-${6 - i}`,
-    value: j.opened,
-    couleur: j.opened >= 5 ? "#EF4444" : "#C9A84C",
-  }));
-
-  // ---- hospitalSat : établissements qui ont déclaré, top 6 -------------
-  // Le libellé garde `[id]` (plusieurs établissements portent le même nom,
-  // « Hôpital Mohammed V » existe dans plusieurs villes) et ` · Ville`.
-  const declares = snap.hospitals.filter((h) => h.reportedAt && h.lits > 0);
-  const hospitalSat = declares
-    .map((h) => ({ id: h.id, nom: h.nom, ville: h.ville, sat: pct(h.occ, h.lits) }))
-    .sort((a, b) => b.sat - a.sat)
-    .slice(0, 6)
-    .map((h) => ({
-      label: `[${h.id}] ${h.nom} · ${h.ville}`,
-      value: h.sat,
-      couleur: h.sat >= 90 ? "#EF4444" : h.sat >= 75 ? "#F59E0B" : h.sat >= 60 ? "#C9A84C" : h.sat >= 40 ? "#3B82F6" : "#10B981",
-    }));
-
-  // ---- resourceUtil : seulement ce qui se mesure ------------------------
-  //   Unités      : part des unités déployées (registre des unités) ;
-  //   Équipements : part des articles en état et au-dessus de leur seuil ;
-  //   Hôpitaux    : lits occupés / lits armés des établissements qui ont déclaré.
-  // Personnel et véhicules n'ont pas de suivi d'engagement : absents.
-  const resourceUtil: AnalyticsBar[] = [];
-  if (snap.units.length > 0) {
-    resourceUtil.push({ label: "Unités", value: pct(snap.units.filter((u) => u.dispo === "deployed").length, snap.units.length), couleur: "#C9A84C" });
-  }
-  if (snap.equipment.length > 0) {
-    const ok = snap.equipment.filter((e) => e.stock >= e.threshold && e.cond === "ok").length;
-    resourceUtil.push({ label: "Équipements", value: pct(ok, snap.equipment.length), couleur: "#10B981" });
-  }
-  if (declares.length > 0) {
-    const occ = declares.reduce((s, h) => s + h.occ, 0);
-    const lits = declares.reduce((s, h) => s + h.lits, 0);
-    resourceUtil.push({ label: "Hôpitaux", value: pct(occ, lits), couleur: "#EF4444" });
-  }
-
-  return {
-    kpis: { avgResponse: null, evacAdmit: null, closedRate, util: null },
-    responseTimes: null,
-    incidentTrend,
-    resourceUtil,
-    hospitalSat,
-    triageOutcomes: null,
-  };
 }

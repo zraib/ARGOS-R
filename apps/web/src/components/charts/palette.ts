@@ -38,3 +38,25 @@ export type SerieKey = keyof typeof SERIE;
  * des pastilles de grade — vert, bleu, ambre, rouge, rouge profond (`red-700`).
  */
 export const SERIE_GRADES = [SERIE.nominal, SERIE.info, SERIE.tendu, SERIE.critique, "rgb(185 28 28)"] as const;
+
+/**
+ * Issues d'une fiche de triage (`GET /analytics`) : les teintes des étapes de
+ * l'écran Triage (sur site, en route, admise, laissée libre) ; la catégorie
+ * noire à l'encre du texte.
+ */
+export const SERIE_TRIAGE: Record<string, string> = {
+  hospital: SERIE.nominal,
+  evacuating: SERIE.info,
+  on_site: SERIE.tendu,
+  released: SERIE.neutre,
+  deceased: "rgb(var(--fg))",
+};
+
+/** Étapes des délais (`GET /analytics`) : l'engagement d'une unité à l'or, l'évacuation au bleu. */
+export const SERIE_ETAPES: Record<string, string> = {
+  alert_accept: SERIE.accent,
+  accept_depart: SERIE.accent,
+  depart_onsite: SERIE.accent,
+  triage_evac: SERIE.info,
+  evac_admit: SERIE.info,
+};

@@ -10,7 +10,6 @@ import {
   type Report,
   type WorkOrder,
 } from "@/modules/domain/catalog.data";
-import type { Analytics } from "@/modules/domain/domain.analytics";
 import { demoDataEnabled } from "@/common/demo-data";
 import type { Shelter } from "@/modules/domain/domain.types";
 import type { Permission } from "@/shared/permissions";
@@ -26,18 +25,7 @@ export interface Catalog {
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
   shelters: Shelter[];
   reports: Report[];
-  analytics: Analytics;
 }
-
-/** Analytique d'un compte qui ne peut pas la lire : aucune série, aucun indicateur. */
-const EMPTY_ANALYTICS: Analytics = {
-  kpis: { avgResponse: null, evacAdmit: null, closedRate: null, util: null },
-  responseTimes: null,
-  incidentTrend: [],
-  resourceUtil: [],
-  hospitalSat: [],
-  triageOutcomes: null,
-};
 
 /**
  * Section du catalogue → permission de lecture du module qui l'affiche. Le
@@ -50,21 +38,20 @@ export const CATALOG_SECTION_PERMISSION = {
   workOrders: "workorders:view",
   shelters: "shelters:view",
   reports: "reports:view",
-  analytics: "analytics:view",
 } as const satisfies Record<keyof Catalog, Permission>;
 
 /**
  * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
- * travail, abris, rapports, analytique. Le tableau ORSEC (`modules/orsec`), le
- * relevé des dommages (`modules/damage`), le registre des plans
- * (`modules/plans`), le triage (`modules/triage`) et les formulaires ICS
- * (`modules/ics`) ont leur module.
+ * travail, abris, rapports. Le tableau ORSEC (`modules/orsec`), le relevé des
+ * dommages (`modules/damage`), le registre des plans (`modules/plans`), le
+ * triage (`modules/triage`), les formulaires ICS (`modules/ics`) et
+ * l'analytique (`modules/analytics`) ont leur module.
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
  * Les sections figées (mouvements, personnel, bons, rapports) sont de
- * la démonstration : vides sans SEED_DEMO_DATA. Le parc d'équipement, les
- * abris et l'analytique sont ceux du domaine, réels dans les deux cas.
+ * la démonstration : vides sans SEED_DEMO_DATA. Le parc d'équipement et les
+ * abris sont ceux du domaine, réels dans les deux cas.
  */
 @Injectable()
 export class CatalogService {
@@ -92,7 +79,6 @@ export class CatalogService {
       workOrders: ouvert("workOrders") ? plein.workOrders : [],
       shelters: ouvert("shelters") ? plein.shelters : [],
       reports: ouvert("reports") ? plein.reports : [],
-      analytics: ouvert("analytics") ? plein.analytics : EMPTY_ANALYTICS,
     };
   }
 
@@ -105,7 +91,6 @@ export class CatalogService {
       workOrders: demo ? WORK_ORDERS : [],
       shelters: this.domain.listShelters(),
       reports: demo ? REPORTS : [],
-      analytics: this.domain.computeAnalytics(),
     };
   }
 }

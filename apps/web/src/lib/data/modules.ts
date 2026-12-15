@@ -36,7 +36,20 @@ export type Report = Schemas["Report"];
 
 /** Une barre d'histogramme de l'analytique (contrat OpenAPI). */
 export type Bar = Schemas["AnalyticsBar"];
-export type Analytics = Schemas["Analytics"];
+/** Analytique de la station (réponse de `GET /analytics`, contrat OpenAPI). */
+export type Analytics = Schemas["AnalyticsView"];
+
+/** Analytique vide : avant chargement, ou pour un compte qui ne la lit pas. */
+export const EMPTY_ANALYTICS: Analytics = {
+  kpis: { avgResponse: null, evacAdmit: null, closedRate: null, util: null },
+  samples: { avgResponse: 0, evacAdmit: 0 },
+  windowDays: 30,
+  responseTimes: null,
+  incidentTrend: [],
+  resourceUtil: [],
+  hospitalSat: [],
+  triageOutcomes: null,
+};
 
 /** Catalogue complet des modules opérationnels (réponse de `GET /catalog`, contrat OpenAPI). */
 export type Catalog = Schemas["Catalog"];
@@ -49,12 +62,4 @@ export const EMPTY_CATALOG: Catalog = {
   workOrders: [],
   shelters: [],
   reports: [],
-  analytics: {
-    kpis: { avgResponse: null, evacAdmit: null, closedRate: null, util: null },
-    responseTimes: null,
-    incidentTrend: [],
-    resourceUtil: [],
-    hospitalSat: [],
-    triageOutcomes: null,
-  },
 };

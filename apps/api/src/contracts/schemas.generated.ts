@@ -204,8 +204,35 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "level"
     ]
   },
-  "Analytics": {
-    "description": "Analytique du catalogue (`GET /catalog`) : indicateurs clés et séries des\ngraphiques. `null` = pas de source réelle dans ARGOS aujourd'hui ; les\nécrans affichent « — » ou masquent le graphique.",
+  "AnalyticsBar": {
+    "description": "Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "Clé stable de la barre, quand l'écran la traduit (étapes, issues du triage)."
+      },
+      "label": {
+        "type": "string"
+      },
+      "value": {
+        "type": "number"
+      },
+      "couleur": {
+        "type": "string"
+      },
+      "samples": {
+        "type": "number",
+        "description": "Nombre de mesures derrière une moyenne."
+      }
+    },
+    "required": [
+      "label",
+      "value",
+      "couleur"
+    ]
+  },
+  "AnalyticsView": {
     "type": "object",
     "properties": {
       "kpis": {
@@ -214,12 +241,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "avgResponse": {
             "type": "number",
             "nullable": true,
-            "description": "Délai moyen alerte → arrivée sur site (min). Non suivi : `null`."
+            "description": "Délai moyen alerte → arrivée sur site d'une unité engagée (min), sur la fenêtre ; `null` sans mesure."
           },
           "evacAdmit": {
             "type": "number",
             "nullable": true,
-            "description": "Délai moyen évacuation → admission (min). Non suivi : `null`."
+            "description": "Délai moyen départ en évacuation → admission à l'hôpital (min), sur la fenêtre ; `null` sans mesure."
           },
           "closedRate": {
             "type": "number",
@@ -239,13 +266,33 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "util"
         ]
       },
+      "samples": {
+        "type": "object",
+        "properties": {
+          "avgResponse": {
+            "type": "number"
+          },
+          "evacAdmit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "avgResponse",
+          "evacAdmit"
+        ],
+        "description": "Nombre de mesures derrière les deux délais moyens."
+      },
+      "windowDays": {
+        "type": "number",
+        "description": "Fenêtre des délais, en jours."
+      },
       "responseTimes": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/AnalyticsBar"
         },
         "nullable": true,
-        "description": "Temps de réponse par étape. Les horodatages d'étape ne sont pas tenus : `null`."
+        "description": "Délai moyen de chaque étape mesurée sur la fenêtre (min) ; `null` sans aucune mesure."
       },
       "incidentTrend": {
         "type": "array",
@@ -274,36 +321,18 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "$ref": "#/components/schemas/AnalyticsBar"
         },
         "nullable": true,
-        "description": "Issues du triage. Les triages ne sont pas encore tenus par le domaine : `null`."
+        "description": "Où en sont les victimes triées (toutes les fiches) ; `null` sans fiche."
       }
     },
     "required": [
       "kpis",
+      "samples",
+      "windowDays",
       "responseTimes",
       "incidentTrend",
       "resourceUtil",
       "hospitalSat",
       "triageOutcomes"
-    ]
-  },
-  "AnalyticsBar": {
-    "description": "Une barre d'histogramme de l'analytique : libellé, valeur, couleur.",
-    "type": "object",
-    "properties": {
-      "label": {
-        "type": "string"
-      },
-      "value": {
-        "type": "number"
-      },
-      "couleur": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "label",
-      "value",
-      "couleur"
     ]
   },
   "Assignments": {
@@ -957,9 +986,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/components/schemas/Report"
         }
-      },
-      "analytics": {
-        "$ref": "#/components/schemas/Analytics"
       }
     },
     "required": [
@@ -968,8 +994,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "roster",
       "workOrders",
       "shelters",
-      "reports",
-      "analytics"
+      "reports"
     ]
   },
   "Channel": {
@@ -3867,6 +3892,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "issuedAt": {
         "type": "string"
+      },
+      "acceptedAt": {
+        "type": "string",
+        "description": "Acceptation par le destinataire (ISO 8601) : avec l'émission et les\njalons, elle mesure les délais d'intervention. Absente tant que la\nmission n'est pas acceptée, et sur les missions d'avant qu'on la note."
       },
       "updatedAt": {
         "type": "string"

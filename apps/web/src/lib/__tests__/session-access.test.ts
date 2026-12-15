@@ -120,12 +120,14 @@ const ROUTES_DOMAINE: Record<keyof typeof DOMAIN_READS, string> = {
   posts: "/api/posts",
   shelters: "/api/shelters",
   morgues: "/api/morgues",
+  analytics: "/api/analytics",
 };
 const CORPS_DOMAINE: Record<string, unknown> = {
   "/api/catalog": { ...EMPTY_CATALOG, marque: "catalogue du serveur" },
   "/api/comms": { categories: [{ id: "cat1", name: "Opérations", chans: [] }], messages: { c1: [{ id: 1, who: "PC", txt: "RAS" }] }, members: { online: ["PC"], offline: [], voice: [] } },
   "/api/reference": { provinces: [{ id: "p1" }], cities: [{ id: "v1" }], vehRoutes: [] },
   "/api/dashboard/stats": { marque: "statistiques du serveur" },
+  "/api/analytics": { marque: "analytique du serveur" },
   "/api/sub-incident-types": { types: [{ id: "st1" }], byParent: { feu: ["st1"] } },
 };
 const corpsDomaine = (path: string): unknown => CORPS_DOMAINE[path] ?? [{ id: `${path}#1` }];
@@ -579,14 +581,14 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
   const routesLues = () => chemins().filter((p) => Object.values(ROUTES_DOMAINE).includes(p)).sort();
   const toutes = Object.values(ROUTES_DOMAINE).sort();
 
-  it("la table des lectures couvre les dix-huit routes du chargement", () => {
+  it("la table des lectures couvre les dix-neuf routes du chargement", () => {
     expect(Object.keys(DOMAIN_READS).sort()).toEqual(Object.keys(ROUTES_DOMAINE).sort());
     // Ouvertes à tout compte connecté : le référentiel, et le catalogue — dont le
     // serveur ne sert à chaque rôle que les sections qu'il peut lire.
     expect(Object.entries(DOMAIN_READS).filter(([, p]) => p === null).map(([k]) => k)).toEqual(["catalog", "reference"]);
   });
 
-  it("le Super Administrateur (joker) lit les dix-huit routes", async () => {
+  it("le Super Administrateur (joker) lit les dix-neuf routes", async () => {
     ouvrirSession("superadmin");
     await useArgos.getState().loadDomain({ ai: false });
     expect(routesLues()).toEqual(toutes);
@@ -595,6 +597,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.incidents).toHaveLength(1);
     expect(s.shelters).toHaveLength(1);
     expect(s.dashStats).toEqual({ marque: "statistiques du serveur" });
+    expect(s.analytics).toEqual({ marque: "analytique du serveur" });
     expect(s.comCats).toHaveLength(1);
     expect(s.provinces).toHaveLength(1);
   });
@@ -617,6 +620,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.hospitals).toHaveLength(1);
     expect(s.shelters).toEqual([]);
     expect(s.dashStats).toBeNull();
+    expect(s.analytics).toBeNull();
     expect(s.domainLoaded).toBe(true);
   });
 
@@ -652,6 +656,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.responsables).toEqual([]);
     expect(s.rtNotices).toEqual([]);
     expect(s.dashStats).toBeNull();
+    expect(s.analytics).toBeNull();
     expect(s.subCatalog).toEqual({ types: [], byParent: {} });
     expect(s.comCats).toEqual([]);
     expect(s.comMsgs).toEqual({});

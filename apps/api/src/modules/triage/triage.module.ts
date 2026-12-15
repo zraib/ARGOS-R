@@ -22,5 +22,6 @@ import { TRIAGE_CLOCK, TRIAGE_DIRECTORY, TRIAGE_EVENTS, TRIAGE_STORE } from "@/m
     { provide: TRIAGE_CLOCK, useClass: SystemClock },
     TriageService,
   ],
+  exports: [TriageService],
 })
 export class TriageModule {}

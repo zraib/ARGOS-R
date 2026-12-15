@@ -128,6 +128,12 @@ export interface MissionSnapshot {
   reason?: string;
   payload: MissionPayload;
   issuedAt: string;
+  /**
+   * Acceptation par le destinataire (ISO 8601) : avec l'émission et les
+   * jalons, elle mesure les délais d'intervention. Absente tant que la
+   * mission n'est pas acceptée, et sur les missions d'avant qu'on la note.
+   */
+  acceptedAt?: string;
   updatedAt: string;
 }
 
@@ -255,6 +261,7 @@ export class Mission {
     private readonly _payload: MissionPayload,
     private readonly _issuedAt: string,
     private _updatedAt: string,
+    private _acceptedAt: string | undefined,
   ) {}
 
   /** Émet une nouvelle mission à l'état « émise ». */
@@ -274,6 +281,7 @@ export class Mission {
       payload,
       at,
       at,
+      undefined,
     );
   }
 
@@ -285,7 +293,7 @@ export class Mission {
   static restore(s: MissionSnapshot): Mission {
     return new Mission(
       s.id, s.kind, s.incidentId, s.label, s.from, s.to, s.state,
-      [...s.milestones], s.reason, s.payload, s.issuedAt, s.updatedAt,
+      [...s.milestones], s.reason, s.payload, s.issuedAt, s.updatedAt, s.acceptedAt,
     );
   }
 
@@ -325,6 +333,7 @@ export class Mission {
   accept(actor: MissionActor, now: Date): void {
     this.guardRecipient(actor, "accepter");
     this.moveTo("accepted", now);
+    this._acceptedAt = now.toISOString();
   }
 
   /** Le destinataire refuse — le motif est obligatoire, c'est ce qui rend le refus exploitable. */
@@ -399,6 +408,7 @@ export class Mission {
       ...(this._reason ? { reason: this._reason } : {}),
       payload: this._payload,
       issuedAt: this._issuedAt,
+      ...(this._acceptedAt ? { acceptedAt: this._acceptedAt } : {}),
       updatedAt: this._updatedAt,
     };
   }

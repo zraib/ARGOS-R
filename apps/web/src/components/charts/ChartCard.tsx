@@ -18,7 +18,7 @@
 // ============================================================================
 
 import { useDict, useModules } from "@/lib/store";
-import { labelValue } from "@/lib/i18n/format";
+import { formatNumber, labelValue } from "@/lib/i18n/format";
 import { Panel } from "@/components/ui/Panel";
 
 export interface ChartDatum {
@@ -28,12 +28,10 @@ export interface ChartDatum {
   couleur: string;
 }
 
+/** Valeur écrite dans la langue de l'interface (« 24,5 » en français), deux décimales au plus. */
 function fmtValue(v: number): string {
   if (!isFinite(v)) return "0";
-  const cleaned = Math.round(v * 100) / 100;
-  if (Math.abs(cleaned - Math.round(cleaned)) < 1e-9) return String(Math.round(cleaned));
-  const s = cleaned.toFixed(2);
-  return s.replace(/\.?0+$/, "");
+  return formatNumber(Math.round(v * 100) / 100, { maximumFractionDigits: 2 });
 }
 
 /** Valeur telle qu'on l'écrit : avec son unité quand l'appelant la donne (« 93 % »). */

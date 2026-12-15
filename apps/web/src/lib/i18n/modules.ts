@@ -252,16 +252,22 @@ export interface ModulesDict {
     severity_dist: string;
     minutes: string;
     title: string; live: string; synth_title: string;
-    st_attention: string; st_nominal: string; st_monitor: string; synth_tension: string; synth_critical: string; synth_nominal: string;
+    st_attention: string; st_nominal: string; synth_tension: string; synth_critical: string; synth_nominal: string;
     hero_incidents: string; hero_ongoing: string; hero_closed: string; hero_high: string; lbl_response: string; lbl_closure: string; lbl_means: string;
-    kpi_sla_ok: string; kpi_sla_over: string; kpi_care: string; kpi_remaining: string; kpi_high_load: string; kpi_margin: string;
-    section_charts: string; section_notes: string;
-    ch_segments: string; ch_under_sla: string; ch_over_sla: string; ch_today: string; ch_window: string; ch_vs_prev_up: string; ch_vs_prev_down: string; ch_stable: string;
-    ch_triage_zones: string; ch_priority: string; ch_standard: string; ch_weighted: string; ch_global: string; ch_peak: string; 
+    kpi_remaining: string; section_charts: string; section_notes: string;
+    ch_today: string; ch_window: string; ch_vs_prev_up: string; ch_vs_prev_down: string; ch_stable: string;
+    ch_peak: string; 
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
     note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
     note_posture: string; note_fop: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
-    /** Indicateur sans source réelle dans ARGOS (délais d'intervention, utilisation globale). */
+    /** Sous-ligne d'un délai : nombre de mesures ({n}) sur la fenêtre ({d} jours). */
+    kpi_response_sub: string; kpi_evac_sub: string; kpi_no_measure: string;
+    ch_steps: string; ch_triage_records: string; step_samples: string;
+    /** Étapes mesurées (clés rendues par `GET /analytics`). */
+    steps: { alert_accept: string; accept_depart: string; depart_onsite: string; triage_evac: string; evac_admit: string };
+    /** Issues d'une fiche de triage (clés rendues par `GET /analytics`). */
+    outcomes: { hospital: string; released: string; evacuating: string; on_site: string; deceased: string };
+    /** Indicateur sans source réelle dans IRIS (utilisation globale des moyens). */
     not_tracked: string;
     /** Ce que mesure le graphique d'utilisation : seules les familles suivies. */
     ch_measured: string;

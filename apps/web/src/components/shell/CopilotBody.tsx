@@ -57,6 +57,7 @@ export default function CopilotBody() {
   const quakes = useArgos((s) => s.quakes);
   const dashStats = useArgos((s) => s.dashStats);
   const catalog = useArgos((s) => s.catalog);
+  const analytics = useArgos((s) => s.analytics);
   const alertLevel = useArgos((s) => s.alertLevel);
   const shelters = useArgos((s) => s.shelters);
   const orsecBoard = useArgos((s) => s.orsecBoard);
@@ -268,7 +269,7 @@ export default function CopilotBody() {
         currentPath: path,
         currentIncidentId: enriched.targetIncidentId || pathInc || (selMarker?.kind === "inc" ? selMarker.id : undefined),
         riskPredictions,
-        analytics: catalog.analytics ?? null,
+        analytics,
       };
       const answer = interpret(q, ctx);
 
@@ -394,7 +395,7 @@ export default function CopilotBody() {
         setBusy(false);
       }
     },
-    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, alertLevel, shelters, orsecBoard, path, selMarker, status, moteur, modeleDemande, assistantStatus, riskPredictions, updateAi, a, t],
+    [busy, aiLog, pushAi, incidents, movements, units, hospitals, quakes, dashStats, catalog, analytics, alertLevel, shelters, orsecBoard, path, selMarker, status, moteur, modeleDemande, assistantStatus, riskPredictions, updateAi, a, t],
   );
 
   /** « Afficher sur la carte » : sélectionner l'incident s'il existe, sinon centrer. */

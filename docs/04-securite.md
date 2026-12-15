@@ -43,8 +43,7 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
 - `GET catalog` est ouverte, **son contenu ne l'est pas** : chaque section
   n'est servie qu'au rôle qui tient la permission de lecture de son module
   (`CATALOG_SECTION_PERMISSION` — parc et mouvements sous `equipment:view`,
-  effectifs sous `personnel:view`, abris, rapports et analyses sous leur
-  `:view`) ;
+  effectifs sous `personnel:view`, abris et rapports sous leur `:view`) ;
   `dashboard:view` les ouvre toutes. Une section fermée garde sa forme, vide.
   Verrouillé par `modules/domain/catalog-reader.spec.ts`.
 - **Archiver un incident** (`PATCH /incidents/:id` avec `archived`) exige
@@ -425,7 +424,7 @@ Exigences du `MASTER_PLAN.md` §4.3 :
 
 ## 10. Tests de sécurité
 
-La gate est automatisée : `npm run test:api` (**876 tests, 95 suites**, exécutés
+La gate est automatisée : `npm run test:api` (**896 tests, 98 suites**, exécutés
 en séquence — `jest --runInBand` — parce qu'en parallèle la suite `deployment`
 expire sous la contention CPU). Les suites qui portent la sécurité :
 
@@ -453,7 +452,8 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
 | `triage/http/triage.authz.spec.ts` · `triage/application/triage.service.spec.ts` | 401 sans jeton, lecture refusée sans `triage:view`, point ou fiche sans `triage:create`, nouveau tri, déplacement ou point changé sans `triage:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; étiquette déjà prise, point fermé, passage hors de la table, nouveau tri d'une victime partie, point retiré avec des fiches (409) ; évacuation sans destination (400) |
 | `ics/http/ics.authz.spec.ts` · `ics/application/ics.service.spec.ts` | 401 sans jeton, lecture refusée sans `ics:view`, formulaire ouvert sans `ics:create`, rédaction ou changement d'état sans `ics:update`, retrait par un autre que le Super Administrateur ; formulaire d'un incident hors de la portée du compte (404, en lecture comme en écriture), TACOM ou cellule bleue non déployés qui ne voient rien ; auteur et heure pris de la session et du serveur, champ en trop ou rubrique inconnue du type refusés (400) ; passage d'état hors de la table, formulaire approuvé modifié (409) ; formulaires retirés avec leur incident |
-| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
+| `analytics/http/analytics.authz.spec.ts` · `iam/domain-reads.spec.ts` | 401 sans jeton, analytique refusée (403) sans `analytics:view` ; analytique absente du catalogue ; la permission de `GET /analytics` recopiée à l'identique par le poste |
+| `orders/architecture.spec.ts` · `missions/architecture.spec.ts` · `orsec/architecture.spec.ts` · `damage/architecture.spec.ts` · `plans/architecture.spec.ts` · `triage/architecture.spec.ts` · `ics/architecture.spec.ts` · `analytics/architecture.spec.ts` | règle de dépendance hexagonale (échoue sur import interdit) |
 
 **Ajouter une route sensible sans `@RequirePermission` n'est plus seulement une
 régression de sécurité : c'est un test rouge.**

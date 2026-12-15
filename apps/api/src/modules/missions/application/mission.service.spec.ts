@@ -101,6 +101,17 @@ describe("MissionService — le cycle nominal", () => {
     expect(done.milestones[0].at).toBe("2026-08-30T09:03:00.000Z");
   });
 
+  it("note l'heure de l'acceptation, qui mesure le délai d'intervention", async () => {
+    const { service, clock } = build();
+    const { id, acceptedAt } = await issueOrder(service);
+    expect(acceptedAt).toBeUndefined();
+    clock.advance(4);
+    const accepted = await service.accept(id, RESP_U2);
+    expect(accepted.acceptedAt).toBe("2026-08-30T09:04:00.000Z");
+    clock.advance(10);
+    expect((await service.milestone(id, RESP_U2, "en_route")).acceptedAt).toBe("2026-08-30T09:04:00.000Z");
+  });
+
   it("numérote les missions en séquence continue", async () => {
     const { service } = build();
     await issueOrder(service);

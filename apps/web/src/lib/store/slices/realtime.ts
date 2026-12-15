@@ -191,8 +191,10 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           return;
         }
         if (e.kind === "triage") {
-          // Un point de tri ou une fiche a changé : même règle.
+          // Un point de tri ou une fiche a changé : même règle. L'analytique
+          // (délais d'évacuation, issues du triage) se relit aussi.
           if (get().triageBoard) void get().loadTriage();
+          if (get().analytics) get().reloadAnalytics();
           return;
         }
         if (e.kind === "ics") {

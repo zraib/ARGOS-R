@@ -35,7 +35,8 @@ import { FEED_POOL } from "@/lib/data/seed";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead, type Permissions } from "@/lib/permissions";
 import type { QueueItem, TransportMovement } from "@/lib/data/dispatch";
-import { EMPTY_CATALOG, type Catalog, Shelter } from "@/lib/data/modules";
+import { EMPTY_CATALOG, type Analytics, type Catalog, Shelter } from "@/lib/data/modules";
+import { throttledReload } from "@/lib/realtime/throttle";
 import {
   CommMembers,
   EMPTY_MEMBERS,
@@ -49,8 +50,16 @@ export interface DomainSlice {
   hospitals: Hospital[];
   fieldHosps: FieldHospital[];
   feed: FeedItem[];
-  /** catalogue des modules opérationnels (inventaire, triage, ORSEC, …) depuis l'API */
+  /** catalogue des modules opérationnels (moyens, personnel, bons, abris, rapports) depuis l'API */
   catalog: Catalog;
+  /**
+   * Analytique de la station (API /analytics) : délais d'intervention et
+   * d'évacuation, tendance, utilisation, saturation, issues du triage.
+   * `null` tant qu'elle n'est pas lue, ou pour un rôle qui ne la lit pas.
+   */
+  analytics: Analytics | null;
+  /** Relit la seule analytique (une fiche de triage a bougé). */
+  reloadAnalytics: () => void;
   /** true une fois le domaine chargé depuis l'API (au moins une fois) */
   domainLoaded: boolean;
   /** Vide les données opérationnelles (déconnexion) : voir `emptyDomainData`. */
@@ -191,6 +200,7 @@ export const DOMAIN_READS = {
   posts: "map:view",
   shelters: "shelters:view",
   morgues: "morgue:view",
+  analytics: "analytics:view",
 } as const;
 
 /**
@@ -239,6 +249,7 @@ function emptyDomainData(): Pick<
   | "feed"
   | "domainLoaded"
   | "dashStats"
+  | "analytics"
   | "resourceRequests"
   | "comCats"
   | "comMsgs"
@@ -260,6 +271,7 @@ function emptyDomainData(): Pick<
     feed: [],
     domainLoaded: false,
     dashStats: null,
+    analytics: null,
     resourceRequests: [],
     comCats: [],
     comMsgs: {},
@@ -275,10 +287,24 @@ function emptyDomainData(): Pick<
   };
 }
 
+/** Relecture de l'analytique, regroupée par rafale (une seule fonction par onglet). */
+let analyticsReload: (() => void) | null = null;
+
 export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = (set, get) => ({
   ...emptyDomainData(),
   resetDomain: () => set(emptyDomainData()),
   catalog: EMPTY_CATALOG,
+  reloadAnalytics: () => {
+    analyticsReload ??= throttledReload(async () => {
+      try {
+        const { data } = await api.getAnalytics();
+        if (data) set({ analytics: data });
+      } catch {
+        /* flux indisponible : les chiffres précédents restent */
+      }
+    });
+    analyticsReload();
+  },
   incidentTypes: [],
   subCatalog: { types: [], byParent: {} },
   tick: 0,
@@ -303,7 +329,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
     const [
       incidents, units, hospitals, fieldHosps, feed, queue, movements,
       catalog, comms, reference, incidentTypes, dashStats, subCatalog,
-      responsables, notices, posts, shelters, morgues,
+      responsables, notices, posts, shelters, morgues, analytics,
     ] = await Promise.all([
       lire(perms, "incidents", () => api.getIncidents()),
       lire(perms, "units", () => api.getUnits()),
@@ -323,6 +349,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       lire(perms, "posts", () => api.getPosts()),
       lire(perms, "shelters", () => api.getShelters()),
       lire(perms, "morgues", () => api.getMorgues()),
+      lire(perms, "analytics", () => api.getAnalytics()),
     ]);
     const commsBody = comms.etat === "lue" ? comms.corps : undefined;
     const commsFermees = comms.etat === "fermee";
@@ -341,6 +368,7 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       morgues: retenir(morgues, s.morgues, []),
       incidentTypes: retenir(incidentTypes, s.incidentTypes, []),
       dashStats: retenir(dashStats, s.dashStats, null),
+      analytics: retenir(analytics, s.analytics, null),
       subCatalog: retenir(subCatalog, s.subCatalog, { types: [], byParent: {} }),
       responsables: retenir(responsables, s.responsables, []),
       rtNotices: retenir(notices, s.rtNotices, []),
