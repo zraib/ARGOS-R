@@ -3681,6 +3681,8 @@ export interface components {
             /** @enum {string} */
             dispo: "ready" | "deployed" | "standby";
             readiness: number;
+            /** @description Ce que l'unité sait faire — comparé à ce que l'incident demande */
+            capabilities?: ("sar" | "genie" | "hydraulique" | "medical" | "logistique" | "nrbc" | "aeroporte" | "eau" | "transmissions")[];
             x: number;
             y: number;
             /** @description [lng, lat] */
@@ -3698,6 +3700,8 @@ export interface components {
             dispo?: "ready" | "deployed" | "standby";
             /** @description Taux de préparation (%) */
             readiness?: number;
+            /** @description Ce que l'unité sait faire — comparé à ce que l'incident demande */
+            capabilities?: ("sar" | "genie" | "hydraulique" | "medical" | "logistique" | "nrbc" | "aeroporte" | "eau" | "transmissions")[];
         };
         CreateShelterDto: {
             /**
@@ -8196,6 +8200,8 @@ export interface components {
             /** @enum {string} */
             dispo: "deployed" | "ready" | "standby";
             readiness: number;
+            /** @description Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré. */
+            capabilities?: ("aeroporte" | "eau" | "genie" | "hydraulique" | "logistique" | "medical" | "nrbc" | "sar" | "transmissions")[];
             x: number;
             y: number;
             ll: [

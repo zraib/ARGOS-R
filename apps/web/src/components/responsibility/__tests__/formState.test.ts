@@ -3,13 +3,13 @@ import { pickOrDefault, unitFormInitial } from "@/components/responsibility/form
 
 describe("état initial du formulaire de gestion d'une unité", () => {
   it("reprend les valeurs enregistrées de l'unité, sans valeur de repli", () => {
-    const unit = { cmdt: "Lt-Col. S. Amrani", eff: 290, dispo: "deployed" as const, readiness: 70 };
-    expect(unitFormInitial(unit)).toEqual({ cmdt: "Lt-Col. S. Amrani", eff: 290, dispo: "deployed", readiness: 70 });
+    const unit = { cmdt: "Lt-Col. S. Amrani", eff: 290, dispo: "deployed" as const, readiness: 70, capabilities: ["sar" as const] };
+    expect(unitFormInitial(unit)).toEqual({ cmdt: "Lt-Col. S. Amrani", eff: 290, dispo: "deployed", readiness: 70, capabilities: ["sar"] });
   });
 
   it("ne garde que les champs que le formulaire enregistre", () => {
     const unit = { id: "U-01", nom: "1er Bataillon", ville: "Rabat", cmdt: "Cdt A.", eff: 120, dispo: "standby" as const, readiness: 85 };
-    expect(Object.keys(unitFormInitial(unit)).sort()).toEqual(["cmdt", "dispo", "eff", "readiness"]);
+    expect(Object.keys(unitFormInitial(unit)).sort()).toEqual(["capabilities", "cmdt", "dispo", "eff", "readiness"]);
   });
 });
 

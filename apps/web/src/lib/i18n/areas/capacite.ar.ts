@@ -48,6 +48,9 @@ export const CAPACITE_AR: CapaciteDict = {
     empty_manage: "لم يُصرَّح بأي وحدة. استعمل «{action}» لإنشاء الأولى.",
     tabs: "أقسام البطاقة",
     equipment_caption: "معدات الوحدة",
+    capabilities: "القدرات",
+    capabilities_help: "تقارن شاشة التوزيع هذه القدرات بما يتطلبه الحادث.",
+    capabilities_none: "غير مصرَّح بها",
   },
 
 

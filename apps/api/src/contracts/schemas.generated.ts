@@ -9962,6 +9962,24 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "readiness": {
         "type": "number"
       },
+      "capabilities": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "aeroporte",
+            "eau",
+            "genie",
+            "hydraulique",
+            "logistique",
+            "medical",
+            "nrbc",
+            "sar",
+            "transmissions"
+          ]
+        },
+        "description": "Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré."
+      },
       "x": {
         "type": "number"
       },

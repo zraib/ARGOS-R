@@ -50,6 +50,7 @@ import { stamp } from "@/shared/stamp";
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v10 — capacités des unités (`capabilities`).
  * v9 — U3 et U10, nommées sur des incidents actifs, sont déployées.
  * v8 — fil d'événements et sous-incidents datés (`at`, `createdAt`).
  * v7 — incidents datés (`createdAt`/`closedAt`), hôpitaux `reportedAt`,
@@ -59,7 +60,7 @@ import { stamp } from "@/shared/stamp";
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 9;
+export const DOMAIN_SEED_VERSION = 10;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -378,6 +379,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       const m = mode("units");
       if (m.legacy) for (const u of snap.units) if (!u.seeded && LEGACY_SEED_UNIT_IDS.has(u.id)) u.seeded = true;
       this.units.splice(0, this.units.length, ...dedupeById(restoreSeeded(snap.units, this.specs.units, m)));
+      // Une unité de départ modifiée par un opérateur garde sa ligne : elle reçoit
+      // ici les capacités que le code lui connaissait, tant qu'elle n'en déclare pas.
+      for (const u of this.units) u.capabilities ??= SEED_UNITS.find((g) => g.id === u.id && g.nom === u.nom)?.capabilities;
     }
     // Référentiel hospitalier et collections semées : les lignes intactes
     // suivent le code sur une montée de version, celles d'un opérateur restent.

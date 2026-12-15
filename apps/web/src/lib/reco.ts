@@ -13,16 +13,7 @@
 
 import type { Incident, IncidentType, Unit } from "@/lib/types";
 
-export type Capability =
-  | "sar"
-  | "genie"
-  | "hydraulique"
-  | "medical"
-  | "logistique"
-  | "nrbc"
-  | "aeroporte"
-  | "eau"
-  | "transmissions";
+export type Capability = NonNullable<Unit["capabilities"]>[number];
 
 /**
  * Capacités requises par type d'incident (dures + souples).
@@ -69,16 +60,6 @@ export function capsFor(type: IncidentType): Capability[] {
   return REQUIRED_CAPS[type] ?? FALLBACK_CAPS;
 }
 
-/** Capacités apportées par chaque unité (indexées par id d'unité). */
-export const UNIT_CAPS: Record<string, Capability[]> = {
-  U1: ["sar", "medical", "transmissions"],
-  U2: ["genie", "hydraulique"],
-  U3: ["sar", "medical", "aeroporte"],
-  U4: ["logistique", "eau"],
-  U5: ["logistique", "eau"],
-  U6: ["nrbc"],
-};
-
 export const CAP_LABELS: Record<Capability, string> = {
   sar: "Recherche & sauvetage",
   genie: "Génie",
@@ -90,6 +71,9 @@ export const CAP_LABELS: Record<Capability, string> = {
   eau: "Eau / potabilisation",
   transmissions: "Transmissions",
 };
+
+/** Toutes les capacités, dans l'ordre où les écrans les présentent. */
+export const CAPABILITIES = Object.keys(CAP_LABELS) as Capability[];
 
 /** Capacités qui, si requises, écartent d'office les unités qui en manquent. */
 const HARD_CAPS: Capability[] = ["nrbc"];
@@ -129,7 +113,8 @@ export interface Suggestion {
   missingCaps: Capability[];
   breakdown: { travel: number; capability: number; readiness: number; availability: number };
   excluded: boolean;
-  exclusionReason?: string;
+  /** La capacité dure qui manque, ou « non déclarées » si l'unité n'a rien déclaré. */
+  exclusion?: Capability | "undeclared";
 }
 
 export interface Need {
@@ -161,7 +146,7 @@ export function recommend(
   const hardNeeded = required.filter((c) => HARD_CAPS.includes(c));
 
   const suggestions: Suggestion[] = units.map((u) => {
-    const caps = UNIT_CAPS[u.id] ?? [];
+    const caps = u.capabilities ?? [];
     const matchedCaps = required.filter((c) => caps.includes(c));
     const missingCaps = required.filter((c) => !caps.includes(c));
 
@@ -189,7 +174,7 @@ export function recommend(
       missingCaps,
       breakdown,
       excluded,
-      exclusionReason: excluded ? `${CAP_LABELS[missingHard[0]]} requis` : undefined,
+      exclusion: !excluded ? undefined : u.capabilities?.length ? missingHard[0] : "undeclared",
     };
   });
 

@@ -38,6 +38,8 @@ export const CONDUITE_EN: ConduiteDict = {
     crit_score: "{label}: rating out of 100",
     cap_ok: "Capability covered",
     cap_missing: "Capability missing",
+    cap_required: "{cap} required",
+    caps_undeclared: "capabilities not declared",
     ranked_hint: "Ranked for the selected need",
     rank: "Rank {n}",
     weights_toggle: "Adjust the ranking priorities",

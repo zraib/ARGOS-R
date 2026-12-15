@@ -19,6 +19,7 @@ import type { Unit } from "@/lib/types";
 import { DISPO_TONE, dispoLabel } from "@/lib/helpers";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { StatTile } from "@/components/ui/StatTile";
+import { CapabilityList, CapabilityPicker } from "@/components/units/CapabilityPicker";
 import { unitFormInitial, type UnitFormState } from "@/components/responsibility/formState";
 
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
@@ -87,6 +88,10 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
             <div className="min-w-0">
               <dt className={DT}>{m.resp.u_effectif}</dt>
               <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-fg">{n(unit.eff)}</dd>
+            </div>
+            <div className="col-span-2 min-w-0">
+              <dt className={DT}>{m.capacite.units.capabilities}</dt>
+              <dd className="mt-1"><CapabilityList value={unit.capabilities} /></dd>
             </div>
           </dl>
         </Section>
@@ -161,6 +166,7 @@ function UnitForm({ unit }: { unit: Unit }) {
               <input className={`${FIELD} tabular-nums`} type="number" min={0} max={100} inputMode="numeric" value={form.readiness} onChange={(e) => setForm((f) => ({ ...f, readiness: Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)) }))} />
             </label>
           </div>
+          <CapabilityPicker value={form.capabilities} onChange={(capabilities) => setForm((f) => ({ ...f, capabilities }))} />
           <div className="flex justify-end">
             <button type="submit" className="btn-primaire text-sm max-sm:w-full" disabled={busy}>
               {busy ? m.resp.saving : m.resp.save}
