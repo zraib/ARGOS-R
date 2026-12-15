@@ -23,6 +23,7 @@ import { IncidentDashboardModule } from "@/modules/incident-dashboard/incident-d
 import { AssistantModule } from "@/modules/assistant/assistant.module";
 import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { DamageModule } from "@/modules/damage/damage.module";
+import { IcsModule } from "@/modules/ics/ics.module";
 import { PlansModule } from "@/modules/plans/plans.module";
 import { TriageModule } from "@/modules/triage/triage.module";
 
@@ -53,6 +54,7 @@ import { TriageModule } from "@/modules/triage/triage.module";
     DamageModule,
     PlansModule,
     TriageModule,
+    IcsModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis

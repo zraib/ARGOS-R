@@ -201,8 +201,6 @@ export interface ModulesDict {
     
   };
   ics: {
-    col_code: string;
-    col_title: string;
     col_incident: string;
     st_draft: string;
     st_review: string;
@@ -215,7 +213,6 @@ export interface ModulesDict {
     f206: string;
     f209: string;
     f214: string;
-    empty: string;
   };
   reports: {
     col_number: string;

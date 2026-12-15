@@ -1,12 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import {
-  ICS_FORMS,
   MOVEMENTS,
   REPORTS,
   ROSTER,
   WORK_ORDERS,
   type EquipItem,
-  type IcsForm,
   type Movement,
   type PersonRecord,
   type Report,
@@ -27,7 +25,6 @@ export interface Catalog {
   workOrders: WorkOrder[];
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
   shelters: Shelter[];
-  ics: IcsForm[];
   reports: Report[];
   analytics: Analytics;
 }
@@ -52,20 +49,20 @@ export const CATALOG_SECTION_PERMISSION = {
   roster: "personnel:view",
   workOrders: "workorders:view",
   shelters: "shelters:view",
-  ics: "ics:view",
   reports: "reports:view",
   analytics: "analytics:view",
 } as const satisfies Record<keyof Catalog, Permission>;
 
 /**
  * Catalogue des modules opérationnels (Phase 2) : inventaire, personnel, bons de
- * travail, abris, ICS, rapports, analytique. Le tableau ORSEC
- * (`modules/orsec`), le relevé des dommages (`modules/damage`), le registre
- * des plans (`modules/plans`) et le triage (`modules/triage`) ont leur module.
+ * travail, abris, rapports, analytique. Le tableau ORSEC (`modules/orsec`), le
+ * relevé des dommages (`modules/damage`), le registre des plans
+ * (`modules/plans`), le triage (`modules/triage`) et les formulaires ICS
+ * (`modules/ics`) ont leur module.
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
- * Les sections figées (mouvements, personnel, bons, ICS, rapports) sont de
+ * Les sections figées (mouvements, personnel, bons, rapports) sont de
  * la démonstration : vides sans SEED_DEMO_DATA. Le parc d'équipement, les
  * abris et l'analytique sont ceux du domaine, réels dans les deux cas.
  */
@@ -94,7 +91,6 @@ export class CatalogService {
       roster: ouvert("roster") ? plein.roster : [],
       workOrders: ouvert("workOrders") ? plein.workOrders : [],
       shelters: ouvert("shelters") ? plein.shelters : [],
-      ics: ouvert("ics") ? plein.ics : [],
       reports: ouvert("reports") ? plein.reports : [],
       analytics: ouvert("analytics") ? plein.analytics : EMPTY_ANALYTICS,
     };
@@ -108,7 +104,6 @@ export class CatalogService {
       roster: demo ? ROSTER : [],
       workOrders: demo ? WORK_ORDERS : [],
       shelters: this.domain.listShelters(),
-      ics: demo ? ICS_FORMS : [],
       reports: demo ? REPORTS : [],
       analytics: this.domain.computeAnalytics(),
     };

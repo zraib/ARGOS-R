@@ -7273,6 +7273,194 @@
           "triage"
         ]
       }
+    },
+    "/api/ics": {
+      "get": {
+        "operationId": "IcsController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "IcsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Formulaires ICS des incidents que le compte voit, le dernier modifié d'abord",
+        "tags": [
+          "ics"
+        ]
+      },
+      "post": {
+        "operationId": "IcsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewIcsFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "IcsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ouvrir un formulaire ICS pour un incident visible (en brouillon) — 404 si l'incident est inconnu ou hors de portée",
+        "tags": [
+          "ics"
+        ]
+      }
+    },
+    "/api/ics/{id}": {
+      "patch": {
+        "operationId": "IcsController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IcsContentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "IcsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier la période et des rubriques d'un formulaire en brouillon ou en révision — 409 s'il est approuvé",
+        "tags": [
+          "ics"
+        ]
+      },
+      "delete": {
+        "operationId": "IcsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "IcsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un formulaire (ouvert en double ou par erreur) — Super Administrateur seulement",
+        "tags": [
+          "ics"
+        ]
+      }
+    },
+    "/api/ics/{id}/status": {
+      "post": {
+        "operationId": "IcsController_setStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IcsStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "IcsBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcsBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Faire changer un formulaire d'état (soumettre, approuver, renvoyer, rouvrir) — 409 si le passage n'est pas permis",
+        "tags": [
+          "ics"
+        ]
+      }
     }
   },
   "info": {
@@ -10400,6 +10588,80 @@
           "stage"
         ]
       },
+      "NewIcsFormDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »)."
+          },
+          "sections": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Rubriques, par nature : 201 → situation, objectives, actions, organization, resources ; 202 → objectives, emphasis, weather, safety ; 203 → command, general, branches ; 204 → division, resources, work, instructions, communications ; 205 → channels, instructions ; 206 → aid, transport, hospitals, procedures ; 209 → summary, casualties, threats, resources, outlook ; 214 → unit, activities. Chacune 4000 caractères au plus. Seules les rubriques données changent."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "201",
+              "202",
+              "203",
+              "204",
+              "205",
+              "206",
+              "209",
+              "214"
+            ],
+            "description": "Nature du formulaire, par son numéro ICS."
+          },
+          "incidentId": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "L'incident documenté (INC-…), qui doit exister et être visible du compte."
+          }
+        },
+        "required": [
+          "kind",
+          "incidentId"
+        ]
+      },
+      "IcsContentDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »)."
+          },
+          "sections": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Rubriques, par nature : 201 → situation, objectives, actions, organization, resources ; 202 → objectives, emphasis, weather, safety ; 203 → command, general, branches ; 204 → division, resources, work, instructions, communications ; 205 → channels, instructions ; 206 → aid, transport, hospitals, procedures ; 209 → summary, casualties, threats, resources, outlook ; 214 → unit, activities. Chacune 4000 caractères au plus. Seules les rubriques données changent."
+          }
+        }
+      },
+      "IcsStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "review",
+              "approved"
+            ],
+            "description": "Nouvel état. Passages permis : draft → review ; review → approved | draft ; approved → review."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
       "AccessToken": {
         "description": "Jeton de session signé par l'API (comptes gérés, mode dev).",
         "type": "object",
@@ -11350,12 +11612,6 @@
             },
             "description": "Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue."
           },
-          "ics": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IcsForm"
-            }
-          },
           "reports": {
             "type": "array",
             "items": {
@@ -11372,7 +11628,6 @@
           "roster",
           "workOrders",
           "shelters",
-          "ics",
           "reports",
           "analytics"
         ]
@@ -12979,48 +13234,200 @@
           "nIncidents"
         ]
       },
-      "IcsForm": {
+      "IcsApproval": {
+        "description": "Qui a approuvé le formulaire, et quand.",
         "type": "object",
         "properties": {
-          "code": {
-            "type": "string"
-          },
-          "titleKey": {
+          "at": {
             "type": "string",
-            "enum": [
-              "f201",
-              "f202",
-              "f203",
-              "f204",
-              "f205",
-              "f206",
-              "f209",
-              "f214"
-            ]
+            "description": "Horodatage serveur (ISO 8601)."
           },
-          "incident": {
+          "by": {
             "type": "string"
           },
-          "status": {
-            "$ref": "#/components/schemas/IcsStatus"
-          },
-          "updated": {
-            "type": "string"
-          },
-          "author": {
+          "byName": {
             "type": "string"
           }
         },
         "required": [
-          "code",
-          "titleKey",
-          "incident",
+          "at",
+          "by",
+          "byName"
+        ]
+      },
+      "IcsBoardView": {
+        "description": "Ce que l'écran reçoit.",
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IcsFormView"
+            },
+            "description": "Les formulaires des incidents que le compte voit, le dernier modifié d'abord."
+          },
+          "canCreate": {
+            "type": "boolean",
+            "description": "Le compte peut ouvrir un formulaire (`ics:create`)."
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Le compte peut modifier un formulaire et le faire changer d'état (`ics:update`)."
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "Le compte peut retirer un formulaire (`ics:delete`, Super Administrateur)."
+          }
+        },
+        "required": [
+          "forms",
+          "canCreate",
+          "canEdit",
+          "canDelete"
+        ]
+      },
+      "IcsEvent": {
+        "description": "Un geste sur le formulaire.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/IcsEventKind"
+          },
+          "at": {
+            "type": "string",
+            "description": "Horodatage serveur (ISO 8601)."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "draft",
+              "review"
+            ],
+            "description": "État pris (changement d'état)."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ce qui a changé (modification) : « period » ou le nom d'une rubrique."
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "by",
+          "byName"
+        ]
+      },
+      "IcsEventKind": {
+        "description": "Nature d'un geste de l'historique.",
+        "type": "string",
+        "enum": [
+          "created",
+          "edited",
+          "status"
+        ]
+      },
+      "IcsFormView": {
+        "description": "Un formulaire tel que l'écran le reçoit (sans le marqueur de démonstration).",
+        "type": "object",
+        "properties": {
+          "approved": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IcsApproval"
+              }
+            ],
+            "nullable": true,
+            "description": "L'approbation en cours ; null tant que le formulaire n'est pas approuvé."
+          },
+          "id": {
+            "type": "string",
+            "description": "« FI-<n> », attribué par le serveur."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IcsEvent"
+            },
+            "description": "Gestes, du plus ancien au plus récent."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IcsKind"
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "L'incident que le formulaire documente."
+          },
+          "period": {
+            "type": "string",
+            "description": "Période opérationnelle (« J0 07:00 → 19:00 »), en texte libre ; peut être vide."
+          },
+          "sections": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Les rubriques de sa nature, toutes présentes (vides si rien n'est écrit)."
+          },
+          "status": {
+            "$ref": "#/components/schemas/IcsStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Création (ISO 8601) et rédacteur."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Dernier geste (ISO 8601)."
+          }
+        },
+        "required": [
+          "approved",
+          "id",
+          "history",
+          "kind",
+          "incidentId",
+          "period",
+          "sections",
           "status",
-          "updated",
-          "author"
+          "createdAt",
+          "by",
+          "byName",
+          "updatedAt"
+        ]
+      },
+      "IcsKind": {
+        "description": "Nature du formulaire, par son numéro ICS.",
+        "type": "string",
+        "enum": [
+          "201",
+          "202",
+          "203",
+          "204",
+          "205",
+          "206",
+          "209",
+          "214"
         ]
       },
       "IcsStatus": {
+        "description": "Où en est le formulaire : brouillon, en révision, approuvé.",
         "type": "string",
         "enum": [
           "approved",
@@ -15348,6 +15755,13 @@
             "type": "string",
             "description": "Note libre : objet, référence du document, service pilote ; peut être vide."
           },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Dernier geste (ISO 8601)."
+          },
           "name": {
             "type": "string"
           },
@@ -15359,9 +15773,6 @@
             "type": "string",
             "description": "Version du document (« v4.2 »)."
           },
-          "status": {
-            "$ref": "#/components/schemas/PlanStatus"
-          },
           "triggered": {
             "allOf": [
               {
@@ -15370,10 +15781,6 @@
             ],
             "nullable": true,
             "description": "Le plan est-il déclenché ; null sinon."
-          },
-          "updatedAt": {
-            "type": "string",
-            "description": "Dernier geste (ISO 8601)."
           }
         },
         "required": [
@@ -15381,12 +15788,12 @@
           "zone",
           "history",
           "note",
+          "status",
+          "updatedAt",
           "name",
           "type",
           "version",
-          "status",
-          "triggered",
-          "updatedAt"
+          "triggered"
         ]
       },
       "PlansRegisterView": {
@@ -18010,13 +18417,6 @@
             "type": "boolean",
             "description": "On y enregistre des victimes tant qu'il est ouvert."
           },
-          "name": {
-            "type": "string"
-          },
-          "updatedAt": {
-            "type": "string",
-            "description": "Dernier geste sur le point (ISO 8601)."
-          },
           "createdAt": {
             "type": "string",
             "description": "Ouverture (ISO 8601, heure du serveur)."
@@ -18026,16 +18426,23 @@
           },
           "byName": {
             "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Dernier geste sur le point (ISO 8601)."
+          },
+          "name": {
+            "type": "string"
           }
         },
         "required": [
           "id",
           "open",
-          "name",
-          "updatedAt",
           "createdAt",
           "by",
-          "byName"
+          "byName",
+          "updatedAt",
+          "name"
         ]
       },
       "TriageStage": {

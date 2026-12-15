@@ -79,6 +79,10 @@ export type TriagePointChangeBody = Json<NonNullable<paths["/api/triage/points/{
 export type NewTriageVictimBody = Json<NonNullable<paths["/api/triage/victims"]["post"]["requestBody"]>>;
 export type RetriageBody = Json<NonNullable<paths["/api/triage/victims/{id}/retriage"]["post"]["requestBody"]>>;
 export type TriageMoveBody = Json<NonNullable<paths["/api/triage/victims/{id}/stage"]["post"]["requestBody"]>>;
+/** Formulaires ICS : ouverture et rédaction (contrat OpenAPI). */
+export type NewIcsFormBody = Json<NonNullable<paths["/api/ics"]["post"]["requestBody"]>>;
+export type IcsContentBody = Json<NonNullable<paths["/api/ics/{id}"]["patch"]["requestBody"]>>;
+export type IcsStatusBody = Json<NonNullable<paths["/api/ics/{id}/status"]["post"]["requestBody"]>>;
 export type IssueMissionBody =Json<NonNullable<paths["/api/missions"]["post"]["requestBody"]>>;
 /** Bons de travail : ouverture, filtres de liste et étape du cycle de vie (contrat OpenAPI). */
 export type CreateOrderBody = Json<NonNullable<paths["/api/orders"]["post"]["requestBody"]>>;
@@ -453,6 +457,19 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/triage/victims/{id}/stage", { params: { path: { id } }, body }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`triage:delete`). */
     deleteTriageVictim: (id: string) => client.DELETE("/api/triage/victims/{id}", { params: { path: { id } } }),
+
+    // --- formulaires ICS (ADR 0022) ---
+    /** Les formulaires des incidents que le compte voit (permission `ics:view`). */
+    getIcs: () => client.GET("/api/ics"),
+    /** Ouvre un formulaire en brouillon pour un incident visible (`ics:create`). */
+    createIcsForm: (body: NewIcsFormBody) => client.POST("/api/ics", { body }),
+    /** Modifie la période et des rubriques d'un formulaire en brouillon ou en révision (`ics:update`). */
+    editIcsForm: (id: string, body: IcsContentBody) => client.PATCH("/api/ics/{id}", { params: { path: { id } }, body }),
+    /** Soumet, approuve, renvoie ou rouvre un formulaire (`ics:update`). */
+    setIcsStatus: (id: string, status: IcsStatusBody["status"]) =>
+      client.POST("/api/ics/{id}/status", { params: { path: { id } }, body: { status } }),
+    /** Retire un formulaire ouvert en double — Super Administrateur (`ics:delete`). */
+    deleteIcsForm: (id: string) => client.DELETE("/api/ics/{id}", { params: { path: { id } } }),
 
     // --- missions : la boucle fermée (ADR 0007) ---
     /** Boucles ouvertes attendant MON geste (destinataire résolu côté serveur). */

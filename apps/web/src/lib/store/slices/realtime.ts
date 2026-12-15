@@ -195,6 +195,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (get().triageBoard) void get().loadTriage();
           return;
         }
+        if (e.kind === "ics") {
+          // Un formulaire ICS a été ouvert, rédigé, approuvé ou retiré : même règle.
+          if (get().icsBoard) void get().loadIcs();
+          return;
+        }
         if (e.kind === "posts") {
           // Un poste a bougé quelque part : on relit ceux qu'on a le droit de voir.
           void get().loadPosts();

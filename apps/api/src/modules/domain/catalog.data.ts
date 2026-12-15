@@ -5,7 +5,7 @@
 //
 // Tout ce fichier est de la DÉMONSTRATION : servi par `GET /catalog` et semé
 // dans le domaine seulement avec SEED_DEMO_DATA=on (voir common/demo-data.ts).
-// Les formulaires ICS et les rapports désignent les incidents que le jeu sème
+// Les rapports désignent les incidents que le jeu sème
 // (INC-2616 séisme d'Al Haouz, INC-2617 crues de l'Ourika).
 // ============================================================================
 
@@ -148,28 +148,6 @@ export const SHELTERS: Shelter[] = [
   { id: "AB-04", nom: "Stade municipal Tahannaout", ville: "Tahannaout", capacity: 600, occupants: 356, staff: 18, supplies: "ok", needs: "Éclairage", adults: 190, children: 128, elderly: 38 },
   { id: "AB-05", nom: "Foyer Asni", ville: "Asni", capacity: 250, occupants: 244, staff: 9, supplies: "low", needs: "Chauffage, eau", adults: 121, children: 96, elderly: 27 },
   { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", capacity: 500, occupants: 312, staff: 14, supplies: "ok", needs: "Sanitaires", adults: 168, children: 112, elderly: 32 },
-];
-
-// --- Formulaires ICS ------------------------------------------------------
-export type IcsStatus = "draft" | "review" | "approved";
-export interface IcsForm {
-  code: string;
-  titleKey: "f201" | "f202" | "f203" | "f204" | "f205" | "f206" | "f209" | "f214";
-  incident: string;
-  status: IcsStatus;
-  updated: string;
-  author: string;
-}
-
-export const ICS_FORMS: IcsForm[] = [
-  { code: "ICS-201", titleKey: "f201", incident: "INC-2616", status: "approved", updated: "06:20", author: "Col. K. Benjelloun" },
-  { code: "ICS-202", titleKey: "f202", incident: "INC-2616", status: "approved", updated: "06:35", author: "Col. K. Benjelloun" },
-  { code: "ICS-203", titleKey: "f203", incident: "INC-2616", status: "review", updated: "06:50", author: "Lt-Col. A. Tazi" },
-  { code: "ICS-204", titleKey: "f204", incident: "INC-2616", status: "review", updated: "07:02", author: "Col. M. El Fassi" },
-  { code: "ICS-205", titleKey: "f205", incident: "INC-2616", status: "approved", updated: "06:15", author: "Cdt. H. Berrada" },
-  { code: "ICS-206", titleKey: "f206", incident: "INC-2616", status: "draft", updated: "07:10", author: "Méd. Cdt. S. Ouazzani" },
-  { code: "ICS-209", titleKey: "f209", incident: "INC-2616", status: "draft", updated: "07:12", author: "Lt-Col. A. Tazi" },
-  { code: "ICS-214", titleKey: "f214", incident: "INC-2616", status: "approved", updated: "07:08", author: "PC Opérations" },
 ];
 
 // --- Rapports SITREP ------------------------------------------------------
