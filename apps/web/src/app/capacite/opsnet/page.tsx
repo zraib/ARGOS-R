@@ -12,7 +12,7 @@ import { AddUnitModal } from "@/components/org/AddEntityModals";
 import { Anneau, DispoUnites, PreparationUnites } from "@/components/opsnet/OpsnetCharts";
 import { OpsnetAffecteurIA } from "@/components/opsnet/OpsnetAffecteurIA";
 import { Chargement, DISPOS, Recherche } from "@/components/opsnet/OpsnetParts";
-import { ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, readinessSignal } from "@/components/console";
+import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, readinessSignal } from "@/components/console";
 import { CORPS_ICONS, CORPS_ORDER, corpsOf, type CorpsKey } from "@/lib/corps";
 import type { ConsoleDict } from "@/lib/i18n/areas/console.fr";
 import { DISPO_SIGNAL, UnitRecord } from "@/components/entites/UnitRecord";
@@ -223,10 +223,7 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
         actions={
           <>
             {canAdd && (
-              <button type="button" className="btn-primaire whitespace-nowrap text-sm max-sm:flex-auto" onClick={() => setAjout(true)}>
-                <Icon path={UI_ICONS.plus} size={15} />
-                {t.add_unit}
-              </button>
+              <ComposeLauncher label={t.add_unit} onClick={() => setAjout(true)} />
             )}
             {/* L'affecteur n'est pas une vue : c'est un OUTIL qu'on ouvre par-dessus l'écran. */}
             <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile whitespace-nowrap text-[13px] max-sm:flex-auto">

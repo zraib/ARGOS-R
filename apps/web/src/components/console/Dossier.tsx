@@ -180,7 +180,7 @@ export function ArcGauge({
           ))}
         </svg>
         <div className="absolute inset-x-0 top-[42px] flex flex-col items-center">
-          <span className={`inline-flex items-baseline gap-0.5 font-semibold leading-none ${v === null ? "text-fg-3" : SIGNAL_TEXT[signal]}`}>
+          <span dir="ltr" className={`inline-flex items-baseline gap-0.5 font-semibold leading-none ${v === null ? "text-fg-3" : SIGNAL_TEXT[signal]}`}>
             <span className="font-mono text-[28px] tabular-nums">{shown.figure}</span>
             {shown.unit && <span className="text-sm">{shown.unit}</span>}
           </span>

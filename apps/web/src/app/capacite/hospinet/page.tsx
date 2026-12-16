@@ -40,7 +40,7 @@ import { hospKind } from "@/lib/hospitals";
 import { HOSPITAL_LOADS, assignableBeds, engagedByHolder, freeIcu, hospitalLoad, hospitalOccupancy, loadOfOccupancy, networkFigures, type HospitalLoad } from "@/lib/soins";
 import type { Hospital, HospitalKind } from "@/lib/types";
 import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
-import { ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup } from "@/components/console";
+import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup } from "@/components/console";
 import { Chargement, Recherche } from "@/components/opsnet/OpsnetParts";
 import { AddHospitalModal } from "@/components/org/AddEntityModals";
 import { HospinetIAPanel } from "@/components/health/HospinetIAPanel";
@@ -259,10 +259,7 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
         actions={
           <>
             {canAdd && (
-              <button type="button" className="btn-primaire text-sm max-sm:flex-1" onClick={() => setAjout(true)}>
-                <Icon path={UI_ICONS.plus} size={15} />
-                {t.add_hosp}
-              </button>
+              <ComposeLauncher label={t.add_hosp} onClick={() => setAjout(true)} />
             )}
             {/* L'affecteur n'est pas une vue : c'est un OUTIL qu'on ouvre par-dessus l'écran. */}
             <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
@@ -343,7 +340,7 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
       {vue === "engagements" && <HospitalsEngagements onOpen={onOpen} />}
 
       {/* --- modales ------------------------------------------------------- */}
-      <AddHospitalModal open={ajout} onClose={() => setAjout(false)} />
+      <AddHospitalModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />
       <Modal open={affecteurOpen} onClose={() => setAffecteurOpen(false)} size="2xl" title={`${t.af_launcher} · ${t.nav_hosp}`}>
         <HospinetAffecteurIA />
       </Modal>

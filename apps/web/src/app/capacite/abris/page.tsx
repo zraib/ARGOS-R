@@ -11,7 +11,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { AddShelterModal } from "@/components/org/AddEntityModals";
 import { Chargement, Recherche } from "@/components/opsnet/OpsnetParts";
 import { Anneau, Approvisionnement, SaturationAbris } from "@/components/opsnet/OpsnetCharts";
-import { ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, type BandMetric } from "@/components/console";
+import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, type BandMetric } from "@/components/console";
 import { ShelterRecord } from "@/components/entites/ShelterRecord";
 import { useRecordParam } from "@/components/entites/useRecordParam";
 import { NeedsBand } from "@/components/abris/NeedsBand";
@@ -220,10 +220,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
         }}
         actions={
           canAdd ? (
-            <button type="button" className="btn-primaire text-sm max-sm:flex-1" onClick={() => setAjout(true)}>
-              <Icon path={UI_ICONS.plus} size={15} />
-              {t.ops_add_shelter}
-            </button>
+<ComposeLauncher label={t.ops_add_shelter} onClick={() => setAjout(true)} />
           ) : undefined
         }
       />
