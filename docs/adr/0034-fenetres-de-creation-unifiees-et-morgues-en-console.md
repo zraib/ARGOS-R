@@ -46,7 +46,7 @@ sa page en tuiles. Plusieurs manques se voyaient à l'usage :
    région → province → commune liste donc toutes les communes d'une province.
 2. **Le point sur la carte, dans chaque fenêtre de création.** Unité,
    établissement, abri, site mortuaire, morgue mobile et hôpital de campagne
-   ont un bouton « Poser sur la carte » qui ouvre la même carte que la
+   ont un bouton « Pointer sur la carte » qui ouvre la même carte que la
    déclaration d'incident. Le point posé remplit la cascade (commune la plus
    proche) ; sans point, la position est celle de la commune.
 3. **Une seule langue de création.** Le site mortuaire, la morgue mobile et
@@ -80,7 +80,7 @@ sa page en tuiles. Plusieurs manques se voyaient à l'usage :
   de données pèse plus lourd dans le poste (une fois, mis en cache).
 - Les centroïdes OpenStreetMap sont ceux du polygone de la commune, pas du
   chef-lieu : pour une commune rurale étendue, le point peut tomber à
-  quelques kilomètres du douar principal. Le bouton « Poser sur la carte »
+  quelques kilomètres du douar principal. Le bouton « Pointer sur la carte »
   corrige.
 - Un chef d'unité peut désormais inscrire du personnel : la liste nominative
   dépend de sa rigueur, l'historique de chaque fiche garde qui a inscrit quoi.
