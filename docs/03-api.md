@@ -397,6 +397,10 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/field-hospitals` | `hospinet:view` | Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom |
+| `POST` | `/api/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne autonome, sans établissement de rattachement |
+| `DELETE` | `/api/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne autonome saisie par erreur |
+| `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
+| `GET` | `/api/field-hospitals/standalone` | `hospinet:view` | Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire |
 | `GET` | `/api/hospitals/{id}/field-hospitals` | `hospinet:view` | Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire |
 | `POST` | `/api/hospitals/{id}/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
 | `DELETE` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) |
@@ -432,7 +436,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-196 chemins · 261 opérations · 27 groupes.
+198 chemins · 265 opérations · 27 groupes.
 
 ## Modifier le contrat
 

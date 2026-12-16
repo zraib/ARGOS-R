@@ -133,6 +133,13 @@ function referenceLL(ville: string | undefined, province: string | undefined): [
   return province ? PROVINCES_MA.find((p) => p.v === province)?.ll : undefined;
 }
 
+/** Un abri tel qu'il se sert : sa position, sinon celle de sa commune (une copie, jamais écrite). */
+function shelterWithPlace(s: Shelter): Shelter {
+  if (s.ll) return s;
+  const ll = referenceLL(s.ville, s.province);
+  return ll ? { ...s, ll } : s;
+}
+
 /** La région de la ville du référentiel la plus proche d'un point. */
 function pointRegion(ll: [number, number] | undefined): string | undefined {
   if (!ll) return undefined;
@@ -1493,11 +1500,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    * point exact reste le geste de l'opérateur.
    */
   listShelters(): Shelter[] {
-    return this.shelters.map((s) => {
-      if (s.ll) return s;
-      const ll = referenceLL(s.ville, s.province);
-      return ll ? { ...s, ll } : s;
-    });
+    return this.shelters.map(shelterWithPlace);
   }
 
   findShelter(id: string): Shelter | undefined {
@@ -1520,7 +1523,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       sh.occupants = Math.min(sh.occupants, sh.capacity);
     }
     this.persist();
-    return sh;
+    return shelterWithPlace(sh);
   }
 
   // --- unités -----------------------------------------------------------------
