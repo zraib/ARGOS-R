@@ -231,6 +231,23 @@ function compte(n: number, singulier: string, pluriel: string): string {
 /** Nature d'une entité de démonstration qu'un autre module peut encore utiliser. */
 export type DemoEntityKind = "incident" | "unit" | "shelter" | "morgue";
 
+/** Nature d'une entité qu'on peut retirer du réseau (ADR 0032). */
+export type RemovableKind = "unit" | "hospital" | "shelter" | "morgue";
+
+/**
+ * Ce qui empêche de retirer une entité, dit par un module qui en dépend
+ * (« 3 personnes et 2 véhicules inscrits », « compte s.bennani responsable ») ;
+ * `undefined` : rien de son côté.
+ */
+export type RemovalGuard = (kind: RemovableKind, id: string) => string | undefined | Promise<string | undefined>;
+
+/** Issue d'un retrait : l'entité retirée, ou ce qui l'en empêche, ou son absence. */
+export interface RemovalOutcome {
+  missing?: true;
+  blockers?: string[];
+  removed?: { id: string; nom: string };
+}
+
 /**
  * Un changement fait à un parc d'équipement par sa gestion (ajout, correction
  * du stock, retrait d'un article), avec le compte qui l'a fait. Le journal des
@@ -356,7 +373,10 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       equipment?: EquipItem[];
       feed?: FeedItem[];
       posts?: IncidentPost[];
+      /** Identifiants d'entités retirées du réseau : jamais réattribués (ADR 0032). */
+      retired?: string[];
     }>("domain", {});
+    for (const id of snap.retired ?? []) if (typeof id === "string") this.retired.add(id);
     const sameSeed = snap.seedVersion === DOMAIN_SEED_VERSION;
     this.priorSeedKeys = snap.seedKeys;
     const mode = (name: SeedCollection): RestoreMode => ({
@@ -563,6 +583,125 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.usages.push(fn);
   }
 
+  // --- retrait d'une entité du réseau (ADR 0032) ---------------------------------
+
+  /** Identifiants d'entités retirées : un nouvel identifiant ne les reprend jamais. */
+  private readonly retired = new Set<string>();
+
+  /** Ce que les modules qui dépendent d'une entité disent de son retrait. */
+  private readonly removalGuards: RemovalGuard[] = [];
+
+  /** Inscrit une garde : elle dit ce qui, dans son module, empêche de retirer l'entité. */
+  registerRemovalGuard(fn: RemovalGuard): void {
+    this.removalGuards.push(fn);
+  }
+
+  /** Les incidents ouverts sur lesquels l'entité est engagée (intervenants, sous-incidents). */
+  private openIncidentsOf(kind: RemovableKind, id: string): string[] {
+    if (kind === "shelter") return [];
+    return this.incidents
+      .filter((i) => i.st !== "closed" && !i.archived)
+      .filter((i) => {
+        const r = i.responders;
+        if (kind === "unit") return (r?.units ?? []).includes(id) || (i.subIncidents ?? []).some((s) => (s.responders?.units ?? []).includes(id));
+        if (kind === "hospital") return (r?.hospitals ?? []).includes(id) || (i.subIncidents ?? []).some((s) => (s.responders?.hospitals ?? []).includes(id));
+        return (r?.morgues ?? []).includes(id);
+      })
+      .map((i) => i.id);
+  }
+
+  /** Ce que le domaine lui-même dit du retrait : ce qu'elle tient encore, où elle sert. */
+  private ownBlockers(kind: RemovableKind, id: string): string[] {
+    const out: string[] = [];
+    const engaged = this.openIncidentsOf(kind, id);
+    if (engaged.length) out.push(`engagement sur ${engaged.join(", ")}`);
+    if (kind === "unit") {
+      const u = this.findUnit(id);
+      if (u?.dispo === "deployed") out.push("unité déployée");
+      const items = this.equipment.filter((e) => e.unitId === id).length;
+      if (items) out.push(`${compte(items, "article", "articles")} dans son parc d'équipement`);
+    } else if (kind === "hospital") {
+      const h = this.findHospital(id);
+      if (h && h.occ > 0) out.push(`${compte(h.occ, "lit occupé", "lits occupés")}`);
+      if (h && (h.reserved ?? 0) > 0) out.push(`${compte(h.reserved ?? 0, "lit réservé", "lits réservés")} pour une évacuation en route`);
+      const sites = this.morgues.filter((m) => m.hospitalId === id).map((m) => m.nom);
+      if (sites.length) out.push(`${sites.length > 1 ? "sites mortuaires rattachés" : "site mortuaire rattaché"} (${sites.join(", ")})`);
+    } else if (kind === "shelter") {
+      const sh = this.findShelter(id);
+      if (sh && sh.occupants > 0) out.push(`${compte(sh.occupants, "personne hébergée", "personnes hébergées")}`);
+    } else {
+      const m = this.findMorgue(id);
+      const held = this.mortuaryRecords.filter((r) => r.mid === id && r.status !== "released").length;
+      if (held) out.push(`${compte(held, "corps", "corps")} au registre`);
+      if (m?.deployment) out.push("morgue mobile déployée (à replier)");
+    }
+    return out;
+  }
+
+  /** Tout ce qui empêche de retirer l'entité ; `undefined` si elle n'existe pas. */
+  async removalBlockers(kind: RemovableKind, id: string): Promise<string[] | undefined> {
+    if (!this.entityName(kind, id)) return undefined;
+    const out = this.ownBlockers(kind, id);
+    for (const guard of this.removalGuards) {
+      const reason = await guard(kind, id);
+      if (reason) out.push(reason);
+    }
+    return out;
+  }
+
+  private entityName(kind: RemovableKind, id: string): string | undefined {
+    switch (kind) {
+      case "unit":
+        return this.findUnit(id)?.nom;
+      case "hospital":
+        return this.findHospital(id)?.nom;
+      case "shelter":
+        return this.findShelter(id)?.nom;
+      case "morgue":
+        return this.findMorgue(id)?.nom;
+    }
+  }
+
+  /**
+   * Retire une entité du réseau — seulement vide et libre : ni engagée sur un
+   * incident ouvert, ni tenant encore des personnes, des véhicules, du
+   * matériel, des patients, des hébergés ou des corps, ni sous la
+   * responsabilité d'un compte. Le refus dit tout ce qui reste à faire. Les
+   * services d'un hôpital partent avec lui ; son identifiant n'est jamais
+   * réattribué ; le fil le dit.
+   */
+  async removeEntity(kind: RemovableKind, id: string, actor: string): Promise<RemovalOutcome> {
+    const blockers = await this.removalBlockers(kind, id);
+    if (blockers === undefined) return { missing: true };
+    if (blockers.length > 0) return { blockers };
+    // Relu APRÈS les gardes (qui peuvent attendre) : l'entité a pu partir entre-temps.
+    const nom = this.entityName(kind, id);
+    if (!nom) return { missing: true };
+    const drop = <T extends { id: string }>(rows: T[]) => rows.splice(0, rows.length, ...rows.filter((r) => r.id !== id));
+    const label = { unit: "Unité retirée du réseau", hospital: "Établissement retiré du réseau", shelter: "Abri fermé et retiré", morgue: "Site mortuaire retiré" }[kind];
+    if (kind === "unit") drop(this.units);
+    if (kind === "hospital") {
+      drop(this.hospitals);
+      this.wards.splice(0, this.wards.length, ...this.wards.filter((w) => w.hid !== id));
+    }
+    if (kind === "shelter") drop(this.shelters);
+    if (kind === "morgue") drop(this.morgues);
+    this.retired.add(id);
+    this.writeFeed(`${label} : ${nom} (par ${actor})`, "bg-slate-500");
+    this.persist();
+    return { removed: { id, nom } };
+  }
+
+  /**
+   * Prochain numéro d'identifiant : un de plus que le plus grand nombre lu
+   * dans les identifiants de la collection et dans ceux des entités retirées
+   * de même préfixe — un identifiant retiré n'est jamais réattribué.
+   */
+  private nextNumber(ids: readonly string[], prefix: string): number {
+    const all = [...ids, ...[...this.retired].filter((id) => id.startsWith(prefix))];
+    return Math.max(0, ...all.map((id) => parseInt(id.replace(/\D/g, ""), 10) || 0)) + 1;
+  }
+
   private async usedElsewhere(kind: DemoEntityKind, id: string): Promise<boolean> {
     for (const fn of this.usages) if (await fn(kind, id)) return true;
     return false;
@@ -672,6 +811,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       equipment: this.equipment,
       feed: this.feed,
       posts: this.posts,
+      retired: [...this.retired],
     });
   }
   // --- région d'une entité ------------------------------------------------------
@@ -1169,7 +1309,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   /** Crée une unité (id séquentiel U<n>) et trace l'événement dans le fil. */
   createUnit(input: Omit<Unit, "id" | "cmdt"> & { cmdt?: string }): Unit {
-    const n = Math.max(0, ...this.units.map((u) => parseInt(u.id.replace(/\D/g, ""), 10) || 0)) + 1;
+    const n = this.nextNumber(this.units.map((u) => u.id), "U");
     // Le commandant n'est plus saisi à la création : c'est le compte
     // « responsable d'unité » affecté à l'unité qui le désigne. Un tiret tant
     // qu'aucun n'est affecté — jamais un nom inventé.
@@ -1201,7 +1341,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // La typologie décide de la capacité — et refuse ce qui ne tient pas.
     const typo = resolveShelterTypology(input);
     if (!typo.ok) throw new BadRequestException(typo.reason);
-    const n = Math.max(0, ...this.shelters.map((x) => parseInt(x.id.replace(/\D/g, ""), 10) || 0)) + 1;
+    const n = this.nextNumber(this.shelters.map((x) => x.id), "AB-");
     const shelter: Shelter = {
       id: `AB-${String(n).padStart(2, "0")}`,
       nom: input.nom,
@@ -1259,7 +1399,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   /** Crée un hôpital (id séquentiel H<n>) — occupation initiale à zéro. */
   createHospital(input: Omit<Hospital, "id" | "occ" | "reaOcc">): Hospital {
-    const n = Math.max(0, ...this.hospitals.map((h) => parseInt(h.id.replace(/\D/g, ""), 10) || 0)) + 1;
+    const n = this.nextNumber(this.hospitals.map((h) => h.id), "H");
     // `kind` par défaut : militaire — le réseau de commandement historique.
     const hosp: Hospital = { ...input, kind: input.kind ?? "mil", id: `H${n}`, occ: 0, reaOcc: 0 };
     this.hospitals.push(hosp);
@@ -1701,7 +1841,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const hospital = input.hospitalId ? this.hospitals.find((h) => h.id === input.hospitalId) : undefined;
     if (input.hospitalId && !hospital) return { error: `Établissement introuvable : ${input.hospitalId}.` };
     let n = this.morgues.filter((m) => m.kind !== "mobile").length + 1;
-    while (this.morgues.some((m) => m.id === `M${n}`)) n++;
+    while (this.morgues.some((m) => m.id === `M${n}`) || this.retired.has(`M${n}`)) n++;
     // Le code des références : trois lettres de la ville, sans accents, uniques.
     const base = input.ville.normalize("NFD").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 3).padEnd(3, "X");
     let code = base;

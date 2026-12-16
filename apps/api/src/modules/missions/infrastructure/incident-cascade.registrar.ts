@@ -16,6 +16,9 @@ import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 
+/** États d'une boucle qui attend encore quelque chose de son destinataire. */
+const OPEN_STATES = new Set(["issued", "accepted", "in_progress"]);
+
 @Injectable()
 export class IncidentCascadeRegistrar implements OnModuleInit {
   private readonly logger = new Logger("MissionCascade");
@@ -44,6 +47,12 @@ export class IncidentCascadeRegistrar implements OnModuleInit {
     this.domain.registerDemoUsage(async (kind, id) => {
       const missions = await this.missions.list(kind === "incident" ? { incidentId: id } : {});
       return kind === "incident" ? missions.length > 0 : missions.some((m) => m.from.entity === id || m.to.entity === id);
+    });
+    // Une entité qu'une boucle ouverte attend (ordre, demande, transfert) ne
+    // se retire pas : la boucle resterait sans destinataire (ADR 0032).
+    this.domain.registerRemovalGuard(async (_kind, id) => {
+      const open = (await this.missions.list({})).filter((m) => OPEN_STATES.has(m.state) && (m.from.entity === id || m.to.entity === id)).length;
+      return open > 0 ? `${open} boucle${open > 1 ? "s" : ""} ouverte${open > 1 ? "s" : ""} (ordre, demande ou transfert) à clore` : undefined;
     });
   }
 }

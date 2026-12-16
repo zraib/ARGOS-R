@@ -5,7 +5,8 @@
 import type { DomainService } from "@/modules/domain/domain.service";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
-import type { RosterClock, RosterDirectory, RosterEvents, RosterUnit, RosterUnits } from "@/modules/roster/ports/roster.ports";
+import type { HolderKind } from "@/modules/roster/domain/roster";
+import type { RosterClock, RosterDirectory, RosterEvents, RosterHolder, RosterHolders } from "@/modules/roster/ports/roster.ports";
 
 /** Nom affiché d'un compte : « grade nom » tel que le registre le tient. */
 export class UsersDirectory implements RosterDirectory {
@@ -22,26 +23,49 @@ export class UsersDirectory implements RosterDirectory {
   }
 }
 
-/** Les unités tenues par le domaine. */
-export class DomainUnits implements RosterUnits {
-  constructor(private readonly domain: Pick<DomainService, "findUnit" | "listUnits">) {}
+/** Les entités tenues par le domaine : unités, hôpitaux, abris, sites mortuaires. */
+export class DomainHolders implements RosterHolders {
+  constructor(
+    private readonly domain: Pick<DomainService, "findUnit" | "listUnits" | "findHospital" | "listHospitals" | "findShelter" | "listShelters" | "findMorgue" | "listMorgues">,
+  ) {}
 
-  find(unitId: string): RosterUnit | undefined {
-    const u = this.domain.findUnit(unitId);
-    return u ? { id: u.id, name: u.nom, declared: u.eff } : undefined;
+  find(kind: HolderKind, id: string): RosterHolder | undefined {
+    switch (kind) {
+      case "unit": {
+        const u = this.domain.findUnit(id);
+        return u && { kind, id: u.id, name: u.nom, declared: u.eff, city: u.ville };
+      }
+      case "hospital": {
+        const h = this.domain.findHospital(id);
+        return h && { kind, id: h.id, name: h.nom, declared: h.staff, city: h.ville };
+      }
+      case "shelter": {
+        const s = this.domain.findShelter(id);
+        return s && { kind, id: s.id, name: s.nom, declared: s.staff, city: s.ville };
+      }
+      case "morgue": {
+        const m = this.domain.findMorgue(id);
+        return m && { kind, id: m.id, name: m.nom, declared: m.staff, city: m.ville };
+      }
+    }
   }
 
-  list(): RosterUnit[] {
-    return this.domain.listUnits().map((u) => ({ id: u.id, name: u.nom, declared: u.eff }));
+  list(kind?: HolderKind): RosterHolder[] {
+    const out: RosterHolder[] = [];
+    if (!kind || kind === "unit") for (const u of this.domain.listUnits()) out.push({ kind: "unit", id: u.id, name: u.nom, declared: u.eff, city: u.ville });
+    if (!kind || kind === "hospital") for (const h of this.domain.listHospitals()) out.push({ kind: "hospital", id: h.id, name: h.nom, declared: h.staff, city: h.ville });
+    if (!kind || kind === "shelter") for (const s of this.domain.listShelters()) out.push({ kind: "shelter", id: s.id, name: s.nom, declared: s.staff, city: s.ville });
+    if (!kind || kind === "morgue") for (const m of this.domain.listMorgues()) out.push({ kind: "morgue", id: m.id, name: m.nom, declared: m.staff, city: m.ville });
+    return out;
   }
 }
 
-/** Un événement temps réel : les postes qui montrent ces unités relisent leur liste et leur parc. */
+/** Un événement temps réel : les postes qui montrent ces entités relisent leur liste et leur parc. */
 export class RealtimeRosterEvents implements RosterEvents {
   constructor(private readonly realtime?: Pick<RealtimeService, "emit">) {}
 
-  changed(unitIds: string[]): void {
-    this.realtime?.emit({ kind: "roster", unitIds });
+  changed(holderIds: string[]): void {
+    this.realtime?.emit({ kind: "roster", holderIds });
   }
 }
 

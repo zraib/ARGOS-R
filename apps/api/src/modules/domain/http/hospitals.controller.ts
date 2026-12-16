@@ -16,6 +16,7 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { removalOutcome } from "@/modules/domain/http/removal";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -53,6 +54,17 @@ export class HospitalsController {
   // --- services de soins d'un établissement --------------------------------
   // Lecture ouverte à qui peut lire le réseau ; toute ÉCRITURE est cantonnée
   // à l'établissement dont le compte a la responsabilité (@RequireScope).
+
+  @Delete("hospitals/:id")
+  @ApiReturns("Ok")
+  @RequirePermission("hospinet:archive")
+  @ApiOperation({
+    summary: "Retirer un établissement du réseau (audité) — seulement vide et libre",
+    description: "409 tant qu'il a des lits occupés ou réservés, un hôpital de campagne ouvert, un site mortuaire rattaché, des personnes ou des véhicules inscrits, un engagement sur un incident ouvert, ou un compte responsable. Ses services partent avec lui.",
+  })
+  async removeHospital(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    return removalOutcome(await this.domain.removeEntity("hospital", id, user.username), "Établissement", id);
+  }
 
   @Get("hospitals/:id/wards")
   @ApiReturns("HospitalWard", { array: true })

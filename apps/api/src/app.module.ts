@@ -34,6 +34,7 @@ import { TransportModule } from "@/modules/transport/transport.module";
 import { VoiceModule } from "@/modules/voice/voice.module";
 import { PlansModule } from "@/modules/plans/plans.module";
 import { TriageModule } from "@/modules/triage/triage.module";
+import { EngagementsModule } from "@/modules/engagements/engagements.module";
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { TriageModule } from "@/modules/triage/triage.module";
     FieldHospitalsModule,
     TransportModule,
     VoiceModule,
+    EngagementsModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis

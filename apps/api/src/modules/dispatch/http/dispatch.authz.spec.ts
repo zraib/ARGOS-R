@@ -68,12 +68,12 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     await base().get("/api/dispatch/queue").set(await auth("admin")).expect(404);
   });
 
-  it("lecture : administration, OPCOM, TACOM et cellule bleue ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "opcom", "tacom", "bluecell"]) {
+  it("lecture : administration, OPCOM, TACOM, cellules bleue et verte ; les autres reçoivent 403", async () => {
+    for (const role of ["admin", "opcom", "tacom", "bluecell", "greencell"]) {
       const res = await base().get("/api/dispatch/needs").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.needs)).toBe(true);
     }
-    for (const role of ["strategic", "greencell", "resp_unit", "resp_hospital", "wali"]) {
+    for (const role of ["strategic", "orangecell", "resp_unit", "resp_hospital", "wali"]) {
       await base().get("/api/dispatch/needs").set(await auth(role)).expect(403);
     }
   });

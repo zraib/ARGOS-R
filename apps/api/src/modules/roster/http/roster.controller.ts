@@ -1,19 +1,24 @@
 // ============================================================================
 // IRIS — adaptateur HTTP de la liste nominative et du parc de véhicules
 //
-// Les routes portent l'identifiant de l'UNITÉ : le ScopeGuard cantonne un
-// responsable à la sienne sans connaître la fiche, comme pour le parc
-// d'équipement.
+// Une même forme de routes pour les quatre natures d'entité (ADR 0032) :
+//   /units/:holderId/members|vehicles      unités
+//   /hospitals/:holderId/members|vehicles  hôpitaux
+//   /shelters/:holderId/members|vehicles   abris
+//   /morgues/:holderId/members|vehicles    sites mortuaires
+// Les routes portent l'identifiant de l'ENTITÉ : le ScopeGuard cantonne un
+// responsable à la sienne sans connaître la fiche.
 //
-// Liste nominative : module `personnel` de la matrice. Lire : `personnel:view`
-// (un Responsable Unité ne lit que celle de SON unité : ce sont des noms) ;
-// inscrire : `personnel:create` ; modifier ou muter : `personnel:update` ;
-// retirer : `personnel:archive`.
-//
-// Parc de véhicules : module `equipment`, comme le parc d'équipement de
-// l'unité. Lire : `equipment:view` ; inscrire, modifier, réaffecter,
-// retirer : `equipment:create`, `:update`, `:archive`, dans SON parc pour un
-// Responsable Équipement.
+// Les droits suivent le module de l'entité dans la matrice :
+//   - unité : liste nominative au module `personnel` (un Responsable Unité ne
+//     lit que celle de SON unité : ce sont des noms) ; véhicules au module
+//     `equipment`, comme le parc d'équipement (le Responsable Équipement écrit
+//     dans SON parc) ;
+//   - hôpital : `hospinet` (le Responsable Hôpital tient SON établissement) ;
+//   - abri : `shelters` (le Responsable Abri, SON abri) ;
+//   - site mortuaire : `morgue` (le Responsable Morgue, SON site).
+// Lire : `:view` ; inscrire : `:create` ; modifier, muter : `:update` ;
+// retirer : `:archive`.
 //
 // L'auteur est le compte de la session, l'heure celle du serveur. Les
 // écritures sont journalisées par l'intercepteur d'audit global.
@@ -31,25 +36,26 @@ import {
   Param,
   Patch,
   Post,
+  type Type,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiBearerAuth, ApiExtension, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import type { Permission } from "@/shared/permissions";
-import { responsibilityOfRole } from "@/shared/responsibilities";
+import type { Feature, Permission } from "@/shared/permissions";
+import { responsibilityOfRole, type ResponsibilityKind } from "@/shared/responsibilities";
 import { RosterService, type MembersView, type RosterReader, type VehiclesView } from "@/modules/roster/application/roster.service";
-import { RosterConflictError, RosterNotFoundError, RosterValidationError } from "@/modules/roster/domain/roster";
+import { RosterConflictError, RosterNotFoundError, RosterValidationError, type HolderKind } from "@/modules/roster/domain/roster";
 import { MemberChangeDto, NewMemberDto, NewVehicleDto, VehicleChangeDto } from "@/modules/roster/http/dto";
 
-function holds(user: AuthUser, permission: Permission): boolean {
+export function holds(user: AuthUser, permission: Permission): boolean {
   return user.permissions === "*" || user.permissions.includes(permission);
 }
 
 /** Erreurs du domaine → codes HTTP. */
-function run<T>(fn: () => T): T {
+export function run<T>(fn: () => T): T {
   try {
     return fn();
   } catch (e) {
@@ -60,125 +66,164 @@ function run<T>(fn: () => T): T {
   }
 }
 
-const REGISTERS = {
-  members: { module: "personnel", scope: "unit" },
-  vehicles: { module: "equipment", scope: "equipment" },
-} as const;
-
-@ApiTags("roster")
-@ApiBearerAuth()
-@Controller("units/:unitId")
-export class RosterController {
-  constructor(private readonly roster: RosterService) {}
-
-  /**
-   * Ce que le compte peut faire sur CETTE unité : le droit de la matrice, et,
-   * pour un responsable de cette nature, seulement s'il s'agit de la sienne.
-   */
-  private readerOf(user: AuthUser, unitId: string, register: keyof typeof REGISTERS): RosterReader {
-    const { module, scope } = REGISTERS[register];
-    const mine = responsibilityOfRole(user.role) !== scope || user.scope?.[scope] === unitId;
-    return {
-      username: user.username,
-      canAdd: mine && holds(user, `${module}:create` as Permission),
-      canEdit: mine && holds(user, `${module}:update` as Permission),
-      canRemove: mine && holds(user, `${module}:archive` as Permission),
-    };
-  }
-
-  // --- liste nominative ----------------------------------------------------------
-
-  @Get("members")
-  @ApiReturns("MembersView")
-  @RequirePermission("personnel:view")
-  @RequireScope("unit", "unitId")
-  @ApiOperation({
-    summary: "Liste nominative d'une unité (personnes, disponibilités, historique) — un Responsable Unité ne lit que la sienne",
-  })
-  members(@Param("unitId") unitId: string, @CurrentUser() user: AuthUser): MembersView {
-    return run(() => this.roster.members(unitId, this.readerOf(user, unitId, "members")));
-  }
-
-  @Post("members")
-  @HttpCode(201)
-  @ApiReturns("MembersView", { status: 201 })
-  @RequirePermission("personnel:create")
-  @RequireScope("unit", "unitId")
-  @ApiOperation({ summary: "Inscrire une personne dans la liste nominative d'une unité", description: "409 si le matricule figure déjà dans la station." })
-  addMember(@Param("unitId") unitId: string, @Body() dto: NewMemberDto, @CurrentUser() user: AuthUser): MembersView {
-    return run(() => this.roster.addMember(unitId, dto, this.readerOf(user, unitId, "members")));
-  }
-
-  @Patch("members/:memberId")
-  @ApiReturns("MembersView")
-  @RequirePermission("personnel:update")
-  @RequireScope("unit", "unitId")
-  @ApiOperation({
-    summary: "Modifier une personne : ses champs, sa disponibilité, ou la muter dans une autre unité (`unitId`)",
-    description: "Rend la liste de l'unité de la route. 404 si la personne n'est pas dans cette unité ou si l'unité de mutation est inconnue ; 409 si le matricule est pris.",
-  })
-  updateMember(
-    @Param("unitId") unitId: string,
-    @Param("memberId") memberId: string,
-    @Body() dto: MemberChangeDto,
-    @CurrentUser() user: AuthUser,
-  ): MembersView {
-    return run(() => this.roster.updateMember(unitId, memberId, dto, this.readerOf(user, unitId, "members")));
-  }
-
-  @Delete("members/:memberId")
-  @ApiReturns("MembersView")
-  @RequirePermission("personnel:archive")
-  @RequireScope("unit", "unitId")
-  @ApiOperation({ summary: "Retirer une personne de la liste nominative" })
-  removeMember(@Param("unitId") unitId: string, @Param("memberId") memberId: string, @CurrentUser() user: AuthUser): MembersView {
-    return run(() => this.roster.removeMember(unitId, memberId, this.readerOf(user, unitId, "members")));
-  }
-
-  // --- parc de véhicules -----------------------------------------------------------
-
-  @Get("vehicles")
-  @ApiReturns("VehiclesView")
-  @RequirePermission("equipment:view")
-  @ApiOperation({ summary: "Parc de véhicules d'une unité (immatriculations, états, historique)" })
-  vehicles(@Param("unitId") unitId: string, @CurrentUser() user: AuthUser): VehiclesView {
-    return run(() => this.roster.vehicles(unitId, this.readerOf(user, unitId, "vehicles")));
-  }
-
-  @Post("vehicles")
-  @HttpCode(201)
-  @ApiReturns("VehiclesView", { status: 201 })
-  @RequirePermission("equipment:create")
-  @RequireScope("equipment", "unitId")
-  @ApiOperation({ summary: "Inscrire un véhicule dans le parc d'une unité — dans SON parc pour un Responsable Équipement", description: "409 si l'immatriculation figure déjà dans un parc." })
-  @ApiResponse({ status: 403, description: "Responsable Équipement : ce n'est pas son parc, ou aucun parc ne lui est affecté." })
-  addVehicle(@Param("unitId") unitId: string, @Body() dto: NewVehicleDto, @CurrentUser() user: AuthUser): VehiclesView {
-    return run(() => this.roster.addVehicle(unitId, dto, this.readerOf(user, unitId, "vehicles")));
-  }
-
-  @Patch("vehicles/:vehicleId")
-  @ApiReturns("VehiclesView")
-  @RequirePermission("equipment:update")
-  @RequireScope("equipment", "unitId")
-  @ApiOperation({
-    summary: "Modifier un véhicule : ses champs, son état, ou le réaffecter au parc d'une autre unité (`unitId`)",
-    description: "Rend le parc de l'unité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'unité de réaffectation est inconnue ; 409 si l'immatriculation est prise.",
-  })
-  updateVehicle(
-    @Param("unitId") unitId: string,
-    @Param("vehicleId") vehicleId: string,
-    @Body() dto: VehicleChangeDto,
-    @CurrentUser() user: AuthUser,
-  ): VehiclesView {
-    return run(() => this.roster.updateVehicle(unitId, vehicleId, dto, this.readerOf(user, unitId, "vehicles")));
-  }
-
-  @Delete("vehicles/:vehicleId")
-  @ApiReturns("VehiclesView")
-  @RequirePermission("equipment:archive")
-  @RequireScope("equipment", "unitId")
-  @ApiOperation({ summary: "Retirer un véhicule du parc" })
-  removeVehicle(@Param("unitId") unitId: string, @Param("vehicleId") vehicleId: string, @CurrentUser() user: AuthUser): VehiclesView {
-    return run(() => this.roster.removeVehicle(unitId, vehicleId, this.readerOf(user, unitId, "vehicles")));
-  }
+/** Un registre d'une nature d'entité : le module de la matrice qui le garde et la portée d'un responsable. */
+interface Register {
+  module: Feature;
+  scope: ResponsibilityKind;
 }
+
+interface HolderDef {
+  kind: HolderKind;
+  /** Segment de route de l'entité. */
+  path: string;
+  /** Nom du contrôleur (identifiants d'opération du contrat). */
+  name: string;
+  /** Libellé dans la documentation. */
+  label: string;
+  members: Register;
+  vehicles: Register;
+}
+
+export const HOLDER_DEFS: readonly HolderDef[] = [
+  { kind: "unit", path: "units", name: "UnitRosterController", label: "d'une unité", members: { module: "personnel", scope: "unit" }, vehicles: { module: "equipment", scope: "equipment" } },
+  { kind: "hospital", path: "hospitals", name: "HospitalRosterController", label: "d'un hôpital", members: { module: "hospinet", scope: "hospital" }, vehicles: { module: "hospinet", scope: "hospital" } },
+  { kind: "shelter", path: "shelters", name: "ShelterRosterController", label: "d'un abri", members: { module: "shelters", scope: "shelter" }, vehicles: { module: "shelters", scope: "shelter" } },
+  { kind: "morgue", path: "morgues", name: "MorgueRosterController", label: "d'un site mortuaire", members: { module: "morgue", scope: "morgue" }, vehicles: { module: "morgue", scope: "morgue" } },
+];
+
+const perm = (r: Register, action: "view" | "create" | "update" | "archive") => `${r.module}:${action}` as Permission;
+
+/**
+ * Ce que le compte peut faire sur CETTE entité : le droit de la matrice, et,
+ * pour un responsable de cette nature, seulement s'il s'agit de la sienne.
+ */
+export function readerOf(user: AuthUser, holderId: string, register: Register): RosterReader {
+  const mine = responsibilityOfRole(user.role) !== register.scope || user.scope?.[register.scope] === holderId;
+  return {
+    username: user.username,
+    canAdd: mine && holds(user, perm(register, "create")),
+    canEdit: mine && holds(user, perm(register, "update")),
+    canRemove: mine && holds(user, perm(register, "archive")),
+  };
+}
+
+/** Le contrôleur d'une nature d'entité : mêmes routes, droits de son module. */
+function rosterController(def: HolderDef): Type<unknown> {
+  const { kind, members: M, vehicles: V } = def;
+
+  @ApiTags("roster")
+  @ApiBearerAuth()
+  @Controller(`${def.path}/:holderId`)
+  class HolderRosterController {
+    constructor(readonly roster: RosterService) {}
+
+    // --- liste nominative ----------------------------------------------------------
+
+    @Get("members")
+    @ApiReturns("MembersView")
+    @RequirePermission(perm(M, "view"))
+    @ApiExtension("x-permission", perm(M, "view"))
+    @RequireScope(M.scope, "holderId")
+    @ApiOperation({ summary: `Liste nominative ${def.label} (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne` })
+    members(@Param("holderId") holderId: string, @CurrentUser() user: AuthUser): MembersView {
+      return run(() => this.roster.members(kind, holderId, readerOf(user, holderId, M)));
+    }
+
+    @Post("members")
+    @HttpCode(201)
+    @ApiReturns("MembersView", { status: 201 })
+    @RequirePermission(perm(M, "create"))
+    @ApiExtension("x-permission", perm(M, "create"))
+    @RequireScope(M.scope, "holderId")
+    @ApiOperation({ summary: `Inscrire une personne dans la liste nominative ${def.label}`, description: "409 si le matricule figure déjà dans la station." })
+    addMember(@Param("holderId") holderId: string, @Body() dto: NewMemberDto, @CurrentUser() user: AuthUser): MembersView {
+      return run(() => this.roster.addMember(kind, holderId, dto, readerOf(user, holderId, M)));
+    }
+
+    @Patch("members/:memberId")
+    @ApiReturns("MembersView")
+    @RequirePermission(perm(M, "update"))
+    @ApiExtension("x-permission", perm(M, "update"))
+    @RequireScope(M.scope, "holderId")
+    @ApiOperation({
+      summary: `Modifier une personne ${def.label} : ses champs, sa disponibilité, ou la muter dans une entité de même nature (\`holderId\`)`,
+      description: "Rend la liste de l'entité de la route. 404 si la personne n'est pas dans cette entité ou si l'entité de mutation est inconnue ; 409 si le matricule est pris ou si la personne est engagée (disponibilité, mutation).",
+    })
+    updateMember(
+      @Param("holderId") holderId: string,
+      @Param("memberId") memberId: string,
+      @Body() dto: MemberChangeDto,
+      @CurrentUser() user: AuthUser,
+    ): MembersView {
+      return run(() => this.roster.updateMember(kind, holderId, memberId, dto, readerOf(user, holderId, M)));
+    }
+
+    @Delete("members/:memberId")
+    @ApiReturns("MembersView")
+    @RequirePermission(perm(M, "archive"))
+    @ApiExtension("x-permission", perm(M, "archive"))
+    @RequireScope(M.scope, "holderId")
+    @ApiOperation({ summary: `Retirer une personne de la liste nominative ${def.label}`, description: "409 si la personne est engagée sur un incident." })
+    removeMember(@Param("holderId") holderId: string, @Param("memberId") memberId: string, @CurrentUser() user: AuthUser): MembersView {
+      return run(() => this.roster.removeMember(kind, holderId, memberId, readerOf(user, holderId, M)));
+    }
+
+    // --- parc de véhicules -----------------------------------------------------------
+
+    @Get("vehicles")
+    @ApiReturns("VehiclesView")
+    @RequirePermission(perm(V, "view"))
+    @ApiExtension("x-permission", perm(V, "view"))
+    @ApiOperation({ summary: `Parc de véhicules ${def.label} (immatriculations, états, engagements, historique)` })
+    vehicles(@Param("holderId") holderId: string, @CurrentUser() user: AuthUser): VehiclesView {
+      return run(() => this.roster.vehicles(kind, holderId, readerOf(user, holderId, V)));
+    }
+
+    @Post("vehicles")
+    @HttpCode(201)
+    @ApiReturns("VehiclesView", { status: 201 })
+    @RequirePermission(perm(V, "create"))
+    @ApiExtension("x-permission", perm(V, "create"))
+    @RequireScope(V.scope, "holderId")
+    @ApiOperation({ summary: `Inscrire un véhicule dans le parc ${def.label} — dans SON entité pour un responsable`, description: "409 si l'immatriculation figure déjà dans un parc." })
+    @ApiResponse({ status: 403, description: "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée." })
+    addVehicle(@Param("holderId") holderId: string, @Body() dto: NewVehicleDto, @CurrentUser() user: AuthUser): VehiclesView {
+      return run(() => this.roster.addVehicle(kind, holderId, dto, readerOf(user, holderId, V)));
+    }
+
+    @Patch("vehicles/:vehicleId")
+    @ApiReturns("VehiclesView")
+    @RequirePermission(perm(V, "update"))
+    @ApiExtension("x-permission", perm(V, "update"))
+    @RequireScope(V.scope, "holderId")
+    @ApiOperation({
+      summary: `Modifier un véhicule ${def.label} : ses champs, son état, ou le réaffecter à une entité de même nature (\`holderId\`)`,
+      description: "Rend le parc de l'entité de la route. 404 si le véhicule n'est pas dans ce parc ou si l'entité de réaffectation est inconnue ; 409 si l'immatriculation est prise ou si le véhicule est engagé (état, réaffectation).",
+    })
+    updateVehicle(
+      @Param("holderId") holderId: string,
+      @Param("vehicleId") vehicleId: string,
+      @Body() dto: VehicleChangeDto,
+      @CurrentUser() user: AuthUser,
+    ): VehiclesView {
+      return run(() => this.roster.updateVehicle(kind, holderId, vehicleId, dto, readerOf(user, holderId, V)));
+    }
+
+    @Delete("vehicles/:vehicleId")
+    @ApiReturns("VehiclesView")
+    @RequirePermission(perm(V, "archive"))
+    @ApiExtension("x-permission", perm(V, "archive"))
+    @RequireScope(V.scope, "holderId")
+    @ApiOperation({ summary: `Retirer un véhicule du parc ${def.label}`, description: "409 si le véhicule est engagé sur un incident." })
+    removeVehicle(@Param("holderId") holderId: string, @Param("vehicleId") vehicleId: string, @CurrentUser() user: AuthUser): VehiclesView {
+      return run(() => this.roster.removeVehicle(kind, holderId, vehicleId, readerOf(user, holderId, V)));
+    }
+  }
+
+  // Le contrat nomme chaque opération par son contrôleur : un nom par nature d'entité.
+  Object.defineProperty(HolderRosterController, "name", { value: def.name });
+  return HolderRosterController;
+}
+
+/** Les quatre contrôleurs, dans l'ordre des natures d'entité. */
+export const ROSTER_CONTROLLERS: Type<unknown>[] = HOLDER_DEFS.map(rosterController);

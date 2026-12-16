@@ -1,0 +1,27 @@
+// ============================================================================
+// IRIS — un établissement qui a un hôpital de campagne ouvert ne se retire pas
+//
+// L'hôpital de campagne resterait rattaché à un établissement qui n'existe
+// plus (ADR 0032) : on le replie d'abord. Le domaine ne connaît pas ce module ;
+// c'est lui qui s'inscrit à la garde de retrait du domaine au démarrage.
+// ============================================================================
+
+import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { DomainService } from "@/modules/domain/domain.service";
+import { FieldHospitalsService } from "@/modules/field-hospitals/application/field-hospitals.service";
+
+@Injectable()
+export class FieldHospitalsRegistrar implements OnModuleInit {
+  constructor(
+    private readonly domain: DomainService,
+    private readonly field: FieldHospitalsService,
+  ) {}
+
+  onModuleInit(): void {
+    this.domain.registerRemovalGuard((kind, id) => {
+      if (kind !== "hospital") return undefined;
+      const open = this.field.network().filter((f) => f.hid === id).length;
+      return open > 0 ? `${open} hôpita${open > 1 ? "ux" : "l"} de campagne ouvert${open > 1 ? "s" : ""} à replier` : undefined;
+    });
+  }
+}

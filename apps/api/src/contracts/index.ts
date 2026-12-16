@@ -91,6 +91,13 @@ import type { AnalyticsView } from "@/modules/analytics/application/analytics.se
 import type { DispatchBoardView } from "@/modules/dispatch/application/dispatch.service";
 import type { InventoryBoardView } from "@/modules/inventory/application/inventory.service";
 import type { MembersView, VehiclesView } from "@/modules/roster/application/roster.service";
+import type {
+  EngagementsBoardView,
+  MeansDirectoryView,
+  PeopleDirectoryView,
+  PersonProfileView,
+  VehicleProfileView,
+} from "@/modules/engagements/application/engagements.service";
 import type { FieldBoardView, FieldHospital } from "@/modules/field-hospitals/application/field-hospitals.service";
 import type { TransportBoardView, TransportMovement } from "@/modules/transport/application/transport.service";
 import type { CopilotStreamEvent } from "@/modules/assistant/application/copilot.service";
@@ -140,7 +147,9 @@ export interface ContractTypes {
   HospitalWard: HospitalWard;
   IcsBoardView: IcsBoardView;
   DispatchBoardView: DispatchBoardView;
+  EngagementsBoardView: EngagementsBoardView;
   InventoryBoardView: InventoryBoardView;
+  MeansDirectoryView: MeansDirectoryView;
   MembersView: MembersView;
   VehiclesView: VehiclesView;
   FieldBoardView: FieldBoardView;
@@ -165,6 +174,8 @@ export interface ContractTypes {
   OrsecBoardView: OrsecBoardView;
   OwnProfile: OwnProfile;
   PermissionName: PermissionName;
+  PeopleDirectoryView: PeopleDirectoryView;
+  PersonProfileView: PersonProfileView;
   PlansRegisterView: PlansRegisterView;
   PlumeView: PlumeView;
   Presence: Presence;
@@ -199,6 +210,7 @@ export interface ContractTypes {
   Unit: Unit;
   UpdatedProfile: UpdatedProfile;
   UserDeleted: UserDeleted;
+  VehicleProfileView: VehicleProfileView;
   WeatherCity: WeatherCity;
   WeatherForecastAnswer: WeatherForecastAnswer;
   WeatherGridSeries: WeatherGridSeries;

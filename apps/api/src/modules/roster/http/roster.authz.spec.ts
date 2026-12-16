@@ -1,6 +1,7 @@
 // ============================================================================
 // IRIS — liste nominative et parc de véhicules via HTTP : qui lit, qui
-// inscrit, sur quelle unité, et ce que devient la fiche
+// inscrit, dans quelle entité (unité, hôpital, abri, morgue), et ce que
+// devient la fiche
 // ============================================================================
 
 import "reflect-metadata";
@@ -19,8 +20,10 @@ interface Event {
 }
 interface Card {
   id: string;
-  unitId: string;
+  holderKind: string;
+  holderId: string;
   status: string;
+  engagement: { engagementId: string; incidentId: string } | null;
   note: string;
   history: Event[];
   seeded?: boolean;
@@ -28,18 +31,21 @@ interface Card {
 interface Member extends Card {
   matricule: string;
   nom: string;
+  category: string;
+  skills: string[];
 }
 interface Vehicle extends Card {
   plate: string;
   kind: string;
 }
 interface Rights {
-  unitId: string;
-  unitName: string;
+  holderKind: string;
+  holderId: string;
+  holderName: string;
   canAdd: boolean;
   canEdit: boolean;
   canRemove: boolean;
-  units: { unitId: string; name: string }[];
+  holders: { id: string; name: string }[];
 }
 type Members = Rights & { declared: number; members: Member[] };
 type Vehicles = Rights & { vehicles: Vehicle[] };
@@ -87,21 +93,24 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     expect(catalog.body).not.toHaveProperty("roster");
   });
 
-  it("liste nominative : lue par qui tient le personnel, le Responsable Unité seulement pour la sienne", async () => {
-    for (const role of ["admin", "greencell"]) expect((await members(await auth(role), "U2")).members.length).toBeGreaterThan(0);
-    for (const role of ["opcom", "tacom", "bluecell", "strategic", "resp_equipment", "resp_hospital"]) await members(await auth(role), "U2", 403);
+  it("liste nominative : lue par qui tient ou engage le personnel, le Responsable Unité seulement pour la sienne", async () => {
+    for (const role of ["admin", "greencell", "opcom", "tacom", "bluecell"]) expect((await members(await auth(role), "U2")).members.length).toBeGreaterThan(0);
+    for (const role of ["strategic", "wali", "resp_equipment", "resp_hospital"]) await members(await auth(role), "U2", 403);
     const mine = await members(await unite(), "U2");
-    expect(mine).toMatchObject({ unitName: "3e Bataillon du Génie", declared: 365, canAdd: false, canEdit: false, canRemove: false });
+    expect(mine).toMatchObject({ holderKind: "unit", holderName: "3e Bataillon du Génie", declared: 365, canAdd: false, canEdit: false, canRemove: false });
     await members(await unite(), "U4", 403);
     // Un Responsable Unité sans unité affectée ne lit rien.
     await members(await auth("resp_unit"), "U2", 403);
     await members(await auth("admin"), "U99", 404);
   });
 
-  it("la démonstration : les personnes de l'unité, déployées d'abord, sans marqueur", async () => {
+  it("la démonstration : les personnes de l'unité, déployées d'abord (engagées au séisme), sans marqueur", async () => {
     const view = await members(await auth("greencell"), "U2");
-    expect(view.members.map((m) => m.matricule)).toEqual(["MLE-20604", "MLE-20560", "MLE-20958"]);
+    expect(view.members.map((m) => m.matricule)).toEqual(["MLE-20604", "MLE-20560", "MLE-21027", "MLE-20958"]);
     expect(view.members[0].history.at(-1)).toMatchObject({ kind: "status", to: "deployed" });
+    expect(view.members[0].engagement).toMatchObject({ incidentId: "INC-2616", engagementId: expect.stringMatching(/^AF-\d+$/) });
+    expect(view.members[2]).toMatchObject({ category: "technical", engagement: null });
+    expect(view.members[2].skills).toContain("Évaluation de bâtiments");
     expect(view.members.every((m) => m.seeded === undefined)).toBe(true);
     expect(view).toMatchObject({ canAdd: true, canEdit: true, canRemove: false });
     expect((await members(await auth("superadmin"), "U2")).canRemove).toBe(true);
@@ -111,7 +120,7 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     const vert = await auth("greencell", "cv.alaoui");
     const added = (await base().post("/api/units/U2/members").set(vert).send({ matricule: "mle-30001", nom: "K. Naciri", grade: "Sgt.", fonction: "Sapeur" }).expect(201)).body as Members;
     const k = added.members.find((m) => m.matricule === "MLE-30001")!;
-    expect(k).toMatchObject({ status: "available", unitId: "U2" });
+    expect(k).toMatchObject({ status: "available", holderKind: "unit", holderId: "U2", category: "rescue" });
     expect(k.history[0]).toMatchObject({ kind: "added", by: "cv.alaoui" });
     // Matricule déjà porté, casse ignorée : 409 ; saisie invalide : 400.
     await base().post("/api/units/U4/members").set(vert).send({ matricule: "MLE-30001", nom: "Autre" }).expect(409);
@@ -124,14 +133,16 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     }
 
     await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ status: "deployed" }).expect(200);
-    const moved = (await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ unitId: "U4" }).expect(200)).body as Members;
+    const moved = (await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ holderId: "U4" }).expect(200)).body as Members;
     expect(moved.members.some((m) => m.id === k.id)).toBe(false);
     const there = (await members(vert, "U4")).members.find((m) => m.id === k.id)!;
     expect(there.history.map((e) => e.kind)).toEqual(["added", "status", "transferred"]);
     expect(there.history[2]).toMatchObject({ fromName: "3e Bataillon du Génie", toName: "2e Groupe Logistique" });
     // Elle n'est plus dans U2 : par ce chemin, introuvable ; une unité inconnue aussi.
     await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ status: "rest" }).expect(404);
-    await base().patch(`/api/units/U4/members/${k.id}`).set(vert).send({ unitId: "U99" }).expect(404);
+    await base().patch(`/api/units/U4/members/${k.id}`).set(vert).send({ holderId: "U99" }).expect(404);
+    // L'ancien nom du champ n'est plus accepté.
+    await base().patch(`/api/units/U4/members/${k.id}`).set(vert).send({ unitId: "U2" }).expect(400);
     await base().patch(`/api/units/U4/members/${k.id}`).set(vert).send({}).expect(400);
 
     // Retirer une fiche : le Super Administrateur seul.
@@ -159,14 +170,50 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     await base().post("/api/units/U2/vehicles").set(p).send({ plate: "21-9003" }).expect(400);
     await base().post("/api/units/U2/vehicles").set(await auth("opcom")).send({ plate: "21-9004", kind: "light" }).expect(403);
 
-    const engaged = (await base().patch(`/api/units/U2/vehicles/${v.id}`).set(p).send({ status: "engaged" }).expect(200)).body as Vehicles;
-    expect(engaged.vehicles.find((x) => x.id === v.id)?.history.at(-1)).toMatchObject({ kind: "status", to: "engaged" });
+    const parked = (await base().patch(`/api/units/U2/vehicles/${v.id}`).set(p).send({ status: "maintenance" }).expect(200)).body as Vehicles;
+    expect(parked.vehicles.find((x) => x.id === v.id)?.history.at(-1)).toMatchObject({ kind: "status", to: "maintenance" });
     // Il réaffecte un véhicule de SON parc vers un autre ; il ne retire rien (droit d'archiver).
-    await base().patch(`/api/units/U2/vehicles/${v.id}`).set(p).send({ unitId: "U5" }).expect(200);
+    await base().patch(`/api/units/U2/vehicles/${v.id}`).set(p).send({ holderId: "U5" }).expect(200);
     expect((await vehicles(p, "U5")).vehicles.some((x) => x.id === v.id)).toBe(true);
     await base().patch(`/api/units/U5/vehicles/${v.id}`).set(p).send({ status: "available" }).expect(403);
     await base().delete(`/api/units/U2/vehicles/VH-4`).set(p).expect(403);
     await base().delete(`/api/units/U5/vehicles/${v.id}`).set(await auth("admin")).expect(200);
     expect((await vehicles(p, "U5")).vehicles.some((x) => x.id === v.id)).toBe(false);
+  });
+
+  it("hôpitaux, abris et morgues tiennent aussi leur personnel et leurs véhicules, avec les droits de leur module", async () => {
+    const users = app.get(UsersService);
+    users.create("superadmin", "test", { matricule: "resp.h4", nom: "Idrissi", roles: ["resp_hospital"], assignments: { hospital: "H4" } });
+    users.create("superadmin", "test", { matricule: "resp.ab01", nom: "Ouali", roles: ["resp_shelter"], assignments: { shelter: "AB-01" } });
+    const h4 = await auth("resp_hospital", "resp.h4");
+    const ab = await auth("resp_shelter", "resp.ab01");
+
+    // Hôpital : la démonstration, puis le responsable inscrit dans le sien, pas ailleurs.
+    const staff = (await base().get("/api/hospitals/H4/members").set(h4).expect(200)).body as Members;
+    expect(staff).toMatchObject({ holderKind: "hospital", holderId: "H4", canAdd: true, canEdit: true, canRemove: false });
+    expect(staff.members.some((m) => m.category === "medical")).toBe(true);
+    expect(staff.holders.every((h) => /^H/.test(h.id))).toBe(true);
+    const added = (await base().post("/api/hospitals/H4/members").set(h4).send({ matricule: "H4-9001", nom: "Dr N. Berrada", category: "medical", spec: "Chirurgie orthopédique", skills: ["Damage control"], phone: "4402" }).expect(201)).body as Members;
+    expect(added.members.find((m) => m.matricule === "H4-9001")).toMatchObject({ category: "medical", skills: ["Damage control"] });
+    await base().post("/api/hospitals/H5/members").set(h4).send({ matricule: "H5-9001", nom: "X" }).expect(403);
+    await base().get("/api/hospitals/H5/members").set(h4).expect(403);
+    await base().post("/api/hospitals/H4/vehicles").set(h4).send({ plate: "SAN-9001", kind: "ambulance", model: "Ambulance type C" }).expect(201);
+    await base().post("/api/hospitals/H4/members").set(await auth("opcom")).send({ matricule: "H4-9002", nom: "Y" }).expect(403);
+    expect((await base().get("/api/hospitals/H4/members").set(await auth("opcom")).expect(200)).body).toMatchObject({ canAdd: false });
+    await base().get("/api/hospitals/H99/members").set(await auth("admin")).expect(404);
+    // Un hôpital n'a pas d'unité : la même fiche n'est pas trouvée par le chemin d'une autre nature.
+    await base().get("/api/hospitals/U2/members").set(await auth("admin")).expect(404);
+
+    // Abri : le responsable de l'abri tient ses équipes ; la cellule verte ne les lit pas (pas de droit « abris »).
+    const team = (await base().post("/api/shelters/AB-01/members").set(ab).send({ matricule: "AB-9001", nom: "S. Lahlou", fonction: "Gestionnaire de site" }).expect(201)).body as Members;
+    expect(team.members.find((m) => m.matricule === "AB-9001")?.category).toBe("support");
+    await base().get("/api/shelters/AB-01/members").set(await auth("greencell")).expect(403);
+    await base().get("/api/shelters/AB-01/members").set(await auth("tacom")).expect(200);
+
+    // Morgue : lue par le commandement, tenue par son responsable et l'administration.
+    const morgue = (await base().get("/api/morgues/M2/members").set(await auth("admin")).expect(200)).body as Members;
+    expect(morgue).toMatchObject({ holderKind: "morgue", canAdd: true, canRemove: true });
+    expect(morgue.members.every((m) => m.category === "forensic" || m.category === "support" || m.category === "technical")).toBe(true);
+    await base().post("/api/morgues/M2/members").set(await auth("tacom")).send({ matricule: "M2-9001", nom: "Z" }).expect(403);
   });
 });
