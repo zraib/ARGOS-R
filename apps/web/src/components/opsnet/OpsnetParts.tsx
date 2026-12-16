@@ -5,7 +5,7 @@ import { useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
+import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { DISPO_TONE, dispoLabel } from "@/lib/helpers";
@@ -15,10 +15,9 @@ import type { Unit } from "@/lib/types";
 // ============================================================================
 // OPSnet — pièces communes aux écrans des forces et du soutien
 //
-// Une unité se présente pareil dans « Unités » et dans l'onglet d'OPSnet, un
-// abri pareil dans « Abris » et dans OPSnet : la carte est écrite UNE fois,
-// ici. Deux copies auraient divergé au premier retouchage, et l'état-major
-// aurait eu à réapprendre la même unité d'un écran à l'autre.
+// Les petites pièces partagées par Opsnet, Abris et les fiches (recherche,
+// compteur, états, seuils). Les cartes des réseaux sont celles de la console
+// (`components/console`), communes à Opsnet, Hospinet et Abris.
 //
 // LES COULEURS D'ÉTAT SONT ICI AUSSI. La section est verte : ce vert est un
 // repère (icônes, traits), jamais un état. Le vert, l'ambre et le rouge d'une
@@ -42,7 +41,6 @@ export const ETAT_TEXTE: Record<Etat, string> = {
 };
 export const ETAT_TRAIT: Record<Etat, string> = { ok: "stroke-emerald-500", tendu: "stroke-amber-500", critique: "stroke-danger-500" };
 /** Teinte de la tuile de chiffre clé qui porte cet état. */
-export const ETAT_TEINTE: Record<Etat, "green" | "amber" | "danger"> = { ok: "green", tendu: "amber", critique: "danger" };
 
 export const DISPOS: Unit["dispo"][] = ["ready", "standby", "deployed"];
 
@@ -159,23 +157,6 @@ export function Alerte({ vif, children }: { vif?: boolean; children: ReactNode }
   );
 }
 
-// --- cartes d'unité et d'abri ----------------------------------------------------
-
-const CARTE = "carte group relative flex flex-col gap-3 p-4 transition-[border-color,box-shadow] duration-150 hover:border-sec/50 hover:shadow-raised";
-/** Le bouton du titre couvre toute la carte : une seule cible, au doigt comme au clavier. */
-const TITRE_ETENDU =
-  "text-start outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]";
-const PUCE = "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sec/10 text-sec";
-
-function Pied({ label }: { label: string }) {
-  return (
-    <div aria-hidden className="mt-auto flex items-center justify-end gap-1 border-t border-line pt-2.5 text-xs font-medium text-fg-3 transition-colors group-hover:text-sec">
-      {label}
-      <Icon path={UI_ICONS.chevronRight} size={13} strokeWidth={2.2} className="rtl:rotate-180" />
-    </div>
-  );
-}
-
 /** Ce qu'on sait de la nature d'un abri : camp de tentes et son gabarit, ou bâtiment en dur. */
 export function useTypologie(): (a: Shelter) => string | null {
   const m = useModules();
@@ -185,105 +166,4 @@ export function useTypologie(): (a: Shelter) => string | null {
   };
 }
 
-export function UnitCard({ unit: u, onOpen }: { unit: Unit; onOpen: () => void }) {
-  const t = useDict();
-  const c = useModules().capacite;
-  const { n, pct } = useFormat();
-  return (
-    <li className={CARTE}>
-      <div className="flex items-start gap-3">
-        <span className={PUCE} aria-hidden>
-          <Icon path={NAV_ICONS.units} size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold leading-snug text-fg">
-            <button type="button" onClick={onOpen} aria-label={tpl(c.open_sheet, { nom: u.nom })} className={TITRE_ETENDU}>
-              <span dir="auto">{u.nom}</span>
-            </button>
-          </h3>
-          <p dir="auto" className="mt-0.5 truncate text-xs text-fg-2 [text-align:match-parent]">{u.ville}</p>
-        </div>
-        <span className="shrink-0">
-          <EtatUnite dispo={u.dispo} />
-        </span>
-      </div>
-      {/* Une préparation ÉLEVÉE est bonne : la barre se lit à l'envers d'un taux
-          d'occupation, d'où le complément. */}
-      <Mesure label={t.ops_readiness} value={pct(u.readiness)} pct={u.readiness} etat={etatSaturation(100 - u.readiness)} />
-      <dl className="flex flex-col gap-1.5 text-xs">
-        <Ligne label={t.ops_commander}>
-          <span dir="auto">{u.cmdt}</span>
-        </Ligne>
-        <Ligne label={t.ops_strength}>
-          <span className="tabular-nums">{n(u.eff)}</span>
-        </Ligne>
-      </dl>
-      <Pied label={t.view} />
-    </li>
-  );
-}
-
-export function ShelterCard({ shelter: a, onOpen }: { shelter: Shelter; onOpen: () => void }) {
-  const t = useDict();
-  const m = useModules();
-  const c = m.capacite;
-  const { n, pct: pourcent } = useFormat();
-  const typologie = useTypologie()(a);
-  const pct = Math.round((100 * a.occupants) / Math.max(1, a.capacity));
-  const ages = [
-    { label: t.ops_children, value: a.children },
-    { label: t.ops_adults, value: a.adults },
-    { label: t.ops_elderly, value: a.elderly },
-  ];
-  const recense = ages.some((d) => d.value > 0);
-
-  return (
-    <li className={CARTE}>
-      <div className="flex items-start gap-3">
-        <span className={PUCE} aria-hidden>
-          <Icon path={NAV_ICONS.shelters} size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold leading-snug text-fg">
-            <button type="button" onClick={onOpen} aria-label={tpl(c.open_sheet, { nom: a.nom })} className={TITRE_ETENDU}>
-              <span dir="auto">{a.nom}</span>
-            </button>
-          </h3>
-          <p className="mt-0.5 truncate text-xs text-fg-2">
-            <span dir="auto">{a.ville}</span>
-            {typologie ? ` · ${typologie}` : ""}
-          </p>
-        </div>
-        <span className="shrink-0">
-          <EtatAppro niveau={a.supplies} />
-        </span>
-      </div>
-      <Mesure label={t.ops_occupancy} value={tpl(c.occupancy_line, { o: n(a.occupants), c: n(a.capacity), p: pourcent(pct) })} pct={pct} etat={etatSaturation(pct)} />
-      {recense ? (
-        <dl className="grid grid-cols-3 gap-2 rounded-xl bg-surface-2 px-2 py-2 text-center">
-          {ages.map((d) => (
-            <div key={d.label} className="flex min-w-0 flex-col-reverse">
-              <dt className="truncate text-[11px] text-fg-3">{d.label}</dt>
-              <dd className="text-sm font-semibold tabular-nums text-fg">{n(d.value)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        // Un recensement absent est DIT : trois zéros se liraient « aucun enfant ».
-        <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-fg-3">{c.opsnet.census_missing}</p>
-      )}
-      <dl className="flex flex-col gap-1.5 text-xs">
-        <Ligne label={t.ops_staff}>
-          <span className="tabular-nums">{n(a.staff)}</span>
-        </Ligne>
-        <Ligne label={t.ops_needs}>
-          <span dir="auto">{a.needs.trim() || "—"}</span>
-        </Ligne>
-      </dl>
-      <Pied label={t.view} />
-    </li>
-  );
-}
-
-/** Grille des cartes d'entité : une colonne au téléphone, trois sur un poste, quatre sur un mur d'images. */
 export const GRILLE_CARTES = "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4";

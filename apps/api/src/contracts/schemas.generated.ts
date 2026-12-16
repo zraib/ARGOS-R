@@ -10806,6 +10806,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré."
       },
+      "corps": {
+        "type": "string",
+        "enum": [
+          "dgsn",
+          "far",
+          "gr",
+          "pc"
+        ],
+        "description": "Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré."
+      },
       "x": {
         "type": "number"
       },

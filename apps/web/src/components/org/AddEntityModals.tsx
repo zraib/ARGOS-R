@@ -18,6 +18,7 @@ import { EMPTY_LOCATION, LocationCascade, locationLL, locationProvince, type Loc
 import { useNombre } from "@/components/opsnet/OpsnetParts";
 import { CapabilityPicker } from "@/components/units/CapabilityPicker";
 import type { Capability } from "@/lib/reco";
+import { CORPS, type Corps } from "@/lib/corps";
 
 // ============================================================================
 // ARGOS — modales de création d'entités organisationnelles (unité, hôpital, abri)
@@ -92,13 +93,16 @@ type Created = (id: string) => void;
  */
 export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: Created }) {
   const t = useDict();
-  const c = useModules().capacite;
+  const mods = useModules();
+  const c = mods.capacite;
+  const k = mods.console;
   const provinces = useArgos((s) => s.provinces);
   const cities = useArgos((s) => s.cities);
   const loadDomain = useArgos((s) => s.loadDomain);
   const showToast = useArgos((s) => s.showToast);
 
   const [nom, setNom] = useState("");
+  const [corps, setCorps] = useState<Corps | "">("");
   const [ville, setVille] = useState("");
   const [eff, setEff] = useState(200);
   const [dispo, setDispo] = useState<UnitReadiness>("ready");
@@ -133,6 +137,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
         eff,
         dispo,
         readiness,
+        ...(corps ? { corps } : {}),
         ...(capabilities.length ? { capabilities } : {}),
         x: p.x,
         y: p.y,
@@ -145,7 +150,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
       const created = res.data;
       await loadDomain();
       showToast(t.toast_unit);
-      setNom(""); setVille(""); setLoc(EMPTY_LOCATION); setCapabilities([]);
+      setNom(""); setCorps(""); setVille(""); setLoc(EMPTY_LOCATION); setCapabilities([]);
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -163,6 +168,14 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
       <div className="flex flex-col gap-4">
         <Field label={t.h_name}>
           <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={c.modals.unit_name_ph} />
+        </Field>
+        <Field label={k.corps_label} aide={k.corps_hint}>
+          <select className={inputCls} value={corps} onChange={(e) => setCorps(e.target.value as Corps | "")}>
+            <option value="">{k.corps_choose}</option>
+            {CORPS.map((v) => (
+              <option key={v} value={v}>{`${k.corps[v].short} · ${k.corps[v].long}`}</option>
+            ))}
+          </select>
         </Field>
         <LocationCascade value={loc} onChange={onLoc} />
         {/* La cascade porte déjà un champ « Ville » : celui-ci est la saisie libre qu'elle remplit. */}

@@ -3,12 +3,16 @@
 // ============================================================================
 // IRIS — la fiche d'un abri (ADR 0032)
 //
-// Un abri se gère par ses chiffres (places, hébergés, ravitaillement), mais
-// il tient par ses équipes : la fiche montre donc, sous la lecture
-// opérationnelle, le personnel qui le fait tourner (liste nominative), ses
-// véhicules et ce qui en est parti sur un incident. L'encadrement de la
-// lecture vient de la liste nominative quand elle est tenue : qui est EN
-// POSTE, pas qui est inscrit.
+// La même forme que la fiche d'une unité dans OPSnet : à gauche l'identité
+// (insigne de la famille, nom, commune, saturation, cadran d'occupation et
+// les faits qui comptent : capacité, places libres, ravitaillement,
+// encadrement, type), puis le responsable ; à droite les volets. Le premier,
+// « Situation », dit ce qu'il faut livrer et tenir aujourd'hui et qui est
+// hébergé ; viennent ensuite le personnel nommé, les véhicules et ce qui est
+// parti sur un incident (mêmes panneaux et mêmes droits que partout).
+//
+// L'encadrement vient de la liste nominative quand elle est tenue : qui est
+// EN POSTE, pas qui est inscrit.
 //
 // Modifier : `shelters:update`, et un Responsable Abri seulement sur le sien.
 // Effacer : `shelters:archive` ; le serveur refuse un abri occupé ou qui
@@ -17,18 +21,25 @@
 
 import { useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { hasPermission } from "@/lib/permissions";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { hasPermission, mayRead } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
 import { Icon } from "@/components/ui/Icon";
+import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { UI_ICONS } from "@/lib/icons";
-import { useFormat } from "@/lib/i18n/useFormat";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { EraseEntityButton } from "@/components/registres/EraseEntity";
-import { Champ, EtatAppro, useTypologie } from "@/components/opsnet/OpsnetParts";
-import { shelterPosition } from "@/lib/ai/opsnetAffecteur";
+import { useTypologie } from "@/components/opsnet/OpsnetParts";
+import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia } from "@/components/console";
+import { FAMILY_ICON, NIVEAU_SIGNAL, SUPPLY_SIGNAL } from "@/components/abris/signals";
 import { EditShelterModal } from "@/components/entites/EditShelterModal";
 import { ShelterReading } from "@/components/entites/ShelterReading";
-import { HolderTabs } from "@/components/entites/HolderTabs";
+import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
+import { EngagementsPanel, useHolderEngagements } from "@/components/entites/EngagementsPanel";
+import { ROSTER_READ } from "@/lib/store/slices/roster";
+import { shelterFamily, shelterReading } from "@/lib/entites";
+import type { HolderKind } from "@/lib/roster";
 import type { Shelter } from "@/lib/data/modules";
 
 export function useCanEditShelter(shelterId: string): boolean {
@@ -39,49 +50,62 @@ export function useCanEditShelter(shelterId: string): boolean {
   return role !== "resp_shelter" || (kind === "shelter" && entityId === shelterId);
 }
 
+type Volet = "sit" | "pers" | "veh" | "eng";
+const PANEL = "fiche-abri-volet";
+
 export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: () => void }) {
+  const mo = useModules();
   const t = useDict();
-  const m = useModules();
-  const e = m.entites;
-  const { n } = useFormat();
-  const cities = useArgos((s) => s.cities);
+  const e = mo.entites;
+  const a = e.ab;
+  const { n, pct } = useFormat();
+  const permissions = useArgos((s) => s.permissions);
   const membres = useArgos((s) => s.holderMembers);
+  const vehicules = useArgos((s) => s.holderVehicles);
   const canEdit = useCanEditShelter(shelter.id);
   const typologie = useTypologie()(shelter);
   const [edition, setEdition] = useState(false);
+  const [volet, setVolet] = useState<Volet>("sit");
 
-  const liste = membres && membres.holderKind === "shelter" && membres.holderId === shelter.id ? membres.members : null;
-  const recense = shelter.adults + shelter.children + shelter.elderly > 0;
-  const ll = shelterPosition(shelter, cities);
+  // La fiche tient la liste nominative et le parc de l'abri ouverts tant qu'elle est affichée :
+  // le volet Situation en a besoin (encadrement en poste), pas seulement le volet Personnel.
+  useHolderRoster("shelter", shelter.id);
+  const engagements = useHolderEngagements("shelter", shelter.id);
+  const mien = <T extends { holderKind: HolderKind; holderId: string }>(v: T | null) =>
+    v && v.holderKind === "shelter" && v.holderId === shelter.id ? v : null;
+  const liste = mien(membres)?.members ?? null;
+  const parc = mien(vehicules)?.vehicles ?? null;
+  const lit = (permission: string) => permissions === null || mayRead(permissions, permission);
+
+  const r = shelterReading(shelter, liste);
+  const sat = NIVEAU_SIGNAL[r.occupancy];
+  const famille = shelterFamily(shelter);
+  const fam = a.family[famille];
+  const supplyLabel = { ok: mo.shelters.sup_ok, low: mo.shelters.sup_low, critical: mo.shelters.sup_critical }[shelter.supplies];
+  const ratio = shelter.occupants <= 0 ? e.staffing_empty : r.staffing.ratio === null ? e.staffing_none : tpl(e.staffing_ratio, { n: n(r.staffing.ratio) });
+  const type =
+    famille === "tentes"
+      ? [mo.shelters.kind_tent, typologie].filter(Boolean).join(" · ")
+      : famille === "dur"
+        ? [mo.shelters.kind_hard, typologie].filter(Boolean).join(" · ")
+        : a.type_unknown;
+
+  const tous: (SegmentedOption<Volet> & { show: boolean })[] = [
+    { value: "sit", label: a.tab_situation, show: true },
+    { value: "pers", label: e.tab_staff, count: liste?.length, show: lit(ROSTER_READ.shelter.members) },
+    { value: "veh", label: e.tab_vehicles, count: parc?.length, show: lit(ROSTER_READ.shelter.vehicles) },
+    { value: "eng", label: e.tab_engagements, count: engagements.loading ? undefined : engagements.rows.length, show: true },
+  ];
+  const volets = tous.filter((o) => o.show).map(({ show: _show, ...o }) => o);
+  const courant: Volet = volets.some((o) => o.value === volet) ? volet : "sit";
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="carte flex flex-col gap-4 p-4" aria-labelledby="fiche-abri">
-        <div className="flex flex-wrap items-start gap-3">
-          <button
-            type="button"
-            aria-label={e.back_shelters}
-            title={e.back_shelters}
-            className="cible-tactile -ms-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
-            onClick={onBack}
-          >
-            <Icon path={UI_ICONS.arrowLeft} size={16} strokeWidth={2} className="rtl:rotate-180" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <h2 id="fiche-abri" dir="auto" className="break-words text-lg font-semibold leading-tight tracking-tight text-fg [text-align:match-parent]">
-              {shelter.nom}
-            </h2>
-            <p className="mt-0.5 break-words text-[13px] text-fg-2">
-              <bdi>{shelter.ville}</bdi>
-              {typologie && <span> · {typologie}</span>}
-              <span className="text-fg-3"> · </span>
-              <bdi className="font-mono text-xs">{shelter.id}</bdi>
-            </p>
-          </div>
-          <span className="mt-1 shrink-0">
-            <EtatAppro niveau={shelter.supplies} />
-          </span>
-          <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden max-sm:w-full">
+    <>
+      <Dossier
+        back={{ label: tpl(mo.console.back_to, { name: t.nav_shelters }), onClick: onBack }}
+        trail={famille === "unknown" ? shelter.id : `${fam.code} · ${shelter.id}`}
+        actions={
+          <>
             {canEdit && (
               <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={() => setEdition(true)}>
                 <Icon path={UI_ICONS.edit} size={14} />
@@ -89,45 +113,60 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
               </button>
             )}
             <EraseEntityButton kind="shelter" id={shelter.id} name={shelter.nom} onErased={onBack} />
-          </div>
-        </div>
-
-        <ShelterReading shelter={shelter} named={liste} />
-
-        <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-            {recense ? (
+          </>
+        }
+        identity={
+          <DossierIdentity
+            insignia={<Insignia size="lg" code={fam.code} icon={FAMILY_ICON[famille]} title={fam.long} />}
+            code={shelter.id}
+            title={shelter.nom}
+            place={
               <>
-                <Champ label={t.ops_children} mono>{n(shelter.children)}</Champ>
-                <Champ label={t.ops_adults} mono>{n(shelter.adults)}</Champ>
-                <Champ label={t.ops_elderly} mono>{n(shelter.elderly)}</Champ>
+                <bdi>{shelter.ville}</bdi>
+                {shelter.province && (
+                  <>
+                    {" · "}
+                    <bdi>{shelter.province}</bdi>
+                  </>
+                )}
               </>
-            ) : (
-              // Un recensement absent est DIT : trois zéros se liraient « aucun enfant ».
-              <Champ label={t.ops_composition} className="col-span-2 sm:col-span-3">
-                <span className="text-fg-3">{m.capacite.opsnet.census_missing}</span>
-              </Champ>
-            )}
-            <Champ label={t.ops_staff} mono>{n(shelter.staff)}</Champ>
-            {/* La position vient de la COMMUNE, pas de l'abri : le dire évite
-                qu'un point sur une carte passe pour une adresse. */}
-            <Champ label={t.ops_position} className="col-span-2">
-              {ll ? (
-                <>
-                  {t.ops_pos_from_city} <span className="font-mono tabular-nums" dir="ltr">{ll[1].toFixed(3)}, {ll[0].toFixed(3)}</span>
-                </>
-              ) : (
-                t.ops_pos_unresolved
-              )}
-            </Champ>
-          </dl>
-          <ResponsibleCard kind="shelter" entityId={shelter.id} />
+            }
+            status={{ label: a.saturation[r.occupancy], signal: sat }}
+            gauge={
+              <ArcGauge
+                value={shelter.capacity > 0 ? r.pct : null}
+                signal={sat}
+                label={a.gauge_label}
+                display={shelter.capacity > 0 ? pct(r.pct) : undefined}
+                sub={tpl(a.gauge_sub, { o: n(shelter.occupants), c: n(shelter.capacity) })}
+              />
+            }
+          >
+            <FactList
+              facts={[
+                { label: a.fact_capacity, value: n(shelter.capacity) },
+                { label: a.fact_free, value: n(r.placesLeft), signal: r.occupancy === "ok" ? undefined : sat },
+                { label: a.fact_supplies, value: supplyLabel, signal: SUPPLY_SIGNAL[shelter.supplies] },
+                { label: a.fact_staffing, value: `${ratio} · ${e.level[r.staffing.level]}`, signal: NIVEAU_SIGNAL[r.staffing.level] },
+                { label: a.fact_type, value: <span dir="auto">{type}</span>, signal: famille === "unknown" ? "idle" : undefined },
+              ]}
+            />
+            <ResponsibleCard kind="shelter" entityId={shelter.id} />
+          </DossierIdentity>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented options={volets} value={courant} onChange={setVolet} label={e.record_tabs} controls={PANEL} className="max-w-full" />
         </div>
-      </section>
-
-      <HolderTabs kind="shelter" id={shelter.id} />
+        <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${courant}`} className="flex min-w-0 flex-col gap-4">
+          {courant === "sit" && <ShelterReading shelter={shelter} named={liste} />}
+          {courant === "pers" && <MembersPanel />}
+          {courant === "veh" && <VehiclesPanel />}
+          {courant === "eng" && <EngagementsPanel kind="shelter" id={shelter.id} />}
+        </div>
+      </Dossier>
 
       {edition && <EditShelterModal shelter={shelter} onClose={() => setEdition(false)} />}
-    </div>
+    </>
   );
 }

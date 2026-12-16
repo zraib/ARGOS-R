@@ -1,12 +1,15 @@
 // ============================================================================
 // IRIS — personnes et véhicules de DÉMONSTRATION (`SEED_DEMO_DATA=on`)
 //
-// Deux versions, semées une fois chacune :
+// Trois versions, semées une fois chacune :
 //   1. les unités (ADR 0026) : les quatorze personnes de l'ancien catalogue,
 //      rattachées à leur unité, et quinze véhicules ;
 //   2. les hôpitaux, abris et sites mortuaires (ADR 0032) : médecins et
 //      paramédicaux, équipes d'abri, légistes ; ambulances, véhicules
-//      médicalisés, bus d'évacuation, camion frigorifique.
+//      médicalisés, bus d'évacuation, camion frigorifique ;
+//   3. les corps (OPSnet par corps) : quelques policiers de la DGSN,
+//      gendarmes et sapeurs de la Protection Civile, avec leurs véhicules,
+//      pour que chaque corps ait des visages et des moyens nommés.
 // Une station qui a reçu la première reçoit la seconde à la montée de
 // version, sans perdre ce qu'un opérateur a inscrit : une fiche dont le
 // matricule ou l'immatriculation est déjà pris n'est pas semée.
@@ -34,7 +37,7 @@ import type {
 } from "@/modules/roster/domain/roster";
 
 /** Version du jeu semé par ce fichier. */
-export const ROSTER_DEMO_VERSION = 2;
+export const ROSTER_DEMO_VERSION = 3;
 
 interface Person {
   by: string;
@@ -148,6 +151,18 @@ const MEMBERS_V2: DemoMember[] = [
   ["unit:U5", "MLE-21052", "Cpl.", "Y. Tounsi", "logistics", "Opérateur de potabilisation", "Eau", "available", ["Potabilisation"]],
 ];
 
+/** Version 3 : la DGSN, la Gendarmerie Royale et la Protection Civile. */
+const MEMBERS_V3: DemoMember[] = [
+  ["unit:U13", "DGSN-30112", "Off. pol.", "Y. Bennani", "command", "Chef de section", "Maintien de l'ordre", "available", ["Commandement", "Transmissions"], "4112"],
+  ["unit:U13", "DGSN-30127", "Gard. pr.", "S. El Idrissi", "rescue", "Secouriste de police", "Secourisme", "available", ["PSE1", "Gestion de foule"]],
+  ["unit:U14", "DGSN-30245", "Insp.", "N. Lahrichi", "command", "Chef de groupe", "Intervention", "available", ["Commandement", "Négociation"]],
+  ["unit:U14", "DGSN-30251", "Gard.", "A. Ouazzani", "paramedical", "Infirmier de police", "Urgences", "rest", ["PHTLS"]],
+  ["unit:U10", "GR-40118", "Adj.-chef", "M. Zemmouri", "command", "Commandant de brigade", "Gendarmerie", "available", ["Commandement", "Police judiciaire"]],
+  ["unit:U12", "GR-40233", "Mdl.", "H. Amrani", "rescue", "Secouriste de montagne", "Secours en montagne", "available", ["Cordiste", "Secours en montagne"]],
+  ["unit:U7", "PC-50401", "Sgt.", "K. Bouzid", "rescue", "Sapeur-pompier", "Incendie", "available", ["Feux urbains", "ARI"]],
+  ["unit:U11", "PC-50522", "Cpl.", "F. Naciri", "rescue", "Plongeur sauveteur", "Sauvetage aquatique", "available", ["Plongée", "Secourisme"]],
+];
+
 type DemoVehicle = [holder: `${HolderKind}:${string}`, plate: string, kind: VehicleKind, model: string, status: VehicleStatus, note?: string];
 
 const VEHICLES_V1: DemoVehicle[] = [
@@ -185,6 +200,18 @@ const VEHICLES_V2: DemoVehicle[] = [
   ["morgue:M2", "ML-0201", "other", "Fourgon mortuaire", "available"],
   ["unit:U3", "21-0322", "medical", "Poste médical avancé mobile", "available"],
   ["unit:U2", "21-0266", "engineering", "Grue mobile 30 t", "available"],
+];
+
+const VEHICLES_V3: DemoVehicle[] = [
+  ["unit:U13", "DGSN-1120", "bus", "Car de transport de section", "available"],
+  ["unit:U13", "DGSN-1131", "light", "Véhicule de commandement", "available"],
+  ["unit:U14", "DGSN-2140", "light", "Tout-terrain d'intervention", "available"],
+  ["unit:U10", "GR-1008", "light", "Patrouilleur tout-terrain", "available"],
+  ["unit:U12", "GR-1203", "other", "Véhicule de secours en montagne", "available"],
+  ["unit:U7", "PC-0701", "other", "Fourgon pompe-tonne", "available"],
+  ["unit:U7", "PC-0702", "ambulance", "Ambulance de secours", "available"],
+  ["unit:U8", "PC-0801", "other", "Cellule de décontamination NRBC", "available"],
+  ["unit:U11", "PC-1101", "boat", "Embarcation de sauvetage sur remorque", "available"],
 ];
 
 const holderOf = (h: `${HolderKind}:${string}`): { holderKind: HolderKind; holderId: string } => {
@@ -290,6 +317,7 @@ export function topUpDemo(state: RosterState, now: Date): RosterState {
   let out = state;
   if (out.demoVersion < 1) out = { ...sow(out, MEMBERS_V1, VEHICLES_V1, now, 21), demoVersion: 1 };
   if (out.demoVersion < 2) out = { ...sow(out, MEMBERS_V2, VEHICLES_V2, now, 14), demoVersion: 2 };
+  if (out.demoVersion < 3) out = { ...sow(out, MEMBERS_V3, VEHICLES_V3, now, 7), demoVersion: 3 };
   return out;
 }
 

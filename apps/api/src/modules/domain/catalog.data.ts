@@ -81,6 +81,13 @@ export interface Shelter {
   id: string;
   nom: string;
   ville: string;
+  region?: string;
+  province?: string;
+  /** Typologie (camp de tentes : capacité = tentes × personnes par tente). */
+  kind?: "tentes" | "dur";
+  building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
+  tents?: number;
+  perTent?: number;
   capacity: number;
   occupants: number;
   staff: number;
@@ -92,12 +99,12 @@ export interface Shelter {
 }
 
 export const SHELTERS: Shelter[] = [
-  { id: "AB-01", nom: "Complexe sportif Amizmiz", ville: "Amizmiz", capacity: 800, occupants: 742, staff: 24, supplies: "low", needs: "Couvertures, eau", adults: 410, children: 245, elderly: 87 },
-  { id: "AB-02", nom: "École Talat N'Yaaqoub", ville: "Talat N'Yaaqoub", capacity: 450, occupants: 421, staff: 15, supplies: "critical", needs: "Vivres, tentes, médical", adults: 210, children: 168, elderly: 43 },
-  { id: "AB-03", nom: "Centre communal Ouirgane", ville: "Ouirgane", capacity: 300, occupants: 188, staff: 11, supplies: "ok", needs: "—", adults: 96, children: 71, elderly: 21 },
-  { id: "AB-04", nom: "Stade municipal Tahannaout", ville: "Tahannaout", capacity: 600, occupants: 356, staff: 18, supplies: "ok", needs: "Éclairage", adults: 190, children: 128, elderly: 38 },
-  { id: "AB-05", nom: "Foyer Asni", ville: "Asni", capacity: 250, occupants: 244, staff: 9, supplies: "low", needs: "Chauffage, eau", adults: 121, children: 96, elderly: 27 },
-  { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", capacity: 500, occupants: 312, staff: 14, supplies: "ok", needs: "Sanitaires", adults: 168, children: 112, elderly: 32 },
+  { id: "AB-01", nom: "Complexe sportif Amizmiz", ville: "Amizmiz", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 800, occupants: 742, staff: 24, supplies: "low", needs: "Couvertures, eau", adults: 410, children: 245, elderly: 87 },
+  { id: "AB-02", nom: "École Talat N'Yaaqoub", ville: "Talat N'Yaaqoub", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "ecole", capacity: 450, occupants: 421, staff: 15, supplies: "critical", needs: "Vivres, tentes, médical", adults: 210, children: 168, elderly: 43 },
+  { id: "AB-03", nom: "Centre communal Ouirgane", ville: "Ouirgane", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 300, occupants: 188, staff: 11, supplies: "ok", needs: "—", adults: 96, children: 71, elderly: 21 },
+  { id: "AB-04", nom: "Stade municipal Tahannaout", ville: "Tahannaout", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 600, occupants: 356, staff: 18, supplies: "ok", needs: "Éclairage", adults: 190, children: 128, elderly: 38 },
+  { id: "AB-05", nom: "Foyer Asni", ville: "Asni", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "dedie", capacity: 250, occupants: 244, staff: 9, supplies: "low", needs: "Chauffage, eau", adults: 121, children: 96, elderly: 27 },
+  { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", region: "Marrakech-Safi", province: "Al Haouz", kind: "tentes", tents: 100, perTent: 5, capacity: 500, occupants: 312, staff: 14, supplies: "ok", needs: "Sanitaires", adults: 168, children: 112, elderly: 32 },
 ];
 
 // --- Rapports SITREP ------------------------------------------------------

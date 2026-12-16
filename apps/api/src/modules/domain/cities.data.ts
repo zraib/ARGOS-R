@@ -48,6 +48,7 @@ export const CITIES_MA: CityDef[] = [
   { v: "Asni", province: "Al Haouz", region: "Marrakech-Safi", ll: [-7.98, 31.25] },
   { v: "Ouirgane", province: "Al Haouz", region: "Marrakech-Safi", ll: [-8.08, 31.18] },
   { v: "Talat N'Yaaqoub", province: "Al Haouz", region: "Marrakech-Safi", ll: [-8.36, 30.98] },
+  { v: "Moulay Brahim", province: "Al Haouz", region: "Marrakech-Safi", ll: [-8.0, 31.29] },
   // — Fès-Meknès —
   { v: "Fès", province: "Fès", region: "Fès-Meknès", ll: [-4.98, 34.03] },
   { v: "Meknès", province: "Meknès", region: "Fès-Meknès", ll: [-5.55, 33.9] },

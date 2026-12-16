@@ -339,6 +339,35 @@ describe("SEED_DEMO_DATA", () => {
     expect(b.listUnits().find((u) => u.id === creee.id)?.capabilities).toBeUndefined();
   });
 
+  it("une unité de départ modifiée avant le corps le reçoit ; une unité créée sans corps n'en reçoit aucun", async () => {
+    const avant = demarrer("on");
+    const a = new avant.domain.DomainService();
+    a.updateUnit("U12", { readiness: 70 });
+    delete a.listUnits().find((u) => u.id === "U12")!.corps;
+    const creee = a.createUnit({ nom: "Groupe Mobile Nord", ville: "Nador", eff: 60, dispo: "ready", readiness: 75, x: 0, y: 0, ll: [-2.93, 35.17] });
+    const declaree = a.createUnit({ nom: "Brigade Côtière", ville: "Dakhla", eff: 40, dispo: "ready", readiness: 70, corps: "gr", x: 0, y: 0, ll: [-15.93, 23.7] });
+    await avant.store.flushDevState();
+    const b = new (demarrer("on", avant.dir).domain.DomainService)();
+    expect(b.listUnits().find((u) => u.id === "U12")).toMatchObject({ readiness: 70, corps: "gr" });
+    expect(b.listUnits().find((u) => u.id === creee.id)?.corps).toBeUndefined();
+    expect(b.listUnits().find((u) => u.id === declaree.id)?.corps).toBe("gr");
+  });
+
+  it("un abri de départ modifié avant la typologie la reçoit, sauf si sa capacité a changé", async () => {
+    const avant = demarrer("on");
+    const a = new avant.domain.DomainService();
+    a.updateShelter("AB-02", { occupants: 400 });
+    a.updateShelter("AB-06", { capacity: 520 });
+    for (const id of ["AB-02", "AB-06"]) {
+      const s = a.listShelters().find((x) => x.id === id)!;
+      for (const k of ["kind", "building", "tents", "perTent", "province", "region"] as const) delete s[k];
+    }
+    await avant.store.flushDevState();
+    const b = new (demarrer("on", avant.dir).domain.DomainService)();
+    expect(b.listShelters().find((s) => s.id === "AB-02")).toMatchObject({ occupants: 400, kind: "dur", building: "ecole", province: "Al Haouz" });
+    expect(b.listShelters().find((s) => s.id === "AB-06")?.kind).toBeUndefined();
+  });
+
   it("une unité qu'un incident actif vient de nommer est déployée ; la retirer ne la rend pas prête d'office", () => {
     const svc = new (demarrer("on").domain.DomainService)();
     const dispo = (id: string) => svc.listUnits().find((u) => u.id === id)!.dispo;

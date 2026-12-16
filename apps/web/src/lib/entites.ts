@@ -36,12 +36,23 @@ export const SHELTER_RULES = {
   peoplePerToilet: 20,
   peoplePerStaffOk: 50,
   peoplePerStaffTight: 100,
+  /**
+   * Repas : un repère de PLANIFICATION (trois prises par jour), pas une norme.
+   * La norme Sphère de sécurité alimentaire porte sur l'apport, 2 100 kcal par
+   * personne et par jour ; l'écran écrit les deux.
+   */
+  mealsPerPersonDay: 3,
+  kcalPerPersonDay: 2100,
 } as const;
+
+/** Seuils d'occupation de la section : tendu à 75 %, critique (saturé) à 92 %. */
+export const OCCUPANCY_TIGHT = 75;
+export const OCCUPANCY_FULL = 92;
 
 /** Taux d'occupation : les seuils de toutes les jauges de la section (tendu à 75 %, critique à 92 %). */
 export function occupancyLevel(pct: number): Niveau {
-  if (pct >= 92) return "critique";
-  if (pct >= 75) return "tendu";
+  if (pct >= OCCUPANCY_FULL) return "critique";
+  if (pct >= OCCUPANCY_TIGHT) return "tendu";
   return "ok";
 }
 
@@ -108,6 +119,180 @@ export function shelterReading(
     waterM3: Math.round((occupants * SHELTER_RULES.waterLitresPerPersonDay) / 100) / 10,
     toilets: Math.ceil(occupants / SHELTER_RULES.peoplePerToilet),
   };
+}
+
+// --- abri : besoins du jour, recensement --------------------------------------------
+
+export interface ShelterNeeds {
+  /** Eau minimale par jour, en mètres cubes (une décimale). */
+  waterM3: number;
+  /** Repas à servir par jour (trois par personne hébergée). */
+  meals: number;
+  /** Latrines au minimum. */
+  toilets: number;
+  /** Encadrants qu'il faudrait au repère tenable (1 pour 50). */
+  staffNeeded: number;
+  /** Encadrants qui MANQUENT pour l'atteindre, d'après l'effectif retenu. */
+  staffShort: number;
+}
+
+/** Ce qu'un abri consomme et réclame chaque jour, pour `occupants` hébergés et `staff` encadrants en poste. */
+export function shelterNeeds(occupants: number, staff: number): ShelterNeeds {
+  const o = Math.max(0, occupants);
+  const staffNeeded = staffing(o, staff).needed;
+  return {
+    waterM3: Math.round((o * SHELTER_RULES.waterLitresPerPersonDay) / 100) / 10,
+    meals: o * SHELTER_RULES.mealsPerPersonDay,
+    toilets: Math.ceil(o / SHELTER_RULES.peoplePerToilet),
+    staffNeeded,
+    staffShort: Math.max(0, staffNeeded - Math.max(0, staff)),
+  };
+}
+
+export interface ShelterCensus {
+  children: number;
+  adults: number;
+  elderly: number;
+  /** Hébergés que le recensement par âge ne couvre pas encore. */
+  unknown: number;
+  /** Un recensement par âge a-t-il été saisi (au moins une personne) ? */
+  counted: boolean;
+}
+
+/**
+ * Le recensement par âge d'un abri, rapporté à ses hébergés. Un recensement
+ * absent n'est PAS « zéro enfant » : tous les hébergés sont alors « non
+ * recensés ». Un recensement plus grand que les hébergés (fiche ancienne) est
+ * borné : on ne dessine pas plus de monde qu'il n'y en a.
+ */
+export function shelterCensus(s: { occupants: number; children: number; adults: number; elderly: number }): ShelterCensus {
+  const occupants = Math.max(0, s.occupants);
+  let rest = occupants;
+  const take = (v: number) => {
+    const x = Math.min(Math.max(0, v), rest);
+    rest -= x;
+    return x;
+  };
+  const children = take(s.children);
+  const adults = take(s.adults);
+  const elderly = take(s.elderly);
+  return { children, adults, elderly, unknown: rest, counted: s.children + s.adults + s.elderly > 0 };
+}
+
+// --- abris : le réseau ----------------------------------------------------------------
+
+/** Famille d'un abri : camp de tentes, bâtiment en dur, ou type pas encore renseigné sur la fiche. */
+export type ShelterFamily = "tentes" | "dur" | "unknown";
+export const SHELTER_FAMILY_ORDER: readonly ShelterFamily[] = ["tentes", "dur", "unknown"];
+
+/**
+ * Un abri enregistré avant la typologie n'a pas de type : le serveur le lit
+ * « en dur, nature inconnue ». L'écran ne l'invente pas : il le range à part,
+ * là où un opérateur voit qu'il reste à le renseigner.
+ */
+export const shelterFamily = (s: { kind?: "tentes" | "dur" | null }): ShelterFamily => s.kind ?? "unknown";
+
+/** Le rang d'un état d'approvisionnement : la rupture d'abord. */
+export const SUPPLY_RANK: Record<"critical" | "low" | "ok", number> = { critical: 0, low: 1, ok: 2 };
+
+type NetworkShelter = {
+  id: string;
+  nom: string;
+  ville: string;
+  capacity: number;
+  occupants: number;
+  staff: number;
+  supplies: "critical" | "low" | "ok";
+  needs: string;
+  children: number;
+  adults: number;
+  elderly: number;
+};
+
+export interface NetworkReading {
+  shelters: number;
+  communes: number;
+  capacity: number;
+  occupants: number;
+  placesLeft: number;
+  /** Occupation du réseau ; `null` sans aucune place déclarée. */
+  pct: number | null;
+  /** Abris par saturation (disponible, tendu, saturé). */
+  bySaturation: Record<Niveau, number>;
+  /** Recensement cumulé, et la part des enfants parmi les recensés (`null` sans recensement). */
+  census: { children: number; adults: number; elderly: number; counted: number };
+  childrenPct: number | null;
+  /** Encadrement d'ensemble, d'après l'effectif déclaré des fiches. */
+  staff: number;
+  staffing: StaffingReading;
+  /** Abris dont l'encadrement est critique. */
+  understaffed: number;
+  /**
+   * Besoins du jour du réseau : la SOMME des besoins de chaque abri (une
+   * latrine ou un encadrant ne se partage pas entre deux sites).
+   */
+  needs: ShelterNeeds;
+  /** Abris en rupture, puis en approvisionnement faible, les plus pleins d'abord. */
+  rupture: { id: string; nom: string; needs: string }[];
+  low: { id: string; nom: string; needs: string }[];
+}
+
+/** La lecture d'ensemble d'un réseau d'abris : ce que le bandeau et la bande des besoins affichent. */
+export function networkReading(list: readonly NetworkShelter[]): NetworkReading {
+  const bySaturation: Record<Niveau, number> = { ok: 0, tendu: 0, critique: 0 };
+  const census = { children: 0, adults: 0, elderly: 0, counted: 0 };
+  const needs: ShelterNeeds = { waterM3: 0, meals: 0, toilets: 0, staffNeeded: 0, staffShort: 0 };
+  let capacity = 0;
+  let occupants = 0;
+  let staff = 0;
+  let understaffed = 0;
+  let litres = 0;
+  for (const s of list) {
+    const r = shelterReading(s);
+    bySaturation[r.occupancy] += 1;
+    capacity += Math.max(0, s.capacity);
+    occupants += Math.max(0, s.occupants);
+    staff += Math.max(0, s.staff);
+    if (r.staffing.level === "critique" && s.occupants > 0) understaffed += 1;
+    const c = shelterCensus(s);
+    census.children += c.children;
+    census.adults += c.adults;
+    census.elderly += c.elderly;
+    const d = shelterNeeds(s.occupants, s.staff);
+    litres += Math.max(0, s.occupants) * SHELTER_RULES.waterLitresPerPersonDay;
+    needs.meals += d.meals;
+    needs.toilets += d.toilets;
+    needs.staffNeeded += d.staffNeeded;
+    needs.staffShort += d.staffShort;
+  }
+  needs.waterM3 = Math.round(litres / 100) / 10;
+  census.counted = census.children + census.adults + census.elderly;
+  const fullest = [...list].sort((a, b) => shelterReading(b).pct - shelterReading(a).pct || a.nom.localeCompare(b.nom, "fr"));
+  const brief = (s: NetworkShelter) => ({ id: s.id, nom: s.nom, needs: s.needs.trim() === "—" ? "" : s.needs.trim() });
+  return {
+    shelters: list.length,
+    communes: new Set(list.map((s) => s.ville.trim().toLocaleLowerCase("fr")).filter(Boolean)).size,
+    capacity,
+    occupants,
+    placesLeft: Math.max(0, capacity - occupants),
+    pct: capacity > 0 ? Math.round((100 * occupants) / capacity) : null,
+    bySaturation,
+    census,
+    childrenPct: census.counted > 0 ? Math.round((100 * census.children) / census.counted) : null,
+    staff,
+    staffing: staffing(occupants, staff),
+    understaffed,
+    needs,
+    rupture: fullest.filter((s) => s.supplies === "critical").map(brief),
+    low: fullest.filter((s) => s.supplies === "low").map(brief),
+  };
+}
+
+/** Les abris du plus plein au plus libre ; à égalité, la rupture d'approvisionnement d'abord, puis le nom. */
+export function byOccupancy<T extends { capacity: number; occupants: number; staff: number; supplies: "critical" | "low" | "ok"; nom: string }>(list: readonly T[]): T[] {
+  return [...list].sort(
+    (a, b) => shelterReading(b).pct - shelterReading(a).pct || SUPPLY_RANK[a.supplies] - SUPPLY_RANK[b.supplies] || a.nom.localeCompare(b.nom, "fr"),
+  );
 }
 
 /** Ce que la fiche d'un abri refuse avant l'envoi : plus d'hébergés que de places, un recensement plus grand que les hébergés. */

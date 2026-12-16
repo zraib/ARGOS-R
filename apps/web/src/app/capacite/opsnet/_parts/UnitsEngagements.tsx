@@ -92,9 +92,9 @@ export function UnitsEngagements({ onOpen }: { onOpen: (id: string) => void }) {
               </button>
               <span className="text-xs tabular-nums text-fg-2">
                 {[
-                  l.people > 0 ? tpl(e.eng_people, { n: n(l.people) }) : null,
-                  l.vehicles > 0 ? tpl(e.eng_vehicles, { n: n(l.vehicles) }) : null,
-                  l.stock > 0 ? tpl(e.eng_stock, { n: n(l.stock) }) : null,
+                  l.people > 0 ? (l.people === 1 ? e.eng_people_one : tpl(e.eng_people, { n: n(l.people) })) : null,
+                  l.vehicles > 0 ? (l.vehicles === 1 ? e.eng_vehicles_one : tpl(e.eng_vehicles, { n: n(l.vehicles) })) : null,
+                  l.stock > 0 ? (l.stock === 1 ? e.eng_stock_one : tpl(e.eng_stock, { n: n(l.stock) })) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}

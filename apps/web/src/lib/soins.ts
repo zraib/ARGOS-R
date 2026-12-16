@@ -239,3 +239,109 @@ export function morgueChangeBody(before: MorgueSite, d: MorgueDraft): UpdateMorg
   if (d.statut !== (before.statut === "full" ? "op" : before.statut)) body.statut = d.statut;
   return Object.keys(body).length > 0 ? body : null;
 }
+
+// --- le réseau de soins, vu par la console (Hospinet) ------------------------------
+//
+// La charge d'un établissement suit les paliers de la synthèse Hospinet
+// (`occLevel`) : saturé à partir de 92 % des lits armés occupés, tendu à
+// partir de 75 %. Un établissement qui n'a rien déclaré n'est ni nominal ni
+// saturé : il est « non déclaré », et ses lits ne comptent nulle part.
+
+export const HOSP_SATURATED = 92;
+export const HOSP_TIGHT = 75;
+
+export type HospitalLoad = "ok" | "tight" | "saturated" | "unknown";
+export const HOSPITAL_LOADS: readonly HospitalLoad[] = ["ok", "tight", "saturated", "unknown"];
+
+type Declared = Pick<Hospital, "reportedAt" | "lits" | "occ" | "rea" | "reaOcc" | "reserved">;
+
+/** Occupation déclarée (0–100), `null` sans déclaration. */
+export function hospitalOccupancy(h: Declared): number | null {
+  if (!h.reportedAt) return null;
+  return h.lits > 0 ? Math.round((100 * h.occ) / h.lits) : 0;
+}
+
+/** Palier d'une occupation (0–100) ; `null` : non déclarée. */
+export function loadOfOccupancy(p: number | null): HospitalLoad {
+  if (p === null || !Number.isFinite(p)) return "unknown";
+  if (p >= HOSP_SATURATED) return "saturated";
+  if (p >= HOSP_TIGHT) return "tight";
+  return "ok";
+}
+
+/** Palier de charge d'un établissement. */
+export function hospitalLoad(h: Declared): HospitalLoad {
+  return loadOfOccupancy(hospitalOccupancy(h));
+}
+
+/**
+ * Lits qu'on peut encore attribuer : armés − occupés − RÉSERVÉS (une EVASAN
+ * acceptée mais pas encore arrivée tient déjà son lit). `null` sans déclaration.
+ */
+export function assignableBeds(h: Declared): number | null {
+  if (!h.reportedAt) return null;
+  return Math.max(0, h.lits - h.occ - (h.reserved ?? 0));
+}
+
+/** Lits de réanimation libres déclarés ; `null` sans déclaration. */
+export function freeIcu(h: Declared): number | null {
+  if (!h.reportedAt) return null;
+  return Math.max(0, h.rea - h.reaOcc);
+}
+
+export interface NetworkFigures {
+  /** Établissements qui ont déclaré leur occupation. */
+  declared: number;
+  beds: number;
+  occupied: number;
+  free: number;
+  icu: number;
+  icuFree: number;
+  /** Occupation des lits déclarés (0–100), `null` si personne n'a déclaré. */
+  occupancy: number | null;
+  byLoad: Record<HospitalLoad, number>;
+}
+
+/** Les chiffres d'un ensemble d'établissements, sur les seuls déclarés. */
+export function networkFigures(list: readonly Declared[]): NetworkFigures {
+  const out: NetworkFigures = { declared: 0, beds: 0, occupied: 0, free: 0, icu: 0, icuFree: 0, occupancy: null, byLoad: { ok: 0, tight: 0, saturated: 0, unknown: 0 } };
+  for (const h of list) {
+    out.byLoad[hospitalLoad(h)] += 1;
+    if (!h.reportedAt) continue;
+    out.declared += 1;
+    out.beds += h.lits;
+    out.occupied += h.occ;
+    out.free += assignableBeds(h) ?? 0;
+    out.icu += h.rea;
+    out.icuFree += freeIcu(h) ?? 0;
+  }
+  out.occupancy = out.beds > 0 ? Math.round((100 * out.occupied) / out.beds) : null;
+  return out;
+}
+
+/** Ce qu'une entité a de parti sur un incident, par nature, et ce qui doit être relevé. */
+export interface HolderEngaged {
+  id: string;
+  name: string;
+  total: number;
+  people: number;
+  vehicles: number;
+  stock: number;
+  relief: number;
+}
+
+/** Le registre des engagements lu par entité : celles qui ont à relever d'abord, puis les plus engagées. */
+export function engagedByHolder(open: readonly EngagementView[], kind: HolderKind): HolderEngaged[] {
+  const map = new Map<string, HolderEngaged>();
+  for (const x of open) {
+    if (x.status !== "open" || x.holderKind !== kind) continue;
+    const cur = map.get(x.holderId) ?? { id: x.holderId, name: x.holderName, total: 0, people: 0, vehicles: 0, stock: 0, relief: 0 };
+    cur.total += 1;
+    if (x.kind === "person") cur.people += 1;
+    else if (x.kind === "vehicle") cur.vehicles += 1;
+    else cur.stock += 1;
+    if (x.relief) cur.relief += 1;
+    map.set(x.holderId, cur);
+  }
+  return [...map.values()].sort((a, b) => b.relief - a.relief || b.total - a.total || a.name.localeCompare(b.name, "fr"));
+}

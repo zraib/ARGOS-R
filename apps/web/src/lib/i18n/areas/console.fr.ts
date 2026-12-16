@@ -1,0 +1,65 @@
+// ============================================================================
+// IRIS — console de réseau (OPSnet, Hospinet, Abris) : textes partagés
+// Les corps d'appartenance des unités vivent ici : OPSnet les range, la fiche
+// d'une unité et ses formulaires les nomment.
+// ============================================================================
+
+export const CONSOLE_FR = {
+  show_more: "Afficher les {n} autres",
+  show_more_one: "Afficher l'autre",
+  show_less: "Replier la liste",
+  collapse: "Replier {name}",
+  expand: "Déplier {name}",
+  layout: "Présentation",
+  layout_grid: "Grille",
+  layout_list: "Liste",
+  group_by: "Ranger par",
+  filter_group: "Filtrer par famille",
+  all: "Tout",
+  no_match: "Aucune fiche ne correspond à ce filtre.",
+  reset: "Tout afficher",
+  shown: "{n} sur {total}",
+  back_to: "Retour à {name}",
+  record_actions: "Gestes sur la fiche",
+  identity: "Identité",
+  open_record: "Ouvrir la fiche de {name}",
+  no_data: "Sans donnée",
+  of: "sur {t}",
+  opsnet: {
+    eyebrow: "Réseau d'action · {units} unités · {corps} corps",
+    caption_ready: "{n} unités prêtes à partir maintenant, {p} de l'effectif engageable.",
+    caption_ready_one: "Une unité prête à partir maintenant, {p} de l'effectif engageable.",
+    caption_none: "Aucune unité prête : toutes sont engagées ou en alerte.",
+    m_units: "Unités",
+    m_available: "Effectif engageable",
+    m_readiness: "Préparation moyenne",
+    m_engaged: "Ressources engagées",
+    m_relief: "Relèves à prévoir",
+    rail_label: "Unités par disponibilité",
+    views: "Vues d'OPSnet",
+    view_network: "Réseau",
+    view_engagements: "Engagements",
+    view_analysis: "Analyse",
+    filter_corps: "Filtrer par corps",
+    group_summary: "{eff} personnels · {ready} prêtes",
+    group_summary_one: "{eff} personnels · une prête",
+    group_summary_none: "{eff} personnels · aucune prête",
+    card_readiness: "Préparation",
+    stat_eff: "Effectif",
+    stat_engaged: "Engagés",
+    stat_caps: "Capacités",
+    relief_note: "Relève à prévoir · {n}",
+  },
+  corps: {
+    far: { short: "FAR", long: "Forces Armées Royales" },
+    gr: { short: "GR", long: "Gendarmerie Royale" },
+    dgsn: { short: "DGSN", long: "Sûreté nationale" },
+    pc: { short: "PC", long: "Protection Civile" },
+    none: { short: "—", long: "Corps non déclaré" },
+  },
+  corps_label: "Corps",
+  corps_hint: "Le corps d'appartenance range l'unité dans OPSnet ; il ne change aucun droit.",
+  corps_choose: "Choisir un corps…",
+};
+
+export type ConsoleDict = typeof CONSOLE_FR;

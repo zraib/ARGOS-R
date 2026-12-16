@@ -8,6 +8,7 @@
 // ============================================================================
 
 import type { UnitCapability } from "@/shared/unit-capabilities";
+import type { UnitCorps } from "@/shared/unit-corps";
 import type { NrbcDetails } from "@/modules/nrbc/nrbc.types";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
 
@@ -122,6 +123,8 @@ export interface Unit {
   readiness: number;
   /** Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré. */
   capabilities?: UnitCapability[];
+  /** Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré. */
+  corps?: UnitCorps;
   x: number;
   y: number;
   ll: [number, number];

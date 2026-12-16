@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  assignableBeds,
   careTeams,
+  engagedByHolder,
   fleetOf,
+  freeIcu,
   holderEngagements,
+  hospitalLoad,
+  hospitalOccupancy,
+  loadOfOccupancy,
+  networkFigures,
   hospitalChangeBody,
   hospitalFiguresOf,
   hospitalFiguresProblem,
@@ -150,5 +157,62 @@ describe("soins — modifier un établissement et un site", () => {
     expect(morgueChangeBody(site, d)).toBeNull();
     expect(morgueChangeBody(site, { ...d, nom: "  Chambre  mortuaire HM ", capacity: 20 })).toEqual({ nom: "Chambre mortuaire HM", capacity: 20 });
     expect(morgueProblem({ ...d, nom: " x " })).toBe("name");
+  });
+});
+
+describe("soins — le réseau de soins dans la console Hospinet", () => {
+  const h = (over: Partial<Hospital>): Hospital =>
+    ({ id: "H1", nom: "HM", ville: "Rabat", lits: 100, occ: 50, rea: 10, reaOcc: 4, staff: 200, amb: 4, heli: 0, x: 0, y: 0, ll: [0, 0], reportedAt: at, ...over }) as Hospital;
+
+  it("range la charge sur les paliers de la synthèse (92 % saturé, 75 % tendu)", () => {
+    expect(loadOfOccupancy(null)).toBe("unknown");
+    expect(loadOfOccupancy(74)).toBe("ok");
+    expect(loadOfOccupancy(75)).toBe("tight");
+    expect(loadOfOccupancy(91)).toBe("tight");
+    expect(loadOfOccupancy(92)).toBe("saturated");
+    expect(hospitalLoad(h({ occ: 92 }))).toBe("saturated");
+    expect(hospitalOccupancy(h({ lits: 0, occ: 0 }))).toBe(0);
+  });
+
+  it("ne donne ni lits libres ni charge à un établissement qui n'a rien déclaré", () => {
+    const muet = h({ reportedAt: undefined, occ: 0 });
+    expect(hospitalOccupancy(muet)).toBeNull();
+    expect(hospitalLoad(muet)).toBe("unknown");
+    expect(assignableBeds(muet)).toBeNull();
+    expect(freeIcu(muet)).toBeNull();
+  });
+
+  it("retire les lits réservés des lits libres, sans descendre sous zéro", () => {
+    expect(assignableBeds(h({ occ: 80, reserved: 5 }))).toBe(15);
+    expect(assignableBeds(h({ occ: 98, reserved: 5 }))).toBe(0);
+    expect(freeIcu(h({ rea: 10, reaOcc: 12 }))).toBe(0);
+  });
+
+  it("compte le réseau sur les seuls établissements déclarés", () => {
+    const f = networkFigures([h({ id: "A", occ: 95 }), h({ id: "B", occ: 50, reserved: 10 }), h({ id: "C", reportedAt: undefined, lits: 500, occ: 0 })]);
+    expect(f.declared).toBe(2);
+    expect(f.beds).toBe(200);
+    expect(f.free).toBe(5 + 40);
+    expect(f.icuFree).toBe(12);
+    expect(f.occupancy).toBe(73);
+    expect(f.byLoad).toEqual({ ok: 1, tight: 0, saturated: 1, unknown: 1 });
+    expect(networkFigures([]).occupancy).toBeNull();
+  });
+
+  it("lit le registre par établissement : la relève d'abord, puis les plus engagés", () => {
+    const e = (over: Partial<EngagementView>): EngagementView =>
+      ({ id: "x", kind: "person", status: "open", holderKind: "hospital", holderId: "H4", holderName: "HM Avicenne", hours: 1, relief: false, incidentOpen: true, ...over }) as EngagementView;
+    const rows = engagedByHolder(
+      [
+        e({ id: "a" }),
+        e({ id: "b", kind: "vehicle" }),
+        e({ id: "c", holderId: "H1", holderName: "HM Mohammed V", relief: true }),
+        e({ id: "d", holderKind: "unit", holderId: "U2" }),
+        e({ id: "f", status: "released" }),
+      ],
+      "hospital",
+    );
+    expect(rows.map((r) => r.id)).toEqual(["H1", "H4"]);
+    expect(rows[1]).toMatchObject({ total: 2, people: 1, vehicles: 1, relief: 0 });
   });
 });

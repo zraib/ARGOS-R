@@ -10,7 +10,7 @@
 // inconnus : tous, le serveur tranchera.
 // ============================================================================
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { mayRead } from "@/lib/permissions";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
@@ -37,6 +37,7 @@ export function HolderTabs({
   const membres = useArgos((s) => s.holderMembers);
   const vehicules = useArgos((s) => s.holderVehicles);
   const [volet, setVolet] = useState<Volet>("pers");
+  const panneau = `volets-${useId().replace(/:/g, "")}`;
 
   useHolderRoster(kind, id);
   const lit = (permission: string) => permissions === null || mayRead(permissions, permission);
@@ -58,17 +59,28 @@ export function HolderTabs({
   const courant: Volet | null = volets.some((o) => o.value === volet) ? volet : volets[0]?.value ?? null;
   if (!courant) return null;
 
-  return (
-    <div className="flex flex-col gap-3">
-      {volets.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={volets} value={courant} onChange={setVolet} label={e.record_tabs} />
-        </div>
-      )}
+  const onglets = volets.length > 1;
+  const contenu = (
+    <>
       {courant === "pers" && <MembersPanel />}
       {courant === "veh" && <VehiclesPanel />}
       {courant === "equip" && <ParkPanel park={park} />}
       {courant === "eng" && <EngagementsPanel kind={kind} id={id} />}
+    </>
+  );
+
+  // De vrais onglets : chaque onglet désigne la région qu'il commute
+  // (`aria-controls`), la région s'annonce comme son panneau.
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {onglets && <Segmented options={volets} value={courant} onChange={setVolet} label={e.record_tabs} controls={panneau} className="self-start" />}
+      {onglets ? (
+        <div id={panneau} role="tabpanel" aria-labelledby={`${panneau}-${courant}`} className="flex min-w-0 flex-col gap-3">
+          {contenu}
+        </div>
+      ) : (
+        contenu
+      )}
     </div>
   );
 }
