@@ -68,16 +68,16 @@ export function ConsoleBand({
           </p>
           {caption && <p className="mt-1 text-[13px] text-fg-2">{caption}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-1 [&>*]:whitespace-nowrap">{actions}</div>}
       </div>
 
       <dl className="grid grid-cols-2 border-t border-line sm:grid-cols-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
         {metrics.map((m, i) => (
           <div
             key={m.key}
-            className={`min-w-0 px-4 py-3 sm:px-5 ${i > 0 ? "lg:border-s lg:border-line" : ""} max-lg:border-b max-lg:border-line ${i % 2 === 1 ? "max-sm:border-s" : ""} max-sm:border-line`}
+            className={`min-w-0 px-4 py-3 sm:px-5 ${i > 0 ? "lg:border-s lg:border-line" : ""} max-lg:border-b max-lg:border-line ${i % 2 === 1 ? "max-sm:border-s" : ""} max-sm:border-line ${metrics.length % 2 === 1 && i === metrics.length - 1 ? "max-sm:col-span-2" : ""}`}
           >
-            <dt className="surtitre truncate">{m.label}</dt>
+            <dt className="surtitre leading-snug max-sm:break-words sm:truncate">{m.label}</dt>
             <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
               <span className={`text-2xl font-semibold leading-none tracking-tight tabular-nums ${m.signal ? SIGNAL_TEXT[m.signal] : "text-fg"}`}>{m.value}</span>
               {m.sub && <span className="text-xs tabular-nums text-fg-3">{m.sub}</span>}

@@ -77,10 +77,10 @@ const releaseOf = (e: CardEngagement, kind: "person" | "vehicle", label: string,
 });
 
 /** L'incident d'une ligne engagée, sous sa pastille. */
-function SurIncident({ engagement }: { engagement: CardEngagement | null }) {
+function SurIncident({ engagement, wide = false }: { engagement: CardEngagement | null; wide?: boolean }) {
   if (!engagement) return null;
   return (
-    <span dir="auto" className="mt-1 block max-w-[14rem] truncate text-[11px] text-fg-2 [text-align:match-parent]" title={engagement.incidentLabel}>
+    <span dir="auto" className={`block truncate text-[11px] text-fg-2 [text-align:match-parent] ${wide ? "-mt-1" : "mt-1 max-w-[11rem]"}`} title={engagement.incidentLabel}>
       <bdi>{engagement.incidentLabel}</bdi>
     </span>
   );
@@ -171,7 +171,9 @@ export function MembersPanel() {
   const engagedChosen = rights.canRelease ? chosen.filter((p) => p.engagement) : [];
   const pickOf = (p: MemberView): Pick => ({ kind: "person", id: p.id, label: nomDe(p), detail: [p.fonction, p.spec].filter(Boolean).join(" · "), holderName: view.holderName });
   const allShown = rows.length > 0 && rows.every((p) => sel.ids.has(p.id));
-  const headers = [r.col_matricule, r.col_grade, r.col_nom, r.col_category, r.col_fonction, r.col_skills, r.col_status];
+  // Cinq colonnes : la fiche d'une entité tient la liste dans une colonne
+  // d'environ 800 px. Le grade précède le nom, la catégorie suit la fonction.
+  const headers = [r.col_matricule, r.col_nom, r.col_fonction, r.col_skills, r.col_status];
 
   return (
     <div className="flex flex-col gap-3">
@@ -206,13 +208,15 @@ export function MembersPanel() {
                   </td>
                 )}
                 <td className={TD_MONO}>{p.matricule}</td>
-                <td className={TD_MUTED}>{p.grade || "—"}</td>
                 <td dir="auto" className={`${TD} [text-align:match-parent]`}>
+                  {p.grade && <span className="block text-[11px] font-medium text-fg-3"><bdi>{p.grade}</bdi></span>}
                   <Ouvrir label={tpl(r.open_member, { nom: nomDe(p) })} onClick={() => setOuvert({ id: p.id })}>{p.nom}</Ouvrir>
                   {p.spec && <span dir="auto" className="block text-[11px] text-fg-2 [text-align:match-parent]"><bdi>{p.spec}</bdi></span>}
                 </td>
-                <td className={TD_MUTED}>{r.category[p.category]}</td>
-                <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{p.fonction || "—"}</td>
+                <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>
+                  <bdi>{p.fonction || "—"}</bdi>
+                  <span className="block text-[11px] text-fg-3">{r.category[p.category]}</span>
+                </td>
                 <td dir="auto" className={`${TD_MUTED} max-w-[16rem] [text-align:match-parent]`}>
                   {p.skills.length === 0 ? "—" : <span className="line-clamp-2"><bdi>{p.skills.join(" · ")}</bdi></span>}
                 </td>
@@ -240,11 +244,11 @@ export function MembersPanel() {
                   <Ouvrir label={tpl(r.open_member, { nom: nomDe(p) })} onClick={() => setOuvert({ id: p.id })}>{p.nom}</Ouvrir>
                   <div className="mt-0.5 text-xs text-fg-2">{[p.grade, r.category[p.category]].filter(Boolean).join(" · ")}</div>
                 </div>
-                <span className="shrink-0 text-end">
+                <span className="shrink-0">
                   <MemberStatusPill status={p.status} />
-                  <SurIncident engagement={p.engagement} />
                 </span>
               </div>
+              {p.engagement && <SurIncident engagement={p.engagement} wide />}
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
                 <Champ label={r.col_matricule} mono>{p.matricule}</Champ>
                 <Champ label={r.col_fonction}>{p.fonction || "—"}</Champ>
@@ -372,11 +376,11 @@ export function VehiclesPanel() {
                   <Ouvrir label={tpl(r.open_vehicle, { plate: v.plate })} onClick={() => setOuvert({ id: v.id })} mono>{v.plate}</Ouvrir>
                   <div dir="auto" className="mt-0.5 text-xs text-fg-2 [text-align:match-parent]">{v.model || r.vehicle_kind[v.kind]}</div>
                 </div>
-                <span className="shrink-0 text-end">
+                <span className="shrink-0">
                   <VehicleStatusPill status={v.status} />
-                  <SurIncident engagement={v.engagement} />
                 </span>
               </div>
+              {v.engagement && <SurIncident engagement={v.engagement} wide />}
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
                 <Champ label={r.col_kind}>{r.vehicle_kind[v.kind]}</Champ>
                 <Champ label={r.col_note}>{v.note || "—"}</Champ>

@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
+  OCCUPANCY_FULL,
   RELIEF_HOURS,
+  SHELTER_RULES,
+  byOccupancy,
   engagementsFromCards,
   mergeEngagements,
   engagementsOfHolder,
   incidentsOf,
   namedCoverage,
+  networkReading,
   occupancyLevel,
   onDuty,
   parkReading,
   releaseTargetOfRow,
+  shelterCensus,
+  shelterFamily,
   shelterFormProblem,
+  shelterNeeds,
   shelterReading,
   staffing,
 } from "@/lib/entites";
@@ -122,6 +129,72 @@ describe("abri — lecture opérationnelle", () => {
     expect(shelterFormProblem({ capacity: 10, occupants: 11, adults: 0, children: 0, elderly: 0 })).toBe("occupants");
     expect(shelterFormProblem({ capacity: 10, occupants: 5, adults: 4, children: 2, elderly: 0 })).toBe("census");
     expect(shelterFormProblem({ capacity: 10, occupants: 5, adults: 3, children: 2, elderly: 0 })).toBeNull();
+  });
+});
+
+describe("abris — besoins du jour, recensement, réseau", () => {
+  const abri = (over: Partial<Parameters<typeof networkReading>[0][number]> = {}) => ({
+    id: "AB-1",
+    nom: "Abri",
+    ville: "Asni",
+    capacity: 100,
+    occupants: 50,
+    staff: 2,
+    supplies: "ok" as const,
+    needs: "",
+    children: 0,
+    adults: 0,
+    elderly: 0,
+    ...over,
+  });
+
+  it("besoins d'un abri : eau, trois repas, latrines et encadrants manquants au repère 1 pour 50", () => {
+    expect(shelterNeeds(742, 10)).toEqual({ waterM3: 11.1, meals: 2226, toilets: 38, staffNeeded: 15, staffShort: 5 });
+    expect(shelterNeeds(742, 24).staffShort).toBe(0);
+    expect(shelterNeeds(0, 0)).toEqual({ waterM3: 0, meals: 0, toilets: 0, staffNeeded: 0, staffShort: 0 });
+    expect(SHELTER_RULES.mealsPerPersonDay * 100).toBe(shelterNeeds(100, 2).meals);
+  });
+
+  it("recensement : un abri non recensé n'a pas « zéro enfant », et un recensement trop grand est borné aux hébergés", () => {
+    expect(shelterCensus({ occupants: 40, children: 0, adults: 0, elderly: 0 })).toEqual({ children: 0, adults: 0, elderly: 0, unknown: 40, counted: false });
+    expect(shelterCensus({ occupants: 40, children: 10, adults: 20, elderly: 0 })).toEqual({ children: 10, adults: 20, elderly: 0, unknown: 10, counted: true });
+    expect(shelterCensus({ occupants: 30, children: 20, adults: 20, elderly: 5 })).toEqual({ children: 20, adults: 10, elderly: 0, unknown: 0, counted: true });
+  });
+
+  it("famille : le type d'abri absent reste « non renseigné », pas « en dur »", () => {
+    expect(shelterFamily({ kind: "tentes" })).toBe("tentes");
+    expect(shelterFamily({ kind: "dur" })).toBe("dur");
+    expect(shelterFamily({})).toBe("unknown");
+  });
+
+  it("réseau : totaux, saturation, part des enfants, ruptures nommées, besoins sommés abri par abri", () => {
+    const r = networkReading([
+      abri({ id: "A", nom: "A", capacity: 100, occupants: 95, staff: 1, supplies: "critical", needs: "Vivres", children: 40, adults: 50, elderly: 5 }),
+      abri({ id: "B", nom: "B", ville: "asni ", capacity: 200, occupants: 160, staff: 4, supplies: "low", needs: "—", children: 20, adults: 60, elderly: 20 }),
+      abri({ id: "C", nom: "C", ville: "Ouirgane", capacity: 100, occupants: 10, staff: 0 }),
+    ]);
+    expect(r).toMatchObject({ shelters: 3, communes: 2, capacity: 400, occupants: 265, placesLeft: 135, pct: 66, staff: 5 });
+    expect(r.bySaturation).toEqual({ ok: 1, tendu: 1, critique: 1 });
+    expect(r.census).toEqual({ children: 60, adults: 110, elderly: 25, counted: 195 });
+    expect(r.childrenPct).toBe(31);
+    // A : 1 pour 95 (tendu) ; B : 1 pour 40 ; C : personne en poste pour 10 hébergés (critique).
+    expect(r.understaffed).toBe(1);
+    expect(r.staffing).toMatchObject({ ratio: 53, level: "tendu" });
+    // Latrines : 5 + 8 + 1, chaque site arrondi pour lui-même ; encadrants manquants : 1 (A) + 0 (B) + 1 (C).
+    expect(r.needs).toEqual({ waterM3: 4, meals: 795, toilets: 14, staffNeeded: 2 + 4 + 1, staffShort: 2 });
+    expect(r.rupture).toEqual([{ id: "A", nom: "A", needs: "Vivres" }]);
+    expect(r.low).toEqual([{ id: "B", nom: "B", needs: "" }]);
+    expect(networkReading([]).pct).toBeNull();
+    expect(networkReading([]).childrenPct).toBeNull();
+  });
+
+  it("tri : du plus plein au plus libre, la rupture d'abord à égalité", () => {
+    const list = [
+      abri({ id: "x", nom: "X", occupants: 50 }),
+      abri({ id: "y", nom: "Y", occupants: OCCUPANCY_FULL }),
+      abri({ id: "z", nom: "Z", occupants: 50, supplies: "critical" }),
+    ];
+    expect(byOccupancy(list).map((s) => s.id)).toEqual(["y", "z", "x"]);
   });
 });
 

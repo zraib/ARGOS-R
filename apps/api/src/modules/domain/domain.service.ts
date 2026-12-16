@@ -50,6 +50,7 @@ import { stamp } from "@/shared/stamp";
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v12 — typologie et province des abris de démonstration (tentes / dur).
  * v11 — corps des unités (`corps`) et deux unités de la DGSN (U13, U14).
  * v10 — capacités des unités (`capabilities`).
  * v9 — U3 et U10, nommées sur des incidents actifs, sont déployées.
@@ -61,7 +62,7 @@ import { stamp } from "@/shared/stamp";
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 11;
+export const DOMAIN_SEED_VERSION = 12;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -419,6 +420,23 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     if (snap.hospitals) this.hospitals.splice(0, this.hospitals.length, ...restoreSeeded(snap.hospitals, this.specs.hospitals, mode("hospitals")));
     if (snap.wards) this.wards.splice(0, this.wards.length, ...restoreSeeded(snap.wards, this.specs.wards, mode("wards")));
     if (snap.shelters) this.shelters.splice(0, this.shelters.length, ...restoreSeeded(snap.shelters, this.specs.shelters, mode("shelters")));
+    // Un abri de départ modifié par un opérateur garde sa ligne : il reçoit la
+    // typologie et la province que le code lui connaît, tant qu'il n'en déclare
+    // pas et que sa capacité est encore celle de la graine (un camp de tentes
+    // tient tentes × personnes par tente).
+    for (const s of this.shelters) {
+      if (s.kind) continue;
+      const seed = SHELTERS.find((g) => g.id === s.id && g.nom === s.nom);
+      if (!seed?.kind || seed.capacity !== s.capacity) continue;
+      s.kind = seed.kind;
+      if (seed.kind === "dur") s.building = seed.building;
+      else {
+        s.tents = seed.tents;
+        s.perTent = seed.perTent;
+      }
+      s.region ??= seed.region;
+      s.province ??= seed.province;
+    }
     if (snap.morgues) {
       // Les instantanés antérieurs au service morgue ignorent la nature, le
       // code, la position, l'échelon et le rattachement des sites : on les

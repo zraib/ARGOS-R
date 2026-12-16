@@ -136,6 +136,11 @@ export function ArcGauge({
   sub?: ReactNode;
 }) {
   const v = value === null ? null : Math.max(0, Math.min(100, value));
+  // « 78 % » : le chiffre en chasse fixe, l'unité plus petite et collée, sans
+  // l'espace large que la police mono donne à l'espace insécable.
+  const text = display ?? (v === null ? "—" : `${Math.round(v)}`);
+  const unitMatch = /^(.*?)[\s\u00a0\u202f\u200e\u200f]*([%\u066a])[\u200e\u200f]*$/.exec(text);
+  const shown = unitMatch ? { figure: unitMatch[1], unit: unitMatch[2] } : { figure: text, unit: "" };
   const TICKS = 40;
   const lit = v === null ? 0 : Math.round((v / 100) * TICKS);
   const cx = 80;
@@ -175,8 +180,9 @@ export function ArcGauge({
           ))}
         </svg>
         <div className="absolute inset-x-0 top-[42px] flex flex-col items-center">
-          <span className={`font-mono text-[28px] font-semibold leading-none tabular-nums ${v === null ? "text-fg-3" : SIGNAL_TEXT[signal]}`}>
-            {display ?? (v === null ? "—" : `${Math.round(v)}`)}
+          <span className={`inline-flex items-baseline gap-0.5 font-semibold leading-none ${v === null ? "text-fg-3" : SIGNAL_TEXT[signal]}`}>
+            <span className="font-mono text-[28px] tabular-nums">{shown.figure}</span>
+            {shown.unit && <span className="text-sm">{shown.unit}</span>}
           </span>
           <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-fg-3">{label}</span>
         </div>

@@ -12,10 +12,10 @@ import { AddUnitModal } from "@/components/org/AddEntityModals";
 import { Anneau, DispoUnites, PreparationUnites } from "@/components/opsnet/OpsnetCharts";
 import { OpsnetAffecteurIA } from "@/components/opsnet/OpsnetAffecteurIA";
 import { Chargement, DISPOS, Recherche } from "@/components/opsnet/OpsnetParts";
-import { ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, readinessSignal, type Signal } from "@/components/console";
+import { ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, readinessSignal } from "@/components/console";
 import { CORPS_ICONS, CORPS_ORDER, corpsOf, type CorpsKey } from "@/lib/corps";
 import type { ConsoleDict } from "@/lib/i18n/areas/console.fr";
-import { UnitRecord } from "@/components/entites/UnitRecord";
+import { DISPO_SIGNAL, UnitRecord } from "@/components/entites/UnitRecord";
 import { UnitsEngagements } from "@/app/capacite/opsnet/_parts/UnitsEngagements";
 import { PresentationToggle, UnitsTable, type Presentation } from "@/components/entites/ListParts";
 import { useRecordParam } from "@/components/entites/useRecordParam";
@@ -47,8 +47,6 @@ import type { Unit } from "@/lib/types";
 type Vue = "reseau" | "engagements" | "analyse";
 type Filtre = "all" | Unit["dispo"];
 
-/** Disponibilité d'une unité vers le signal de la console : prête = nominal, en alerte = tendu, déployée = en cours. */
-const DISPO_SIGNAL: Record<Unit["dispo"], Signal> = { ready: "ok", standby: "warn", deployed: "info" };
 /** Ordre dans un rang : les prêtes d'abord (ce qu'on peut engager), les déployées ensuite. */
 const RANG_DISPO: Record<Unit["dispo"], number> = { ready: 0, standby: 1, deployed: 2 };
 
@@ -225,13 +223,13 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
         actions={
           <>
             {canAdd && (
-              <button type="button" className="btn-primaire text-sm max-sm:flex-1" onClick={() => setAjout(true)}>
+              <button type="button" className="btn-primaire whitespace-nowrap text-sm max-sm:flex-auto" onClick={() => setAjout(true)}>
                 <Icon path={UI_ICONS.plus} size={15} />
                 {t.add_unit}
               </button>
             )}
             {/* L'affecteur n'est pas une vue : c'est un OUTIL qu'on ouvre par-dessus l'écran. */}
-            <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
+            <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile whitespace-nowrap text-[13px] max-sm:flex-auto">
               <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
               <span className="tracking-wide">{t.af_launcher}</span>
             </button>

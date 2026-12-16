@@ -6,6 +6,8 @@ import { AppModule } from "@/app.module";
 import { SEED_INCIDENTS, SEED_UNITS } from "@/modules/domain/seed.data";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import { UNIT_CORPS } from "@/shared/unit-corps";
+import { SHELTERS } from "@/modules/domain/catalog.data";
+import { resolveShelterTypology } from "@/modules/domain/shelter.rules";
 
 // ============================================================================
 // V-4 — le jeu de démonstration doit ÊTRE ÉPROUVABLE
@@ -41,6 +43,17 @@ describe("V-4 — jeu de démonstration", () => {
     // « Corps non déclaré », et un corps sans unité serait un rang vide.
     for (const u of SEED_UNITS) expect(UNIT_CORPS).toContain(u.corps);
     expect(new Set(SEED_UNITS.map((u) => u.corps))).toEqual(new Set(UNIT_CORPS));
+  });
+
+  it("chaque abri de démonstration déclare sa typologie, et sa capacité est celle qu'elle donne", () => {
+    // Abris range le réseau par famille (camps de tentes, bâtiments en dur) :
+    // un abri sans typologie tomberait dans « Type non renseigné ».
+    for (const s of SHELTERS) {
+      const typo = resolveShelterTypology({ kind: s.kind!, building: s.building, tents: s.tents, perTent: s.perTent, capacity: s.capacity });
+      expect(typo).toMatchObject({ ok: true, value: { capacity: s.capacity } });
+      expect(s.province).toBeTruthy();
+    }
+    expect(new Set(SHELTERS.map((s) => s.kind))).toEqual(new Set(["tentes", "dur"]));
   });
 
   it("les intervenants désignent des unités qui EXISTENT", () => {

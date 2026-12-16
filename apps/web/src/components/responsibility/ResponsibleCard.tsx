@@ -118,7 +118,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className={`truncate text-sm font-semibold ${strong}`}>{r.grade ? `${r.grade} ${r.nom}` : r.nom}</div>
+              <div className={`text-sm font-semibold leading-snug [overflow-wrap:anywhere] ${strong}`}>{r.grade ? `${r.grade} ${r.nom}` : r.nom}</div>
               <div className={`truncate text-xs ${muted}`}>{m.roles[r.role]}</div>
             </div>
             {/* L'état se lit au point ET au mot : jamais à la couleur seule. */}

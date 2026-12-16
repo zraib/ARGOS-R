@@ -14,8 +14,8 @@ type Size = "xs" | "sm" | "md" | "lg";
 const BOX: Record<Size, string> = {
   xs: "h-5 min-w-[1.5rem] px-1 text-[10px]",
   sm: "h-6 min-w-[2rem] px-1.5 text-[11px]",
-  md: "h-10 w-10 text-[11px]",
-  lg: "h-14 w-14 text-[13px]",
+  md: "h-10 min-w-[2.5rem] px-1 text-[11px]",
+  lg: "h-14 min-w-[3.5rem] px-1.5 text-[13px]",
 };
 
 export function Insignia({ code, icon, size = "sm", title }: { code: string; icon?: string; size?: Size; title?: string }) {

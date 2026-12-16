@@ -4,8 +4,9 @@
 // IRIS — modifier une unité depuis sa fiche d'Opsnet
 //
 // Ce que le serveur laisse changer en opération (`PATCH /units/:id`) :
-// commandant, effectif déclaré, posture, préparation, capacités. Le nom et la
-// ville se fixent à la création. La route est cantonnée (@RequireScope) : un
+// corps, commandant, effectif déclaré, posture, préparation, capacités. Le
+// nom et la ville se fixent à la création. Un corps déclaré se change, il ne
+// s'efface pas : le serveur n'accepte qu'un des quatre corps. La route est cantonnée (@RequireScope) : un
 // Responsable Unité ne modifie que la sienne, l'administrateur toutes. On
 // n'envoie que ce qui a changé.
 // ============================================================================
@@ -24,11 +25,16 @@ import { unitFormInitial, type UnitFormState } from "@/components/responsibility
 import type { UpdateUnitBody } from "@/lib/api-client";
 import { failureOf, messageOf } from "@/lib/store/slices/roster";
 import { registresFailure } from "@/components/registres/RegistresParts";
+import { CORPS, corpsOf, type Corps } from "@/lib/corps";
 import type { Unit } from "@/lib/types";
 
+/** Le formulaire de la fiche : celui du responsable, plus le corps (vide tant qu'il n'est pas déclaré). */
+export type UnitEditState = UnitFormState & { corps: Corps | "" };
+
 /** Les seuls champs changés ; `null` quand rien ne change. */
-export function unitChange(before: UnitFormState, after: UnitFormState): UpdateUnitBody | null {
+export function unitChange(before: UnitEditState, after: UnitEditState): UpdateUnitBody | null {
   const body: UpdateUnitBody = {};
+  if (after.corps && after.corps !== before.corps) body.corps = after.corps;
   if (after.cmdt.trim() !== before.cmdt) body.cmdt = after.cmdt.trim();
   if (after.eff !== before.eff) body.eff = after.eff;
   if (after.dispo !== before.dispo) body.dispo = after.dispo;
@@ -46,13 +52,16 @@ export function EditUnitModal({ unit, onClose }: { unit: Unit; onClose: () => vo
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
   const loadRoster = useArgos((s) => s.loadRoster);
-  const [depart] = useState<UnitFormState>(() => unitFormInitial(unit));
-  const [form, setForm] = useState<UnitFormState>(depart);
+  const [depart] = useState<UnitEditState>(() => {
+    const c = corpsOf(unit);
+    return { ...unitFormInitial(unit), corps: c === "none" ? "" : c };
+  });
+  const [form, setForm] = useState<UnitEditState>(depart);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const change = unitChange(depart, form);
 
-  const edit = (patch: Partial<UnitFormState>) => {
+  const edit = (patch: Partial<UnitEditState>) => {
     setForm((f) => ({ ...f, ...patch }));
     setErreur(null);
   };
@@ -88,6 +97,23 @@ export function EditUnitModal({ unit, onClose }: { unit: Unit; onClose: () => vo
       <form className="flex flex-col gap-4" onSubmit={(ev) => void enregistrer(ev)} noValidate>
         <p className={`${HINT} mt-0`}>{e.edit_unit_hint}</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label htmlFor={`${uid}-corps`} className={LABEL}>{m.console.corps_label}</label>
+            <select
+              id={`${uid}-corps`}
+              className={FIELD}
+              value={form.corps}
+              aria-describedby={`${uid}-corps-aide`}
+              onChange={(ev) => edit({ corps: ev.target.value as Corps })}
+            >
+              {/* Tant que le corps n'est pas déclaré, le choix vide reste en tête ; une fois déclaré, il ne revient pas. */}
+              {depart.corps === "" && <option value="" disabled>{m.console.corps_choose}</option>}
+              {CORPS.map((c) => (
+                <option key={c} value={c}>{`${m.console.corps[c].short} · ${m.console.corps[c].long}`}</option>
+              ))}
+            </select>
+            <p id={`${uid}-corps-aide`} className={HINT}>{m.console.corps_hint}</p>
+          </div>
           <div>
             <label htmlFor={`${uid}-cmdt`} className={LABEL}>{m.resp.u_cmdt}</label>
             <input id={`${uid}-cmdt`} dir="auto" className={FIELD} value={form.cmdt} maxLength={80} autoComplete="off" onChange={(ev) => edit({ cmdt: ev.target.value })} />
