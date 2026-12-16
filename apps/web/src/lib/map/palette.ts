@@ -96,6 +96,9 @@ export const SEED_COLOR = { flood: "#2563EB", fire: "#F97316" } as const;
 /** Sites mortuaires : mobile déployée, régionale, de ville, pleine. */
 export const MORGUE_COLOR = { mobile: "#D97706", regional: "#334155", city: "#64748B", full: "#991B1B" } as const;
 
+/** Abris, par saturation : sarcelle (places), ambre (sous tension), rouge (complet). */
+export const SHELTER_COLOR = { ok: "#0D9488", tight: "#CA8A04", full: "#B91C1C" } as const;
+
 /** Séismes, par classe de magnitude (< 3, 3–4, 4–5, ≥ 5). */
 export const QUAKE_CLASS_COLOR = { minor: "#94A3B8", light: "#FBBF24", moderate: "#F59E0B", strong: "#EF4444" } as const;
 

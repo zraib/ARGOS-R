@@ -7,6 +7,7 @@ import { dispoBadge, sevBadge, stBadge, typeLabel } from "@/lib/helpers";
 import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { occupancyLevel } from "@/lib/entites";
 import { HREF } from "@/lib/nav";
 import { postCaption } from "@/lib/posts";
 import { canEditMap } from "@/lib/roles";
@@ -76,6 +77,28 @@ export function useSelection(): SelInfo | null {
       responsible: { kind: "morgue", entityId: site.id },
       // La fiche complète — type, statut, capacité, corps — s'ouvre dans le service.
       action: () => { clearSelection(); router.push(`${HREF.morgue}?site=${encodeURIComponent(site.id)}`); },
+    };
+  }
+
+  if (kind === "shelter") {
+    const a = shelters.find((x) => x.id === id);
+    if (!a) return null;
+    const pct = a.capacity > 0 ? (100 * Math.max(0, a.occupants)) / a.capacity : a.occupants > 0 ? 100 : 0;
+    const niveau = occupancyLevel(pct);
+    return {
+      titre: a.nom,
+      sub: a.province ? `${a.ville} · ${a.province}` : a.ville,
+      badgeType: niveau === "critique" ? "high" : niveau === "tendu" ? "on_hold" : "active",
+      badgeLabel: m.entites.ab.saturation[niveau],
+      lines: [
+        { k: c.sel_shelter_kind, v: a.kind === "tentes" ? m.shelters.kind_tent : a.kind === "dur" ? m.shelters.kind_hard : "—" },
+        { k: c.sel_shelter_occupants, v: sur(Math.max(0, a.occupants), a.capacity) },
+        { k: c.sel_shelter_free, v: f.n(Math.max(0, a.capacity - a.occupants)) },
+        { k: c.sel_shelter_supplies, v: m.shelters[`sup_${a.supplies}` as const] },
+      ],
+      responsible: { kind: "shelter", entityId: a.id },
+      // La fiche complète — situation, personnel, véhicules, engagements — s'ouvre dans Abris.
+      action: () => { clearSelection(); router.push(`${HREF.shelters}?abri=${encodeURIComponent(a.id)}`); },
     };
   }
 

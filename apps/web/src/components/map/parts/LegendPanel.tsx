@@ -18,6 +18,7 @@ import {
   MAP_STATE,
   MORGUE_COLOR,
   NRBC_LEVEL_COLOR,
+  SHELTER_COLOR,
   QUAKE_CLASS_COLOR,
 } from "@/lib/map/palette";
 import { PanelBody, PanelSection } from "@/components/map/parts/Panel";
@@ -161,6 +162,14 @@ export function LegendPanel() {
           <Ligne symbole={<Point color={MORGUE_COLOR.city} />}>{m.morgue.level_city}</Ligne>
           <Ligne symbole={<Point color={MORGUE_COLOR.mobile} />}>{m.morgue.level_mobile}</Ligne>
           <Ligne symbole={<Point color={MORGUE_COLOR.full} />}>{m.resp.morgue_statut.full}</Ligne>
+        </ul>
+      </PanelSection>
+
+      <PanelSection title={c.lg_shelters}>
+        <ul className="flex flex-col gap-0.5">
+          <Ligne symbole={<Point color={SHELTER_COLOR.ok} />}>{c.lg_shelter_ok}</Ligne>
+          <Ligne symbole={<Point color={SHELTER_COLOR.tight} />}>{c.lg_shelter_tight}</Ligne>
+          <Ligne symbole={<Point color={SHELTER_COLOR.full} />}>{c.lg_shelter_full}</Ligne>
         </ul>
       </PanelSection>
 
