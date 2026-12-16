@@ -11,6 +11,12 @@
 // ScopeGuard cantonne un Responsable Hôpital au sien sans lire la fiche,
 // comme pour les services de soins.
 //
+// Un hôpital de campagne AUTONOME (ADR 0034) n'a pas d'établissement : ses
+// routes sont `/field-hospitals` (déployer), `/field-hospitals/standalone`
+// (les lire, repliés compris) et `/field-hospitals/:fid` (modifier, retirer).
+// Il n'appartient à aucun Responsable Hôpital : seuls les comptes qui
+// tiennent le réseau entier (Cellule Verte, Administration) y écrivent.
+//
 // L'auteur est le compte de la session, l'heure celle du serveur. Les
 // écritures sont journalisées par l'intercepteur d'audit global.
 // ============================================================================
@@ -19,6 +25,7 @@ import {
   Body,
   ConflictException,
   Controller,
+  ForbiddenException,
   Delete,
   Get,
   HttpCode,
@@ -89,6 +96,70 @@ export class FieldHospitalsController {
   })
   network(): FieldHospital[] {
     return this.fields.network();
+  }
+
+  /**
+   * Ce que le compte peut faire sur les hôpitaux de campagne AUTONOMES : le
+   * droit de la matrice, sauf pour un Responsable Hôpital, cantonné au sien.
+   */
+  private standaloneReader(user: AuthUser): FieldReader {
+    const free = responsibilityOfRole(user.role) !== "hospital";
+    return {
+      username: user.username,
+      canDeploy: free && holds(user, "hospinet:create"),
+      canEdit: free && holds(user, "hospinet:update"),
+      canRemove: free && holds(user, "hospinet:archive"),
+    };
+  }
+
+  /** Un Responsable Hôpital n'écrit pas sur un hôpital de campagne qui n'est pas rattaché au sien. */
+  private refuseScoped(user: AuthUser): void {
+    if (responsibilityOfRole(user.role) === "hospital") {
+      throw new ForbiddenException("Un hôpital de campagne autonome n'est rattaché à aucun établissement : il revient à la Cellule Verte et à l'Administration.");
+    }
+  }
+
+  @Get("field-hospitals/standalone")
+  @ApiReturns("FieldBoardView")
+  @RequirePermission("hospinet:view")
+  @ApiOperation({ summary: "Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire" })
+  standalone(@CurrentUser() user: AuthUser): FieldBoardView {
+    return this.fields.standaloneBoard(this.standaloneReader(user));
+  }
+
+  @Post("field-hospitals")
+  @HttpCode(201)
+  @ApiReturns("FieldBoardView", { status: 201 })
+  @RequirePermission("hospinet:create")
+  @ApiOperation({
+    summary: "Déployer un hôpital de campagne autonome, sans établissement de rattachement",
+    description: "409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).",
+  })
+  @ApiResponse({ status: 403, description: "Responsable Hôpital : un hôpital autonome n'est pas le sien." })
+  deployStandalone(@Body() dto: NewFieldHospitalDto, @CurrentUser() user: AuthUser): FieldBoardView {
+    this.refuseScoped(user);
+    return run(() => this.fields.deployStandalone(dto, this.standaloneReader(user)));
+  }
+
+  @Patch("field-hospitals/:fid")
+  @ApiReturns("FieldBoardView")
+  @RequirePermission("hospinet:update")
+  @ApiOperation({
+    summary: "Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir)",
+    description: "404 si ce n'est pas un hôpital de campagne autonome (un rattaché se modifie par son établissement) ; 409 et 400 comme pour un rattaché.",
+  })
+  updateStandalone(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldBoardView {
+    this.refuseScoped(user);
+    return run(() => this.fields.updateStandalone(fid, dto, this.standaloneReader(user)));
+  }
+
+  @Delete("field-hospitals/:fid")
+  @ApiReturns("FieldBoardView")
+  @RequirePermission("hospinet:archive")
+  @ApiOperation({ summary: "Retirer la fiche d'un hôpital de campagne autonome saisie par erreur" })
+  removeStandalone(@Param("fid") fid: string, @CurrentUser() user: AuthUser): FieldBoardView {
+    this.refuseScoped(user);
+    return run(() => this.fields.removeStandalone(fid, this.standaloneReader(user)));
   }
 
   @Get("hospitals/:id/field-hospitals")

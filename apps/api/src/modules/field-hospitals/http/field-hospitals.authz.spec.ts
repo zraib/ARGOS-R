@@ -135,4 +135,38 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
       await base().patch("/api/hospitals/H4/field-hospitals/FH-1").set(who).send({ occ: 1 }).expect(403);
     }
   });
+
+  it("autonome : déployé sans établissement par la Cellule Verte, lu par le réseau, jamais par un Responsable Hôpital", async () => {
+    const vert = await auth("greencell", "cv.autonome");
+    const vide = (await base().get("/api/field-hospitals/standalone").set(vert).expect(200)).body as Board;
+    expect(vide).toMatchObject({ hospitalId: "", hospitalName: "", defaultKind: "mil_field", canDeploy: true, canEdit: true });
+    const deployed = (await base()
+      .post("/api/field-hospitals")
+      .set(vert)
+      .send({ nom: "HCC Ighil", cap: 40, ll: [-8.1, 31.05], kind: "civ_field" })
+      .expect(201)).body as Board;
+    const ighil = deployed.fieldHospitals.find((f) => f.nom === "HCC Ighil")!;
+    expect(ighil).toMatchObject({ hid: "", kind: "civ_field", cap: 40, occ: 0, statut: "op" });
+    expect(ighil.history?.[0]).toMatchObject({ kind: "deployed", by: "cv.autonome" });
+    // Il est dans le réseau ouvert, comme les autres, sans établissement.
+    expect((await network(await auth("opcom"))).find((f) => f.id === ighil.id)).toMatchObject({ hid: "" });
+    // Le Responsable Hôpital le lit mais n'y écrit pas : il n'est pas le sien.
+    const dir = await directeur();
+    expect((await base().get("/api/field-hospitals/standalone").set(dir).expect(200)).body).toMatchObject({ canDeploy: false, canEdit: false, canRemove: false });
+    await base().post("/api/field-hospitals").set(dir).send({ nom: "HCC Autre", cap: 10, ll: [-8, 31] }).expect(403);
+    await base().patch(`/api/field-hospitals/${ighil.id}`).set(dir).send({ occ: 3 }).expect(403);
+    // L'OPCOM lit, n'écrit pas.
+    await base().post("/api/field-hospitals").set(await auth("opcom")).send({ nom: "HCC Autre", cap: 10, ll: [-8, 31] }).expect(403);
+    // Déclarer l'occupation, puis un nom déjà porté : 409 ; un rattaché par ce chemin : 404.
+    const reported = (await base().patch(`/api/field-hospitals/${ighil.id}`).set(vert).send({ occ: 12 }).expect(200)).body as Board;
+    expect(reported.fieldHospitals.find((f) => f.id === ighil.id)).toMatchObject({ occ: 12 });
+    await base().post("/api/field-hospitals").set(vert).send({ nom: "hcc ighil", cap: 10, ll: [-8, 31] }).expect(409);
+    const rattache = (await network(vert)).find((f) => f.hid === "H4")!;
+    await base().patch(`/api/field-hospitals/${rattache.id}`).set(vert).send({ occ: 1 }).expect(404);
+    // Retirer : l'Administration (`hospinet:archive`), pas la Cellule Verte.
+    await base().delete(`/api/field-hospitals/${ighil.id}`).set(vert).expect(403);
+    const left = (await base().delete(`/api/field-hospitals/${ighil.id}`).set(await auth("admin")).expect(200)).body as Board;
+    expect(left.fieldHospitals.some((f) => f.id === ighil.id)).toBe(false);
+  });
 });
+

@@ -34,4 +34,38 @@ describe("référentiel géographique — cohérence des trois niveaux", () => {
     const noms = CITIES_MA.map((c) => c.v);
     expect(new Set(noms).size).toBe(noms.length);
   });
+
+  it("réunit les 1 503 communes du RGPH 2024 — chaque province propose les siennes", () => {
+    expect(CITIES_MA).toHaveLength(1503);
+    const parProvince = new Map<string, number>();
+    for (const c of CITIES_MA) parProvince.set(c.province, (parProvince.get(c.province) ?? 0) + 1);
+    // Aucune province vide ; Al Haouz compte ses 40 communes, Taroudant ses 89.
+    for (const p of PROVINCES_MA) expect(parProvince.get(p.v) ?? 0).toBeGreaterThan(0);
+    expect(parProvince.get("Al Haouz")).toBe(40);
+    expect(parProvince.get("Taroudant")).toBe(89);
+  });
+
+  it("chaque commune est posée dans le Royaume", () => {
+    const horsCadre = CITIES_MA.filter((c) => c.ll[0] < -17.2 || c.ll[0] > -0.9 || c.ll[1] < 20.7 || c.ll[1] > 36).map((c) => c.v);
+    expect(horsCadre).toEqual([]);
+  });
+});
+
+
+describe("abris sur la carte (ADR 0034)", () => {
+  it("un abri sans position prend celle de sa commune, puis du chef-lieu de sa province", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { DomainService } = require("@/modules/domain/domain.service") as typeof import("@/modules/domain/domain.service");
+    const d = new DomainService();
+    const abris = d.listShelters();
+    expect(abris.length).toBeGreaterThan(0);
+    for (const a of abris) expect(a.ll).toBeDefined();
+    const amizmiz = abris.find((a) => a.ville === "Amizmiz");
+    if (amizmiz) {
+      expect(amizmiz.ll![0]).toBeGreaterThan(-8.6);
+      expect(amizmiz.ll![0]).toBeLessThan(-7.9);
+    }
+    // La position est déduite à la lecture : la ligne tenue n'est pas réécrite.
+    expect(d.findShelter(abris[0].id)?.ll).toBeUndefined();
+  });
 });

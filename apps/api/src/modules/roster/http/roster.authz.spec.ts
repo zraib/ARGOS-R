@@ -97,7 +97,8 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     for (const role of ["admin", "greencell", "opcom", "tacom", "bluecell"]) expect((await members(await auth(role), "U2")).members.length).toBeGreaterThan(0);
     for (const role of ["strategic", "wali", "resp_equipment", "resp_hospital"]) await members(await auth(role), "U2", 403);
     const mine = await members(await unite(), "U2");
-    expect(mine).toMatchObject({ holderKind: "unit", holderName: "3e Bataillon du Génie", declared: 365, canAdd: false, canEdit: false, canRemove: false });
+    // Le chef d'unité tient la liste de SON unité (ADR 0034) : il inscrit et modifie, il ne retire pas.
+    expect(mine).toMatchObject({ holderKind: "unit", holderName: "3e Bataillon du Génie", declared: 365, canAdd: true, canEdit: true, canRemove: false });
     await members(await unite(), "U4", 403);
     // Un Responsable Unité sans unité affectée ne lit rien.
     await members(await auth("resp_unit"), "U2", 403);
@@ -118,7 +119,7 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     expect((await members(await auth("superadmin"), "U2")).canRemove).toBe(true);
   });
 
-  it("la cellule verte inscrit, modifie et mute ; l'administration et le commandant la lisent seulement", async () => {
+  it("la cellule verte inscrit, modifie et mute ; l'administration et le chef d'unité aussi, ce dernier dans SA seule unité", async () => {
     const vert = await auth("greencell", "cv.alaoui");
     const added = (await base().post("/api/units/U2/members").set(vert).send({ matricule: "mle-30001", nom: "K. Naciri", grade: "Sgt.", fonction: "Sapeur" }).expect(201)).body as Members;
     const k = added.members.find((m) => m.matricule === "MLE-30001")!;
@@ -129,10 +130,17 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     await base().post("/api/units/U2/members").set(vert).send({ matricule: "M-2" }).expect(400);
     await base().post("/api/units/U2/members").set(vert).send({ matricule: "M-2", nom: "B", status: "away" }).expect(400);
     await base().post("/api/units/U2/members").set(vert).send({ matricule: "M-2", nom: "B", by: "quelqu'un" }).expect(400);
-    for (const who of [await auth("admin"), await unite()]) {
-      await base().post("/api/units/U2/members").set(who).send({ matricule: "M-3", nom: "C" }).expect(403);
-      await base().patch(`/api/units/U2/members/${k.id}`).set(who).send({ status: "rest" }).expect(403);
-    }
+    // L'administration inscrit partout ; le chef d'unité dans la sienne, pas dans celle d'à côté (ADR 0034).
+    const admin = await auth("admin");
+    const parAdmin = (await base().post("/api/units/U4/members").set(admin).send({ matricule: "M-3", nom: "C" }).expect(201)).body as Members;
+    expect(parAdmin).toMatchObject({ canAdd: true, canEdit: true, canRemove: true });
+    const chef = await unite();
+    const parChef = (await base().post("/api/units/U2/members").set(chef).send({ matricule: "M-4", nom: "D", fonction: "Sapeur" }).expect(201)).body as Members;
+    const d = parChef.members.find((m) => m.matricule === "M-4")!;
+    expect(d.history[0]).toMatchObject({ kind: "added", by: "resp.unite.u2" });
+    await base().patch(`/api/units/U2/members/${d.id}`).set(chef).send({ status: "rest" }).expect(200);
+    await base().post("/api/units/U4/members").set(chef).send({ matricule: "M-5", nom: "E" }).expect(403);
+    await base().delete(`/api/units/U2/members/${d.id}`).set(chef).expect(403);
 
     await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ status: "deployed" }).expect(200);
     const moved = (await base().patch(`/api/units/U2/members/${k.id}`).set(vert).send({ holderId: "U4" }).expect(200)).body as Members;
@@ -147,10 +155,14 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     await base().patch(`/api/units/U4/members/${k.id}`).set(vert).send({ unitId: "U2" }).expect(400);
     await base().patch(`/api/units/U4/members/${k.id}`).set(vert).send({}).expect(400);
 
-    // Retirer une fiche : le Super Administrateur seul.
+    // Retirer une fiche : l'administration (droits complets, ADR 0034) et le
+    // Super Administrateur ; ni la cellule verte ni le chef d'unité.
     await base().delete(`/api/units/U4/members/${k.id}`).set(vert).expect(403);
     const left = (await base().delete(`/api/units/U4/members/${k.id}`).set(await auth("superadmin")).expect(200)).body as Members;
     expect(left.members.some((m) => m.id === k.id)).toBe(false);
+    const m3 = parAdmin.members.find((m) => m.matricule === "M-3")!;
+    const apres = (await base().delete(`/api/units/U4/members/${m3.id}`).set(admin).expect(200)).body as Members;
+    expect(apres.members.some((m) => m.id === m3.id)).toBe(false);
   });
 
   it("parc de véhicules : lu par qui voit l'équipement ; le Responsable Équipement n'écrit que dans le sien", async () => {

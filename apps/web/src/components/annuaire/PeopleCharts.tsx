@@ -16,6 +16,7 @@
 // rares disent ce qu'il faut ménager avant d'engager.
 // ============================================================================
 
+import { useState } from "react";
 import { useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -23,6 +24,7 @@ import { Panel } from "@/components/ui/Panel";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { useNombre } from "@/components/opsnet/OpsnetParts";
+import { Bascule, MiniTable } from "@/components/charts/ChartParts";
 import type { PersonCategory } from "@/lib/roster";
 
 /** Libres : vert (prêt) ; engagés : bleu (comme une unité déployée) ; autres : neutre. */
@@ -66,14 +68,34 @@ function Legende({ rows }: { rows: readonly StackRow[] }) {
  * Barres empilées horizontales : une ligne par catégorie (ou nature
  * d'entité). `onSelect` rend le libellé cliquable (filtrer sur la ligne).
  */
-export function StackedRows({ title, rows, onSelect, selectLabel }: { title: string; rows: readonly StackRow[]; onSelect?: (key: string) => void; selectLabel?: (label: string) => string }) {
-  const a = useModules().annuaire;
+export function StackedRows({
+  title,
+  subtitle,
+  rows,
+  onSelect,
+  selectLabel,
+}: {
+  title: string;
+  subtitle?: string;
+  rows: readonly StackRow[];
+  onSelect?: (key: string) => void;
+  selectLabel?: (label: string) => string;
+}) {
+  const m = useModules();
+  const a = m.annuaire;
   const nombre = useNombre();
+  const [table, setTable] = useState(false);
   const max = Math.max(1, ...rows.map((r) => r.total));
   return (
-    <Panel title={title}>
+    <Panel title={title} subtitle={subtitle} actions={rows.length > 0 && <Bascule table={table} onToggle={() => setTable((v) => !v)} />}>
       {rows.length === 0 ? (
         <Rien>{a.ch_none}</Rien>
+      ) : table ? (
+        <MiniTable
+          caption={title}
+          headers={[title, a.leg_free, a.leg_engaged, a.leg_other, m.materiel.col_total]}
+          rows={rows.map((r) => [r.label, nombre(r.free), nombre(r.engaged), nombre(r.other), nombre(r.total)])}
+        />
       ) : (
         <>
           <Legende rows={rows} />
@@ -117,15 +139,18 @@ export function StackedRows({ title, rows, onSelect, selectLabel }: { title: str
 }
 
 /** Personnes engagées par incident : une barre bleue par incident, les relèves dues écrites à côté. */
-export function EngagedByIncident({ rows }: { rows: readonly { incidentId: string; label: string; people: number; relief: number }[] }) {
+export function EngagedByIncident({ rows, subtitle }: { rows: readonly { incidentId: string; label: string; people: number; relief: number }[]; subtitle?: string }) {
   const a = useModules().annuaire;
   const d = useModules().registres;
   const nombre = useNombre();
+  const [table, setTable] = useState(false);
   const max = Math.max(1, ...rows.map((r) => r.people));
   return (
-    <Panel title={a.ch_incidents}>
+    <Panel title={a.ch_incidents} subtitle={subtitle} actions={rows.length > 0 && <Bascule table={table} onToggle={() => setTable((v) => !v)} />}>
       {rows.length === 0 ? (
         <Rien>{a.ch_none_engaged}</Rien>
+      ) : table ? (
+        <MiniTable caption={a.ch_incidents} headers={[a.e_incident, a.col_people, a.col_relief]} rows={rows.map((r) => [r.label, nombre(r.people), nombre(r.relief)])} />
       ) : (
         <table className="w-full text-xs">
           <caption className="sr-only">{a.ch_incidents}</caption>

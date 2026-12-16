@@ -27,11 +27,13 @@ import {
   fieldDraftOf,
   fieldProblem,
   newFieldBody,
+  readCoord,
   type FieldBoardView,
   type FieldDraft,
   type FieldHospitalView,
 } from "@/lib/field-hospitals";
 import { FieldHistory, FieldStatusPill, failureText } from "@/components/field-hospitals/FieldParts";
+import { PointPicker } from "@/components/console";
 
 export function FieldHospitalModal({
   board,
@@ -110,6 +112,13 @@ export function FieldHospitalModal({
     showToast(f.removed_toast);
     onClose();
   };
+
+  // Le point saisi, s'il diffère de la position enregistrée (ou proposée).
+  const origine = hospital?.ll ?? board.defaultLl;
+  const lonSaisi = readCoord(draft.lon);
+  const latSaisi = readCoord(draft.lat);
+  const pointSaisi: [number, number] | null =
+    lonSaisi !== null && latSaisi !== null && (lonSaisi !== origine[0] || latSaisi !== origine[1]) ? [lonSaisi, latSaisi] : null;
 
   // Replié : seul l'état peut changer (rouvrir) ; le reste est montré, pas saisi.
   const saisie = editable && !replie;
@@ -246,6 +255,19 @@ export function FieldHospitalModal({
                       />
                     </div>
                     {nouveau && <p className={`${HINT} col-span-2 mt-0`}>{f.hint_position}</p>}
+                    {/* Le même point sur la carte qu'à la création : il remplit la latitude et la longitude. */}
+                    <div className="col-span-2">
+                      <PointPicker
+                        value={pointSaisi}
+                        fallback={hospital?.ll ?? board.defaultLl}
+                        onPick={(ll) => edit({ lon: String(ll[0]), lat: String(ll[1]) })}
+                        onClear={() => {
+                          const [lon, lat] = hospital?.ll ?? board.defaultLl;
+                          edit({ lon: String(lon), lat: String(lat) });
+                        }}
+                        title={draft.nom.trim() || undefined}
+                      />
+                    </div>
                   </div>
                   <div className="sm:col-span-2">
                     <label htmlFor={`${uid}-note`} className={LABEL}>{f.f_note}</label>

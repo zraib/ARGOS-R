@@ -51,6 +51,8 @@ import {
 } from "@/components/map/layers/floods";
 import { FireRuntime, applyFireSeed, applyFireSim, fitFireExtent, focusFireStart, playFire, setupFireLayers } from "@/components/map/layers/fire";
 import { applyMorgues, setupMorgueLayers } from "@/components/map/layers/morgues";
+import { applyShelters, setupShelterLayers } from "@/components/map/layers/shelters";
+import type { Shelter } from "@/lib/data/modules";
 import { applySituationIncidents, applySituationLevel, setupSituationLayers } from "@/components/map/layers/situation";
 import {
   WeatherRuntime,
@@ -206,6 +208,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const firePlaying = useArgos((s) => s.firePlaying);
   const fireArming = useArgos((s) => s.fireArming);
   const morgues = useArgos((s) => s.morgues);
+  const shelters = useArgos((s) => s.shelters);
   const wxGrid = useArgos((s) => s.wxGrid);
   const wxWorld = useArgos((s) => s.wxWorld);
   const wxLayers = useArgos((s) => s.wxLayers);
@@ -214,6 +217,10 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const t = useDict();
   const c = useModules().carte;
   const f = useFormat();
+  // Le libellé d'un abri au survol (« 120 places libres sur 300 »), dans la
+  // langue de l'écran ; tenu par référence pour la mise en place de la carte.
+  const placesLabelRef = useRef<(s: Shelter) => string>(() => "");
+  placesLabelRef.current = (s: Shelter) => tpl(c.lg_shelter_places, { n: f.n(Math.max(0, s.capacity - s.occupants)), c: f.n(s.capacity) });
   // Le bouton « recentrer » est créé hors de React (contrôle MapLibre) : on
   // garde sa référence pour que son nom suive la langue.
   const centerBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -459,10 +466,12 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       setupFloodLayers(map);
       setupFireLayers(map);
       setupMorgueLayers(map);
+      setupShelterLayers(map);
       const st = useArgos.getState();
       applySituationLevel(map, st.alertLevel);
       applySituationIncidents(map, st.incidents, st.layers.incidents);
       applyMorgues(map, st.morgues, st.layers.morgues);
+      applyShelters(map, st.shelters, st.layers.shelters, placesLabelRef.current);
       applyFireSeed(map, st.fireSeed);
       applyFireSim(fireRt.current, map, st.fireSim, st.fireProgress, st.firePlaying);
       applyFloodGauges(map, st.floodGauges, st.floodGaugesOn, st.floodSel);
@@ -632,6 +641,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       : selMarker.kind === "unit" ? st.units.find((u) => u.id === selMarker.id)?.ll
       : selMarker.kind === "hosp" ? st.hospitals.find((h) => h.id === selMarker.id)?.ll
       : selMarker.kind === "morgue" ? st.morgues.find((x) => x.id === selMarker.id)?.ll
+      : selMarker.kind === "shelter" ? st.shelters.find((x) => x.id === selMarker.id)?.ll
       : undefined;
     if (ll) map.flyTo({ center: ll, zoom: Math.max(map.getZoom(), 10.5), duration: 1200 });
   }, [selMarker]);
@@ -714,6 +724,11 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   useEffect(() => {
     if (readyRef.current) applyMorgues(mapRef.current, morgues, layers.morgues);
   }, [morgues, layers.morgues]);
+
+  // --- abris du registre : une couche, un interrupteur ---
+  useEffect(() => {
+    if (readyRef.current) applyShelters(mapRef.current, shelters, layers.shelters, placesLabelRef.current);
+  }, [shelters, layers.shelters, lang]);
 
   // --- feux de forêt : même mécanique que l'eau, sur sa propre couche ---
   useEffect(() => {

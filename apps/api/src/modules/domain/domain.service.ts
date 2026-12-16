@@ -118,6 +118,28 @@ function cityRegion(ville: string | undefined): string | undefined {
   return CITIES_MA.find((c) => cityKey(c.v) === k)?.region;
 }
 
+/**
+ * La position d'un lieu du référentiel : la commune de ce nom (dans sa
+ * province d'abord ; un homonyme porte sa province entre parenthèses), sinon
+ * le chef-lieu de la province.
+ */
+function referenceLL(ville: string | undefined, province: string | undefined): [number, number] | undefined {
+  const k = ville ? cityKey(ville) : "";
+  if (k) {
+    const memes = CITIES_MA.filter((c) => cityKey(c.v.replace(/\s*\([^)]*\)$/, "")) === k);
+    const c = memes.find((x) => x.province === province) ?? memes[0];
+    if (c) return c.ll;
+  }
+  return province ? PROVINCES_MA.find((p) => p.v === province)?.ll : undefined;
+}
+
+/** Un abri tel qu'il se sert : sa position, sinon celle de sa commune (une copie, jamais écrite). */
+function shelterWithPlace(s: Shelter): Shelter {
+  if (s.ll) return s;
+  const ll = referenceLL(s.ville, s.province);
+  return ll ? { ...s, ll } : s;
+}
+
 /** La région de la ville du référentiel la plus proche d'un point. */
 function pointRegion(ll: [number, number] | undefined): string | undefined {
   if (!ll) return undefined;
@@ -1471,8 +1493,14 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   // --- abris ----------------------------------------------------------------
 
+  /**
+   * Les abris, chacun avec une position pour la carte : la sienne, sinon
+   * celle de sa commune du référentiel, sinon celle du chef-lieu de sa
+   * province (ADR 0034). Déduite à la lecture, jamais écrite : poser le
+   * point exact reste le geste de l'opérateur.
+   */
   listShelters(): Shelter[] {
-    return this.shelters;
+    return this.shelters.map(shelterWithPlace);
   }
 
   findShelter(id: string): Shelter | undefined {
@@ -1495,7 +1523,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       sh.occupants = Math.min(sh.occupants, sh.capacity);
     }
     this.persist();
-    return sh;
+    return shelterWithPlace(sh);
   }
 
   // --- unités -----------------------------------------------------------------

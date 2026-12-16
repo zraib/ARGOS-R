@@ -116,6 +116,17 @@ export function LayersPanel() {
     },
     ...(voitAerien ? [aerien] : []),
     {
+      // Le registre des abris (Abris), chacun à sa position, comme les sites mortuaires.
+      label: m.carte.lg_shelters,
+      layers: [
+        {
+          key: "shelters",
+          label: m.carte.lg_shelters,
+          leaves: shelters.filter((s) => Array.isArray(s.ll)).map((s) => ({ id: s.id, label: `${s.nom} · ${s.ville}`, kind: "shelter" as const })),
+        },
+      ],
+    },
+    {
       label: t.nav_inc,
       layers: [
         {

@@ -359,7 +359,7 @@ describe("SEED_DEMO_DATA", () => {
     a.updateShelter("AB-02", { occupants: 400 });
     a.updateShelter("AB-06", { capacity: 520 });
     for (const id of ["AB-02", "AB-06"]) {
-      const s = a.listShelters().find((x) => x.id === id)!;
+      const s = a.findShelter(id)!;
       for (const k of ["kind", "building", "tents", "perTent", "province", "region"] as const) delete s[k];
     }
     await avant.store.flushDevState();

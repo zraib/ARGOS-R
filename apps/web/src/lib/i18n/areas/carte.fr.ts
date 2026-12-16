@@ -78,6 +78,15 @@ export const CARTE_FR = {
   lg_quake_moderate: "4 à 4,9",
   lg_quake_light: "3 à 3,9",
   lg_quake_minor: "moins de 3",
+  lg_shelters: "Abris",
+  lg_shelter_ok: "Places disponibles",
+  lg_shelter_tight: "Tendu",
+  lg_shelter_full: "Saturé",
+  lg_shelter_places: "{n} places libres sur {c}",
+  sel_shelter_kind: "Nature",
+  sel_shelter_occupants: "Hébergés",
+  sel_shelter_free: "Places libres",
+  sel_shelter_supplies: "Ravitaillement",
 
   // --- simulateurs -----------------------------------------------------------
   /** Pastille permanente d'un écran de simulation. */

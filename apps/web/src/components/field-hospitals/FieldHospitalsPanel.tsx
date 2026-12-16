@@ -25,6 +25,8 @@ import { FIELD } from "@/app/administration/_parts/AdminUI";
 import { fieldOccupancy, readCount, splitBoard, type FieldBoardView, type FieldHospitalView } from "@/lib/field-hospitals";
 import { FieldStatusPill, failureText } from "@/components/field-hospitals/FieldParts";
 import { FieldHospitalModal } from "@/components/field-hospitals/FieldHospitalModal";
+import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
+import { STANDALONE_BOARD, boardKeyOf } from "@/lib/store/slices/field-hospitals";
 
 /**
  * Tient la fiche des hôpitaux de campagne de `hospitalId` ouverte tant que
@@ -46,6 +48,10 @@ export function useFieldBoard(hospitalId: string): void {
 /** La fiche ouverte : `null` fermée, `{ id: null }` un déploiement. */
 type Ouvert = { id: string | null } | null;
 
+/**
+ * `hospitalId` : l'établissement, ou `STANDALONE_BOARD` pour les hôpitaux de
+ * campagne autonomes (ADR 0034), que le serveur range sous un rattachement vide.
+ */
 export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
   const f = useModules().capacite.fieldHosp;
   const fmt = useFormat();
@@ -55,7 +61,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
   const [ouvert, setOuvert] = useState<Ouvert>(null);
   useFieldBoard(hospitalId);
 
-  const view = board?.hospitalId === hospitalId ? board : null;
+  const view = board && boardKeyOf(board.hospitalId) === hospitalId ? board : null;
   const { open, closed } = useMemo(() => splitBoard(view?.fieldHospitals ?? []), [view]);
 
   if (status === "denied") return <EmptyState carte label={f.denied} />;
@@ -73,7 +79,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="min-w-0 flex-1 basis-48 text-sm text-fg-2">
-          {open.length > 0 ? tpl(f.summary, { n: fmt.n(open.length), free: fmt.n(free), cap: fmt.n(cap) }) : f.empty}
+          {open.length > 0 ? tpl(f.summary, { n: fmt.n(open.length), free: fmt.n(free), cap: fmt.n(cap) }) : hospitalId === STANDALONE_BOARD ? f.empty_standalone : f.empty}
         </p>
         {view.canDeploy && (
           <button type="button" className="btn-primaire text-sm max-sm:w-full" onClick={() => setOuvert({ id: null })}>
@@ -115,8 +121,10 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
         </details>
       )}
 
-      {ouvert && (ouvert.id === null || selected) && (
-        <FieldHospitalModal key={ouvert.id ?? "nouveau"} board={view} hospital={selected} taken={taken(selected?.nom)} onClose={() => setOuvert(null)} />
+      {/* Le déploiement : le compositeur de la console, rattachement fixé à cette fiche. */}
+      <DeployFieldHospitalModal open={ouvert?.id === null} onClose={() => setOuvert(null)} hospitalId={hospitalId === STANDALONE_BOARD ? null : hospitalId} />
+      {ouvert?.id && selected && (
+        <FieldHospitalModal key={ouvert.id} board={view} hospital={selected} taken={taken(selected.nom)} onClose={() => setOuvert(null)} />
       )}
     </div>
   );

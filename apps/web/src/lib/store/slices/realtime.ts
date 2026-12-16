@@ -24,6 +24,7 @@ import {
 import { throttledReload } from "@/lib/realtime/throttle";
 import type { VoiceParticipant, VoiceSignalEvent } from "@/lib/voice";
 import { voiceCall } from "@/lib/voice-call";
+import { boardKeyOf } from "@/lib/store/slices/field-hospitals";
 
 /** Un signal de frappe s'éteint seul, passé ce délai sans nouveau signal. */
 const TYPING_TTL_MS = 4_000;
@@ -242,7 +243,8 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           // Un hôpital de campagne a changé : le réseau se relit, et la fiche
           // ouverte si son établissement est de ceux-là.
           void get().reloadFieldNetwork();
-          const hospitalIds = (e.data as { hospitalIds?: string[] }).hospitalIds ?? [];
+          // Un rattachement vide : les hôpitaux de campagne autonomes.
+          const hospitalIds = ((e.data as { hospitalIds?: string[] }).hospitalIds ?? []).map(boardKeyOf);
           const open = get().fieldBoardHospital;
           if (open && hospitalIds.includes(open)) void get().loadFieldBoard();
           return;

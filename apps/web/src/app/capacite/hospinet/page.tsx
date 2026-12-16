@@ -38,7 +38,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { hospKind } from "@/lib/hospitals";
 import { HOSPITAL_LOADS, assignableBeds, engagedByHolder, freeIcu, hospitalLoad, hospitalOccupancy, loadOfOccupancy, networkFigures, type HospitalLoad } from "@/lib/soins";
-import type { Hospital, HospitalKind } from "@/lib/types";
+import type { FieldHospital, Hospital, HospitalKind } from "@/lib/types";
 import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
 import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup } from "@/components/console";
 import { Chargement, Recherche } from "@/components/opsnet/OpsnetParts";
@@ -49,6 +49,12 @@ import { useCanReadEngagements } from "@/components/soins/HolderEngagements";
 import { HOSPITAL_KIND_ICONS, HOSPITAL_KIND_ORDER, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { HospitalRecord, type HospitalTab } from "@/app/capacite/hospinet/_parts/HospitalRecord";
 import { HospitalsEngagements } from "@/app/capacite/hospinet/_parts/HospitalsEngagements";
+import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
+import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
+import { STANDALONE_BOARD } from "@/lib/store/slices/field-hospitals";
+import { fieldOccupancy } from "@/lib/field-hospitals";
+import { hasPermission } from "@/lib/permissions";
+import { useResponsibility } from "@/lib/responsibility";
 
 type Vue = "reseau" | "synthese" | "engagements";
 
@@ -60,6 +66,10 @@ const correspond = (h: Hospital, motif: string, net: SoinsDict["net"]): boolean 
   const k = net.kinds[hospKind(h)];
   return [h.nom, h.ville, h.region, h.province, h.type, h.id, k.code, k.name].some((v) => v?.toLocaleLowerCase("fr").includes(motif));
 };
+
+/** Un hôpital de campagne répond par son nom, son identifiant, son établissement ou le sigle de son réseau. */
+const correspondCampagne = (f: FieldHospital, parent: string, motif: string, net: SoinsDict["net"]): boolean =>
+  [f.nom, f.id, parent, net.kinds[f.kind].code, net.kinds[f.kind].name].some((v) => v?.toLocaleLowerCase("fr").includes(motif));
 
 /** `useSearchParams` demande une frontière de chargement : la page l'enveloppe. */
 export default function HospinetPage() {
@@ -85,6 +95,8 @@ function Hospinet() {
   const fromUrl = params.get(PARAM);
   // L'onglet demandé avec la fiche (un hôpital de campagne ouvre la fiche de son établissement sur « Campagne »).
   const [volet, setVolet] = useState<HospitalTab | undefined>(undefined);
+  // Les hôpitaux de campagne autonomes n'ont pas d'établissement : leur gestion s'ouvre par-dessus la liste.
+  const [autonomes, setAutonomes] = useState(false);
 
   const open = useCallback(
     (id: string, tab?: HospitalTab) => {
@@ -110,14 +122,20 @@ function Hospinet() {
   }, [fromUrl, setSelHosp]);
 
   // Une fiche demandée d'ailleurs (l'affecteur IA, la carte) : la page la
-  // reprend dans l'adresse. Un hôpital de campagne ouvre son établissement.
+  // reprend dans l'adresse. Un hôpital de campagne ouvre son établissement ;
+  // un autonome (sans établissement, ADR 0034) ouvre la gestion des autonomes.
   useEffect(() => {
     if (!selHosp || selHosp === urlPrec.current) return;
     const campagne = fieldHosps.find((f) => f.id === selHosp);
-    const cible = campagne?.hid ?? selHosp;
+    if (campagne && !campagne.hid) {
+      setSelHosp(null);
+      setAutonomes(true);
+      return;
+    }
+    const cible = campagne?.hid || selHosp;
     if (cible === urlPrec.current) return;
     open(cible, campagne ? "field" : undefined);
-  }, [selHosp, fieldHosps, open]);
+  }, [selHosp, fieldHosps, open, setSelHosp]);
 
   if (fromUrl) {
     const hosp = hospitals.find((h) => h.id === fromUrl);
@@ -133,10 +151,17 @@ function Hospinet() {
       </div>
     );
   }
-  return <HospinetListe onOpen={open} />;
+  return (
+    <>
+      <HospinetListe onOpen={open} onStandalone={() => setAutonomes(true)} />
+      <Modal open={autonomes} onClose={() => setAutonomes(false)} size="2xl" title={m.capacite.fieldHosp.standalone_title}>
+        {autonomes && <FieldHospitalsPanel hospitalId={STANDALONE_BOARD} />}
+      </Modal>
+    </>
+  );
 }
 
-function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
+function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: HospitalTab) => void; onStandalone: () => void }) {
   const t = useDict();
   const m = useModules();
   const s = m.sante;
@@ -144,8 +169,11 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
   const net = m.soins.net;
   const { n, pct } = useFormat();
   const hospitals = useArgos((st) => st.hospitals);
+  const fieldHosps = useArgos((st) => st.fieldHosps);
   const loaded = useArgos((st) => st.domainLoaded);
   const role = useArgos((st) => st.role);
+  const permissions = useArgos((st) => st.permissions);
+  const mine = useResponsibility();
   const board = useArgos((st) => st.engagementsBoard);
   const loadEngagements = useArgos((st) => st.loadEngagements);
   const litRegistre = useCanReadEngagements();
@@ -156,18 +184,26 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [ajout, setAjout] = useState(false);
   const [affecteurOpen, setAffecteurOpen] = useState(false);
+  const [deploiement, setDeploiement] = useState(false);
   const canAdd = role === "superadmin" || role === "admin";
+  // Déployer depuis la liste, rattaché ou autonome : un responsable d'établissement le fait depuis SA fiche.
+  const canDeploy = hasPermission(permissions, "hospinet:create") && mine.kind !== "hospital";
+  const f = m.capacite.fieldHosp;
 
   useEffect(() => {
     if (litRegistre) void loadEngagements();
   }, [litRegistre, loadEngagements]);
 
   const reseau = useMemo(() => networkFigures(hospitals), [hospitals]);
+  const nomDe = useMemo(() => new Map(hospitals.map((h) => [h.id, h.nom])), [hospitals]);
   const parCategorie = useMemo(() => {
     const out: Partial<Record<HospitalKind, number>> = {};
     for (const h of hospitals) out[hospKind(h)] = (out[hospKind(h)] ?? 0) + 1;
+    // Les hôpitaux de campagne suivent leur réseau (HCM, HCC).
+    for (const c of fieldHosps) out[c.kind] = (out[c.kind] ?? 0) + 1;
     return out;
-  }, [hospitals]);
+  }, [hospitals, fieldHosps]);
+  const total = hospitals.length + fieldHosps.length;
   const nbCategories = HOSPITAL_KIND_ORDER.filter((x) => (parCategorie[x] ?? 0) > 0).length;
 
   // Ce que chaque établissement a de parti sur un incident (vue « Engagements »).
@@ -182,6 +218,16 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
       ),
     [hospitals, charge, categorie, motif, net],
   );
+  const campagnes = useMemo(
+    () =>
+      fieldHosps.filter(
+        (c) =>
+          (charge === "all" || loadOfOccupancy(fieldOccupancy(c)) === charge) &&
+          (categorie === "all" || c.kind === categorie) &&
+          (!motif || correspondCampagne(c, nomDe.get(c.hid) ?? "", motif, net)),
+      ),
+    [fieldHosps, charge, categorie, motif, net, nomDe],
+  );
   const enCours = !loaded && hospitals.length === 0;
 
   // Les rangs : un par catégorie, le réseau militaire d'abord ; dans un rang,
@@ -193,11 +239,14 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
       const key = hospKind(h);
       parKind.set(key, [...(parKind.get(key) ?? []), h]);
     }
-    return HOSPITAL_KIND_ORDER.filter((key) => parKind.has(key)).map((key) => ({
+    const campParKind = new Map<HospitalKind, FieldHospital[]>();
+    for (const c of campagnes) campParKind.set(c.kind, [...(campParKind.get(c.kind) ?? []), c]);
+    return HOSPITAL_KIND_ORDER.filter((key) => parKind.has(key) || campParKind.has(key)).map((key) => ({
       key,
-      list: [...parKind.get(key)!].sort((a, b) => (hospitalOccupancy(b) ?? -1) - (hospitalOccupancy(a) ?? -1) || a.nom.localeCompare(b.nom, "fr")),
+      list: [...(parKind.get(key) ?? [])].sort((a, b) => (hospitalOccupancy(b) ?? -1) - (hospitalOccupancy(a) ?? -1) || a.nom.localeCompare(b.nom, "fr")),
+      camps: [...(campParKind.get(key) ?? [])].sort((a, b) => fieldOccupancy(b) - fieldOccupancy(a) || a.nom.localeCompare(b.nom, "fr")),
     }));
-  }, [vues]);
+  }, [vues, campagnes]);
 
   const sat = reseau.byLoad.saturated;
   const caption =
@@ -208,7 +257,7 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
   const surTotal = (total: number) => tpl(k.of, { t: n(total) });
 
   const vuesOptions: SegmentedOption<Vue>[] = [
-    { value: "reseau", label: net.view_network, count: hospitals.length },
+    { value: "reseau", label: net.view_network, count: total },
     { value: "synthese", label: net.view_summary },
     ...(litRegistre ? [{ value: "engagements" as const, label: net.view_engagements, count: board ? totalEngages : undefined }] : []),
   ];
@@ -261,6 +310,12 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
             {canAdd && (
               <ComposeLauncher label={t.add_hosp} onClick={() => setAjout(true)} />
             )}
+            {canDeploy && (
+              <button type="button" onClick={() => setDeploiement(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
+                <Icon path={HOSPITAL_KIND_ICONS.mil_field} size={15} strokeWidth={2} />
+                <span className="tracking-wide">{f.deploy}</span>
+              </button>
+            )}
             {/* L'affecteur n'est pas une vue : c'est un OUTIL qu'on ouvre par-dessus l'écran. */}
             <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
               <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
@@ -287,7 +342,7 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
             />
           </div>
         </div>
-        {vue === "reseau" && hospitals.length > 0 && (
+        {vue === "reseau" && total > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <FilterChips<HospitalKind | "all">
               label={net.filter_kind}
@@ -295,7 +350,7 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
               onChange={setCategorie}
               format={n}
               options={[
-                { value: "all", label: k.all, count: hospitals.length },
+                { value: "all", label: k.all, count: total },
                 ...HOSPITAL_KIND_ORDER.filter((key) => (parCategorie[key] ?? 0) > 0).map((key) => ({
                   value: key,
                   code: net.kinds[key].code,
@@ -306,7 +361,7 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
             />
             {(charge !== "all" || categorie !== "all" || motif) && (
               <p className="ms-auto flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
-                {tpl(k.shown, { n: n(vues.length), total: n(hospitals.length) })}
+                {tpl(k.shown, { n: n(vues.length + campagnes.length), total: n(total) })}
                 <button
                   type="button"
                   className="cible-tactile inline-flex items-center font-medium text-accent hover:underline"
@@ -328,7 +383,7 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
       {vue === "reseau" &&
         (enCours ? (
           <Chargement />
-        ) : vues.length === 0 ? (
+        ) : vues.length + campagnes.length === 0 ? (
           <EmptyState carte label={hospitals.length === 0 ? (loaded ? s.hn_empty : s.hn_loading) : k.no_match} />
         ) : (
           renderRangs()
@@ -341,6 +396,11 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
 
       {/* --- modales ------------------------------------------------------- */}
       <AddHospitalModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />
+      <DeployFieldHospitalModal
+        open={deploiement}
+        onClose={() => setDeploiement(false)}
+        onDeployed={({ hid }) => (hid ? onOpen(hid, "field") : onStandalone())}
+      />
       <Modal open={affecteurOpen} onClose={() => setAffecteurOpen(false)} size="2xl" title={`${t.af_launcher} · ${t.nav_hosp}`}>
         <HospinetAffecteurIA />
       </Modal>
@@ -354,26 +414,31 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
         {rangs.map((r) => {
           const cat = net.kinds[r.key];
           const chiffres = networkFigures(r.list);
-          const satures = chiffres.byLoad.saturated;
+          // Un hôpital de campagne déclare toujours son occupation : il compte avec les déclarés.
+          const byLoad = { ...chiffres.byLoad };
+          for (const c of r.camps) byLoad[loadOfOccupancy(fieldOccupancy(c))] += 1;
+          const libresCamp = r.camps.reduce((sum, c) => sum + Math.max(0, c.cap - c.occ), 0);
+          const litsCamp = r.camps.reduce((sum, c) => sum + c.cap, 0);
+          const satures = byLoad.saturated;
           const summary =
-            chiffres.declared === 0
+            chiffres.declared === 0 && r.camps.length === 0
               ? tpl(net.group_summary_unknown, { beds: n(r.list.reduce((sum, h) => sum + h.lits, 0)) })
               : tpl(satures === 0 ? net.group_summary_none : satures === 1 ? net.group_summary_one : net.group_summary, {
-                  free: n(chiffres.free),
-                  beds: n(chiffres.beds),
+                  free: n(chiffres.free + libresCamp),
+                  beds: n(chiffres.beds + litsCamp),
                   s: n(satures),
                 });
           return (
             <NodeGroup
               key={r.key}
               title={cat.name}
-              count={r.list.length}
+              count={r.list.length + r.camps.length}
               insignia={<Insignia size="md" code={cat.code} icon={HOSPITAL_KIND_ICONS[r.key]} />}
               summary={summary}
-              rail={HOSPITAL_LOADS.map((l) => ({ key: l, value: chiffres.byLoad[l], signal: LOAD_SIGNAL[l] }))}
+              rail={HOSPITAL_LOADS.map((l) => ({ key: l, value: byLoad[l], signal: LOAD_SIGNAL[l] }))}
               limit={9}
             >
-              {r.list.map((h) => {
+              {[...r.list.map((h) => {
                 const load = hospitalLoad(h);
                 const occ = hospitalOccupancy(h);
                 const libres = assignableBeds(h);
@@ -398,7 +463,31 @@ function HospinetListe({ onOpen }: { onOpen: (id: string) => void }) {
                     onOpen={() => onOpen(h.id)}
                   />
                 );
-              })}
+              }),
+              ...r.camps.map((c) => {
+                const taux = fieldOccupancy(c);
+                const load = loadOfOccupancy(taux);
+                const parent = c.hid ? nomDe.get(c.hid) ?? c.hid : null;
+                return (
+                  <NodeCard
+                    key={c.id}
+                    id={c.id}
+                    title={c.nom}
+                    place={parent ? tpl(f.attached_to, { nom: parent }) : f.standalone}
+                    openLabel={tpl(k.open_record, { name: c.nom })}
+                    status={{ label: net.load[load], signal: LOAD_SIGNAL[load] }}
+                    insignia={<Insignia size="xs" code={cat.code} title={cat.name} />}
+                    meter={{ label: net.card_occupancy, value: taux, signal: LOAD_SIGNAL[load], display: pct(taux) }}
+                    stats={[
+                      { label: net.stat_free_beds, value: n(Math.max(0, c.cap - c.occ)), sub: surTotal(c.cap), signal: c.occ >= c.cap ? "crit" : undefined },
+                      { label: f.stat_patients, value: n(c.occ) },
+                      { label: f.f_kind, value: parent ? f.kind[c.kind] : f.standalone },
+                    ]}
+                    note={c.statut === "partial" ? { label: f.status.partial, signal: "warn" } : undefined}
+                    onOpen={() => (c.hid ? onOpen(c.hid, "field") : onStandalone())}
+                  />
+                );
+              })]}
             </NodeGroup>
           );
         })}

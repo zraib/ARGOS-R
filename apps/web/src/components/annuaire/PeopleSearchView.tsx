@@ -139,12 +139,10 @@ export function PeopleSearchView({ dir, onOpen }: { dir: PeopleDirectoryView; on
         </div>
       </section>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-label={a.results} className="min-w-0">
-          <PeopleResults rows={rows} people={people} resetKey={resetKey} total={people.length} restricted={dir.restricted} canAssign={dir.canAssign} canRelease={dir.canRelease} onOpen={onOpen} />
-        </section>
-        <aside aria-label={a.analysis} className="flex min-w-0 flex-col gap-4">
-          <ScarceSkillsPanel skills={scarce} onFind={(skill) => setF({ ...NO_PEOPLE_FILTER, q: skill })} />
+      {/* Les graphes au-dessus des résultats, comme dans Moyens et équipement :
+          ils suivent les filtres, et chacun bascule en tableau. */}
+      <section aria-label={a.analysis} className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-4">
           <StackedRows
             title={a.ch_availability}
             rows={parCategorie}
@@ -153,9 +151,14 @@ export function PeopleSearchView({ dir, onOpen }: { dir: PeopleDirectoryView; on
           />
           <EngagedByIncident rows={parIncident} />
           <StackedRows title={a.ch_kinds} rows={parNature} onSelect={(key) => set({ holderKind: key as HolderKind, holder: "all" })} />
-          <p className="text-xs leading-snug text-fg-3">{a.analysis_sub} {a.leg_other_hint}</p>
-        </aside>
-      </div>
+          <ScarceSkillsPanel skills={scarce} onFind={(skill) => setF({ ...NO_PEOPLE_FILTER, q: skill })} />
+        </div>
+        <p className="text-xs leading-snug text-fg-3">{a.analysis_sub} {a.leg_other_hint}</p>
+      </section>
+
+      <section aria-label={a.results} className="min-w-0">
+        <PeopleResults rows={rows} people={people} resetKey={resetKey} total={people.length} restricted={dir.restricted} canAssign={dir.canAssign} canRelease={dir.canRelease} onOpen={onOpen} />
+      </section>
     </div>
   );
 }

@@ -23,6 +23,16 @@ export type FieldFailure = "denied" | "missing" | "invalid" | "conflict" | "netw
 export type FieldResult = { ok: true } | { ok: false; reason: FieldFailure; message?: string };
 export type FieldBoardStatus = "idle" | "loading" | "ready" | "denied" | "error";
 
+/**
+ * La fiche des hôpitaux de campagne AUTONOMES (ADR 0034) s'ouvre sous cette
+ * clé : aucun établissement ne porte cet identifiant. Le serveur, lui, les
+ * range sous un rattachement vide.
+ */
+export const STANDALONE_BOARD = "@autonomes";
+
+/** La clé de fiche d'un rattachement reçu du serveur (vide : autonome). */
+export const boardKeyOf = (hid: string): string => (hid === "" ? STANDALONE_BOARD : hid);
+
 export interface FieldHospitalsSlice {
   /** L'établissement dont la fiche est ouverte ; `null` : aucun. */
   fieldBoardHospital: string | null;
@@ -35,6 +45,8 @@ export interface FieldHospitalsSlice {
   /** Relit le réseau des hôpitaux de campagne ouverts. */
   reloadFieldNetwork: () => Promise<void>;
   deployField: (body: NewFieldHospitalBody) => Promise<FieldResult>;
+  /** Déploie pour un établissement (`null` : autonome), fiche ouverte ou non ; rend l'identifiant créé. */
+  deployFieldFor: (hospitalId: string | null, body: NewFieldHospitalBody) => Promise<FieldResult & { id?: string }>;
   updateField: (fieldId: string, body: FieldHospitalChangeBody) => Promise<FieldResult>;
   removeField: (fieldId: string) => Promise<FieldResult>;
 }
@@ -101,7 +113,7 @@ export const createFieldHospitalsSlice: StateCreator<ArgosState, [], [], FieldHo
       const mien = tour;
       if (get().fieldBoard === null) set({ fieldBoardStatus: "loading" });
       try {
-        const res = await api.getFieldBoard(hospitalId);
+        const res = hospitalId === STANDALONE_BOARD ? await api.getStandaloneFieldBoard() : await api.getFieldBoard(hospitalId);
         if (mien !== tour || get().fieldBoardHospital !== hospitalId) return;
         if (res.data) set({ fieldBoard: res.data, fieldBoardStatus: "ready" });
         else if (res.response.status === 403 || res.response.status === 404) set({ fieldBoard: null, fieldBoardStatus: "denied" });
@@ -122,8 +134,24 @@ export const createFieldHospitalsSlice: StateCreator<ArgosState, [], [], FieldHo
         // Serveur muet : le réseau lu reste affiché.
       }
     },
-    deployField: (body) => geste((h) => api.deployFieldHospital(h, body)),
-    updateField: (id, body) => geste((h) => api.updateFieldHospital(h, id, body)),
-    removeField: (id) => geste((h) => api.removeFieldHospital(h, id)),
+    deployField: (body) => geste((h) => (h === STANDALONE_BOARD ? api.deployStandaloneField(body) : api.deployFieldHospital(h, body))),
+    updateField: (id, body) => geste((h) => (h === STANDALONE_BOARD ? api.updateStandaloneField(id, body) : api.updateFieldHospital(h, id, body))),
+    removeField: (id) => geste((h) => (h === STANDALONE_BOARD ? api.removeStandaloneField(id) : api.removeFieldHospital(h, id))),
+    deployFieldFor: async (hospitalId, body) => {
+      // Un déploiement hors de la fiche ouverte (Hospinet, la console) : le
+      // réseau ouvert se relit, la fiche ouverte aussi si c'est la sienne.
+      const key = hospitalId ?? STANDALONE_BOARD;
+      try {
+        const res = key === STANDALONE_BOARD ? await api.deployStandaloneField(body) : await api.deployFieldHospital(key, body);
+        if (!res.data) return { ok: false, reason: failure(res.response.status), message: messageOf(res.error) };
+        tour += 1;
+        if (get().fieldBoardHospital === key) set({ fieldBoard: res.data, fieldBoardStatus: "ready" });
+        await get().reloadFieldNetwork();
+        const created = [...res.data.fieldHospitals].reverse().find((h) => h.nom.trim().toLocaleLowerCase() === body.nom.trim().toLocaleLowerCase());
+        return { ok: true, id: created?.id };
+      } catch {
+        return { ok: false, reason: "network" };
+      }
+    },
   };
 };
