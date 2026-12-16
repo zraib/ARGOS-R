@@ -4090,6 +4090,11 @@ export interface components {
             readiness: number;
             /** @description Ce que l'unité sait faire — comparé à ce que l'incident demande */
             capabilities?: ("sar" | "genie" | "hydraulique" | "medical" | "logistique" | "nrbc" | "aeroporte" | "eau" | "transmissions")[];
+            /**
+             * @description Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)
+             * @enum {string}
+             */
+            corps?: "far" | "gr" | "dgsn" | "pc";
             x: number;
             y: number;
             /** @description [lng, lat] */
@@ -4109,6 +4114,11 @@ export interface components {
             readiness?: number;
             /** @description Ce que l'unité sait faire — comparé à ce que l'incident demande */
             capabilities?: ("sar" | "genie" | "hydraulique" | "medical" | "logistique" | "nrbc" | "aeroporte" | "eau" | "transmissions")[];
+            /**
+             * @description Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)
+             * @enum {string}
+             */
+            corps?: "far" | "gr" | "dgsn" | "pc";
         };
         CreateShelterDto: {
             /**
@@ -8878,6 +8888,11 @@ export interface components {
             readiness: number;
             /** @description Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré. */
             capabilities?: ("aeroporte" | "eau" | "genie" | "hydraulique" | "logistique" | "medical" | "nrbc" | "sar" | "transmissions")[];
+            /**
+             * @description Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré.
+             * @enum {string}
+             */
+            corps?: "dgsn" | "far" | "gr" | "pc";
             x: number;
             y: number;
             ll: [

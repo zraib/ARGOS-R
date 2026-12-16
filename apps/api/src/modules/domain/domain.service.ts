@@ -401,7 +401,12 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       this.units.splice(0, this.units.length, ...dedupeById(restoreSeeded(snap.units, this.specs.units, m)));
       // Une unité de départ modifiée par un opérateur garde sa ligne : elle reçoit
       // ici les capacités que le code lui connaissait, tant qu'elle n'en déclare pas.
-      for (const u of this.units) u.capabilities ??= SEED_UNITS.find((g) => g.id === u.id && g.nom === u.nom)?.capabilities;
+      // Même chose pour le corps d'appartenance, déclaré après coup (OPSnet par corps).
+      for (const u of this.units) {
+        const seed = SEED_UNITS.find((g) => g.id === u.id && g.nom === u.nom);
+        u.capabilities ??= seed?.capabilities;
+        if (!u.corps && seed?.corps) u.corps = seed.corps;
+      }
     }
     // Référentiel hospitalier et collections semées : les lignes intactes
     // suivent le code sur une montée de version, celles d'un opérateur restent.

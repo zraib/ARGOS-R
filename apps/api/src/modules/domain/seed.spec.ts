@@ -5,6 +5,7 @@ import request from "supertest";
 import { AppModule } from "@/app.module";
 import { SEED_INCIDENTS, SEED_UNITS } from "@/modules/domain/seed.data";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
+import { UNIT_CORPS } from "@/shared/unit-corps";
 
 // ============================================================================
 // V-4 — le jeu de démonstration doit ÊTRE ÉPROUVABLE
@@ -33,6 +34,13 @@ describe("V-4 — jeu de démonstration", () => {
   it("les identifiants sont uniques — incidents et unités", () => {
     expect(new Set(SEED_INCIDENTS.map((i) => i.id)).size).toBe(SEED_INCIDENTS.length);
     expect(new Set(SEED_UNITS.map((u) => u.id)).size).toBe(SEED_UNITS.length);
+  });
+
+  it("chaque unité de démonstration déclare son corps, et les quatre corps sont représentés", () => {
+    // OPSnet range le réseau par corps : une unité sans corps tomberait dans
+    // « Corps non déclaré », et un corps sans unité serait un rang vide.
+    for (const u of SEED_UNITS) expect(UNIT_CORPS).toContain(u.corps);
+    expect(new Set(SEED_UNITS.map((u) => u.corps))).toEqual(new Set(UNIT_CORPS));
   });
 
   it("les intervenants désignent des unités qui EXISTENT", () => {

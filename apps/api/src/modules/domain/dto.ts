@@ -1,4 +1,5 @@
 import { UNIT_CAPABILITIES, type UnitCapability } from "@/shared/unit-capabilities";
+import { UNIT_CORPS, type UnitCorps } from "@/shared/unit-corps";
 import { POST_KINDS } from "@/modules/domain/domain.types";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
@@ -401,6 +402,10 @@ export class CreateUnitDto {
   @IsOptional() @IsArray() @ArrayUnique() @IsIn(UNIT_CAPABILITIES, { each: true })
   capabilities?: UnitCapability[];
 
+  @ApiPropertyOptional({ enum: UNIT_CORPS, description: "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)" })
+  @IsOptional() @IsIn(UNIT_CORPS as unknown as string[])
+  corps?: UnitCorps;
+
   @ApiProperty()
   @IsNumber()
   x!: number;
@@ -636,6 +641,10 @@ export class UpdateUnitDto {
   @ApiPropertyOptional({ enum: UNIT_CAPABILITIES, isArray: true, description: "Ce que l'unité sait faire — comparé à ce que l'incident demande" })
   @IsOptional() @IsArray() @ArrayUnique() @IsIn(UNIT_CAPABILITIES, { each: true })
   capabilities?: UnitCapability[];
+
+  @ApiPropertyOptional({ enum: UNIT_CORPS, description: "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)" })
+  @IsOptional() @IsIn(UNIT_CORPS as unknown as string[])
+  corps?: UnitCorps;
 }
 
 /** Niveaux d'approvisionnement d'un abri. */

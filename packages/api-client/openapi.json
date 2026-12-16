@@ -11465,6 +11465,16 @@
               ]
             }
           },
+          "corps": {
+            "type": "string",
+            "enum": [
+              "far",
+              "gr",
+              "dgsn",
+              "pc"
+            ],
+            "description": "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)"
+          },
           "x": {
             "type": "number"
           },
@@ -11534,6 +11544,16 @@
                 "transmissions"
               ]
             }
+          },
+          "corps": {
+            "type": "string",
+            "enum": [
+              "far",
+              "gr",
+              "dgsn",
+              "pc"
+            ],
+            "description": "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)"
           }
         }
       },
@@ -25217,6 +25237,16 @@
               ]
             },
             "description": "Ce que l'unité sait faire ; absent tant que personne ne l'a déclaré."
+          },
+          "corps": {
+            "type": "string",
+            "enum": [
+              "dgsn",
+              "far",
+              "gr",
+              "pc"
+            ],
+            "description": "Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré."
           },
           "x": {
             "type": "number"
