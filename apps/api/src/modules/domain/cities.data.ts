@@ -4,7 +4,13 @@
 // leur province et leur région de rattachement, et des coordonnées
 // géographiques approximatives.
 // Complète le référentiel des provinces (chef-lieux) pour la déclaration.
+// Les autres communes du Royaume viennent de `communes.data.ts` : la liste
+// servie (`CITIES_MA`) les réunit, triée par nom, pour que chaque province
+// propose TOUTES ses communes et non deux ou trois villes.
 // ============================================================================
+
+import { COMMUNES_MA } from "@/modules/domain/communes.data";
+import { PROVINCES_MA } from "@/modules/domain/provinces.data";
 
 export interface CityDef {
   v: string;
@@ -19,7 +25,8 @@ export interface CityDef {
   ll: [number, number];
 }
 
-export const CITIES_MA: CityDef[] = [
+/** Villes choisies à la main : leur nom et leurs coordonnées priment. */
+const VILLES_REFERENCE: CityDef[] = [
   // — Casablanca-Settat —
   { v: "Casablanca", province: "Casablanca", region: "Casablanca-Settat", ll: [-7.59, 33.57] },
   { v: "Mohammedia", province: "Mohammedia", region: "Casablanca-Settat", ll: [-7.38, 33.69] },
@@ -114,3 +121,11 @@ export const CITIES_MA: CityDef[] = [
   { v: "Dakhla", province: "Oued Ed-Dahab (Dakhla)", region: "Dakhla-Oued Ed-Dahab", ll: [-15.94, 23.68] },
   { v: "Aousserd", province: "Aousserd", region: "Dakhla-Oued Ed-Dahab", ll: [-14.33, 22.55] },
 ];
+
+const REGION_OF = new Map(PROVINCES_MA.map((p) => [p.v, p.region]));
+
+/** Toutes les communes du Royaume : les villes du référentiel puis les autres, triées par nom. */
+export const CITIES_MA: CityDef[] = [
+  ...VILLES_REFERENCE,
+  ...COMMUNES_MA.map(([v, province, lon, lat]): CityDef => ({ v, province, region: REGION_OF.get(province) ?? "", ll: [lon, lat] })),
+].sort((a, b) => a.v.localeCompare(b.v, "fr"));

@@ -27,6 +27,7 @@ import {
   ComposerStep,
   Insignia,
   NodeCard,
+  PointPicker,
   Preflight,
   RangeMeter,
   Stepper,
@@ -37,6 +38,7 @@ import {
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { loadOfOccupancy } from "@/lib/soins";
 import { FAMILY_ICON, SUPPLY_SIGNAL } from "@/components/abris/signals";
+import type { ResolvedPlace } from "@/lib/geo";
 
 // ============================================================================
 // IRIS — création des entités du réseau (unité, hôpital, abri)
@@ -46,7 +48,8 @@ import { FAMILY_ICON, SUPPLY_SIGNAL } from "@/components/abris/signals";
 // qu'elle apparaîtra dans OPSnet, Hospinet ou Abris, et la liste de ce qui
 // manque avant de créer. Création via l'API (droits appliqués par le serveur,
 // mutation auditée), puis rechargement du domaine. La position vient du
-// référentiel (région, province, ville).
+// référentiel (région, province, commune) ou d'un point posé sur la carte
+// (`PointPicker`, ADR 0034), qui remplit à son tour la cascade.
 // ============================================================================
 
 const labelCls = COMPOSE_LABEL;
@@ -105,6 +108,37 @@ function Actions({ onClose, onSubmit, disabled, busy, label, busyLabel }: { onCl
 type Created = (id: string) => void;
 
 /**
+ * Le lieu d'une fiche : la cascade, la localité saisie et le point posé sur
+ * la carte. Poser le point remplit la cascade (et la localité) d'après lui ;
+ * changer la cascade à la main retire le point, qui ne dirait plus le même
+ * lieu.
+ */
+function usePlace() {
+  const provinces = useArgos((s) => s.provinces);
+  const cities = useArgos((s) => s.cities);
+  const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
+  const [ville, setVille] = useState("");
+  const [pin, setPin] = useState<[number, number] | null>(null);
+  const onLoc = (next: LocationValue) => {
+    setLoc(next);
+    setPin(null);
+    if (next.city) setVille(next.city);
+  };
+  const onPick = (ll: [number, number], place: ResolvedPlace) => {
+    setPin(ll);
+    setLoc({ region: place.region ?? "", province: place.province ?? "", city: place.city ?? "" });
+    if (place.city) setVille(place.city);
+  };
+  const derived = locationLL(loc, provinces, cities) ?? null;
+  const reset = () => {
+    setLoc(EMPTY_LOCATION);
+    setVille("");
+    setPin(null);
+  };
+  return { loc, onLoc, ville, setVille, pin, setPin, onPick, derived, ll: pin ?? derived, reset };
+}
+
+/**
  * « Ajouter une unité » (Super Admin / Admin).
  *
  * Pas de champ « commandant » : le commandant est le compte responsable
@@ -121,31 +155,23 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
   const o = k.opsnet;
   const { n, pct } = useFormat();
   const provinces = useArgos((s) => s.provinces);
-  const cities = useArgos((s) => s.cities);
   const loadDomain = useArgos((s) => s.loadDomain);
   const showToast = useArgos((s) => s.showToast);
 
   const [nom, setNom] = useState("");
   const [corps, setCorps] = useState<Corps | "">("");
-  const [ville, setVille] = useState("");
+  const lieuState = usePlace();
+  const { loc, onLoc, ville, setVille } = lieuState;
   const [eff, setEff] = useState(200);
   const [dispo, setDispo] = useState<UnitReadiness>("ready");
   const [readiness, setReadiness] = useState(85);
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
-  const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
   // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
   useEffect(() => {
     if (open) setRefus(false);
   }, [open]);
-
-  // Choisir une ville dans la cascade remplit le champ ville ; il reste
-  // modifiable pour une localité absente du référentiel.
-  const onLoc = (next: LocationValue) => {
-    setLoc(next);
-    if (next.city) setVille(next.city);
-  };
 
   const checks: PreflightItem[] = [
     { key: "name", label: kc.check_name, ok: !!nom.trim() },
@@ -174,7 +200,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
         ...(capabilities.length ? { capabilities } : {}),
         x: p.x,
         y: p.y,
-        ll: locationLL(loc, provinces, cities) ?? svgToLL(p.x, p.y),
+        ll: lieuState.ll ?? svgToLL(p.x, p.y),
       });
       if (res.error) {
         setRefus(true);
@@ -183,7 +209,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
       const created = res.data;
       await loadDomain();
       showToast(t.toast_unit);
-      setNom(""); setCorps(""); setVille(""); setLoc(EMPTY_LOCATION); setCapabilities([]);
+      setNom(""); setCorps(""); lieuState.reset(); setCapabilities([]);
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -241,6 +267,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
           <Field label={c.modals.locality} aide={c.modals.city_help}>
             <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
           </Field>
+          <PointPicker value={lieuState.pin} fallback={lieuState.derived} onPick={lieuState.onPick} onClear={() => lieuState.setPin(null)} title={nom.trim() || undefined} />
         </ComposerStep>
         <ComposerStep index={3} title={kc.s_force} hint={kc.s_force_hint} done={eff > 0}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -274,27 +301,22 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
   const net = m.soins.net;
   const { n, pct } = useFormat();
   const provinces = useArgos((s) => s.provinces);
-  const cities = useArgos((s) => s.cities);
   const loadDomain = useArgos((s) => s.loadDomain);
   const showToast = useArgos((s) => s.showToast);
 
   const [nom, setNom] = useState("");
-  const [ville, setVille] = useState("");
+  const lieuState = usePlace();
+  const { loc, onLoc, ville, setVille } = lieuState;
   const [kind, setKind] = useState<HospitalKind | "">("");
   const [staff, setStaff] = useState(250);
   const [amb, setAmb] = useState(10);
   const [heli, setHeli] = useState(1);
-  const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
   // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
   useEffect(() => {
     if (open) setRefus(false);
   }, [open]);
-  const onLoc = (next: LocationValue) => {
-    setLoc(next);
-    if (next.city) setVille(next.city);
-  };
 
   // Valeurs par défaut = les 5 services flagués `default` du référentiel ARGOS (~50% part marché hospitalier).
   const defaultSvcs = (): WardsEditorValue[] =>
@@ -346,7 +368,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
         heli,
         x: p.x,
         y: p.y,
-        ll: locationLL(loc, provinces, cities) ?? svgToLL(p.x, p.y),
+        ll: lieuState.ll ?? svgToLL(p.x, p.y),
       });
       if (res.error) {
         setRefus(true);
@@ -372,7 +394,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
       }
       await loadDomain();
       showToast(refuses > 0 ? tpl(c.modals.wards_partial, { n: refuses }) : t.toast_hosp);
-      setNom(""); setKind(""); setVille(""); setSvcs(defaultSvcs()); setLoc(EMPTY_LOCATION);
+      setNom(""); setKind(""); setSvcs(defaultSvcs()); lieuState.reset();
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -438,6 +460,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
           <Field label={c.modals.locality} aide={c.modals.city_help}>
             <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
           </Field>
+          <PointPicker value={lieuState.pin} fallback={lieuState.derived} onPick={lieuState.onPick} onClear={() => lieuState.setPin(null)} title={nom.trim() || undefined} />
         </ComposerStep>
         <ComposerStep index={3} title={kc.s_beds} hint={kc.s_beds_hint} done={servicesOk}>
           <WardsEditor value={svcs} onChange={setSvcs} />
@@ -479,13 +502,8 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   const showToast = useArgos((s) => s.showToast);
 
   const [nom, setNom] = useState("");
-  const [ville, setVille] = useState("");
-  const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
-  const provinces = useArgos((s) => s.provinces);
-  const onLoc = (next: LocationValue) => {
-    setLoc(next);
-    if (next.city) setVille(next.city);
-  };
+  const lieuState = usePlace();
+  const { loc, onLoc, ville, setVille } = lieuState;
   // Typologie : un camp de tentes DÉDUIT sa capacité (tentes × personnes par
   // tente) ; un bâtiment en dur la saisit et dit sa nature. Deux chiffres pour
   // la même chose se contrediraient au premier ravitaillement.
@@ -522,7 +540,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
     setBusy(true);
     setRefus(false);
     try {
-      const ll = locationLL(loc, provinces, cities);
+      const ll = lieuState.ll;
       const res = await api.createShelter({
         nom: nom.trim(),
         ville: ville.trim(),
@@ -542,7 +560,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
-      setNom(""); setVille(""); setNeeds(""); setLoc(EMPTY_LOCATION);
+      setNom(""); setNeeds(""); lieuState.reset();
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -623,6 +641,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
               {ville.trim() === "" ? t.ops_city_help : connue ? t.ops_city_known : t.ops_city_unknown}
             </p>
           </div>
+          <PointPicker value={lieuState.pin} fallback={lieuState.derived} onPick={lieuState.onPick} onClear={() => lieuState.setPin(null)} title={nom.trim() || undefined} />
         </ComposerStep>
         <ComposerStep index={3} title={kc.s_capacity} hint={kind === "tentes" ? kc.s_capacity_tents_hint : kc.s_capacity_hard_hint} done={places > 0}>
           {kind === "dur" ? (

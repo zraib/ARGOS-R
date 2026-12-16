@@ -3,7 +3,8 @@
 //
 // Un hôpital de campagne est une structure de soins DÉPLOYÉE près d'un
 // sinistre, rattachée à un établissement du réseau (celui qu'elle soulage et
-// vers lequel elle évacue). Il a un nom unique dans la station, un réseau
+// vers lequel elle évacue) — ou AUTONOME, déployée seule là où aucun
+// établissement n'est à portée (ADR 0034) : son rattachement est alors vide. Il a un nom unique dans la station, un réseau
 // (militaire ou civil), une capacité en lits, une occupation, une position et
 // un état : opérationnel, en montée en puissance, ou replié.
 //
@@ -66,7 +67,7 @@ export interface FieldEvent {
 export interface FieldHospitalRecord {
   /** `FH-n`. */
   id: string;
-  /** Établissement de rattachement. */
+  /** Établissement de rattachement ; vide pour un hôpital de campagne autonome. */
   hid: string;
   nom: string;
   kind: FieldKind;
@@ -96,6 +97,9 @@ export interface FieldState {
 }
 
 export const emptyFieldState = (): FieldState => ({ hospitals: [], seq: 0 });
+
+/** Le rattachement d'un hôpital de campagne autonome. */
+export const STANDALONE = "";
 
 /** Saisie refusée (400). */
 export class FieldValidationError extends Error {}
@@ -190,7 +194,7 @@ function withEvent(history: FieldEvent[], event: FieldEvent): FieldEvent[] {
   return [next[0], ...next.slice(next.length - FIELD_LIMITS.history + 1)];
 }
 
-/** Déploie un hôpital de campagne rattaché à l'établissement `hid`. */
+/** Déploie un hôpital de campagne rattaché à l'établissement `hid` — ou autonome si `hid` est vide. */
 export function deployFieldHospital(
   state: FieldState,
   hid: string,

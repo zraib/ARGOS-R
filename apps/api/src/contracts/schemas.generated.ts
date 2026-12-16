@@ -3231,7 +3231,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "FieldBoardView": {
-    "description": "Les hôpitaux de campagne d'un établissement.",
+    "description": "Les hôpitaux de campagne d'un établissement — ou les autonomes (`hospitalId` vide).",
     "type": "object",
     "properties": {
       "hospitalId": {
@@ -3345,7 +3345,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string"
       },
       "hid": {
-        "type": "string"
+        "type": "string",
+        "description": "Établissement de rattachement ; vide pour un hôpital de campagne autonome."
       },
       "nom": {
         "type": "string"
@@ -3431,7 +3432,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "hid": {
         "type": "string",
-        "description": "Établissement de rattachement."
+        "description": "Établissement de rattachement ; vide pour un hôpital de campagne autonome."
       },
       "cap": {
         "type": "number",

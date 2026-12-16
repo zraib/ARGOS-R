@@ -3383,11 +3383,53 @@ export interface paths {
          */
         get: operations["FieldHospitalsController_network"];
         put?: never;
+        /**
+         * Déployer un hôpital de campagne autonome, sans établissement de rattachement
+         * @description 409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).
+         */
+        post: operations["FieldHospitalsController_deployStandalone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/standalone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire */
+        get: operations["FieldHospitalsController_standalone"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer la fiche d'un hôpital de campagne autonome saisie par erreur */
+        delete: operations["FieldHospitalsController_removeStandalone"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir)
+         * @description 404 si ce n'est pas un hôpital de campagne autonome (un rattaché se modifie par son établissement) ; 409 et 400 comme pour un rattaché.
+         */
+        patch: operations["FieldHospitalsController_updateStandalone"];
         trace?: never;
     };
     "/api/hospitals/{id}/field-hospitals": {
@@ -6322,7 +6364,7 @@ export interface components {
              */
             incidentId?: string;
         };
-        /** @description Les hôpitaux de campagne d'un établissement. */
+        /** @description Les hôpitaux de campagne d'un établissement — ou les autonomes (`hospitalId` vide). */
         FieldBoardView: {
             hospitalId: string;
             hospitalName: string;
@@ -6361,6 +6403,7 @@ export interface components {
         /** @description Un hôpital de campagne ouvert, tel que le réseau le montre (sans historique). */
         FieldHospital: {
             id: string;
+            /** @description Établissement de rattachement ; vide pour un hôpital de campagne autonome. */
             hid: string;
             nom: string;
             /** @enum {string} */
@@ -6387,7 +6430,7 @@ export interface components {
             kind: "civ_field" | "mil_field";
             updatedAt: string;
             nom: string;
-            /** @description Établissement de rattachement. */
+            /** @description Établissement de rattachement ; vide pour un hôpital de campagne autonome. */
             hid: string;
             /** @description Lits. */
             cap: number;
@@ -15162,6 +15205,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FieldHospital"][];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_deployStandalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFieldHospitalDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+            /** @description Responsable Hôpital : un hôpital autonome n'est pas le sien. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldHospitalsController_standalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_removeStandalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
+                };
+            };
+        };
+    };
+    FieldHospitalsController_updateStandalone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldHospitalChangeDto"];
+            };
+        };
+        responses: {
+            /** @description FieldBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldBoardView"];
                 };
             };
         };

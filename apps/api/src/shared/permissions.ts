@@ -341,9 +341,11 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Partial<Record<Role, Cell
   orsec: { admin: V, strategic: V, tacom: AMV, opcom: AMV },
   plans: { admin: V, strategic: V, tacom: V, opcom: AMV },
   // La recherche du personnel (ADR 0032) sert à engager : ceux qui engagent
-  // (OPCOM, TACOM, Cellule Bleue) la lisent. Tenir les listes reste à la
-  // Cellule Verte et aux responsables d'entité.
-  personnel: { admin: V, opcom: V, tacom: V, bluecell: V, greencell: AMV, resp_unit: V },
+  // (OPCOM, TACOM, Cellule Bleue) la lisent. Tenir les listes revient à la
+  // Cellule Verte, à l'Administration et au chef d'unité pour SON unité
+  // (RequireScope("unit")) — comme le responsable d'hôpital, d'abri ou de
+  // site mortuaire tient la sienne (décision du 16 décembre 2026, ADR 0034).
+  personnel: { admin: ALL, opcom: V, tacom: V, bluecell: V, greencell: AMV, resp_unit: AMV },
   workorders: { admin: V, greencell: AMV, resp_equipment: AMV },
   seismic: { admin: V, strategic: V, tacom: V, bluecell: V, opcom: V, wali: V, place_arme: V },
   audit: { admin: V, strategic: V },

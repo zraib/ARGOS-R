@@ -20,6 +20,7 @@ import {
   FIELD_LIMITS,
   FieldNotFoundError,
   FieldValidationError,
+  STANDALONE,
   compareFieldHospitals,
   deployFieldHospital,
   readFieldInput,
@@ -48,6 +49,7 @@ import {
 /** Un hôpital de campagne ouvert, tel que le réseau le montre (sans historique). */
 export interface FieldHospital {
   id: string;
+  /** Établissement de rattachement ; vide pour un hôpital de campagne autonome. */
   hid: string;
   nom: string;
   kind: FieldKind;
@@ -70,7 +72,7 @@ export interface FieldRights {
   canRemove: boolean;
 }
 
-/** Les hôpitaux de campagne d'un établissement. */
+/** Les hôpitaux de campagne d'un établissement — ou les autonomes (`hospitalId` vide). */
 export interface FieldBoardView extends FieldRights {
   hospitalId: string;
   hospitalName: string;
@@ -87,6 +89,10 @@ export interface FieldReader extends FieldRights {
 }
 
 const strip = ({ seeded: _seeded, ...card }: FieldHospitalRecord): FieldHospitalView => card;
+
+/** Un hôpital de campagne autonome se propose au réseau militaire, au centre du Royaume : le point se pose sur la carte. */
+const STANDALONE_KIND: FieldKind = "mil_field";
+const STANDALONE_LL: [number, number] = [-7.09, 31.79];
 
 @Injectable()
 export class FieldHospitalsService {
@@ -161,6 +167,45 @@ export class FieldHospitalsService {
     return this.board(hid, reader);
   }
 
+  // --- autonomes : sans établissement de rattachement (ADR 0034) ---------------------
+
+  /** Les hôpitaux de campagne autonomes, repliés compris. */
+  standaloneBoard(reader: FieldReader): FieldBoardView {
+    return {
+      hospitalId: STANDALONE,
+      hospitalName: "",
+      defaultKind: STANDALONE_KIND,
+      defaultLl: STANDALONE_LL,
+      fieldHospitals: this.state.hospitals.filter((h) => h.hid === STANDALONE).sort(compareFieldHospitals).map(strip),
+      canDeploy: reader.canDeploy,
+      canEdit: reader.canEdit,
+      canRemove: reader.canRemove,
+    };
+  }
+
+  deployStandalone(input: FieldInput, reader: FieldReader): FieldBoardView {
+    const fields = readFieldInput(input);
+    const { state } = deployFieldHospital(this.state, STANDALONE, fields, { ...this.context(reader), defaultKind: STANDALONE_KIND });
+    this.commit(state, STANDALONE);
+    return this.standaloneBoard(reader);
+  }
+
+  updateStandalone(fieldId: string, input: FieldInput, reader: FieldReader): FieldBoardView {
+    this.fieldOf(STANDALONE, fieldId);
+    const fields = readFieldInput(input);
+    if (Object.keys(fields).length === 0) throw new FieldValidationError("Rien à modifier.");
+    const before = this.state;
+    const { state } = updateFieldHospital(this.state, fieldId, fields, this.context(reader));
+    if (state !== before) this.commit(state, STANDALONE);
+    return this.standaloneBoard(reader);
+  }
+
+  removeStandalone(fieldId: string, reader: FieldReader): FieldBoardView {
+    this.fieldOf(STANDALONE, fieldId);
+    this.commit(removeFieldHospital(this.state, fieldId), STANDALONE);
+    return this.standaloneBoard(reader);
+  }
+
   /** Limites, pour la documentation de l'API et les tests. */
   static readonly limits = FIELD_LIMITS;
 
@@ -175,7 +220,7 @@ export class FieldHospitalsService {
   /** La fiche doit être rattachée à l'établissement de la route : sinon, pour ce chemin, elle n'existe pas. */
   private fieldOf(hid: string, fieldId: string): FieldHospitalRecord {
     const h = this.state.hospitals.find((x) => x.id === fieldId && x.hid === hid);
-    if (!h) throw new FieldNotFoundError(`Hôpital de campagne ${fieldId} introuvable pour l'établissement ${hid}.`);
+    if (!h) throw new FieldNotFoundError(hid === STANDALONE ? `Hôpital de campagne autonome ${fieldId} introuvable.` : `Hôpital de campagne ${fieldId} introuvable pour l'établissement ${hid}.`);
     return h;
   }
 

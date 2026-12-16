@@ -624,6 +624,12 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.PATCH("/api/hospitals/{id}/field-hospitals/{fid}", { params: { path: { id, fid } }, body }),
     removeFieldHospital: (id: string, fid: string) =>
       client.DELETE("/api/hospitals/{id}/field-hospitals/{fid}", { params: { path: { id, fid } } }),
+    // Autonomes : sans établissement de rattachement (ADR 0034).
+    getStandaloneFieldBoard: () => client.GET("/api/field-hospitals/standalone"),
+    deployStandaloneField: (body: NewFieldHospitalBody) => client.POST("/api/field-hospitals", { body }),
+    updateStandaloneField: (fid: string, body: FieldHospitalChangeBody) =>
+      client.PATCH("/api/field-hospitals/{fid}", { params: { path: { fid } }, body }),
+    removeStandaloneField: (fid: string) => client.DELETE("/api/field-hospitals/{fid}", { params: { path: { fid } } }),
 
     // --- mouvements de transport (ADR 0028) ---
     /** Inscrit un mouvement, prévu ou parti à l'instant (`dispatch:create`). */

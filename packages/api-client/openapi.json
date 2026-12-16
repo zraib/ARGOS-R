@@ -9572,6 +9572,153 @@
         "tags": [
           "field-hospitals"
         ]
+      },
+      "post": {
+        "description": "409 si le nom est déjà porté par un hôpital de campagne de la station. Refusé à un Responsable Hôpital (403).",
+        "operationId": "FieldHospitalsController_deployStandalone",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFieldHospitalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable Hôpital : un hôpital autonome n'est pas le sien."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Déployer un hôpital de campagne autonome, sans établissement de rattachement",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/field-hospitals/standalone": {
+      "get": {
+        "operationId": "FieldHospitalsController_standalone",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/field-hospitals/{fid}": {
+      "patch": {
+        "description": "404 si ce n'est pas un hôpital de campagne autonome (un rattaché se modifie par son établissement) ; 409 et 400 comme pour un rattaché.",
+        "operationId": "FieldHospitalsController_updateStandalone",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldHospitalChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir)",
+        "tags": [
+          "field-hospitals"
+        ]
+      },
+      "delete": {
+        "operationId": "FieldHospitalsController_removeStandalone",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "FieldBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer la fiche d'un hôpital de campagne autonome saisie par erreur",
+        "tags": [
+          "field-hospitals"
+        ]
       }
     },
     "/api/hospitals/{id}/field-hospitals": {
@@ -17663,7 +17810,7 @@
         ]
       },
       "FieldBoardView": {
-        "description": "Les hôpitaux de campagne d'un établissement.",
+        "description": "Les hôpitaux de campagne d'un établissement — ou les autonomes (`hospitalId` vide).",
         "type": "object",
         "properties": {
           "hospitalId": {
@@ -17777,7 +17924,8 @@
             "type": "string"
           },
           "hid": {
-            "type": "string"
+            "type": "string",
+            "description": "Établissement de rattachement ; vide pour un hôpital de campagne autonome."
           },
           "nom": {
             "type": "string"
@@ -17863,7 +18011,7 @@
           },
           "hid": {
             "type": "string",
-            "description": "Établissement de rattachement."
+            "description": "Établissement de rattachement ; vide pour un hôpital de campagne autonome."
           },
           "cap": {
             "type": "number",
