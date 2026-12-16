@@ -142,7 +142,7 @@ export function PeopleSearchView({ dir, onOpen }: { dir: PeopleDirectoryView; on
       {/* Les graphes au-dessus des résultats, comme dans Moyens et équipement :
           ils suivent les filtres, et chacun bascule en tableau. */}
       <section aria-label={a.analysis} className="flex flex-col gap-2">
-        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-4">
           <StackedRows
             title={a.ch_availability}
             rows={parCategorie}

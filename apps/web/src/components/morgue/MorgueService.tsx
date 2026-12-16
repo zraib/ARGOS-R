@@ -479,7 +479,7 @@ function MorgueConsole({
         ))}
 
       {vue === "analyse" && (
-        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-4">
           <NetworkRing present={presentsOuverts} capacity={totalPlaces} sites={ouverts.length} />
           <PlacesByRegion rows={parRegion} />
           <BodiesByStatus

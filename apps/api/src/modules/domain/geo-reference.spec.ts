@@ -51,3 +51,21 @@ describe("référentiel géographique — cohérence des trois niveaux", () => {
   });
 });
 
+
+describe("abris sur la carte (ADR 0034)", () => {
+  it("un abri sans position prend celle de sa commune, puis du chef-lieu de sa province", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { DomainService } = require("@/modules/domain/domain.service") as typeof import("@/modules/domain/domain.service");
+    const d = new DomainService();
+    const abris = d.listShelters();
+    expect(abris.length).toBeGreaterThan(0);
+    for (const a of abris) expect(a.ll).toBeDefined();
+    const amizmiz = abris.find((a) => a.ville === "Amizmiz");
+    if (amizmiz) {
+      expect(amizmiz.ll![0]).toBeGreaterThan(-8.6);
+      expect(amizmiz.ll![0]).toBeLessThan(-7.9);
+    }
+    // La position est déduite à la lecture : la ligne tenue n'est pas réécrite.
+    expect(d.findShelter(abris[0].id)?.ll).toBeUndefined();
+  });
+});
