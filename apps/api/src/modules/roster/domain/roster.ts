@@ -137,6 +137,20 @@ interface Card {
   seeded?: boolean;
 }
 
+/**
+ * Une fiche telle qu'un lecteur la lit : l'incident d'un engagement (en cours
+ * ou passé) qu'il ne voit pas se tait sous `elsewhere`, sans identifiant ni
+ * mission. La fiche reste lisible : on sait que la personne est prise.
+ */
+export function maskCard<C extends Pick<Card, "engagement" | "history">>(card: C, sees: (incidentId: string) => boolean, elsewhere: string): C {
+  const hidden = (id: string | undefined) => !!id && !sees(id);
+  const engagement = card.engagement && hidden(card.engagement.incidentId) ? { ...card.engagement, incidentId: "", incidentLabel: elsewhere, mission: "" } : card.engagement;
+  const history = card.history.some((e) => hidden(e.incidentId))
+    ? card.history.map((e) => (hidden(e.incidentId) ? { ...e, incidentId: "", incidentLabel: elsewhere } : e))
+    : card.history;
+  return engagement === card.engagement && history === card.history ? card : { ...card, engagement, history };
+}
+
 /** Une personne de la liste nominative. */
 export interface Member extends Card {
   /** `PE-n`. */

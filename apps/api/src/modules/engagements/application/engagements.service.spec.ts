@@ -100,6 +100,15 @@ describe("EngagementsService — engager", () => {
     expect(service.board(reader()).open).toHaveLength(1);
   });
 
+  it("un matériel à réparer ou hors service ne part pas, quel que soit son stock", () => {
+    const { service, items } = setup();
+    items.get("EQ-1")!.cond = "repair";
+    expect(() => service.assign({ incidentId: "INC-2616", items: [{ kind: "stock", id: "EQ-1", qty: 1 }] }, reader())).toThrow(/à réparer/);
+    items.get("EQ-1")!.cond = "oos";
+    expect(() => service.assign({ incidentId: "INC-2616", items: [{ kind: "stock", id: "EQ-1", qty: 1 }] }, reader())).toThrow(/hors service/);
+    expect(items.get("EQ-1")!.stock).toBe(100);
+  });
+
   it("incident inconnu ou hors de portée : 404 ; incident clos : 409 ; ressource inconnue : 404", () => {
     const { service } = setup();
     const one = [{ kind: "person", id: "PE-1" }];

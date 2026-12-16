@@ -509,6 +509,12 @@ export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = Obje
 export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string }[] = [
   // Relevé des dommages par les agents sur le terrain (ADR 0019).
   { id: "2026-12-15-resp_unit-damage", role: "resp_unit", feature: "damage" },
+  // Recherche du personnel ouverte à ceux qui engagent, file du répartiteur à
+  // la cellule verte qui engage les moyens de santé (ADR 0032).
+  { id: "2026-12-16-opcom-personnel", role: "opcom", feature: "personnel" },
+  { id: "2026-12-16-tacom-personnel", role: "tacom", feature: "personnel" },
+  { id: "2026-12-16-bluecell-personnel", role: "bluecell", feature: "personnel" },
+  { id: "2026-12-16-greencell-dispatch", role: "greencell", feature: "dispatch" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

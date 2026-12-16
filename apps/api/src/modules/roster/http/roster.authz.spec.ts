@@ -108,7 +108,9 @@ describe("Liste nominative et parc de véhicules — droits, unité et fiches vi
     const view = await members(await auth("greencell"), "U2");
     expect(view.members.map((m) => m.matricule)).toEqual(["MLE-20604", "MLE-20560", "MLE-21027", "MLE-20958"]);
     expect(view.members[0].history.at(-1)).toMatchObject({ kind: "status", to: "deployed" });
-    expect(view.members[0].engagement).toMatchObject({ incidentId: "INC-2616", engagementId: expect.stringMatching(/^AF-\d+$/) });
+    // La cellule verte sans déploiement ne voit pas le séisme : la personne est prise, l'incident se tait.
+    expect(view.members[0].engagement).toMatchObject({ incidentId: "", incidentLabel: "Une autre opération", mission: "", engagementId: expect.stringMatching(/^AF-\d+$/) });
+    expect((await members(await auth("superadmin"), "U2")).members[0].engagement).toMatchObject({ incidentId: "INC-2616" });
     expect(view.members[2]).toMatchObject({ category: "technical", engagement: null });
     expect(view.members[2].skills).toContain("Évaluation de bâtiments");
     expect(view.members.every((m) => m.seeded === undefined)).toBe(true);

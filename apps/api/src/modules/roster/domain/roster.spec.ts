@@ -11,6 +11,7 @@ import {
   emptyRosterState,
   engageCards,
   engageable,
+  maskCard,
   readMemberInput,
   readVehicleInput,
   releaseCard,
@@ -290,3 +291,20 @@ describe("Fiches engagées", () => {
     expect(state.demoVersion).toBe(1);
   });
 });
+
+describe("roster — fiche lue hors de portée", () => {
+  it("tait l'incident d'un engagement et de l'historique que le lecteur ne voit pas", () => {
+    const card = {
+      engagement: { engagementId: "AF-1", incidentId: "INC-1", incidentLabel: "Séisme Al Haouz", mission: "Déblaiement", since: "2026-12-15T08:00:00.000Z", by: "a", byName: "A" },
+      history: [
+        { kind: "added" as const, at: "2026-12-15T07:00:00.000Z", by: "a", byName: "A" },
+        { kind: "engaged" as const, at: "2026-12-15T08:00:00.000Z", by: "a", byName: "A", incidentId: "INC-1", incidentLabel: "Séisme Al Haouz" },
+      ],
+    };
+    const masked = maskCard(card, () => false, "Une autre opération");
+    expect(masked.engagement).toMatchObject({ engagementId: "AF-1", incidentId: "", incidentLabel: "Une autre opération", mission: "" });
+    expect(masked.history[1]).toMatchObject({ incidentId: "", incidentLabel: "Une autre opération" });
+    expect(maskCard(card, () => true, "x")).toBe(card);
+  });
+});
+

@@ -243,7 +243,9 @@ export class EngagementsService {
       if (item.kind === "stock") {
         const s = this.stock.find(item.id);
         if (!s) throw new EngagementNotFoundError(`Article ${item.id} introuvable.`);
-        if (item.qty > s.stock) refusals.push(`${s.desig} (${s.unitName}) : ${item.qty} demandés, ${s.stock} en stock.`);
+        // Un matériel à réparer ou hors service ne part pas sur le terrain.
+        if (s.cond === "repair" || s.cond === "oos") refusals.push(`${s.desig} (${s.unitName}) : ${s.cond === "oos" ? "hors service" : "à réparer"}, il ne part pas.`);
+        else if (item.qty > s.stock) refusals.push(`${s.desig} (${s.unitName}) : ${item.qty} demandés, ${s.stock} en stock.`);
         resolved.push({ ...item, label: s.desig, detail: s.cat, holderKind: "unit", holderId: s.unitId, holderName: s.unitName });
         continue;
       }

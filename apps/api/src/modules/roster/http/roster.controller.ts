@@ -47,6 +47,9 @@ import type { AuthUser } from "@/common/types/auth-user";
 import type { Feature, Permission } from "@/shared/permissions";
 import { responsibilityOfRole, type ResponsibilityKind } from "@/shared/responsibilities";
 import { RosterService, type MembersView, type RosterReader, type VehiclesView } from "@/modules/roster/application/roster.service";
+import { DomainService } from "@/modules/domain/domain.service";
+import { VisibilityService } from "@/modules/domain/visibility.service";
+import { incidentReach } from "@/modules/domain/incident-reach";
 import { RosterConflictError, RosterNotFoundError, RosterValidationError, type HolderKind } from "@/modules/roster/domain/roster";
 import { MemberChangeDto, NewMemberDto, NewVehicleDto, VehicleChangeDto } from "@/modules/roster/http/dto";
 
@@ -96,11 +99,13 @@ const perm = (r: Register, action: "view" | "create" | "update" | "archive") => 
 /**
  * Ce que le compte peut faire sur CETTE entité : le droit de la matrice, et,
  * pour un responsable de cette nature, seulement s'il s'agit de la sienne.
+ * `sees` : les incidents qu'il voit — l'engagement d'une fiche ailleurs se tait.
  */
-export function readerOf(user: AuthUser, holderId: string, register: Register): RosterReader {
+export function readerOf(user: AuthUser, holderId: string, register: Register, sees?: (incidentId: string) => boolean): RosterReader {
   const mine = responsibilityOfRole(user.role) !== register.scope || user.scope?.[register.scope] === holderId;
   return {
     username: user.username,
+    ...(sees ? { sees } : {}),
     canAdd: mine && holds(user, perm(register, "create")),
     canEdit: mine && holds(user, perm(register, "update")),
     canRemove: mine && holds(user, perm(register, "archive")),
@@ -115,7 +120,16 @@ function rosterController(def: HolderDef): Type<unknown> {
   @ApiBearerAuth()
   @Controller(`${def.path}/:holderId`)
   class HolderRosterController {
-    constructor(readonly roster: RosterService) {}
+    constructor(
+      readonly roster: RosterService,
+      readonly domain: DomainService,
+      readonly visibility: VisibilityService,
+    ) {}
+
+    /** Le lecteur de cette requête, avec la portée de ses incidents. */
+    reader(user: AuthUser, holderId: string, register: Register): RosterReader {
+      return readerOf(user, holderId, register, incidentReach(user, this.domain, this.visibility));
+    }
 
     // --- liste nominative ----------------------------------------------------------
 
@@ -126,7 +140,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @RequireScope(M.scope, "holderId")
     @ApiOperation({ summary: `Liste nominative ${def.label} (personnes, disponibilités, engagements, historique) — un responsable ne lit que la sienne` })
     members(@Param("holderId") holderId: string, @CurrentUser() user: AuthUser): MembersView {
-      return run(() => this.roster.members(kind, holderId, readerOf(user, holderId, M)));
+      return run(() => this.roster.members(kind, holderId, this.reader(user, holderId, M)));
     }
 
     @Post("members")
@@ -137,7 +151,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @RequireScope(M.scope, "holderId")
     @ApiOperation({ summary: `Inscrire une personne dans la liste nominative ${def.label}`, description: "409 si le matricule figure déjà dans la station." })
     addMember(@Param("holderId") holderId: string, @Body() dto: NewMemberDto, @CurrentUser() user: AuthUser): MembersView {
-      return run(() => this.roster.addMember(kind, holderId, dto, readerOf(user, holderId, M)));
+      return run(() => this.roster.addMember(kind, holderId, dto, this.reader(user, holderId, M)));
     }
 
     @Patch("members/:memberId")
@@ -155,7 +169,7 @@ function rosterController(def: HolderDef): Type<unknown> {
       @Body() dto: MemberChangeDto,
       @CurrentUser() user: AuthUser,
     ): MembersView {
-      return run(() => this.roster.updateMember(kind, holderId, memberId, dto, readerOf(user, holderId, M)));
+      return run(() => this.roster.updateMember(kind, holderId, memberId, dto, this.reader(user, holderId, M)));
     }
 
     @Delete("members/:memberId")
@@ -165,7 +179,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @RequireScope(M.scope, "holderId")
     @ApiOperation({ summary: `Retirer une personne de la liste nominative ${def.label}`, description: "409 si la personne est engagée sur un incident." })
     removeMember(@Param("holderId") holderId: string, @Param("memberId") memberId: string, @CurrentUser() user: AuthUser): MembersView {
-      return run(() => this.roster.removeMember(kind, holderId, memberId, readerOf(user, holderId, M)));
+      return run(() => this.roster.removeMember(kind, holderId, memberId, this.reader(user, holderId, M)));
     }
 
     // --- parc de véhicules -----------------------------------------------------------
@@ -176,7 +190,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @ApiExtension("x-permission", perm(V, "view"))
     @ApiOperation({ summary: `Parc de véhicules ${def.label} (immatriculations, états, engagements, historique)` })
     vehicles(@Param("holderId") holderId: string, @CurrentUser() user: AuthUser): VehiclesView {
-      return run(() => this.roster.vehicles(kind, holderId, readerOf(user, holderId, V)));
+      return run(() => this.roster.vehicles(kind, holderId, this.reader(user, holderId, V)));
     }
 
     @Post("vehicles")
@@ -188,7 +202,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @ApiOperation({ summary: `Inscrire un véhicule dans le parc ${def.label} — dans SON entité pour un responsable`, description: "409 si l'immatriculation figure déjà dans un parc." })
     @ApiResponse({ status: 403, description: "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée." })
     addVehicle(@Param("holderId") holderId: string, @Body() dto: NewVehicleDto, @CurrentUser() user: AuthUser): VehiclesView {
-      return run(() => this.roster.addVehicle(kind, holderId, dto, readerOf(user, holderId, V)));
+      return run(() => this.roster.addVehicle(kind, holderId, dto, this.reader(user, holderId, V)));
     }
 
     @Patch("vehicles/:vehicleId")
@@ -206,7 +220,7 @@ function rosterController(def: HolderDef): Type<unknown> {
       @Body() dto: VehicleChangeDto,
       @CurrentUser() user: AuthUser,
     ): VehiclesView {
-      return run(() => this.roster.updateVehicle(kind, holderId, vehicleId, dto, readerOf(user, holderId, V)));
+      return run(() => this.roster.updateVehicle(kind, holderId, vehicleId, dto, this.reader(user, holderId, V)));
     }
 
     @Delete("vehicles/:vehicleId")
@@ -216,7 +230,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @RequireScope(V.scope, "holderId")
     @ApiOperation({ summary: `Retirer un véhicule du parc ${def.label}`, description: "409 si le véhicule est engagé sur un incident." })
     removeVehicle(@Param("holderId") holderId: string, @Param("vehicleId") vehicleId: string, @CurrentUser() user: AuthUser): VehiclesView {
-      return run(() => this.roster.removeVehicle(kind, holderId, vehicleId, readerOf(user, holderId, V)));
+      return run(() => this.roster.removeVehicle(kind, holderId, vehicleId, this.reader(user, holderId, V)));
     }
   }
 

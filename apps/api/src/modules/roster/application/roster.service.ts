@@ -26,6 +26,7 @@ import {
   RosterValidationError,
   addMember,
   addVehicle,
+  maskCard,
   attachEngagement,
   compareMembers,
   compareVehicles,
@@ -124,7 +125,12 @@ export interface FleetEntry {
 /** Le compte qui lit ou agit, et ce qu'il peut faire sur CETTE entité. */
 export interface RosterReader extends RosterRights {
   username: string;
+  /** Les incidents que le lecteur voit ; absent : tous (gestes internes, tests). */
+  sees?: (incidentId: string) => boolean;
 }
+
+/** Ce qu'un incident hors de portée devient sur une fiche (le même mot que les recherches). */
+const ELSEWHERE = "Une autre opération";
 
 /** Ce que le registre des engagements demande d'engager. */
 export interface EngageRequest extends CardRef {
@@ -157,7 +163,7 @@ export class RosterService {
       holderId: holder.id,
       holderName: holder.name,
       declared: holder.declared,
-      members: this.state.members.filter((m) => m.holderKind === kind && m.holderId === holder.id).sort(compareMembers).map(strip),
+      members: this.state.members.filter((m) => m.holderKind === kind && m.holderId === holder.id).sort(compareMembers).map((m) => this.seen(m, reader)),
       holders: this.holderRefs(kind),
       ...this.rights(reader),
     };
@@ -190,6 +196,11 @@ export class RosterService {
     return this.members(kind, holderId, reader);
   }
 
+  /** Une fiche servie à un lecteur : sans marque de démonstration, l'incident hors de portée tu. */
+  private seen<C extends Member | Vehicle>(card: C, reader: RosterReader): Omit<C, "seeded"> {
+    return strip(reader.sees ? maskCard(card, reader.sees, ELSEWHERE) : card);
+  }
+
   // --- parc de véhicules ---------------------------------------------------------
 
   vehicles(kind: HolderKind, holderId: string, reader: RosterReader): VehiclesView {
@@ -198,7 +209,7 @@ export class RosterService {
       holderKind: kind,
       holderId: holder.id,
       holderName: holder.name,
-      vehicles: this.state.vehicles.filter((v) => v.holderKind === kind && v.holderId === holder.id).sort(compareVehicles).map(strip),
+      vehicles: this.state.vehicles.filter((v) => v.holderKind === kind && v.holderId === holder.id).sort(compareVehicles).map((v) => this.seen(v, reader)),
       holders: this.holderRefs(kind),
       ...this.rights(reader),
     };

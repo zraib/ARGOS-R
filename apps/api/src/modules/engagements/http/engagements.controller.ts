@@ -25,6 +25,7 @@ import type { Permission } from "@/shared/permissions";
 import { responsibilityOfRole } from "@/shared/responsibilities";
 import { DomainService } from "@/modules/domain/domain.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
+import { incidentReach } from "@/modules/domain/incident-reach";
 import {
   EngagementsService,
   type EngagementsBoardView,
@@ -55,23 +56,13 @@ function run<T>(fn: () => T): T {
 
 /** Le compte : ses droits, les incidents qu'il voit (portée relue à chaque requête), l'entité qu'il ne quitte pas. */
 function readerOf(user: AuthUser, domain: DomainService, visibility: VisibilityService): EngagementsReader {
-  const scope = visibility.scopeOfUser(user.role, user.scope, (kind, id) => domain.regionOfEntity(kind, id));
-  const seen = new Map<string, boolean>();
   // Le Responsable Unité lit la liste de SON unité, résolue côté serveur (sans affectation : personne).
   const only = responsibilityOfRole(user.role) === "unit" ? { kind: "unit" as const, id: user.scope?.unit ?? "" } : undefined;
   return {
     username: user.username,
     canAssign: holds(user, "dispatch:create"),
     canRelease: holds(user, "dispatch:update"),
-    sees: (incidentId) => {
-      let ok = seen.get(incidentId);
-      if (ok === undefined) {
-        const inc = domain.findIncident(incidentId);
-        ok = inc !== undefined && visibility.canSeeIncident(inc, scope, (x) => domain.entitiesOnIncident(x));
-        seen.set(incidentId, ok);
-      }
-      return ok;
-    },
+    sees: incidentReach(user, domain, visibility),
     ...(only ? { only } : {}),
   };
 }
