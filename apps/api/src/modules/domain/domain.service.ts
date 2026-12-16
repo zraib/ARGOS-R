@@ -50,6 +50,7 @@ import { stamp } from "@/shared/stamp";
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v11 — corps des unités (`corps`) et deux unités de la DGSN (U13, U14).
  * v10 — capacités des unités (`capabilities`).
  * v9 — U3 et U10, nommées sur des incidents actifs, sont déployées.
  * v8 — fil d'événements et sous-incidents datés (`at`, `createdAt`).
@@ -60,7 +61,7 @@ import { stamp } from "@/shared/stamp";
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 10;
+export const DOMAIN_SEED_VERSION = 11;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {

@@ -8,6 +8,7 @@ import { SHELL_AR } from "@/lib/i18n/areas/shell.ar";
 import { ANTICIPATION_AR } from "@/lib/i18n/areas/anticipation.ar";
 import { CAPACITE_AR } from "@/lib/i18n/areas/capacite.ar";
 import { REGISTRES_AR } from "@/lib/i18n/areas/registres.ar";
+import { CONSOLE_AR } from "@/lib/i18n/areas/console.ar";
 import { ANNUAIRE_AR } from "@/lib/i18n/areas/annuaire.ar";
 import { MATERIEL_AR } from "@/lib/i18n/areas/materiel.ar";
 import { ENTITES_AR } from "@/lib/i18n/areas/entites.ar";
@@ -453,6 +454,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   anticipation: ANTICIPATION_AR,
   capacite: CAPACITE_AR,
   registres: REGISTRES_AR,
+  console: CONSOLE_AR,
   annuaire: ANNUAIRE_AR,
   materiel: MATERIEL_AR,
   entites: ENTITES_AR,

@@ -274,6 +274,25 @@ body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 24 24'%3E%3Cpath stroke='%2390a299' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
+  /* Console de réseau (OPSnet, Hospinet, Abris) : une trame de points très
+     fine, qui s'efface vers le bas — l'instrument se devine, il ne s'impose
+     pas. Tirée du trait du thème : rien d'écrit en dur. */
+  .trame-console {
+    background-image: radial-gradient(rgb(var(--line-strong) / 0.55) 1px, transparent 1.2px);
+    background-size: 14px 14px;
+    background-position: -7px -7px;
+  }
+  .trame-console > * {
+    position: relative;
+  }
+  .trame-console::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgb(var(--surface) / 0.35), rgb(var(--surface)) 70%);
+    pointer-events: none;
+  }
+
   /* Surtitre : la petite ligne en capitales au-dessus d'un titre ou d'un bloc. */
   .surtitre {
     @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-3;

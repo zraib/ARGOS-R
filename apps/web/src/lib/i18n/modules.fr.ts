@@ -8,6 +8,7 @@ import { SHELL_FR } from "@/lib/i18n/areas/shell.fr";
 import { ANTICIPATION_FR } from "@/lib/i18n/areas/anticipation.fr";
 import { CAPACITE_FR } from "@/lib/i18n/areas/capacite.fr";
 import { REGISTRES_FR } from "@/lib/i18n/areas/registres.fr";
+import { CONSOLE_FR } from "@/lib/i18n/areas/console.fr";
 import { ANNUAIRE_FR } from "@/lib/i18n/areas/annuaire.fr";
 import { MATERIEL_FR } from "@/lib/i18n/areas/materiel.fr";
 import { ENTITES_FR } from "@/lib/i18n/areas/entites.fr";
@@ -453,6 +454,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   anticipation: ANTICIPATION_FR,
   capacite: CAPACITE_FR,
   registres: REGISTRES_FR,
+  console: CONSOLE_FR,
   annuaire: ANNUAIRE_FR,
   materiel: MATERIEL_FR,
   entites: ENTITES_FR,
