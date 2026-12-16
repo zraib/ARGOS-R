@@ -1,12 +1,14 @@
 "use client";
 
 // ============================================================================
-// IRIS — la fiche d'une personne de la liste nominative (ADR 0026)
+// IRIS — la fiche d'une personne de la liste nominative (ADR 0026, 0032)
 //
-// Sans personne : l'inscription. Avec : ses champs, sa disponibilité, son
-// unité (une autre unité la mute), le retrait, et l'historique de ses gestes.
-// Un compte qui ne peut pas modifier voit la fiche en lecture seule. Le
-// serveur vérifie tout de nouveau ; l'auteur et l'heure sont les siens.
+// Sans personne : l'inscription. Avec : ses champs (catégorie, compétences,
+// téléphone compris), sa disponibilité, son entité (une autre entité de même
+// nature la mute), le retrait, son engagement en cours et l'historique de ses
+// gestes. Une personne engagée garde sa disponibilité, son entité et sa place
+// dans la liste jusqu'à la libération. Un compte qui ne peut pas modifier voit
+// la fiche en lecture seule. Le serveur vérifie tout de nouveau.
 // ============================================================================
 
 import { useId, useState } from "react";
@@ -18,6 +20,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
 import {
   MEMBER_STATUSES,
+  PERSON_CATEGORIES,
   ROSTER_LIMITS,
   memberChangeBody,
   memberDraftOf,
@@ -27,7 +30,8 @@ import {
   type MemberView,
   type MembersView,
 } from "@/lib/roster";
-import { HistoryList, MemberStatusPill, failureText } from "@/components/roster/RosterParts";
+import { EngagementNote, HistoryList, MemberStatusPill, failureText } from "@/components/roster/RosterParts";
+import { SkillsInput } from "@/components/roster/SkillsInput";
 
 const TEXTS = [
   ["grade", ROSTER_LIMITS.grade],
@@ -44,7 +48,7 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
   const remove = useArgos((s) => s.removeMember);
   const showToast = useArgos((s) => s.showToast);
 
-  const [draft, setDraft] = useState<MemberDraft>(() => memberDraftOf(view.unitId, member ?? undefined));
+  const [draft, setDraft] = useState<MemberDraft>(() => memberDraftOf(view.holderKind, view.holderId, member));
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [retrait, setRetrait] = useState(false);
@@ -56,6 +60,8 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
   const change = member ? memberChangeBody(member, draft) : null;
   const pret = problem === null && (nouveau || change !== null);
   const nom = member ? [member.grade, member.nom].filter(Boolean).join(" ") : "";
+  const engaged = member?.engagement ?? null;
+  const known = [...new Set(view.members.flatMap((m) => m.skills))].sort((a, b) => a.localeCompare(b));
 
   const edit = (patch: Partial<MemberDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -73,12 +79,12 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
     const res = nouveau ? await add(newMemberBody(draft)) : await update(member.id, change!);
     setBusy(false);
     if (!res.ok) {
-      setErreur(failureText(res.reason, r, "members"));
+      setErreur(failureText(res.reason, r, "members", res.message));
       return;
     }
     const qui = [draft.grade.trim(), draft.nom.trim()].filter(Boolean).join(" ");
-    const unite = view.units.find((u) => u.unitId === draft.unitId)?.name ?? draft.unitId;
-    showToast(nouveau ? tpl(r.added_member, { nom: qui }) : change?.unitId ? tpl(r.moved_member, { nom: qui, unit: unite }) : tpl(r.saved_member, { nom: qui }));
+    const entite = view.holders.find((h) => h.id === draft.holderId)?.name ?? draft.holderId;
+    showToast(nouveau ? tpl(r.added_member, { nom: qui }) : change?.holderId ? tpl(r.moved_member, { nom: qui, unit: entite }) : tpl(r.saved_member, { nom: qui }));
     onClose();
   };
 
@@ -89,18 +95,25 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
     const res = await remove(member.id);
     setBusy(false);
     if (!res.ok) {
-      setErreur(failureText(res.reason, r, "members"));
+      setErreur(failureText(res.reason, r, "members", res.message));
       return;
     }
     showToast(r.removed_member);
     onClose();
   };
 
-  const indice = problem === "required" ? r.required_member : problem === "duplicate" ? r.duplicate_member : !nouveau && editable && change === null ? r.unchanged : null;
+  const indice =
+    problem === "required" ? r.required_member
+    : problem === "duplicate" ? r.duplicate_member
+    : problem === "phone" ? r.phone_problem
+    : !nouveau && editable && change === null ? r.unchanged
+    : null;
 
   return (
     <Modal open title={nouveau ? r.add_member : nom || member.matricule} onClose={fermer} size="md">
       <div className="flex flex-col gap-5">
+        {engaged && <EngagementNote engagement={engaged} locked={editable} />}
+
         {!editable && member && (
           <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
             <Champ label={r.col_matricule} value={member.matricule} mono />
@@ -108,8 +121,12 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
               <dt className="surtitre">{r.col_status}</dt>
               <dd className="mt-1"><MemberStatusPill status={member.status} /></dd>
             </div>
+            <Champ label={r.col_category} value={r.category[member.category]} />
+            <Champ label={r.f_holder[view.holderKind]} value={view.holders.find((h) => h.id === member.holderId)?.name ?? view.holderName} />
             <Champ label={r.col_fonction} value={member.fonction || "—"} />
             <Champ label={r.col_spec} value={member.spec || "—"} />
+            {member.phone && <Champ label={r.col_phone} value={member.phone} mono />}
+            {member.skills.length > 0 && <div className="col-span-2"><Champ label={r.col_skills} value={member.skills.join(" · ")} /></div>}
             {member.note && <div className="col-span-2"><Champ label={r.col_note} value={member.note} /></div>}
           </dl>
         )}
@@ -142,19 +159,51 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
                 </div>
               ))}
               <div>
+                <label htmlFor={`${uid}-category`} className={LABEL}>{r.col_category}</label>
+                <select id={`${uid}-category`} className={FIELD} value={draft.category} onChange={(e) => edit({ category: e.target.value as MemberDraft["category"] })}>
+                  {PERSON_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{r.category[c]}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
                 <label htmlFor={`${uid}-status`} className={LABEL}>{r.col_status}</label>
-                <select id={`${uid}-status`} className={FIELD} value={draft.status} onChange={(e) => edit({ status: e.target.value as MemberDraft["status"] })}>
+                <select
+                  id={`${uid}-status`}
+                  className={FIELD}
+                  value={draft.status}
+                  disabled={!!engaged}
+                  onChange={(e) => edit({ status: e.target.value as MemberDraft["status"] })}
+                >
                   {MEMBER_STATUSES.map((s) => (
                     <option key={s} value={s}>{r.member_status[s]}</option>
                   ))}
                 </select>
               </div>
+              <div>
+                <label htmlFor={`${uid}-phone`} className={LABEL}>{r.col_phone}</label>
+                <input
+                  id={`${uid}-phone`}
+                  dir="ltr"
+                  type="tel"
+                  inputMode="tel"
+                  className={`${FIELD} font-mono tabular-nums placeholder:font-sans`}
+                  value={draft.phone}
+                  maxLength={ROSTER_LIMITS.phone}
+                  autoComplete="off"
+                  aria-invalid={problem === "phone"}
+                  onChange={(e) => edit({ phone: e.target.value })}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <SkillsInput label={r.col_skills} value={draft.skills} known={known} onChange={(skills) => edit({ skills })} />
+              </div>
               {!nouveau && (
                 <div className="sm:col-span-2">
-                  <label htmlFor={`${uid}-unit`} className={LABEL}>{r.f_unit_member}</label>
-                  <select id={`${uid}-unit`} className={FIELD} value={draft.unitId} onChange={(e) => edit({ unitId: e.target.value })}>
-                    {view.units.map((u) => (
-                      <option key={u.unitId} value={u.unitId}>{u.name}</option>
+                  <label htmlFor={`${uid}-holder`} className={LABEL}>{r.f_holder[view.holderKind]}</label>
+                  <select id={`${uid}-holder`} className={FIELD} value={draft.holderId} disabled={!!engaged} onChange={(e) => edit({ holderId: e.target.value })}>
+                    {view.holders.map((h) => (
+                      <option key={h.id} value={h.id}>{h.city ? `${h.name} — ${h.city}` : h.name}</option>
                     ))}
                   </select>
                   <p className={HINT}>{r.hint_transfer_member}</p>
@@ -169,7 +218,7 @@ export function MemberModal({ view, member, onClose }: { view: MembersView; memb
             {indice && <p className={`${HINT} mt-0`}>{indice}</p>}
             {erreur && !retrait && <FieldError>{erreur}</FieldError>}
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {!nouveau && view.canRemove && !retrait && (
+              {!nouveau && view.canRemove && !retrait && !engaged && (
                 <button
                   type="button"
                   className="btn-discret me-auto text-sm text-red-700 dark:text-danger-400 max-lg:min-h-[44px]"

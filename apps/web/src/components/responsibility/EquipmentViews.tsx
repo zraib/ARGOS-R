@@ -42,7 +42,7 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
   const [editing, setEditing] = useState<EquipItem | null>(null);
   const [adding, setAdding] = useState(false);
   const [confirmDel, setConfirmDel] = useState<EquipItem | null>(null);
-  const vehicles = useArgos((s) => s.unitVehicles);
+  const vehicles = useArgos((s) => s.holderVehicles);
   useUnitRoster(unitId);
 
   const load = useCallback(async () => {
@@ -129,7 +129,7 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
         )}
       </Section>
 
-      <Section title={t.vehicles} count={vehicles?.unitId === unitId ? vehicles.vehicles.length : undefined}>
+      <Section title={t.vehicles} count={vehicles?.holderId === unitId && vehicles.holderKind === "unit" ? vehicles.vehicles.length : undefined}>
         <VehiclesPanel />
       </Section>
 

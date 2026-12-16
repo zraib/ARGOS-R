@@ -7,6 +7,11 @@ import type { ModulesDict } from "@/lib/i18n/modules";
 import { SHELL_AR } from "@/lib/i18n/areas/shell.ar";
 import { ANTICIPATION_AR } from "@/lib/i18n/areas/anticipation.ar";
 import { CAPACITE_AR } from "@/lib/i18n/areas/capacite.ar";
+import { REGISTRES_AR } from "@/lib/i18n/areas/registres.ar";
+import { ANNUAIRE_AR } from "@/lib/i18n/areas/annuaire.ar";
+import { MATERIEL_AR } from "@/lib/i18n/areas/materiel.ar";
+import { ENTITES_AR } from "@/lib/i18n/areas/entites.ar";
+import { SOINS_AR } from "@/lib/i18n/areas/soins.ar";
 import { OPERATIONS_AR } from "@/lib/i18n/areas/operations.ar";
 import { SIMULATION_AR } from "@/lib/i18n/areas/simulation.ar";
 import { ADMIN_AR } from "@/lib/i18n/areas/admin.ar";
@@ -447,6 +452,11 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   shell: SHELL_AR,
   anticipation: ANTICIPATION_AR,
   capacite: CAPACITE_AR,
+  registres: REGISTRES_AR,
+  annuaire: ANNUAIRE_AR,
+  materiel: MATERIEL_AR,
+  entites: ENTITES_AR,
+  soins: SOINS_AR,
   operations: OPERATIONS_AR,
   simu: SIMULATION_AR,
   admin: ADMIN_AR,

@@ -148,8 +148,8 @@ function FicheUnite({ unit }: { unit: Unit }) {
   const [park, setPark] = useState<Park>(null);
   const unitId = unit.id;
   const permissions = useArgos((s) => s.permissions);
-  const membres = useArgos((s) => s.unitMembers);
-  const vehicules = useArgos((s) => s.unitVehicles);
+  const membres = useArgos((s) => s.holderMembers);
+  const vehicules = useArgos((s) => s.holderVehicles);
 
   // La liste nominative et le parc de l'unité ouverte.
   useUnitRoster(unitId);
@@ -174,9 +174,9 @@ function FicheUnite({ unit }: { unit: Unit }) {
   // Un volet n'apparaît que pour un rôle qui le lit (matrice du serveur) ; droits encore inconnus : tous.
   const lit = (permission: string) => permissions === null || mayRead(permissions, permission);
   const volets: SegmentedOption<Volet>[] = [
-    { value: "pers" as const, label: t.personnel, count: membres?.unitId === unitId ? membres.members.length : undefined },
+    { value: "pers" as const, label: t.personnel, count: membres?.holderId === unitId && membres.holderKind === "unit" ? membres.members.length : undefined },
     { value: "equip" as const, label: t.equipment, count: Array.isArray(park) ? park.length : undefined },
-    { value: "veh" as const, label: t.vehicles, count: vehicules?.unitId === unitId ? vehicules.vehicles.length : undefined },
+    { value: "veh" as const, label: t.vehicles, count: vehicules?.holderId === unitId && vehicules.holderKind === "unit" ? vehicules.vehicles.length : undefined },
   ].filter((o) => lit(o.value === "pers" ? "personnel:view" : "equipment:view"));
   const courant: Volet | null = volets.some((o) => o.value === volet) ? volet : volets[0]?.value ?? null;
 

@@ -7,6 +7,11 @@ import type { ModulesDict } from "@/lib/i18n/modules";
 import { SHELL_EN } from "@/lib/i18n/areas/shell.en";
 import { ANTICIPATION_EN } from "@/lib/i18n/areas/anticipation.en";
 import { CAPACITE_EN } from "@/lib/i18n/areas/capacite.en";
+import { REGISTRES_EN } from "@/lib/i18n/areas/registres.en";
+import { ANNUAIRE_EN } from "@/lib/i18n/areas/annuaire.en";
+import { MATERIEL_EN } from "@/lib/i18n/areas/materiel.en";
+import { ENTITES_EN } from "@/lib/i18n/areas/entites.en";
+import { SOINS_EN } from "@/lib/i18n/areas/soins.en";
 import { OPERATIONS_EN } from "@/lib/i18n/areas/operations.en";
 import { SIMULATION_EN } from "@/lib/i18n/areas/simulation.en";
 import { ADMIN_EN } from "@/lib/i18n/areas/admin.en";
@@ -447,6 +452,11 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   shell: SHELL_EN,
   anticipation: ANTICIPATION_EN,
   capacite: CAPACITE_EN,
+  registres: REGISTRES_EN,
+  annuaire: ANNUAIRE_EN,
+  materiel: MATERIEL_EN,
+  entites: ENTITES_EN,
+  soins: SOINS_EN,
   operations: OPERATIONS_EN,
   simu: SIMULATION_EN,
   admin: ADMIN_EN,

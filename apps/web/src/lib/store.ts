@@ -23,6 +23,7 @@ import { createIcsSlice, type IcsSlice } from "@/lib/store/slices/ics";
 import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/dispatch";
 import { createInventorySlice, type InventorySlice } from "@/lib/store/slices/inventory";
 import { createRosterSlice, type RosterSlice } from "@/lib/store/slices/roster";
+import { createRegistresSlice, type RegistresSlice } from "@/lib/store/slices/registres";
 import { createFieldHospitalsSlice, type FieldHospitalsSlice } from "@/lib/store/slices/field-hospitals";
 import { createTransportSlice, type TransportSlice } from "@/lib/store/slices/transport";
 import { createVoiceSlice, type VoiceSlice } from "@/lib/store/slices/voice";
@@ -40,7 +41,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -65,6 +66,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createDispatchSlice(...a),
   ...createInventorySlice(...a),
   ...createRosterSlice(...a),
+  ...createRegistresSlice(...a),
   ...createFieldHospitalsSlice(...a),
   ...createTransportSlice(...a),
   ...createVoiceSlice(...a),

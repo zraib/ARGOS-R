@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_CATEGORY,
   MEMBER_STATUSES,
+  cleanSkills,
   VEHICLE_STATUSES,
   countBy,
   filterMembers,
@@ -21,14 +23,19 @@ import {
 const at = "2026-12-15T08:00:00.000Z";
 const member = (over: Partial<MemberView> = {}): MemberView => ({
   id: "PE-1",
-  unitId: "U2",
+  holderKind: "unit",
+  holderId: "U2",
   matricule: "MLE-20560",
   grade: "Adj.",
   nom: "R. Rahmouni",
+  category: "rescue",
   fonction: "Sapeur sauveteur",
   spec: "Déblaiement",
+  skills: ["Sauvetage-déblaiement", "Cynotechnie"],
+  phone: "",
   status: "deployed",
   note: "",
+  engagement: null,
   createdAt: at,
   updatedAt: at,
   history: [{ kind: "added", at, by: "cv", byName: "Cdt. H. Alaoui" }],
@@ -36,7 +43,9 @@ const member = (over: Partial<MemberView> = {}): MemberView => ({
 });
 const vehicle = (over: Partial<VehicleView> = {}): VehicleView => ({
   id: "VH-1",
-  unitId: "U2",
+  holderKind: "unit",
+  holderId: "U2",
+  engagement: null,
   plate: "21-0233",
   kind: "engineering",
   model: "Pelle hydraulique",
@@ -60,6 +69,7 @@ describe("liste nominative et parc — lectures", () => {
     expect(filterMembers(list, "genie", "all").map((m) => m.id)).toEqual(["PE-2"]);
     expect(filterMembers(list, "", "deployed").map((m) => m.id)).toEqual(["PE-1"]);
     expect(filterMembers(list, "mle-20560", "all")).toHaveLength(2);
+    expect(filterMembers(list, "cynotech", "all")).toHaveLength(2);
     expect(filterVehicles([vehicle(), vehicle({ id: "VH-2", plate: "21-0241", model: "Chargeuse", status: "maintenance" })], "CHARG", "all").map((v) => v.id)).toEqual(["VH-2"]);
   });
 
@@ -72,12 +82,25 @@ describe("liste nominative et parc — lectures", () => {
 
 describe("liste nominative et parc — saisie", () => {
   it("une personne demande un matricule et un nom, et un matricule libre dans la liste", () => {
-    const d = memberDraftOf("U2");
-    expect(d).toMatchObject({ unitId: "U2", status: "available" });
+    const d = memberDraftOf("unit", "U2");
+    expect(d).toMatchObject({ holderId: "U2", status: "available", category: "rescue", skills: [] });
     expect(memberProblem(d)).toBe("required");
     expect(memberProblem({ ...d, matricule: "M-1", nom: "  " })).toBe("required");
     expect(memberProblem({ ...d, matricule: " mle-20560 ", nom: "X" }, ["MLE-20560"])).toBe("duplicate");
     expect(memberProblem({ ...d, matricule: "M-1", nom: "X" }, ["MLE-20560"])).toBeNull();
+    expect(memberProblem({ ...d, matricule: "M-1", nom: "X", phone: "+212 6 61 00 00 00" })).toBeNull();
+    expect(memberProblem({ ...d, matricule: "M-1", nom: "X", phone: "appeler le PC" })).toBe("phone");
+  });
+
+  it("la catégorie proposée suit la nature de l'entité", () => {
+    expect(memberDraftOf("hospital", "H4").category).toBe(DEFAULT_CATEGORY.hospital);
+    expect(memberDraftOf("morgue", "MG1").category).toBe("forensic");
+    expect(memberDraftOf("shelter", "S2", member()).category).toBe("rescue");
+  });
+
+  it("les compétences se nettoient, sans doublon ni vide, douze au plus", () => {
+    expect(cleanSkills([" Triage  START ", "triage start", "", "PSE2"])).toEqual(["Triage START", "PSE2"]);
+    expect(cleanSkills(Array.from({ length: 20 }, (_, i) => `C${i}`))).toHaveLength(12);
   });
 
   it("un véhicule demande une immatriculation et une catégorie", () => {
@@ -88,16 +111,17 @@ describe("liste nominative et parc — saisie", () => {
   });
 
   it("l'inscription envoie le texte nettoyé, l'identifiant en majuscules, sans champs vides", () => {
-    const body = newMemberBody({ ...memberDraftOf("U2"), matricule: " mle-1 ", nom: " K.  Naciri ", grade: "", spec: " Génie " });
-    expect(body).toEqual({ matricule: "MLE-1", nom: "K. Naciri", status: "available", spec: "Génie" });
+    const body = newMemberBody({ ...memberDraftOf("unit", "U2"), matricule: " mle-1 ", nom: " K.  Naciri ", grade: "", spec: " Génie ", skills: [" NRBC "] });
+    expect(body).toEqual({ matricule: "MLE-1", nom: "K. Naciri", status: "available", category: "rescue", spec: "Génie", skills: ["NRBC"] });
     expect(newVehicleBody({ ...vehicleDraftOf("U2"), plate: "21-9a", kind: "ambulance", model: " " })).toEqual({ plate: "21-9A", kind: "ambulance", status: "available" });
   });
 
   it("une modification n'envoie que ce qui change ; rien de changé, rien à envoyer", () => {
     const m = member();
-    expect(memberChangeBody(m, memberDraftOf("U2", m))).toBeNull();
-    expect(memberChangeBody(m, { ...memberDraftOf("U2", m), nom: " R.  Rahmouni " })).toBeNull();
-    expect(memberChangeBody(m, { ...memberDraftOf("U2", m), status: "rest", unitId: "U4", note: "Blessé" })).toEqual({ status: "rest", unitId: "U4", note: "Blessé" });
+    expect(memberChangeBody(m, memberDraftOf("unit", "U2", m))).toBeNull();
+    expect(memberChangeBody(m, { ...memberDraftOf("unit", "U2", m), nom: " R.  Rahmouni " })).toBeNull();
+    expect(memberChangeBody(m, { ...memberDraftOf("unit", "U2", m), status: "rest", holderId: "U4", note: "Blessé" })).toEqual({ status: "rest", holderId: "U4", note: "Blessé" });
+    expect(memberChangeBody(m, { ...memberDraftOf("unit", "U2", m), skills: ["Cynotechnie", "Sauvetage-déblaiement"] })).toEqual({ skills: ["Cynotechnie", "Sauvetage-déblaiement"] });
     const v = vehicle();
     expect(vehicleChangeBody(v, vehicleDraftOf("U2", v))).toBeNull();
     expect(vehicleChangeBody(v, { ...vehicleDraftOf("U2", v), plate: "21-0233 b", status: "available" })).toEqual({ plate: "21-0233 B", status: "available" });

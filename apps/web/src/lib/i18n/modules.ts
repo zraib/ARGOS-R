@@ -9,6 +9,11 @@
 import type { ShellDict } from "@/lib/i18n/areas/shell.fr";
 import type { AnticipationDict } from "@/lib/i18n/areas/anticipation.fr";
 import type { CapaciteDict } from "@/lib/i18n/areas/capacite.fr";
+import type { RegistresDict } from "@/lib/i18n/areas/registres.fr";
+import type { AnnuaireDict } from "@/lib/i18n/areas/annuaire.fr";
+import type { MaterielDict } from "@/lib/i18n/areas/materiel.fr";
+import type { EntitesDict } from "@/lib/i18n/areas/entites.fr";
+import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
 import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
 import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
 import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
@@ -881,4 +886,10 @@ export interface ModulesDict {
   conduite: ConduiteDict;
   /** Carte opérationnelle et simulateurs posés dessus. */
   carte: CarteDict;
+  /** Capacité, registres (ADR 0032) : textes partagés, puis un fichier par écran. */
+  registres: RegistresDict;
+  annuaire: AnnuaireDict;
+  materiel: MaterielDict;
+  entites: EntitesDict;
+  soins: SoinsDict;
 }
