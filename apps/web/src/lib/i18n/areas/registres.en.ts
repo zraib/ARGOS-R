@@ -34,6 +34,7 @@ export const REGISTRES_EN: RegistresDict = {
     need_incident: "Choose the incident.",
     qty_problem: "An equipment quantity is zero or above the stock.",
     busy_note: "{n} already assigned or unavailable were left out.",
+    busy_note_one: "One resource already assigned or unavailable was left out.",
     submit: "Assign",
     done: "{n} resources assigned to {incident}.",
     done_one: "{label}: assigned to {incident}.",

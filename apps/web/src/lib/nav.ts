@@ -59,7 +59,7 @@ export type NavKey =
 
 export type GroupKey =
   | "veille" | "prevision" | "planification"
-  | "forces" | "sante" | "soutien" | "responsabilites"
+  | "ressources" | "responsabilites"
   | "incidents" | "conduite" | "suivi" | "liaison"
   | "scenarios" | "referentiels"
   | "comptes";
@@ -83,6 +83,11 @@ export interface NavItem {
   needs?: string;
   /** L'écran occupe toute la surface utile (carte) : ni marge ni en-tête de page. */
   bleed?: boolean;
+  /**
+   * Écran joignable (adresse, garde, fil d'Ariane) mais absent du menu : on y
+   * arrive depuis un autre écran (les traceurs GPS depuis Moyens et équipement).
+   */
+  offMenu?: boolean;
 }
 
 export interface NavGroup {
@@ -108,7 +113,16 @@ const RESPONSABLES: Role[] = ["resp_hospital", "resp_unit", "resp_shelter", "res
  */
 const CONDUITE: Role[] = ["superadmin", "admin", "strategic", "place_arme", "wali", "opcom", "tacom", "bluecell", "greencell", "orangecell"];
 
-export const HREF: Record<NavKey, string> = {
+/**
+ * Clés qui ne sont qu'un module de la matrice, sans écran à elles : les unités
+ * se gèrent dans OPSnet depuis les registres de Capacité (ADR 0032), et
+ * l'ancienne adresse `/capacite/unites` y mène (legacy-routes).
+ */
+export type ModuleOnlyKey = "units";
+/** Clé d'un écran : tout sauf un module sans écran. */
+export type ScreenKey = Exclude<NavKey, ModuleOnlyKey>;
+
+export const HREF: Record<ScreenKey, string> = {
   // --- Anticipation ---
   watch: "/anticipation",
   seismic: "/anticipation/sismologie",
@@ -118,7 +132,6 @@ export const HREF: Record<NavKey, string> = {
   plans: "/anticipation/plans",
   // --- Capacité ---
   capacity: "/capacite",
-  units: "/capacite/unites",
   personnel: "/capacite/personnel",
   opsnet: "/capacite/opsnet",
   trackers: "/capacite/traceurs",
@@ -211,7 +224,7 @@ const ICONS: Record<NavKey, string> = {
 };
 
 type ItemOptions = Omit<NavItem, "key" | "href" | "icon">;
-const item = (key: NavKey, options: ItemOptions = {}): NavItem => ({ key, href: HREF[key], icon: ICONS[key], ...options });
+const item = (key: ScreenKey, options: ItemOptions = {}): NavItem => ({ key, href: HREF[key], icon: ICONS[key], ...options });
 
 /** Icônes des aires (trait) — les quatre sections ont aussi leur objet 3D. */
 export const AREA_ICONS: Record<AreaKey, string> = {
@@ -252,24 +265,23 @@ export const AREAS: NavArea[] = [
         ],
       },
       {
-        key: "forces",
+        // Les six registres de Capacité (ADR 0032), dans l'ordre de la demande :
+        // chaque entité avec son personnel et ses véhicules, puis les deux
+        // recherches de la station (personnes, moyens) qui engagent sur un incident.
+        key: "ressources",
         items: [
-          item("units"),
-          item("personnel"),
-          // OPSnet — pendant d'Hospinet pour les moyens d'action et d'accueil.
-          item("opsnet"),
-          item("trackers", { roles: CONDUITE }),
-        ],
-      },
-      {
-        key: "sante",
-        items: [
+          // OPSnet : toutes les unités et leur gestion ; suit le module Unités.
+          item("opsnet", { gate: "units" }),
           item("hospitals"),
-          // Service morgue — restreint aux rôles détenant `morgue:view` côté API.
+          item("shelters"),
+          // Morgues — restreint aux rôles détenant `morgue:view` côté API.
           item("morgue", { roles: [...CONDUITE, "resp_morgue", "resp_hospital"] }),
+          item("personnel"),
+          item("equip"),
+          // Traceurs GPS : joints depuis Moyens et équipement.
+          item("trackers", { roles: CONDUITE, offMenu: true }),
         ],
       },
-      { key: "soutien", items: [item("equip"), item("shelters")] },
     ],
   },
   {
@@ -384,7 +396,7 @@ export function itemVisible(it: NavItem, ctx: NavContext): boolean {
 /** Les groupes d'une aire, réduits à ce que la session voit (groupes vides retirés). */
 export function visibleGroups(area: NavArea, ctx: NavContext): NavGroup[] {
   return area.groups
-    .map((g) => ({ ...g, items: g.items.filter((it) => itemVisible(it, ctx)) }))
+    .map((g) => ({ ...g, items: g.items.filter((it) => !it.offMenu && itemVisible(it, ctx)) }))
     .filter((g) => g.items.length > 0);
 }
 
@@ -429,9 +441,9 @@ export const DEFAULT_FLAGS: Record<string, boolean> = Object.fromEntries(
  * appartient à `myrespManage`, pas à `myresp`, et « /operations/carte » à `map`,
  * pas à l'accueil de la section dont il porte le préfixe.
  */
-export function keyForPath(pathname: string): NavKey | null {
-  let meilleur: [NavKey, string] | null = null;
-  for (const e of Object.entries(HREF) as [NavKey, string][]) {
+export function keyForPath(pathname: string): ScreenKey | null {
+  let meilleur: [ScreenKey, string] | null = null;
+  for (const e of Object.entries(HREF) as [ScreenKey, string][]) {
     const [, href] = e;
     if ((pathname === href || pathname.startsWith(href + "/")) && (!meilleur || href.length > meilleur[1].length)) meilleur = e;
   }
@@ -476,7 +488,7 @@ const AREA_LABEL_KEYS: Record<AreaKey, keyof Dict> = {
 
 const GROUP_LABEL_KEYS: Record<GroupKey, keyof Dict> = {
   veille: "grp_veille", prevision: "grp_prevision", planification: "grp_planification",
-  forces: "grp_forces", sante: "grp_sante", soutien: "grp_soutien", responsabilites: "grp_responsabilites",
+  ressources: "grp_ressources", responsabilites: "grp_responsabilites",
   incidents: "grp_incidents", conduite: "grp_conduite", suivi: "grp_suivi", liaison: "grp_liaison",
   scenarios: "grp_scenarios", referentiels: "grp_referentiels",
   comptes: "grp_comptes",

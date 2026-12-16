@@ -1,114 +1,128 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { hasPermission } from "@/lib/permissions";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { StatTile } from "@/components/ui/StatTile";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { NAV_ICONS, KPI_ICONS, UI_ICONS } from "@/lib/icons";
-import { AddUnitModal, AddShelterModal } from "@/components/org/AddEntityModals";
-import {
-  Anneau,
-  Approvisionnement,
-  Composition,
-  DispoUnites,
-  PreparationUnites,
-  SaturationAbris,
-} from "@/components/opsnet/OpsnetCharts";
+import { AddUnitModal } from "@/components/org/AddEntityModals";
+import { Anneau, DispoUnites, PreparationUnites } from "@/components/opsnet/OpsnetCharts";
 import { OpsnetAffecteurIA } from "@/components/opsnet/OpsnetAffecteurIA";
-import { ShelterDetailModal, UnitDetailModal } from "@/components/opsnet/OpsnetDetails";
-import {
-  Alerte,
-  Chargement,
-  Compteur,
-  ETAT_TEINTE,
-  GRILLE_CARTES,
-  Recherche,
-  ShelterCard,
-  UnitCard,
-  etatSaturation,
-} from "@/components/opsnet/OpsnetParts";
+import { Chargement, Compteur, DISPOS, ETAT_TEINTE, GRILLE_CARTES, Recherche, UnitCard, etatSaturation } from "@/components/opsnet/OpsnetParts";
+import { UnitRecord } from "@/components/entites/UnitRecord";
+import { UnitsEngagements } from "@/app/capacite/opsnet/_parts/UnitsEngagements";
+import { PresentationToggle, UnitsTable, type Presentation } from "@/components/entites/ListParts";
+import { useRecordParam } from "@/components/entites/useRecordParam";
+import { UNIT_PARAM } from "@/lib/entites";
+import { dispoLabel } from "@/lib/helpers";
+import { unitCounts } from "@/lib/units";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import type { Shelter } from "@/lib/data/modules";
 import type { Unit } from "@/lib/types";
 
 // ============================================================================
-// OPSnet — réseau opérationnel (unités + abris)
+// Opsnet — le réseau des unités et leur gestion (ADR 0032)
 //
-// PENDANT D'HOSPINET, PAS SA COPIE. Hospinet tient le réseau de SOIN : des
-// établissements, des lits, un plateau technique. OPSnet tient le réseau
-// D'ACTION et D'ACCUEIL : les unités qu'on engage et les abris où l'on héberge.
-// Les deux se lisent de la même façon — vue d'ensemble, graphes, affecteur,
-// création — parce qu'un état-major ne doit pas réapprendre un écran par
-// famille de moyens. Mais les grandeurs diffèrent, et les colonnes aussi : une
-// unité a une préparation, pas un taux d'occupation ; un abri a un
-// approvisionnement, pas une garde.
+// PENDANT D'HOSPINET, PAS SA COPIE. Hospinet tient le réseau de SOIN ; Opsnet
+// tient le réseau D'ACTION : les unités qu'on engage. Les abris, qui y
+// vivaient, ont leur écran (Abris) : un lieu d'accueil se gère par ses
+// places et ses équipes, pas par une préparation.
 //
-// CE QUE L'ÉCRAN NE FAIT PAS. Il n'affecte rien tout seul. L'affecteur CLASSE
-// et montre pourquoi ; l'engagement reste un acte de commandement, tracé par le
-// module de déploiement (lot V-2).
+// TROIS NIVEAUX DE LECTURE. La vue d'ensemble dit ce qui est engageable
+// maintenant ; la liste compare les unités (cartes ou tableau) ; la fiche
+// d'une unité (`?unite=U2`, lien partageable) tient son personnel nommé, ses
+// véhicules, son équipement et ce qui en est parti sur un incident.
+//
+// CE QUE L'ÉCRAN NE FAIT PAS TOUT SEUL. L'affecteur CLASSE et montre
+// pourquoi ; engager reste un acte de commandement, tracé au registre des
+// engagements (choisir des personnes ou des véhicules dans la fiche).
 // ============================================================================
 
-// L'affecteur n'est pas un onglet : c'est un OUTIL qu'on ouvre par-dessus
-// l'écran, comme dans Hospinet. Un onglet en ferait une quatrième vue à
-// parcourir ; une modale en fait un geste, et rend l'écran au dispositif dès
-// qu'on la referme.
-type Onglet = "vue" | "units" | "shelters";
+type Onglet = "vue" | "units";
+type Filtre = "all" | Unit["dispo"];
 
-/** Une unité répond à la recherche par son nom, sa ville ou son commandant. */
-const correspond = (u: Unit, motif: string): boolean => `${u.nom} ${u.ville} ${u.cmdt}`.toLocaleLowerCase("fr").includes(motif);
+/** Une unité répond à la recherche par son nom, sa ville, son commandant ou son identifiant. */
+const correspond = (u: Unit, motif: string): boolean => `${u.nom} ${u.ville} ${u.cmdt} ${u.id}`.toLocaleLowerCase("fr").includes(motif);
 
 export default function OpsnetPage() {
+  // L'adresse porte la fiche ouverte : sa lecture attend le rendu client.
+  return (
+    <Suspense fallback={null}>
+      <Opsnet />
+    </Suspense>
+  );
+}
+
+function Opsnet() {
+  const units = useArgos((s) => s.units);
+  const loaded = useArgos((s) => s.domainLoaded);
+  const selUnit = useArgos((s) => s.selUnit);
+  const setSelUnit = useArgos((s) => s.setSelUnit);
+  const m = useModules();
+  const fiche = useRecordParam(UNIT_PARAM, { id: selUnit, clear: () => setSelUnit(null) });
+
+  if (fiche.id) {
+    const unit = units.find((u) => u.id === fiche.id);
+    if (unit) return <UnitRecord key={unit.id} unit={unit} onBack={fiche.close} />;
+    if (!loaded) return <Chargement />;
+    return (
+      <div className="flex flex-col gap-3">
+        <EmptyState carte label={m.entites.missing_unit} />
+        <button type="button" className="btn-discret self-start text-sm max-lg:min-h-[44px]" onClick={fiche.close}>
+          <Icon path={UI_ICONS.arrowLeft} size={14} className="rtl:rotate-180" />
+          {m.entites.back_units}
+        </button>
+      </div>
+    );
+  }
+  return <OpsnetListe onOpen={fiche.open} />;
+}
+
+function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
   const t = useDict();
   const m = useModules();
   const c = m.capacite;
+  const e = m.entites;
   const { n, pct } = useFormat();
   const units = useArgos((s) => s.units);
-  const shelters = useArgos((s) => s.catalog.shelters);
   const loaded = useArgos((s) => s.domainLoaded);
+  const permissions = useArgos((s) => s.permissions);
 
   const [onglet, setOnglet] = useState<Onglet>("vue");
-  const [ajoutUnite, setAjoutUnite] = useState(false);
-  const [ajoutAbri, setAjoutAbri] = useState(false);
-  const [detailU, setDetailU] = useState<Unit | null>(null);
-  const [detailA, setDetailA] = useState<Shelter | null>(null);
+  const [filtre, setFiltre] = useState<Filtre>("all");
+  const [presentation, setPresentation] = useState<Presentation>("cards");
+  const [ajout, setAjout] = useState(false);
   const [affecteurOpen, setAffecteurOpen] = useState(false);
   const [q, setQ] = useState("");
+  const canAdd = hasPermission(permissions, "teams:create");
 
+  const compte = useMemo(() => unitCounts(units), [units]);
   const kpi = useMemo(() => {
     const eff = units.reduce((s, u) => s + u.eff, 0);
     const dispoEff = units.filter((u) => u.dispo === "ready").reduce((s, u) => s + u.eff, 0);
-    const cap = shelters.reduce((s, x) => s + x.capacity, 0);
-    const occ = shelters.reduce((s, x) => s + x.occupants, 0);
-    return {
-      eff,
-      dispoEff,
-      // Part de l'effectif IMMÉDIATEMENT engageable — pas le nombre d'unités :
-      // dix sections de dix hommes ne valent pas une brigade de cent.
-      dispoPct: eff > 0 ? Math.round((100 * dispoEff) / eff) : 0,
-      cap,
-      occ,
-      satPct: cap > 0 ? Math.round((100 * occ) / cap) : 0,
-      critiques: shelters.filter((x) => x.supplies === "critical").length,
-    };
-  }, [units, shelters]);
+    // Part de l'effectif IMMÉDIATEMENT engageable — pas le nombre d'unités :
+    // dix sections de dix hommes ne valent pas une brigade de cent.
+    return { eff, dispoEff, dispoPct: eff > 0 ? Math.round((100 * dispoEff) / eff) : 0 };
+  }, [units]);
 
-  const filtre = q.trim().toLocaleLowerCase("fr");
-  const unitesVues = useMemo(() => (filtre ? units.filter((u) => correspond(u, filtre)) : units), [units, filtre]);
-  const abrisVus = useMemo(
-    () => (filtre ? shelters.filter((s) => `${s.nom} ${s.ville}`.toLocaleLowerCase("fr").includes(filtre)) : shelters),
-    [shelters, filtre],
-  );
+  const motif = q.trim().toLocaleLowerCase("fr");
+  const vues = useMemo(() => units.filter((u) => (filtre === "all" || u.dispo === filtre) && (!motif || correspond(u, motif))), [units, filtre, motif]);
+  const enCours = !loaded && units.length === 0;
 
   const onglets: SegmentedOption<Onglet>[] = [
-    { value: "vue", label: t.ops_tab_overview },
-    { value: "units", label: t.ops_tab_units, count: filtre ? unitesVues.length : units.length },
-    { value: "shelters", label: t.ops_tab_shelters, count: filtre ? abrisVus.length : shelters.length },
+    { value: "vue", label: e.tab_overview },
+    { value: "units", label: e.tab_units, count: motif || filtre !== "all" ? vues.length : units.length },
   ];
-  const enCours = !loaded && units.length === 0 && shelters.length === 0;
+  // Libellés de comptage, accordés au pluriel ; « En alerte » est invariable.
+  const pluriel: Record<Unit["dispo"], string> = { ready: t.ops_ready, standby: dispoLabel("standby", t), deployed: t.ops_deployed };
+  const filtres: SegmentedOption<Filtre>[] = [
+    { value: "all", label: c.units.all, count: units.length },
+    ...DISPOS.map((k) => ({ value: k, label: pluriel[k], count: compte[k] })),
+  ];
 
   return (
     <div className="flex flex-col gap-4">
@@ -124,46 +138,33 @@ export default function OpsnetPage() {
           icon={KPI_ICONS.personnel}
           tint={kpi.eff > 0 ? ETAT_TEINTE[etatSaturation(100 - kpi.dispoPct)] : "gray"}
         />
-        <StatTile label={t.ops_kpi_shelters} value={enCours ? "—" : n(shelters.length)} icon={NAV_ICONS.shelters} tint="gray" />
-        <StatTile
-          label={t.ops_occupants}
-          value={kpi.cap > 0 ? n(kpi.occ) : "—"}
-          sub={kpi.cap > 0 ? tpl(c.of_total, { t: n(kpi.cap) }) : undefined}
-          icon={KPI_ICONS.beds}
-          tint={kpi.cap > 0 ? ETAT_TEINTE[etatSaturation(kpi.satPct)] : "gray"}
-        />
+        <StatTile label={t.ops_ready} value={enCours ? "—" : n(compte.ready)} icon={UI_ICONS.check} tint={compte.ready > 0 ? "green" : "gray"} />
+        <StatTile label={t.ops_deployed} value={enCours ? "—" : n(compte.deployed)} icon={UI_ICONS.send} tint={compte.deployed > 0 ? "blue" : "gray"} />
       </div>
 
       {/* --- vues, recherche, actions --------------------------------------- */}
       <div className="flex flex-wrap items-center gap-2">
-        <Segmented options={onglets} value={onglet} onChange={setOnglet} label={c.opsnet.views} />
+        <Segmented options={onglets} value={onglet} onChange={setOnglet} label={e.views} />
         <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
-          {/* La recherche est toujours là, et taper bascule vers l'onglet qui
-              porte des résultats — chercher sans voir où l'on cherche
-              n'apprend rien. */}
+          {/* Taper une recherche bascule vers la liste : chercher sans voir où l'on cherche n'apprend rien. */}
           <Recherche
             value={q}
             onChange={(v) => {
               setQ(v);
-              const motif = v.trim().toLocaleLowerCase("fr");
-              if (motif && onglet === "vue") setOnglet(units.some((u) => correspond(u, motif)) ? "units" : "shelters");
+              if (v.trim() && onglet === "vue") setOnglet("units");
             }}
-            label={t.ops_search}
+            label={c.units.search}
             className="min-w-0 max-sm:basis-full sm:w-72"
           />
-          {onglet === "units" && <Compteur n={unitesVues.length} total={units.length} />}
-          {onglet === "shelters" && <Compteur n={abrisVus.length} total={shelters.length} />}
-          {/* Au téléphone : les deux créations côte à côte, l'affecteur sur sa ligne —
-              trois boutons de front y couperaient leurs libellés en deux. */}
-          <button className="btn-secondaire text-sm max-sm:flex-1 max-sm:basis-[calc(50%-0.25rem)]" onClick={() => setAjoutUnite(true)}>
-            <Icon path={UI_ICONS.plus} size={15} />
-            {t.add_unit}
-          </button>
-          <button className="btn-primaire text-sm max-sm:flex-1 max-sm:basis-[calc(50%-0.25rem)]" onClick={() => setAjoutAbri(true)}>
-            <Icon path={UI_ICONS.plus} size={15} />
-            {t.ops_add_shelter}
-          </button>
-          <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:basis-full">
+          {onglet === "units" && <Compteur n={vues.length} total={units.length} />}
+          {canAdd && (
+            <button type="button" className="btn-primaire text-sm max-sm:flex-1" onClick={() => setAjout(true)}>
+              <Icon path={UI_ICONS.plus} size={15} />
+              {t.add_unit}
+            </button>
+          )}
+          {/* L'affecteur n'est pas un onglet : c'est un OUTIL qu'on ouvre par-dessus l'écran. */}
+          <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
             <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
             <span className="tracking-wide">{t.af_launcher}</span>
           </button>
@@ -176,60 +177,49 @@ export default function OpsnetPage() {
           <Chargement />
         ) : (
           <div className="flex flex-col gap-3">
-            {kpi.critiques > 0 && (
-              // L'alerte est un ÉNONCÉ, pas une pastille : « Abris en rupture
-              // d'approvisionnement : 1 » se lit et se transmet ; un point rouge
-              // ne se transmet pas.
-              <Alerte>{tpl(c.opsnet.critical, { n: n(kpi.critiques) })}</Alerte>
-            )}
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               <Anneau pct={100 - kpi.dispoPct} label={t.ops_engagement_rate} sous={tpl(c.opsnet.available_now, { p: pct(kpi.dispoPct) })} />
               <DispoUnites units={units} />
               <PreparationUnites units={units} />
-              <Anneau pct={kpi.satPct} label={t.ops_shelter_saturation} sous={tpl(c.opsnet.places_left, { n: n(Math.max(0, kpi.cap - kpi.occ)) })} />
-              <SaturationAbris shelters={shelters} />
-              <Approvisionnement shelters={shelters} />
-              <div className="md:col-span-2 xl:col-span-3">
-                <Composition shelters={shelters} />
-              </div>
             </div>
+            <UnitsEngagements onOpen={onOpen} />
           </div>
         ))}
 
-      {/* --- unités : une carte par unité, comme les établissements d'Hospinet --- */}
+      {/* --- unités : cartes ou tableau ----------------------------------- */}
       {onglet === "units" && (
-        <section aria-labelledby="opsnet-unites">
+        <section aria-labelledby="opsnet-unites" className="flex flex-col gap-3">
           <h2 id="opsnet-unites" className="sr-only">
-            {t.ops_tab_units}
+            {e.tab_units}
           </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Segmented options={filtres} value={filtre} onChange={setFiltre} label={c.units.filter} />
+            <span className="sm:ms-auto">
+              <PresentationToggle value={presentation} onChange={setPresentation} />
+            </span>
+          </div>
           {enCours ? (
             <Chargement />
-          ) : unitesVues.length === 0 ? (
-            <EmptyState carte label={units.length === 0 ? t.ops_no_units : m.common.none} />
+          ) : vues.length === 0 ? (
+            <EmptyState
+              carte
+              label={units.length === 0 ? (canAdd ? tpl(c.units.empty_manage, { action: t.add_unit }) : c.units.empty) : m.common.none}
+            />
+          ) : presentation === "table" ? (
+            <>
+              <div className="hidden md:block">
+                <UnitsTable units={vues} onOpen={onOpen} />
+              </div>
+              <ul className={`${GRILLE_CARTES} md:hidden`}>
+                {vues.map((u) => (
+                  <UnitCard key={u.id} unit={u} onOpen={() => onOpen(u.id)} />
+                ))}
+              </ul>
+            </>
           ) : (
             <ul className={GRILLE_CARTES}>
-              {unitesVues.map((u) => (
-                <UnitCard key={u.id} unit={u} onOpen={() => setDetailU(u)} />
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {/* --- abris : même carte, grandeurs d'un lieu d'hébergement ---------- */}
-      {onglet === "shelters" && (
-        <section aria-labelledby="opsnet-abris">
-          <h2 id="opsnet-abris" className="sr-only">
-            {t.ops_tab_shelters}
-          </h2>
-          {enCours ? (
-            <Chargement />
-          ) : abrisVus.length === 0 ? (
-            <EmptyState carte label={shelters.length === 0 ? t.ops_no_shelters : m.common.none} />
-          ) : (
-            <ul className={GRILLE_CARTES}>
-              {abrisVus.map((a) => (
-                <ShelterCard key={a.id} shelter={a} onOpen={() => setDetailA(a)} />
+              {vues.map((u) => (
+                <UnitCard key={u.id} unit={u} onOpen={() => onOpen(u.id)} />
               ))}
             </ul>
           )}
@@ -237,15 +227,11 @@ export default function OpsnetPage() {
       )}
 
       {/* --- modales ------------------------------------------------------- */}
-      <AddUnitModal open={ajoutUnite} onClose={() => setAjoutUnite(false)} />
-      <AddShelterModal open={ajoutAbri} onClose={() => setAjoutAbri(false)} />
+      <AddUnitModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />
 
       <Modal open={affecteurOpen} onClose={() => setAffecteurOpen(false)} size="2xl" title={`${t.af_launcher} · ${t.nav_opsnet}`}>
         <OpsnetAffecteurIA />
       </Modal>
-
-      <UnitDetailModal unit={detailU} onClose={() => setDetailU(null)} />
-      <ShelterDetailModal shelter={detailA} onClose={() => setDetailA(null)} />
     </div>
   );
 }

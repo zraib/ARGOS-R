@@ -107,7 +107,7 @@ export function AssignModal({
             <select id={`${uid}-incident`} className={FIELD} value={incidentId} required onChange={(e) => { setIncidentId(e.target.value); setErreur(null); }}>
               {incidentId === "" && <option value="" disabled>{a.incident_choose}</option>}
               {incidents.map((i) => (
-                <option key={i.id} value={i.id}>{`${i.id} · ${i.label}${i.region ? ` — ${i.region}` : ""}`}</option>
+                <option key={i.id} value={i.id}>{`${i.label}${i.region ? ` — ${i.region}` : ""}`}</option>
               ))}
             </select>
           )}
@@ -131,7 +131,7 @@ export function AssignModal({
 
         <section aria-labelledby={`${uid}-lot`} className="flex flex-col gap-2">
           <h3 id={`${uid}-lot`} className="surtitre">{tpl(a.picks, { n: String(lot.length) })}</h3>
-          {skipped > 0 && <p className={`${HINT} mt-0`}>{tpl(a.busy_note, { n: String(skipped) })}</p>}
+          {skipped > 0 && <p className={`${HINT} mt-0`}>{skipped === 1 ? a.busy_note_one : tpl(a.busy_note, { n: String(skipped) })}</p>}
           <ul className="flex max-h-[40vh] flex-col overflow-y-auto rounded-lg border border-line">
             {lot.map((p) => (
               <li key={`${p.kind}-${p.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line/60 px-3 py-2 last:border-b-0">

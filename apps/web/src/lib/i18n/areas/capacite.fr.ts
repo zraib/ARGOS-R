@@ -49,6 +49,17 @@ export const CAPACITE_FR = {
     stock: "Stocks suffisants",
     stock_low: "Sous le seuil",
     stock_empty: "Aucun article au catalogue",
+    // --- registres nominatifs (ADR 0032) ---
+    people: "Personnes libres",
+    people_engaged: "Engagées",
+    people_relief: "Relève à prévoir",
+    people_empty: "Personne d'inscrit dans les listes nominatives",
+    people_mine: "Personnes libres de mon unité",
+    people_mine_empty: "Personne d'inscrit dans la liste de votre unité",
+    vehicles: "Véhicules libres",
+    vehicles_engaged: "Engagés",
+    vehicles_down: "À l'arrêt",
+    vehicles_empty: "Aucun véhicule inscrit",
   },
 
   // --- unités ---

@@ -34,6 +34,7 @@ export const REGISTRES_AR: RegistresDict = {
     need_incident: "اختر الحادث.",
     qty_problem: "كمية عتاد منعدمة أو تتجاوز المخزون.",
     busy_note: "تُرك جانبا {n} مكلفون أصلا أو غير متاحين.",
+    busy_note_one: "تُرك جانبا مورد واحد مكلف أصلا أو غير متاح.",
     submit: "تكليف",
     done: "كُلفت {n} موارد على {incident}.",
     done_one: "{label}: تكليف على {incident}.",

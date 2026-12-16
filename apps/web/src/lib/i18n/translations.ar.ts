@@ -213,7 +213,7 @@ export const AR_DICT: Dict = {
     trk_last_seen: "آخر اتصال منذ", trk_never_seen: "لم يُرَ منذ تسجيله",
     trk_sats: "قمر",
     // OPSnet — الشبكة العملياتية (الوحدات والملاجئ)
-    nav_opsnet: "OPSnet", nav_morgue: "مصلحة المشرحة", lg_morgues: "المواقع الجنائزية", 
+    nav_opsnet: "OPSnet", nav_morgue: "المشارح", lg_morgues: "المواقع الجنائزية", 
     ops_tab_overview: "نظرة عامة", ops_tab_units: "الوحدات", ops_tab_shelters: "الملاجئ",
     ops_kpi_units: "وحدات الشبكة", ops_kpi_available: "القوة القابلة للانتشار",
     ops_kpi_shelters: "الملاجئ المفتوحة", 
@@ -346,5 +346,5 @@ export const AR_DICT: Dict = {
     cl_first_aid: "الإسعافات الأولية", cl_fire_fight: "مكافحة الحريق", cl_non_fire: "التدخل خارج الحريق", cl_special: "أخطار خاصة", cl_isolation_advice: "العزل والإخلاء", cl_idlh: "IDLH", cl_flash: "نقطة الوميض",
     // --- quatre sections : accueil, aires et groupes de la navigation ---
     label_value: "{l}: {v}",
-    nav_home: "الرئيسية", nav_inc_list: "سجل الحوادث", nav_watch: "اليقظة", nav_prediction: "التنبؤ بالذكاء الاصطناعي", nav_capacity: "نظرة عامة", nav_mosaic: "الفسيفساء", nav_simulators: "المحاكيات", nav_sim_nrbc: "سحابة المواد الخطرة", nav_sim_fire: "حرائق الغابات", nav_sim_flood: "الفيضانات", nav_sim_air: "الحركة الجوية", nav_admin: "الإدارة", nav_admin_home: "نظرة عامة", sec_anticipation: "الاستباق", sec_capacite: "القدرات", sec_operations: "العمليات", sec_simulation: "المحاكاة", grp_veille: "النشاط الزلزالي", grp_prevision: "التنبؤ", grp_planification: "مخطط أورسيك", grp_forces: "القوات", grp_sante: "الصحة", grp_soutien: "الدعم والإيواء", grp_responsabilites: "المسؤوليات", grp_incidents: "الحوادث", grp_conduite: "تسيير العمليات", grp_suivi: "المتابعة والتقارير", grp_liaison: "الاتصال", grp_scenarios: "السيناريوهات", grp_referentiels: "المراجع", grp_comptes: "الحسابات والإعدادات",
+    nav_home: "الرئيسية", nav_inc_list: "سجل الحوادث", nav_watch: "اليقظة", nav_prediction: "التنبؤ بالذكاء الاصطناعي", nav_capacity: "نظرة عامة", nav_mosaic: "الفسيفساء", nav_simulators: "المحاكيات", nav_sim_nrbc: "سحابة المواد الخطرة", nav_sim_fire: "حرائق الغابات", nav_sim_flood: "الفيضانات", nav_sim_air: "الحركة الجوية", nav_admin: "الإدارة", nav_admin_home: "نظرة عامة", sec_anticipation: "الاستباق", sec_capacite: "القدرات", sec_operations: "العمليات", sec_simulation: "المحاكاة", grp_veille: "النشاط الزلزالي", grp_prevision: "التنبؤ", grp_planification: "مخطط أورسيك", grp_ressources: "الموارد", grp_responsabilites: "المسؤوليات", grp_incidents: "الحوادث", grp_conduite: "تسيير العمليات", grp_suivi: "المتابعة والتقارير", grp_liaison: "الاتصال", grp_scenarios: "السيناريوهات", grp_referentiels: "المراجع", grp_comptes: "الحسابات والإعدادات",
   };

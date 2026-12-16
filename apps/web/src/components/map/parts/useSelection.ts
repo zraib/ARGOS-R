@@ -41,7 +41,6 @@ export function useSelection(): SelInfo | null {
   const mapEdit = useArgos((s) => s.mapEdit);
   const deletePost = useArgos((s) => s.deletePost);
   const showToast = useArgos((s) => s.showToast);
-  const setSelUnit = useArgos((s) => s.setSelUnit);
   const setSelHosp = useArgos((s) => s.setSelHosp);
 
   if (!selMarker) return null;
@@ -57,7 +56,8 @@ export function useSelection(): SelInfo | null {
       titre: u.nom, sub: u.ville, badgeType: etat.type, badgeLabel: etat.label,
       lines: [{ k: t.commander, v: u.cmdt }, { k: t.effectif, v: f.n(u.eff) }, { k: t.readiness, v: f.pct(u.readiness) }],
       responsible: { kind: "unit", entityId: u.id, incidentId: incidents.find((i) => i.responders?.units?.includes(u.id))?.id },
-      action: () => { setSelUnit(u.id); clearSelection(); router.push(HREF.units); },
+      // La fiche d'une unité vit dans OPSnet, ouverte par son adresse (ADR 0032).
+      action: () => { clearSelection(); router.push(`${HREF.opsnet}?unite=${encodeURIComponent(u.id)}`); },
     };
   }
 
