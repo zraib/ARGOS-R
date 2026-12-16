@@ -7,16 +7,17 @@ import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
-import { Pill, type Tone } from "@/components/ui/Pill";
+import Link from "next/link";
+import { Pill } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { levelOf, presentBodies, sortRegistry } from "@/lib/morgue";
 import { personName, whenShort } from "@/lib/victims";
-import { DT, DVI_TONES, Gauge, IconButton, MORGUE_SITE_TONES } from "@/components/responsibility/Shared";
+import { DVI_TONES, IconButton } from "@/components/responsibility/Shared";
 import { IdentifyModal } from "@/components/morgue/IdentifyModal";
 import { RecordDetailModal } from "@/components/morgue/RecordDetailModal";
 import { TransferModal } from "@/components/morgue/TransferModal";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
-import type { MorgueSite, MorgueStatus, MortuaryRecord } from "@/lib/types";
+import type { MorgueSite, MortuaryRecord } from "@/lib/types";
 import { HREF } from "@/lib/nav";
 import { Segmented } from "@/components/ui/Segmented";
 import { MembersPanel, VehiclesPanel } from "@/components/roster/RosterPanels";
@@ -28,9 +29,15 @@ import { HolderEngagements, useCanReadEngagements } from "@/components/soins/Hol
 import { EditMorgueModal } from "@/components/soins/EditMorgueModal";
 import { useCanEditEntity, useCanReadRoster } from "@/components/soins/rights";
 import { holderEngagements } from "@/lib/soins";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia } from "@/components/console";
+import { MORGUE_LEVEL_ICONS, MORGUE_LOAD_SIGNAL, morgueLoad, morgueOccupancy } from "@/components/morgue/morgueConsole";
+import { coordsLabel } from "@/components/console/PointPicker";
 
 // ============================================================================
-// La fiche complète d'une morgue : nom, identifiant, type (champ mortuaire,
+// La fiche complète d'une morgue, en pleine page comme celle d'une unité,
+// d'un établissement ou d'un abri (ADR 0033, 0034) : nom, identifiant, type (champ mortuaire,
 // morgue temporaire, morgue hospitalière, camion réfrigéré), statut
 // (opérationnel, non opérationnel, plein — à capacité atteinte), capacité
 // totale, localisation (région, province, ville, position), rattachement ;
@@ -49,20 +56,20 @@ import { holderEngagements } from "@/lib/soins";
 
 type Onglet = "bodies" | "staff" | "veh" | "eng";
 
-const MORGUE_STATUS_TONE: Record<MorgueStatus, Tone> = MORGUE_SITE_TONES;
-
 /** Action d'une ligne : compacte au bureau, 44 px au doigt. */
 const ROW_BTN = "cible-tactile px-2.5 py-1 text-xs";
 
-export function MorgueDetailModal({
-  site, records, onClose, onChanged,
+export function MorgueRecord({
+  site, records, onBack, onChanged,
 }: {
   site: MorgueSite;
   records: readonly MortuaryRecord[];
-  onClose: () => void;
+  onBack: () => void;
   onChanged: () => void;
 }) {
   const m = useModules();
+  const km = m.console.morgues;
+  const { n, pct: pctLabel } = useFormat();
   const router = useRouter();
   const role = useArgos((s) => s.role);
   const hospitals = useArgos((s) => s.hospitals);
@@ -74,6 +81,8 @@ export function MorgueDetailModal({
   const [transferring, setTransferring] = useState<MortuaryRecord | null>(null);
   const [onglet, setOnglet] = useState<Onglet>("bodies");
   const [editing, setEditing] = useState(false);
+  // Repli d'une morgue mobile : geste sans retour, confirmé dans une fenêtre.
+  const [recalling, setRecalling] = useState(false);
   const canEdit = useCanEditEntity("morgue", site.id);
   const canErase = useCanErase("morgue");
   const canReadEngagements = useCanReadEngagements();
@@ -94,11 +103,27 @@ export function MorgueDetailModal({
   const canWrite = role === "superadmin" || role === "admin" || role === "resp_morgue";
   const corps = sortRegistry(records.filter((r) => r.mid === site.id));
   const presents = presentBodies(site, records);
-  const pct = site.capacity > 0 ? Math.round((presents / site.capacity) * 100) : 0;
   const echelon = levelOf(site);
+  const charge = morgueLoad(site, presents);
+  const signal = MORGUE_LOAD_SIGNAL[charge];
+  const occ = morgueOccupancy(site, presents);
+  const libres = Math.max(0, site.capacity - presents);
   const hosp = site.hospitalId ? hospitals.find((h) => h.id === site.hospitalId) : undefined;
   const statutLabel = m.resp.morgue_statut[site.statut] ?? site.statut;
   const typeLabel = site.type ? m.morgue.types[site.type] : echelon === "mobile" ? m.morgue.types.truck : m.morgue.types.temporary;
+
+  const replier = async () => {
+    setRecalling(false);
+    const res = await api.recallMorgue(site.id);
+    const code = res.response?.status;
+    if (res.error || (code !== undefined && code >= 400)) {
+      showToast(code === 409 ? `${m.morgue.err_conflict} ${(res.error as { message?: string } | undefined)?.message ?? ""}` : m.morgue.err_denied);
+      return;
+    }
+    showToast(m.morgue.recalled);
+    onChanged();
+    onBack();
+  };
 
   const receptionner = async (r: MortuaryRecord) => {
     const res = await api.receiveBody(site.id, r.id);
@@ -111,12 +136,6 @@ export function MorgueDetailModal({
     onChanged();
   };
 
-  const champ = (label: string, value: string, mono = false) => (
-    <div className="min-w-0">
-      <dt className={DT}>{label}</dt>
-      <dd className={`mt-0.5 break-words text-[13px] text-fg ${mono ? "font-mono" : ""}`}>{value}</dd>
-    </div>
-  );
   const fait = (label: string, value: string, mono = false) => (
     <div className="min-w-0">
       <dt className="text-fg-3">{label}</dt>
@@ -125,66 +144,103 @@ export function MorgueDetailModal({
   );
   const levelLabel = echelon === "mobile" ? m.morgue.level_mobile : echelon === "regional" ? m.morgue.level_regional : m.morgue.level_city;
 
+  const mission = site.deployment ? [site.deployment.site, site.deployment.incidentId].filter(Boolean).join(" · ") : null;
+
   return (
-    <Modal open onClose={onClose} title={site.nom} size="xl">
-      <div className="flex flex-col gap-4">
-        {/* --- la fiche du site ----------------------------------------------- */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Pill tone={MORGUE_STATUS_TONE[site.statut]} label={statutLabel} />
-          <span className="text-[13px] text-fg-2">
-            {levelLabel} · <span className="font-mono text-xs text-fg-3">{site.id}</span>
-          </span>
-          <div className="ms-auto flex flex-wrap items-center gap-2">
+    <>
+      <Dossier
+        back={{ label: tpl(m.console.back_to, { name: m.morgue.title }), onClick: onBack }}
+        trail={`${km.code[echelon]} · ${site.id}`}
+        actions={
+          <>
             {site.ll && (
-              <button type="button" onClick={() => { setMapCenter(site.ll!, 12, site.nom); router.push(HREF.map); }} className={`btn-secondaire ${ROW_BTN}`}>
-                <Icon path={NAV_ICONS.map} size={13} />
+              <button type="button" onClick={() => { setMapCenter(site.ll!, 12, site.nom); router.push(HREF.map); }} className="btn-secondaire text-sm max-lg:min-h-[44px]">
+                <Icon path={NAV_ICONS.map} size={14} />
                 {m.morgue.map}
               </button>
             )}
+            {role === "resp_morgue" && canEdit && (
+              <Link href={HREF.myrespManage} className="btn-discret text-sm text-accent max-lg:min-h-[44px]">
+                {m.morgue.open_site}
+              </Link>
+            )}
+            {canWrite && echelon === "mobile" && (
+              <button type="button" onClick={() => setRecalling(true)} className="btn-secondaire text-sm max-lg:min-h-[44px]">
+                {m.morgue.recall}
+              </button>
+            )}
             {canEdit && (
-              <button type="button" onClick={() => setEditing(true)} className={`btn-secondaire ${ROW_BTN}`}>
-                <Icon path={UI_ICONS.edit} size={13} />
+              <button type="button" onClick={() => setEditing(true)} className="btn-secondaire text-sm max-lg:min-h-[44px]">
+                <Icon path={UI_ICONS.edit} size={14} />
                 {m.soins.edit}
               </button>
             )}
-            {canErase && <EraseEntityButton kind="morgue" id={site.id} name={site.nom} onErased={() => { onClose(); onChanged(); }} />}
-          </div>
-        </div>
-
-        <section aria-label={m.sante.mg_site_identity} className="rounded-xl border border-line bg-surface-2 p-3 sm:p-4">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
-            {champ(m.morgue.f_type, typeLabel)}
-            {champ(m.morgue.f_capacity, `${site.capacity} · ${presents} ${m.morgue.f_present}`)}
-            {champ(m.resp.g_staff, String(site.staff))}
-            {champ(m.morgue.f_location, [site.ville, site.province && site.province !== site.ville ? site.province : null, site.region].filter(Boolean).join(" · "))}
-            {champ(m.morgue.f_position, site.ll ? `${site.ll[1].toFixed(4)}, ${site.ll[0].toFixed(4)}` : "—", true)}
-            {champ(m.morgue.attached, hosp ? hosp.nom : m.morgue.not_attached)}
-            {site.deployment && champ(m.morgue.d_site, `${site.deployment.site}${site.deployment.incidentId ? ` · ${site.deployment.incidentId}` : ""}`)}
-            {site.code && champ(m.morgue.f_code, site.code, true)}
-          </dl>
-        </section>
-
-        <div>
-          <Gauge label={m.morgue.present} value={presents} total={site.capacity} pct={pct} height="h-2.5" />
-          {site.statut === "full" && (
-            <p role="status" className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-red-700 dark:text-danger-400">
-              <Icon path={UI_ICONS.alert} size={13} className="mt-px shrink-0" />
-              {m.morgue.full_hint}
-            </p>
-          )}
-        </div>
-
-        {/* Qui tient le site — son responsable, en ligne ou non, joignable. Sans responsable affecté, la carte le dit. */}
-        <ResponsibleCard kind="morgue" entityId={site.id} />
-
+            {canErase && <EraseEntityButton kind="morgue" id={site.id} name={site.nom} onErased={() => { onBack(); onChanged(); }} />}
+          </>
+        }
+        identity={
+          <DossierIdentity
+            insignia={<Insignia size="lg" code={km.code[echelon]} icon={MORGUE_LEVEL_ICONS[echelon]} title={levelLabel} />}
+            code={site.code ? `${site.id} · ${site.code}` : site.id}
+            title={site.nom}
+            place={
+              <>
+                <bdi>{site.ville}</bdi>
+                {site.province && site.province !== site.ville && (
+                  <>
+                    {" · "}
+                    <bdi>{site.province}</bdi>
+                  </>
+                )}
+                {site.region && (
+                  <>
+                    {" · "}
+                    <bdi>{site.region}</bdi>
+                  </>
+                )}
+              </>
+            }
+            status={{ label: `${km.load[charge]} · ${statutLabel}`, signal }}
+            gauge={
+              <ArcGauge
+                value={site.capacity > 0 ? occ : null}
+                signal={signal}
+                label={km.gauge_label}
+                display={site.capacity > 0 ? pctLabel(occ) : undefined}
+                sub={tpl(km.gauge_sub, { p: n(presents), c: n(site.capacity) })}
+              />
+            }
+          >
+            <FactList
+              facts={[
+                { label: km.fact_type, value: typeLabel },
+                { label: km.fact_capacity, value: n(site.capacity) },
+                { label: km.fact_free, value: n(libres), signal: charge === "free" ? undefined : signal },
+                { label: km.fact_staff, value: n(site.staff) },
+                { label: km.fact_attached, value: <span dir="auto">{hosp ? hosp.nom : m.morgue.not_attached}</span>, signal: hosp ? undefined : "idle" },
+                ...(mission ? [{ label: km.fact_mission, value: <span dir="auto">{mission}</span> }] : []),
+                { label: km.fact_position, value: <bdi dir="ltr" className="font-mono text-xs">{site.ll ? coordsLabel(site.ll) : "—"}</bdi> },
+              ]}
+            />
+            {site.statut === "full" && (
+              <p role="status" className="flex items-start gap-1.5 text-xs font-semibold text-red-700 dark:text-danger-400">
+                <Icon path={UI_ICONS.alert} size={13} className="mt-px shrink-0" />
+                {m.morgue.full_hint}
+              </p>
+            )}
+            {/* Qui tient le site — son responsable, en ligne ou non, joignable. */}
+            <ResponsibleCard kind="morgue" entityId={site.id} />
+          </DossierIdentity>
+        }
+      >
         {/* --- les volets de la fiche ------------------------------------------ */}
         <Segmented<Onglet>
           label={m.soins.record_tabs}
           value={courant}
           onChange={setOnglet}
-          className="self-start"
+          className="max-w-full self-start"
           options={[
-            { value: "bodies" as const, label: m.soins.tab_bodies, count: corps.length },
+            { value: "bodies" as const, label: km.tab_bodies, count: corps.length },
             ...(canReadRoster
               ? [
                   { value: "staff" as const, label: m.soins.tab_staff, count: aLui(membres) ? membres!.members.length : undefined },
@@ -266,13 +322,27 @@ export function MorgueDetailModal({
             })}
           </ul>
         ))}
-      </div>
+      </Dossier>
 
       {canReadRoster && <HolderRosterScope kind="morgue" id={site.id} />}
+      <Modal open={recalling} onClose={() => setRecalling(false)} size="sm" title={m.morgue.recall}>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-fg-2">
+            <strong dir="auto" className="block font-semibold text-fg [text-align:match-parent]">{site.nom}</strong>
+            {m.morgue.recall_confirm}
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className="btn-discret cible-tactile text-sm" onClick={() => setRecalling(false)}>{m.resp.cancel}</button>
+            <button type="button" className="btn-danger cible-tactile text-sm" onClick={() => void replier()}>
+              {m.morgue.recall}
+            </button>
+          </div>
+        </div>
+      </Modal>
       {editing && <EditMorgueModal site={site} onClose={() => setEditing(false)} onSaved={onChanged} />}
       {detail && <RecordDetailModal record={detail} sites={morgues} onClose={() => setDetail(null)} />}
       {identifying && <IdentifyModal record={identifying} onClose={() => setIdentifying(null)} onDone={() => { setIdentifying(null); onChanged(); }} />}
       {transferring && <TransferModal record={transferring} sites={morgues} records={records} onClose={() => setTransferring(null)} onDone={() => { setTransferring(null); onChanged(); }} />}
-    </Modal>
+    </>
   );
 }
