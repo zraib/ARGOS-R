@@ -7,35 +7,54 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
 import { dispoLabel, svgToLL } from "@/lib/helpers";
-import { labelValue, tpl } from "@/lib/i18n/format";
-import { HOSPITAL_KINDS, kindDef, kindLabel } from "@/lib/hospitals";
-import { HealthGlyph } from "@/components/health/HealthGlyph";
+import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { HOSPITAL_KINDS, kindDef } from "@/lib/hospitals";
 import { WardsEditor, autosumServices, type WardsEditorValue } from "@/components/health/WardsEditor";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
 import type { HospitalKind, UnitReadiness } from "@/lib/types";
 import type { ShelterBuilding, ShelterKind } from "@/lib/data/modules";
 import { EMPTY_LOCATION, LocationCascade, locationLL, locationProvince, type LocationValue } from "@/components/org/LocationCascade";
-import { useNombre } from "@/components/opsnet/OpsnetParts";
 import { CapabilityPicker } from "@/components/units/CapabilityPicker";
 import type { Capability } from "@/lib/reco";
-import { CORPS, type Corps } from "@/lib/corps";
+import { CORPS, CORPS_ICONS, type Corps } from "@/lib/corps";
+import {
+  COMPOSE_INPUT,
+  COMPOSE_LABEL,
+  ChoiceTiles,
+  Composer,
+  ComposerPreview,
+  ComposerStep,
+  Insignia,
+  NodeCard,
+  Preflight,
+  RangeMeter,
+  Stepper,
+  readinessSignal,
+  type PreflightItem,
+  type Signal,
+} from "@/components/console";
+import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
+import { loadOfOccupancy } from "@/lib/soins";
+import { FAMILY_ICON, SUPPLY_SIGNAL } from "@/components/abris/signals";
 
 // ============================================================================
-// ARGOS — modales de création d'entités organisationnelles (unité, hôpital, abri)
-// Création via l'API (RBAC org:*:manage appliqué serveur, mutation auditée),
-// puis rechargement du domaine. La position vient d'une province de référence
-// (coordonnées SVG → géographiques, comme le wizard incident).
+// IRIS — création des entités du réseau (unité, hôpital, abri)
+//
+// Les trois fenêtres parlent la langue de la console qu'elles alimentent
+// (ADR 0033) : des étapes numérotées sur un rail, l'aperçu de la carte telle
+// qu'elle apparaîtra dans OPSnet, Hospinet ou Abris, et la liste de ce qui
+// manque avant de créer. Création via l'API (droits appliqués par le serveur,
+// mutation auditée), puis rechargement du domaine. La position vient du
+// référentiel (région, province, ville).
 // ============================================================================
 
-const labelCls = "mb-1 block text-xs font-medium text-fg-2";
-// 16 px sur téléphone : sous cette taille, iOS zoome à la mise au point.
-const inputCls = "input-champ text-base md:text-sm";
+const labelCls = COMPOSE_LABEL;
+const inputCls = COMPOSE_INPUT;
 const aideCls = "mt-1 text-xs leading-snug text-fg-3";
-/** Choix exclusif présenté en boutons : l'or marque la sélection. */
-const choixCls = (actif: boolean) =>
-  `flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors max-lg:min-h-[44px] ${
-    actif ? "border-accent bg-accent-fill/10 text-accent" : "border-line text-fg-2 hover:border-line-strong hover:text-fg"
-  }`;
+
+const DISPO_SIGNAL: Record<UnitReadiness, Signal> = { ready: "ok", standby: "warn", deployed: "info" };
+const DISPOS: UnitReadiness[] = ["ready", "standby", "deployed"];
 
 /**
  * Un champ et son libellé : le `label` englobe la saisie, il la nomme sans
@@ -62,16 +81,17 @@ function Refus() {
   );
 }
 
-/** Pied d'une modale de création : annuler, en retrait, puis l'action. */
+/** Pied du compositeur : l'action sur toute la largeur, annuler dessous. */
 function Actions({ onClose, onSubmit, disabled, busy, label, busyLabel }: { onClose: () => void; onSubmit: () => void; disabled: boolean; busy: boolean; label: string; busyLabel: string }) {
   const t = useDict();
   return (
-    <div className="flex justify-end gap-2 pt-1">
-      <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose} disabled={busy}>
-        {t.cancel}
-      </button>
-      <button type="button" className="btn-primaire text-sm" onClick={onSubmit} disabled={disabled || busy}>
+    <div className="flex flex-col gap-2">
+      <button type="button" className="btn-primaire w-full justify-center text-sm" onClick={onSubmit} disabled={disabled || busy}>
+        <Icon path={UI_ICONS.plus} size={15} />
         {busy ? busyLabel : label}
+      </button>
+      <button type="button" className="btn-discret cible-tactile w-full justify-center text-sm" onClick={onClose} disabled={busy}>
+        {t.cancel}
       </button>
     </div>
   );
@@ -85,17 +105,21 @@ function Actions({ onClose, onSubmit, disabled, busy, label, busyLabel }: { onCl
 type Created = (id: string) => void;
 
 /**
- * Modale « Ajouter une unité » (Super Admin / Admin).
+ * « Ajouter une unité » (Super Admin / Admin).
  *
- * Plus de champ « commandant » : le commandant est le compte responsable
+ * Pas de champ « commandant » : le commandant est le compte responsable
  * d'unité AFFECTÉ à l'unité, pas un texte saisi ici. Un texte libre et un
- * compte affecté auraient fini par se contredire.
+ * compte affecté auraient fini par se contredire. Le corps est demandé : une
+ * unité nouvelle se range d'emblée dans OPSnet.
  */
 export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: Created }) {
   const t = useDict();
   const mods = useModules();
   const c = mods.capacite;
   const k = mods.console;
+  const kc = k.compose;
+  const o = k.opsnet;
+  const { n, pct } = useFormat();
   const provinces = useArgos((s) => s.provinces);
   const cities = useArgos((s) => s.cities);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -111,7 +135,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
   const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
-  // La modale reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
+  // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
   useEffect(() => {
     if (open) setRefus(false);
   }, [open]);
@@ -122,10 +146,19 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
     setLoc(next);
     if (next.city) setVille(next.city);
   };
-  const canSubmit = !!(nom.trim() && ville.trim() && loc.province && eff > 0);
+
+  const checks: PreflightItem[] = [
+    { key: "name", label: kc.check_name, ok: !!nom.trim() },
+    { key: "corps", label: kc.check_corps, ok: !!corps },
+    { key: "place", label: kc.check_place, ok: !!loc.province },
+    { key: "locality", label: kc.check_locality, ok: !!ville.trim() },
+    { key: "strength", label: kc.check_strength, ok: eff > 0 },
+    { key: "caps", label: kc.s_caps, ok: capabilities.length > 0, optional: true },
+  ];
+  const canSubmit = checks.every((x) => x.ok || x.optional);
 
   const submit = async () => {
-    if (!canSubmit || busy) return;
+    if (!canSubmit || busy || !corps) return;
     setBusy(true);
     setRefus(false);
     try {
@@ -137,7 +170,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
         eff,
         dispo,
         readiness,
-        ...(corps ? { corps } : {}),
+        corps,
         ...(capabilities.length ? { capabilities } : {}),
         x: p.x,
         y: p.y,
@@ -161,55 +194,85 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
     }
   };
 
-  const dispoOptions: UnitReadiness[] = ["ready", "standby", "deployed"];
+  const lieu = [ville.trim(), loc.province].filter(Boolean).join(" · ");
+  const sig = readinessSignal(readiness);
 
   return (
-    <Modal open={open} title={t.add_unit} onClose={onClose} size="md">
-      <div className="flex flex-col gap-4">
-        <Field label={t.h_name}>
-          <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={c.modals.unit_name_ph} />
-        </Field>
-        <Field label={k.corps_label} aide={k.corps_hint}>
-          <select className={inputCls} value={corps} onChange={(e) => setCorps(e.target.value as Corps | "")}>
-            <option value="">{k.corps_choose}</option>
-            {CORPS.map((v) => (
-              <option key={v} value={v}>{`${k.corps[v].short} · ${k.corps[v].long}`}</option>
-            ))}
-          </select>
-        </Field>
-        <LocationCascade value={loc} onChange={onLoc} />
-        {/* La cascade porte déjà un champ « Ville » : celui-ci est la saisie libre qu'elle remplit. */}
-        <Field label={c.modals.locality} aide={c.modals.city_help}>
-          <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
-        </Field>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Field label={t.ops_strength}>
-            <input type="number" min={1} inputMode="numeric" className={inputCls} value={eff} onChange={(e) => setEff(Math.max(1, Number(e.target.value) || 1))} />
+    <Modal open={open} title={t.add_unit} onClose={onClose} size="2xl">
+      <Composer
+        eyebrow={kc.eyebrow_unit}
+        aside={
+          <>
+            <ComposerPreview>
+              <NodeCard
+                id={kc.new_id}
+                title={nom.trim() || kc.unnamed_unit}
+                place={lieu || kc.place_pending}
+                status={{ label: dispoLabel(dispo, t), signal: DISPO_SIGNAL[dispo] }}
+                insignia={corps ? <Insignia size="xs" code={k.corps[corps].short} title={k.corps[corps].long} /> : undefined}
+                meter={{ label: o.card_readiness, value: readiness, signal: sig, display: pct(readiness) }}
+                stats={[
+                  { label: o.stat_eff, value: n(eff) },
+                  { label: o.stat_engaged, value: n(0) },
+                  { label: o.stat_caps, value: n(capabilities.length) },
+                ]}
+              />
+            </ComposerPreview>
+            <Preflight items={checks} />
+            {refus && <Refus />}
+            <Actions onClose={onClose} onSubmit={() => void submit()} disabled={!canSubmit} busy={busy} label={t.lbl_create} busyLabel={c.modals.creating} />
+          </>
+        }
+      >
+        <ComposerStep index={1} title={kc.s_identity} hint={kc.s_identity_unit_hint} done={!!(nom.trim() && corps)}>
+          <Field label={t.h_name}>
+            <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={c.modals.unit_name_ph} maxLength={120} />
           </Field>
-          <Field label={t.ops_status}>
-            <select className={inputCls} value={dispo} onChange={(e) => setDispo(e.target.value as UnitReadiness)}>
-              {dispoOptions.map((v) => (
-                <option key={v} value={v}>{dispoLabel(v, t)}</option>
-              ))}
-            </select>
+          <ChoiceTiles
+            label={k.corps_label}
+            tiles={CORPS.map((v) => ({ value: v, code: k.corps[v].short, icon: CORPS_ICONS[v], title: k.corps[v].long }))}
+            value={corps}
+            onChange={setCorps}
+          />
+        </ComposerStep>
+        <ComposerStep index={2} title={kc.s_place} hint={kc.s_place_hint} done={!!(loc.province && ville.trim())}>
+          <LocationCascade value={loc} onChange={onLoc} />
+          {/* La cascade porte déjà un champ « Ville » : celui-ci est la saisie libre qu'elle remplit. */}
+          <Field label={c.modals.locality} aide={c.modals.city_help}>
+            <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
           </Field>
-          <Field label={`${t.ops_readiness} (%)`}>
-            <input type="number" min={0} max={100} inputMode="numeric" className={inputCls} value={readiness} onChange={(e) => setReadiness(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} />
-          </Field>
-        </div>
-        <CapabilityPicker value={capabilities} onChange={setCapabilities} />
-        {refus && <Refus />}
-        <Actions onClose={onClose} onSubmit={() => void submit()} disabled={!canSubmit} busy={busy} label={t.lbl_create} busyLabel={c.modals.creating} />
-      </div>
+        </ComposerStep>
+        <ComposerStep index={3} title={kc.s_force} hint={kc.s_force_hint} done={eff > 0}>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Stepper label={t.ops_strength} value={eff} onChange={setEff} min={1} step={10} presets={[50, 100, 250, 500]} />
+            <RangeMeter label={o.card_readiness} value={readiness} onChange={setReadiness} signal={sig} />
+          </div>
+          <ChoiceTiles
+            label={kc.posture}
+            compact
+            columns="grid-cols-1 sm:grid-cols-3"
+            tiles={DISPOS.map((v) => ({ value: v, title: dispoLabel(v, t), sub: kc.posture_sub[v], signal: DISPO_SIGNAL[v] }))}
+            value={dispo}
+            onChange={setDispo}
+          />
+        </ComposerStep>
+        <ComposerStep index={4} last title={kc.s_caps} hint={kc.s_caps_hint} optional={kc.optional} done={capabilities.length > 0}>
+          <CapabilityPicker value={capabilities} onChange={setCapabilities} console />
+        </ComposerStep>
+      </Composer>
     </Modal>
   );
 }
 
-/** Modale « Ajouter un hôpital » (Super Admin / Admin). */
+/** « Ajouter un hôpital » (Super Admin / Admin) : la même console que l'unité. */
 export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: Created }) {
   const t = useDict();
   const m = useModules();
   const c = m.capacite;
+  const k = m.console;
+  const kc = k.compose;
+  const net = m.soins.net;
+  const { n, pct } = useFormat();
   const provinces = useArgos((s) => s.provinces);
   const cities = useArgos((s) => s.cities);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -217,14 +280,14 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
 
   const [nom, setNom] = useState("");
   const [ville, setVille] = useState("");
-  const [kind, setKind] = useState<HospitalKind>("mil");
+  const [kind, setKind] = useState<HospitalKind | "">("");
   const [staff, setStaff] = useState(250);
   const [amb, setAmb] = useState(10);
   const [heli, setHeli] = useState(1);
   const [loc, setLoc] = useState<LocationValue>(EMPTY_LOCATION);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
-  // La modale reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
+  // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
   useEffect(() => {
     if (open) setRefus(false);
   }, [open]);
@@ -251,11 +314,19 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
 
   const [svcs, setSvcs] = useState<WardsEditorValue[]>(defaultSvcs());
 
-  const { lits, rea } = useMemo(() => autosumServices(svcs), [svcs]);
-  const canSubmit = !!(nom.trim() && ville.trim() && loc.province && lits > 0 && svcs.every((s) => s.occ <= s.total));
+  const { lits, occ, rea, reaOcc } = useMemo(() => autosumServices(svcs), [svcs]);
+  const servicesOk = lits > 0 && svcs.every((s) => s.occ <= s.total);
+  const checks: PreflightItem[] = [
+    { key: "name", label: kc.check_name, ok: !!nom.trim() },
+    { key: "kind", label: kc.check_kind, ok: !!kind },
+    { key: "place", label: kc.check_place, ok: !!loc.province },
+    { key: "locality", label: kc.check_locality, ok: !!ville.trim() },
+    { key: "beds", label: kc.check_beds, ok: servicesOk },
+  ];
+  const canSubmit = checks.every((x) => x.ok);
 
   const submit = async () => {
-    if (!canSubmit || busy) return;
+    if (!canSubmit || busy || !kind) return;
     setBusy(true);
     setRefus(false);
     try {
@@ -293,10 +364,15 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
           const ward = await api.createWard(created.id, { nom: svc.name, lits: svc.total, occ: svc.occ, statut: "open" });
           if (ward.error) refuses++;
         }
+        // Les lits occupés et le personnel saisis ici sont la PREMIÈRE
+        // déclaration de l'établissement : sans elle, la fiche s'ouvrirait
+        // « occupation non déclarée » alors que l'aperçu montrait la charge.
+        // Un refus ne défait rien : l'établissement existe, il déclarera.
+        await api.updateHospital(created.id, { occ, reaOcc, staff, amb, heli });
       }
       await loadDomain();
       showToast(refuses > 0 ? tpl(c.modals.wards_partial, { n: refuses }) : t.toast_hosp);
-      setNom(""); setVille(""); setSvcs(defaultSvcs()); setLoc(EMPTY_LOCATION);
+      setNom(""); setKind(""); setVille(""); setSvcs(defaultSvcs()); setLoc(EMPTY_LOCATION);
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -307,53 +383,79 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
     }
   };
 
-  const num = (v: string, min = 0) => Math.max(min, Number(v) || 0);
+  const occupation = lits > 0 ? Math.round((100 * occ) / lits) : null;
+  const charge = loadOfOccupancy(occupation);
+  const sig = LOAD_SIGNAL[charge];
+  const lieu = [ville.trim(), loc.region].filter(Boolean).join(" · ");
+  const sur = (total: number) => tpl(k.of, { t: n(total) });
 
   return (
-    <Modal open={open} title={t.add_hosp} onClose={onClose} size="md">
-      <div className="flex flex-col gap-4">
-        <Field label={t.h_name}>
-          <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={c.modals.hospital_name_ph} />
-        </Field>
-        <fieldset>
-          <legend className={labelCls}>{t.hn_filter_kind}</legend>
-          <div className="flex flex-wrap gap-2">
-            {HOSPITAL_KINDS.filter((k) => !k.campagne).map((k) => (
-              <button key={k.kind} type="button" onClick={() => setKind(k.kind)} aria-pressed={kind === k.kind} className={choixCls(kind === k.kind)}>
-                <HealthGlyph kind={k.kind} size={16} />
-                {kindLabel(k.kind, m.sante)}
-              </button>
-            ))}
+    <Modal open={open} title={t.add_hosp} onClose={onClose} size="2xl">
+      <Composer
+        eyebrow={kc.eyebrow_hospital}
+        aside={
+          <>
+            <ComposerPreview>
+              <NodeCard
+                id={kc.new_id}
+                title={nom.trim() || kc.unnamed_hospital}
+                place={lieu || kc.place_pending}
+                status={{ label: net.load[charge], signal: sig }}
+                insignia={kind ? <Insignia size="xs" code={net.kinds[kind].code} title={net.kinds[kind].name} /> : undefined}
+                meter={{ label: net.card_occupancy, value: occupation, signal: sig, display: occupation === null ? undefined : pct(occupation) }}
+                stats={[
+                  { label: net.stat_free_beds, value: n(Math.max(0, lits - occ)), sub: sur(lits), signal: lits > 0 && lits - occ <= 0 ? "crit" : undefined },
+                  { label: net.stat_icu_free, value: n(Math.max(0, rea - reaOcc)), sub: sur(rea), signal: rea > 0 && rea - reaOcc <= 0 ? "crit" : undefined },
+                  { label: net.stat_staff, value: n(staff) },
+                ]}
+              />
+            </ComposerPreview>
+            <Preflight items={checks} />
+            {refus && <Refus />}
+            <Actions onClose={onClose} onSubmit={() => void submit()} disabled={!canSubmit} busy={busy} label={t.lbl_create} busyLabel={c.modals.creating} />
+          </>
+        }
+      >
+        <ComposerStep index={1} title={kc.s_identity} hint={kc.s_identity_hospital_hint} done={!!(nom.trim() && kind)}>
+          <Field label={t.h_name}>
+            <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={c.modals.hospital_name_ph} maxLength={160} />
+          </Field>
+          <ChoiceTiles
+            label={t.hn_filter_kind}
+            tiles={HOSPITAL_KINDS.filter((d) => !d.campagne).map((d) => ({
+              value: d.kind,
+              code: net.kinds[d.kind].code,
+              icon: HOSPITAL_KIND_ICONS[d.kind],
+              title: m.sante.kind_long[d.kind],
+            }))}
+            value={kind}
+            onChange={setKind}
+          />
+        </ComposerStep>
+        <ComposerStep index={2} title={kc.s_place} hint={kc.s_place_hint} done={!!(loc.province && ville.trim())}>
+          <LocationCascade value={loc} onChange={onLoc} />
+          {/* La cascade porte déjà un champ « Ville » : celui-ci est la saisie libre qu'elle remplit. */}
+          <Field label={c.modals.locality} aide={c.modals.city_help}>
+            <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
+          </Field>
+        </ComposerStep>
+        <ComposerStep index={3} title={kc.s_beds} hint={kc.s_beds_hint} done={servicesOk}>
+          <WardsEditor value={svcs} onChange={setSvcs} />
+        </ComposerStep>
+        <ComposerStep index={4} last title={kc.s_means} hint={kc.s_means_hint} done={staff > 0}>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <Stepper label={t.staff} value={staff} onChange={setStaff} step={10} presets={[100, 250, 500, 1000]} />
+            <Stepper label={t.lbl_amb} value={amb} onChange={setAmb} presets={[5, 10, 20]} />
+            <Stepper label={t.lbl_heli} value={heli} onChange={setHeli} presets={[0, 1, 2]} />
           </div>
-        </fieldset>
-        <LocationCascade value={loc} onChange={onLoc} />
-        {/* La cascade porte déjà un champ « Ville » : celui-ci est la saisie libre qu'elle remplit. */}
-        <Field label={c.modals.locality} aide={c.modals.city_help}>
-          <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} />
-        </Field>
-
-        <WardsEditor value={svcs} onChange={setSvcs} />
-
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <Field label={t.staff}>
-            <input type="number" min={0} inputMode="numeric" className={inputCls} value={staff} onChange={(e) => setStaff(num(e.target.value))} />
-          </Field>
-          <Field label={t.lbl_amb}>
-            <input type="number" min={0} inputMode="numeric" className={inputCls} value={amb} onChange={(e) => setAmb(num(e.target.value))} />
-          </Field>
-          <Field label={t.lbl_heli}>
-            <input type="number" min={0} inputMode="numeric" className={inputCls} value={heli} onChange={(e) => setHeli(num(e.target.value))} />
-          </Field>
-        </div>
-        {refus && <Refus />}
-        <Actions onClose={onClose} onSubmit={() => void submit()} disabled={!canSubmit} busy={busy} label={t.lbl_create} busyLabel={c.modals.creating} />
-      </div>
+        </ComposerStep>
+      </Composer>
     </Modal>
   );
 }
 
 /**
- * Modale « Ouvrir un abri » (OPSnet).
+ * « Ouvrir un abri » (Abris), dans la même console.
  *
  * La COMMUNE, et non une province, parce que c'est elle qui donne sa position à
  * l'abri : l'affecteur résout le chef-lieu dans le référentiel souverain plutôt
@@ -367,7 +469,10 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
 export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: Created }) {
   const t = useDict();
   const m = useModules();
-  const n = useNombre();
+  const k = m.console;
+  const kc = k.compose;
+  const a = m.entites.ab;
+  const { n, pct } = useFormat();
   const uid = useId();
   const cities = useArgos((s) => s.cities);
   const loadDomain = useArgos((s) => s.loadDomain);
@@ -389,13 +494,13 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   const [tents, setTents] = useState(20);
   const [perTent, setPerTent] = useState(6);
   const [capacity, setCapacity] = useState(300);
-  const derived = tents * perTent;
+  const places = kind === "tentes" ? tents * perTent : capacity;
   const [staff, setStaff] = useState(0);
   const [supplies, setSupplies] = useState<"ok" | "low" | "critical">("ok");
   const [needs, setNeeds] = useState("");
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
-  // La modale reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
+  // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
   useEffect(() => {
     if (open) setRefus(false);
   }, [open]);
@@ -404,7 +509,13 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
     () => cities.some((c) => c.v.trim().toLocaleLowerCase("fr") === ville.trim().toLocaleLowerCase("fr")),
     [cities, ville],
   );
-  const canSubmit = !!(nom.trim() && ville.trim() && (kind === "tentes" ? tents > 0 && perTent > 0 : capacity > 0));
+  const checks: PreflightItem[] = [
+    { key: "name", label: kc.check_name, ok: !!nom.trim() },
+    { key: "locality", label: kc.check_locality, ok: !!ville.trim() },
+    { key: "capacity", label: kc.check_capacity, ok: places > 0 },
+    { key: "place", label: kc.check_place, ok: !!loc.province, optional: true },
+  ];
+  const canSubmit = checks.every((x) => x.ok || x.optional);
 
   const submit = async () => {
     if (!canSubmit || busy) return;
@@ -431,7 +542,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
-      setLoc(EMPTY_LOCATION);
+      setNom(""); setVille(""); setNeeds(""); setLoc(EMPTY_LOCATION);
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -444,88 +555,118 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
 
   const villesId = `${uid}-villes`;
   const aideVilleId = `${uid}-ville-aide`;
+  const fam = a.family[kind];
+  const lieu = [ville.trim(), loc.province].filter(Boolean).join(" · ");
+  const besoins = needs.trim();
+  const buildings: ShelterBuilding[] = ["dedie", "ecole", "college", "lycee", "autre"];
 
   return (
-    <Modal open={open} title={t.ops_add_shelter} onClose={onClose} size="md">
-      <div className="flex flex-col gap-4">
-        <Field label={t.ops_shelter_name}>
-          <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} />
-        </Field>
-        <LocationCascade value={loc} onChange={onLoc} />
-        <div>
-          <Field label={t.ops_shelter_city}>
-            {/* Saisie libre AVEC liste de suggestions : le référentiel aide sans
-                interdire — une commune absente doit rester ouvrable. */}
-            <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} list={villesId} maxLength={60} aria-describedby={aideVilleId} />
+    <Modal open={open} title={t.ops_add_shelter} onClose={onClose} size="2xl">
+      <Composer
+        eyebrow={kc.eyebrow_shelter}
+        aside={
+          <>
+            <ComposerPreview>
+              <NodeCard
+                id={kc.new_id}
+                title={nom.trim() || kc.unnamed_shelter}
+                place={lieu || kc.place_pending}
+                status={{ label: a.saturation.ok, signal: "ok" }}
+                insignia={<Insignia size="xs" code={fam.code} title={fam.long} />}
+                meter={{ label: a.card_occupancy, value: 0, signal: "ok", display: pct(0) }}
+                stats={[
+                  { label: a.stat_free, value: n(places), sub: tpl(k.of, { t: n(places) }) },
+                  { label: a.stat_children, value: "—" },
+                  { label: a.stat_staffing, value: staff > 0 ? n(staff) : "—" },
+                ]}
+                note={
+                  supplies === "critical"
+                    ? { label: besoins ? tpl(a.note_rupture, { needs: besoins }) : a.note_rupture_bare, signal: "crit" }
+                    : supplies === "low"
+                      ? { label: besoins ? tpl(a.note_low, { needs: besoins }) : a.note_low_bare, signal: "warn" }
+                      : undefined
+                }
+              />
+            </ComposerPreview>
+            <Preflight items={checks} />
+            {refus && <Refus />}
+            <Actions onClose={onClose} onSubmit={() => void submit()} disabled={!canSubmit} busy={busy} label={t.ops_open_shelter} busyLabel={t.trk_saving} />
+          </>
+        }
+      >
+        <ComposerStep index={1} title={kc.s_identity} hint={kc.s_identity_shelter_hint} done={!!nom.trim()}>
+          <Field label={t.ops_shelter_name}>
+            <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} />
           </Field>
-          <datalist id={villesId}>
-            {cities.map((c) => (
-              <option key={c.v} value={c.v} />
-            ))}
-          </datalist>
-          <p id={aideVilleId} className={aideCls}>
-            {ville.trim() === "" ? t.ops_city_help : connue ? t.ops_city_known : t.ops_city_unknown}
-          </p>
-        </div>
-        <fieldset>
-          <legend className={labelCls}>{m.shelters.kind}</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {(["dur", "tentes"] as const).map((k) => (
-              <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k} className={choixCls(kind === k)}>
-                {k === "dur" ? m.shelters.kind_hard : m.shelters.kind_tent}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        {kind === "dur" ? (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={m.shelters.building}>
-              <select className={inputCls} value={building} onChange={(e) => setBuilding(e.target.value as ShelterBuilding)}>
-                <option value="dedie">{m.shelters.b_dedie}</option>
-                <option value="ecole">{m.shelters.b_ecole}</option>
-                <option value="college">{m.shelters.b_college}</option>
-                <option value="lycee">{m.shelters.b_lycee}</option>
-                <option value="autre">{m.shelters.b_autre}</option>
-              </select>
-            </Field>
-            <Field label={t.ops_capacity}>
-              <input type="number" min={1} inputMode="numeric" className={inputCls} value={capacity} onChange={(e) => setCapacity(Math.max(1, Number(e.target.value) || 0))} />
-            </Field>
-          </div>
-        ) : (
+          <ChoiceTiles
+            label={m.shelters.kind}
+            columns="grid-cols-2"
+            tiles={(["dur", "tentes"] as const).map((v) => ({ value: v, code: a.family[v].code, icon: FAMILY_ICON[v], title: v === "dur" ? m.shelters.kind_hard : m.shelters.kind_tent }))}
+            value={kind}
+            onChange={setKind}
+          />
+        </ComposerStep>
+        <ComposerStep index={2} title={kc.s_place} hint={kc.s_place_hint} done={!!ville.trim()}>
+          <LocationCascade value={loc} onChange={onLoc} />
           <div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label={m.shelters.tents}>
-                <input type="number" min={1} inputMode="numeric" className={inputCls} value={tents} onChange={(e) => setTents(Math.max(1, Number(e.target.value) || 0))} />
-              </Field>
-              <Field label={m.shelters.per_tent}>
-                <input type="number" min={1} inputMode="numeric" className={inputCls} value={perTent} onChange={(e) => setPerTent(Math.max(1, Number(e.target.value) || 0))} />
-              </Field>
-            </div>
-            <p className={`${aideCls} flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5`}>
-              <span>{m.shelters.tent_hint}</span>
-              <span className="shrink-0 font-semibold tabular-nums text-fg">{labelValue(t, m.shelters.derived, n(derived))}</span>
+            <Field label={t.ops_shelter_city}>
+              {/* Saisie libre AVEC liste de suggestions : le référentiel aide sans
+                  interdire — une commune absente doit rester ouvrable. */}
+              <input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} list={villesId} maxLength={60} aria-describedby={aideVilleId} />
+            </Field>
+            <datalist id={villesId}>
+              {cities.map((c) => (
+                <option key={c.v} value={c.v} />
+              ))}
+            </datalist>
+            <p id={aideVilleId} className={aideCls}>
+              {ville.trim() === "" ? t.ops_city_help : connue ? t.ops_city_known : t.ops_city_unknown}
             </p>
           </div>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t.ops_staff}>
-            <input type="number" min={0} inputMode="numeric" className={inputCls} value={staff} onChange={(e) => setStaff(Math.max(0, Number(e.target.value) || 0))} />
+        </ComposerStep>
+        <ComposerStep index={3} title={kc.s_capacity} hint={kind === "tentes" ? kc.s_capacity_tents_hint : kc.s_capacity_hard_hint} done={places > 0}>
+          {kind === "dur" ? (
+            <>
+              <ChoiceTiles
+                label={m.shelters.building}
+                compact
+                columns="grid-cols-2 sm:grid-cols-5"
+                tiles={buildings.map((b) => ({ value: b, title: m.shelters[`b_${b}` as const] }))}
+                value={building}
+                onChange={setBuilding}
+              />
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <Stepper label={t.ops_capacity} value={capacity} onChange={setCapacity} min={1} step={10} presets={[100, 300, 500, 1000]} />
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-1 items-end gap-5 sm:grid-cols-3">
+              <Stepper label={m.shelters.tents} value={tents} onChange={setTents} min={1} presets={[10, 20, 50, 100]} />
+              <Stepper label={m.shelters.per_tent} value={perTent} onChange={setPerTent} min={1} presets={[4, 5, 6, 8]} />
+              <div className="flex h-11 items-center justify-between gap-2 rounded-lg border border-dashed border-line-strong px-3 sm:mb-7">
+                <span className="text-xs text-fg-2">{m.shelters.derived}</span>
+                <span className="font-mono text-lg font-semibold tabular-nums text-sec">{n(places)}</span>
+              </div>
+            </div>
+          )}
+        </ComposerStep>
+        <ComposerStep index={4} last title={kc.s_supply} hint={kc.s_supply_hint} done={staff > 0}>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Stepper label={t.ops_staff} value={staff} onChange={setStaff} presets={[5, 10, 20]} />
+          </div>
+          <ChoiceTiles
+            label={t.ops_supplies}
+            compact
+            columns="grid-cols-1 sm:grid-cols-3"
+            tiles={(["ok", "low", "critical"] as const).map((v) => ({ value: v, title: m.shelters[`sup_${v}` as const], signal: SUPPLY_SIGNAL[v] }))}
+            value={supplies}
+            onChange={setSupplies}
+          />
+          <Field label={t.ops_needs}>
+            <input className={inputCls} value={needs} onChange={(e) => setNeeds(e.target.value)} maxLength={200} placeholder={t.ops_needs_ph} />
           </Field>
-          <Field label={t.ops_supplies}>
-            <select className={inputCls} value={supplies} onChange={(e) => setSupplies(e.target.value as "ok" | "low" | "critical")}>
-              <option value="ok">{m.shelters.sup_ok}</option>
-              <option value="low">{m.shelters.sup_low}</option>
-              <option value="critical">{m.shelters.sup_critical}</option>
-            </select>
-          </Field>
-        </div>
-        <Field label={t.ops_needs}>
-          <input className={inputCls} value={needs} onChange={(e) => setNeeds(e.target.value)} maxLength={200} placeholder={t.ops_needs_ph} />
-        </Field>
-        {refus && <Refus />}
-        <Actions onClose={onClose} onSubmit={() => void submit()} disabled={!canSubmit} busy={busy} label={t.ops_open_shelter} busyLabel={t.trk_saving} />
-      </div>
+        </ComposerStep>
+      </Composer>
     </Modal>
   );
 }

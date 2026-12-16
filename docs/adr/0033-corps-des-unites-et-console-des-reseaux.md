@@ -52,3 +52,23 @@ Civile ? », « que peut fournir la Gendarmerie ? ».
   `?hopital=`, `?abri=`) ouvre directement la fiche.
 - Les repères de besoins sont des ordres de grandeur de planification, pas un
   inventaire : ils se recalculent à chaque mise à jour de la fiche.
+
+## Complément : la création dans la même console
+
+Ajouter une unité, un hôpital ou ouvrir un abri se fait dans un seul
+« compositeur » (`components/console/Composer.tsx`), ouvert par le même bouton
+sur les trois écrans :
+
+- des étapes numérotées sur un rail (identité, implantation, chiffres,
+  compléments), chacune cochée quand elle est complète ;
+- les choix exclusifs en tuiles (corps, catégorie d'établissement, type
+  d'abri, posture, bâtiment, ravitaillement), au clavier comme à la souris ;
+- les nombres au pas (− / + et valeurs rapides), la préparation réglée sur la
+  jauge à graduations ;
+- à côté, l'aperçu de la carte telle qu'elle apparaîtra dans le réseau, puis
+  la liste de ce qui manque avant de créer.
+
+Le corps devient obligatoire dans cette fenêtre (le serveur l'accepte
+toujours absent, pour les unités plus anciennes). Les lits, le personnel et
+les moyens saisis à la création d'un hôpital sont sa première déclaration :
+la fiche ne s'ouvre plus « occupation non déclarée ».

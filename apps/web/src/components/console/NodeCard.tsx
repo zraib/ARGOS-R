@@ -42,12 +42,17 @@ export function NodeCard({
   stats: NodeStat[];
   /** Une ligne d'alerte sous les chiffres (« Relève à prévoir · 3 »). */
   note?: { label: string; signal: Signal };
-  onOpen: () => void;
+  /** Ouvrir la fiche ; absent, la carte est un aperçu (création) : ni cible, ni élément de liste. */
+  onOpen?: () => void;
   /** Nom accessible du geste (« Ouvrir la fiche de … ») ; par défaut le titre. */
   openLabel?: string;
 }) {
+  const Root = onOpen ? "li" : "div";
+  const cadre = onOpen
+    ? "group relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card transition-[border-color,box-shadow,transform] duration-150 ease-out focus-within:border-sec/60 hover:-translate-y-px hover:border-sec/50 hover:shadow-raised motion-reduce:hover:translate-y-0"
+    : "relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card";
   return (
-    <li className="group relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card transition-[border-color,box-shadow,transform] duration-150 ease-out focus-within:border-sec/60 hover:-translate-y-px hover:border-sec/50 hover:shadow-raised motion-reduce:hover:translate-y-0">
+    <Root className={cadre}>
       <span aria-hidden className={`absolute inset-y-0 start-0 w-[3px] ${SIGNAL_EDGE[status.signal]}`} />
       <div className="flex flex-col gap-3 p-3.5 ps-4">
         <div className="flex items-center gap-2">
@@ -63,14 +68,18 @@ export function NodeCard({
 
         <div className="min-w-0">
           <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug text-fg">
-            <button
-              type="button"
-              aria-label={openLabel}
-              onClick={onOpen}
-              className="text-start outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]"
-            >
+            {onOpen ? (
+              <button
+                type="button"
+                aria-label={openLabel}
+                onClick={onOpen}
+                className="text-start outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[rgb(var(--focus))]"
+              >
+                <span dir="auto">{title}</span>
+              </button>
+            ) : (
               <span dir="auto">{title}</span>
-            </button>
+            )}
           </h3>
           {place && (
             <p dir="auto" className="mt-0.5 truncate text-xs text-fg-2 [text-align:match-parent]">
@@ -102,7 +111,7 @@ export function NodeCard({
           </p>
         )}
       </div>
-    </li>
+    </Root>
   );
 }
 
