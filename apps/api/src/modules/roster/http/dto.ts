@@ -7,13 +7,15 @@
 // ============================================================================
 
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
 import {
   MEMBER_STATUSES,
+  PERSON_CATEGORIES,
   ROSTER_LIMITS,
   VEHICLE_KINDS,
   VEHICLE_STATUSES,
   type MemberStatus,
+  type PersonCategory,
   type VehicleKind,
   type VehicleStatus,
 } from "@/modules/roster/domain/roster";
@@ -50,6 +52,25 @@ export class NewMemberDto {
   @IsString()
   @MaxLength(loose(ROSTER_LIMITS.textChars))
   spec?: string;
+
+  @ApiPropertyOptional({ enum: PERSON_CATEGORIES, description: "Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité." })
+  @IsOptional()
+  @IsIn(PERSON_CATEGORIES)
+  category?: PersonCategory;
+
+  @ApiPropertyOptional({ type: [String], maxItems: ROSTER_LIMITS.skills, description: "Compétences et qualifications, sans doublon (casse ignorée)." })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(ROSTER_LIMITS.skills * 2)
+  @IsString({ each: true })
+  @MaxLength(loose(ROSTER_LIMITS.skillChars), { each: true })
+  skills?: string[];
+
+  @ApiPropertyOptional({ maxLength: ROSTER_LIMITS.phoneChars, description: "Téléphone ou poste." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(loose(ROSTER_LIMITS.phoneChars))
+  phone?: string;
 
   @ApiPropertyOptional({ enum: MEMBER_STATUSES, description: "Disponibilité ; `available` par défaut." })
   @IsOptional()
@@ -94,6 +115,25 @@ export class MemberChangeDto {
   @MaxLength(loose(ROSTER_LIMITS.textChars))
   spec?: string;
 
+  @ApiPropertyOptional({ enum: PERSON_CATEGORIES, description: "Catégorie (médecin, paramédical, sauveteur…) ; par défaut, la plus courante de l'entité." })
+  @IsOptional()
+  @IsIn(PERSON_CATEGORIES)
+  category?: PersonCategory;
+
+  @ApiPropertyOptional({ type: [String], maxItems: ROSTER_LIMITS.skills, description: "Compétences et qualifications, sans doublon (casse ignorée)." })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(ROSTER_LIMITS.skills * 2)
+  @IsString({ each: true })
+  @MaxLength(loose(ROSTER_LIMITS.skillChars), { each: true })
+  skills?: string[];
+
+  @ApiPropertyOptional({ maxLength: ROSTER_LIMITS.phoneChars, description: "Téléphone ou poste." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(loose(ROSTER_LIMITS.phoneChars))
+  phone?: string;
+
   @ApiPropertyOptional({ enum: MEMBER_STATUSES })
   @IsOptional()
   @IsIn(MEMBER_STATUSES)
@@ -105,11 +145,11 @@ export class MemberChangeDto {
   @MaxLength(loose(ROSTER_LIMITS.noteChars))
   note?: string;
 
-  @ApiPropertyOptional({ maxLength: 40, description: "Mutation : l'unité (U…) où la personne passe." })
+  @ApiPropertyOptional({ maxLength: 40, description: "Mutation : l'entité de même nature (unité, hôpital, abri, site) où la personne passe." })
   @IsOptional()
   @IsString()
   @MaxLength(40)
-  unitId?: string;
+  holderId?: string;
 }
 
 export class NewVehicleDto {
@@ -118,7 +158,7 @@ export class NewVehicleDto {
   @MaxLength(loose(ROSTER_LIMITS.idChars))
   plate!: string;
 
-  @ApiProperty({ enum: VEHICLE_KINDS, description: "Catégorie : léger, transport, ambulance, engin, citerne, autre." })
+  @ApiProperty({ enum: VEHICLE_KINDS, description: "Catégorie : léger, transport, ambulance, véhicule médicalisé, engin, citerne, bus, embarcation, hélicoptère, autre." })
   @IsIn(VEHICLE_KINDS)
   kind!: VehicleKind;
 
@@ -169,9 +209,9 @@ export class VehicleChangeDto {
   @MaxLength(loose(ROSTER_LIMITS.noteChars))
   note?: string;
 
-  @ApiPropertyOptional({ maxLength: 40, description: "Réaffectation : l'unité (U…) dont le parc reçoit le véhicule." })
+  @ApiPropertyOptional({ maxLength: 40, description: "Réaffectation : l'entité de même nature dont le parc reçoit le véhicule." })
   @IsOptional()
   @IsString()
   @MaxLength(40)
-  unitId?: string;
+  holderId?: string;
 }

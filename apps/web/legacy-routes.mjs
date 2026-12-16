@@ -26,7 +26,9 @@ export const LEGACY_ROUTES = {
   "/analytique": "/anticipation/analytique",
   "/orsec": "/anticipation/orsec",
   "/plans": "/anticipation/plans",
-  "/equipes": "/capacite/unites",
+  "/equipes": "/capacite/opsnet",
+  // Les unités se gèrent dans OPSnet depuis les registres de Capacité (ADR 0032).
+  "/capacite/unites": "/capacite/opsnet",
   "/personnel": "/capacite/personnel",
   "/opsnet": "/capacite/opsnet",
   "/traceurs": "/capacite/traceurs",

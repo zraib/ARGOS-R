@@ -26,6 +26,9 @@ import type { Hospital } from "@/lib/types";
 import { StatTile } from "@/components/ui/StatTile";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
+import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
+import { StaffingSummary } from "@/components/soins/StaffingSummary";
+import { FleetSummary } from "@/components/soins/FleetSummary";
 
 /** Teinte de tuile au palier de charge. */
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
@@ -208,6 +211,8 @@ export function HospitalManagement({ hid }: { hid: string }) {
   const [editing, setEditing] = useState<Ward | null>(null);
   const [adding, setAdding] = useState(false);
   const [confirmDel, setConfirmDel] = useState<Ward | null>(null);
+  // Le personnel nominatif et les véhicules de l'établissement (ADR 0032).
+  useHolderRoster("hospital", hid);
 
   const loadWards = useCallback(async () => {
     const res = await api.getWards(hid);
@@ -233,6 +238,22 @@ export function HospitalManagement({ hid }: { hid: string }) {
       <RespHeader back icon={NAV_ICONS.hospitals} title={m.resp.manage_title} subtitle={`${hosp.nom} — ${hosp.ville}`} />
 
       <CapacityForm hid={hid} onSaved={() => { showToast(m.resp.saved); void loadDomain(); }} />
+
+      {/* Personnel nominatif : le responsable inscrit, met à jour et mute ses
+          soignants ; les équipes formables se lisent au-dessus de la liste. */}
+      <Section title={m.soins.my_staff}>
+        <div className="flex flex-col gap-4">
+          <StaffingSummary kind="hospital" />
+          <MembersPanel />
+        </div>
+      </Section>
+
+      <Section title={m.soins.my_vehicles}>
+        <div className="flex flex-col gap-4">
+          <FleetSummary hospital={hosp} />
+          <VehiclesPanel />
+        </div>
+      </Section>
 
       {/* Hôpitaux de campagne : le serveur dit ce que le compte peut faire
           (déployer, déclarer l'occupation, replier) pour CET établissement. */}

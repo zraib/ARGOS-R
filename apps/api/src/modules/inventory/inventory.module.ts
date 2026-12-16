@@ -45,5 +45,6 @@ import {
     InventoryService,
     InventoryRegistrar,
   ],
+  exports: [InventoryService],
 })
 export class InventoryModule {}

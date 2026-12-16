@@ -71,7 +71,7 @@ describe("structure", () => {
     expect(areaOf("seismic")).toBe("anticipation");
     expect(areaOf("prediction")).toBe("anticipation");
     expect(areaOf("orsec")).toBe("anticipation");
-    for (const k of ["units", "hospitals", "morgue", "equip", "shelters"] as const) expect(areaOf(k), k).toBe("capacite");
+    for (const k of ["opsnet", "hospitals", "shelters", "morgue", "personnel", "equip"] as const) expect(areaOf(k), k).toBe("capacite");
     for (const k of ["mosaic", "incidents", "map", "dispatch", "triage"] as const) expect(areaOf(k), k).toBe("operations");
     for (const k of ["simNrbc", "simFire", "simFlood", "simAir"] as const) expect(areaOf(k), k).toBe("simulation");
     for (const k of ["users", "settings"] as const) expect(areaOf(k), k).toBe("admin");
@@ -88,8 +88,11 @@ describe("structure", () => {
   it("les modules pilotables de l'API gardent leur clé", () => {
     // Ces noms sont ceux de la matrice rôle → fonctionnalités et des
     // interrupteurs servis par l'API : les renommer couperait le lien.
-    for (const k of MODULE_FEATURES) expect(HREF[k], k).toBeDefined();
-    for (const k of FLAGGABLE_KEYS) expect(HREF[k], k).toBeDefined();
+    // Un module a son écran, ou garde celui qui le remplace (les unités → OPSnet).
+    const garde = (k: NavKey) => (k in HREF ? HREF[k as keyof typeof HREF] : NAV_ITEMS.find((it) => it.gate === k)?.href);
+    for (const k of MODULE_FEATURES) expect(garde(k), k).toBeDefined();
+    for (const k of FLAGGABLE_KEYS) expect(garde(k), k).toBeDefined();
+    expect(garde("units")).toBe("/capacite/opsnet");
   });
 });
 

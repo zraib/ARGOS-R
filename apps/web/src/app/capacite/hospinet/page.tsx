@@ -1,7 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+// ============================================================================
+// IRIS — Hospinet : le réseau hospitalier et la gestion de chaque établissement
+//
+// Deux vues (synthèse du réseau, liste des établissements) et la fiche d'un
+// établissement par-dessus la liste. La fiche réunit ce qu'un directeur ou
+// une cellule de crise lit d'un coup d'œil : lits et services, personnel
+// nominatif (et les équipes qu'il permet de former), véhicules, hôpitaux de
+// campagne, engagements en cours sur des incidents ; et les gestes de
+// gestion : modifier les chiffres déclarés, effacer un établissement (le
+// serveur refuse tant qu'il tient quelque chose, et dit quoi).
+// `?hopital=<id>` ouvre directement la fiche d'un établissement (ADR 0032).
+// ============================================================================
+
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
@@ -29,14 +43,32 @@ import { api } from "@/lib/api";
 import type { HospitalKind, MortuaryRecord } from "@/lib/types";
 import { HREF } from "@/lib/nav";
 import { StatTile } from "@/components/ui/StatTile";
+import { MembersPanel, VehiclesPanel } from "@/components/roster/RosterPanels";
+import { EraseEntityButton, useCanErase } from "@/components/registres/EraseEntity";
+import { HolderRosterScope } from "@/components/soins/HolderRosterScope";
+import { StaffingSummary } from "@/components/soins/StaffingSummary";
+import { FleetSummary } from "@/components/soins/FleetSummary";
+import { HolderEngagements, useCanReadEngagements } from "@/components/soins/HolderEngagements";
+import { EditHospitalModal } from "@/components/soins/EditHospitalModal";
+import { useCanEditEntity, useCanReadRoster } from "@/components/soins/rights";
+import { holderEngagements } from "@/lib/soins";
 
-type Tab = "staff" | "beds" | "veh" | "field";
+type Tab = "staff" | "beds" | "veh" | "field" | "eng";
 type Vue = "apercu" | "etabs";
 
 /** Teinte de tuile au palier de charge. */
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
+/** `useSearchParams` demande une frontière de chargement : la page l'enveloppe. */
 export default function HospinetPage() {
+  return (
+    <Suspense fallback={null}>
+      <Hospinet />
+    </Suspense>
+  );
+}
+
+function Hospinet() {
   const t = useDict();
   const m = useModules();
   const s = m.sante;
@@ -59,9 +91,39 @@ export default function HospinetPage() {
   // catégorie et recherche libre les rendent exploitables.
   const [kindFilter, setKindFilter] = useState<HospitalKind | "all">("all");
   const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState(false);
+  // Lien direct vers une fiche : `?hopital=H4`. La fiche ouverte depuis la
+  // liste écrit son lien dans l'adresse (à copier, à envoyer), la fermeture
+  // l'efface.
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const lien = params.get("hopital");
+  useEffect(() => {
+    if (!lien) return;
+    setVue("etabs");
+    setSelHosp(lien);
+  }, [lien, setSelHosp]);
 
   const canManage = role === "superadmin" || role === "admin";
   const hosp = selHosp ? hospitals.find((h) => h.id === selHosp) : null;
+  const canEdit = useCanEditEntity("hospital", hosp?.id);
+  // Un responsable devant l'établissement d'un autre ne lit ni sa liste
+  // nominative ni son parc : les deux onglets disparaissent, la fiche
+  // s'ouvre sur les lits.
+  const canReadRoster = useCanReadRoster("hospital", hosp?.id);
+  const canErase = useCanErase("hospital");
+  const canReadEngagements = useCanReadEngagements();
+  const membres = useArgos((st) => st.holderMembers);
+  const vehicules = useArgos((st) => st.holderVehicles);
+  const board = useArgos((st) => st.engagementsBoard);
+  const loadEngagements = useArgos((st) => st.loadEngagements);
+  // Le registre des engagements, lu à l'ouverture d'une fiche : l'onglet
+  // affiche combien de personnes et de véhicules sont partis.
+  const ficheOuverte = hosp?.id ?? null;
+  useEffect(() => {
+    if (ficheOuverte && canReadEngagements) void loadEngagements();
+  }, [ficheOuverte, canReadEngagements, loadEngagements]);
   // Décès en établissement → site mortuaire : qui peut écrire sur Hospinet
   // le déclare ; les transferts annoncés par cet établissement s'affichent
   // jusqu'à leur réception (registre du service morgue).
@@ -129,6 +191,12 @@ export default function HospinetPage() {
   const open = (id: string) => {
     setTab("staff");
     setSelHosp(id);
+    router.replace(`${pathname}?hopital=${encodeURIComponent(id)}`, { scroll: false });
+  };
+  const fermer = () => {
+    setSelHosp(null);
+    setEditing(false);
+    if (lien) router.replace(pathname, { scroll: false });
   };
 
   return (
@@ -318,9 +386,12 @@ export default function HospinetPage() {
 
       {/* La fiche s'ouvre PAR-DESSUS la liste (ou le classement de l'affecteur) :
           on la referme et l'on retrouve sa recherche là où on l'avait laissée. */}
-      <Modal open={!!hosp} onClose={() => setSelHosp(null)} size="xl" title={hosp?.nom ?? ""}>
+      <Modal open={!!hosp} onClose={fermer} size="xl" title={hosp?.nom ?? ""}>
         {hosp && renderRecord()}
       </Modal>
+      {/* La liste nominative et le parc de l'établissement ouvert. */}
+      {hosp && canReadRoster && <HolderRosterScope kind="hospital" id={hosp.id} />}
+      {hosp && editing && <EditHospitalModal hospital={hosp} onClose={() => setEditing(false)} />}
       {hosp && deathOpen && (
         <HospitalDeathModal hospital={hosp} sites={morgues} records={registry} onClose={() => setDeathOpen(false)} onDone={() => setDeathOpen(false)} />
       )}
@@ -336,6 +407,13 @@ export default function HospinetPage() {
     if (!hosp) return null;
     const { beds } = hospitalDetail(hosp, wardsByHosp[hosp.id], t);
     const fieldCount = fieldHosps.filter((f) => f.hid === hosp.id).length;
+    const aLui = (v: { holderKind: string; holderId: string } | null) => !!v && v.holderKind === "hospital" && v.holderId === hosp.id;
+    const nbPersonnes = aLui(membres) ? membres!.members.length : undefined;
+    const nbVehicules = aLui(vehicules) ? vehicules!.vehicles.length : undefined;
+    const repli: Tab = canReadRoster ? "staff" : "beds";
+    const ongletCourant: Tab =
+      (tab === "eng" && !canReadEngagements) || ((tab === "staff" || tab === "veh") && !canReadRoster) ? repli : tab;
+    const nbEngages = board ? holderEngagements(board.open, "hospital", hosp.id).length : undefined;
     const declare = isReported(hosp);
     const pct = occupancyPct(hosp);
     const level = pct === null ? null : occLevel(pct);
@@ -366,6 +444,19 @@ export default function HospinetPage() {
           {level === null ? <Pill tone="gray" label={s.hn_state_unknown} /> : <Pill tone={LOAD_TONE[level]} label={m.hospinet[occLabelKey(pct!)]} />}
         </div>
 
+        {/* Gestes de gestion : seulement ceux que la matrice permet au compte. */}
+        {(canEdit || canErase) && (
+          <div role="group" aria-label={m.soins.record_actions} className="flex flex-wrap items-center gap-2">
+            {canEdit && (
+              <button type="button" className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]" onClick={() => setEditing(true)}>
+                <Icon path={UI_ICONS.edit} size={14} />
+                {m.soins.edit}
+              </button>
+            )}
+            <EraseEntityButton kind="hospital" id={hosp.id} name={hosp.nom} onErased={fermer} className="ms-auto" />
+          </div>
+        )}
+
         <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {stat(t.beds_total, nf(hosp.lits))}
           {/* Sans déclaration, l'occupation n'est pas connue : « non renseigné ». */}
@@ -377,31 +468,32 @@ export default function HospinetPage() {
 
         {/* Le directeur et son état de connexion — seuls les établissements
             militaires ont un responsable désigné ; sans lui, rien n'est dit. */}
-        <ResponsibleCard kind="hospital" entityId={hosp.id} hideIfNone afterContact={() => setSelHosp(null)} />
+        <ResponsibleCard kind="hospital" entityId={hosp.id} hideIfNone afterContact={fermer} />
 
         <Segmented<Tab>
           label={s.hn_detail_tabs}
-          value={tab}
+          value={ongletCourant}
           onChange={setTab}
           className="self-start"
           options={[
-            { value: "staff", label: t.med_staff },
-            { value: "beds", label: t.beds, count: beds.length },
-            { value: "veh", label: t.vehicles },
-            { value: "field", label: t.field, count: fieldCount },
+            ...(canReadRoster ? [{ value: "staff" as const, label: m.soins.tab_staff, count: nbPersonnes }] : []),
+            { value: "beds" as const, label: t.beds, count: beds.length },
+            ...(canReadRoster ? [{ value: "veh" as const, label: m.soins.tab_vehicles, count: nbVehicules }] : []),
+            { value: "field" as const, label: t.field, count: fieldCount },
+            ...(canReadEngagements ? [{ value: "eng" as const, label: m.soins.tab_engagements, count: nbEngages }] : []),
           ]}
         />
 
-        {/* Personnel : seul l'effectif déclaré sur la fiche est connu — aucune
-            route ne sert encore la liste nominative des soignants. */}
-        {tab === "staff" && (
-          <div className="flex flex-col gap-3">
-            <dl className="grid grid-cols-2 gap-2 sm:max-w-md">{stat(t.staff_declared, nf(hosp.staff))}</dl>
-            <EmptyState label={t.roster_not_provided} />
+        {/* Personnel nominatif de l'établissement (ADR 0032) : l'effectif par
+            catégorie, les équipes formables, puis la liste elle-même. */}
+        {ongletCourant === "staff" && (
+          <div className="flex flex-col gap-4">
+            <StaffingSummary kind="hospital" />
+            <MembersPanel />
           </div>
         )}
 
-        {tab === "beds" &&
+        {ongletCourant === "beds" &&
           (beds.length === 0 ? (
             <EmptyState label={t.wards_none} />
           ) : (
@@ -414,22 +506,21 @@ export default function HospinetPage() {
             </ul>
           ))}
 
-        {/* Véhicules : les nombres déclarés sur la fiche ; ni immatriculations,
-            ni état, ni affectation — aucune route ne les sert encore. */}
-        {tab === "veh" && (
-          <div className="flex flex-col gap-3">
-            <h3 className="surtitre">{t.fleet_declared}</h3>
-            <dl className="grid grid-cols-2 gap-2 sm:max-w-md">
-              {stat(t.lbl_amb, nf(hosp.amb))}
-              {stat(t.lbl_heli, nf(hosp.heli))}
-            </dl>
-            <EmptyState label={t.vehicles_not_provided} />
+        {/* Véhicules : la flotte immatriculée (état, engagement) et la flotte
+            déclarée sur la fiche, qui ne se confondent pas. */}
+        {ongletCourant === "veh" && (
+          <div className="flex flex-col gap-4">
+            <FleetSummary hospital={hosp} />
+            <VehiclesPanel />
           </div>
         )}
 
         {/* Hôpitaux de campagne de l'établissement, tenus par le serveur
             (ADR 0027) : déploiement, occupation déclarée, repli. */}
-        {tab === "field" && <FieldHospitalsPanel hospitalId={hosp.id} />}
+        {ongletCourant === "field" && <FieldHospitalsPanel hospitalId={hosp.id} />}
+
+        {/* Qui, de l'établissement, est parti sur un incident ; libérer. */}
+        {ongletCourant === "eng" && <HolderEngagements kind="hospital" id={hosp.id} name={hosp.nom} />}
 
         {/* Décès en établissement : le corps part vers un site mortuaire,
             réception à confirmer là-bas — la traçabilité commence ici. */}

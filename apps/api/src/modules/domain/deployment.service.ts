@@ -83,6 +83,16 @@ export class DeploymentService {
     this.domain.registerDemoUsage((kind, id) =>
       this.users.list("superadmin").some((u) => u.assignments?.[kind] === id),
     );
+    // Une entité dont un compte a la responsabilité ne se retire pas : le
+    // compte resterait affecté à un identifiant qui n'existe plus, et ne
+    // verrait plus rien (ADR 0032). On change d'abord son affectation.
+    this.domain.registerRemovalGuard((kind, id) => {
+      const accounts = this.users
+        .list("superadmin")
+        .filter((u) => u.assignments?.[kind] === id || (kind === "unit" && u.assignments?.equipment === id))
+        .map((u) => u.matricule);
+      return accounts.length ? `${accounts.length > 1 ? "comptes responsables" : "compte responsable"} (${accounts.join(", ")}) à réaffecter` : undefined;
+    });
   }
 
   /** Postes actuellement déployés sur cette opération, tels que `viewer` peut les voir. */

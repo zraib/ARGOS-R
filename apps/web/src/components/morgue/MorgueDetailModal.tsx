@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
@@ -18,6 +18,16 @@ import { TransferModal } from "@/components/morgue/TransferModal";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import type { MorgueSite, MorgueStatus, MortuaryRecord } from "@/lib/types";
 import { HREF } from "@/lib/nav";
+import { Segmented } from "@/components/ui/Segmented";
+import { MembersPanel, VehiclesPanel } from "@/components/roster/RosterPanels";
+import { HolderRosterScope } from "@/components/soins/HolderRosterScope";
+import { EraseEntityButton, useCanErase } from "@/components/registres/EraseEntity";
+import { StaffingSummary } from "@/components/soins/StaffingSummary";
+import { FleetSummary } from "@/components/soins/FleetSummary";
+import { HolderEngagements, useCanReadEngagements } from "@/components/soins/HolderEngagements";
+import { EditMorgueModal } from "@/components/soins/EditMorgueModal";
+import { useCanEditEntity, useCanReadRoster } from "@/components/soins/rights";
+import { holderEngagements } from "@/lib/soins";
 
 // ============================================================================
 // La fiche complète d'une morgue : nom, identifiant, type (champ mortuaire,
@@ -27,7 +37,17 @@ import { HREF } from "@/lib/nav";
 // puis ses corps, chacun avec sa fiche de présentation et l'heure du décès
 // si elle est connue, sinon « non connue ». Les actions du site sont là :
 // réceptionner, identifier, transférer, voir la chaîne de garde.
+//
+// Depuis l'ADR 0032, la fiche tient aussi le personnel nominatif du site
+// (médecins légistes, techniciens d'identification, agents mortuaires,
+// accompagnement des familles) avec les équipes d'identification formables,
+// ses véhicules (fourgons, camions frigorifiques), ses engagements en cours
+// sur des incidents, et les gestes de gestion : modifier la fiche, effacer
+// le site (le serveur refuse tant qu'il tient des corps, des personnes ou
+// des véhicules, et dit quoi).
 // ============================================================================
+
+type Onglet = "bodies" | "staff" | "veh" | "eng";
 
 const MORGUE_STATUS_TONE: Record<MorgueStatus, Tone> = MORGUE_SITE_TONES;
 
@@ -52,6 +72,24 @@ export function MorgueDetailModal({
   const [detail, setDetail] = useState<MortuaryRecord | null>(null);
   const [identifying, setIdentifying] = useState<MortuaryRecord | null>(null);
   const [transferring, setTransferring] = useState<MortuaryRecord | null>(null);
+  const [onglet, setOnglet] = useState<Onglet>("bodies");
+  const [editing, setEditing] = useState(false);
+  const canEdit = useCanEditEntity("morgue", site.id);
+  const canErase = useCanErase("morgue");
+  const canReadEngagements = useCanReadEngagements();
+  const membres = useArgos((s) => s.holderMembers);
+  const vehicules = useArgos((s) => s.holderVehicles);
+  const board = useArgos((s) => s.engagementsBoard);
+  const loadEngagements = useArgos((s) => s.loadEngagements);
+  // La liste nominative et le parc du site, tant que la fiche est ouverte —
+  // sauf pour le responsable d'un autre site, à qui le serveur les refuse.
+  const canReadRoster = useCanReadRoster("morgue", site.id);
+  useEffect(() => {
+    if (canReadEngagements) void loadEngagements();
+  }, [site.id, canReadEngagements, loadEngagements]);
+  const aLui = (v: { holderKind: string; holderId: string } | null) => !!v && v.holderKind === "morgue" && v.holderId === site.id;
+  const courant: Onglet =
+    (onglet === "eng" && !canReadEngagements) || ((onglet === "staff" || onglet === "veh") && !canReadRoster) ? "bodies" : onglet;
 
   const canWrite = role === "superadmin" || role === "admin" || role === "resp_morgue";
   const corps = sortRegistry(records.filter((r) => r.mid === site.id));
@@ -96,12 +134,21 @@ export function MorgueDetailModal({
           <span className="text-[13px] text-fg-2">
             {levelLabel} · <span className="font-mono text-xs text-fg-3">{site.id}</span>
           </span>
-          {site.ll && (
-            <button type="button" onClick={() => { setMapCenter(site.ll!, 12, site.nom); router.push(HREF.map); }} className={`btn-secondaire ms-auto ${ROW_BTN}`}>
-              <Icon path={NAV_ICONS.map} size={13} />
-              {m.morgue.map}
-            </button>
-          )}
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            {site.ll && (
+              <button type="button" onClick={() => { setMapCenter(site.ll!, 12, site.nom); router.push(HREF.map); }} className={`btn-secondaire ${ROW_BTN}`}>
+                <Icon path={NAV_ICONS.map} size={13} />
+                {m.morgue.map}
+              </button>
+            )}
+            {canEdit && (
+              <button type="button" onClick={() => setEditing(true)} className={`btn-secondaire ${ROW_BTN}`}>
+                <Icon path={UI_ICONS.edit} size={13} />
+                {m.soins.edit}
+              </button>
+            )}
+            {canErase && <EraseEntityButton kind="morgue" id={site.id} name={site.nom} onErased={() => { onClose(); onChanged(); }} />}
+          </div>
         </div>
 
         <section aria-label={m.sante.mg_site_identity} className="rounded-xl border border-line bg-surface-2 p-3 sm:p-4">
@@ -130,12 +177,42 @@ export function MorgueDetailModal({
         {/* Qui tient le site — son responsable, en ligne ou non, joignable. Sans responsable affecté, la carte le dit. */}
         <ResponsibleCard kind="morgue" entityId={site.id} />
 
+        {/* --- les volets de la fiche ------------------------------------------ */}
+        <Segmented<Onglet>
+          label={m.soins.record_tabs}
+          value={courant}
+          onChange={setOnglet}
+          className="self-start"
+          options={[
+            { value: "bodies" as const, label: m.soins.tab_bodies, count: corps.length },
+            ...(canReadRoster
+              ? [
+                  { value: "staff" as const, label: m.soins.tab_staff, count: aLui(membres) ? membres!.members.length : undefined },
+                  { value: "veh" as const, label: m.soins.tab_vehicles, count: aLui(vehicules) ? vehicules!.vehicles.length : undefined },
+                ]
+              : []),
+            ...(canReadEngagements
+              ? [{ value: "eng" as const, label: m.soins.tab_engagements, count: board ? holderEngagements(board.open, "morgue", site.id).length : undefined }]
+              : []),
+          ]}
+        />
+
+        {courant === "staff" && (
+          <div className="flex flex-col gap-4">
+            <StaffingSummary kind="morgue" />
+            <MembersPanel />
+          </div>
+        )}
+        {courant === "veh" && (
+          <div className="flex flex-col gap-4">
+            <FleetSummary />
+            <VehiclesPanel />
+          </div>
+        )}
+        {courant === "eng" && <HolderEngagements kind="morgue" id={site.id} name={site.nom} />}
+
         {/* --- les corps : une fiche de présentation par dossier ------------------ */}
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-fg">{m.morgue.bodies}</h3>
-          <span className="rounded-full bg-surface-3 px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">{corps.length}</span>
-        </div>
-        {corps.length === 0 ? (
+        {courant === "bodies" && (corps.length === 0 ? (
           <EmptyState label={m.morgue.no_record} />
         ) : (
           <ul className="flex flex-col gap-2">
@@ -188,9 +265,11 @@ export function MorgueDetailModal({
               );
             })}
           </ul>
-        )}
+        ))}
       </div>
 
+      {canReadRoster && <HolderRosterScope kind="morgue" id={site.id} />}
+      {editing && <EditMorgueModal site={site} onClose={() => setEditing(false)} onSaved={onChanged} />}
       {detail && <RecordDetailModal record={detail} sites={morgues} onClose={() => setDetail(null)} />}
       {identifying && <IdentifyModal record={identifying} onClose={() => setIdentifying(null)} onDone={() => { setIdentifying(null); onChanged(); }} />}
       {transferring && <TransferModal record={transferring} sites={morgues} records={records} onClose={() => setTransferring(null)} onDone={() => { setTransferring(null); onChanged(); }} />}

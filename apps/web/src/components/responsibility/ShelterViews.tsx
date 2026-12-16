@@ -2,6 +2,8 @@
 
 // Vues « Ma responsabilité » pour l'ABRI : tableau de bord + gestion.
 // Écriture via PATCH /shelters/:id, route cantonnée (@RequireScope("shelter")).
+// Le tableau de bord porte aussi le personnel qui tient l'abri et ses
+// véhicules (ADR 0032).
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -16,6 +18,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import {
   FIELD, FormError, Gauge, HINT, LABEL, Loading, RespHeader, Section, loadLevel, type LoadLevel,
 } from "@/components/responsibility/Shared";
+import { RosterSection } from "@/components/entites/RosterSection";
 
 /** Abri tel que servi par l'API (GET /shelters). */
 export interface Shelter {
@@ -126,6 +129,9 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
           <p dir="auto" className="min-w-0 flex-1 basis-40 text-[13px] text-fg [text-align:match-parent]">{shelter.needs || "—"}</p>
         </div>
       </Section>
+
+      {/* Les équipes qui tiennent l'abri et ses véhicules (ADR 0032). */}
+      <RosterSection kind="shelter" id={sid} />
     </section>
   );
 }

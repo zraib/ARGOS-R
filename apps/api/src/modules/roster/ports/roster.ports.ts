@@ -2,7 +2,7 @@
 // IRIS — ports de la liste nominative et du parc de véhicules : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { RosterState } from "@/modules/roster/domain/roster";
+import type { HolderKind, RosterState } from "@/modules/roster/domain/roster";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
 export interface RosterStore {
@@ -18,24 +18,28 @@ export interface RosterDirectory {
 }
 export const ROSTER_DIRECTORY = Symbol("ROSTER_DIRECTORY");
 
-/** Une unité de la station : son nom et l'effectif qu'elle déclare. */
-export interface RosterUnit {
+/** Une entité de la station : sa nature, son nom et l'effectif qu'elle déclare. */
+export interface RosterHolder {
+  kind: HolderKind;
   id: string;
   name: string;
+  /** Effectif déclaré par la fiche de l'entité (un nombre). */
   declared: number;
+  /** Ville, pour situer l'entité dans une recherche. */
+  city: string;
 }
 
-/** Les unités, tenues par le domaine. */
-export interface RosterUnits {
-  find(unitId: string): RosterUnit | undefined;
-  /** Toutes les unités (destinations d'une mutation ou d'une réaffectation). */
-  list(): RosterUnit[];
+/** Les entités, tenues par le domaine. */
+export interface RosterHolders {
+  find(kind: HolderKind, id: string): RosterHolder | undefined;
+  /** Les entités d'une nature (destinations d'une mutation), ou toutes. */
+  list(kind?: HolderKind): RosterHolder[];
 }
-export const ROSTER_UNITS = Symbol("ROSTER_UNITS");
+export const ROSTER_HOLDERS = Symbol("ROSTER_HOLDERS");
 
 /** Prévient les postes ouverts qu'une liste ou un parc a changé. */
 export interface RosterEvents {
-  changed(unitIds: string[]): void;
+  changed(holderIds: string[]): void;
 }
 export const ROSTER_EVENTS = Symbol("ROSTER_EVENTS");
 

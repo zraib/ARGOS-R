@@ -1,12 +1,17 @@
 // ============================================================================
-// IRIS — la liste nominative et le parc de véhicules enregistrés avec l'état
-// des modules (`state_snapshots` en base, ou le fichier `roster.json`).
+// IRIS — la liste nominative et le parc de véhicules dans l'instantané persistant
+//
+// Démonstration (`SEED_DEMO_DATA=on`) : chaque version du jeu est semée une
+// fois — une station qui avait la première (les unités) reçoit la seconde
+// (hôpitaux, abris, sites mortuaires) à la montée de version. Démonstration
+// coupée : les fiches qui en restent sont retirées, celles des opérateurs
+// gardées.
 // ============================================================================
 
 import { demoDataEnabled, logDemoRemovals, noteDemoRemoval } from "@/common/demo-data";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { restoreRosterState, type RosterState } from "@/modules/roster/domain/roster";
-import { demoRosterState, withoutDemo } from "@/modules/roster/infrastructure/demo-roster";
+import { ROSTER_DEMO_VERSION, demoRosterState, topUpDemo, withoutDemo } from "@/modules/roster/infrastructure/demo-roster";
 import type { RosterStore } from "@/modules/roster/ports/roster.ports";
 
 const NAME = "roster";
@@ -19,7 +24,12 @@ export class SnapshotRosterStore implements RosterStore {
     const demo = demoDataEnabled();
     if (raw === null) return demo ? demoRosterState(this.now()) : restoreRosterState(null);
     const state = restoreRosterState(raw);
-    if (demo) return state;
+    if (demo) {
+      if (state.demoVersion >= ROSTER_DEMO_VERSION) return state;
+      const topped = topUpDemo(state, this.now());
+      this.save(topped);
+      return topped;
+    }
     const { state: kept, removed } = withoutDemo(state);
     if (removed.members + removed.vehicles > 0) {
       const lines: string[] = [];

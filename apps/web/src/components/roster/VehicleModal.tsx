@@ -1,11 +1,13 @@
 "use client";
 
 // ============================================================================
-// IRIS — la fiche d'un véhicule du parc d'une unité (ADR 0026)
+// IRIS — la fiche d'un véhicule du parc d'une entité (ADR 0026, 0032)
 //
-// Sans véhicule : l'inscription. Avec : ses champs, son état, son parc (un
-// autre parc le réaffecte), le retrait, et l'historique de ses gestes. Un
-// compte qui ne peut pas modifier voit la fiche en lecture seule.
+// Sans véhicule : l'inscription. Avec : ses champs, son état, son entité (une
+// autre entité de même nature le réaffecte), le retrait, son engagement en
+// cours et l'historique de ses gestes. Un véhicule engagé garde son état, son
+// entité et sa place jusqu'à la libération. Un compte qui ne peut pas modifier
+// voit la fiche en lecture seule.
 // ============================================================================
 
 import { useId, useState } from "react";
@@ -27,7 +29,7 @@ import {
   type VehicleView,
   type VehiclesView,
 } from "@/lib/roster";
-import { HistoryList, VehicleStatusPill, failureText } from "@/components/roster/RosterParts";
+import { EngagementNote, HistoryList, VehicleStatusPill, failureText } from "@/components/roster/RosterParts";
 import { Champ } from "@/components/roster/MemberModal";
 
 export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; vehicle: VehicleView | null; onClose: () => void }) {
@@ -39,7 +41,7 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
   const remove = useArgos((s) => s.removeVehicle);
   const showToast = useArgos((s) => s.showToast);
 
-  const [draft, setDraft] = useState<VehicleDraft>(() => vehicleDraftOf(view.unitId, vehicle ?? undefined));
+  const [draft, setDraft] = useState<VehicleDraft>(() => vehicleDraftOf(view.holderId, vehicle));
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [retrait, setRetrait] = useState(false);
@@ -50,6 +52,7 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
   const problem = vehicleProblem(draft, autres);
   const change = vehicle ? vehicleChangeBody(vehicle, draft) : null;
   const pret = problem === null && (nouveau || change !== null);
+  const engaged = vehicle?.engagement ?? null;
 
   const edit = (patch: Partial<VehicleDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -67,12 +70,12 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
     const res = nouveau ? await add(newVehicleBody(draft)) : await update(vehicle.id, change!);
     setBusy(false);
     if (!res.ok) {
-      setErreur(failureText(res.reason, r, "vehicles"));
+      setErreur(failureText(res.reason, r, "vehicles", res.message));
       return;
     }
     const plate = draft.plate.trim().toUpperCase();
-    const unite = view.units.find((u) => u.unitId === draft.unitId)?.name ?? draft.unitId;
-    showToast(nouveau ? tpl(r.added_vehicle, { plate }) : change?.unitId ? tpl(r.moved_vehicle, { plate, unit: unite }) : tpl(r.saved_vehicle, { plate }));
+    const entite = view.holders.find((h) => h.id === draft.holderId)?.name ?? draft.holderId;
+    showToast(nouveau ? tpl(r.added_vehicle, { plate }) : change?.holderId ? tpl(r.moved_vehicle, { plate, unit: entite }) : tpl(r.saved_vehicle, { plate }));
     onClose();
   };
 
@@ -83,7 +86,7 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
     const res = await remove(vehicle.id);
     setBusy(false);
     if (!res.ok) {
-      setErreur(failureText(res.reason, r, "vehicles"));
+      setErreur(failureText(res.reason, r, "vehicles", res.message));
       return;
     }
     showToast(r.removed_vehicle);
@@ -95,6 +98,8 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
   return (
     <Modal open title={nouveau ? r.add_vehicle : tpl(r.vehicle_title, { plate: vehicle.plate })} onClose={fermer} size="md">
       <div className="flex flex-col gap-5">
+        {engaged && <EngagementNote engagement={engaged} locked={editable} />}
+
         {!editable && vehicle && (
           <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
             <Champ label={r.col_plate} value={vehicle.plate} mono />
@@ -104,6 +109,7 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
             </div>
             <Champ label={r.col_kind} value={r.vehicle_kind[vehicle.kind]} />
             <Champ label={r.col_model} value={vehicle.model || "—"} />
+            <div className="col-span-2"><Champ label={r.f_holder[view.holderKind]} value={view.holders.find((h) => h.id === vehicle.holderId)?.name ?? view.holderName} /></div>
             {vehicle.note && <div className="col-span-2"><Champ label={r.col_note} value={vehicle.note} /></div>}
           </dl>
         )}
@@ -140,7 +146,7 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
               </div>
               <div>
                 <label htmlFor={`${uid}-status`} className={LABEL}>{r.col_vstatus}</label>
-                <select id={`${uid}-status`} className={FIELD} value={draft.status} onChange={(e) => edit({ status: e.target.value as VehicleDraft["status"] })}>
+                <select id={`${uid}-status`} className={FIELD} value={draft.status} disabled={!!engaged} onChange={(e) => edit({ status: e.target.value as VehicleDraft["status"] })}>
                   {VEHICLE_STATUSES.map((s) => (
                     <option key={s} value={s}>{r.vehicle_status[s]}</option>
                   ))}
@@ -148,10 +154,10 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
               </div>
               {!nouveau && (
                 <div className="sm:col-span-2">
-                  <label htmlFor={`${uid}-unit`} className={LABEL}>{r.f_unit_vehicle}</label>
-                  <select id={`${uid}-unit`} className={FIELD} value={draft.unitId} onChange={(e) => edit({ unitId: e.target.value })}>
-                    {view.units.map((u) => (
-                      <option key={u.unitId} value={u.unitId}>{u.name}</option>
+                  <label htmlFor={`${uid}-holder`} className={LABEL}>{r.f_holder[view.holderKind]}</label>
+                  <select id={`${uid}-holder`} className={FIELD} value={draft.holderId} disabled={!!engaged} onChange={(e) => edit({ holderId: e.target.value })}>
+                    {view.holders.map((h) => (
+                      <option key={h.id} value={h.id}>{h.city ? `${h.name} — ${h.city}` : h.name}</option>
                     ))}
                   </select>
                   <p className={HINT}>{r.hint_transfer_vehicle}</p>
@@ -166,7 +172,7 @@ export function VehicleModal({ view, vehicle, onClose }: { view: VehiclesView; v
             {indice && <p className={`${HINT} mt-0`}>{indice}</p>}
             {erreur && !retrait && <FieldError>{erreur}</FieldError>}
             <div className="flex flex-wrap items-center justify-end gap-2">
-              {!nouveau && view.canRemove && !retrait && (
+              {!nouveau && view.canRemove && !retrait && !engaged && (
                 <button
                   type="button"
                   className="btn-discret me-auto text-sm text-red-700 dark:text-danger-400 max-lg:min-h-[44px]"

@@ -326,7 +326,10 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Partial<Record<Role, Cell
  * la matrice.
  */
 const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Partial<Record<Role, Cell>>> = {
-  dispatch: { admin: V, tacom: AMV, bluecell: AMV, opcom: AMV },
+  // Engager des personnes, des véhicules ou du matériel sur un incident passe
+  // par `dispatch` (ADR 0032) : la Cellule Verte, qui tient la logistique,
+  // engage et libère comme le commandement et la Cellule Bleue.
+  dispatch: { admin: V, tacom: AMV, bluecell: AMV, opcom: AMV, greencell: AMV },
   triage: { admin: V, tacom: V, bluecell: AMV, resp_morgue: V },
   ics: { admin: V, tacom: V, bluecell: AMV },
   // Relevé des dommages : ce sont les agents sur le terrain qui évaluent les
@@ -337,7 +340,10 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Partial<Record<Role, Cell
   damage: { admin: V, tacom: V, bluecell: V, resp_unit: AMV },
   orsec: { admin: V, strategic: V, tacom: AMV, opcom: AMV },
   plans: { admin: V, strategic: V, tacom: V, opcom: AMV },
-  personnel: { admin: V, greencell: AMV, resp_unit: V },
+  // La recherche du personnel (ADR 0032) sert à engager : ceux qui engagent
+  // (OPCOM, TACOM, Cellule Bleue) la lisent. Tenir les listes reste à la
+  // Cellule Verte et aux responsables d'entité.
+  personnel: { admin: V, opcom: V, tacom: V, bluecell: V, greencell: AMV, resp_unit: V },
   workorders: { admin: V, greencell: AMV, resp_equipment: AMV },
   seismic: { admin: V, strategic: V, tacom: V, bluecell: V, opcom: V, wali: V, place_arme: V },
   audit: { admin: V, strategic: V },
@@ -503,6 +509,12 @@ export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = Obje
 export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string }[] = [
   // Relevé des dommages par les agents sur le terrain (ADR 0019).
   { id: "2026-12-15-resp_unit-damage", role: "resp_unit", feature: "damage" },
+  // Recherche du personnel ouverte à ceux qui engagent, file du répartiteur à
+  // la cellule verte qui engage les moyens de santé (ADR 0032).
+  { id: "2026-12-16-opcom-personnel", role: "opcom", feature: "personnel" },
+  { id: "2026-12-16-tacom-personnel", role: "tacom", feature: "personnel" },
+  { id: "2026-12-16-bluecell-personnel", role: "bluecell", feature: "personnel" },
+  { id: "2026-12-16-greencell-dispatch", role: "greencell", feature: "dispatch" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

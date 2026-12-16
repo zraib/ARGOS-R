@@ -2,7 +2,9 @@
 
 // Vues « Ma responsabilité » pour l'UNITÉ : tableau de bord + gestion.
 // L'unité est résolue depuis la portée ABAC ; toute écriture passe par
-// PATCH /units/:id, route cantonnée côté API (@RequireScope("unit")).
+// PATCH /units/:id, route cantonnée côté API (@RequireScope("unit")). Le
+// tableau de bord porte aussi la liste nominative et le parc de véhicules de
+// l'unité (ADR 0032).
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -21,6 +23,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { StatTile } from "@/components/ui/StatTile";
 import { CapabilityList, CapabilityPicker } from "@/components/units/CapabilityPicker";
 import { unitFormInitial, type UnitFormState } from "@/components/responsibility/formState";
+import { RosterSection } from "@/components/entites/RosterSection";
 
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
 
@@ -100,6 +103,9 @@ export function UnitDashboard({ uid, children }: { uid: string; children?: React
           {myIncidents.length === 0 ? <EmptyState label={m.resp.no_incident} /> : <IncidentRows items={myIncidents} />}
         </Section>
       </div>
+
+      {/* La liste nominative et le parc de véhicules de l'unité (ADR 0026, 0032). */}
+      <RosterSection kind="unit" id={uid} />
     </section>
   );
 }

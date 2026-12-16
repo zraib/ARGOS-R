@@ -1622,6 +1622,136 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "panic"
     ]
   },
+  "CardEngagement": {
+    "description": "L'engagement en cours d'une fiche sur un incident.",
+    "type": "object",
+    "properties": {
+      "engagementId": {
+        "type": "string",
+        "description": "`AF-n` : l'engagement tenu par le registre des engagements."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "incidentLabel": {
+        "type": "string"
+      },
+      "mission": {
+        "type": "string",
+        "description": "Mission confiée, en clair (« Renfort PMA », « Équipe de déblaiement »)."
+      },
+      "since": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "engagementId",
+      "incidentId",
+      "incidentLabel",
+      "mission",
+      "since",
+      "by",
+      "byName"
+    ]
+  },
+  "CardEngagementFacts": {
+    "description": "L'engagement en cours d'une fiche.",
+    "type": "object",
+    "properties": {
+      "engagementId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "incidentLabel": {
+        "type": "string"
+      },
+      "mission": {
+        "type": "string"
+      },
+      "since": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "engagementId",
+      "incidentId",
+      "incidentLabel",
+      "mission",
+      "since",
+      "by",
+      "byName"
+    ]
+  },
+  "CardEvent": {
+    "description": "Un geste de l'historique d'une fiche.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "added",
+          "changed",
+          "engaged",
+          "released",
+          "status",
+          "transferred"
+        ]
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      },
+      "fromName": {
+        "type": "string"
+      },
+      "toName": {
+        "type": "string"
+      },
+      "fields": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "incidentLabel": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "at",
+      "by",
+      "byName"
+    ]
+  },
   "Casualties": {
     "description": "Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;\nles deux autres disent la victime PRINCIPALE d'un incident qui ne fait pas\nde « blessés » au sens propre : infectés pour une épidémie, contaminés pour\nun incident NRBC ou industriel. L'assistant de déclaration les saisit.",
     "type": "object",
@@ -2777,6 +2907,216 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canEngage"
     ]
   },
+  "EngagementView": {
+    "description": "Un engagement tel que l'écran le reçoit : avec sa durée et l'alerte de relève.",
+    "allOf": [
+      {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "`AF-n`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "stock",
+              "vehicle"
+            ]
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "released"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Nom de la personne, immatriculation, désignation du matériel — tels qu'à l'engagement."
+          },
+          "resourceId": {
+            "type": "string",
+            "description": "`PE-n`, `VH-n` ou `EQ-n`."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Fonction et spécialité, modèle, catégorie du matériel."
+          },
+          "holderKind": {
+            "type": "string",
+            "enum": [
+              "hospital",
+              "morgue",
+              "shelter",
+              "unit"
+            ]
+          },
+          "holderId": {
+            "type": "string"
+          },
+          "holderName": {
+            "type": "string"
+          },
+          "incidentLabel": {
+            "type": "string"
+          },
+          "mission": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number",
+            "description": "Quantité de matériel ; 1 pour une personne ou un véhicule."
+          },
+          "assignedAt": {
+            "type": "string"
+          },
+          "assignedBy": {
+            "type": "string"
+          },
+          "assignedByName": {
+            "type": "string"
+          },
+          "releasedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "releasedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "releasedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "back": {
+            "type": "string",
+            "nullable": true,
+            "description": "Disponibilité ou état au retour (personne, véhicule)."
+          },
+          "returned": {
+            "type": "number",
+            "nullable": true,
+            "description": "Matériel rentré au parc (le reste est consommé)."
+          },
+          "releaseNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "incidentId",
+          "status",
+          "label",
+          "resourceId",
+          "detail",
+          "holderKind",
+          "holderId",
+          "holderName",
+          "incidentLabel",
+          "mission",
+          "qty",
+          "assignedAt",
+          "assignedBy",
+          "assignedByName",
+          "releasedAt",
+          "releasedBy",
+          "releasedByName",
+          "back",
+          "returned",
+          "releaseNote"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "number",
+            "description": "Heures depuis l'engagement (ouvert) ou durée de l'engagement (clos)."
+          },
+          "relief": {
+            "type": "boolean",
+            "description": "Ouvert depuis plus de `reliefHours` : relève à prévoir."
+          },
+          "incidentOpen": {
+            "type": "boolean",
+            "description": "L'incident est-il encore ouvert ? (Un engagement ouvert sur un incident clos est à libérer.)"
+          }
+        },
+        "required": [
+          "hours",
+          "relief",
+          "incidentOpen"
+        ]
+      }
+    ]
+  },
+  "EngagementsBoardView": {
+    "description": "Le registre des engagements.",
+    "type": "object",
+    "properties": {
+      "open": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EngagementView"
+        },
+        "description": "Ouverts, les plus anciens d'abord (la relève d'abord)."
+      },
+      "released": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EngagementView"
+        },
+        "description": "Clos, les plus récents d'abord (au plus 300)."
+      },
+      "last": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Le dernier geste : les engagements ouverts ou clos par lui."
+      },
+      "canAssign": {
+        "type": "boolean"
+      },
+      "canRelease": {
+        "type": "boolean"
+      },
+      "reliefHours": {
+        "type": "number",
+        "description": "Seuil de relève, en heures."
+      },
+      "incidents": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IncidentFacts"
+        },
+        "description": "Les incidents ouverts que le compte voit (destinations d'un engagement)."
+      },
+      "holders": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HolderFacts"
+        },
+        "description": "Les entités de la station (nommer, filtrer)."
+      }
+    },
+    "required": [
+      "open",
+      "released",
+      "last",
+      "canAssign",
+      "canRelease",
+      "reliefHours",
+      "incidents",
+      "holders"
+    ]
+  },
   "EquipCondition": {
     "type": "string",
     "enum": [
@@ -3608,6 +3948,66 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "persistence"
     ]
   },
+  "HolderFacts": {
+    "description": "Une entité de la station : de quoi la nommer et la situer.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "city": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "name",
+      "city"
+    ]
+  },
+  "HolderRef": {
+    "description": "Une entité de la station, pour nommer celle où l'on mute une fiche.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "city": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "id",
+      "name",
+      "city"
+    ]
+  },
   "Hospital": {
     "type": "object",
     "properties": {
@@ -4405,6 +4805,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "cascades"
     ]
   },
+  "IncidentFacts": {
+    "description": "Ce que le registre sait d'un incident.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "open": {
+        "type": "boolean"
+      },
+      "type": {
+        "type": "string"
+      },
+      "sev": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "label",
+      "open",
+      "type",
+      "sev",
+      "region"
+    ]
+  },
   "IncidentNotice": {
     "description": "L'incident déclaré dans la région d'un wali, d'une place d'armes ou d'un\nresponsable d'établissement. Elle porte de quoi l'afficher ET de quoi\ncentrer la carte sans rien recharger.",
     "type": "object",
@@ -4880,6 +5312,65 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "resetRequestedAt"
     ]
   },
+  "MeansDirectoryView": {
+    "description": "La recherche des moyens.",
+    "type": "object",
+    "properties": {
+      "vehicles": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/VehicleCard"
+        }
+      },
+      "stock": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/StockEntry"
+        }
+      },
+      "open": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EngagementView"
+        },
+        "description": "Les engagements ouverts de véhicules et de matériel."
+      },
+      "canAssign": {
+        "type": "boolean"
+      },
+      "canRelease": {
+        "type": "boolean"
+      },
+      "reliefHours": {
+        "type": "number",
+        "description": "Seuil de relève, en heures."
+      },
+      "incidents": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IncidentFacts"
+        },
+        "description": "Les incidents ouverts que le compte voit (destinations d'un engagement)."
+      },
+      "holders": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HolderFacts"
+        },
+        "description": "Les entités de la station (nommer, filtrer)."
+      }
+    },
+    "required": [
+      "vehicles",
+      "stock",
+      "open",
+      "canAssign",
+      "canRelease",
+      "reliefHours",
+      "incidents",
+      "holders"
+    ]
+  },
   "Member": {
     "type": "object",
     "properties": {
@@ -4938,7 +5429,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt": {
         "type": "string"
       },
-      "unitId": {
+      "holderKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "holderId": {
         "type": "string"
       },
       "matricule": {
@@ -4947,11 +5447,44 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom": {
         "type": "string"
       },
+      "category": {
+        "type": "string",
+        "enum": [
+          "command",
+          "forensic",
+          "logistics",
+          "medical",
+          "paramedical",
+          "rescue",
+          "social",
+          "support",
+          "technical"
+        ]
+      },
       "fonction": {
         "type": "string"
       },
       "spec": {
         "type": "string"
+      },
+      "skills": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon."
+      },
+      "phone": {
+        "type": "string"
+      },
+      "engagement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardEngagement"
+          }
+        ],
+        "nullable": true,
+        "description": "Engagement en cours ; `null` quand la fiche est libre."
       }
     },
     "required": [
@@ -4962,26 +5495,40 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "status",
       "createdAt",
       "updatedAt",
-      "unitId",
+      "holderKind",
+      "holderId",
       "matricule",
       "nom",
+      "category",
       "fonction",
-      "spec"
+      "spec",
+      "skills",
+      "phone",
+      "engagement"
     ]
   },
   "MembersView": {
-    "description": "La liste nominative d'une unité.",
+    "description": "La liste nominative d'une entité.",
     "type": "object",
     "properties": {
-      "unitId": {
+      "holderKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "holderId": {
         "type": "string"
       },
-      "unitName": {
+      "holderName": {
         "type": "string"
       },
       "declared": {
         "type": "number",
-        "description": "L'effectif que l'unité déclare (un nombre, tenu par la fiche de l'unité)."
+        "description": "L'effectif que l'entité déclare (un nombre, tenu par sa fiche)."
       },
       "members": {
         "type": "array",
@@ -4990,12 +5537,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Par disponibilité (déployés d'abord), puis par nom."
       },
-      "units": {
+      "holders": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/UnitRef"
+          "$ref": "#/components/schemas/HolderRef"
         },
-        "description": "Les unités de la station, triées par nom (destinations d'une mutation)."
+        "description": "Les entités de même nature, triées par nom (destinations d'une mutation)."
       },
       "canAdd": {
         "type": "boolean"
@@ -5008,11 +5555,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
-      "unitId",
-      "unitName",
+      "holderKind",
+      "holderId",
+      "holderName",
       "declared",
       "members",
-      "units",
+      "holders",
       "canAdd",
       "canEdit",
       "canRemove"
@@ -5720,6 +6268,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName": {
         "type": "string"
       },
+      "qty": {
+        "type": "number",
+        "description": "Quantité déplacée, toujours positive (pour une correction : l'écart)."
+      },
       "type": {
         "type": "string",
         "enum": [
@@ -5756,10 +6308,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "unitName": {
         "type": "string"
-      },
-      "qty": {
-        "type": "number",
-        "description": "Quantité déplacée, toujours positive (pour une correction : l'écart)."
       },
       "delta": {
         "type": "number",
@@ -5799,6 +6347,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidentId",
       "by",
       "byName",
+      "qty",
       "type",
       "cause",
       "itemId",
@@ -5806,7 +6355,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "cat",
       "unitId",
       "unitName",
-      "qty",
       "delta",
       "stockAfter",
       "toUnitId",
@@ -6542,6 +7090,64 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at"
     ]
   },
+  "PeopleDirectoryView": {
+    "description": "La recherche du personnel.",
+    "type": "object",
+    "properties": {
+      "people": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PersonCard"
+        },
+        "description": "Toutes les personnes que le compte peut lire, par nom."
+      },
+      "open": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EngagementView"
+        },
+        "description": "Les engagements ouverts de personnes."
+      },
+      "restricted": {
+        "type": "boolean",
+        "description": "Le compte ne lit que son entité (Responsable Unité)."
+      },
+      "canAssign": {
+        "type": "boolean"
+      },
+      "canRelease": {
+        "type": "boolean"
+      },
+      "reliefHours": {
+        "type": "number",
+        "description": "Seuil de relève, en heures."
+      },
+      "incidents": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/IncidentFacts"
+        },
+        "description": "Les incidents ouverts que le compte voit (destinations d'un engagement)."
+      },
+      "holders": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HolderFacts"
+        },
+        "description": "Les entités de la station (nommer, filtrer)."
+      }
+    },
+    "required": [
+      "people",
+      "open",
+      "restricted",
+      "canAssign",
+      "canRelease",
+      "reliefHours",
+      "incidents",
+      "holders"
+    ]
+  },
   "PermissionName": {
     "description": "Une permission (`fonctionnalité:action`).",
     "type": "string",
@@ -6761,6 +7367,173 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "driver",
       "modules"
+    ]
+  },
+  "PersonCard": {
+    "description": "Une personne de la station (sans son historique).",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "category": {
+        "$ref": "#/components/schemas/PersonCategoryName"
+      },
+      "fonction": {
+        "type": "string"
+      },
+      "spec": {
+        "type": "string"
+      },
+      "skills": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "phone": {
+        "type": "string"
+      },
+      "status": {
+        "$ref": "#/components/schemas/PersonStatusName"
+      },
+      "id": {
+        "type": "string"
+      },
+      "holderKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "holderId": {
+        "type": "string"
+      },
+      "holderName": {
+        "type": "string"
+      },
+      "holderCity": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "engagement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardEngagementFacts"
+          }
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "matricule",
+      "grade",
+      "nom",
+      "category",
+      "fonction",
+      "spec",
+      "skills",
+      "phone",
+      "status",
+      "id",
+      "holderKind",
+      "holderId",
+      "holderName",
+      "holderCity",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "engagement"
+    ]
+  },
+  "PersonCategoryName": {
+    "type": "string",
+    "enum": [
+      "command",
+      "forensic",
+      "logistics",
+      "medical",
+      "paramedical",
+      "rescue",
+      "social",
+      "support",
+      "technical"
+    ]
+  },
+  "PersonProfileView": {
+    "description": "La fiche d'une personne : elle, son histoire, ses engagements.",
+    "type": "object",
+    "properties": {
+      "person": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PersonCard"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "history": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardEvent"
+                }
+              }
+            },
+            "required": [
+              "history"
+            ]
+          }
+        ]
+      },
+      "engagements": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EngagementView"
+        },
+        "description": "Ses engagements, du plus récent au plus ancien."
+      },
+      "canAssign": {
+        "type": "boolean"
+      },
+      "canRelease": {
+        "type": "boolean"
+      },
+      "reliefHours": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "person",
+      "engagements",
+      "canAssign",
+      "canRelease",
+      "reliefHours"
+    ]
+  },
+  "PersonStatusName": {
+    "type": "string",
+    "enum": [
+      "available",
+      "deployed",
+      "rest",
+      "unavailable"
     ]
   },
   "PlanEvent": {
@@ -7863,6 +8636,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "enum": [
           "added",
           "changed",
+          "engaged",
+          "released",
           "status",
           "transferred"
         ]
@@ -7878,14 +8653,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "from": {
         "type": "string",
-        "description": "`status` : la disponibilité ou l'état d'avant et d'après."
+        "description": "`status`, `released` : la disponibilité ou l'état d'avant et d'après."
       },
       "to": {
         "type": "string"
       },
       "fromName": {
         "type": "string",
-        "description": "`transferred` : les noms des unités de départ et d'arrivée."
+        "description": "`transferred` : les noms des entités de départ et d'arrivée."
       },
       "toName": {
         "type": "string"
@@ -7896,6 +8671,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "type": "string"
         },
         "description": "`changed` : les champs modifiés."
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "`engaged`, `released` : l'incident."
+      },
+      "incidentLabel": {
+        "type": "string"
       }
     },
     "required": [
@@ -8630,6 +9412,51 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "redirection",
       "flux6h",
       "stockCritique"
+    ]
+  },
+  "StockEntry": {
+    "description": "Un article de parc avec ce qui en est engagé.",
+    "type": "object",
+    "properties": {
+      "engaged": {
+        "type": "number",
+        "description": "Quantité actuellement sortie pour des incidents (engagements ouverts)."
+      },
+      "id": {
+        "type": "string"
+      },
+      "desig": {
+        "type": "string"
+      },
+      "cat": {
+        "type": "string"
+      },
+      "cond": {
+        "type": "string"
+      },
+      "unitId": {
+        "type": "string"
+      },
+      "unitName": {
+        "type": "string"
+      },
+      "stock": {
+        "type": "number"
+      },
+      "threshold": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "engaged",
+      "id",
+      "desig",
+      "cat",
+      "cond",
+      "unitId",
+      "unitName",
+      "stock",
+      "threshold"
     ]
   },
   "SubIncident": {
@@ -10007,22 +10834,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll"
     ]
   },
-  "UnitRef": {
-    "description": "Une unité de la station, pour nommer celle où l'on mute une fiche.",
-    "type": "object",
-    "properties": {
-      "unitId": {
-        "type": "string"
-      },
-      "name": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "unitId",
-      "name"
-    ]
-  },
   "UpdatedProfile": {
     "description": "Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo.",
     "type": "object",
@@ -10051,6 +10862,150 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "deleted"
     ]
   },
+  "VehicleCard": {
+    "description": "Un véhicule de la station (sans son historique).",
+    "type": "object",
+    "properties": {
+      "plate": {
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/VehicleKindName"
+      },
+      "model": {
+        "type": "string"
+      },
+      "status": {
+        "$ref": "#/components/schemas/VehicleStatusName"
+      },
+      "id": {
+        "type": "string"
+      },
+      "holderKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "holderId": {
+        "type": "string"
+      },
+      "holderName": {
+        "type": "string"
+      },
+      "holderCity": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "engagement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardEngagementFacts"
+          }
+        ],
+        "nullable": true
+      }
+    },
+    "required": [
+      "plate",
+      "kind",
+      "model",
+      "status",
+      "id",
+      "holderKind",
+      "holderId",
+      "holderName",
+      "holderCity",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "engagement"
+    ]
+  },
+  "VehicleKindName": {
+    "type": "string",
+    "enum": [
+      "ambulance",
+      "boat",
+      "bus",
+      "engineering",
+      "helicopter",
+      "light",
+      "medical",
+      "other",
+      "tanker",
+      "truck"
+    ]
+  },
+  "VehicleProfileView": {
+    "description": "La fiche d'un véhicule : lui, son histoire, ses engagements.",
+    "type": "object",
+    "properties": {
+      "vehicle": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/VehicleCard"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "history": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardEvent"
+                }
+              }
+            },
+            "required": [
+              "history"
+            ]
+          }
+        ]
+      },
+      "engagements": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/EngagementView"
+        }
+      },
+      "canAssign": {
+        "type": "boolean"
+      },
+      "canRelease": {
+        "type": "boolean"
+      },
+      "reliefHours": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "vehicle",
+      "engagements",
+      "canAssign",
+      "canRelease",
+      "reliefHours"
+    ]
+  },
+  "VehicleStatusName": {
+    "type": "string",
+    "enum": [
+      "available",
+      "engaged",
+      "maintenance",
+      "out_of_service"
+    ]
+  },
   "VehicleView": {
     "type": "object",
     "properties": {
@@ -10071,8 +11026,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "ambulance",
+          "boat",
+          "bus",
           "engineering",
+          "helicopter",
           "light",
+          "medical",
           "other",
           "tanker",
           "truck"
@@ -10093,8 +11052,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt": {
         "type": "string"
       },
-      "unitId": {
+      "holderKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "holderId": {
         "type": "string"
+      },
+      "engagement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardEngagement"
+          }
+        ],
+        "nullable": true,
+        "description": "Engagement en cours ; `null` quand la fiche est libre."
       },
       "plate": {
         "type": "string"
@@ -10111,19 +11088,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "status",
       "createdAt",
       "updatedAt",
-      "unitId",
+      "holderKind",
+      "holderId",
+      "engagement",
       "plate",
       "model"
     ]
   },
   "VehiclesView": {
-    "description": "Le parc de véhicules d'une unité.",
+    "description": "Le parc de véhicules d'une entité.",
     "type": "object",
     "properties": {
-      "unitId": {
+      "holderKind": {
+        "type": "string",
+        "enum": [
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "holderId": {
         "type": "string"
       },
-      "unitName": {
+      "holderName": {
         "type": "string"
       },
       "vehicles": {
@@ -10133,10 +11121,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Par état (engagés d'abord), puis par immatriculation."
       },
-      "units": {
+      "holders": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/UnitRef"
+          "$ref": "#/components/schemas/HolderRef"
         }
       },
       "canAdd": {
@@ -10150,10 +11138,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
-      "unitId",
-      "unitName",
+      "holderKind",
+      "holderId",
+      "holderName",
       "vehicles",
-      "units",
+      "holders",
       "canAdd",
       "canEdit",
       "canRemove"

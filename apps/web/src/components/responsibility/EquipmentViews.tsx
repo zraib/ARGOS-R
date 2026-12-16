@@ -7,10 +7,18 @@
 // Sous l'inventaire, le parc de véhicules nommés (/units/:unitId/vehicles,
 // ADR 0026) : le responsable du parc n'ouvre pas la liste des unités, c'est
 // donc ici qu'il inscrit et suit ses véhicules.
+// Entre les deux, le matériel du parc sorti sur des incidents (ADR 0032), lu
+// dans la recherche des moyens : le chef de parc sait ce qui doit rentrer, et
+// depuis quand (relève due, incident clos).
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { labelValue } from "@/lib/i18n/format";
+import { labelValue, tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { hoursLabel } from "@/lib/registres";
+import { NO_ENGAGEMENTS_FILTER, openMeansEngagements } from "@/lib/materiel";
+import { FlagPill } from "@/components/materiel/MaterielParts";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
@@ -42,7 +50,7 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
   const [editing, setEditing] = useState<EquipItem | null>(null);
   const [adding, setAdding] = useState(false);
   const [confirmDel, setConfirmDel] = useState<EquipItem | null>(null);
-  const vehicles = useArgos((s) => s.unitVehicles);
+  const vehicles = useArgos((s) => s.holderVehicles);
   useUnitRoster(unitId);
 
   const load = useCallback(async () => {
@@ -129,7 +137,9 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
         )}
       </Section>
 
-      <Section title={t.vehicles} count={vehicles?.unitId === unitId ? vehicles.vehicles.length : undefined}>
+      <ParkOut unitId={unitId} />
+
+      <Section title={t.vehicles} count={vehicles?.holderId === unitId && vehicles.holderKind === "unit" ? vehicles.vehicles.length : undefined}>
         <VehiclesPanel />
       </Section>
 
@@ -156,6 +166,57 @@ export function EquipmentPark({ unitId, children }: { unitId: string; children?:
         </div>
       </Modal>
     </section>
+  );
+}
+
+/**
+ * Le matériel du parc engagé sur des incidents, le plus ancien d'abord. En
+ * lecture : la libération appartient à qui conduit l'incident ; un lien mène
+ * aux engagements de Moyens et équipement.
+ */
+function ParkOut({ unitId }: { unitId: string }) {
+  const m = useModules();
+  const d = m.materiel;
+  const fmt = useFormat();
+  const dir = useArgos((s) => s.meansDir);
+  const status = useArgos((s) => s.meansStatus);
+  const permissions = useArgos((s) => s.permissions);
+  const loadMeans = useArgos((s) => s.loadMeans);
+  useEffect(() => {
+    void loadMeans();
+  }, [loadMeans, permissions]);
+  const rows = useMemo(
+    () => (dir ? openMeansEngagements(dir.open, { ...NO_ENGAGEMENTS_FILTER, kind: "stock" }).filter((e) => e.holderId === unitId) : []),
+    [dir, unitId],
+  );
+  if (status === "denied" || !dir) return null;
+  return (
+    <Section title={d.park_out_title} count={rows.length}>
+      {rows.length === 0 ? (
+        <EmptyState label={d.park_out_empty} />
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {rows.map((e) => (
+            <li key={e.id} className={ROW}>
+              <div className="min-w-0 flex-1 basis-40">
+                <p dir="auto" className="break-words text-[13px] font-semibold text-fg [text-align:match-parent]">
+                  <bdi>{tpl(d.park_out_row, { qty: String(e.qty), item: e.label, incident: e.incidentLabel })}</bdi>
+                </p>
+                <p className="mt-0.5 text-xs text-fg-3">
+                  {fmt.dayTime(e.assignedAt)} · {hoursLabel(e.hours, m.registres.hours)}
+                  {e.mission && <> · <bdi>{e.mission}</bdi></>}
+                </p>
+              </div>
+              <FlagPill engagement={e} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/capacite/moyens?vue=engagements" className="btn-discret mt-2 self-start text-sm max-lg:min-h-[44px]">
+        <Icon path={UI_ICONS.target} size={14} />
+        {d.park_open}
+      </Link>
+    </Section>
   );
 }
 

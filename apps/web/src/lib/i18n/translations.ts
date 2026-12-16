@@ -710,9 +710,7 @@ export interface Dict {
   grp_veille: string;
   grp_prevision: string;
   grp_planification: string;
-  grp_forces: string;
-  grp_sante: string;
-  grp_soutien: string;
+  grp_ressources: string;
   grp_responsabilites: string;
   grp_incidents: string;
   grp_conduite: string;

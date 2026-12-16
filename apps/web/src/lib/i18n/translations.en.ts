@@ -213,7 +213,7 @@ export const EN_DICT: Dict = {
     trk_last_seen: "Last contact", trk_never_seen: "Never seen since declaration",
     trk_sats: "sat.",
     // OPSnet — operational network (units + shelters)
-    nav_opsnet: "OPSnet", nav_morgue: "Morgue service", lg_morgues: "Mortuary sites", 
+    nav_opsnet: "OPSnet", nav_morgue: "Mortuaries", lg_morgues: "Mortuary sites", 
     ops_tab_overview: "Overview", ops_tab_units: "Units", ops_tab_shelters: "Shelters",
     ops_kpi_units: "Network units", ops_kpi_available: "Deployable strength",
     ops_kpi_shelters: "Open shelters", 
@@ -346,5 +346,5 @@ export const EN_DICT: Dict = {
     cl_first_aid: "First aid", cl_fire_fight: "Firefighting", cl_non_fire: "Non-fire response", cl_special: "Special hazards", cl_isolation_advice: "Isolation and evacuation", cl_idlh: "IDLH", cl_flash: "Flash point",
     // --- quatre sections : accueil, aires et groupes de la navigation ---
     label_value: "{l}: {v}",
-    nav_home: "Home", nav_inc_list: "Incident register", nav_watch: "Watch", nav_prediction: "AI prediction", nav_capacity: "Overview", nav_mosaic: "Mosaic", nav_simulators: "Simulators", nav_sim_nrbc: "CBRN plume", nav_sim_fire: "Wildfire", nav_sim_flood: "Floods", nav_sim_air: "Air traffic", nav_admin: "Administration", nav_admin_home: "Overview", sec_anticipation: "Anticipation", sec_capacite: "Capacity", sec_operations: "Operations", sec_simulation: "Simulation", grp_veille: "Seismic activity", grp_prevision: "Prediction", grp_planification: "ORSEC plan", grp_forces: "Forces", grp_sante: "Health", grp_soutien: "Support and shelter", grp_responsabilites: "Responsibilities", grp_incidents: "Incidents", grp_conduite: "Conduct of operations", grp_suivi: "Follow-up and reports", grp_liaison: "Liaison", grp_scenarios: "Scenarios", grp_referentiels: "Reference", grp_comptes: "Accounts and settings",
+    nav_home: "Home", nav_inc_list: "Incident register", nav_watch: "Watch", nav_prediction: "AI prediction", nav_capacity: "Overview", nav_mosaic: "Mosaic", nav_simulators: "Simulators", nav_sim_nrbc: "CBRN plume", nav_sim_fire: "Wildfire", nav_sim_flood: "Floods", nav_sim_air: "Air traffic", nav_admin: "Administration", nav_admin_home: "Overview", sec_anticipation: "Anticipation", sec_capacite: "Capacity", sec_operations: "Operations", sec_simulation: "Simulation", grp_veille: "Seismic activity", grp_prevision: "Prediction", grp_planification: "ORSEC plan", grp_ressources: "Resources", grp_responsabilites: "Responsibilities", grp_incidents: "Incidents", grp_conduite: "Conduct of operations", grp_suivi: "Follow-up and reports", grp_liaison: "Liaison", grp_scenarios: "Scenarios", grp_referentiels: "Reference", grp_comptes: "Accounts and settings",
   };

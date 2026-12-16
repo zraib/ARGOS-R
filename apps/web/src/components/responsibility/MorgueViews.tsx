@@ -22,6 +22,9 @@ import {
   BlockTitle, DT, DVI_TONES, FIELD, FormError, Gauge, HINT, IconButton, LABEL, Loading, MORGUE_SITE_TONES, RespHeader, ROW, Section,
   choiceCls, loadLevel, type LoadLevel,
 } from "@/components/responsibility/Shared";
+import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
+import { StaffingSummary } from "@/components/soins/StaffingSummary";
+import { FleetSummary } from "@/components/soins/FleetSummary";
 import { DVI_SAMPLES, DVI_STATUSES, type DviSample, type DviStatus, type MorgueSite, type MortuaryRecord } from "@/lib/types";
 import { IdentifyModal } from "@/components/morgue/IdentifyModal";
 import { SignatureField } from "@/components/morgue/SignatureField";
@@ -190,6 +193,8 @@ export function MorgueManagement({ mid }: { mid: string }) {
   const [admitting, setAdmitting] = useState(false);
   const [editing, setEditing] = useState<MortuaryRecord | null>(null);
   const [identifying, setIdentifying] = useState<MortuaryRecord | null>(null);
+  // Le personnel nominatif et les véhicules du site (ADR 0032).
+  useHolderRoster("morgue", mid);
   if (!site) return <Loading />;
   const receptionner = async (r: MortuaryRecord) => {
     const res = await api.receiveBody(mid, r.id);
@@ -203,6 +208,22 @@ export function MorgueManagement({ mid }: { mid: string }) {
       <RespHeader back icon={NAV_ICONS.morgue} title={m.resp.manage_morgue} subtitle={`${site.nom} — ${site.ville}`} />
 
       <SiteForm site={site} onSaved={() => { showToast(m.resp.saved); reload(); }} />
+
+      {/* Personnel nominatif du site : légistes, techniciens d'identification,
+          agents, accompagnement des familles ; les équipes DVI formables. */}
+      <Section title={m.soins.my_staff}>
+        <div className="flex flex-col gap-4">
+          <StaffingSummary kind="morgue" />
+          <MembersPanel />
+        </div>
+      </Section>
+
+      <Section title={m.soins.my_vehicles}>
+        <div className="flex flex-col gap-4">
+          <FleetSummary />
+          <VehiclesPanel />
+        </div>
+      </Section>
 
       <Section
         title={m.resp.g_register}

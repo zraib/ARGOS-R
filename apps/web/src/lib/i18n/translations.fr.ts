@@ -213,7 +213,7 @@ export const FR_DICT: Dict = {
     trk_last_seen: "Dernier contact il y a", trk_never_seen: "Jamais vu depuis sa déclaration",
     trk_sats: "sat.",
     // OPSnet — réseau opérationnel (unités + abris)
-    nav_opsnet: "OPSnet", nav_morgue: "Service morgue", lg_morgues: "Sites mortuaires", 
+    nav_opsnet: "OPSnet", nav_morgue: "Morgues", lg_morgues: "Sites mortuaires", 
     ops_tab_overview: "Vue d'ensemble", ops_tab_units: "Unités", ops_tab_shelters: "Abris",
     ops_kpi_units: "Unités du réseau", ops_kpi_available: "Effectif engageable",
     ops_kpi_shelters: "Abris ouverts", 
@@ -347,5 +347,5 @@ export const FR_DICT: Dict = {
     cl_first_aid: "Premiers secours", cl_fire_fight: "Lutte contre l'incendie", cl_non_fire: "Intervention hors incendie", cl_special: "Dangers particuliers", cl_isolation_advice: "Isolement et évacuation", cl_idlh: "IDLH", cl_flash: "Point d'éclair",
     // --- quatre sections : accueil, aires et groupes de la navigation ---
     label_value: "{l} : {v}",
-    nav_home: "Accueil", nav_inc_list: "Registre des incidents", nav_watch: "Veille", nav_prediction: "Prédiction IA", nav_capacity: "Vue d'ensemble", nav_mosaic: "Mosaïque", nav_simulators: "Simulateurs", nav_sim_nrbc: "Panache NRBC", nav_sim_fire: "Feux de forêt", nav_sim_flood: "Crues et inondations", nav_sim_air: "Trafic aérien", nav_admin: "Administration", nav_admin_home: "Vue d'ensemble", sec_anticipation: "Anticipation", sec_capacite: "Capacité", sec_operations: "Opérations", sec_simulation: "Simulation", grp_veille: "Sismicité", grp_prevision: "Prédiction", grp_planification: "Plan ORSEC", grp_forces: "Forces", grp_sante: "Santé", grp_soutien: "Soutien et accueil", grp_responsabilites: "Responsabilités", grp_incidents: "Incidents", grp_conduite: "Conduite", grp_suivi: "Suivi et comptes rendus", grp_liaison: "Liaison", grp_scenarios: "Scénarios", grp_referentiels: "Référentiels", grp_comptes: "Comptes et réglages",
+    nav_home: "Accueil", nav_inc_list: "Registre des incidents", nav_watch: "Veille", nav_prediction: "Prédiction IA", nav_capacity: "Vue d'ensemble", nav_mosaic: "Mosaïque", nav_simulators: "Simulateurs", nav_sim_nrbc: "Panache NRBC", nav_sim_fire: "Feux de forêt", nav_sim_flood: "Crues et inondations", nav_sim_air: "Trafic aérien", nav_admin: "Administration", nav_admin_home: "Vue d'ensemble", sec_anticipation: "Anticipation", sec_capacite: "Capacité", sec_operations: "Opérations", sec_simulation: "Simulation", grp_veille: "Sismicité", grp_prevision: "Prédiction", grp_planification: "Plan ORSEC", grp_ressources: "Ressources", grp_responsabilites: "Responsabilités", grp_incidents: "Incidents", grp_conduite: "Conduite", grp_suivi: "Suivi et comptes rendus", grp_liaison: "Liaison", grp_scenarios: "Scénarios", grp_referentiels: "Référentiels", grp_comptes: "Comptes et réglages",
   };

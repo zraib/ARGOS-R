@@ -10,6 +10,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { FieldHospitalsService } from "@/modules/field-hospitals/application/field-hospitals.service";
 import { FieldHospitalsController } from "@/modules/field-hospitals/http/field-hospitals.controller";
 import { DomainParents, RealtimeFieldEvents, SystemClock, UsersDirectory } from "@/modules/field-hospitals/infrastructure/adapters";
+import { FieldHospitalsRegistrar } from "@/modules/field-hospitals/infrastructure/registrar";
 import { SnapshotFieldStore } from "@/modules/field-hospitals/infrastructure/snapshot-field.store";
 import { FIELD_CLOCK, FIELD_DIRECTORY, FIELD_EVENTS, FIELD_PARENTS, FIELD_STORE } from "@/modules/field-hospitals/ports/field-hospitals.ports";
 
@@ -27,6 +28,7 @@ import { FIELD_CLOCK, FIELD_DIRECTORY, FIELD_EVENTS, FIELD_PARENTS, FIELD_STORE 
     },
     { provide: FIELD_CLOCK, useClass: SystemClock },
     FieldHospitalsService,
+    FieldHospitalsRegistrar,
   ],
   exports: [FieldHospitalsService],
 })

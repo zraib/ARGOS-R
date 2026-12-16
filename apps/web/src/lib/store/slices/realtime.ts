@@ -219,14 +219,23 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           // Un mouvement de stock a été inscrit : même règle. Les stocks des
           // articles, eux, arrivent avec l'événement du domaine (catalogue).
           if (get().inventoryBoard) void get().loadInventory();
+          if (get().meansStatus === "ready") void get().loadMeans();
           return;
         }
         if (e.kind === "roster") {
-          // La liste nominative ou le parc d'unités a changé : la fiche ouverte
-          // se relit si son unité est de celles-là.
-          const unitIds = (e.data as { unitIds?: string[] }).unitIds ?? [];
-          const open = get().rosterUnit;
-          if (open && unitIds.includes(open)) void get().loadRoster();
+          // La liste nominative ou le parc d'une entité a changé : la fiche
+          // ouverte se relit si son entité est de celles-là, et les
+          // recherches du personnel et des moyens déjà ouvertes aussi.
+          const holderIds = (e.data as { holderIds?: string[] }).holderIds ?? [];
+          const open = get().rosterHolder;
+          if (open && holderIds.includes(open.id)) void get().loadRoster();
+          get().refreshDirectories();
+          return;
+        }
+        if (e.kind === "engagements") {
+          // Quelqu'un a engagé ou libéré : le registre et les recherches
+          // ouvertes se relisent (les fiches arrivent avec « roster »).
+          get().refreshDirectories();
           return;
         }
         if (e.kind === "fieldHospitals") {

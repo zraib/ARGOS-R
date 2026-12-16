@@ -8,6 +8,7 @@
 // ============================================================================
 
 import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
+import { removalOutcome } from "@/modules/domain/http/removal";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { AdmitBodyDto, CreateEquipDto, CreateMorgueDto, CreateUnitDto, DeployMobileMorgueDto, TransferBodyDto, UpdateEquipDto, UpdateMorgueDto, UpdateMortuaryRecordDto, CreateShelterDto, UpdateShelterDto, UpdateUnitDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
@@ -59,6 +60,17 @@ export class ResourcesController {
     return u;
   }
 
+  @Delete("units/:id")
+  @ApiReturns("Ok")
+  @RequirePermission("units:archive")
+  @ApiOperation({
+    summary: "Retirer une unité du réseau (audité) — seulement vide et libre",
+    description: "409 tant qu'elle est déployée ou engagée sur un incident ouvert, qu'elle tient des personnes, des véhicules ou du matériel, ou qu'un compte en est responsable ; le message dit tout ce qui reste à faire.",
+  })
+  async removeUnit(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    return removalOutcome(await this.domain.removeEntity("unit", id, user.username), "Unité", id);
+  }
+
   // --- abris ----------------------------------------------------------------
 
   @Get("shelters")
@@ -92,6 +104,17 @@ export class ResourcesController {
     const sh = this.domain.updateShelter(id, dto);
     if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
     return sh;
+  }
+
+  @Delete("shelters/:id")
+  @ApiReturns("Ok")
+  @RequirePermission("shelters:archive")
+  @ApiOperation({
+    summary: "Fermer et retirer un abri (audité) — seulement vide",
+    description: "409 tant qu'il héberge quelqu'un, qu'il tient des personnes ou des véhicules, ou qu'un compte en est responsable.",
+  })
+  async removeShelter(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    return removalOutcome(await this.domain.removeEntity("shelter", id, user.username), "Abri", id);
   }
 
   // --- parc d'équipement -----------------------------------------------------
@@ -166,6 +189,17 @@ export class ResourcesController {
     const m = this.domain.updateMorgue(id, dto);
     if (!m) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
     return m;
+  }
+
+  @Delete("morgues/:id")
+  @ApiReturns("Ok")
+  @RequirePermission("morgue:archive")
+  @ApiOperation({
+    summary: "Retirer un site mortuaire (audité) — seulement vide",
+    description: "409 tant qu'il tient des corps au registre, qu'une morgue mobile est déployée, qu'il est engagé sur un incident ouvert, qu'il tient des personnes ou des véhicules, ou qu'un compte en est responsable.",
+  })
+  async removeMorgue(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    return removalOutcome(await this.domain.removeEntity("morgue", id, user.username), "Site mortuaire", id);
   }
 
   @Get("morgues/:id/records")

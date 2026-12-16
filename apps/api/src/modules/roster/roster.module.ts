@@ -1,5 +1,5 @@
 // ============================================================================
-// IRIS — module de la liste nominative et du parc de véhicules des unités (voir domain/roster.ts)
+// IRIS — module de la liste nominative et du parc de véhicules des entités (voir domain/roster.ts)
 // ============================================================================
 
 import { Module } from "@nestjs/common";
@@ -9,19 +9,19 @@ import { IamModule } from "@/modules/iam/iam.module";
 import { UsersService } from "@/modules/iam/users.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { RosterService } from "@/modules/roster/application/roster.service";
-import { RosterController } from "@/modules/roster/http/roster.controller";
-import { DomainUnits, RealtimeRosterEvents, SystemClock, UsersDirectory } from "@/modules/roster/infrastructure/adapters";
+import { ROSTER_CONTROLLERS } from "@/modules/roster/http/roster.controller";
+import { DomainHolders, RealtimeRosterEvents, SystemClock, UsersDirectory } from "@/modules/roster/infrastructure/adapters";
 import { RosterRegistrar } from "@/modules/roster/infrastructure/registrar";
 import { SnapshotRosterStore } from "@/modules/roster/infrastructure/snapshot-roster.store";
-import { ROSTER_CLOCK, ROSTER_DIRECTORY, ROSTER_EVENTS, ROSTER_STORE, ROSTER_UNITS } from "@/modules/roster/ports/roster.ports";
+import { ROSTER_CLOCK, ROSTER_DIRECTORY, ROSTER_EVENTS, ROSTER_HOLDERS, ROSTER_STORE } from "@/modules/roster/ports/roster.ports";
 
 @Module({
   imports: [IamModule, DomainModule],
-  controllers: [RosterController],
+  controllers: ROSTER_CONTROLLERS,
   providers: [
     { provide: ROSTER_STORE, useFactory: () => new SnapshotRosterStore() },
     { provide: ROSTER_DIRECTORY, useFactory: (users: UsersService) => new UsersDirectory(users), inject: [UsersService] },
-    { provide: ROSTER_UNITS, useFactory: (domain: DomainService) => new DomainUnits(domain), inject: [DomainService] },
+    { provide: ROSTER_HOLDERS, useFactory: (domain: DomainService) => new DomainHolders(domain), inject: [DomainService] },
     {
       provide: ROSTER_EVENTS,
       useFactory: (rt?: RealtimeService) => new RealtimeRosterEvents(rt),

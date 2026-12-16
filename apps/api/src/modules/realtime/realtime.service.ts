@@ -50,8 +50,10 @@ export type RealtimeEvent =
   | { kind: "dispatch" }
   /** Le journal des mouvements de stock a changé (mouvement inscrit) : les écrans qui le montrent le relisent. */
   | { kind: "inventory" }
-  /** La liste nominative ou le parc de véhicules d'unités a changé (fiche inscrite, modifiée, mutée, retirée) : les écrans qui montrent ces unités relisent ce qu'ils voient. */
-  | { kind: "roster"; unitIds: string[] }
+  /** La liste nominative ou le parc de véhicules d'entités (unités, hôpitaux, abris, sites mortuaires) a changé (fiche inscrite, modifiée, mutée, engagée, libérée, retirée) : les écrans qui montrent ces entités relisent ce qu'ils voient. */
+  | { kind: "roster"; holderIds: string[] }
+  /** Le registre des engagements a changé (personnes, véhicules ou matériel engagés sur un incident, ou libérés) : les écrans qui le montrent relisent. */
+  | { kind: "engagements" }
   /** Les hôpitaux de campagne d'établissements ont changé (déployé, modifié, replié, rouvert, retiré) : les écrans relisent le réseau, et la fiche de ces établissements s'ils l'ont ouverte. */
   | { kind: "fieldHospitals"; hospitalIds: string[] }
   /** Les mouvements de transport ont changé (inscrit, modifié, parti, point de situation, arrivé, annulé) : les écrans relisent ceux qu'ils voient. */

@@ -131,7 +131,10 @@ for (const tag of tags) {
   for (const { verbe, chemin, op } of ops) {
     total++;
     const cle = `${verbe} ${chemin}`;
-    const a = acces.get(cle);
+    // Un contrôleur fabriqué (mêmes routes pour plusieurs natures d'entité)
+    // ne se lit pas dans l'AST : il déclare sa permission dans le contrat
+    // (`x-permission`), à côté de sa garde.
+    const a = acces.get(cle) ?? (typeof op["x-permission"] === "string" ? { acces: `\`${op["x-permission"]}\`` } : undefined);
     const accesTexte = a?.acces ?? "**non retrouvé dans les contrôleurs**";
     if (!a || a.acces.startsWith("**sans")) sansGarde.push(cle);
     const resume = (op.summary ?? op.description ?? "").replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { SectionLanding } from "@/components/sections/SectionLanding";
 import { Icon } from "@/components/ui/Icon";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -13,14 +13,18 @@ import { DISPO_FILL, dispoLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { ETAT_FOND, ETAT_TEXTE, etatSaturation, useNombre, type Etat } from "@/components/opsnet/OpsnetParts";
+import { isFree } from "@/lib/registres";
 
 // ============================================================================
 // Accueil de la section Capacité — « que puis-je engager maintenant ? »
 //
-// Huit tuiles, une par famille de moyens. Chacune dit ce qui reste LIBRE sur ce
-// qui existe, avec une jauge dont la longueur est ce rapport : pleine, tout est
-// disponible ; presque vide, il ne reste rien à engager. La tuile mène à
-// l'écran qui détaille son chiffre.
+// Dix tuiles, rangées comme les six registres du menu (OPSnet, Hospinet,
+// Morgues, Abris, Personnel, Moyens et équipement). Chacune dit ce qui reste
+// LIBRE sur ce qui existe, avec une jauge dont la longueur est ce rapport :
+// pleine, tout est disponible ; presque vide, il ne reste rien à engager. La
+// tuile mène à l'écran qui détaille son chiffre. Les personnes et les véhicules
+// viennent des deux recherches de la station (ADR 0032), lues seulement par un
+// rôle qui en a le droit.
 //
 // RIEN N'EST INVENTÉ. Une station qui n'a rien déclaré ne montre pas « 0 sur 0 » :
 // la tuile dit qu'il n'y a rien encore. Un établissement qui n'a pas déclaré
@@ -80,6 +84,8 @@ function useTuiles(): Tuile[] {
   const morgues = useArgos((s) => s.morgues);
   const shelters = useArgos((s) => s.catalog.shelters);
   const equipment = useArgos((s) => s.catalog.equipment);
+  const peopleDir = useArgos((s) => s.peopleDir);
+  const meansDir = useArgos((s) => s.meansDir);
 
   return useMemo((): Tuile[] => {
     // --- forces : unités et effectif, par disponibilité -----------------------
@@ -137,8 +143,21 @@ function useTuiles(): Tuile[] {
     const horsService = equipment.filter((e) => e.cond === "oos").length;
     const stocksEtat: Etat = sousSeuil > 0 || horsService > 0 ? "tendu" : "ok";
 
+    // --- registres nominatifs : personnes et véhicules libres -----------------
+    // Libre = disponible ET sans engagement (la règle du serveur pour engager).
+    const gens = peopleDir?.people ?? [];
+    const gensLibres = gens.filter(isFree).length;
+    const gensEngages = gens.filter((p) => p.engagement).length;
+    const releves = (peopleDir?.open ?? []).filter((e) => e.relief).length;
+    const gensEtat = etatSaturation(taux(gens.length - gensLibres, gens.length));
+    const parc = meansDir?.vehicles ?? [];
+    const parcLibres = parc.filter(isFree).length;
+    const parcEngages = parc.filter((v) => v.engagement).length;
+    const parcArret = parc.filter((v) => v.status === "maintenance" || v.status === "out_of_service").length;
+    const parcEtat = etatSaturation(taux(parc.length - parcLibres, parc.length));
+
     return [
-      { key: "units", nav: "units", icon: NAV_ICONS.units, label: o.units, vide: o.units_empty, mesure: units.length > 0 ? repartition((k) => par(k).length, units.length, t.ops_deployed) : null },
+      { key: "units", nav: "opsnet", icon: NAV_ICONS.units, label: o.units, vide: o.units_empty, mesure: units.length > 0 ? repartition((k) => par(k).length, units.length, t.ops_deployed) : null },
       { key: "strength", nav: "opsnet", icon: KPI_ICONS.personnel, label: o.strength, vide: o.strength_empty, mesure: effTotal > 0 ? repartition(eff, effTotal, o.strength_deployed) : null },
       { key: "beds", nav: "hospitals", icon: UI_ICONS.beds, label: o.beds, vide: sansLits, mesure: litsTot > 0 ? soins(litsLibres, litsTot, litsOcc) : null },
       {
@@ -201,6 +220,47 @@ function useTuiles(): Tuile[] {
             : null,
       },
       {
+        key: "people",
+        nav: "personnel",
+        icon: KPI_ICONS.personnel,
+        // Un Responsable Unité ne lit que la liste de son unité : la tuile le dit.
+        label: peopleDir?.restricted ? o.people_mine : o.people,
+        vide: peopleDir?.restricted ? o.people_mine_empty : o.people_empty,
+        mesure:
+          gens.length > 0
+            ? {
+                libre: gensLibres,
+                total: gens.length,
+                parts: niveau(gensLibres, gens.length, gensEtat),
+                etat: gensEtat,
+                faits: [
+                  { label: o.people_engaged, value: n(gensEngages) },
+                  ...(releves > 0 ? [{ label: o.people_relief, value: n(releves), alerte: true }] : []),
+                ],
+              }
+            : null,
+      },
+      {
+        key: "vehicles",
+        nav: "equip",
+        icon: UI_ICONS.truck,
+        label: o.vehicles,
+        vide: o.vehicles_empty,
+        mesure:
+          parc.length > 0
+            ? {
+                libre: parcLibres,
+                total: parc.length,
+                parts: niveau(parcLibres, parc.length, parcEtat),
+                etat: parcEtat,
+                faits: [
+                  { label: o.vehicles_engaged, value: n(parcEngages) },
+                  ...(parcArret > 0 ? [{ label: o.vehicles_down, value: n(parcArret) }] : []),
+                ],
+              }
+            : null,
+      },
+      {
         key: "stock",
         nav: "equip",
         icon: NAV_ICONS.res,
@@ -221,7 +281,7 @@ function useTuiles(): Tuile[] {
             : null,
       },
     ];
-  }, [t, m, o, n, pct, units, hospitals, fieldHosps, morgues, shelters, equipment]);
+  }, [t, m, o, n, pct, units, hospitals, fieldHosps, morgues, shelters, equipment, peopleDir, meansDir]);
 }
 
 function TuileCapacite({ tuile, href, loading }: { tuile: Tuile; href: string | null; loading: boolean }) {
@@ -307,7 +367,17 @@ function VueCapacite() {
   const o = useModules().capacite.overview;
   const ctx = useNavContext();
   const loaded = useArgos((s) => s.domainLoaded);
+  const permissions = useArgos((s) => s.permissions);
+  const loadPeople = useArgos((s) => s.loadPeople);
+  const loadMeans = useArgos((s) => s.loadMeans);
   const tuiles = useTuiles();
+
+  // Les deux recherches de la station, chacune seulement si le rôle la lit
+  // (la tranche le vérifie) ; ensuite le flux temps réel les tient à jour.
+  useEffect(() => {
+    void loadPeople();
+    void loadMeans();
+  }, [permissions, loadPeople, loadMeans]);
 
   const vues = tuiles
     .map((tuile) => {
@@ -325,7 +395,7 @@ function VueCapacite() {
   return (
     <div>
       {rienDeclare && <p className="mb-3 max-w-2xl text-[13px] leading-relaxed text-fg-2">{o.nothing}</p>}
-      <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 xl:grid-cols-5">
         {vues.map(({ tuile, href }) => (
           <li key={tuile.key} className="min-w-0">
             <TuileCapacite tuile={tuile} href={href} loading={!loaded} />
