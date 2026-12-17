@@ -299,6 +299,14 @@ export interface Shelter {
   needs: string;
   /** Responsable désigné, un compte de la plateforme (ADR 0035). */
   lead?: EntityLead;
+  /**
+   * L'incident dont l'abri accueille les sinistrés (ADR 0036). Absent pour un
+   * abri hors opération (permanent, pré-positionné). Un lecteur qui ne voit
+   * pas cet incident reçoit `incidentElsewhere` à la place (ADR 0032).
+   */
+  incidentId?: string;
+  /** L'abri sert un incident hors de la portée du lecteur : son identifiant est tu. */
+  incidentElsewhere?: boolean;
   adults: number;
   children: number;
   elderly: number;

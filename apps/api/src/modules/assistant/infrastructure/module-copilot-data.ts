@@ -32,6 +32,7 @@ import type { ForecastsService } from "@/modules/assistant/application/forecasts
 import type { CopilotData } from "@/modules/assistant/copilot";
 import type { CopilotDataSource, CopilotViewer } from "@/modules/assistant/ports/copilot-data.port";
 import type { Permission } from "@/shared/permissions";
+import { shelterForReader } from "@/modules/domain/incident-reach";
 
 /** Le flux sismique vient d'une source externe : on ne l'attend pas plus que ça. */
 const QUAKES_WAIT_MS = 1_500;
@@ -66,7 +67,12 @@ export class ModuleCopilotData implements CopilotDataSource {
     const incidents = holds("incidents:view") ? visibility.filterIncidents(domain.listIncidents(), scope, entitiesOn) : [];
     const units = holds("teams:view") ? visibility.filterUnits(domain.listUnits(), scope) : [];
     const hospitals = holds("hospinet:view") ? domain.listHospitals() : [];
-    const shelters = holds("shelters:view") ? domain.listShelters() : [];
+    // L'incident d'un abri rattaché hors de portée se tait, comme à l'écran (ADR 0036).
+    const reach = (id: string) => {
+      const inc = domain.findIncident(id);
+      return inc !== undefined && visibility.canSeeIncident(inc, scope, entitiesOn);
+    };
+    const shelters = holds("shelters:view") ? domain.listShelters().map((s) => shelterForReader(s, reach)) : [];
     const equipment = this.m.catalog.forReader(holds).equipment;
     const dashStats = holds("dashboard:view") ? domain.stats() : null;
     const alertLevel = holds("missions:view") ? domain.getAlertLevel() : 1;

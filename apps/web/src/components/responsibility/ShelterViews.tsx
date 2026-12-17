@@ -21,6 +21,7 @@ import {
 import { RosterSection } from "@/components/entites/RosterSection";
 import { ChipList, ChipPicker } from "@/components/console";
 import { SHELTER_NEEDS, needsRemark, orderedNeeds, type ShelterNeed } from "@/lib/shelter-needs";
+import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
 
 /** Abri tel que servi par l'API (GET /shelters). */
 export interface Shelter {
@@ -35,6 +36,9 @@ export interface Shelter {
   needs: string;
   /** Besoins choisis dans la liste, dans son ordre. */
   needItems?: ShelterNeed[];
+  /** L'opération dont l'abri accueille les sinistrés (ADR 0036), ou `incidentElsewhere` si elle est tue. */
+  incidentId?: string;
+  incidentElsewhere?: boolean;
   adults: number;
   children: number;
   elderly: number;
@@ -68,6 +72,7 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
   const t = useDict();
   const m = useModules();
   const { n: nf, pct: pourcent } = useFormat();
+  const incidents = useArgos((s) => s.incidents);
   const { shelter } = useShelter(sid);
   if (!shelter) return <Loading>{children}</Loading>;
 
@@ -141,6 +146,15 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
           </div>
         </div>
       </Section>
+
+      {/* L'opération servie (ADR 0036) : la rattacher se fait depuis la fiche de l'abri. */}
+      {(shelter.incidentId || shelter.incidentElsewhere) && (
+        <Section title={m.console.shelter_op.label}>
+          <p dir="auto" className="rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-[13px] font-medium text-fg [text-align:match-parent]">
+            {shelterOperationText(shelterOperation(shelter, incidents), m.console.shelter_op)}
+          </p>
+        </Section>
+      )}
 
       {/* Les équipes qui tiennent l'abri et ses véhicules (ADR 0032). */}
       <RosterSection kind="shelter" id={sid} />

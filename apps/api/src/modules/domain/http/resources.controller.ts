@@ -21,6 +21,7 @@ import { UsersService } from "@/modules/iam/users.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { LeadsService } from "@/modules/domain/leads.service";
 import type { MorgueSite, Shelter, Unit } from "@/modules/domain/domain.types";
+import { incidentReach, shelterForReader } from "@/modules/domain/incident-reach";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -87,9 +88,21 @@ export class ResourcesController {
   @Get("shelters")
   @ApiReturns("Shelter", { array: true })
   @RequirePermission("shelters:view")
-  @ApiOperation({ summary: "Liste des abris d'hébergement" })
-  shelters() {
-    return this.domain.listShelters();
+  @ApiOperation({ summary: "Liste des abris d'hébergement — l'incident d'un abri rattaché hors de la portée du compte est tu (`incidentElsewhere`)" })
+  shelters(@CurrentUser() user: AuthUser) {
+    const reach = incidentReach(user, this.domain, this.visibility);
+    return this.domain.listShelters().map((s) => shelterForReader(s, reach));
+  }
+
+  /**
+   * Le rattachement d'un abri à un incident (ADR 0036) : l'incident doit être
+   * dans la portée du compte. Hors portée ou inconnu, même 404 — l'existence
+   * d'une opération qu'on ne voit pas ne se devine pas par ce biais.
+   */
+  private checkShelterIncident(incidentId: string | undefined, user: AuthUser): void {
+    const id = incidentId?.trim();
+    if (!id) return;
+    if (!incidentReach(user, this.domain, this.visibility)(id)) throw new NotFoundException(`Incident inconnu : ${id}`);
   }
 
   @Post("shelters")
@@ -102,7 +115,8 @@ export class ResourcesController {
       "responsable — pas à la conduite opérative, qui la CONSULTE et l'emploie. Les répartitions " +
       "par âge partent à zéro : un abri qu'on ouvre n'a pas encore de recensement.",
   })
-  createShelter(@Body() dto: CreateShelterDto) {
+  createShelter(@Body() dto: CreateShelterDto, @CurrentUser() user: AuthUser) {
+    this.checkShelterIncident(dto.incidentId, user);
     return this.domain.createShelter({ ...dto, lead: this.leadOf(dto.lead) });
   }
 
@@ -111,12 +125,15 @@ export class ResourcesController {
   @RequirePermission("shelters:update")
   @RequireScope("shelter")
   @ApiOperation({ summary: "Mettre à jour un abri — un responsable ne peut agir que sur le sien" })
-  updateShelter(@Param("id") id: string, @Body() dto: UpdateShelterDto) {
+  updateShelter(@Param("id") id: string, @Body() dto: UpdateShelterDto, @CurrentUser() user: AuthUser) {
     const { lead, ...patch } = dto;
     const designe = this.leads.read(lead);
+    // Détacher (chaîne vide) reste permis : c'est rendre l'abri à lui-même.
+    if (patch.incidentId !== undefined && patch.incidentId.trim() !== this.domain.findShelter(id)?.incidentId) this.checkShelterIncident(patch.incidentId, user);
     const sh = this.domain.updateShelter(id, patch);
     if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
-    return designe === undefined ? sh : (this.domain.setLead("shelter", id, designe) as Shelter);
+    const out = designe === undefined ? sh : (this.domain.setLead("shelter", id, designe) as Shelter);
+    return shelterForReader(out, incidentReach(user, this.domain, this.visibility));
   }
 
   @Delete("shelters/:id")

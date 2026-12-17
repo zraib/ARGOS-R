@@ -1,3 +1,4 @@
+import { shelterForReader } from "@/modules/domain/incident-reach";
 import { Injectable } from "@nestjs/common";
 import {
   REPORTS,
@@ -63,14 +64,16 @@ export class CatalogService {
    * général, synthèse nationale qui les lit toutes). Une section fermée garde
    * sa forme, vide — le contrat ne change pas selon le rôle.
    */
-  forReader(holds: (permission: Permission) => boolean): Catalog {
+  forReader(holds: (permission: Permission) => boolean, reach?: (incidentId: string) => boolean): Catalog {
     const tout = holds("dashboard:view");
     const ouvert = (section: keyof Catalog) => tout || holds(CATALOG_SECTION_PERMISSION[section]);
     const plein = this.all();
+    // L'incident d'un abri rattaché hors de la portée du lecteur se tait (ADR 0036).
+    const abris = reach ? plein.shelters.map((s) => shelterForReader(s, reach)) : plein.shelters;
     return {
       equipment: ouvert("equipment") ? plein.equipment : [],
       workOrders: ouvert("workOrders") ? plein.workOrders : [],
-      shelters: ouvert("shelters") ? plein.shelters : [],
+      shelters: ouvert("shelters") ? abris : [],
       reports: ouvert("reports") ? plein.reports : [],
     };
   }

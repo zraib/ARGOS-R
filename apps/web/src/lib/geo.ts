@@ -126,20 +126,26 @@ export interface NearbyProposal {
  * point est posé à `targetKm` dans sa direction. Sans localité à moins de
  * 40 km, vers le chef-lieu de province le plus proche ; sans rien, au nord.
  * C'est une proposition : l'opérateur la déplace sur la carte.
+ *
+ * `placesFrom` écarte les localités plus proches que lui (0,5 km par défaut :
+ * la localité frappée elle-même). Un abri (ADR 0036) en demande 3 : il
+ * s'installe dans la localité voisine, hors de la zone touchée, pas dans
+ * celle qui vient d'être frappée.
  */
 export function proposeNear(
   center: [number, number],
   ref: { cities: readonly City[]; provinces: readonly Province[] },
-  opts: { minKm?: number; maxKm?: number; targetKm?: number } = {},
+  opts: { minKm?: number; maxKm?: number; targetKm?: number; placesFrom?: number } = {},
 ): NearbyProposal {
   const minKm = opts.minKm ?? 2;
   const maxKm = opts.maxKm ?? 3;
   const target = opts.targetKm ?? (minKm + maxKm) / 2;
+  const from = opts.placesFrom ?? 0.5;
   // La localité frappée elle-même (à quelques centaines de mètres) ne compte pas : on s'en écarte.
   let best: { name: string; ll: [number, number]; d: number } | undefined;
   for (const c of ref.cities) {
     const d = distKmExact(center, c.ll);
-    if (d < 0.5 || d > 40) continue;
+    if (d < from || d > 40) continue;
     if (!best || d < best.d) best = { name: c.v.replace(/\s*\([^)]*\)\s*$/, ""), ll: c.ll, d };
   }
   if (best && best.d >= minKm && best.d <= maxKm) return { ll: best.ll, km: Math.round(best.d * 10) / 10, towards: best.name };

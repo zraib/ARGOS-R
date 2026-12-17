@@ -84,3 +84,26 @@ describe("carte d'une fenêtre de création", () => {
     expect(visiblePlaceLabels(provinces, cities, { ...view, zoom: 9 }, project, { max: 1 })).toHaveLength(1);
   });
 });
+
+describe("ouverture de la carte autour d'un incident", () => {
+  const center: [number, number] = [-8.0, 31.0];
+  const kmOf = (b: [[number, number], [number, number]]) => ((b[1][1] - b[0][1]) * 111.32) / 2;
+
+  it("morgue mobile à 2,5 km : le cadre contient les cercles de 2 et 3 km", async () => {
+    const { contextBounds } = await import("@/lib/map/plan");
+    const b = contextBounds([-8.0, 31.0225], center, [2, 3]);
+    expect(b).not.toBeNull();
+    expect(kmOf(b!)).toBeCloseTo(3, 1);
+  });
+
+  it("abri à 8 km : le cadre va jusqu'au point, au-delà du cercle de 3 km, sans viser celui de 15 km", async () => {
+    const { contextBounds } = await import("@/lib/map/plan");
+    const b = contextBounds([-8.0, 31.072], center, [3, 15]);
+    expect(kmOf(b!)).toBeCloseTo(8, 0);
+  });
+
+  it("sans point, pas de cadre", async () => {
+    const { contextBounds } = await import("@/lib/map/plan");
+    expect(contextBounds(null, center, [2, 3])).toBeNull();
+  });
+});

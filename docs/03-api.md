@@ -154,7 +154,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `PATCH` | `/api/seismic/alert-config` | `settings:update` | Mettre à jour la configuration des alertes sismiques (audité) |
 | `GET` | `/api/seismic/events` | `seismic:view` | Séismes récents (CSEM/EMSC, proxy souverain) — minmag & region (morocco\|world) |
 | `GET` | `/api/seismic/notifications` | `seismic:view` | Historique des notifications SMS/e-mail envoyées aux autorités |
-| `GET` | `/api/shelters` | `shelters:view` | Liste des abris d'hébergement |
+| `GET` | `/api/shelters` | `shelters:view` | Liste des abris d'hébergement — l'incident d'un abri rattaché hors de la portée du compte est tu (`incidentElsewhere`) |
 | `POST` | `/api/shelters` | `shelters:create` | Ouvrir un abri (audité). |
 | `DELETE` | `/api/shelters/{id}` | `shelters:archive` | Fermer et retirer un abri (audité) — seulement vide |
 | `PATCH` | `/api/shelters/{id}` | `shelters:update` | Mettre à jour un abri — un responsable ne peut agir que sur le sien |

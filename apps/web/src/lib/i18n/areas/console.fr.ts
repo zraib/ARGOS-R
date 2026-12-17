@@ -278,6 +278,16 @@ export const CONSOLE_FR = {
       morgue: "Site mortuaire",
     },
   },
+  shelter_op: {
+    label: "Opération servie",
+    none: "Hors opération",
+    none_option: "Aucune : abri hors opération",
+    elsewhere: "Une autre opération",
+    hint: "Facultatif. L'abri accueille les sinistrés de cette opération : il figure sur son tableau de bord, et un emplacement vous est proposé dans la localité voisine.",
+    edit_hint: "L'opération dont l'abri accueille les sinistrés. Changer d'opération ne déplace pas l'abri.",
+    rings: "Les cercles marquent 3 et 15 km autour de l'incident : un abri se monte hors de la zone touchée, sans trop s'en éloigner.",
+    distance: "À {km} km de l'incident",
+  },
   needs: {
     legend: "Besoins connus",
     hint: "Cochez ce qui manque déjà ; précisez le reste en remarque.",

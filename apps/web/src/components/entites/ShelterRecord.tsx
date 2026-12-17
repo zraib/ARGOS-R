@@ -20,6 +20,7 @@
 // ============================================================================
 
 import { useState } from "react";
+import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -41,6 +42,7 @@ import { ROSTER_READ } from "@/lib/store/slices/roster";
 import { shelterFamily, shelterReading } from "@/lib/entites";
 import type { HolderKind } from "@/lib/roster";
 import type { Shelter } from "@/lib/data/modules";
+import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
 
 export function useCanEditShelter(shelterId: string): boolean {
   const permissions = useArgos((s) => s.permissions);
@@ -61,6 +63,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
   const { n, pct } = useFormat();
   const permissions = useArgos((s) => s.permissions);
   const membres = useArgos((s) => s.holderMembers);
+  const incidents = useArgos((s) => s.incidents);
   const vehicules = useArgos((s) => s.holderVehicles);
   const canEdit = useCanEditShelter(shelter.id);
   const typologie = useTypologie()(shelter);
@@ -89,6 +92,19 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
       : famille === "dur"
         ? [mo.shelters.kind_hard, typologie].filter(Boolean).join(" · ")
         : a.type_unknown;
+
+  // L'opération servie (ADR 0036) : un lien vers son tableau de bord quand le poste la connaît.
+  const so = mo.console.shelter_op;
+  const operation = shelterOperation(shelter, incidents);
+  const operationText = shelterOperationText(operation, so);
+  const operationValue =
+    operation.kind === "incident" && operation.href ? (
+      <Link href={operation.href} dir="auto" className="block truncate text-sec underline-offset-2 hover:underline" title={operationText}>
+        {operationText}
+      </Link>
+    ) : (
+      <span dir="auto" className="block truncate" title={operationText}>{operationText}</span>
+    );
 
   const tous: (SegmentedOption<Volet> & { show: boolean })[] = [
     { value: "sit", label: a.tab_situation, show: true },
@@ -149,6 +165,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
                 { label: a.fact_supplies, value: supplyLabel, signal: SUPPLY_SIGNAL[shelter.supplies] },
                 { label: a.fact_staffing, value: `${ratio} · ${e.level[r.staffing.level]}`, signal: NIVEAU_SIGNAL[r.staffing.level] },
                 { label: a.fact_type, value: <span dir="auto">{type}</span>, signal: famille === "unknown" ? "idle" : undefined },
+                { label: so.label, value: operationValue, signal: operation.kind === "none" ? "idle" : undefined },
               ]}
             />
             <ResponsibleCard kind="shelter" entityId={shelter.id} entityName={shelter.nom} />

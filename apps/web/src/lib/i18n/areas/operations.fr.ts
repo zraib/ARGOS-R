@@ -108,6 +108,8 @@ export const OPERATIONS_FR = {
     means_none: "Aucun moyen engagé sur cette opération. Engagez des unités depuis « {screen} ».",
     unit_line: "Effectif {eff} · disponibilité opérationnelle {pct}",
     beds_free: "Lits libres : {n}",
+    shelters: "Abris",
+    shelter_line: "{occ} hébergés sur {cap}",
     beds_reserved: "réservés : {n}",
     timeline_all: "Voir tout le fil ({n})",
     timeline_less: "Réduire le fil",

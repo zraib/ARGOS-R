@@ -6,7 +6,7 @@
 // Les chiffres du moment (`PATCH /shelters/:id`) : capacité — ou, pour un
 // camp de tentes, le nombre de tentes et leur gabarit, dont le serveur déduit
 // la capacité —, hébergés, encadrement déclaré, ravitaillement, besoins,
-// recensement par âge. La route est cantonnée : un Responsable Abri ne
+// recensement par âge, opération servie (ADR 0036). La route est cantonnée : un Responsable Abri ne
 // modifie que le sien. Rien n'est envoyé qui n'ait changé, et deux
 // incohérences sont arrêtées avant l'envoi : plus d'hébergés que de places,
 // un recensement plus grand que les hébergés.
@@ -27,10 +27,13 @@ import { failureOf, messageOf } from "@/lib/store/slices/roster";
 import { registresFailure } from "@/components/registres/RegistresParts";
 import { ChipPicker } from "@/components/console";
 import { SHELTER_NEEDS, needsRemark, orderedNeeds, type ShelterNeed } from "@/lib/shelter-needs";
+import { incidentChoices, incidentPatch } from "@/lib/shelter-incident";
+import { distKmExact } from "@/lib/geo";
+import { useFormat } from "@/lib/i18n/useFormat";
 
 const NUMBERS = ["capacity", "occupants", "staff", "adults", "children", "elderly", "tents", "perTent"] as const;
 type Num = (typeof NUMBERS)[number];
-type Form = Record<Num, number> & { supplies: Shelter["supplies"]; needs: string; needItems: ShelterNeed[] };
+type Form = Record<Num, number> & { supplies: Shelter["supplies"]; needs: string; needItems: ShelterNeed[]; incidentId: string };
 
 const formOf = (s: Shelter): Form => ({
   capacity: s.capacity,
@@ -44,6 +47,7 @@ const formOf = (s: Shelter): Form => ({
   supplies: s.supplies,
   needs: needsRemark(s.needs),
   needItems: orderedNeeds(s.needItems),
+  incidentId: s.incidentId ?? "",
 });
 
 /** Les seuls champs changés ; un camp de tentes envoie ses tentes, jamais sa capacité. */
@@ -59,6 +63,9 @@ export function shelterChange(s: Shelter, f: Form): UpdateShelterBody | null {
   if (f.needs.trim() !== before.needs) body.needs = f.needs.trim();
   const items = orderedNeeds(f.needItems);
   if (items.join() !== before.needItems.join()) body.needItems = items;
+  // Un incident tu (`incidentElsewhere`) ne se lit pas, donc ne se change pas d'ici.
+  const op = s.incidentElsewhere ? undefined : incidentPatch(s.incidentId, f.incidentId);
+  if (op !== undefined) body.incidentId = op;
   return Object.keys(body).length > 0 ? body : null;
 }
 
@@ -70,7 +77,15 @@ export function EditShelterModal({ shelter, onClose }: { shelter: Shelter; onClo
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
   const loadRoster = useArgos((s) => s.loadRoster);
+  const incidents = useArgos((s) => s.incidents);
+  const { n } = useFormat();
   const [form, setForm] = useState<Form>(() => formOf(shelter));
+  const op = m.console.shelter_op;
+  // Les opérations en cours, plus celle de l'abri même archivée ou hors de la liste du poste.
+  const choix = incidentChoices(incidents, shelter.incidentId);
+  const inconnu = shelter.incidentId && !choix.some((i) => i.id === shelter.incidentId) ? shelter.incidentId : null;
+  const choisi = choix.find((i) => i.id === form.incidentId);
+  const distance = choisi?.ll && shelter.ll ? Math.round(distKmExact(choisi.ll as [number, number], shelter.ll as [number, number]) * 10) / 10 : null;
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -191,6 +206,31 @@ export function EditShelterModal({ shelter, onClose }: { shelter: Shelter; onClo
             </div>
           </div>
         </fieldset>
+
+        {(choix.length > 0 || inconnu || shelter.incidentElsewhere) && (
+          <fieldset className="min-w-0">
+            <legend className="surtitre mb-2">{op.label}</legend>
+            {shelter.incidentElsewhere ? (
+              <p className="text-sm text-fg-2">{op.elsewhere}</p>
+            ) : (
+              <>
+                <select id={`${uid}-incident`} aria-label={op.label} className={FIELD} value={form.incidentId} onChange={(ev) => edit({ incidentId: ev.target.value })}>
+                  <option value="">{op.none_option}</option>
+                  {inconnu && <option value={inconnu}>{inconnu}</option>}
+                  {choix.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.id} — {i.titre}
+                    </option>
+                  ))}
+                </select>
+                <p className={HINT}>
+                  {op.edit_hint}
+                  {distance !== null && <span className="font-semibold text-fg"> {tpl(op.distance, { km: n(distance) })}.</span>}
+                </p>
+              </>
+            )}
+          </fieldset>
+        )}
 
         {indice && (problem ? <FieldError>{indice}</FieldError> : <p className={`${HINT} mt-0`}>{indice}</p>)}
         {erreur && <FieldError>{erreur}</FieldError>}
