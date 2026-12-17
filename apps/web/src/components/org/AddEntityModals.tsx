@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -38,7 +38,8 @@ import {
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { loadOfOccupancy } from "@/lib/soins";
 import { FAMILY_ICON, SUPPLY_SIGNAL } from "@/components/abris/signals";
-import type { ResolvedPlace } from "@/lib/geo";
+import { distKmExact, proposeNear, resolvePoint, type ResolvedPlace } from "@/lib/geo";
+import { SHELTER_NEAR, SHELTER_RINGS_KM, incidentChoices } from "@/lib/shelter-incident";
 import { ChipPicker, LeadPicker } from "@/components/console";
 import type { LeadChoice } from "@/lib/leads";
 import { SHELTER_NEEDS, shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
@@ -129,11 +130,12 @@ function usePlace() {
     setPin(null);
     if (next.city) setVille(next.city);
   };
-  const onPick = (ll: [number, number], place: ResolvedPlace) => {
+  // Stable : la proposition d'un abri près de son incident l'appelle depuis un effet.
+  const onPick = useCallback((ll: [number, number], place: ResolvedPlace) => {
     setPin(ll);
     setLoc({ region: place.region ?? "", province: place.province ?? "", city: place.city ?? "" });
     if (place.city) setVille(place.city);
-  };
+  }, []);
   const derived = locationLL(loc, provinces, cities) ?? null;
   const reset = () => {
     setLoc(EMPTY_LOCATION);
@@ -522,6 +524,26 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   const [nom, setNom] = useState("");
   const lieuState = usePlace();
   const { loc, onLoc, ville, setVille } = lieuState;
+  const provinces = useArgos((s) => s.provinces);
+  const incidents = useArgos((s) => s.incidents);
+  // L'opération servie (ADR 0036), facultative : un abri peut n'en servir
+  // aucune. Choisie, elle propose la localité voisine, hors de la zone
+  // touchée, une fois par incident — un point déplacé ensuite reste où il est.
+  const choix = incidentChoices(incidents);
+  const [incidentId, setIncidentId] = useState("");
+  const [proposedFor, setProposedFor] = useState<string | null>(null);
+  const incident = choix.find((i) => i.id === incidentId) ?? null;
+  const incidentLL = (incident?.ll as [number, number] | undefined) ?? null;
+  const proposal = useMemo(
+    () => (incidentLL && (cities.length || provinces.length) ? proposeNear(incidentLL, { cities, provinces }, SHELTER_NEAR) : null),
+    [incidentLL, cities, provinces],
+  );
+  const { onPick } = lieuState;
+  useEffect(() => {
+    if (!incident || !proposal || proposedFor === incident.id) return;
+    setProposedFor(incident.id);
+    onPick(proposal.ll, resolvePoint(proposal.ll, { provinces, cities }));
+  }, [incident, proposal, proposedFor, provinces, cities, onPick]);
   // Typologie : un camp de tentes DÉDUIT sa capacité (tentes × personnes par
   // tente) ; un bâtiment en dur la saisit et dit sa nature. Deux chiffres pour
   // la même chose se contrediraient au premier ravitaillement.
@@ -575,6 +597,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
         ...(needItems.length ? { needItems } : {}),
         ...(needs.trim() ? { needs: needs.trim() } : {}),
         ...(lead ? { lead: lead.matricule } : {}),
+        ...(incidentId ? { incidentId } : {}),
       });
       if (res.error) {
         setRefus(true);
@@ -583,7 +606,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
-      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); lieuState.reset();
+      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); setIncidentId(""); setProposedFor(null); lieuState.reset();
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -597,8 +620,20 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   const villesId = `${uid}-villes`;
   const aideVilleId = `${uid}-ville-aide`;
   const fam = a.family[kind];
-  const lieu = [ville.trim(), loc.province].filter(Boolean).join(" · ");
+  const lieu = [ville.trim(), loc.province, incident?.id].filter(Boolean).join(" · ");
   const besoins = shelterNeedsText({ needs, needItems }, m.console.needs.items);
+  const op = k.shelter_op;
+  const ll = lieuState.ll;
+  const same = (p: [number, number] | null, q: [number, number] | null | undefined) => !!p && !!q && Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
+  const context = incident && incidentLL ? { ll: incidentLL, label: `${incident.id} · ${incident.titre}`, ringsKm: SHELTER_RINGS_KM } : null;
+  const pointNote =
+    incident && proposal && same(lieuState.pin, proposal.ll)
+      ? proposal.towards
+        ? tpl(kc.mobile_proposed, { km: n(proposal.km), city: proposal.towards })
+        : tpl(kc.mobile_proposed_bare, { km: n(proposal.km) })
+      : incidentLL && ll
+        ? tpl(kc.point_from_context, { km: n(Math.round(distKmExact(incidentLL, ll) * 10) / 10), label: incident?.id ?? "" })
+        : undefined;
   const buildings: ShelterBuilding[] = ["dedie", "ecole", "college", "lycee", "autre"];
 
   return (
@@ -648,6 +683,27 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
           />
         </ComposerStep>
         <ComposerStep index={2} title={kc.s_place} hint={kc.s_place_hint} done={!!ville.trim()}>
+          {/* Sans opération à montrer (un responsable d'abri ne lit pas les
+              incidents), le champ n'apparaît pas : l'abri s'ouvre hors opération. */}
+          {choix.length > 0 && (
+            <Field label={op.label} aide={incident ? op.rings : op.hint}>
+              <select
+                className={inputCls}
+                value={incidentId}
+                onChange={(e) => {
+                  setIncidentId(e.target.value);
+                  setProposedFor(null);
+                }}
+              >
+                <option value="">{op.none_option}</option>
+                {choix.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.id} — {i.titre}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <LocationCascade value={loc} onChange={onLoc} />
           <div>
             <Field label={t.ops_shelter_city}>
@@ -664,7 +720,15 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
               {ville.trim() === "" ? t.ops_city_help : connue ? t.ops_city_known : t.ops_city_unknown}
             </p>
           </div>
-          <PointPicker value={lieuState.pin} fallback={lieuState.derived} onPick={lieuState.onPick} onClear={() => lieuState.setPin(null)} title={nom.trim() || undefined} />
+          <PointPicker
+            value={lieuState.pin}
+            fallback={lieuState.derived}
+            onPick={lieuState.onPick}
+            onClear={() => lieuState.setPin(null)}
+            title={nom.trim() || undefined}
+            context={context}
+            note={pointNote}
+          />
         </ComposerStep>
         <ComposerStep index={3} title={kc.s_capacity} hint={kind === "tentes" ? kc.s_capacity_tents_hint : kc.s_capacity_hard_hint} done={places > 0}>
           {kind === "dur" ? (

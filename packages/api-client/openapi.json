@@ -2719,7 +2719,7 @@
             "bearer": []
           }
         ],
-        "summary": "Liste des abris d'hébergement",
+        "summary": "Liste des abris d'hébergement — l'incident d'un abri rattaché hors de la portée du compte est tu (`incidentElsewhere`)",
         "tags": [
           "domain"
         ]
@@ -11873,6 +11873,12 @@
             "example": "s.bennani",
             "maxLength": 60,
             "description": "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)."
+          },
+          "incidentId": {
+            "type": "string",
+            "example": "INC-2607",
+            "maxLength": 40,
+            "description": "Incident dont l'abri accueille les sinistrés (ADR 0036) — un incident que le compte voit. Absent : abri hors opération."
           }
         },
         "required": [
@@ -11960,6 +11966,12 @@
             "example": "s.bennani",
             "maxLength": 60,
             "description": "Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
+          },
+          "incidentId": {
+            "type": "string",
+            "example": "INC-2607",
+            "maxLength": 40,
+            "description": "Rattache l'abri à l'incident dont il accueille les sinistrés (ADR 0036) — un incident que le compte voit ; chaîne vide pour le détacher."
           }
         }
       },
@@ -19573,6 +19585,46 @@
                 },
                 "description": "`libres` et `saturation` valent `null` tant que l'établissement n'a rien déclaré (`Hospital.reportedAt`)."
               },
+              "shelters": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "nom": {
+                      "type": "string"
+                    },
+                    "ville": {
+                      "type": "string"
+                    },
+                    "capacity": {
+                      "type": "number"
+                    },
+                    "occupants": {
+                      "type": "number"
+                    },
+                    "supplies": {
+                      "type": "string",
+                      "enum": [
+                        "critical",
+                        "low",
+                        "ok"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "nom",
+                    "ville",
+                    "capacity",
+                    "occupants",
+                    "supplies"
+                  ]
+                },
+                "description": "Les abris rattachés à l'opération (ADR 0036) : où vont ses sinistrés, et ce qu'il reste de place."
+              },
               "personnel": {
                 "type": "number"
               },
@@ -19586,6 +19638,7 @@
             "required": [
               "units",
               "hospitals",
+              "shelters",
               "personnel",
               "ambulances",
               "helicopteres"
@@ -23996,6 +24049,14 @@
           },
           "lead": {
             "$ref": "#/components/schemas/EntityLead"
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "L'incident dont l'abri accueille les sinistrés (ADR 0036). Absent pour un\nabri hors opération (permanent, pré-positionné). Un lecteur qui ne voit\npas cet incident reçoit `incidentElsewhere` à la place (ADR 0032)."
+          },
+          "incidentElsewhere": {
+            "type": "boolean",
+            "description": "L'abri sert un incident hors de la portée du lecteur : son identifiant est tu."
           },
           "adults": {
             "type": "number"

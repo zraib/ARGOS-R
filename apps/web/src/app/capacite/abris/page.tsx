@@ -59,7 +59,7 @@ type Presentation = "grid" | "list";
 
 /** Un abri répond à la recherche par son nom, sa commune, sa province, son identifiant ou ses besoins déclarés (cochés ou en remarque). */
 const correspond = (s: Shelter, motif: string, needLabels: Readonly<Record<ShelterNeed, string>>): boolean =>
-  `${s.nom} ${s.ville} ${s.province ?? ""} ${s.region ?? ""} ${s.id} ${shelterNeedsText(s, needLabels)}`.toLocaleLowerCase("fr").includes(motif);
+  `${s.nom} ${s.ville} ${s.province ?? ""} ${s.region ?? ""} ${s.id} ${s.incidentId ?? ""} ${shelterNeedsText(s, needLabels)}`.toLocaleLowerCase("fr").includes(motif);
 
 export default function AbrisPage() {
   // L'adresse porte la fiche ouverte : sa lecture attend le rendu client.
@@ -357,7 +357,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
                     key={s.id}
                     id={s.id}
                     title={s.nom}
-                    place={s.province ? `${s.ville} · ${s.province}` : s.ville}
+                    place={[s.ville, s.province, s.incidentId].filter(Boolean).join(" · ")}
                     openLabel={tpl(k.open_record, { name: s.nom })}
                     status={{ label: a.saturation[rd.occupancy], signal: sig }}
                     insignia={r.key === "unknown" ? undefined : <Insignia size="xs" code={fam.code} title={fam.long} />}

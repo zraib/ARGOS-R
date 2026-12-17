@@ -26,6 +26,7 @@ import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { HREF } from "@/lib/nav";
 import { canEditIncident } from "@/lib/roles";
+import { mayRead } from "@/lib/permissions";
 import { failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
 
@@ -84,6 +85,7 @@ export default function IncidentDashboardPage() {
   const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
+  const permissions = useArgos((s) => s.permissions);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   // Les SOUS-types ont leur propre catalogue, distinct de celui des incidents.
   const subCatalog = useArgos((s) => s.subCatalog);
@@ -201,7 +203,10 @@ export default function IncidentDashboardPage() {
     select("inc", i.id);
     router.push(HREF.map);
   };
-  const noMeans = dash.engagement.units.length + dash.engagement.hospitals.length === 0;
+  // Les abris rattachés (ADR 0036) : où vont les sinistrés de l'opération.
+  const abris = dash.engagement.shelters ?? [];
+  const lireAbris = mayRead(permissions, "shelters:view");
+  const noMeans = dash.engagement.units.length + dash.engagement.hospitals.length + abris.length === 0;
   const timeline = filEntier ? dash.timeline : dash.timeline.slice(0, TIMELINE_CAP);
 
   // Le retour vers la mosaïque et le registre est porté par le fil d'Ariane de la coquille.
@@ -364,6 +369,38 @@ export default function IncidentDashboardPage() {
                         )}
                       </li>
                     ))}
+                  </ul>
+                </section>
+              )}
+              {abris.length > 0 && (
+                <section>
+                  <h3 className={SUBHEAD}>{d.shelters}</h3>
+                  <ul className="flex flex-col gap-1.5">
+                    {abris.map((a) => {
+                      const taux = a.capacity > 0 ? Math.min(100, Math.round((100 * a.occupants) / a.capacity)) : 0;
+                      return (
+                        <li key={a.id} className={ROW}>
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                            {lireAbris ? (
+                              <Link href={`${HREF.shelters}?abri=${encodeURIComponent(a.id)}`} dir="auto" className="min-w-0 truncate text-sm font-medium text-fg underline-offset-2 hover:underline">
+                                {a.nom} <span className="font-normal text-fg-3">· {a.ville}</span>
+                              </Link>
+                            ) : (
+                              <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">
+                                {a.nom} <span className="font-normal text-fg-3">· {a.ville}</span>
+                              </span>
+                            )}
+                            <span className="shrink-0 text-xs tabular-nums text-fg-2">{tpl(d.shelter_line, { occ: n(a.occupants), cap: n(a.capacity) })}</span>
+                          </div>
+                          {a.capacity > 0 && (
+                            <div className="mt-1.5 flex items-center gap-2">
+                              <ProgressBar value={taux} fill={occBarClass(taux)} />
+                              <span className="shrink-0 text-[11px] tabular-nums text-fg-3">{f.pct(taux)}</span>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               )}

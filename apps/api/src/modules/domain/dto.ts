@@ -739,6 +739,10 @@ export class CreateShelterDto {
   @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)." })
   @IsOptional() @IsString() @MaxLength(60)
   lead?: string;
+
+  @ApiPropertyOptional({ example: "INC-2607", maxLength: 40, description: "Incident dont l'abri accueille les sinistrés (ADR 0036) — un incident que le compte voit. Absent : abri hors opération." })
+  @IsOptional() @IsString() @MaxLength(40)
+  incidentId?: string;
 }
 
 export class UpdateShelterDto {
@@ -786,6 +790,10 @@ export class UpdateShelterDto {
   @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte." })
   @IsOptional() @IsString() @MaxLength(60)
   lead?: string;
+
+  @ApiPropertyOptional({ example: "INC-2607", maxLength: 40, description: "Rattache l'abri à l'incident dont il accueille les sinistrés (ADR 0036) — un incident que le compte voit ; chaîne vide pour le détacher." })
+  @IsOptional() @IsString() @MaxLength(40)
+  incidentId?: string;
 }
 
 // --- Morgue / registre DVI --------------------------------------------------

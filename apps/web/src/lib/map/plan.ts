@@ -185,3 +185,26 @@ export function circleRing(center: [number, number], km: number, steps = 64): [n
   }
   return out;
 }
+
+/**
+ * Le cadre d'ouverture de la carte quand un incident sert de repère : un
+ * carré autour de l'incident qui contient le point posé et le cercle de
+ * proximité (le plus grand cercle jusqu'à 5 km) — la morgue mobile à 2–3 km
+ * voit ses deux cercles, l'abri à 8 km voit l'incident, son cercle de 3 km et
+ * lui-même. `null` sans point : la carte s'ouvre sur l'incident.
+ */
+export function contextBounds(
+  pin: [number, number] | null | undefined,
+  center: [number, number],
+  ringsKm: readonly number[] = [],
+): [[number, number], [number, number]] | null {
+  if (!pin) return null;
+  const kx = 111.32 * Math.cos((center[1] * Math.PI) / 180);
+  const dist = Math.hypot((pin[0] - center[0]) * kx, (pin[1] - center[1]) * 111.32);
+  const proche = Math.max(0, ...ringsKm.filter((r) => r <= 5));
+  const r = Math.max(dist, proche, 0.5);
+  return [
+    [center[0] - r / kx, center[1] - r / 111.32],
+    [center[0] + r / kx, center[1] + r / 111.32],
+  ];
+}

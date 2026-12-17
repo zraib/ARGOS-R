@@ -14,6 +14,8 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import { RiskService } from "@/modules/domain/risk.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
+import { VisibilityService } from "@/modules/domain/visibility.service";
+import { incidentReach } from "@/modules/domain/incident-reach";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
@@ -26,6 +28,7 @@ export class DashboardController {
     private readonly risk: RiskService,
     private readonly domain: DomainService,
     private readonly catalog: CatalogService,
+    private readonly visibility: VisibilityService,
   ) {}
 
   // Ouvert à tout compte connecté : c'est le contenu qui suit le rôle, section
@@ -36,7 +39,7 @@ export class DashboardController {
   @SelfService()
   @ApiOperation({ summary: "Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide" })
   catalogAll(@CurrentUser() user: AuthUser) {
-    return this.catalog.forReader((p) => user.permissions === "*" || user.permissions.includes(p));
+    return this.catalog.forReader((p) => user.permissions === "*" || user.permissions.includes(p), incidentReach(user, this.domain, this.visibility));
   }
 
   @Get("dashboard/stats")

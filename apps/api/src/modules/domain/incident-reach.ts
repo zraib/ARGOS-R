@@ -29,3 +29,14 @@ export function incidentReach(user: AuthUser, domain: DomainService, visibility:
     return ok;
   };
 }
+
+/**
+ * Un abri tel qu'un lecteur le reçoit (ADR 0036) : rattaché à un incident
+ * qu'il ne voit pas, l'identifiant de l'incident est tu et `incidentElsewhere`
+ * le dit. Rend la fiche telle quelle sinon.
+ */
+export function shelterForReader<T extends { incidentId?: string; incidentElsewhere?: boolean }>(shelter: T, reach: (incidentId: string) => boolean): T {
+  if (!shelter.incidentId || reach(shelter.incidentId)) return shelter;
+  const { incidentId: _tu, ...rest } = shelter;
+  return { ...rest, incidentElsewhere: true } as T;
+}

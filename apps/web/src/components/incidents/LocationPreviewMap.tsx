@@ -5,7 +5,7 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MAP_CENTER, MAP_STYLE, MAP_ZOOM } from "@/lib/map/style";
 import { TILES_AVAILABLE, TILES_MODE } from "@/lib/map/tiles";
-import { circleRing, installPlanStyle, loadPlanStyle, pickerLayerVisible } from "@/lib/map/plan";
+import { circleRing, contextBounds, installPlanStyle, loadPlanStyle, pickerLayerVisible } from "@/lib/map/plan";
 import { MOROCCO_POLY } from "@/lib/map/morocco";
 import { visiblePlaceLabels } from "@/lib/map/placeLabels";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -147,11 +147,14 @@ export function LocationPreviewMap({ value, onPick, labels, context }: Props) {
     if (!containerRef.current || mapRef.current) return;
     const init = valueRef.current;
     const ctx = contextRef.current;
+    // Avec un incident pour repère, la carte s'ouvre sur l'incident ET le point.
+    const cadre = ctx ? contextBounds(init, ctx.ll, ctx.ringsKm) : null;
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: MAP_STYLE,
       center: init ?? ctx?.ll ?? MAP_CENTER,
       zoom: init || ctx ? 12 : MAP_ZOOM,
+      ...(cadre ? { bounds: cadre, fitBoundsOptions: { padding: 48, maxZoom: 14 } } : {}),
       attributionControl: { compact: true },
     });
     mapRef.current = map;

@@ -70,6 +70,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v14 — abris de démonstration d'Al Haouz rattachés au séisme INC-2616 (ADR 0036).
  * v13 — besoins des abris de démonstration choisis dans la liste (`needItems`).
  * v12 — typologie et province des abris de démonstration (tentes / dur).
  * v11 — corps des unités (`corps`) et deux unités de la DGSN (U13, U14).
@@ -83,7 +84,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 13;
+export const DOMAIN_SEED_VERSION = 14;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -806,7 +807,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       this.victims.some((v) => v.incidentId === i.id) ||
       this.posts.some((p) => p.incidentId === i.id) ||
       this.mortuaryRecords.some((r) => r.incidentId === i.id) ||
-      this.morgues.some((m) => m.deployment?.incidentId === i.id),
+      this.morgues.some((m) => m.deployment?.incidentId === i.id) ||
+      // Un abri de démonstration intact part avec le jeu : seul celui d'un opérateur retient son incident.
+      this.shelters.some((s) => !s.seeded && s.incidentId === i.id),
     );
     this.incidents = this.incidents.filter((i) => !incidents.has(i.id));
 
@@ -1162,6 +1165,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.incidents = this.incidents.filter((i) => i.id !== id);
     // Les postes partent avec leur opération : un PC sans opération n'est rien.
     this.posts = this.posts.filter((p) => p.incidentId !== id);
+    // Un abri, lui, reste : il héberge encore du monde. Il perd seulement son rattachement.
+    for (const sh of this.shelters) if (sh.incidentId === id) delete sh.incidentId;
     this.pushFeed(`${id} — SUPPRIMÉ par ${actor}`, "bg-danger-500", id);
     this.persist();
     return { id, cascades: this.cascades.length };
@@ -1370,7 +1375,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   entitiesOnIncident(incidentId: string): string[] {
     const inc = this.incidents.find((i) => i.id === incidentId);
     const morgues = new Set(this.mortuaryRecords.filter((r) => r.incidentId === incidentId).map((r) => r.mid));
-    return [...(inc?.responders?.units ?? []), ...(inc?.responders?.hospitals ?? []), ...(inc?.responders?.morgues ?? []), ...morgues];
+    // Un abri rattaché sert l'opération dont il accueille les sinistrés (ADR 0036).
+    const shelters = this.shelters.filter((s) => s.incidentId === incidentId).map((s) => s.id);
+    return [...(inc?.responders?.units ?? []), ...(inc?.responders?.hospitals ?? []), ...(inc?.responders?.morgues ?? []), ...morgues, ...shelters];
   }
 
   listUnits(): Unit[] {
@@ -1410,10 +1417,13 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     needItems?: ShelterNeed[];
     needs?: string;
     lead?: EntityLead;
+    incidentId?: string;
   }): Shelter {
     // La typologie décide de la capacité — et refuse ce qui ne tient pas.
     const typo = resolveShelterTypology(input);
     if (!typo.ok) throw new BadRequestException(typo.reason);
+    const incidentId = input.incidentId?.trim() || undefined;
+    if (incidentId) this.requireIncident(incidentId);
     const n = this.nextNumber(this.shelters.map((x) => x.id), "AB-");
     const shelter: Shelter = {
       id: `AB-${String(n).padStart(2, "0")}`,
@@ -1431,14 +1441,27 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       needItems: orderNeeds(input.needItems ?? []),
       needs: input.needs?.trim() || "—",
       ...(input.lead ? { lead: input.lead } : {}),
+      ...(incidentId ? { incidentId } : {}),
       adults: 0,
       children: 0,
       elderly: 0,
     };
     this.shelters.push(shelter);
-    this.writeFeed(`Abri ouvert : ${shelter.nom} (${shelter.ville})`, "bg-green-500");
+    // Rattaché, l'ouverture entre aussi dans le fil de CETTE opération.
+    this.writeFeed(
+      incidentId ? `${incidentId} — abri ouvert pour l'opération : ${shelter.nom} (${shelter.ville})` : `Abri ouvert : ${shelter.nom} (${shelter.ville})`,
+      "bg-green-500",
+      incidentId,
+    );
     this.persist();
     return shelter;
+  }
+
+  /** L'incident existe, sinon 404 — un abri ne se rattache pas à un identifiant deviné. */
+  private requireIncident(id: string): Incident {
+    const inc = this.incidents.find((i) => i.id === id);
+    if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    return inc;
   }
 
   listHospitals(): Hospital[] {
@@ -1529,7 +1552,16 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    * point exact reste le geste de l'opérateur.
    */
   listShelters(): Shelter[] {
-    return this.shelters.map(shelterWithPlace);
+    // Un rattachement vers un incident qui n'existe plus (retiré sans passer
+    // par la suppression, graine en retard) ne se lit pas : l'abri est servi
+    // hors opération plutôt que « sur une autre opération ».
+    const incidents = new Set(this.incidents.map((i) => i.id));
+    return this.shelters.map((s) => {
+      const placed = shelterWithPlace(s);
+      if (!placed.incidentId || incidents.has(placed.incidentId)) return placed;
+      const { incidentId: _perdu, ...rest } = placed;
+      return rest;
+    });
   }
 
   findShelter(id: string): Shelter | undefined {
@@ -1540,8 +1572,20 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   updateShelter(id: string, patch: Partial<Omit<Shelter, "id">>): Shelter | undefined {
     const sh = this.shelters.find((x) => x.id === id);
     if (!sh) return undefined;
-    for (const [k, v] of Object.entries(patch)) {
+    // Le rattachement à un incident se lit à part : vide le détache, un
+    // identifiant doit exister (ADR 0036). Vérifié AVANT toute écriture.
+    const { incidentId: rattache, incidentElsewhere: _tu, ...rest } = patch;
+    const avant = sh.incidentId;
+    const apres = rattache === undefined ? avant : rattache.trim() || undefined;
+    if (apres && apres !== avant) this.requireIncident(apres);
+    for (const [k, v] of Object.entries(rest)) {
       if (v !== undefined) (sh as unknown as Record<string, unknown>)[k] = v;
+    }
+    if (apres !== avant) {
+      if (apres) sh.incidentId = apres;
+      else delete sh.incidentId;
+      if (avant) this.writeFeed(`${avant} — abri détaché de l'opération : ${sh.nom} (${sh.ville})`, "bg-gray-400", avant);
+      if (apres) this.writeFeed(`${apres} — abri rattaché à l'opération : ${sh.nom} (${sh.ville})`, "bg-green-500", apres);
     }
     // Les besoins se lisent toujours dans l'ordre de la liste (ADR 0035).
     if (patch.needItems !== undefined) sh.needItems = orderNeeds(patch.needItems);

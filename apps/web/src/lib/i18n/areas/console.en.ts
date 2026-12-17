@@ -278,6 +278,16 @@ export const CONSOLE_EN: ConsoleDict = {
       morgue: "Mortuary site",
     },
   },
+  shelter_op: {
+    label: "Operation served",
+    none: "No operation",
+    none_option: "None: shelter outside any operation",
+    elsewhere: "Another operation",
+    hint: "Optional. The shelter takes in people displaced by this operation: it shows on the operation's dashboard, and a site is proposed in the nearby town.",
+    edit_hint: "The operation whose displaced people the shelter takes in. Changing it does not move the shelter.",
+    rings: "The circles mark 3 and 15 km around the incident: a shelter goes up outside the stricken zone, but not too far from it.",
+    distance: "{km} km from the incident",
+  },
   needs: {
     legend: "Known needs",
     hint: "Tick what is already lacking; give the rest as a remark.",

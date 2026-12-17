@@ -99,6 +99,8 @@ export const OPERATIONS_AR: OperationsDict = {
     means_none: "لا توجد وسائل معبَّأة لهذه العملية. عبّئ الوحدات من «{screen}».",
     unit_line: "التعداد {eff} · الجاهزية العملياتية {pct}",
     beds_free: "الأسرّة الشاغرة: {n}",
+    shelters: "المآوي",
+    shelter_line: "{occ} مقيم من أصل {cap}",
     beds_reserved: "المحجوزة: {n}",
     timeline_all: "عرض السجل كاملًا ({n})",
     timeline_less: "طيّ السجل",

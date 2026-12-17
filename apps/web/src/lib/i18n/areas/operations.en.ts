@@ -99,6 +99,8 @@ export const OPERATIONS_EN: OperationsDict = {
     means_none: "No resource committed to this operation. Commit units from \"{screen}\".",
     unit_line: "Strength {eff} · operational readiness {pct}",
     beds_free: "Free beds: {n}",
+    shelters: "Shelters",
+    shelter_line: "{occ} housed out of {cap}",
     beds_reserved: "reserved: {n}",
     timeline_all: "See the whole feed ({n})",
     timeline_less: "Collapse the feed",

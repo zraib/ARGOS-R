@@ -4797,6 +4797,46 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             },
             "description": "`libres` et `saturation` valent `null` tant que l'établissement n'a rien déclaré (`Hospital.reportedAt`)."
           },
+          "shelters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "ville": {
+                  "type": "string"
+                },
+                "capacity": {
+                  "type": "number"
+                },
+                "occupants": {
+                  "type": "number"
+                },
+                "supplies": {
+                  "type": "string",
+                  "enum": [
+                    "critical",
+                    "low",
+                    "ok"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "nom",
+                "ville",
+                "capacity",
+                "occupants",
+                "supplies"
+              ]
+            },
+            "description": "Les abris rattachés à l'opération (ADR 0036) : où vont ses sinistrés, et ce qu'il reste de place."
+          },
           "personnel": {
             "type": "number"
           },
@@ -4810,6 +4850,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "required": [
           "units",
           "hospitals",
+          "shelters",
           "personnel",
           "ambulances",
           "helicopteres"
@@ -9220,6 +9261,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "lead": {
         "$ref": "#/components/schemas/EntityLead"
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'incident dont l'abri accueille les sinistrés (ADR 0036). Absent pour un\nabri hors opération (permanent, pré-positionné). Un lecteur qui ne voit\npas cet incident reçoit `incidentElsewhere` à la place (ADR 0032)."
+      },
+      "incidentElsewhere": {
+        "type": "boolean",
+        "description": "L'abri sert un incident hors de la portée du lecteur : son identifiant est tu."
       },
       "adults": {
         "type": "number"

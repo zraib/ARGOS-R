@@ -13,6 +13,7 @@ import { postCaption } from "@/lib/posts";
 import { canEditMap } from "@/lib/roles";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import type { SelInfo } from "@/components/map/parts/shared";
+import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
 
 /**
  * La fiche de l'élément sélectionné sur la carte — unité, hôpital, site
@@ -95,6 +96,8 @@ export function useSelection(): SelInfo | null {
         { k: c.sel_shelter_occupants, v: sur(Math.max(0, a.occupants), a.capacity) },
         { k: c.sel_shelter_free, v: f.n(Math.max(0, a.capacity - a.occupants)) },
         { k: c.sel_shelter_supplies, v: m.shelters[`sup_${a.supplies}` as const] },
+        // L'opération servie (ADR 0036), seulement quand il y en a une.
+        ...(a.incidentId || a.incidentElsewhere ? [{ k: m.console.shelter_op.label, v: shelterOperationText(shelterOperation(a, incidents), m.console.shelter_op) }] : []),
       ],
       responsible: { kind: "shelter", entityId: a.id },
       // La fiche complète — situation, personnel, véhicules, engagements — s'ouvre dans Abris.

@@ -1061,7 +1061,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Liste des abris d'hébergement */
+        /** Liste des abris d'hébergement — l'incident d'un abri rattaché hors de la portée du compte est tu (`incidentElsewhere`) */
         get: operations["ResourcesController_shelters"];
         put?: never;
         /**
@@ -4249,6 +4249,11 @@ export interface components {
              * @example s.bennani
              */
             lead?: string;
+            /**
+             * @description Incident dont l'abri accueille les sinistrés (ADR 0036) — un incident que le compte voit. Absent : abri hors opération.
+             * @example INC-2607
+             */
+            incidentId?: string;
         };
         UpdateShelterDto: {
             /** @description Tentes : nombre de tentes — la capacité est recalculée. */
@@ -4278,6 +4283,11 @@ export interface components {
              * @example s.bennani
              */
             lead?: string;
+            /**
+             * @description Rattache l'abri à l'incident dont il accueille les sinistrés (ADR 0036) — un incident que le compte voit ; chaîne vide pour le détacher.
+             * @example INC-2607
+             */
+            incidentId?: string;
         };
         CreateEquipDto: {
             /** @example Groupe électrogène 20 kVA */
@@ -6979,6 +6989,16 @@ export interface components {
                     libres: number | null;
                     saturation: number | null;
                 }[];
+                /** @description Les abris rattachés à l'opération (ADR 0036) : où vont ses sinistrés, et ce qu'il reste de place. */
+                shelters: {
+                    id: string;
+                    nom: string;
+                    ville: string;
+                    capacity: number;
+                    occupants: number;
+                    /** @enum {string} */
+                    supplies: "critical" | "low" | "ok";
+                }[];
                 personnel: number;
                 ambulances: number;
                 helicopteres: number;
@@ -8393,6 +8413,14 @@ export interface components {
             /** @description Ce que la liste ne dit pas, en clair (« — » sinon). */
             needs: string;
             lead?: components["schemas"]["EntityLead"];
+            /**
+             * @description L'incident dont l'abri accueille les sinistrés (ADR 0036). Absent pour un
+             *     abri hors opération (permanent, pré-positionné). Un lecteur qui ne voit
+             *     pas cet incident reçoit `incidentElsewhere` à la place (ADR 0032).
+             */
+            incidentId?: string;
+            /** @description L'abri sert un incident hors de la portée du lecteur : son identifiant est tu. */
+            incidentElsewhere?: boolean;
             adults: number;
             children: number;
             elderly: number;

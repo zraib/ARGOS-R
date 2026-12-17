@@ -37,6 +37,8 @@ export interface IncidentDashboard {
     units: { id: string; nom: string; eff: number; dispo: string; readiness: number }[];
     /** `libres` et `saturation` valent `null` tant que l'établissement n'a rien déclaré (`Hospital.reportedAt`). */
     hospitals: { id: string; nom: string; lits: number; occ: number; reserved: number; libres: number | null; saturation: number | null }[];
+    /** Les abris rattachés à l'opération (ADR 0036) : où vont ses sinistrés, et ce qu'il reste de place. */
+    shelters: { id: string; nom: string; ville: string; capacity: number; occupants: number; supplies: "ok" | "low" | "critical" }[];
     personnel: number;
     ambulances: number;
     helicopteres: number;
@@ -107,6 +109,10 @@ export class IncidentDashboardService {
             saturation: declare ? (h.lits > 0 ? Math.round(((h.occ + reserved) / h.lits) * 100) : 0) : null,
           };
         }),
+        shelters: this.domain
+          .listShelters()
+          .filter((s) => s.incidentId === incident.id)
+          .map((s) => ({ id: s.id, nom: s.nom, ville: s.ville, capacity: s.capacity, occupants: s.occupants, supplies: s.supplies })),
         personnel: units.reduce((n, u) => n + u.eff, 0),
         ambulances: hospitals.reduce((n, h) => n + h.amb, 0),
         helicopteres: hospitals.reduce((n, h) => n + h.heli, 0),
