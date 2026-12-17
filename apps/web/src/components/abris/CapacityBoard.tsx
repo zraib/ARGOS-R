@@ -18,6 +18,7 @@ import { CapacityBar, CapacityLegend, type AgePart } from "@/components/abris/Ca
 import { NIVEAU_SIGNAL, SUPPLY_SIGNAL } from "@/components/abris/signals";
 import { byOccupancy, shelterCensus, shelterFamily, shelterReading, type ShelterCensus } from "@/lib/entites";
 import type { Shelter } from "@/lib/data/modules";
+import { shelterNeedsText } from "@/lib/shelter-needs";
 
 /** Le libellé accessible d'une barre : chaque part en toutes lettres. */
 export function useBarLabel(): (s: { occupants: number; capacity: number }, c: ShelterCensus) => string {
@@ -138,9 +139,9 @@ export function CapacityBoard({ shelters, onOpen }: { shelters: readonly Shelter
                     <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${SIGNAL_FILL[SUPPLY_SIGNAL[s.supplies]]}`} />
                     {supplyLabel[s.supplies]}
                   </p>
-                  {s.supplies !== "ok" && s.needs.trim() && s.needs.trim() !== "—" && (
-                    <p dir="auto" className="truncate text-[11px] text-fg-3 [text-align:match-parent]" title={s.needs}>
-                      {s.needs}
+                  {s.supplies !== "ok" && shelterNeedsText(s, mo.console.needs.items) && (
+                    <p dir="auto" className="truncate text-[11px] text-fg-3 [text-align:match-parent]" title={shelterNeedsText(s, mo.console.needs.items)}>
+                      {shelterNeedsText(s, mo.console.needs.items)}
                     </p>
                   )}
                 </div>

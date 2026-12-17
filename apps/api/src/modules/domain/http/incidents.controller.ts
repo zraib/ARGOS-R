@@ -24,6 +24,7 @@ import { NoticesService } from "@/modules/realtime/notices.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { REGIONAL_AUTHORITY_ROLES } from "@/shared/responsibilities";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { LeadsService } from "@/modules/domain/leads.service";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -38,6 +39,7 @@ export class IncidentsController {
     private readonly subIncidentTypes: SubIncidentTypesService,
     private readonly users: UsersService,
     private readonly notices: NoticesService,
+    private readonly leads: LeadsService,
   ) {}
 
   @Get("incident-types")
@@ -183,9 +185,10 @@ export class IncidentsController {
     // de morgue et d'abri dont l'établissement est dans la région : l'incident
     // les concerne, ils le verront (même règle de région que la visibilité).
     const autorites = this.users.listByRegion(inc.region, REGIONAL_AUTHORITY_ROLES).map((u) => u.matricule);
-    const responsables = this.users
-      .listResponsibles()
-      .filter((r) => r.kind !== "incident" && this.domain.regionOfEntity(r.kind, r.entityId) === inc.region)
+    // Les responsables désignés (ADR 0035) comptent comme les comptes rattachés.
+    const responsables = [...this.leads.responsibles("superadmin"), ...this.users.listResponsibles()]
+      .filter((r): r is typeof r & { kind: Exclude<typeof r.kind, "incident" | "field_hospital"> } => r.kind !== "incident" && r.kind !== "field_hospital")
+      .filter((r) => this.domain.regionOfEntity(r.kind, r.entityId) === inc.region)
       .map((r) => r.matricule);
     const destinataires = [...new Set([...autorites, ...responsables].map((m) => m.toLowerCase()))];
     if (destinataires.length > 0) {

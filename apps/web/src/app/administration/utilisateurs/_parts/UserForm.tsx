@@ -25,6 +25,11 @@ import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import type { ApiUser } from "@/app/administration/utilisateurs/_parts/shared";
 import { FIELD, FIELD_CODE, FieldError, HINT, LABEL, Notice } from "@/app/administration/_parts/AdminUI";
 import { messageEchec } from "@/app/administration/_parts/appels";
+import { LeadOfPicker, leadTargetOf, useLeadEntities, type LeadTarget } from "@/components/responsibility/LeadOfPicker";
+import { sendLead } from "@/components/responsibility/DesignateLeadModal";
+import { invalidateLeadCandidates } from "@/components/console";
+import { LEAD_KINDS, type LeadKind } from "@/lib/leads";
+import { tpl } from "@/lib/i18n/format";
 
 // ===========================================================================
 // Formulaire création / édition d'un compte (via l'API)
@@ -33,7 +38,10 @@ import { messageEchec } from "@/app/administration/_parts/appels";
 //  - le wali et le commandant de place d'armes portent une région ;
 //  - une autorité civile n'a pas de grade militaire ;
 //  - un responsable est affecté à SON entité — et s'il faut la créer d'abord,
-//    la modale de création s'ouvre d'ici, sans quitter le formulaire.
+//    la modale de création s'ouvre d'ici, sans quitter le formulaire ;
+//  - « Responsable de » (ADR 0035) désigne le compte commandant, directeur ou
+//    responsable d'une capacité déjà créée : l'enregistrement du compte écrit
+//    la désignation sur la fiche. C'est une désignation, pas un droit.
 // ===========================================================================
 
 /**
@@ -75,7 +83,15 @@ export function UserForm({
   const m = useModules();
   const a = m.admin;
   const showToast = useArgos((s) => s.showToast);
+  const loadDomain = useArgos((s) => s.loadDomain);
   const uid = useId();
+  const lead = m.console.lead;
+  // « Responsable de » : la fiche que ce compte dirige, s'il en dirige une.
+  const leadEntities = useLeadEntities();
+  const [leadInitial] = useState<LeadTarget | null>(() => leadTargetOf(leadEntities, user?.matricule));
+  const [leadOf, setLeadOf] = useState<LeadTarget | null>(leadInitial);
+  /** Posé d'office d'après l'affectation : il suit l'affectation tant qu'on n'y a pas touché. */
+  const [leadAuto, setLeadAuto] = useState(false);
   // Natures d'entité qu'on sait créer depuis le formulaire, avec le titre de
   // la boîte de création : le bouton qui l'ouvre porte ce même titre.
   const creations: Partial<Record<ResponsibilityKind, string>> = {
@@ -152,6 +168,35 @@ export function UserForm({
   const setAssignment = (kind: ResponsibilityKind, v: string) => {
     setAssignments((cur) => ({ ...cur, [kind]: v }));
     corrige("assignments");
+    // Un nouveau Responsable Unité affecté à une unité en est, d'ordinaire, le
+    // commandant : on le propose (il se retire d'un geste).
+    if (!editing && (LEAD_KINDS as readonly string[]).includes(kind) && (leadAuto || !leadOf)) {
+      setLeadOf(v.trim() ? { kind: kind as LeadKind, id: v.trim() } : null);
+      setLeadAuto(!!v.trim());
+    }
+  };
+
+  /**
+   * Écrit « Responsable de » sur les fiches, une fois le compte enregistré :
+   * la nouvelle désignation, et le retrait de l'ancienne si elle change. Un
+   * refus n'annule pas le compte ; il est dit.
+   */
+  const designer = async (who: string) => {
+    const same = (a: LeadTarget | null, b: LeadTarget | null) => !!a && !!b && a.kind === b.kind && a.id === b.id;
+    const nameOf = (t: LeadTarget) => leadEntities.find((e) => e.kind === t.kind && e.id === t.id)?.nom ?? t.id;
+    const hidOf = (t: LeadTarget) => leadEntities.find((e) => e.kind === t.kind && e.id === t.id)?.hid;
+    if (!same(leadInitial, leadOf) || (leadOf && !editing)) {
+      if (leadInitial && editing && !same(leadInitial, leadOf)) {
+        await sendLead(leadInitial.kind, leadInitial.id, "", hidOf(leadInitial)).catch(() => undefined);
+      }
+      if (leadOf) {
+        const res = await sendLead(leadOf.kind, leadOf.id, who, hidOf(leadOf)).catch(() => null);
+        if (!res || res.error || !res.response.ok) showToast(tpl(lead.of_failed, { name: nameOf(leadOf) }));
+        else showToast(tpl(lead.of_done, { title: lead.title[leadOf.kind], name: nameOf(leadOf) }));
+      }
+    }
+    invalidateLeadCandidates();
+    void loadDomain();
   };
 
   /**
@@ -207,6 +252,7 @@ export function UserForm({
           return;
         }
         showToast(m.users.saved_toast);
+        await designer(superAdmin && matricule.trim() ? matricule.trim() : user.matricule);
         onDone();
         return;
       }
@@ -228,6 +274,7 @@ export function UserForm({
       // Le code provisoire n'est PAS répété dans le toast : il s'affiche dans le
       // récapitulatif qui suit, que l'administrateur ferme lui-même.
       showToast(m.users.created_title);
+      await designer(data.user.matricule);
       onCreated(data.user, data.tempPassword);
     } catch {
       // Le serveur n'a pas répondu : le formulaire reste ouvert, saisie intacte.
@@ -498,6 +545,26 @@ export function UserForm({
             {errors.assignments && <FieldError id={eid("assignments")}>{errors.assignments}</FieldError>}
           </fieldset>
         )}
+
+        {/* Responsable de : facultatif, une capacité que ce compte commande ou dirige (ADR 0035). */}
+        <fieldset className={PORTEE}>
+          <legend className="sr-only">{lead.of_title}</legend>
+          <label htmlFor={fid("lead-of")} className="flex items-center gap-2 text-sm font-medium text-fg">
+            <Icon path={UI_ICONS.users} size={14} className="shrink-0 text-fg-3" />
+            {lead.of_title}
+            <span className="text-[11px] font-normal text-fg-3">{m.console.compose.optional}</span>
+          </label>
+          <p className="mb-3 mt-1 text-[13px] leading-snug text-fg-2">{lead.of_hint}</p>
+          <LeadOfPicker
+            inputId={fid("lead-of")}
+            value={leadOf}
+            matricule={user?.matricule}
+            onChange={(next) => {
+              setLeadOf(next);
+              setLeadAuto(false);
+            }}
+          />
+        </fieldset>
 
         {error && (
           <Notice tone="danger" icon={UI_ICONS.alert} role="alert">

@@ -151,7 +151,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
                 { label: a.fact_type, value: <span dir="auto">{type}</span>, signal: famille === "unknown" ? "idle" : undefined },
               ]}
             />
-            <ResponsibleCard kind="shelter" entityId={shelter.id} />
+            <ResponsibleCard kind="shelter" entityId={shelter.id} entityName={shelter.nom} />
           </DossierIdentity>
         }
       >

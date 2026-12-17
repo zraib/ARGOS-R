@@ -35,6 +35,7 @@ import {
 } from "@/lib/entites";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
 
 // ============================================================================
 // Abris — le réseau d'hébergement d'urgence (ADR 0032)
@@ -56,9 +57,9 @@ import { useFormat } from "@/lib/i18n/useFormat";
 type Vue = "reseau" | "engagements" | "analyse";
 type Presentation = "grid" | "list";
 
-/** Un abri répond à la recherche par son nom, sa commune, sa province, son identifiant ou ses besoins déclarés. */
-const correspond = (s: Shelter, motif: string): boolean =>
-  `${s.nom} ${s.ville} ${s.province ?? ""} ${s.region ?? ""} ${s.id} ${s.needs}`.toLocaleLowerCase("fr").includes(motif);
+/** Un abri répond à la recherche par son nom, sa commune, sa province, son identifiant ou ses besoins déclarés (cochés ou en remarque). */
+const correspond = (s: Shelter, motif: string, needLabels: Readonly<Record<ShelterNeed, string>>): boolean =>
+  `${s.nom} ${s.ville} ${s.province ?? ""} ${s.region ?? ""} ${s.id} ${shelterNeedsText(s, needLabels)}`.toLocaleLowerCase("fr").includes(motif);
 
 export default function AbrisPage() {
   // L'adresse porte la fiche ouverte : sa lecture attend le rendu client.
@@ -99,6 +100,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
   const e = m.entites;
   const a = e.ab;
   const k = m.console;
+  const needLabels = k.needs.items;
   const { n, pct } = useFormat();
   const shelters = useArgos((s) => s.catalog.shelters);
   const loaded = useArgos((s) => s.domainLoaded);
@@ -129,9 +131,9 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
         (s) =>
           (saturation === "all" || shelterReading(s).occupancy === saturation) &&
           (famille === "all" || shelterFamily(s) === famille) &&
-          (!motif || correspond(s, motif)),
+          (!motif || correspond(s, motif, needLabels)),
       ),
-    [shelters, saturation, famille, motif],
+    [shelters, saturation, famille, motif, needLabels],
   );
 
   const parFamille = useMemo(() => {
@@ -349,7 +351,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
                 const rd = shelterReading(s);
                 const census = shelterCensus(s);
                 const sig = NIVEAU_SIGNAL[rd.occupancy];
-                const besoins = s.needs.trim() === "—" ? "" : s.needs.trim();
+                const besoins = shelterNeedsText(s, needLabels);
                 return (
                   <NodeCard
                     key={s.id}

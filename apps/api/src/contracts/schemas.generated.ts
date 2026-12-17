@@ -3117,6 +3117,32 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holders"
     ]
   },
+  "EntityLead": {
+    "description": "Le responsable désigné d'une capacité.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string",
+        "description": "Matricule du compte."
+      },
+      "nom": {
+        "type": "string",
+        "description": "Nom affiché du compte au moment de la désignation (« Prénom Nom »)."
+      },
+      "grade": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "Heure de la désignation (ISO 8601, horloge du serveur)."
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "at"
+    ]
+  },
   "EquipCondition": {
     "type": "string",
     "enum": [
@@ -3380,6 +3406,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "maxItems": 2,
         "description": "Position [longitude, latitude]."
       },
+      "specialties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "cardio",
+            "chir_digest",
+            "chirurgie",
+            "geriatrie",
+            "hepato",
+            "maternite",
+            "medecine",
+            "nephro",
+            "neuro",
+            "oncologie",
+            "ophtalmo",
+            "orl",
+            "orthopedie",
+            "pediatrie",
+            "pneumo",
+            "psychiatrie",
+            "rea",
+            "reeducation",
+            "rhumato",
+            "urgences"
+          ]
+        },
+        "description": "Spécialités de soins assurées (ADR 0035)."
+      },
+      "lead": {
+        "$ref": "#/components/schemas/FieldLead"
+      },
       "deployedAt": {
         "type": "string"
       },
@@ -3396,6 +3454,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "occ",
       "statut",
       "ll",
+      "specialties",
       "deployedAt",
       "reportedAt"
     ]
@@ -3459,6 +3518,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "maxItems": 2,
         "description": "Position [longitude, latitude]."
       },
+      "specialties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "cardio",
+            "chir_digest",
+            "chirurgie",
+            "geriatrie",
+            "hepato",
+            "maternite",
+            "medecine",
+            "nephro",
+            "neuro",
+            "oncologie",
+            "ophtalmo",
+            "orl",
+            "orthopedie",
+            "pediatrie",
+            "pneumo",
+            "psychiatrie",
+            "rea",
+            "reeducation",
+            "rhumato",
+            "urgences"
+          ]
+        },
+        "description": "Spécialités de soins assurées (référentiel des services) ; vide tant qu'aucune n'est déclarée."
+      },
+      "lead": {
+        "$ref": "#/components/schemas/FieldLead"
+      },
       "deployedAt": {
         "type": "string"
       },
@@ -3487,10 +3578,34 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "occ",
       "statut",
       "ll",
+      "specialties",
       "deployedAt",
       "closedAt",
       "reportedAt",
       "reportedByName"
+    ]
+  },
+  "FieldLead": {
+    "description": "Le directeur désigné : un compte de la plateforme, retrouvé par son\nmatricule. La même forme que le responsable désigné des autres capacités\n(`FieldLead`), redite ici pour que le domaine ne dépende de rien.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "at"
     ]
   },
   "FleetVehicle": {
@@ -4040,6 +4155,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "mil_field"
         ],
         "description": "Réseau et échelon de l'établissement — pilote le symbole cartographique.\nAbsent sur les données créées avant l'introduction du champ : le frontend\nretombe alors sur « civil » (voir lib/hospitals.ts, hospKind)."
+      },
+      "lead": {
+        "$ref": "#/components/schemas/EntityLead"
       },
       "reserved": {
         "type": "number",
@@ -5114,6 +5232,49 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "parks"
     ]
   },
+  "LeadCandidate": {
+    "description": "Un compte qu'on peut désigner : ce que la fenêtre de création en montre.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "bluecell",
+            "greencell",
+            "opcom",
+            "orangecell",
+            "place_arme",
+            "resp_equipment",
+            "resp_hospital",
+            "resp_morgue",
+            "resp_shelter",
+            "resp_unit",
+            "strategic",
+            "superadmin",
+            "tacom",
+            "wali"
+          ]
+        }
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "roles"
+    ]
+  },
   "LoginSession": {
     "description": "Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie.",
     "type": "object",
@@ -5916,6 +6077,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "minItems": 2,
         "maxItems": 2
+      },
+      "lead": {
+        "$ref": "#/components/schemas/EntityLead"
       },
       "deployment": {
         "type": "object",
@@ -8166,19 +8330,21 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "Responsible": {
-    "description": "Qui tient quoi : le titulaire d'une entité affectée (hôpital, unité, abri,\nmorgue, parc) ou d'un poste déployé sur un incident (`kind: \"incident\"`,\n`entityId` = identifiant de l'incident). Sert la fiche d'une entité et la\ncarte, qui montrent le titulaire et son état de connexion — l'état, lui,\nvient du flux de présence, jamais d'ici.",
+    "description": "Qui tient quoi : le titulaire d'une entité — son responsable désigné\n(ADR 0035) ou, à défaut, le compte qui lui est rattaché (hôpital, unité,\nabri, morgue, parc) — ou d'un poste déployé sur un incident (`kind: \"incident\"`,\n`entityId` = identifiant de l'incident). Sert la fiche d'une entité et la\ncarte, qui montrent le titulaire et son état de connexion — l'état, lui,\nvient du flux de présence, jamais d'ici.",
     "type": "object",
     "properties": {
       "kind": {
         "type": "string",
         "enum": [
           "equipment",
+          "field_hospital",
           "hospital",
           "incident",
           "morgue",
           "shelter",
           "unit"
-        ]
+        ],
+        "description": "`field_hospital` : le directeur désigné d'un hôpital de campagne (ADR 0035), qui n'a pas de rattachement de compte."
       },
       "entityId": {
         "type": "string"
@@ -9027,8 +9193,33 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "ok"
         ]
       },
+      "needItems": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "chauffage",
+            "couvertures",
+            "eau",
+            "eclairage",
+            "enfance",
+            "medical",
+            "personnel",
+            "psy",
+            "sanitaires",
+            "tentes",
+            "vetements",
+            "vivres"
+          ]
+        },
+        "description": "Besoins choisis dans la liste (ADR 0035), dans l'ordre de la liste."
+      },
       "needs": {
-        "type": "string"
+        "type": "string",
+        "description": "Ce que la liste ne dit pas, en clair (« — » sinon)."
+      },
+      "lead": {
+        "$ref": "#/components/schemas/EntityLead"
       },
       "adults": {
         "type": "number"
@@ -10816,6 +11007,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "pc"
         ],
         "description": "Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré."
+      },
+      "lead": {
+        "$ref": "#/components/schemas/EntityLead"
       },
       "x": {
         "type": "number"

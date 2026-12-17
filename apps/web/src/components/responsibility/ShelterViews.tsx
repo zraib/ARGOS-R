@@ -19,6 +19,8 @@ import {
   FIELD, FormError, Gauge, HINT, LABEL, Loading, RespHeader, Section, loadLevel, type LoadLevel,
 } from "@/components/responsibility/Shared";
 import { RosterSection } from "@/components/entites/RosterSection";
+import { ChipList, ChipPicker } from "@/components/console";
+import { SHELTER_NEEDS, needsRemark, orderedNeeds, type ShelterNeed } from "@/lib/shelter-needs";
 
 /** Abri tel que servi par l'API (GET /shelters). */
 export interface Shelter {
@@ -29,7 +31,10 @@ export interface Shelter {
   occupants: number;
   staff: number;
   supplies: "ok" | "low" | "critical";
+  /** Remarque libre : ce que la liste des besoins ne dit pas (ADR 0035). */
   needs: string;
+  /** Besoins choisis dans la liste, dans son ordre. */
+  needItems?: ShelterNeed[];
   adults: number;
   children: number;
   elderly: number;
@@ -126,7 +131,14 @@ export function ShelterDashboard({ sid, children }: { sid: string; children?: Re
       <Section title={m.resp.s_needs}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5">
           <Pill tone={SUPPLY_TONES[shelter.supplies]} label={m.resp.supply[shelter.supplies]} />
-          <p dir="auto" className="min-w-0 flex-1 basis-40 text-[13px] text-fg [text-align:match-parent]">{shelter.needs || "—"}</p>
+          <div className="min-w-0 flex-1 basis-40">
+            {(orderedNeeds(shelter.needItems).length > 0 || !needsRemark(shelter.needs)) && (
+              <ChipList items={orderedNeeds(shelter.needItems).map((x) => m.console.needs.items[x])} empty={m.console.needs.none} />
+            )}
+            {needsRemark(shelter.needs) && (
+              <p dir="auto" className="mt-1.5 text-[13px] text-fg [text-align:match-parent]">{needsRemark(shelter.needs)}</p>
+            )}
+          </div>
         </div>
       </Section>
 
@@ -158,7 +170,7 @@ export function ShelterManagement({ sid }: { sid: string }) {
     try {
       const res = await api.updateShelter(sid, {
         capacity, occupants, staff: f.staff ?? 0, supplies: f.supplies ?? "ok",
-        needs: f.needs ?? "", adults: f.adults ?? 0, children: f.children ?? 0, elderly: f.elderly ?? 0,
+        needs: needsRemark(f.needs), needItems: orderedNeeds(f.needItems), adults: f.adults ?? 0, children: f.children ?? 0, elderly: f.elderly ?? 0,
       });
       if (res.error) { showToast(m.resp.err_denied); return; }
       showToast(m.resp.saved);
@@ -223,9 +235,17 @@ export function ShelterManagement({ sid }: { sid: string }) {
                   {SUPPLY_LEVELS.map((lvl) => <option key={lvl} value={lvl}>{m.resp.supply[lvl]}</option>)}
                 </select>
               </label>
-              <label className="block sm:col-span-2">
-                <span className={LABEL}>{m.resp.s_needs_field}</span>
-                <input className={FIELD} placeholder={m.resp.s_needs_ph} value={f.needs ?? ""} onChange={(e) => set({ needs: e.target.value })} />
+              <div className="sm:col-span-3">
+                <ChipPicker
+                  legend={m.console.needs.legend}
+                  options={SHELTER_NEEDS.map((v) => ({ value: v, label: m.console.needs.items[v] }))}
+                  value={orderedNeeds(f.needItems)}
+                  onChange={(needItems) => set({ needItems })}
+                />
+              </div>
+              <label className="block sm:col-span-3">
+                <span className={LABEL}>{m.console.needs.remark}</span>
+                <input className={FIELD} placeholder={m.console.needs.remark_ph} value={needsRemark(f.needs)} onChange={(e) => set({ needs: e.target.value })} />
               </label>
             </div>,
           )}

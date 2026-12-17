@@ -46,6 +46,7 @@ import type { WeatherCity, WeatherForecastAnswer, WeatherGridSeries } from "@/mo
 import type { Notice, Presence } from "@/modules/realtime/realtime.service";
 import type { Attachment } from "@/modules/realtime/attachments.service";
 import type { Responsible } from "@/shared/responsibilities";
+import type { LeadCandidate } from "@/shared/leads";
 import type {
   CreatedAccount,
   ManagedUserPublic,
@@ -181,6 +182,7 @@ export interface ContractTypes {
   Presence: Presence;
   Reference: Reference;
   Responsible: Responsible;
+  LeadCandidate: LeadCandidate;
   RiskEnvelope: RiskEnvelope;
   RiskForecast: RiskForecast;
   RoleDef: RoleDef;

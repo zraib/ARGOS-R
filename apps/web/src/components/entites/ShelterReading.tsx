@@ -23,6 +23,7 @@ import { shelterCensus, shelterNeeds, shelterReading } from "@/lib/entites";
 import { shelterPosition } from "@/lib/ai/opsnetAffecteur";
 import type { MemberView } from "@/lib/roster";
 import type { Shelter } from "@/lib/data/modules";
+import { shelterNeedsText } from "@/lib/shelter-needs";
 
 export function ShelterReading({ shelter, named }: { shelter: Shelter; named: readonly MemberView[] | null }) {
   const t = useDict();
@@ -39,7 +40,7 @@ export function ShelterReading({ shelter, named }: { shelter: Shelter; named: re
   const census = shelterCensus(shelter);
   const supply = SUPPLY_SIGNAL[shelter.supplies];
   const supplyLabel = { ok: mo.shelters.sup_ok, low: mo.shelters.sup_low, critical: mo.shelters.sup_critical }[shelter.supplies];
-  const declared = shelter.needs.trim() === "—" ? "" : shelter.needs.trim();
+  const declared = shelterNeedsText(shelter, mo.console.needs.items);
   const share = (v: number) => (shelter.occupants > 0 ? pct(Math.round((100 * v) / shelter.occupants)) : undefined);
   const ll = shelterPosition(shelter, cities);
 

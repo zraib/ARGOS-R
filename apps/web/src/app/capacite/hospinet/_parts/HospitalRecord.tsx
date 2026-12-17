@@ -212,7 +212,7 @@ export function HospitalRecord({ hospital: hosp, onBack, initialTab }: { hospita
             />
             {/* Le directeur et son état de connexion — seuls les établissements
                 militaires ont un responsable désigné ; sans lui, rien n'est dit. */}
-            <ResponsibleCard kind="hospital" entityId={hosp.id} hideIfNone />
+            <ResponsibleCard kind="hospital" entityId={hosp.id} entityName={hosp.nom} hideIfNone />
           </DossierIdentity>
         }
       >

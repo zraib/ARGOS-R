@@ -6,7 +6,8 @@
 // et les bornes.
 // ============================================================================
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { CARE_SPECIALTIES, type CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
 import { FIELD_KINDS, FIELD_LIMITS, FIELD_STATUSES, type FieldKind, type FieldStatus } from "@/modules/field-hospitals/domain/field-hospital";
 
 // Les bornes de surface laissent passer les espaces que le domaine retire ;
@@ -54,6 +55,20 @@ export class NewFieldHospitalDto {
   @IsString()
   @MaxLength(loose(FIELD_LIMITS.noteChars))
   note?: string;
+
+  @ApiPropertyOptional({ example: "s.moutaouakil", maxLength: 60, description: "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  lead?: string;
+
+  @ApiPropertyOptional({ enum: CARE_SPECIALTIES, isArray: true, description: "Spécialités de soins assurées, dans le référentiel des services d'un établissement." })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(CARE_SPECIALTIES.length)
+  @IsIn(CARE_SPECIALTIES as unknown as string[], { each: true })
+  specialties?: CareSpecialty[];
 }
 
 export class FieldHospitalChangeDto {
@@ -100,4 +115,18 @@ export class FieldHospitalChangeDto {
   @IsString()
   @MaxLength(loose(FIELD_LIMITS.noteChars))
   note?: string;
+
+  @ApiPropertyOptional({ example: "s.moutaouakil", maxLength: 60, description: "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  lead?: string;
+
+  @ApiPropertyOptional({ enum: CARE_SPECIALTIES, isArray: true, description: "Spécialités de soins assurées, dans le référentiel des services d'un établissement." })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(CARE_SPECIALTIES.length)
+  @IsIn(CARE_SPECIALTIES as unknown as string[], { each: true })
+  specialties?: CareSpecialty[];
 }

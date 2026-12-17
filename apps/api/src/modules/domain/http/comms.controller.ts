@@ -20,6 +20,7 @@ import { CommsService } from "@/modules/domain/comms.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
+import { LeadsService } from "@/modules/domain/leads.service";
 
 /** Initiales d'un nom affiché : « Cdt. H. Alami » → « HA ». */
 function initiales(nom: string): string {
@@ -38,6 +39,7 @@ export class CommsController {
     private readonly realtime: RealtimeService,
     private readonly users: UsersService,
     private readonly notices: NoticesService,
+    private readonly leads: LeadsService,
   ) {}
 
   /** « Nom Prénom » d'un compte ; à défaut, son matricule. */
@@ -218,7 +220,27 @@ export class CommsController {
     description: "Une ligne par (entité, titulaire) et par (incident, poste déployé). L'état de connexion vient du flux de présence.",
   })
   responsables(@CurrentUser() user: AuthUser) {
-    return this.users.listResponsibles(user.role);
+    // Le responsable DÉSIGNÉ d'abord (ADR 0035) : la fiche lit la première
+    // ligne de l'entité ; le compte rattaché ne sert qu'à défaut.
+    return [...this.leads.responsibles(user.role), ...this.users.listResponsibles(user.role)];
+  }
+
+  /**
+   * Les comptes qu'on peut désigner responsable d'une capacité — le champ
+   * « Commandant », « Directeur » ou « Responsable » d'une fenêtre de
+   * création. Même exposition que l'annuaire (matricule, nom, grade, rôles),
+   * mais les comptes qui n'ont pas encore ouvert leur session y sont : on
+   * désigne souvent un commandant le jour où l'on crée son compte.
+   */
+  @Get("leads/candidates")
+  @RequirePermission("comms:view")
+  @ApiReturns("LeadCandidate", { array: true })
+  @ApiOperation({
+    summary: "Comptes qu'on peut désigner responsable d'une capacité (commandant, directeur, responsable)",
+    description: "Tous les comptes non suspendus visibles du lecteur, par nom. La désignation ne donne aucun droit au compte.",
+  })
+  leadCandidates(@CurrentUser() user: AuthUser) {
+    return this.leads.candidates(user.role);
   }
 
   /**

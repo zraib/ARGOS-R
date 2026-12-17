@@ -50,6 +50,8 @@ import {
 } from "@/modules/field-hospitals/application/field-hospitals.service";
 import { FieldConflictError, FieldNotFoundError, FieldValidationError } from "@/modules/field-hospitals/domain/field-hospital";
 import { FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
+import { LeadsService } from "@/modules/domain/leads.service";
+import type { FieldInput } from "@/modules/field-hospitals/domain/field-hospital";
 
 function holds(user: AuthUser, permission: Permission): boolean {
   return user.permissions === "*" || user.permissions.includes(permission);
@@ -71,7 +73,20 @@ function run<T>(fn: () => T): T {
 @ApiBearerAuth()
 @Controller()
 export class FieldHospitalsController {
-  constructor(private readonly fields: FieldHospitalsService) {}
+  constructor(
+    private readonly fields: FieldHospitalsService,
+    private readonly leads: LeadsService,
+  ) {}
+
+  /**
+   * La saisie, son directeur lu dans le registre des comptes (ADR 0035) : un
+   * matricule inconnu refuse le geste (400) avant toute écriture.
+   */
+  private input(dto: NewFieldHospitalDto | FieldHospitalChangeDto): FieldInput {
+    const { lead, ...rest } = dto;
+    const designe = this.leads.read(lead);
+    return designe === undefined ? rest : { ...rest, lead: designe };
+  }
 
   /**
    * Ce que le compte peut faire sur CET établissement : le droit de la
@@ -138,7 +153,7 @@ export class FieldHospitalsController {
   @ApiResponse({ status: 403, description: "Responsable Hôpital : un hôpital autonome n'est pas le sien." })
   deployStandalone(@Body() dto: NewFieldHospitalDto, @CurrentUser() user: AuthUser): FieldBoardView {
     this.refuseScoped(user);
-    return run(() => this.fields.deployStandalone(dto, this.standaloneReader(user)));
+    return run(() => this.fields.deployStandalone(this.input(dto), this.standaloneReader(user)));
   }
 
   @Patch("field-hospitals/:fid")
@@ -150,7 +165,7 @@ export class FieldHospitalsController {
   })
   updateStandalone(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldBoardView {
     this.refuseScoped(user);
-    return run(() => this.fields.updateStandalone(fid, dto, this.standaloneReader(user)));
+    return run(() => this.fields.updateStandalone(fid, this.input(dto), this.standaloneReader(user)));
   }
 
   @Delete("field-hospitals/:fid")
@@ -181,7 +196,7 @@ export class FieldHospitalsController {
   })
   @ApiResponse({ status: 403, description: "Responsable Hôpital : ce n'est pas son établissement, ou aucun ne lui est affecté." })
   deploy(@Param("id") id: string, @Body() dto: NewFieldHospitalDto, @CurrentUser() user: AuthUser): FieldBoardView {
-    return run(() => this.fields.deploy(id, dto, this.readerOf(user, id)));
+    return run(() => this.fields.deploy(id, this.input(dto), this.readerOf(user, id)));
   }
 
   @Patch("hospitals/:id/field-hospitals/:fid")
@@ -199,7 +214,7 @@ export class FieldHospitalsController {
     @Body() dto: FieldHospitalChangeDto,
     @CurrentUser() user: AuthUser,
   ): FieldBoardView {
-    return run(() => this.fields.update(id, fid, dto, this.readerOf(user, id)));
+    return run(() => this.fields.update(id, fid, this.input(dto), this.readerOf(user, id)));
   }
 
   @Delete("hospitals/:id/field-hospitals/:fid")

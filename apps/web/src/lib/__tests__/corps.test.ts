@@ -32,7 +32,7 @@ describe("corps d'appartenance des unités", () => {
 });
 
 describe("modification d'une unité depuis sa fiche", () => {
-  const base: UnitEditState = { cmdt: "Cdt A.", eff: 120, dispo: "ready", readiness: 85, capabilities: ["sar"], corps: "" };
+  const base: UnitEditState = { cmdt: "Cdt A.", lead: null, eff: 120, dispo: "ready", readiness: 85, capabilities: ["sar"], corps: "" };
 
   it("n'envoie rien quand rien ne change", () => {
     expect(unitChange(base, { ...base })).toBeNull();

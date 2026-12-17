@@ -918,6 +918,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/leads/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comptes qu'on peut désigner responsable d'une capacité (commandant, directeur, responsable)
+         * @description Tous les comptes non suspendus visibles du lecteur, par nom. La désignation ne donne aucun droit au compte.
+         */
+        get: operations["CommsController_leadCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/comms/direct/{matricule}": {
         parameters: {
             query?: never;
@@ -4141,6 +4161,11 @@ export interface components {
             y: number;
             /** @description [lng, lat] */
             ll: number[];
+            /**
+             * @description Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard).
+             * @example s.bennani
+             */
+            lead?: string;
         };
         UpdateUnitDto: {
             /** @description Commandant de l'unité */
@@ -4161,6 +4186,11 @@ export interface components {
              * @enum {string}
              */
             corps?: "far" | "gr" | "dgsn" | "pc";
+            /**
+             * @description Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.bennani
+             */
+            lead?: string;
         };
         CreateShelterDto: {
             /**
@@ -4212,6 +4242,13 @@ export interface components {
              * @example Couvertures, eau
              */
             needs?: string;
+            /** @description Besoins choisis dans la liste (ADR 0035) ; `needs` garde ce que la liste ne dit pas. */
+            needItems?: ("eau" | "vivres" | "couvertures" | "tentes" | "medical" | "sanitaires" | "eclairage" | "chauffage" | "vetements" | "enfance" | "psy" | "personnel")[];
+            /**
+             * @description Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard).
+             * @example s.bennani
+             */
+            lead?: string;
         };
         UpdateShelterDto: {
             /** @description Tentes : nombre de tentes — la capacité est recalculée. */
@@ -4234,6 +4271,13 @@ export interface components {
             adults?: number;
             children?: number;
             elderly?: number;
+            /** @description Besoins choisis dans la liste (ADR 0035) ; `needs` garde ce que la liste ne dit pas. */
+            needItems?: ("eau" | "vivres" | "couvertures" | "tentes" | "medical" | "sanitaires" | "eclairage" | "chauffage" | "vetements" | "enfance" | "psy" | "personnel")[];
+            /**
+             * @description Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.bennani
+             */
+            lead?: string;
         };
         CreateEquipDto: {
             /** @example Groupe électrogène 20 kVA */
@@ -4279,6 +4323,11 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * @description Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.bennani
+             */
+            lead?: string;
         };
         AdmitBodyDto: {
             lastName?: string;
@@ -4383,6 +4432,11 @@ export interface components {
                 number,
                 number
             ];
+            /**
+             * @description Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard).
+             * @example s.bennani
+             */
+            lead?: string;
         };
         DeployMobileMorgueDto: {
             /**
@@ -4421,6 +4475,11 @@ export interface components {
              * @example INC-2607
              */
             incidentId?: string;
+            /**
+             * @description Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard).
+             * @example s.bennani
+             */
+            lead?: string;
         };
         TransferBodyDto: {
             /**
@@ -4459,6 +4518,11 @@ export interface components {
             y: number;
             /** @description [lng, lat] */
             ll: number[];
+            /**
+             * @description Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard).
+             * @example s.bennani
+             */
+            lead?: string;
         };
         UpdateHospitalDto: {
             /** @description Lits armés */
@@ -4475,6 +4539,11 @@ export interface components {
             amb?: number;
             /** @description Hélicoptères sanitaires */
             heli?: number;
+            /**
+             * @description Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.bennani
+             */
+            lead?: string;
         };
         HospitalDeathDto: {
             lastName?: string;
@@ -5210,6 +5279,13 @@ export interface components {
             statut?: "op" | "partial";
             /** @description Observation libre. */
             note?: string;
+            /**
+             * @description Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.moutaouakil
+             */
+            lead?: string;
+            /** @description Spécialités de soins assurées, dans le référentiel des services d'un établissement. */
+            specialties?: ("urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation")[];
         };
         FieldHospitalChangeDto: {
             nom?: string;
@@ -5229,6 +5305,13 @@ export interface components {
             /** @enum {string} */
             kind?: "mil_field" | "civ_field";
             note?: string;
+            /**
+             * @description Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte.
+             * @example s.moutaouakil
+             */
+            lead?: string;
+            /** @description Spécialités de soins assurées, dans le référentiel des services d'un établissement. */
+            specialties?: ("urgences" | "rea" | "chirurgie" | "orthopedie" | "chir_digest" | "medecine" | "pediatrie" | "maternite" | "cardio" | "pneumo" | "neuro" | "geriatrie" | "hepato" | "nephro" | "rhumato" | "orl" | "ophtalmo" | "oncologie" | "psychiatrie" | "reeducation")[];
         };
         VoiceJoinDto: {
             /**
@@ -6309,6 +6392,16 @@ export interface components {
             /** @description Les entités de la station (nommer, filtrer). */
             holders: components["schemas"]["HolderFacts"][];
         };
+        /** @description Le responsable désigné d'une capacité. */
+        EntityLead: {
+            /** @description Matricule du compte. */
+            matricule: string;
+            /** @description Nom affiché du compte au moment de la désignation (« Prénom Nom »). */
+            nom: string;
+            grade?: string;
+            /** @description Heure de la désignation (ISO 8601, horloge du serveur). */
+            at: string;
+        };
         /** @enum {string} */
         EquipCondition: "ok" | "oos" | "repair";
         /** @description Article du parc d'équipement d'une unité. */
@@ -6417,6 +6510,9 @@ export interface components {
                 number,
                 number
             ];
+            /** @description Spécialités de soins assurées (ADR 0035). */
+            specialties: ("cardio" | "chir_digest" | "chirurgie" | "geriatrie" | "hepato" | "maternite" | "medecine" | "nephro" | "neuro" | "oncologie" | "ophtalmo" | "orl" | "orthopedie" | "pediatrie" | "pneumo" | "psychiatrie" | "rea" | "reeducation" | "rhumato" | "urgences")[];
+            lead?: components["schemas"]["FieldLead"];
             deployedAt: string;
             reportedAt: string;
         };
@@ -6443,12 +6539,26 @@ export interface components {
                 number,
                 number
             ];
+            /** @description Spécialités de soins assurées (référentiel des services) ; vide tant qu'aucune n'est déclarée. */
+            specialties: ("cardio" | "chir_digest" | "chirurgie" | "geriatrie" | "hepato" | "maternite" | "medecine" | "nephro" | "neuro" | "oncologie" | "ophtalmo" | "orl" | "orthopedie" | "pediatrie" | "pneumo" | "psychiatrie" | "rea" | "reeducation" | "rhumato" | "urgences")[];
+            lead?: components["schemas"]["FieldLead"];
             deployedAt: string;
             /** @description Heure du repli, `null` tant qu'il est ouvert. */
             closedAt: string | null;
             /** @description Dernière déclaration d'occupation : quand, et par qui. */
             reportedAt: string;
             reportedByName: string;
+        };
+        /**
+         * @description Le directeur désigné : un compte de la plateforme, retrouvé par son
+         *     matricule. La même forme que le responsable désigné des autres capacités
+         *     (`FieldLead`), redite ici pour que le domaine ne dépende de rien.
+         */
+        FieldLead: {
+            matricule: string;
+            nom: string;
+            grade?: string;
+            at: string;
         };
         /** @description Un véhicule nommé du parc des unités. */
         FleetVehicle: {
@@ -6610,6 +6720,7 @@ export interface components {
              * @enum {string}
              */
             kind?: "civ" | "civ_field" | "civ_reg" | "civ_univ" | "mil" | "mil_field";
+            lead?: components["schemas"]["EntityLead"];
             /**
              * @description Lits RÉSERVÉS par une EVASAN acceptée mais pas encore arrivée (lot P2-b).
              *
@@ -7014,6 +7125,13 @@ export interface components {
              */
             parks: components["schemas"]["ParkRef"][];
         };
+        /** @description Un compte qu'on peut désigner : ce que la fenêtre de création en montre. */
+        LeadCandidate: {
+            matricule: string;
+            nom: string;
+            grade?: string;
+            roles: ("admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali")[];
+        };
         /** @description Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie. */
         LoginSession: {
             /** @description Tous les rôles du compte ; le rôle actif est le premier. */
@@ -7253,6 +7371,7 @@ export interface components {
                 number,
                 number
             ];
+            lead?: components["schemas"]["EntityLead"];
             /** @description Morgue mobile : où elle est déployée, pour quel incident, depuis quand, par qui — `null` une fois repliée. */
             deployment?: {
                 site: string;
@@ -7958,15 +8077,19 @@ export interface components {
         /** @enum {string} */
         ReportStatus: "draft" | "published";
         /**
-         * @description Qui tient quoi : le titulaire d'une entité affectée (hôpital, unité, abri,
-         *     morgue, parc) ou d'un poste déployé sur un incident (`kind: "incident"`,
+         * @description Qui tient quoi : le titulaire d'une entité — son responsable désigné
+         *     (ADR 0035) ou, à défaut, le compte qui lui est rattaché (hôpital, unité,
+         *     abri, morgue, parc) — ou d'un poste déployé sur un incident (`kind: "incident"`,
          *     `entityId` = identifiant de l'incident). Sert la fiche d'une entité et la
          *     carte, qui montrent le titulaire et son état de connexion — l'état, lui,
          *     vient du flux de présence, jamais d'ici.
          */
         Responsible: {
-            /** @enum {string} */
-            kind: "equipment" | "hospital" | "incident" | "morgue" | "shelter" | "unit";
+            /**
+             * @description `field_hospital` : le directeur désigné d'un hôpital de campagne (ADR 0035), qui n'a pas de rattachement de compte.
+             * @enum {string}
+             */
+            kind: "equipment" | "field_hospital" | "hospital" | "incident" | "morgue" | "shelter" | "unit";
             entityId: string;
             /** @enum {string} */
             role: "admin" | "bluecell" | "greencell" | "opcom" | "orangecell" | "place_arme" | "resp_equipment" | "resp_hospital" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "tacom" | "wali";
@@ -8265,7 +8388,11 @@ export interface components {
             staff: number;
             /** @enum {string} */
             supplies: "critical" | "low" | "ok";
+            /** @description Besoins choisis dans la liste (ADR 0035), dans l'ordre de la liste. */
+            needItems?: ("chauffage" | "couvertures" | "eau" | "eclairage" | "enfance" | "medical" | "personnel" | "psy" | "sanitaires" | "tentes" | "vetements" | "vivres")[];
+            /** @description Ce que la liste ne dit pas, en clair (« — » sinon). */
             needs: string;
+            lead?: components["schemas"]["EntityLead"];
             adults: number;
             children: number;
             elderly: number;
@@ -8936,6 +9063,7 @@ export interface components {
              * @enum {string}
              */
             corps?: "dgsn" | "far" | "gr" | "pc";
+            lead?: components["schemas"]["EntityLead"];
             x: number;
             y: number;
             ll: [
@@ -10723,6 +10851,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Responsible"][];
+                };
+            };
+        };
+    };
+    CommsController_leadCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de LeadCandidate */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadCandidate"][];
                 };
             };
         };

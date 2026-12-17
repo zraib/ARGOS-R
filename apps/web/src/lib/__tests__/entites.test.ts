@@ -182,8 +182,8 @@ describe("abris — besoins du jour, recensement, réseau", () => {
     expect(r.staffing).toMatchObject({ ratio: 53, level: "tendu" });
     // Latrines : 5 + 8 + 1, chaque site arrondi pour lui-même ; encadrants manquants : 1 (A) + 0 (B) + 1 (C).
     expect(r.needs).toEqual({ waterM3: 4, meals: 795, toilets: 14, staffNeeded: 2 + 4 + 1, staffShort: 2 });
-    expect(r.rupture).toEqual([{ id: "A", nom: "A", needs: "Vivres" }]);
-    expect(r.low).toEqual([{ id: "B", nom: "B", needs: "" }]);
+    expect(r.rupture).toEqual([{ id: "A", nom: "A", needs: "Vivres", needItems: [] }]);
+    expect(r.low).toEqual([{ id: "B", nom: "B", needs: "", needItems: [] }]);
     expect(networkReading([]).pct).toBeNull();
     expect(networkReading([]).childrenPct).toBeNull();
   });

@@ -16,6 +16,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { SIGNAL_FILL, SIGNAL_TEXT, type Signal } from "@/components/console";
 import { NeedsGrid, useNeedCells } from "@/components/abris/NeedsGrid";
 import type { NetworkReading } from "@/lib/entites";
+import { shelterNeedsText } from "@/lib/shelter-needs";
 
 export function NeedsBand({ reading, onOpen }: { reading: NetworkReading; onOpen: (id: string) => void }) {
   const mo = useModules();
@@ -56,9 +57,9 @@ export function NeedsBand({ reading, onOpen }: { reading: NetworkReading; onOpen
                       <span dir="auto" className="font-medium text-fg underline decoration-line-strong underline-offset-2">
                         {s.nom}
                       </span>
-                      {s.needs && (
+                      {shelterNeedsText(s, mo.console.needs.items) && (
                         <span dir="auto" className="text-fg-2">
-                          {s.needs}
+                          {shelterNeedsText(s, mo.console.needs.items)}
                         </span>
                       )}
                     </button>

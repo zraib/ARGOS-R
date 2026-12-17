@@ -18,10 +18,12 @@ import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
+import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS, NAV_ICONS } from "@/lib/icons";
-import { resolvePoint, type ResolvedPlace } from "@/lib/geo";
+import { distKmExact, resolvePoint, type ResolvedPlace } from "@/lib/geo";
+import type { MapContext } from "@/components/incidents/LocationPreviewMap";
 
 // La carte (MapLibre) a besoin de `window` : chargée côté client seulement, comme au wizard.
 const LocationPreviewMap = dynamic(() => import("@/components/incidents/LocationPreviewMap").then((x) => x.LocationPreviewMap), {
@@ -47,6 +49,8 @@ export function PointPicker({
   onPick,
   onClear,
   title,
+  context,
+  note,
 }: {
   value: [number, number] | null;
   fallback: [number, number] | null;
@@ -54,6 +58,10 @@ export function PointPicker({
   onClear: () => void;
   /** Le nom de la fiche, pour le titre de la carte (« Poser le point · HMC Ighil »). */
   title?: string;
+  /** Un repère autour duquel poser le point (l'incident qu'une morgue mobile appuie, ADR 0035). */
+  context?: MapContext | null;
+  /** Ce que la ligne dit du point, à la place du texte ordinaire (« Proposé à 2,5 km de l'incident »). */
+  note?: string;
 }) {
   const k = useModules().console.compose;
   const [open, setOpen] = useState(false);
@@ -68,7 +76,7 @@ export function PointPicker({
         <p className={`font-mono text-[13px] tabular-nums ${shown ? "text-fg" : "text-fg-3"}`}>
           <bdi dir="ltr">{shown ? coordsLabel(shown) : "—"}</bdi>
         </p>
-        <p className="text-[11px] leading-snug text-fg-3">{value ? k.point_pinned : fallback ? k.point_derived : k.point_none}</p>
+        <p className="text-[11px] leading-snug text-fg-3">{note ?? (value ? k.point_pinned : fallback ? k.point_derived : k.point_none)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
         {value && (
@@ -84,6 +92,7 @@ export function PointPicker({
       {open && (
         <PointPickerDialog
           initial={shown}
+          context={context}
           title={title ? `${k.point_title} · ${title}` : k.point_title}
           onClose={() => setOpen(false)}
           onKeep={(ll, place) => {
@@ -99,11 +108,13 @@ export function PointPicker({
 /** La carte en grand, par-dessus la fenêtre de création. */
 function PointPickerDialog({
   initial,
+  context,
   title,
   onClose,
   onKeep,
 }: {
   initial: [number, number] | null;
+  context?: MapContext | null;
   title: string;
   onClose: () => void;
   onKeep: (ll: [number, number], place: ResolvedPlace) => void;
@@ -129,6 +140,9 @@ function PointPickerDialog({
     );
   };
 
+  const { n } = useFormat();
+  // Avec un repère : la distance du point au repère, au dixième de kilomètre.
+  const ecart = context && point ? tpl(k.point_from_context, { km: n(Math.round(distKmExact(context.ll, point) * 10) / 10), label: context.label }) : null;
   const lieu = place
     ? place.city && place.province
       ? tpl(k.point_near, { city: place.city, province: place.province })
@@ -142,7 +156,7 @@ function PointPickerDialog({
       <div className="flex flex-col gap-3">
         <p className="text-xs leading-snug text-fg-2">{k.point_hint}</p>
         <div className="h-[min(62dvh,560px)] min-h-[320px]">
-          <LocationPreviewMap value={point} onPick={setDraft} labels={{ hint: k.point_map_hint, full: k.point_full, exit: k.point_exit }} />
+          <LocationPreviewMap value={point} onPick={setDraft} context={context} labels={{ hint: k.point_map_hint, full: k.point_full, exit: k.point_exit }} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1 basis-56" aria-live="polite">
@@ -150,6 +164,7 @@ function PointPickerDialog({
               <bdi dir="ltr">{point ? coordsLabel(point) : "—"}</bdi>
             </p>
             {lieu && <p className="text-xs text-fg-2">{lieu}</p>}
+            {ecart && <p className="text-xs font-medium text-sec">{ecart}</p>}
             {geoErr && (
               <p role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">
                 {k.point_locate_err}
@@ -179,3 +194,4 @@ function PointPickerDialog({
     </Modal>
   );
 }
+

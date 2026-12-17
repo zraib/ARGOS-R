@@ -3,6 +3,7 @@ import { UNIT_CORPS, type UnitCorps } from "@/shared/unit-corps";
 import { POST_KINDS } from "@/modules/domain/domain.types";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
+import { SHELTER_NEEDS, type ShelterNeed } from "@/shared/shelter-needs";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import {
   ArrayMaxSize,
@@ -420,6 +421,10 @@ export class CreateUnitDto {
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
   ll!: [number, number];
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 /** Création d'un établissement de santé (réseau militaire ou civil). */
@@ -493,6 +498,10 @@ export class CreateHospitalDto {
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
   ll!: [number, number];
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 /** Autorité notifiée (SMS + e-mail) lors d'un séisme national ≥ seuil. */
@@ -569,6 +578,10 @@ export class UpdateHospitalDto {
   @ApiPropertyOptional({ minimum: 0, description: "Hélicoptères sanitaires" })
   @IsOptional() @IsInt() @Min(0)
   heli?: number;
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 /** Statuts d'un service de soins. */
@@ -645,6 +658,10 @@ export class UpdateUnitDto {
   @ApiPropertyOptional({ enum: UNIT_CORPS, description: "Corps d'appartenance : far (Forces Armées Royales), gr (Gendarmerie Royale), dgsn (Sûreté nationale), pc (Protection Civile)" })
   @IsOptional() @IsIn(UNIT_CORPS as unknown as string[])
   corps?: UnitCorps;
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 /** Niveaux d'approvisionnement d'un abri. */
@@ -714,6 +731,14 @@ export class CreateShelterDto {
   @ApiPropertyOptional({ description: "Besoins exprimés", example: "Couvertures, eau" })
   @IsOptional() @IsString() @Length(0, 200)
   needs?: string;
+
+  @ApiPropertyOptional({ enum: SHELTER_NEEDS, isArray: true, description: "Besoins choisis dans la liste (ADR 0035) ; `needs` garde ce que la liste ne dit pas." })
+  @IsOptional() @IsArray() @ArrayUnique() @ArrayMaxSize(SHELTER_NEEDS.length) @IsIn(SHELTER_NEEDS as unknown as string[], { each: true })
+  needItems?: ShelterNeed[];
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 export class UpdateShelterDto {
@@ -753,6 +778,14 @@ export class UpdateShelterDto {
 
   @ApiPropertyOptional({ minimum: 0 }) @IsOptional() @IsInt() @Min(0)
   elderly?: number;
+
+  @ApiPropertyOptional({ enum: SHELTER_NEEDS, isArray: true, description: "Besoins choisis dans la liste (ADR 0035) ; `needs` garde ce que la liste ne dit pas." })
+  @IsOptional() @IsArray() @ArrayUnique() @ArrayMaxSize(SHELTER_NEEDS.length) @IsIn(SHELTER_NEEDS as unknown as string[], { each: true })
+  needItems?: ShelterNeed[];
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 // --- Morgue / registre DVI --------------------------------------------------
@@ -795,6 +828,10 @@ export class UpdateMorgueDto {
   @ApiPropertyOptional({ type: [Number], minItems: 2, maxItems: 2, description: "[longitude, latitude]" })
   @IsOptional() @IsArray() @ArrayMinSize(2) @ArrayMaxSize(2) @IsNumber({}, { each: true })
   ll?: [number, number];
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Désigne le responsable (ADR 0035) : matricule d'un compte ; chaîne vide pour le retirer. Ne donne aucun droit au compte." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 /** Admission d'un corps sous référence provisoire. */
@@ -855,6 +892,10 @@ export class CreateMorgueDto {
   @ApiPropertyOptional({ type: [Number], minItems: 2, maxItems: 2, description: "[longitude, latitude] ; absent, celle de l'établissement" })
   @IsOptional() @IsArray() @ArrayMinSize(2) @ArrayMaxSize(2) @IsNumber({}, { each: true })
   ll?: [number, number];
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 /** Déploiement d'une morgue mobile (conteneur réfrigéré) sur le terrain. */
@@ -880,6 +921,10 @@ export class DeployMobileMorgueDto {
   @ApiPropertyOptional({ example: "INC-2607", description: "Incident servi" })
   @IsOptional() @IsString()
   incidentId?: string;
+
+  @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)." })
+  @IsOptional() @IsString() @MaxLength(60)
+  lead?: string;
 }
 
 /** Décès en établissement : le corps part vers un site mortuaire, réception à confirmer là-bas. */

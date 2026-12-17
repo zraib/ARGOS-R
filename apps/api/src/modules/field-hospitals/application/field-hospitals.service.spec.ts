@@ -60,7 +60,7 @@ describe("FieldHospitalsService", () => {
     service.deploy("H4", { nom: "HMC Amizmiz", cap: 60, ll: [-8.25, 31.22], statut: "partial" }, reader());
     service.update("H4", "FH-1", { statut: "closed" }, reader());
     expect(service.network()).toEqual([
-      { id: "FH-2", hid: "H4", nom: "HMC Amizmiz", kind: "mil_field", cap: 60, occ: 0, statut: "partial", ll: [-8.25, 31.22], deployedAt: "2026-12-15T08:00:00.000Z", reportedAt: "2026-12-15T08:00:00.000Z" },
+      { id: "FH-2", hid: "H4", nom: "HMC Amizmiz", kind: "mil_field", cap: 60, occ: 0, statut: "partial", ll: [-8.25, 31.22], specialties: [], deployedAt: "2026-12-15T08:00:00.000Z", reportedAt: "2026-12-15T08:00:00.000Z" },
     ]);
     // La fiche de l'établissement garde le replié, après les ouverts.
     expect(service.board("H4", reader()).fieldHospitals.map((h) => `${h.nom}:${h.statut}`)).toEqual(["HMC Amizmiz:partial", "HMC Talat:closed"]);

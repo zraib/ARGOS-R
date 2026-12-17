@@ -20,6 +20,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
 import { Champ } from "@/components/roster/MemberModal";
 import {
+  CARE_SPECIALTIES,
   FIELD_KINDS,
   FIELD_LIMITS,
   FIELD_STATUSES,
@@ -33,7 +34,8 @@ import {
   type FieldHospitalView,
 } from "@/lib/field-hospitals";
 import { FieldHistory, FieldStatusPill, failureText } from "@/components/field-hospitals/FieldParts";
-import { PointPicker } from "@/components/console";
+import { ChipList, ChipPicker, LeadPicker, PointPicker } from "@/components/console";
+import { leadText } from "@/lib/leads";
 
 export function FieldHospitalModal({
   board,
@@ -47,7 +49,10 @@ export function FieldHospitalModal({
   taken: readonly string[];
   onClose: () => void;
 }) {
-  const f = useModules().capacite.fieldHosp;
+  const mods = useModules();
+  const f = mods.capacite.fieldHosp;
+  const care = mods.console.care;
+  const lead = mods.console.lead;
   const t = useDict();
   const fmt = useFormat();
   const uid = useId();
@@ -159,6 +164,15 @@ export function FieldHospitalModal({
                 <Champ label={f.f_note} value={hospital.note} />
               </div>
             )}
+            <div className="col-span-2">
+              <Champ label={lead.title.field_hospital} value={hospital.lead ? `${leadText(hospital.lead)} · ${hospital.lead.matricule}` : lead.none} />
+            </div>
+            <div className="col-span-2 min-w-0">
+              <dt className="surtitre">{care.legend}</dt>
+              <dd className="mt-1">
+                <ChipList items={(hospital.specialties ?? []).map((x) => care.items[x])} empty={care.none} />
+              </dd>
+            </div>
           </dl>
         )}
 
@@ -268,6 +282,25 @@ export function FieldHospitalModal({
                         title={draft.nom.trim() || undefined}
                       />
                     </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <ChipPicker
+                      legend={care.legend}
+                      options={CARE_SPECIALTIES.map((v) => ({ value: v, label: care.items[v] }))}
+                      value={draft.specialties}
+                      onChange={(specialties) => edit({ specialties })}
+                    />
+                    <p className={HINT}>{care.hint}</p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className={LABEL}>{lead.title.field_hospital}</span>
+                    <LeadPicker
+                      kind="field_hospital"
+                      value={draft.lead}
+                      onChange={(next) => edit({ lead: next })}
+                      except={hospital ? { kind: "field_hospital", id: hospital.id } : undefined}
+                      showHint={nouveau}
+                    />
                   </div>
                   <div className="sm:col-span-2">
                     <label htmlFor={`${uid}-note`} className={LABEL}>{f.f_note}</label>

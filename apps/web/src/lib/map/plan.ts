@@ -153,3 +153,35 @@ export function installPlanStyle(map: maplibregl.Map, plan: PlanStyle): boolean 
   for (const layer of plan.layers) if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   return true;
 }
+
+/**
+ * Le fond de la carte des fenêtres de création et de la déclaration d'un
+ * incident (ADR 0035) : « plan » montre tout le fond vectoriel — villes,
+ * villages, routes et leurs noms ; « satellite » montre l'imagerie avec les
+ * repères ET les routes (et leurs noms), pour qu'une image vue d'en haut se
+ * lise encore. Rend `null` pour une couche qui ne vient pas du fond.
+ */
+export function pickerLayerVisible(layer: LayerSpecification, sat: boolean): boolean | null {
+  const group = planGroupOf(layer);
+  if (!group) return null;
+  if (!sat || group === "labels") return true;
+  const sourceLayer = "source-layer" in layer ? layer["source-layer"] : undefined;
+  return sourceLayer === "transportation" || sourceLayer === "transportation_name";
+}
+
+/**
+ * Points d'un cercle de `km` kilomètres autour de `center` [lng, lat],
+ * fermé (le premier point répété à la fin) — la projection équirectangulaire
+ * suffit à l'échelle d'une commune.
+ */
+export function circleRing(center: [number, number], km: number, steps = 64): [number, number][] {
+  const [lng, lat] = center;
+  const dLat = km / 111.32;
+  const dLng = km / (111.32 * Math.cos((lat * Math.PI) / 180));
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (2 * Math.PI * i) / steps;
+    out.push([lng + dLng * Math.sin(a), lat + dLat * Math.cos(a)]);
+  }
+  return out;
+}

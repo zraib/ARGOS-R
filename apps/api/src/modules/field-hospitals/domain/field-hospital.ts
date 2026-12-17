@@ -22,8 +22,26 @@
 // toujours gardé. L'occupation n'y figure pas : elle change trop souvent, sa
 // dernière déclaration est datée et signée à part.
 //
+// Depuis l'ADR 0035, une fiche dit aussi ses spécialités (la liste des
+// services d'un établissement) et son directeur désigné, un compte de la
+// plateforme ; changer l'un ou l'autre est un geste tracé comme les autres.
+//
 // Ce fichier ne connaît ni NestJS, ni HTTP, ni stockage.
 // ============================================================================
+
+import { readSpecialties, type CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
+
+/**
+ * Le directeur désigné : un compte de la plateforme, retrouvé par son
+ * matricule. La même forme que le responsable désigné des autres capacités
+ * (`FieldLead`), redite ici pour que le domaine ne dépende de rien.
+ */
+export interface FieldLead {
+  matricule: string;
+  nom: string;
+  grade?: string;
+  at: string;
+}
 
 export const FIELD_KINDS = ["mil_field", "civ_field"] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
@@ -79,6 +97,10 @@ export interface FieldHospitalRecord {
   /** Position [longitude, latitude]. */
   ll: [number, number];
   note: string;
+  /** Spécialités de soins assurées (référentiel des services) ; vide tant qu'aucune n'est déclarée. */
+  specialties: CareSpecialty[];
+  /** Directeur désigné (ADR 0035) ; absent tant que personne ne l'est. */
+  lead?: FieldLead;
   deployedAt: string;
   /** Heure du repli, `null` tant qu'il est ouvert. */
   closedAt: string | null;
@@ -117,6 +139,9 @@ export interface FieldInput {
   statut?: unknown;
   ll?: unknown;
   note?: unknown;
+  specialties?: unknown;
+  /** Directeur désigné, déjà lu par l'adaptateur dans le registre des comptes ; `null` le retire. */
+  lead?: FieldLead | null;
 }
 
 /** Les champs lus et nettoyés ; une clé absente n'est pas touchée. */
@@ -128,6 +153,9 @@ export type FieldFields = Partial<{
   statut: FieldStatus;
   ll: [number, number];
   note: string;
+  specialties: CareSpecialty[];
+  /** Directeur désigné, déjà lu par l'adaptateur (le domaine ne connaît pas les comptes) ; `null` le retire. */
+  lead: FieldLead | null;
 }>;
 
 /** Le contexte d'un geste : l'heure du serveur et son auteur. */
@@ -178,6 +206,12 @@ export function readFieldInput(input: FieldInput): FieldFields {
   }
   if (input.ll !== undefined) out.ll = position(input.ll);
   if (input.note !== undefined) out.note = text(input.note, "Observation", FIELD_LIMITS.noteChars, false);
+  if (input.specialties !== undefined) {
+    const list = Array.isArray(input.specialties) ? readSpecialties(input.specialties) : null;
+    if (!list) throw new FieldValidationError("Spécialités : valeurs du référentiel des services attendues.");
+    out.specialties = list;
+  }
+  if (input.lead !== undefined) out.lead = input.lead;
   return out;
 }
 
@@ -222,6 +256,8 @@ export function deployFieldHospital(
     statut,
     ll: fields.ll,
     note: fields.note ?? "",
+    specialties: fields.specialties ?? [],
+    ...(fields.lead ? { lead: fields.lead } : {}),
     deployedAt: ctx.at,
     closedAt: null,
     reportedAt: ctx.at,
@@ -232,7 +268,7 @@ export function deployFieldHospital(
   return { state: { hospitals: [...state.hospitals, hospital], seq }, hospital };
 }
 
-const CHANGEABLE = ["nom", "kind", "cap", "ll", "note"] as const;
+const CHANGEABLE = ["nom", "kind", "cap", "ll", "note", "specialties"] as const;
 
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -264,6 +300,12 @@ export function updateFieldHospital(
     if (value === undefined || equal(value, current[key])) continue;
     (next as unknown as Record<string, unknown>)[key] = value;
     changed.push(key);
+  }
+  // Le directeur : désigné, remplacé ou retiré (`null`) — comparé par compte, pas par heure.
+  if (fields.lead !== undefined && (fields.lead?.matricule ?? null) !== (current.lead?.matricule ?? null)) {
+    if (fields.lead) next.lead = fields.lead;
+    else delete next.lead;
+    changed.push("lead");
   }
   if (fields.nom !== undefined && changed.includes("nom") && nameTaken(state, fields.nom, id)) {
     throw new FieldConflictError(`Le nom ${fields.nom} est déjà porté par un hôpital de campagne.`);
@@ -343,6 +385,7 @@ export function restoreFieldState(raw: unknown): FieldState {
     hospitals.push({
       ...h,
       note: typeof h.note === "string" ? h.note : "",
+      specialties: (Array.isArray(h.specialties) ? readSpecialties(h.specialties) : null) ?? [],
       closedAt: typeof h.closedAt === "string" ? h.closedAt : null,
       reportedAt: typeof h.reportedAt === "string" ? h.reportedAt : h.deployedAt,
       reportedByName: typeof h.reportedByName === "string" ? h.reportedByName : "",

@@ -229,7 +229,7 @@ export function MorgueRecord({
               </p>
             )}
             {/* Qui tient le site — son responsable, en ligne ou non, joignable. */}
-            <ResponsibleCard kind="morgue" entityId={site.id} />
+            <ResponsibleCard kind="morgue" entityId={site.id} entityName={site.nom} />
           </DossierIdentity>
         }
       >

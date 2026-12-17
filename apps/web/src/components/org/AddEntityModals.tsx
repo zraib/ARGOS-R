@@ -39,6 +39,9 @@ import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetCon
 import { loadOfOccupancy } from "@/lib/soins";
 import { FAMILY_ICON, SUPPLY_SIGNAL } from "@/components/abris/signals";
 import type { ResolvedPlace } from "@/lib/geo";
+import { ChipPicker, LeadPicker } from "@/components/console";
+import type { LeadChoice } from "@/lib/leads";
+import { SHELTER_NEEDS, shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
 
 // ============================================================================
 // IRIS — création des entités du réseau (unité, hôpital, abri)
@@ -49,7 +52,9 @@ import type { ResolvedPlace } from "@/lib/geo";
 // manque avant de créer. Création via l'API (droits appliqués par le serveur,
 // mutation auditée), puis rechargement du domaine. La position vient du
 // référentiel (région, province, commune) ou d'un point posé sur la carte
-// (`PointPicker`, ADR 0034), qui remplit à son tour la cascade.
+// (`PointPicker`, ADR 0034), qui remplit à son tour la cascade. Chaque fiche
+// peut nommer d'emblée son commandant, son directeur ou son responsable, un
+// compte de la plateforme (`LeadPicker`, ADR 0035).
 // ============================================================================
 
 const labelCls = COMPOSE_LABEL;
@@ -141,10 +146,11 @@ function usePlace() {
 /**
  * « Ajouter une unité » (Super Admin / Admin).
  *
- * Pas de champ « commandant » : le commandant est le compte responsable
- * d'unité AFFECTÉ à l'unité, pas un texte saisi ici. Un texte libre et un
- * compte affecté auraient fini par se contredire. Le corps est demandé : une
- * unité nouvelle se range d'emblée dans OPSnet.
+ * Le commandant n'est pas un texte libre : c'est un compte de la plateforme,
+ * choisi dans la liste (ADR 0035), et le serveur en tire le libellé. Il est
+ * facultatif — la personne qui n'a pas encore de compte s'attache en créant
+ * son compte. Le corps est demandé : une unité nouvelle se range d'emblée
+ * dans OPSnet.
  */
 export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: Created }) {
   const t = useDict();
@@ -166,6 +172,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
   const [dispo, setDispo] = useState<UnitReadiness>("ready");
   const [readiness, setReadiness] = useState(85);
   const [capabilities, setCapabilities] = useState<Capability[]>([]);
+  const [lead, setLead] = useState<LeadChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
   // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
@@ -180,6 +187,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
     { key: "locality", label: kc.check_locality, ok: !!ville.trim() },
     { key: "strength", label: kc.check_strength, ok: eff > 0 },
     { key: "caps", label: kc.s_caps, ok: capabilities.length > 0, optional: true },
+    { key: "lead", label: k.lead.title.unit, ok: !!lead, optional: true },
   ];
   const canSubmit = checks.every((x) => x.ok || x.optional);
 
@@ -198,6 +206,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
         readiness,
         corps,
         ...(capabilities.length ? { capabilities } : {}),
+        ...(lead ? { lead: lead.matricule } : {}),
         x: p.x,
         y: p.y,
         ll: lieuState.ll ?? svgToLL(p.x, p.y),
@@ -209,7 +218,7 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
       const created = res.data;
       await loadDomain();
       showToast(t.toast_unit);
-      setNom(""); setCorps(""); lieuState.reset(); setCapabilities([]);
+      setNom(""); setCorps(""); lieuState.reset(); setCapabilities([]); setLead(null);
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -283,8 +292,11 @@ export function AddUnitModal({ open, onClose, onCreated }: { open: boolean; onCl
             onChange={setDispo}
           />
         </ComposerStep>
-        <ComposerStep index={4} last title={kc.s_caps} hint={kc.s_caps_hint} optional={kc.optional} done={capabilities.length > 0}>
+        <ComposerStep index={4} title={kc.s_caps} hint={kc.s_caps_hint} optional={kc.optional} done={capabilities.length > 0}>
           <CapabilityPicker value={capabilities} onChange={setCapabilities} console />
+        </ComposerStep>
+        <ComposerStep index={5} last title={k.lead.step.unit} hint={k.lead.hint} optional={kc.optional} done={!!lead}>
+          <LeadPicker kind="unit" value={lead} onChange={setLead} showHint={false} />
         </ComposerStep>
       </Composer>
     </Modal>
@@ -311,6 +323,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
   const [staff, setStaff] = useState(250);
   const [amb, setAmb] = useState(10);
   const [heli, setHeli] = useState(1);
+  const [lead, setLead] = useState<LeadChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
   // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
@@ -344,8 +357,9 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
     { key: "place", label: kc.check_place, ok: !!loc.province },
     { key: "locality", label: kc.check_locality, ok: !!ville.trim() },
     { key: "beds", label: kc.check_beds, ok: servicesOk },
+    { key: "lead", label: k.lead.title.hospital, ok: !!lead, optional: true },
   ];
-  const canSubmit = checks.every((x) => x.ok);
+  const canSubmit = checks.every((x) => x.ok || x.optional);
 
   const submit = async () => {
     if (!canSubmit || busy || !kind) return;
@@ -366,6 +380,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
         staff,
         amb,
         heli,
+        ...(lead ? { lead: lead.matricule } : {}),
         x: p.x,
         y: p.y,
         ll: lieuState.ll ?? svgToLL(p.x, p.y),
@@ -394,7 +409,7 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
       }
       await loadDomain();
       showToast(refuses > 0 ? tpl(c.modals.wards_partial, { n: refuses }) : t.toast_hosp);
-      setNom(""); setKind(""); setSvcs(defaultSvcs()); lieuState.reset();
+      setNom(""); setKind(""); setSvcs(defaultSvcs()); lieuState.reset(); setLead(null);
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -465,12 +480,15 @@ export function AddHospitalModal({ open, onClose, onCreated }: { open: boolean; 
         <ComposerStep index={3} title={kc.s_beds} hint={kc.s_beds_hint} done={servicesOk}>
           <WardsEditor value={svcs} onChange={setSvcs} />
         </ComposerStep>
-        <ComposerStep index={4} last title={kc.s_means} hint={kc.s_means_hint} done={staff > 0}>
+        <ComposerStep index={4} title={kc.s_means} hint={kc.s_means_hint} done={staff > 0}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <Stepper label={t.staff} value={staff} onChange={setStaff} step={10} presets={[100, 250, 500, 1000]} />
             <Stepper label={t.lbl_amb} value={amb} onChange={setAmb} presets={[5, 10, 20]} />
             <Stepper label={t.lbl_heli} value={heli} onChange={setHeli} presets={[0, 1, 2]} />
           </div>
+        </ComposerStep>
+        <ComposerStep index={5} last title={k.lead.step.hospital} hint={k.lead.hint} optional={kc.optional} done={!!lead}>
+          <LeadPicker kind="hospital" value={lead} onChange={setLead} showHint={false} />
         </ComposerStep>
       </Composer>
     </Modal>
@@ -515,7 +533,9 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   const places = kind === "tentes" ? tents * perTent : capacity;
   const [staff, setStaff] = useState(0);
   const [supplies, setSupplies] = useState<"ok" | "low" | "critical">("ok");
+  const [needItems, setNeedItems] = useState<ShelterNeed[]>([]);
   const [needs, setNeeds] = useState("");
+  const [lead, setLead] = useState<LeadChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [refus, setRefus] = useState(false);
   // La fenêtre reste montée une fois fermée : un refus ne doit pas resurgir à la réouverture.
@@ -532,6 +552,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
     { key: "locality", label: kc.check_locality, ok: !!ville.trim() },
     { key: "capacity", label: kc.check_capacity, ok: places > 0 },
     { key: "place", label: kc.check_place, ok: !!loc.province, optional: true },
+    { key: "lead", label: k.lead.title.shelter, ok: !!lead, optional: true },
   ];
   const canSubmit = checks.every((x) => x.ok || x.optional);
 
@@ -551,7 +572,9 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
         ...(ll ? { ll } : {}),
         staff,
         supplies,
+        ...(needItems.length ? { needItems } : {}),
         ...(needs.trim() ? { needs: needs.trim() } : {}),
+        ...(lead ? { lead: lead.matricule } : {}),
       });
       if (res.error) {
         setRefus(true);
@@ -560,7 +583,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
-      setNom(""); setNeeds(""); lieuState.reset();
+      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); lieuState.reset();
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -575,7 +598,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   const aideVilleId = `${uid}-ville-aide`;
   const fam = a.family[kind];
   const lieu = [ville.trim(), loc.province].filter(Boolean).join(" · ");
-  const besoins = needs.trim();
+  const besoins = shelterNeedsText({ needs, needItems }, m.console.needs.items);
   const buildings: ShelterBuilding[] = ["dedie", "ecole", "college", "lycee", "autre"];
 
   return (
@@ -669,7 +692,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
             </div>
           )}
         </ComposerStep>
-        <ComposerStep index={4} last title={kc.s_supply} hint={kc.s_supply_hint} done={staff > 0}>
+        <ComposerStep index={4} title={kc.s_supply} hint={kc.s_supply_hint} done={staff > 0}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Stepper label={t.ops_staff} value={staff} onChange={setStaff} presets={[5, 10, 20]} />
           </div>
@@ -681,9 +704,18 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
             value={supplies}
             onChange={setSupplies}
           />
-          <Field label={t.ops_needs}>
-            <input className={inputCls} value={needs} onChange={(e) => setNeeds(e.target.value)} maxLength={200} placeholder={t.ops_needs_ph} />
+          <ChipPicker
+            legend={m.console.needs.legend}
+            options={SHELTER_NEEDS.map((v) => ({ value: v, label: m.console.needs.items[v] }))}
+            value={needItems}
+            onChange={setNeedItems}
+          />
+          <Field label={m.console.needs.remark} aide={m.console.needs.hint}>
+            <input className={inputCls} value={needs} onChange={(e) => setNeeds(e.target.value)} maxLength={200} placeholder={m.console.needs.remark_ph} />
           </Field>
+        </ComposerStep>
+        <ComposerStep index={5} last title={k.lead.step.shelter} hint={k.lead.hint} optional={kc.optional} done={!!lead}>
+          <LeadPicker kind="shelter" value={lead} onChange={setLead} showHint={false} />
         </ComposerStep>
       </Composer>
     </Modal>

@@ -135,6 +135,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/incidents/{id}/victims/{vid}` | `victims:update` | Retirer une victime nommée — tant qu'elle n'est pas affectée à une morgue, dans son périmètre |
 | `PATCH` | `/api/incidents/{id}/victims/{vid}` | `victims:update` | Corriger une victime nommée — dans son périmètre |
 | `POST` | `/api/incidents/{id}/victims/{vid}/morgue` | `victims:update` | Affecter un décédé à une morgue : le dossier s'ouvre là-bas, réception à confirmer — dans son périmètre |
+| `GET` | `/api/leads/candidates` | `comms:view` | Comptes qu'on peut désigner responsable d'une capacité (commandant, directeur, responsable) |
 | `GET` | `/api/morgues` | `morgue:view` | Sites mortuaires |
 | `POST` | `/api/morgues` | `morgue:create` | Créer un site mortuaire fixe — de ville ou régional, rattaché à un établissement |
 | `DELETE` | `/api/morgues/{id}` | `morgue:archive` | Retirer un site mortuaire (audité) — seulement vide |
@@ -436,7 +437,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-198 chemins · 265 opérations · 27 groupes.
+199 chemins · 266 opérations · 27 groupes.
 
 ## Modifier le contrat
 

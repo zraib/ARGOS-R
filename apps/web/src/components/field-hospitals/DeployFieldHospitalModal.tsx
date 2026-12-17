@@ -34,7 +34,9 @@ import {
   Composer,
   ComposerPreview,
   ComposerStep,
+  ChipPicker,
   Insignia,
+  LeadPicker,
   NodeCard,
   PointPicker,
   Preflight,
@@ -42,8 +44,9 @@ import {
   type PreflightItem,
   type Signal,
 } from "@/components/console";
+import type { LeadChoice } from "@/lib/leads";
 import { HOSPITAL_KIND_ICONS } from "@/components/soins/hospinetConsole";
-import { FIELD_LIMITS, fieldOccupancy, type FieldKind } from "@/lib/field-hospitals";
+import { CARE_SPECIALTIES, FIELD_LIMITS, fieldOccupancy, type CareSpecialty, type FieldKind } from "@/lib/field-hospitals";
 import { failureText } from "@/components/field-hospitals/FieldParts";
 import { loadOfOccupancy } from "@/lib/soins";
 import { LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
@@ -103,6 +106,8 @@ export function DeployFieldHospitalModal({
   const [occ, setOcc] = useState(0);
   const [statut, setStatut] = useState<Statut>("partial");
   const [note, setNote] = useState("");
+  const [specialties, setSpecialties] = useState<CareSpecialty[]>([]);
+  const [lead, setLead] = useState<LeadChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -142,8 +147,10 @@ export function DeployFieldHospitalModal({
     { key: "attach", label: kc.check_attach, ok: attachOk },
     { key: "position", label: kc.check_position, ok: !!ll },
     { key: "occupancy", label: kc.check_occupancy, ok: occOk && cap >= 1 },
+    { key: "specialties", label: m.console.care.legend, ok: specialties.length > 0, optional: true },
+    { key: "lead", label: m.console.lead.title.field_hospital, ok: !!lead, optional: true },
   ];
-  const pret = checks.every((c) => c.ok);
+  const pret = checks.every((c) => c.ok || c.optional);
 
   const reset = () => {
     setNom("");
@@ -154,6 +161,8 @@ export function DeployFieldHospitalModal({
     setOcc(0);
     setStatut("partial");
     setNote("");
+    setSpecialties([]);
+    setLead(null);
     setErreur(null);
   };
   const fermer = () => {
@@ -173,6 +182,8 @@ export function DeployFieldHospitalModal({
       statut,
       ll,
       ...(note.trim() ? { note: note.trim().replace(/\s+/g, " ") } : {}),
+      ...(specialties.length ? { specialties } : {}),
+      ...(lead ? { lead: lead.matricule } : {}),
     });
     setBusy(false);
     if (!res.ok) {
@@ -313,7 +324,7 @@ export function DeployFieldHospitalModal({
           <PointPicker value={pin} fallback={derived} onPick={onPick} onClear={() => setPin(null)} title={nom.trim() || undefined} />
         </ComposerStep>
 
-        <ComposerStep index={4} last title={kc.s_field_beds} hint={kc.s_field_beds_hint} done={occOk && cap >= 1}>
+        <ComposerStep index={4} title={kc.s_field_beds} hint={kc.s_field_beds_hint} done={occOk && cap >= 1}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Stepper label={f.f_cap} value={cap} onChange={(v) => setCap(v)} min={1} max={FIELD_LIMITS.beds} step={10} presets={[20, 50, 100, 200]} />
             <Stepper label={f.f_occ} value={occ} onChange={(v) => setOcc(v)} min={0} max={FIELD_LIMITS.beds} />
@@ -327,9 +338,20 @@ export function DeployFieldHospitalModal({
             value={statut}
             onChange={setStatut}
           />
+          <ChipPicker
+            legend={m.console.care.legend}
+            options={CARE_SPECIALTIES.map((v) => ({ value: v, label: m.console.care.items[v] }))}
+            value={specialties}
+            onChange={setSpecialties}
+          />
+          <p className="-mt-2 text-xs leading-snug text-fg-3">{m.console.care.hint}</p>
           <Field label={kc.s_note}>
             <textarea className={`${COMPOSE_INPUT} resize-y`} dir="auto" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={FIELD_LIMITS.note} />
           </Field>
+        </ComposerStep>
+
+        <ComposerStep index={5} last title={m.console.lead.step.field_hospital} hint={m.console.lead.hint} optional={kc.optional} done={!!lead}>
+          <LeadPicker kind="field_hospital" value={lead} onChange={setLead} showHint={false} />
         </ComposerStep>
       </Composer>
     </Modal>
