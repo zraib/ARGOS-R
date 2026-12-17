@@ -17,12 +17,17 @@ import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { removalOutcome } from "@/modules/domain/http/removal";
+import { LeadsService } from "@/modules/domain/leads.service";
+import type { Hospital } from "@/modules/domain/domain.types";
 
 @ApiTags("domain")
 @ApiBearerAuth()
 @Controller()
 export class HospitalsController {
-  constructor(private readonly domain: DomainService) {}
+  constructor(
+    private readonly domain: DomainService,
+    private readonly leads: LeadsService,
+  ) {}
 
   @Get("hospitals")
   @ApiReturns("Hospital", { array: true })
@@ -37,7 +42,7 @@ export class HospitalsController {
   @RequirePermission("hospinet:create")
   @ApiOperation({ summary: "Créer un hôpital (audité)" })
   createHospital(@Body() dto: CreateHospitalDto) {
-    return this.domain.createHospital(dto);
+    return this.domain.createHospital({ ...dto, lead: this.leads.read(dto.lead) ?? undefined });
   }
 
   @Patch("hospitals/:id")
@@ -46,9 +51,12 @@ export class HospitalsController {
   @RequireScope("hospital")
   @ApiOperation({ summary: "Mettre à jour un établissement — un responsable ne peut agir que sur le sien" })
   updateHospital(@Param("id") id: string, @Body() dto: UpdateHospitalDto) {
-    const h = this.domain.updateHospital(id, dto);
+    const { lead, ...patch } = dto;
+    // Lu AVANT d'écrire : un matricule inconnu refuse tout le geste.
+    const designe = this.leads.read(lead);
+    const h = this.domain.updateHospital(id, patch);
     if (!h) throw new NotFoundException(`Établissement introuvable : ${id}`);
-    return h;
+    return designe === undefined ? h : (this.domain.setLead("hospital", id, designe) as Hospital);
   }
 
   // --- services de soins d'un établissement --------------------------------

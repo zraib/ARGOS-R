@@ -9,6 +9,7 @@
 
 import type { components } from "@/lib/api-client/openapi";
 import type { FieldHospitalChangeBody, NewFieldHospitalBody } from "@/lib/api-client";
+import { leadPatch, type LeadChoice } from "@/lib/leads";
 
 type Schemas = components["schemas"];
 export type FieldBoardView = Schemas["FieldBoardView"];
@@ -16,6 +17,17 @@ export type FieldHospitalView = Schemas["FieldHospitalView"];
 export type FieldEvent = Schemas["FieldEvent"];
 export type FieldKind = FieldHospitalView["kind"];
 export type FieldStatus = FieldHospitalView["statut"];
+export type CareSpecialty = FieldHospitalView["specialties"][number];
+
+/**
+ * Les spécialités qu'un hôpital de campagne peut déclarer (ADR 0035) : les
+ * services du référentiel d'un établissement, dans le même ordre que le
+ * serveur, pour que deux fiches qui disent la même chose se lisent pareil.
+ */
+export const CARE_SPECIALTIES: readonly CareSpecialty[] = [
+  "urgences", "rea", "chirurgie", "orthopedie", "chir_digest", "medecine", "pediatrie", "maternite", "cardio", "pneumo",
+  "neuro", "geriatrie", "hepato", "nephro", "rhumato", "orl", "ophtalmo", "oncologie", "psychiatrie", "reeducation",
+];
 
 /** Dans l'ordre où l'écran les montre (celui du serveur). */
 export const FIELD_STATUSES: readonly FieldStatus[] = ["op", "partial", "closed"];
@@ -53,6 +65,10 @@ export interface FieldDraft {
   lat: string;
   lon: string;
   note: string;
+  /** Les spécialités cochées, dans l'ordre de la liste. */
+  specialties: CareSpecialty[];
+  /** Le directeur désigné, un compte de la plateforme (ADR 0035). */
+  lead: LeadChoice | null;
 }
 
 /** La saisie de départ : la fiche, ou un déploiement au réseau et à la position de l'établissement. */
@@ -67,6 +83,8 @@ export function fieldDraftOf(board: Pick<FieldBoardView, "defaultKind" | "defaul
     lat: String(lat),
     lon: String(lon),
     note: h?.note ?? "",
+    specialties: [...(h?.specialties ?? [])],
+    lead: h?.lead ? { matricule: h.lead.matricule, nom: h.lead.nom, ...(h.lead.grade ? { grade: h.lead.grade } : {}) } : null,
   };
 }
 
@@ -103,6 +121,8 @@ export function newFieldBody(d: FieldDraft): NewFieldHospitalBody {
   };
   const note = clean(d.note);
   if (note) body.note = note;
+  if (d.specialties.length) body.specialties = CARE_SPECIALTIES.filter((x) => d.specialties.includes(x));
+  if (d.lead) body.lead = d.lead.matricule;
   return body;
 }
 
@@ -122,6 +142,10 @@ export function fieldChangeBody(h: FieldHospitalView, d: FieldDraft): FieldHospi
   if (lon !== null && lat !== null && (lon !== h.ll[0] || lat !== h.ll[1])) body.ll = [lon, lat];
   const note = clean(d.note);
   if (note !== h.note) body.note = note;
+  const specialties = CARE_SPECIALTIES.filter((x) => d.specialties.includes(x));
+  if (specialties.join() !== (h.specialties ?? []).join()) body.specialties = specialties;
+  const lead = leadPatch(h.lead, d.lead);
+  if (lead !== undefined) body.lead = lead;
   return Object.keys(body).length > 0 ? body : null;
 }
 

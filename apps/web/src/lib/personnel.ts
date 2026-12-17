@@ -40,7 +40,7 @@ export interface PersonnelRow {
   active: boolean | null;
 }
 
-const KINDS: HeldEntity["kind"][] = ["unit", "hospital", "shelter", "morgue", "equipment"];
+const KINDS = ["unit", "hospital", "shelter", "morgue", "equipment"] as const satisfies readonly HeldEntity["kind"][];
 
 /** Index matricule → incident de déploiement et entités tenues, depuis les titulaires. */
 function indexResponsables(responsables: Responsible[]) {

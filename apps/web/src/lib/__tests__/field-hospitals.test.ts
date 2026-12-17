@@ -18,6 +18,7 @@ const camp = (over: Partial<FieldHospitalView> = {}): FieldHospitalView => ({
   hid: "H4",
   nom: "HMC Amizmiz",
   kind: "mil_field",
+  specialties: [],
   cap: 60,
   occ: 48,
   statut: "op",
@@ -103,5 +104,28 @@ describe("lectures", () => {
     expect(fieldOccupancy({ cap: 0, occ: 0 })).toBe(0);
     const h = camp({ history: [{ kind: "deployed", at, by: "a", byName: "A" }, { kind: "status", at, by: "b", byName: "B", from: "op", to: "partial" }] });
     expect(historyOf(h).map((e) => e.kind)).toEqual(["status", "deployed"]);
+  });
+});
+
+describe("hôpital de campagne : spécialités et directeur désigné (ADR 0035)", () => {
+  const board = { defaultKind: "mil_field" as const, defaultLl: [-8.25, 31.22] as [number, number] };
+  it("un déploiement envoie les spécialités dans l'ordre de la liste et le matricule du directeur", () => {
+    const d = { ...fieldDraftOf(board), nom: "HMC Test", cap: "40", specialties: ["orthopedie" as const, "urgences" as const], lead: { matricule: "s.moutaouakil", nom: "Saïd Moutaouakil" } };
+    const body = newFieldBody(d);
+    expect(body.specialties).toEqual(["urgences", "orthopedie"]);
+    expect(body.lead).toBe("s.moutaouakil");
+    const nu = newFieldBody({ ...fieldDraftOf(board), nom: "HMC Nu", cap: "10" });
+    expect(nu).not.toHaveProperty("specialties");
+    expect(nu).not.toHaveProperty("lead");
+  });
+
+  it("une modification n'envoie spécialités et directeur que s'ils changent", () => {
+    const h = camp({ specialties: ["urgences", "rea"], lead: { matricule: "s.moutaouakil", nom: "Saïd Moutaouakil", at }, history: [] });
+    const d = fieldDraftOf(board, h);
+    expect(d.lead).toEqual({ matricule: "s.moutaouakil", nom: "Saïd Moutaouakil" });
+    expect(fieldChangeBody(h, d)).toBeNull();
+    expect(fieldChangeBody(h, { ...d, specialties: ["rea", "urgences"] })).toBeNull();
+    expect(fieldChangeBody(h, { ...d, specialties: ["chirurgie", "urgences"] })).toEqual({ specialties: ["urgences", "chirurgie"] });
+    expect(fieldChangeBody(h, { ...d, lead: null })).toEqual({ lead: "" });
   });
 });

@@ -42,6 +42,26 @@ import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, Hosp
 import { checkPost, type PostLookup } from "@/modules/domain/post.rules";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
 import { stamp } from "@/shared/stamp";
+import { leadLabel, type EntityLead, type LeadKind } from "@/shared/leads";
+import { orderNeeds, splitShelterNeeds, type ShelterNeed } from "@/shared/shelter-needs";
+
+/** Les capacités du domaine qui ont un responsable désigné (l'hôpital de campagne a son module). */
+export type DomainLeadKind = Exclude<LeadKind, "field_hospital">;
+
+/** Une capacité et son responsable désigné. */
+export interface LeadRow {
+  kind: LeadKind;
+  entityId: string;
+  lead: EntityLead;
+}
+
+/** Comment la charge se nomme dans le fil d'événements. */
+const LEAD_TITLE: Record<DomainLeadKind, string> = {
+  unit: "Commandant",
+  hospital: "Directeur",
+  shelter: "Responsable",
+  morgue: "Responsable",
+};
 
 
 /**
@@ -50,6 +70,7 @@ import { stamp } from "@/shared/stamp";
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v13 — besoins des abris de démonstration choisis dans la liste (`needItems`).
  * v12 — typologie et province des abris de démonstration (tentes / dur).
  * v11 — corps des unités (`corps`) et deux unités de la DGSN (U13, U14).
  * v10 — capacités des unités (`capabilities`).
@@ -62,7 +83,7 @@ import { stamp } from "@/shared/stamp";
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 12;
+export const DOMAIN_SEED_VERSION = 13;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -459,6 +480,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       s.region ??= seed.region;
       s.province ??= seed.province;
     }
+    // Besoins en liste (ADR 0035) : un abri enregistré avant reçoit les besoins
+    // que son texte nomme ; le reste du texte demeure en remarque.
+    for (const s of this.shelters) if (!Array.isArray(s.needItems)) Object.assign(s, splitShelterNeeds(s.needs));
     if (snap.morgues) {
       // Les instantanés antérieurs au service morgue ignorent la nature, le
       // code, la position, l'échelon et le rattachement des sites : on les
@@ -1356,10 +1380,11 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   /** Crée une unité (id séquentiel U<n>) et trace l'événement dans le fil. */
   createUnit(input: Omit<Unit, "id" | "cmdt"> & { cmdt?: string }): Unit {
     const n = this.nextNumber(this.units.map((u) => u.id), "U");
-    // Le commandant n'est plus saisi à la création : c'est le compte
-    // « responsable d'unité » affecté à l'unité qui le désigne. Un tiret tant
-    // qu'aucun n'est affecté — jamais un nom inventé.
-    const unit: Unit = { ...input, cmdt: input.cmdt?.trim() || "—", id: `U${n}` };
+    // Le commandant est un COMPTE désigné (ADR 0035) : `cmdt` en reprend le
+    // nom. Sans désignation, un tiret — jamais un nom inventé ; on le désigne
+    // plus tard, depuis la fiche ou la création de son compte.
+    const { lead, ...rest } = input;
+    const unit: Unit = { ...rest, cmdt: lead ? leadLabel(lead) : input.cmdt?.trim() || "—", ...(lead ? { lead } : {}), id: `U${n}` };
     this.units.push(unit);
     this.writeFeed(`Nouvelle unité enregistrée : ${unit.nom} (${unit.ville})`, "bg-green-500");
     this.persist();
@@ -1382,7 +1407,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     occupants?: number;
     staff?: number;
     supplies?: Shelter["supplies"];
+    needItems?: ShelterNeed[];
     needs?: string;
+    lead?: EntityLead;
   }): Shelter {
     // La typologie décide de la capacité — et refuse ce qui ne tient pas.
     const typo = resolveShelterTypology(input);
@@ -1401,7 +1428,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       occupants: Math.min(input.occupants ?? 0, typo.value.capacity),
       staff: input.staff ?? 0,
       supplies: input.supplies ?? "ok",
+      needItems: orderNeeds(input.needItems ?? []),
       needs: input.needs?.trim() || "—",
+      ...(input.lead ? { lead: input.lead } : {}),
       adults: 0,
       children: 0,
       elderly: 0,
@@ -1514,6 +1543,10 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (sh as unknown as Record<string, unknown>)[k] = v;
     }
+    // Les besoins se lisent toujours dans l'ordre de la liste (ADR 0035).
+    if (patch.needItems !== undefined) sh.needItems = orderNeeds(patch.needItems);
+    // Une remarque vidée se lit « — », comme à l'ouverture de l'abri.
+    if (patch.needs !== undefined) sh.needs = patch.needs.trim() || "—";
     touched(sh);
     // Camp de tentes : la capacité SUIT les tentes, elle ne se saisit pas.
     if (sh.kind === "tentes" && (patch.tents !== undefined || patch.perTent !== undefined)) {
@@ -1524,6 +1557,55 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     }
     this.persist();
     return shelterWithPlace(sh);
+  }
+
+  // --- responsables désignés (ADR 0035) ------------------------------------------
+
+  /**
+   * Désigne (ou retire, `null`) le responsable d'une capacité du domaine. Le
+   * compte est déjà lu par l'adaptateur : le domaine ne connaît pas les
+   * comptes. Une unité reprend le nom du commandant dans `cmdt`, que la liste
+   * et la carte affichent. Rend la fiche, `undefined` si elle n'existe pas.
+   */
+  setLead(kind: DomainLeadKind, id: string, lead: EntityLead | null): Unit | Hospital | Shelter | MorgueSite | undefined {
+    const row: (Unit | Hospital | Shelter | MorgueSite) | undefined =
+      kind === "unit" ? this.findUnit(id) : kind === "hospital" ? this.findHospital(id) : kind === "shelter" ? this.findShelter(id) : this.findMorgue(id);
+    if (!row) return undefined;
+    if ((row.lead?.matricule ?? null) !== (lead?.matricule ?? null)) {
+      if (lead) row.lead = lead;
+      else delete row.lead;
+      if (kind === "unit") (row as Unit).cmdt = lead ? leadLabel(lead) : "—";
+      touched(row);
+      this.writeFeed(
+        lead ? `${LEAD_TITLE[kind]} désigné pour ${row.nom} : ${leadLabel(lead)}` : `${LEAD_TITLE[kind]} de ${row.nom} : désignation retirée`,
+        "bg-sky-500",
+      );
+      this.persist();
+    }
+    if (kind === "shelter") return shelterWithPlace(row as Shelter);
+    if (kind === "morgue") return this.morgueView(row as MorgueSite);
+    return row;
+  }
+
+  /** Les sources de responsables hors du domaine (hôpitaux de campagne), inscrites par leur module. */
+  private readonly leadSources: (() => LeadRow[])[] = [];
+
+  /** Inscrit une source de responsables désignés — même inversion que les gardes de retrait. */
+  registerLeadSource(fn: () => LeadRow[]): void {
+    this.leadSources.push(fn);
+  }
+
+  /** Toutes les capacités qui ont un responsable désigné, et lui. */
+  leadRows(): LeadRow[] {
+    const of = (kind: LeadKind, rows: readonly { id: string; lead?: EntityLead }[]): LeadRow[] =>
+      rows.filter((r) => r.lead).map((r) => ({ kind, entityId: r.id, lead: r.lead as EntityLead }));
+    return [
+      ...of("unit", this.units),
+      ...of("hospital", this.hospitals),
+      ...of("shelter", this.shelters),
+      ...of("morgue", this.morgues),
+      ...this.leadSources.flatMap((fn) => fn()),
+    ];
   }
 
   // --- unités -----------------------------------------------------------------
@@ -1889,7 +1971,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /** Un site mortuaire fixe de plus — de ville ou régional, rattaché à un établissement, à sa position. */
-  createMorgue(input: { nom: string; type: MorgueType; level?: "regional" | "city"; region: string; province?: string; ville: string; hospitalId?: string; capacity: number; staff?: number; ll?: [number, number] }): { site?: MorgueSite; error?: string } {
+  createMorgue(input: { nom: string; type: MorgueType; level?: "regional" | "city"; region: string; province?: string; ville: string; hospitalId?: string; capacity: number; staff?: number; ll?: [number, number]; lead?: EntityLead }): { site?: MorgueSite; error?: string } {
     const hospital = input.hospitalId ? this.hospitals.find((h) => h.id === input.hospitalId) : undefined;
     if (input.hospitalId && !hospital) return { error: `Établissement introuvable : ${input.hospitalId}.` };
     let n = this.morgues.filter((m) => m.kind !== "mobile").length + 1;
@@ -1914,6 +1996,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       kind: "fixed",
       code,
       ll: input.ll ?? hospital?.ll,
+      ...(input.lead ? { lead: input.lead } : {}),
     };
     this.morgues.push(m);
     this.persist();
@@ -1921,7 +2004,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /** Une morgue mobile part sur le terrain : un site de plus, à sa position, pour un incident. */
-  deployMobileMorgue(input: { nom: string; type?: MorgueType; capacity: number; staff?: number; ll: [number, number]; site: string; incidentId?: string }, by: string): MorgueSite {
+  deployMobileMorgue(input: { nom: string; type?: MorgueType; capacity: number; staff?: number; ll: [number, number]; site: string; incidentId?: string; lead?: EntityLead }, by: string): MorgueSite {
     let n = this.morgues.filter((m) => m.kind === "mobile").length + 1;
     while (this.morgues.some((m) => m.id === `MM${n}`)) n++;
     const m: MorgueSite = {
@@ -1936,6 +2019,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       code: `MM${n}`,
       ll: input.ll,
       deployment: { site: input.site.trim(), ll: input.ll, incidentId: input.incidentId || undefined, at: new Date().toISOString(), by },
+      ...(input.lead ? { lead: input.lead } : {}),
     };
     this.morgues.push(m);
     this.persist();

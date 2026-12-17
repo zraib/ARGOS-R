@@ -22,7 +22,9 @@ import { DISPO_TONE, dispoLabel } from "@/lib/helpers";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { StatTile } from "@/components/ui/StatTile";
 import { CapabilityList, CapabilityPicker } from "@/components/units/CapabilityPicker";
-import { unitFormInitial, type UnitFormState } from "@/components/responsibility/formState";
+import { unitFormBody, unitFormInitial, type UnitFormState } from "@/components/responsibility/formState";
+import { LeadPicker } from "@/components/console";
+import { tpl } from "@/lib/i18n/format";
 import { RosterSection } from "@/components/entites/RosterSection";
 
 const LEVEL_TINT: Record<LoadLevel, "green" | "amber" | "danger"> = { ok: "green", tight: "amber", critical: "danger" };
@@ -127,14 +129,15 @@ function UnitForm({ unit }: { unit: Unit }) {
   const m = useModules();
   const showToast = useArgos((s) => s.showToast);
   const loadDomain = useArgos((s) => s.loadDomain);
-  const [form, setForm] = useState<UnitFormState>(() => unitFormInitial(unit));
+  const [depart] = useState<UnitFormState>(() => unitFormInitial(unit));
+  const [form, setForm] = useState<UnitFormState>(depart);
   const [busy, setBusy] = useState(false);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await api.updateUnit(unit.id, form);
+      const res = await api.updateUnit(unit.id, unitFormBody(depart, form));
       if (res.error) { showToast(m.resp.err_denied); return; }
       showToast(m.resp.saved);
       void loadDomain();
@@ -151,10 +154,13 @@ function UnitForm({ unit }: { unit: Unit }) {
         <form className="flex flex-col gap-4" onSubmit={(e) => void save(e)} noValidate>
           <p className={`${HINT} mt-0`}>{m.sante.rs_figures_hint}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="block">
+            <div className="sm:col-span-2 xl:col-span-4">
               <span className={LABEL}>{m.resp.u_cmdt}</span>
-              <input className={FIELD} value={form.cmdt} onChange={(e) => setForm((f) => ({ ...f, cmdt: e.target.value }))} />
-            </label>
+              <LeadPicker kind="unit" value={form.lead} onChange={(lead) => setForm((f) => ({ ...f, lead }))} except={{ kind: "unit", id: unit.id }} showHint={false} />
+              {!depart.lead && form.cmdt.trim() && form.cmdt.trim() !== "—" && (
+                <p className={HINT}>{tpl(m.console.lead.legacy, { text: form.cmdt })}</p>
+              )}
+            </div>
             <label className="block">
               <span className={LABEL}>{m.resp.u_effectif}</span>
               <input className={`${FIELD} tabular-nums`} type="number" min={0} inputMode="numeric" value={form.eff} onChange={(e) => setForm((f) => ({ ...f, eff: Math.max(0, parseInt(e.target.value, 10) || 0) }))} />

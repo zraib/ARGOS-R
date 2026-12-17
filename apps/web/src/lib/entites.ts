@@ -9,6 +9,7 @@
 
 import type { EngagementView, EngagementsBoardView, ReleaseTarget } from "@/lib/registres";
 import type { HolderKind, MemberView, VehicleView } from "@/lib/roster";
+import { needsRemark, orderedNeeds, type ShelterNeed } from "@/lib/shelter-needs";
 
 /** Paramètres d'URL qui ouvrent une fiche : `/capacite/opsnet?unite=U2`, `/capacite/abris?abri=S3`. */
 export const UNIT_PARAM = "unite";
@@ -204,6 +205,7 @@ type NetworkShelter = {
   staff: number;
   supplies: "critical" | "low" | "ok";
   needs: string;
+  needItems?: readonly string[];
   children: number;
   adults: number;
   elderly: number;
@@ -233,8 +235,9 @@ export interface NetworkReading {
    */
   needs: ShelterNeeds;
   /** Abris en rupture, puis en approvisionnement faible, les plus pleins d'abord. */
-  rupture: { id: string; nom: string; needs: string }[];
-  low: { id: string; nom: string; needs: string }[];
+  /** Abris en rupture : besoins cochés (dans l'ordre de la liste) et remarque, à nommer par l'écran. */
+  rupture: { id: string; nom: string; needs: string; needItems: ShelterNeed[] }[];
+  low: { id: string; nom: string; needs: string; needItems: ShelterNeed[] }[];
 }
 
 /** La lecture d'ensemble d'un réseau d'abris : ce que le bandeau et la bande des besoins affichent. */
@@ -268,7 +271,7 @@ export function networkReading(list: readonly NetworkShelter[]): NetworkReading 
   needs.waterM3 = Math.round(litres / 100) / 10;
   census.counted = census.children + census.adults + census.elderly;
   const fullest = [...list].sort((a, b) => shelterReading(b).pct - shelterReading(a).pct || a.nom.localeCompare(b.nom, "fr"));
-  const brief = (s: NetworkShelter) => ({ id: s.id, nom: s.nom, needs: s.needs.trim() === "—" ? "" : s.needs.trim() });
+  const brief = (s: NetworkShelter) => ({ id: s.id, nom: s.nom, needs: needsRemark(s.needs), needItems: orderedNeeds(s.needItems) });
   return {
     shelters: list.length,
     communes: new Set(list.map((s) => s.ville.trim().toLocaleLowerCase("fr")).filter(Boolean)).size,

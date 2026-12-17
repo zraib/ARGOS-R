@@ -31,12 +31,14 @@ import {
   ComposerPreview,
   ComposerStep,
   Insignia,
+  LeadPicker,
   NodeCard,
   PointPicker,
   Preflight,
   Stepper,
   type PreflightItem,
 } from "@/components/console";
+import type { LeadChoice } from "@/lib/leads";
 import { MORGUE_LEVEL_ICONS, MORGUE_TYPE_ICONS } from "@/components/morgue/morgueConsole";
 
 export function MorgueField({ label, aide, children }: { label: string; aide?: ReactNode; children: ReactNode }) {
@@ -110,6 +112,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
   const [hospitalId, setHospitalId] = useState("");
   const [capacity, setCapacity] = useState(30);
   const [staff, setStaff] = useState(6);
+  const [lead, setLead] = useState<LeadChoice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -130,8 +133,9 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
     { key: "place", label: kc.check_locality, ok: !!region && !!ville },
     { key: "position", label: kc.check_position, ok: !!ll },
     { key: "capacity", label: kc.check_capacity, ok: capacity > 0 },
+    { key: "lead", label: k.lead.title.morgue, ok: !!lead, optional: true },
   ];
-  const pret = checks.every((c) => c.ok);
+  const pret = checks.every((c) => c.ok || c.optional);
 
   const choisirEtablissement = (id: string) => {
     setHospitalId(id);
@@ -161,6 +165,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
         capacity,
         staff,
         ...(ll ? { ll } : {}),
+        ...(lead ? { lead: lead.matricule } : {}),
       });
       const code = res.response?.status;
       if (res.error || (code !== undefined && code >= 400)) {
@@ -269,11 +274,15 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
           />
         </ComposerStep>
 
-        <ComposerStep index={4} last title={kc.s_morgue_capacity} hint={kc.s_morgue_capacity_hint} done={capacity > 0}>
+        <ComposerStep index={4} title={kc.s_morgue_capacity} hint={kc.s_morgue_capacity_hint} done={capacity > 0}>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Stepper label={mo.d_capacity} value={capacity} onChange={setCapacity} min={1} max={5000} presets={[12, 30, 60, 120]} />
             <Stepper label={mo.d_staff} value={staff} onChange={setStaff} min={0} max={500} presets={[2, 4, 6, 10]} />
           </div>
+        </ComposerStep>
+
+        <ComposerStep index={5} last title={k.lead.step.morgue} hint={k.lead.hint} optional={kc.optional} done={!!lead}>
+          <LeadPicker kind="morgue" value={lead} onChange={setLead} showHint={false} />
         </ComposerStep>
       </Composer>
     </Modal>

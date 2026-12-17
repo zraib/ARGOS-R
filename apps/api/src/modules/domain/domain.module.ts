@@ -21,6 +21,7 @@ import { SeismicAlertsService } from "@/modules/domain/seismic-alerts.service";
 import { WeatherService } from "@/modules/domain/weather.service";
 import { FloodService } from "@/modules/domain/flood.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
+import { LeadsService } from "@/modules/domain/leads.service";
 import { IncidentsController } from "@/modules/domain/http/incidents.controller";
 import { CommsController } from "@/modules/domain/http/comms.controller";
 import { ResourcesController } from "@/modules/domain/http/resources.controller";
@@ -57,7 +58,7 @@ import { PostsController } from "@/modules/domain/http/posts.controller";
       useFactory: (config: ConfigService, db: Db | null): IncidentsStore | null =>
         config.get<DbDriver>("dbDriver") === "postgres" && db ? new DrizzleIncidentsStore(db) : null,
     },
-    DomainService, VisibilityService, DeploymentService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
-  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, DeploymentService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+    DomainService, VisibilityService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
+  exports: [NOTIFICATION_GATEWAY, DomainService, VisibilityService, DeploymentService, LeadsService, RiskService, CatalogService, CommsService, IncidentTypesService, SubIncidentTypesService, SeismicService, SeismicAlertsService, WeatherService, FloodService],
 })
 export class DomainModule {}

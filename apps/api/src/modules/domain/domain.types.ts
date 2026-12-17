@@ -11,6 +11,8 @@ import type { UnitCapability } from "@/shared/unit-capabilities";
 import type { UnitCorps } from "@/shared/unit-corps";
 import type { NrbcDetails } from "@/modules/nrbc/nrbc.types";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
+import type { EntityLead } from "@/shared/leads";
+import type { ShelterNeed } from "@/shared/shelter-needs";
 
 /**
  * Bilan humain chiffré. Les trois compteurs de base valent pour tout incident ;
@@ -125,6 +127,8 @@ export interface Unit {
   capabilities?: UnitCapability[];
   /** Corps d'appartenance (FAR, Gendarmerie Royale, DGSN, Protection Civile) ; absent tant qu'il n'est pas déclaré. */
   corps?: UnitCorps;
+  /** Commandant désigné, un compte de la plateforme (ADR 0035) ; `cmdt` en reprend alors le nom. */
+  lead?: EntityLead;
   x: number;
   y: number;
   ll: [number, number];
@@ -196,6 +200,8 @@ export interface Hospital {
    * retombe alors sur « civil » (voir lib/hospitals.ts, hospKind).
    */
   kind?: HospitalKind;
+  /** Directeur désigné, un compte de la plateforme (ADR 0035). */
+  lead?: EntityLead;
   /**
    * Lits RÉSERVÉS par une EVASAN acceptée mais pas encore arrivée (lot P2-b).
    *
@@ -287,7 +293,12 @@ export interface Shelter {
   occupants: number;
   staff: number;
   supplies: "ok" | "low" | "critical";
+  /** Besoins choisis dans la liste (ADR 0035), dans l'ordre de la liste. */
+  needItems?: ShelterNeed[];
+  /** Ce que la liste ne dit pas, en clair (« — » sinon). */
   needs: string;
+  /** Responsable désigné, un compte de la plateforme (ADR 0035). */
+  lead?: EntityLead;
   adults: number;
   children: number;
   elderly: number;
@@ -343,6 +354,8 @@ export interface MorgueSite {
   /** Code court des références (« RBT-2026-012 »). */
   code?: string;
   ll?: [number, number];
+  /** Responsable désigné, un compte de la plateforme (ADR 0035). */
+  lead?: EntityLead;
   /** Morgue mobile : où elle est déployée, pour quel incident, depuis quand, par qui — `null` une fois repliée. */
   deployment?: { site: string; ll: [number, number]; incidentId?: string; at: string; by: string } | null;
   /**

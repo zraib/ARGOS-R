@@ -25,10 +25,12 @@ import type { Shelter } from "@/lib/data/modules";
 import { shelterFormProblem } from "@/lib/entites";
 import { failureOf, messageOf } from "@/lib/store/slices/roster";
 import { registresFailure } from "@/components/registres/RegistresParts";
+import { ChipPicker } from "@/components/console";
+import { SHELTER_NEEDS, needsRemark, orderedNeeds, type ShelterNeed } from "@/lib/shelter-needs";
 
 const NUMBERS = ["capacity", "occupants", "staff", "adults", "children", "elderly", "tents", "perTent"] as const;
 type Num = (typeof NUMBERS)[number];
-type Form = Record<Num, number> & { supplies: Shelter["supplies"]; needs: string };
+type Form = Record<Num, number> & { supplies: Shelter["supplies"]; needs: string; needItems: ShelterNeed[] };
 
 const formOf = (s: Shelter): Form => ({
   capacity: s.capacity,
@@ -40,7 +42,8 @@ const formOf = (s: Shelter): Form => ({
   tents: s.tents ?? 1,
   perTent: s.perTent ?? 5,
   supplies: s.supplies,
-  needs: s.needs,
+  needs: needsRemark(s.needs),
+  needItems: orderedNeeds(s.needItems),
 });
 
 /** Les seuls champs changés ; un camp de tentes envoie ses tentes, jamais sa capacité. */
@@ -53,7 +56,9 @@ export function shelterChange(s: Shelter, f: Form): UpdateShelterBody | null {
     if (f[k] !== before[k]) body[k] = f[k];
   }
   if (f.supplies !== s.supplies) body.supplies = f.supplies;
-  if (f.needs.trim() !== s.needs) body.needs = f.needs.trim();
+  if (f.needs.trim() !== before.needs) body.needs = f.needs.trim();
+  const items = orderedNeeds(f.needItems);
+  if (items.join() !== before.needItems.join()) body.needItems = items;
   return Object.keys(body).length > 0 ? body : null;
 }
 
@@ -172,9 +177,17 @@ export function EditShelterModal({ shelter, onClose }: { shelter: Shelter; onClo
                 ))}
               </select>
             </div>
-            <div className="sm:col-span-2">
-              <label htmlFor={`${uid}-needs`} className={LABEL}>{m.resp.s_needs_field}</label>
-              <input id={`${uid}-needs`} dir="auto" className={FIELD} placeholder={m.resp.s_needs_ph} value={form.needs} maxLength={300} onChange={(ev) => edit({ needs: ev.target.value })} />
+            <div className="sm:col-span-3">
+              <ChipPicker
+                legend={m.console.needs.legend}
+                options={SHELTER_NEEDS.map((v) => ({ value: v, label: m.console.needs.items[v] }))}
+                value={form.needItems}
+                onChange={(needItems) => edit({ needItems })}
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <label htmlFor={`${uid}-needs`} className={LABEL}>{m.console.needs.remark}</label>
+              <input id={`${uid}-needs`} dir="auto" className={FIELD} placeholder={m.console.needs.remark_ph} value={form.needs} maxLength={300} onChange={(ev) => edit({ needs: ev.target.value })} />
             </div>
           </div>
         </fieldset>

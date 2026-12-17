@@ -210,6 +210,12 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getCommsDirectory: () => client.GET("/api/comms/directory"),
     /** Qui tient quoi — titulaire de chaque entité et de chaque poste déployé (permission `comms:view`). */
     getResponsables: () => client.GET("/api/comms/responsables"),
+    /**
+     * Les comptes qu'on peut désigner commandant, directeur ou responsable
+     * d'une capacité — y compris ceux qui ne se sont jamais connectés
+     * (permission `comms:view`). La désignation ne donne aucun droit.
+     */
+    getLeadCandidates: () => client.GET("/api/leads/candidates"),
     /** Alertes gardées pour le compte connecté — la plus récente d'abord. */
     getNotices: () => client.GET("/api/comms/notices"),
     /** Postes posés sur la carte des opérations visibles (permission `map:view`). */

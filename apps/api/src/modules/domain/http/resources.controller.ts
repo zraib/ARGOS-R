@@ -19,6 +19,8 @@ import { DomainService } from "@/modules/domain/domain.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { LeadsService } from "@/modules/domain/leads.service";
+import type { MorgueSite, Shelter, Unit } from "@/modules/domain/domain.types";
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -28,7 +30,13 @@ export class ResourcesController {
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
     private readonly users: UsersService,
+    private readonly leads: LeadsService,
   ) {}
+
+  /** Le responsable saisi, lu dans le registre des comptes (ADR 0035) ; `undefined` s'il n'est pas saisi. */
+  private leadOf(matricule: string | undefined) {
+    return this.leads.read(matricule) ?? undefined;
+  }
 
   @Get("units")
   @ApiReturns("Unit", { array: true })
@@ -46,7 +54,7 @@ export class ResourcesController {
   @RequirePermission("teams:create")
   @ApiOperation({ summary: "Créer une unité (audité)" })
   createUnit(@Body() dto: CreateUnitDto) {
-    return this.domain.createUnit(dto);
+    return this.domain.createUnit({ ...dto, lead: this.leadOf(dto.lead) });
   }
 
   @Patch("units/:id")
@@ -55,9 +63,12 @@ export class ResourcesController {
   @RequireScope("unit")
   @ApiOperation({ summary: "Mettre à jour une unité — un responsable ne peut agir que sur la sienne" })
   updateUnit(@Param("id") id: string, @Body() dto: UpdateUnitDto) {
-    const u = this.domain.updateUnit(id, dto);
+    const { lead, ...patch } = dto;
+    // Lu AVANT d'écrire : un matricule inconnu refuse tout le geste.
+    const designe = this.leads.read(lead);
+    const u = this.domain.updateUnit(id, patch);
     if (!u) throw new NotFoundException(`Unité introuvable : ${id}`);
-    return u;
+    return designe === undefined ? u : (this.domain.setLead("unit", id, designe) as Unit);
   }
 
   @Delete("units/:id")
@@ -92,7 +103,7 @@ export class ResourcesController {
       "par âge partent à zéro : un abri qu'on ouvre n'a pas encore de recensement.",
   })
   createShelter(@Body() dto: CreateShelterDto) {
-    return this.domain.createShelter(dto);
+    return this.domain.createShelter({ ...dto, lead: this.leadOf(dto.lead) });
   }
 
   @Patch("shelters/:id")
@@ -101,9 +112,11 @@ export class ResourcesController {
   @RequireScope("shelter")
   @ApiOperation({ summary: "Mettre à jour un abri — un responsable ne peut agir que sur le sien" })
   updateShelter(@Param("id") id: string, @Body() dto: UpdateShelterDto) {
-    const sh = this.domain.updateShelter(id, dto);
+    const { lead, ...patch } = dto;
+    const designe = this.leads.read(lead);
+    const sh = this.domain.updateShelter(id, patch);
     if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
-    return sh;
+    return designe === undefined ? sh : (this.domain.setLead("shelter", id, designe) as Shelter);
   }
 
   @Delete("shelters/:id")
@@ -186,9 +199,11 @@ export class ResourcesController {
   @RequireScope("morgue")
   @ApiOperation({ summary: "Mettre à jour un site mortuaire — le sien uniquement" })
   updateMorgue(@Param("id") id: string, @Body() dto: UpdateMorgueDto) {
-    const m = this.domain.updateMorgue(id, dto);
+    const { lead, ...patch } = dto;
+    const designe = this.leads.read(lead);
+    const m = this.domain.updateMorgue(id, patch);
     if (!m) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
-    return m;
+    return designe === undefined ? m : (this.domain.setLead("morgue", id, designe) as MorgueSite);
   }
 
   @Delete("morgues/:id")
@@ -257,7 +272,7 @@ export class ResourcesController {
   @RequirePermission("morgue:create")
   @ApiOperation({ summary: "Créer un site mortuaire fixe — de ville ou régional, rattaché à un établissement" })
   createMorgue(@Body() dto: CreateMorgueDto) {
-    const res = this.domain.createMorgue(dto);
+    const res = this.domain.createMorgue({ ...dto, lead: this.leadOf(dto.lead) });
     if (res.error || !res.site) throw new NotFoundException(res.error);
     return res.site;
   }
@@ -267,7 +282,7 @@ export class ResourcesController {
   @RequirePermission("morgue:create")
   @ApiOperation({ summary: "Déployer une morgue mobile (conteneur réfrigéré) sur le terrain" })
   deployMobileMorgue(@Body() dto: DeployMobileMorgueDto, @CurrentUser() user: AuthUser) {
-    return this.domain.deployMobileMorgue(dto, user.username);
+    return this.domain.deployMobileMorgue({ ...dto, lead: this.leadOf(dto.lead) }, user.username);
   }
 
   @Post("morgues/:id/recall")

@@ -257,6 +257,7 @@ export interface Dict {
   resp_opening: string;
   resp_kind_unit: string;
   resp_kind_hospital: string;
+  resp_kind_field_hospital: string;
   resp_kind_shelter: string;
   resp_kind_morgue: string;
   resp_kind_equipment: string;

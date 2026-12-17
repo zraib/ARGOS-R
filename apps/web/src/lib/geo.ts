@@ -93,3 +93,59 @@ export function resolvePoint(ll: [number, number], provinces: readonly City[] | 
   const province = (city && ctx.provinces.find((p) => p.v === city.province)) ?? nearestProvince(ll, ctx.provinces);
   return { region: province?.region ?? city?.region, province: province?.v, city: city?.v };
 }
+
+/** Distance en km sans arrondi (`distKm` arrondit à l'entier : trop grossier à 2 ou 3 km). */
+export function distKmExact(a: [number, number], b: [number, number]): number {
+  const dLat = (a[1] - b[1]) * 111.32;
+  const dLng = (a[0] - b[0]) * 111.32 * Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+  return Math.sqrt(dLat * dLat + dLng * dLng);
+}
+
+/** Le point à `km` kilomètres de `from`, dans la direction de `towards`. */
+export function pointTowards(from: [number, number], towards: [number, number], km: number): [number, number] {
+  const kx = 111.32 * Math.cos((from[1] * Math.PI) / 180);
+  const dx = (towards[0] - from[0]) * kx;
+  const dy = (towards[1] - from[1]) * 111.32;
+  const d = Math.hypot(dx, dy) || 1;
+  const r = (v: number) => Math.round(v * 1e6) / 1e6;
+  return [r(from[0] + ((dx / d) * km) / kx), r(from[1] + ((dy / d) * km) / 111.32)];
+}
+
+/** Ce que la proposition dit d'elle-même : le point, sa distance au centre, et la localité vers laquelle elle penche. */
+export interface NearbyProposal {
+  ll: [number, number];
+  km: number;
+  towards?: string;
+}
+
+/**
+ * Un emplacement proche d'un incident, sans être dessus (ADR 0035) : une
+ * morgue mobile s'installe à 2 ou 3 km du sinistre, hors de la zone touchée,
+ * du côté de la localité la plus proche — là où mènent les routes. Une
+ * commune déjà entre `minKm` et `maxKm` est prise telle quelle ; sinon le
+ * point est posé à `targetKm` dans sa direction. Sans localité à moins de
+ * 40 km, vers le chef-lieu de province le plus proche ; sans rien, au nord.
+ * C'est une proposition : l'opérateur la déplace sur la carte.
+ */
+export function proposeNear(
+  center: [number, number],
+  ref: { cities: readonly City[]; provinces: readonly Province[] },
+  opts: { minKm?: number; maxKm?: number; targetKm?: number } = {},
+): NearbyProposal {
+  const minKm = opts.minKm ?? 2;
+  const maxKm = opts.maxKm ?? 3;
+  const target = opts.targetKm ?? (minKm + maxKm) / 2;
+  // La localité frappée elle-même (à quelques centaines de mètres) ne compte pas : on s'en écarte.
+  let best: { name: string; ll: [number, number]; d: number } | undefined;
+  for (const c of ref.cities) {
+    const d = distKmExact(center, c.ll);
+    if (d < 0.5 || d > 40) continue;
+    if (!best || d < best.d) best = { name: c.v.replace(/\s*\([^)]*\)\s*$/, ""), ll: c.ll, d };
+  }
+  if (best && best.d >= minKm && best.d <= maxKm) return { ll: best.ll, km: Math.round(best.d * 10) / 10, towards: best.name };
+  if (best) return { ll: pointTowards(center, best.ll, target), km: target, towards: best.name };
+  const province = ref.provinces.length ? nearestProvince(center, ref.provinces) : undefined;
+  const far = province ? provinceLL(province) : undefined;
+  if (far && distKmExact(center, far) > 0.5) return { ll: pointTowards(center, far, target), km: target, towards: province?.v };
+  return { ll: pointTowards(center, [center[0], center[1] + 1], target), km: target };
+}

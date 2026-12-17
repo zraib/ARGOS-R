@@ -132,7 +132,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
               <p className="surtitre mb-2">{m.capacite.units.capabilities}</p>
               <CapabilityList value={unit.capabilities} />
             </div>
-            <ResponsibleCard kind="unit" entityId={unit.id} incidentId={engageSur?.id} />
+            <ResponsibleCard kind="unit" entityId={unit.id} incidentId={engageSur?.id} entityName={unit.nom} />
           </DossierIdentity>
         }
       >

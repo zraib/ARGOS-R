@@ -4,7 +4,8 @@
 // IRIS — modifier une unité depuis sa fiche d'Opsnet
 //
 // Ce que le serveur laisse changer en opération (`PATCH /units/:id`) :
-// corps, commandant, effectif déclaré, posture, préparation, capacités. Le
+// corps, commandant désigné (un compte, ADR 0035), effectif déclaré, posture,
+// préparation, capacités. Le
 // nom et la ville se fixent à la création. Un corps déclaré se change, il ne
 // s'efface pas : le serveur n'accepte qu'un des quatre corps. La route est cantonnée (@RequireScope) : un
 // Responsable Unité ne modifie que la sienne, l'administrateur toutes. On
@@ -27,6 +28,8 @@ import { failureOf, messageOf } from "@/lib/store/slices/roster";
 import { registresFailure } from "@/components/registres/RegistresParts";
 import { CORPS, corpsOf, type Corps } from "@/lib/corps";
 import type { Unit } from "@/lib/types";
+import { LeadPicker } from "@/components/console";
+import { leadPatch } from "@/lib/leads";
 
 /** Le formulaire de la fiche : celui du responsable, plus le corps (vide tant qu'il n'est pas déclaré). */
 export type UnitEditState = UnitFormState & { corps: Corps | "" };
@@ -35,7 +38,9 @@ export type UnitEditState = UnitFormState & { corps: Corps | "" };
 export function unitChange(before: UnitEditState, after: UnitEditState): UpdateUnitBody | null {
   const body: UpdateUnitBody = {};
   if (after.corps && after.corps !== before.corps) body.corps = after.corps;
-  if (after.cmdt.trim() !== before.cmdt) body.cmdt = after.cmdt.trim();
+  // Le commandant est un compte désigné (ADR 0035) : son libellé suit, le serveur l'écrit.
+  const lead = leadPatch(before.lead, after.lead);
+  if (lead !== undefined) body.lead = lead;
   if (after.eff !== before.eff) body.eff = after.eff;
   if (after.dispo !== before.dispo) body.dispo = after.dispo;
   if (after.readiness !== before.readiness) body.readiness = after.readiness;
@@ -114,9 +119,12 @@ export function EditUnitModal({ unit, onClose }: { unit: Unit; onClose: () => vo
             </select>
             <p id={`${uid}-corps-aide`} className={HINT}>{m.console.corps_hint}</p>
           </div>
-          <div>
-            <label htmlFor={`${uid}-cmdt`} className={LABEL}>{m.resp.u_cmdt}</label>
-            <input id={`${uid}-cmdt`} dir="auto" className={FIELD} value={form.cmdt} maxLength={80} autoComplete="off" onChange={(ev) => edit({ cmdt: ev.target.value })} />
+          <div className="sm:col-span-2">
+            <span className={LABEL}>{m.resp.u_cmdt}</span>
+            <LeadPicker kind="unit" value={form.lead} onChange={(lead) => edit({ lead })} except={{ kind: "unit", id: unit.id }} showHint={false} />
+            {!depart.lead && depart.cmdt.trim() && depart.cmdt.trim() !== "—" && (
+              <p className={HINT}>{tpl(m.console.lead.legacy, { text: depart.cmdt })}</p>
+            )}
           </div>
           <div>
             <label htmlFor={`${uid}-eff`} className={LABEL}>{m.resp.u_effectif}</label>

@@ -310,6 +310,58 @@ body {
   color: inherit;
 }
 
+/* Carte des fenêtres de création (ADR 0035) : l'incident appuyé, et les noms
+   du référentiel quand le fond n'en porte pas. Lisibles sur le plan clair
+   comme sur l'imagerie : texte sombre, liseré clair. */
+.pick-ctx {
+  display: flex;
+  height: 30px;
+  width: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: #dc2626;
+  color: #dc2626;
+  box-shadow: 0 0 0 4px rgb(220 38 38 / 0.25), 0 2px 6px rgb(0 0 0 / 0.35);
+  pointer-events: auto;
+}
+.pick-ctx svg path:first-child {
+  fill: #fff;
+}
+.pick-ctx svg path:last-child {
+  stroke: #dc2626;
+}
+.pick-place {
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: #0f172a;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff;
+}
+.pick-place-city {
+  text-align: center;
+}
+.pick-place-city::before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: 0 auto 3px;
+  border-radius: 9999px;
+  background: #0f172a;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.pick-place-province {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #334155;
+}
+
 @keyframes cgc-ping {
   0% {
     transform: scale(1);

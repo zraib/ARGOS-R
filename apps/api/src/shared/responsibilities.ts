@@ -206,14 +206,16 @@ export function isResponsibilityKind(v: unknown): v is ResponsibilityKind {
 }
 
 /**
- * Qui tient quoi : le titulaire d'une entité affectée (hôpital, unité, abri,
- * morgue, parc) ou d'un poste déployé sur un incident (`kind: "incident"`,
+ * Qui tient quoi : le titulaire d'une entité — son responsable désigné
+ * (ADR 0035) ou, à défaut, le compte qui lui est rattaché (hôpital, unité,
+ * abri, morgue, parc) — ou d'un poste déployé sur un incident (`kind: "incident"`,
  * `entityId` = identifiant de l'incident). Sert la fiche d'une entité et la
  * carte, qui montrent le titulaire et son état de connexion — l'état, lui,
  * vient du flux de présence, jamais d'ici.
  */
 export interface Responsible {
-  kind: ResponsibilityKind | "incident";
+  /** `field_hospital` : le directeur désigné d'un hôpital de campagne (ADR 0035), qui n'a pas de rattachement de compte. */
+  kind: ResponsibilityKind | "field_hospital" | "incident";
   entityId: string;
   role: Role;
   matricule: string;

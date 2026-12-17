@@ -13,6 +13,7 @@
 // ============================================================================
 import { SEED_INCIDENTS } from "@/modules/domain/seed.data";
 import type { FieldEvent, FieldHospitalRecord, FieldKind, FieldState, FieldStatus } from "@/modules/field-hospitals/domain/field-hospital";
+import type { CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
 
 interface Person {
   by: string;
@@ -22,15 +23,32 @@ interface Person {
 const CELLULE_VERTE: Person = { by: "demo-cellule-verte", byName: "Cdt. H. Alaoui" };
 const SANTE: Person = { by: "demo-sante", byName: "Dr. L. Benjelloun" };
 
-type DemoField = [hid: string, nom: string, cap: number, occ: number, statut: FieldStatus, kind: FieldKind, ll: [number, number], hoursAfter: number, who: Person];
+type DemoField = [hid: string, nom: string, cap: number, occ: number, statut: FieldStatus, kind: FieldKind, ll: [number, number], hoursAfter: number, who: Person, specialties: CareSpecialty[]];
 
 const FIELDS: DemoField[] = [
-  ["H4", "HMC Amizmiz", 60, 48, "op", "mil_field", [-8.25, 31.22], 5, CELLULE_VERTE],
-  ["H4", "HMC Talat N'Yaaqoub", 40, 37, "op", "mil_field", [-8.26, 30.98], 6, CELLULE_VERTE],
-  ["H5", "HMC Taroudant", 40, 22, "partial", "mil_field", [-8.88, 30.47], 8, CELLULE_VERTE],
-  ["HC072", "HCC Asni", 50, 41, "op", "civ_field", [-7.98, 31.25], 4, SANTE],
-  ["HC076", "HCC Ouirgane", 30, 14, "partial", "civ_field", [-8.09, 31.17], 7, SANTE],
+  ["H4", "HMC Amizmiz", 60, 48, "op", "mil_field", [-8.25, 31.22], 5, CELLULE_VERTE, ["urgences", "rea", "chirurgie", "orthopedie"]],
+  ["H4", "HMC Talat N'Yaaqoub", 40, 37, "op", "mil_field", [-8.26, 30.98], 6, CELLULE_VERTE, ["urgences", "chirurgie", "orthopedie"]],
+  ["H5", "HMC Taroudant", 40, 22, "partial", "mil_field", [-8.88, 30.47], 8, CELLULE_VERTE, ["urgences", "medecine"]],
+  ["HC072", "HCC Asni", 50, 41, "op", "civ_field", [-7.98, 31.25], 4, SANTE, ["urgences", "medecine", "pediatrie", "maternite"]],
+  ["HC076", "HCC Ouirgane", 30, 14, "partial", "civ_field", [-8.09, 31.17], 7, SANTE, ["urgences", "medecine"]],
 ];
+
+/**
+ * Les spécialités des fiches de démonstration déjà semées avant l'ADR 0035 :
+ * une fiche encore marquée de démonstration, sans spécialité, reçoit celles
+ * du jeu (même établissement, même nom). Celles d'un opérateur ne bougent pas.
+ */
+export function withDemoSpecialties(state: FieldState): FieldState {
+  let changed = false;
+  const hospitals = state.hospitals.map((h) => {
+    if (h.seeded !== true || h.specialties.length > 0) return h;
+    const demo = FIELDS.find(([hid, nom]) => hid === h.hid && nom === h.nom);
+    if (!demo) return h;
+    changed = true;
+    return { ...h, specialties: [...demo[9]] };
+  });
+  return changed ? { ...state, hospitals } : state;
+}
 
 /** L'état de démonstration, daté par rapport à `now` (rien dans le futur). */
 export function demoFieldState(now: Date): FieldState {
@@ -41,7 +59,7 @@ export function demoFieldState(now: Date): FieldState {
   const latest = now.getTime() - 10 * 60_000;
   const at = (hours: number) => new Date(Math.min(origin + hours * HOUR, latest)).toISOString();
 
-  const hospitals: FieldHospitalRecord[] = FIELDS.map(([hid, nom, cap, occ, statut, kind, ll, hoursAfter, who], i) => {
+  const hospitals: FieldHospitalRecord[] = FIELDS.map(([hid, nom, cap, occ, statut, kind, ll, hoursAfter, who, specialties], i) => {
     const deployedAt = at(hoursAfter);
     const reportedAt = at(hoursAfter + 3);
     const history: FieldEvent[] = [{ kind: "deployed", at: deployedAt, by: who.by, byName: who.byName }];
@@ -55,6 +73,7 @@ export function demoFieldState(now: Date): FieldState {
       statut,
       ll,
       note: "",
+      specialties: [...specialties],
       deployedAt,
       closedAt: null,
       reportedAt,

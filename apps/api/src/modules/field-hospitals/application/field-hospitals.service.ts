@@ -16,6 +16,7 @@
 // déploiements simultanés du même nom ne passent pas tous les deux.
 // ============================================================================
 import { Inject, Injectable } from "@nestjs/common";
+import type { CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
 import {
   FIELD_LIMITS,
   FieldNotFoundError,
@@ -30,6 +31,7 @@ import {
   type FieldHospitalRecord,
   type FieldInput,
   type FieldKind,
+  type FieldLead,
   type FieldState,
 } from "@/modules/field-hospitals/domain/field-hospital";
 import {
@@ -58,6 +60,10 @@ export interface FieldHospital {
   statut: "op" | "partial";
   /** Position [longitude, latitude]. */
   ll: [number, number];
+  /** Spécialités de soins assurées (ADR 0035). */
+  specialties: CareSpecialty[];
+  /** Directeur désigné (ADR 0035) ; absent tant que personne ne l'est. */
+  lead?: FieldLead;
   deployedAt: string;
   reportedAt: string;
 }
@@ -122,9 +128,16 @@ export class FieldHospitalsService {
         occ: h.occ,
         statut: h.statut,
         ll: h.ll,
+        specialties: h.specialties,
+        ...(h.lead ? { lead: h.lead } : {}),
         deployedAt: h.deployedAt,
         reportedAt: h.reportedAt,
       }));
+  }
+
+  /** Les hôpitaux de campagne qui ont un directeur désigné, repliés compris (ADR 0035). */
+  leads(): { id: string; lead: FieldLead }[] {
+    return this.state.hospitals.filter((h) => h.lead).map((h) => ({ id: h.id, lead: h.lead as FieldLead }));
   }
 
   board(hid: string, reader: FieldReader): FieldBoardView {

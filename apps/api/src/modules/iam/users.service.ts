@@ -40,6 +40,7 @@ import {
   scopeKeysOf,
 } from "@/shared/responsibilities";
 import type { ScopeResolver } from "@/common/ports/scope-resolver.port";
+import type { LeadCandidate } from "@/shared/leads";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { SerialWriter } from "@/common/serial-writer";
 import { IAM_STORE, type IamSnapshot, type IamStore } from "@/modules/iam/iam.store";
@@ -964,6 +965,27 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   /** Comptes actifs tenant l'un de ces rôles SUR cette région — les autorités à prévenir. */
   listByRegion(region: string, roles: readonly Role[]): ManagedUser[] {
     return this.users.filter((u) => !u.disabled && u.assignments?.region === region && u.roles.some((r) => roles.includes(r)));
+  }
+
+  /**
+   * Les comptes qu'on peut désigner responsable d'une capacité (ADR 0035) :
+   * tous les comptes non suspendus visibles du lecteur, y compris ceux qui
+   * n'ont pas encore ouvert leur session — on désigne souvent le commandant
+   * d'une unité le jour où l'on crée son compte. Projection réduite, la même
+   * que l'annuaire : matricule, nom, grade, rôles.
+   */
+  leadCandidates(viewer: Role = "superadmin"): LeadCandidate[] {
+    return this.users
+      .filter((u) => !u.disabled && this.isVisibleTo(viewer, u))
+      .map((u) => ({ matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles] }))
+      .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  }
+
+  /** Un compte non suspendu, par son matricule (casse indifférente) — `undefined` sinon. */
+  leadIdentity(matricule: string): LeadCandidate | undefined {
+    const u = this.byMatricule(matricule);
+    if (!u || u.disabled) return undefined;
+    return { matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles] };
   }
 
   /** Comptes occupant un poste déployable — les candidats au déploiement. */
