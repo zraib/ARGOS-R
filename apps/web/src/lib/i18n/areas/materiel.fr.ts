@@ -49,13 +49,10 @@ export const MATERIEL_FR = {
   stock_note: "Le matériel est tenu par les parcs des unités : il n'a pas de catégorie de véhicule.",
   // --- chiffres ---
   kpi_vehicles: "Véhicules",
-  kpi_vehicles_sub: "toutes entités",
   kpi_free: "Libres",
   kpi_free_sub: "prêts à partir",
   kpi_engaged: "Engagés",
   kpi_engaged_sub: "sur un incident",
-  kpi_down: "Immobilisés",
-  kpi_down_sub: "maintenance ou hors service",
   kpi_low: "Sous le seuil",
   kpi_low_sub: "sur {n} lignes de stock",
   kpi_qty: "Matériel engagé",
@@ -63,6 +60,7 @@ export const MATERIEL_FR = {
   kpi_attention: "À traiter",
   kpi_attention_sub: "relèves dues, incidents clos",
   // --- graphiques ---
+  analysis: "Graphiques de la sélection",
   chart_kinds: "Véhicules par catégorie et par état",
   chart_kinds_sub: "Ce qui peut partir, ce qui est parti, ce qui est immobilisé",
   chart_low: "Matériel sous le seuil",

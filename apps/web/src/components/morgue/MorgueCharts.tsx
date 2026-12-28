@@ -1,33 +1,26 @@
 "use client";
 
 // ============================================================================
-// IRIS — service morgue : la vue « Analyse » (ADR 0034)
+// IRIS — service morgue : les places et les sites, en panneaux (ADR 0034),
+// repris par le tableau de bord des morgues (ADR 0037)
 //
 // Les mêmes panneaux que Moyens et Personnel, sans dépendance : des barres en
 // ligne dont la longueur suit le total de la ligne (comparaison entre
 // lignes), une légende chiffrée, et pour chacun la bascule en tableau — la
-// couleur ne porte jamais seule. Quatre questions de l'état-major :
-//   - combien de places reste-t-il dans le réseau ? (cadran) ;
-//   - où sont-elles ? (présents et libres par région) ;
-//   - où en est l'identification ? (corps par statut DVI) ;
+// couleur ne porte jamais seule. Deux questions de l'état-major :
+//   - où reste-t-il des places ? (présents et libres par région) ;
 //   - quels sites sont pleins ou sous tension ? (sites par échelon et charge).
 // ============================================================================
 
 import { useState } from "react";
 import { useModules } from "@/lib/store";
-import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Panel } from "@/components/ui/Panel";
-import { ArcGauge } from "@/components/console";
 import { Bascule, ChartEmpty, MiniTable } from "@/components/charts/ChartParts";
 import { MORGUE_LEVEL_ORDER, MORGUE_LOADS, type MorgueLoad } from "@/components/morgue/morgueConsole";
-import { loadOfOccupancy } from "@/lib/soins";
-import { LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
-import { DVI_STATUSES, type DviStatus } from "@/lib/types";
 import type { SiteLevel } from "@/lib/morgue";
 
 const LOAD_FILL: Record<MorgueLoad, string> = { free: "bg-emerald-500", tight: "bg-amber-500", full: "bg-danger-500", closed: "bg-fg-3/50" };
-const DVI_FILL: Record<DviStatus, string> = { unidentified: "bg-amber-500", in_progress: "bg-blue-500", identified: "bg-emerald-500", released: "bg-fg-3/50" };
 const PLACE_FILL = { present: "bg-blue-500", free: "bg-emerald-500" } as const;
 
 export interface RegionPlaces {
@@ -74,33 +67,6 @@ function Legende({ items }: { items: { key: string; label: string; fill: string;
   );
 }
 
-/** 1 · Le cadran du réseau ouvert : présents sur places. */
-export function NetworkRing({ present, capacity, sites }: { present: number; capacity: number; sites: number }) {
-  const km = useModules().console.morgues;
-  const { n, pct } = useFormat();
-  const occ = capacity > 0 ? Math.min(100, (100 * present) / capacity) : null;
-  const signal = occ === null ? "idle" : LOAD_SIGNAL[loadOfOccupancy(occ)];
-  return (
-    <Panel title={km.ring_label} subtitle={tpl(km.ring_sub, { n: n(Math.max(0, capacity - present)) })}>
-      <div className="flex flex-col items-center gap-3">
-        <ArcGauge value={occ} signal={signal} label={km.gauge_label} display={occ === null ? undefined : pct(occ)} sub={tpl(km.gauge_sub, { p: n(present), c: n(capacity) })} />
-        <dl className="grid w-full grid-cols-3 gap-2 text-center">
-          {[
-            { k: km.present, v: present },
-            { k: km.free, v: Math.max(0, capacity - present) },
-            { k: km.m_sites, v: sites },
-          ].map((x) => (
-            <div key={x.k} className="rounded-lg border border-line px-2 py-1.5">
-              <dt className="text-[11px] text-fg-3">{x.k}</dt>
-              <dd className="font-mono text-sm font-semibold tabular-nums text-fg">{n(x.v)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </Panel>
-  );
-}
-
 /** 2 · Présents et libres par région. */
 export function PlacesByRegion({ rows }: { rows: readonly RegionPlaces[] }) {
   const km = useModules().console.morgues;
@@ -138,47 +104,6 @@ export function PlacesByRegion({ rows }: { rows: readonly RegionPlaces[] }) {
             ))}
           </ul>
         </>
-      )}
-    </Panel>
-  );
-}
-
-/** 3 · Corps par statut d'identification. */
-export function BodiesByStatus({ counts, onSelect }: { counts: Record<DviStatus, number>; onSelect?: (s: DviStatus) => void }) {
-  const m = useModules();
-  const km = m.console.morgues;
-  const { n } = useFormat();
-  const [table, setTable] = useState(false);
-  const total = DVI_STATUSES.reduce((s, st) => s + counts[st], 0);
-  const max = Math.max(1, ...DVI_STATUSES.map((st) => counts[st]));
-  return (
-    <Panel title={km.ch_status} subtitle={km.ch_status_sub} actions={total > 0 && <Bascule table={table} onToggle={() => setTable((v) => !v)} />}>
-      {total === 0 ? (
-        <ChartEmpty>{m.morgue.no_record}</ChartEmpty>
-      ) : table ? (
-        <MiniTable caption={km.ch_status} headers={[km.ch_status, m.materiel.col_total]} rows={DVI_STATUSES.map((st) => [m.resp.dvi_status[st], n(counts[st])])} />
-      ) : (
-        <ul className="flex flex-col gap-1.5">
-          {DVI_STATUSES.map((st) => (
-            <li key={st} className="grid grid-cols-[minmax(0,38%)_minmax(0,1fr)_2.75rem] items-center gap-2.5">
-              {onSelect ? (
-                <button
-                  type="button"
-                  className="min-h-[32px] truncate rounded text-start text-xs text-fg-2 underline-offset-2 hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2"
-                  onClick={() => onSelect(st)}
-                >
-                  {m.resp.dvi_status[st]}
-                </button>
-              ) : (
-                <span className="truncate text-xs text-fg-2">{m.resp.dvi_status[st]}</span>
-              )}
-              <span className="h-2.5 min-w-0 rounded-full bg-surface-3" aria-hidden>
-                <span className={`block h-full rounded-full ${DVI_FILL[st]}`} style={{ width: `${(100 * counts[st]) / max}%` }} />
-              </span>
-              <span className="text-end text-xs font-semibold tabular-nums text-fg">{n(counts[st])}</span>
-            </li>
-          ))}
-        </ul>
       )}
     </Panel>
   );

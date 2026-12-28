@@ -32,7 +32,6 @@ export const ANNUAIRE_EN: AnnuaireDict = {
   reset_filters: "Reset",
 
   kpi_people: "People on record",
-  kpi_people_sub: "in {n} entities",
   kpi_free: "Free now",
   kpi_free_sub: "{p} of the workforce",
   kpi_engaged: "Assigned to incidents",

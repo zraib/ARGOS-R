@@ -82,7 +82,6 @@ export const ENTITES_EN: EntitesDict = {
 
   reading: "Operational reading",
   reading_hint: "Planning benchmarks, recalculated on every record update.",
-  places_left: "Free places",
   places_of: "of {c}",
   staffing: "Staffing",
   staffing_ratio: "1 per {n}",
@@ -153,7 +152,6 @@ export const ENTITES_EN: EntitesDict = {
 
     view_network: "Network",
     view_engagements: "Assignments",
-    view_analysis: "Analysis",
     filter_family: "Shelter type",
     family: {
       tentes: { code: "TENTS", long: "Tent camps" },

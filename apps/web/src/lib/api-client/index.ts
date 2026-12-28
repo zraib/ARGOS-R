@@ -615,6 +615,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getVehicleProfile: (id: string) => client.GET("/api/directory/means/vehicles/{id}", { params: { path: { id } } }),
     /** Le registre des engagements des incidents que le compte voit (`dispatch:view`). */
     getEngagements: () => client.GET("/api/engagements"),
+    /** Relevés de capacité de la station sur `hours` heures (ADR 0037) : chaque série selon les droits du compte. */
+    getCapacityHistory: (hours: number) => client.GET("/api/capacity/history", { params: { query: { hours } } }),
     /** Engage un lot sur un incident ouvert, tout ou rien (`dispatch:create`). */
     assignResources: (body: AssignBody) => client.POST("/api/engagements", { body }),
     /** Libère des engagements, tout ou rien (`dispatch:update`). */

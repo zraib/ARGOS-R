@@ -32,7 +32,6 @@ export const ANNUAIRE_AR: AnnuaireDict = {
   reset_filters: "إعادة التعيين",
 
   kpi_people: "الأفراد المسجلون",
-  kpi_people_sub: "في {n} كيانات",
   kpi_free: "متاحون الآن",
   kpi_free_sub: "{p} من التعداد",
   kpi_engaged: "مكلفون على حوادث",

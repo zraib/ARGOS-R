@@ -106,4 +106,10 @@ describe.each(THEMES)("thème %s", (theme, tk) => {
       expect(contrast(tk.focus, tk[surface]), `focus sur ${surface}`).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it("chaque marque de graphique se détache de la surface d'une carte", () => {
+    for (const serie of ["critique", "tendu", "nominal", "info", "accent", "cat-1", "cat-2", "cat-3", "cat-4"]) {
+      expect(contrast(tk[`serie-${serie}`], tk.surface), `serie-${serie} sur surface`).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

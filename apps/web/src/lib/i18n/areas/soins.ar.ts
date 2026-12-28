@@ -90,7 +90,6 @@ export const SOINS_AR: SoinsDict = {
     load_pl: { ok: "عادية", tight: "متوترة", saturated: "مشبّعة", unknown: "غير مصرّح بها" },
     views: "عروض Hospinet",
     view_network: "الشبكة",
-    view_summary: "الخلاصة",
     view_engagements: "التكليفات",
     filter_kind: "التصفية حسب الفئة",
     kinds: {

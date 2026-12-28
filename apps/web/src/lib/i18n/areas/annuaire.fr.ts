@@ -41,7 +41,6 @@ export const ANNUAIRE_FR = {
 
   // --- chiffres de tête ---
   kpi_people: "Personnes inscrites",
-  kpi_people_sub: "dans {n} entités",
   kpi_free: "Libres maintenant",
   kpi_free_sub: "{p} de l'effectif",
   kpi_engaged: "Engagées sur incident",
@@ -72,7 +71,7 @@ export const ANNUAIRE_FR = {
   // --- compétences rares ---
   scarce_title: "Compétences rares",
   scarce_sub: "Moins de deux titulaires libres : à ménager avant d'engager.",
-  scarce_line: "{free} libre(s) sur {total}",
+  scarce_line: "Libres : {free} sur {total}",
   scarce_none: "Aucune compétence rare : chacune a au moins deux titulaires libres.",
   scarce_find: "Chercher les titulaires de {skill}",
 

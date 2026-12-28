@@ -90,7 +90,6 @@ export const SOINS_EN: SoinsDict = {
     load_pl: { ok: "Nominal", tight: "Strained", saturated: "Saturated", unknown: "Not declared" },
     views: "Hospinet views",
     view_network: "Network",
-    view_summary: "Summary",
     view_engagements: "Assignments",
     filter_kind: "Filter by category",
     kinds: {

@@ -10,10 +10,11 @@
 // les instituts médico-légaux (IML), les chambres mortuaires (CHM), les
 // morgues mobiles (MOB), les plus chargés en tête de chaque rang.
 //
-// TROIS VUES. Le réseau (les cartes) ; le registre des corps (tous les sites :
-// recherche avec auto-complétion, filtres, chaîne de garde, réceptions à
-// confirmer, transferts, identification signée) ; l'analyse (places par
-// région, identification, charge par échelon).
+// TROIS ONGLETS, tenus dans l'adresse. Le tableau de bord (parcours
+// d'identification, prélèvements, places, provenance) ; le réseau
+// (`?vue=reseau`, les cartes et la gestion) ; le registre des corps
+// (`?vue=corps`, tous les sites : recherche avec auto-complétion, filtres,
+// chaîne de garde, réceptions à confirmer, transferts, identification signée).
 //
 // LA FICHE EST UNE PAGE. `?site=MG-3` ouvre la fiche d'un site à la place de
 // la liste (lien partageable, rouvert au rechargement ; « précédent » la
@@ -27,7 +28,7 @@
 // accepte.
 // ============================================================================
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -55,41 +56,20 @@ import { useRecordParam } from "@/components/entites/useRecordParam";
 import { LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { loadOfOccupancy } from "@/lib/soins";
 import { MORGUE_LEVEL_ICONS, MORGUE_LEVEL_ORDER, MORGUE_LOADS, MORGUE_LOAD_SIGNAL, morgueLoad, morgueOccupancy, type MorgueLoad } from "@/components/morgue/morgueConsole";
-import { BodiesByStatus, NetworkRing, PlacesByRegion, SitesByLevel } from "@/components/morgue/MorgueCharts";
+import { MorguesDashboard } from "@/components/dashboards/MorguesDashboard";
+import { useMortuaryRegistry } from "@/components/dashboards/useMortuaryRegistry";
+import { useView } from "@/components/dashboards/useView";
 
-type Vue = "reseau" | "corps" | "analyse";
+const VUES = ["tableau", "reseau", "corps"] as const;
+type Vue = (typeof VUES)[number];
 
 /** Action d'une ligne du registre : compacte au bureau, 44 px au doigt. */
 const ROW_BTN = "cible-tactile px-2.5 py-1 text-xs";
 
-/** Le registre des corps, lu une fois pour la liste et pour la fiche d'un site. */
-function useRegistry() {
-  const reloadMorgues = useArgos((s) => s.reloadMorgues);
-  const [records, setRecords] = useState<MortuaryRecord[]>([]);
-  // Registre pas encore reçu, ou serveur muet : à dire, plutôt qu'un « aucun dossier » trompeur.
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const load = useCallback(async () => {
-    const res = await api.getMortuaryRegistry();
-    setRecords(res.data ?? []);
-    setFailed(!res.data);
-    setLoaded(true);
-  }, []);
-  useEffect(() => {
-    void load();
-    void reloadMorgues();
-  }, [load, reloadMorgues]);
-  const refresh = useCallback(() => {
-    void load();
-    void reloadMorgues();
-  }, [load, reloadMorgues]);
-  return { records, loaded, failed, refresh };
-}
-
 export function MorgueService() {
   const m = useModules();
   const morgues = useArgos((s) => s.morgues);
-  const registry = useRegistry();
+  const registry = useMortuaryRegistry();
   const { id: siteId, open, close } = useRecordParam("site");
 
   if (siteId) {
@@ -133,7 +113,7 @@ function MorgueConsole({
   const incidents = useArgos((st) => st.incidents);
   const showToast = useArgos((st) => st.showToast);
 
-  const [vue, setVue] = useState<Vue>("reseau");
+  const [vue, setVue] = useView<Vue>(VUES, "tableau");
   // Le réseau
   const [charge, setCharge] = useState<MorgueLoad | "all">("all");
   const [echelon, setEchelon] = useState<SiteLevel | "all">("all");
@@ -295,28 +275,10 @@ function MorgueConsole({
   const enCours = !loaded && actifs.length === 0;
 
   const vuesOptions: SegmentedOption<Vue>[] = [
+    { value: "tableau", label: m.tableaux.tab },
     { value: "reseau", label: km.view_network, count: actifs.length },
     { value: "corps", label: km.view_bodies, count: records.length },
-    { value: "analyse", label: km.view_analysis },
   ];
-
-  // L'analyse : places par région (sites ouverts), corps par statut, sites par échelon et charge.
-  const parRegion = useMemo(() => {
-    const map = new Map<string, { present: number; free: number }>();
-    for (const x of actifs) {
-      if (x.statut === "closed") continue;
-      const key = x.region ?? m.morgue.region_none;
-      const cur = map.get(key) ?? { present: 0, free: 0 };
-      const p = presents.get(x.id) ?? 0;
-      map.set(key, { present: cur.present + p, free: cur.free + Math.max(0, x.capacity - p) });
-    }
-    return [...map.entries()].map(([region, v]) => ({ region, ...v })).sort((a, b) => b.present + b.free - (a.present + a.free));
-  }, [actifs, presents, m.morgue.region_none]);
-  const parStatutDvi = DVI_STATUSES.reduce((acc, st) => ({ ...acc, [st]: records.filter((r) => r.status === st).length }), {} as Record<DviStatus, number>);
-  const parEchelonCharge = MORGUE_LEVEL_ORDER.filter((l) => parEchelon(l) > 0).map((l) => ({
-    level: l,
-    counts: MORGUE_LOADS.reduce((acc, x) => ({ ...acc, [x]: actifs.filter((y) => levelOf(y) === l && chargeOf(y) === x).length }), {} as Record<MorgueLoad, number>),
-  }));
 
   return (
     <section className="flex flex-col gap-5">
@@ -354,7 +316,7 @@ function MorgueConsole({
           <>
             {canCreate && <ComposeLauncher label={km.add_site} onClick={() => setAdding(true)} />}
             {canWrite && (
-              <button type="button" onClick={() => setDeploying(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
+              <button type="button" onClick={() => setDeploying(true)} className="btn-secondaire cible-tactile text-[13px]">
                 <Icon path={MORGUE_LEVEL_ICONS.mobile} size={15} strokeWidth={2} />
                 <span className="tracking-wide">{km.deploy_mobile}</span>
               </button>
@@ -478,20 +440,23 @@ function MorgueConsole({
           </div>
         ))}
 
-      {vue === "analyse" && (
-        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-4">
-          <NetworkRing present={presentsOuverts} capacity={totalPlaces} sites={ouverts.length} />
-          <PlacesByRegion rows={parRegion} />
-          <BodiesByStatus
-            counts={parStatutDvi}
-            onSelect={(st) => {
+      {vue === "tableau" &&
+        (!loaded ? (
+          <Chargement />
+        ) : failed ? (
+          <EmptyState carte label={s.mg_failed} />
+        ) : actifs.length === 0 ? (
+          <EmptyState carte label={canCreate ? tpl(km.empty_manage, { action: km.add_site }) : km.empty} />
+        ) : (
+          <MorguesDashboard
+            records={records}
+            onOpen={onOpen}
+            onStatus={(st) => {
               setStatusFilter(st);
               setVue("corps");
             }}
           />
-          <SitesByLevel rows={parEchelonCharge} />
-        </div>
-      )}
+        ))}
 
       {vue === "corps" && (
         <>

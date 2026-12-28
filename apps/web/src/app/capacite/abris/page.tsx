@@ -10,14 +10,14 @@ import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { UI_ICONS } from "@/lib/icons";
 import { AddShelterModal } from "@/components/org/AddEntityModals";
 import { Chargement, Recherche } from "@/components/opsnet/OpsnetParts";
-import { Anneau, Approvisionnement, SaturationAbris } from "@/components/opsnet/OpsnetCharts";
 import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, type BandMetric } from "@/components/console";
 import { ShelterRecord } from "@/components/entites/ShelterRecord";
 import { useRecordParam } from "@/components/entites/useRecordParam";
 import { NeedsBand } from "@/components/abris/NeedsBand";
 import { CapacityBoard } from "@/components/abris/CapacityBoard";
 import { SheltersEngagements } from "@/components/abris/SheltersEngagements";
-import { NetworkComposition } from "@/components/abris/NetworkComposition";
+import { AbrisDashboard } from "@/components/dashboards/AbrisDashboard";
+import { useView } from "@/components/dashboards/useView";
 import { NIVEAU_SIGNAL, SATURATIONS } from "@/components/abris/signals";
 import { FamilyInsignia } from "@/components/abris/FamilyInsignia";
 import {
@@ -47,14 +47,18 @@ import { shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
 // dit ce que le réseau consomme (eau, repas, latrines, encadrants), règle à
 // l'appui, et NOMME les abris en rupture.
 //
-// DEUX PRÉSENTATIONS. La grille range les abris par famille (camps de
+// LE TABLEAU DE BORD D'ABORD (premier onglet) ; l'onglet « Réseau »
+// (`?vue=reseau`) tient les abris et leur gestion.
+//
+// DEUX PRÉSENTATIONS DU RÉSEAU. La grille range les abris par famille (camps de
 // tentes, bâtiments en dur) ; la liste est un tableau de capacité : une barre
 // par abri, longue comme sa capacité, remplie de ses hébergés par âge. La
 // fiche d'un abri (`?abri=AB-01`, lien partageable) tient sa situation, son
 // personnel nommé, ses véhicules et ses engagements.
 // ============================================================================
 
-type Vue = "reseau" | "engagements" | "analyse";
+const VUES = ["tableau", "reseau", "engagements"] as const;
+type Vue = (typeof VUES)[number];
 type Presentation = "grid" | "list";
 
 /** Un abri répond à la recherche par son nom, sa commune, sa province, son identifiant ou ses besoins déclarés (cochés ou en remarque). */
@@ -108,7 +112,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
   const board = useArgos((s) => s.engagementsBoard);
   const loadEngagements = useArgos((s) => s.loadEngagements);
 
-  const [vue, setVue] = useState<Vue>("reseau");
+  const [vue, setVue] = useView<Vue>(VUES, "tableau");
   const [presentation, setPresentation] = useState<Presentation>("grid");
   const [saturation, setSaturation] = useState<Niveau | "all">("all");
   const [famille, setFamille] = useState<ShelterFamily | "all">("all");
@@ -198,9 +202,9 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
   ];
 
   const vuesOptions: SegmentedOption<Vue>[] = [
+    { value: "tableau", label: m.tableaux.tab },
     { value: "reseau", label: a.view_network, count: shelters.length },
     ...(litRegistre ? [{ value: "engagements" as const, label: a.view_engagements, count: board ? engages : undefined }] : []),
-    { value: "analyse", label: a.view_analysis },
   ];
   const filtre = saturation !== "all" || famille !== "all" || motif !== "";
   const vide = canAdd ? tpl(c.shelters.empty_manage, { action: t.ops_add_shelter }) : c.shelters.empty;
@@ -227,8 +231,8 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
         }
       />
 
-      {/* --- besoins du jour ------------------------------------------------ */}
-      {!enCours && shelters.length > 0 && <NeedsBand reading={reseau} onOpen={onOpen} />}
+      {/* --- besoins du jour ; le tableau de bord les donne abri par abri ----- */}
+      {vue !== "tableau" && !enCours && shelters.length > 0 && <NeedsBand reading={reseau} onOpen={onOpen} />}
 
       {/* --- barre d'outils : vues, recherche, présentation, familles --------- */}
       <div className="flex flex-col gap-3">
@@ -309,21 +313,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
 
       {vue === "engagements" && <SheltersEngagements onOpen={onOpen} />}
 
-      {vue === "analyse" &&
-        (enCours ? (
-          <Chargement />
-        ) : shelters.length === 0 ? (
-          <EmptyState carte label={vide} />
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <Anneau pct={reseau.pct ?? 0} label={t.ops_shelter_saturation} sous={tpl(c.opsnet.places_left, { n: n(reseau.placesLeft) })} />
-            <SaturationAbris shelters={shelters} />
-            <Approvisionnement shelters={shelters} />
-            <div className="md:col-span-2 xl:col-span-3">
-              <NetworkComposition reading={reseau} />
-            </div>
-          </div>
-        ))}
+      {vue === "tableau" && (enCours ? <Chargement /> : shelters.length === 0 ? <EmptyState carte label={vide} /> : <AbrisDashboard onOpen={onOpen} />)}
 
       <AddShelterModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />
     </div>

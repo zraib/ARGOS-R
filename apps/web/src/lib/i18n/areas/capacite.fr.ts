@@ -258,8 +258,6 @@ export const CAPACITE_FR = {
     units_ranking: "Classement des unités",
     shelters_ranking: "Classement des abris",
     critical: "Abris en rupture d'approvisionnement : {n}.",
-    available_now: "{p} de l'effectif disponible immédiatement",
-    places_left: "Places restantes : {n}",
     minutes: "{n} min",
     km: "{n} km",
     /** Verdict de l'affecteur : `{besoin}` reprend le libellé du champ et sa valeur. */

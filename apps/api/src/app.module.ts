@@ -35,6 +35,7 @@ import { VoiceModule } from "@/modules/voice/voice.module";
 import { PlansModule } from "@/modules/plans/plans.module";
 import { TriageModule } from "@/modules/triage/triage.module";
 import { EngagementsModule } from "@/modules/engagements/engagements.module";
+import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-history.module";
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { EngagementsModule } from "@/modules/engagements/engagements.module";
     TransportModule,
     VoiceModule,
     EngagementsModule,
+    CapacityHistoryModule,
   ],
   providers: [
     // Ordre : authentification (JWT), autorisation par rôle (RBAC), puis
