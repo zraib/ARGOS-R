@@ -22,7 +22,7 @@ import type { Alert, AlertKind } from "@/lib/dashboards/synthese";
 const SHOWN = 8;
 const NAMED = 2;
 
-export function AlertsPanel({ alerts, hrefOf }: { alerts: readonly Alert[]; hrefOf: (kind: AlertKind) => string | null }) {
+export function AlertsPanel({ alerts, hrefOf, className = SPAN.third }: { alerts: readonly Alert[]; hrefOf: (kind: AlertKind) => string | null; className?: string }) {
   const m = useModules();
   const d = m.tableaux.ov.alerts;
   const { n } = useFormat();
@@ -36,7 +36,7 @@ export function AlertsPanel({ alerts, hrefOf }: { alerts: readonly Alert[]; href
   };
 
   return (
-    <Panel title={d.title} className={SPAN.third} flush>
+    <Panel title={d.title} className={className} flush>
       {alerts.length === 0 ? (
         <p className="p-4 text-[13px] leading-snug text-fg-2">{d.none}</p>
       ) : (

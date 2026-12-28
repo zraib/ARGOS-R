@@ -87,7 +87,7 @@ export function MoyensDashboard({ dir, onKind, onMovements }: { dir: MeansDirect
             pct: track(c.cover),
             signal: c.cover < 50 ? ("crit" as const) : c.cover < 100 ? ("warn" as const) : ("ok" as const),
             value: tpl(e.cover.value, { s: n(c.entry.stock), t: n(c.entry.threshold) }),
-            note: c.missing > 0 ? tpl(e.cover.missing, { n: n(c.missing) }) : e.cover.enough,
+            note: c.missing > 0 ? tpl(e.cover.missing, { n: n(c.missing) }) : c.cover === 100 ? e.cover.level : e.cover.enough,
           }))}
         />
       </DashPanel>

@@ -214,6 +214,14 @@ export const TABLEAUX_FR = {
       cell: "{shelter} : {need}",
       empty: "Aucun abri n'a coché de besoin.",
     },
+    plans: {
+      title: "Sites vus de dessus",
+      insight: "Implantation type calculée d'après la fiche de chaque abri, pas un relevé.",
+      shown: "Abris affichés : {n} sur {total}.",
+      count: "{n} sur {c} places",
+      open: "{name} : ouvrir la maquette 3D",
+      empty: "Aucun abri déclaré.",
+    },
     staff: {
       title: "Encadrement",
       insight: "Encadrants à trouver : {n}, pour tenir 1 pour 50 dans chaque abri.",
@@ -318,6 +326,7 @@ export const TABLEAUX_FR = {
       value: "{s} sur {t}",
       missing: "Manque {n}",
       enough: "Au-dessus",
+      level: "Au seuil",
       empty: "Aucun article n'a de seuil.",
     },
     movements: { title: "Mouvements de stock sur sept jours", insight: "Mouvements : {n}.", day: "Jour", empty: "Aucun mouvement sur les sept derniers jours." },

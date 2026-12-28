@@ -132,29 +132,35 @@ export function CapacityDashboard() {
   const capLabels: Record<LoadKey, string> = ov.trend;
   const kinds = [seesHospitals && "hospitals", seesShelters && "shelters", seesMorgues && "morgue", seesUnits && "opsnet"].filter((k): k is MapKey => !!k);
   const loads = regions.some((r) => r.bedsPct !== null);
+  // Un responsable d'unité ne lit aucune capacité d'accueil : la courbe n'aurait rien à tracer.
+  const receives = seesHospitals || seesShelters || seesMorgues;
+  // Une seule région ne se compare à rien.
+  const compares = regions.length > 1;
 
   return (
     <DashGrid>
       <CareChain chain={chain} hrefOf={(key) => href(LINK_NAV[key])} />
 
-      <TrendPanel
-        title={ov.trend.title}
-        className={SPAN.wide}
-        unit="pct"
-        thresholds={thresholds}
-        series={(r) => occupancySeries(r, TREND_KEYS, capLabels)}
-        insight={(r) => {
-          const list = occupancyChanges(r, TREND_KEYS).map((c) => `${capLabels[c.key]} ${delta(c.points, "points")}`);
-          return list.length > 0 && tpl(d.since_day, { list: list.join(", ") });
-        }}
-        height={280}
-      />
-      <AlertsPanel alerts={alerts} hrefOf={(kind) => href(ALERT_NAV[kind].nav, ALERT_NAV[kind].view)} />
+      {receives && (
+        <TrendPanel
+          title={ov.trend.title}
+          className={SPAN.wide}
+          unit="pct"
+          thresholds={thresholds}
+          series={(r) => occupancySeries(r, TREND_KEYS, capLabels)}
+          insight={(r) => {
+            const list = occupancyChanges(r, TREND_KEYS).map((c) => `${capLabels[c.key]} ${delta(c.points, "points")}`);
+            return list.length > 0 && tpl(d.since_day, { list: list.join(", ") });
+          }}
+          height={280}
+        />
+      )}
+      <AlertsPanel className={receives ? undefined : SPAN.full} alerts={alerts} hrefOf={(kind) => href(ALERT_NAV[kind].nav, ALERT_NAV[kind].view)} />
 
       <RegistersPanel rows={registres} readings={week?.readings ?? []} loading={!loaded} />
       {kinds.length > 0 && <RegisterMap kinds={kinds} records={records ?? []} />}
 
-      {regions.length > 0 && (
+      {compares && (
         <DashPanel title={ov.regions.title} className={board ? SPAN.large : SPAN.full} insight={loads && tpl(ov.regions.insight, { region: regions[0].region, p: pct(regions[0].bedsPct ?? 0) })}>
           <RegionMatrix regions={regions} />
         </DashPanel>
@@ -162,7 +168,7 @@ export function CapacityDashboard() {
       {board && (
         <EngagementFlowPanel
           title={ov.flow.title}
-          className={regions.length > 0 ? SPAN.small : SPAN.full}
+          className={compares ? SPAN.small : SPAN.full}
           open={board.open}
           insight={(a, k) => tpl(ov.flow.insight, { n: n(a), k: n(k) })}
           empty={ov.flow.empty}

@@ -60,6 +60,8 @@ import { useView } from "@/components/dashboards/useView";
 
 const VUES = ["tableau", "reseau", "engagements"] as const;
 type Vue = (typeof VUES)[number];
+/** La région que commutent les onglets. */
+const PANEL = "hospinet-volet";
 
 /** Le paramètre d'adresse qui porte la fiche ouverte. */
 const PARAM = "hopital";
@@ -331,7 +333,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
       {/* --- barre d'outils : vues, recherche, catégories ------------------ */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={net.views} />
+          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={net.views} controls={PANEL} />
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
             {/* Taper une recherche ramène au réseau : chercher sans voir où l'on cherche n'apprend rien. */}
             <Recherche
@@ -382,33 +384,35 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
         )}
       </div>
 
-      {/* --- le réseau, rangé par catégorie -------------------------------- */}
-      {vue === "reseau" &&
-        (enCours ? (
-          <Chargement />
-        ) : vues.length + campagnes.length === 0 ? (
-          <EmptyState carte label={hospitals.length === 0 ? (loaded ? s.hn_empty : s.hn_loading) : k.no_match} />
-        ) : (
-          renderRangs()
-        ))}
+      <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${vue}`} className="flex min-w-0 flex-col gap-5">
+        {/* --- le réseau, rangé par catégorie -------------------------------- */}
+        {vue === "reseau" &&
+          (enCours ? (
+            <Chargement />
+          ) : vues.length + campagnes.length === 0 ? (
+            <EmptyState carte label={hospitals.length === 0 ? (loaded ? s.hn_empty : s.hn_loading) : k.no_match} />
+          ) : (
+            renderRangs()
+          ))}
 
-      {vue === "tableau" &&
-        (enCours ? (
-          <Chargement />
-        ) : total === 0 ? (
-          <EmptyState carte label={loaded ? s.hn_empty : s.hn_loading} />
-        ) : (
-          <HospinetDashboard
-            onOpen={onOpen}
-            onField={(id) => {
-              const hid = fieldHosps.find((x) => x.id === id)?.hid;
-              if (hid) onOpen(hid, "field");
-              else onStandalone();
-            }}
-          />
-        ))}
+        {vue === "tableau" &&
+          (enCours ? (
+            <Chargement />
+          ) : total === 0 ? (
+            <EmptyState carte label={loaded ? s.hn_empty : s.hn_loading} />
+          ) : (
+            <HospinetDashboard
+              onOpen={onOpen}
+              onField={(id) => {
+                const hid = fieldHosps.find((x) => x.id === id)?.hid;
+                if (hid) onOpen(hid, "field");
+                else onStandalone();
+              }}
+            />
+          ))}
 
-      {vue === "engagements" && <HospitalsEngagements onOpen={onOpen} />}
+        {vue === "engagements" && <HospitalsEngagements onOpen={onOpen} />}
+      </div>
 
       {/* --- modales ------------------------------------------------------- */}
       <AddHospitalModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />

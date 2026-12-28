@@ -48,7 +48,8 @@ export function RegistersPanel({ rows, readings, loading }: { rows: readonly { r
   const TH = "whitespace-nowrap px-2 pb-2 text-[11px] font-medium text-fg-3";
 
   return (
-    <Panel title={t.title} className={SPAN.wide}>
+    // Quelques lignes seulement (un responsable d'entité) : le panneau s'arrête à sa dernière ligne.
+    <Panel title={t.title} className={`${SPAN.wide} ${rows.length < 5 ? "lg:self-start" : ""}`}>
       <div className="-mx-1 overflow-x-auto px-1" role="region" aria-label={t.title} tabIndex={0}>
         <table className="w-full text-[13px]" aria-busy={loading || undefined}>
           <caption className="sr-only">{t.title}</caption>

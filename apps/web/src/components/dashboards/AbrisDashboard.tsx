@@ -3,9 +3,10 @@
 // ============================================================================
 // IRIS — tableau de bord des Abris : combien de places, et que faut-il livrer ?
 //
-// Les hébergés face à la capacité ; qui demande quoi, abri par abri ; où
-// l'encadrement ne suit pas ; ce qu'il faut livrer chaque jour. Le recensement
-// par âge garde sa place : il dit pour qui on livre.
+// Les hébergés face à la capacité ; qui demande quoi, abri par abri ; chaque
+// site vu de dessus, rempli de ses places prises ; où l'encadrement ne suit
+// pas ; ce qu'il faut livrer chaque jour. Le recensement par âge garde sa
+// place : il dit pour qui on livre.
 // ============================================================================
 
 import { useMemo } from "react";
@@ -19,6 +20,7 @@ import { NIVEAU_SIGNAL, SUPPLY_SIGNAL } from "@/components/abris/signals";
 import { NetworkComposition } from "@/components/abris/NetworkComposition";
 import { DashGrid, DashPanel, SPAN } from "@/components/dashboards/DashPanel";
 import { TrendPanel } from "@/components/dashboards/TrendPanel";
+import { ShelterPlans } from "@/components/dashboards/ShelterPlans";
 import { SitesPanel } from "@/components/dashboards/SitesPanel";
 import { useOpenIncidents } from "@/components/dashboards/parts";
 import { useShelterSites } from "@/components/dashboards/sites";
@@ -40,7 +42,8 @@ export function AbrisDashboard({ onOpen }: { onOpen: (id: string) => void }) {
   const incidents = useOpenIncidents();
   const sites = useShelterSites(shelters);
   const net = useMemo(() => networkReading(shelters), [shelters]);
-  const rows = useMemo(() => shelterRows(shelters).filter((r) => r.shelter.occupants > 0), [shelters]);
+  const all = useMemo(() => shelterRows(shelters), [shelters]);
+  const rows = all.filter((r) => r.shelter.occupants > 0);
   const needs = useMemo(() => needsMatrix(shelters), [shelters]);
   const open = (name: string) => tpl(d.open, { name });
   const water = (v: number) => n(v, { maximumFractionDigits: 1 });
@@ -86,6 +89,8 @@ export function AbrisDashboard({ onOpen }: { onOpen: (id: string) => void }) {
           footer={{ key: "all", label: a.needs.asking, cells: needs.columns.map((c) => ({ text: n(c.shelters) })) }}
         />
       </DashPanel>
+
+      <ShelterPlans rows={all} className={SPAN.full} />
 
       <DashPanel title={a.staff.title} className={SPAN.small} insight={tpl(a.staff.insight, { n: n(net.needs.staffShort) })} empty={rows.length === 0 && a.staff.empty}>
         <BulletRows

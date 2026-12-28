@@ -48,6 +48,8 @@ import type { Unit } from "@/lib/types";
 
 const VUES = ["tableau", "reseau", "engagements"] as const;
 type Vue = (typeof VUES)[number];
+/** La région que commutent les onglets. */
+const PANEL = "opsnet-volet";
 type Filtre = "all" | Unit["dispo"];
 
 /** Ordre dans un rang : les prêtes d'abord (ce qu'on peut engager), les déployées ensuite. */
@@ -241,7 +243,7 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
       {/* --- barre d'outils : vues, recherche, corps ------------------------ */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={o.views} />
+          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={o.views} controls={PANEL} />
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
             {/* Taper une recherche ramène au réseau : chercher sans voir où l'on cherche n'apprend rien. */}
             <Recherche
@@ -293,29 +295,31 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
         )}
       </div>
 
-      {/* --- le réseau, rangé par corps ---------------------------------- */}
-      {vue === "reseau" &&
-        (enCours ? (
-          <Chargement />
-        ) : vues.length === 0 ? (
-          <EmptyState
-            carte
-            label={units.length === 0 ? vide : k.no_match}
-          />
-        ) : presentation === "table" ? (
-          <>
-            <div className="hidden md:block">
-              <UnitsTable units={vues} onOpen={onOpen} />
-            </div>
-            <div className="md:hidden">{renderRangs()}</div>
-          </>
-        ) : (
-          renderRangs()
-        ))}
+      <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${vue}`} className="flex min-w-0 flex-col gap-5">
+        {/* --- le réseau, rangé par corps ---------------------------------- */}
+        {vue === "reseau" &&
+          (enCours ? (
+            <Chargement />
+          ) : vues.length === 0 ? (
+            <EmptyState
+              carte
+              label={units.length === 0 ? vide : k.no_match}
+            />
+          ) : presentation === "table" ? (
+            <>
+              <div className="hidden md:block">
+                <UnitsTable units={vues} onOpen={onOpen} />
+              </div>
+              <div className="md:hidden">{renderRangs()}</div>
+            </>
+          ) : (
+            renderRangs()
+          ))}
 
-      {vue === "engagements" && <UnitsEngagements onOpen={onOpen} />}
+        {vue === "engagements" && <UnitsEngagements onOpen={onOpen} />}
 
-      {vue === "tableau" && (enCours ? <Chargement /> : units.length === 0 ? <EmptyState carte label={vide} /> : <OpsnetDashboard onOpen={onOpen} />)}
+        {vue === "tableau" && (enCours ? <Chargement /> : units.length === 0 ? <EmptyState carte label={vide} /> : <OpsnetDashboard onOpen={onOpen} />)}
+      </div>
 
       {/* --- modales ------------------------------------------------------- */}
       <AddUnitModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />

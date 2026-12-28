@@ -70,7 +70,14 @@ apps/web/src/
 │   ├── sections/             SectionLanding : page d'accueil d'une section
 │   ├── emblems/              emblèmes des quatre sections (3D sur l'accueil,
 │   │                         image vectorielle ailleurs)
-│   ├── charts/               ChartCard, DonutChart, LineAreaChart, ListCard
+│   ├── charts/               graphiques SVG et HTML sans bibliothèque : courbes
+│   │                         (TrendChart), nuage à zone, matrice chiffrée, flux,
+│   │                         jauges à repère, barres, croquis des sites ;
+│   │                         ChartCard, DonutChart, LineAreaChart ; palette.ts
+│   ├── dashboards/           tableaux de bord de Capacité : un fichier par
+│   │                         registre, les panneaux partagés (DashPanel,
+│   │                         TrendPanel, SitesPanel), l'onglet dans l'adresse
+│   │                         (useView), les relevés (useCapacityHistory)
 │   ├── map/                  MapWorkspace (la carte et ses panneaux, servie
 │   │                         par /operations/carte et par les simulateurs),
 │   │                         parts/ (panneaux), MapCanvas (MapLibre : carte,
@@ -112,6 +119,8 @@ apps/web/src/
     │                         couche lue par le serveur) · draft/ (brouillon
     │                         d'incident) · risk/ · situational/ · whatif/
     │                         · client.ts (demandes à /api/assistant) · config.ts
+    ├── charts/ · dashboards/  calculs purs des graphiques (échelles, flux,
+    │                         projection) et des tableaux de bord de Capacité
     ├── maquette/             d'une fiche d'abri à son plan de site en mètres :
     │                         repères, implantation, inventaire, soleil (pur)
     ├── map/                  style, marqueurs, villes, Maroc, routage, vent ;
@@ -158,15 +167,15 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation/orsec` | tableau ORSEC : bilan et moyens du poste ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
 | `/anticipation/plans` | registre des plans tenu par le serveur : inscription, cycle de vie, version en vigueur figée, déclenchement et levée inscrits dans la main courante ORSEC, historique de chaque plan (ADR 0020) |
 | **Capacité** | |
-| `/capacite` | vue d'ensemble des moyens |
+| `/capacite` | tableau de bord de la section : chaîne de prise en charge, occupation dans le temps, points à traiter, ce que tient chaque registre, carte, capacité libre par région, qui est parti où (ADR 0037) |
 | `/capacite/unites` | unités : cartes + détail ; liste nominative et parc de véhicules tenus par le serveur (inscrire, modifier, muter, historique), volets selon les droits de lecture |
-| `/capacite/personnel` | comptes de la station et leur déploiement |
-| `/capacite/opsnet` | réseau opérationnel des unités et des abris |
+| `/capacite/personnel` | personnel de la station : tableau de bord (équipes à former, disponibilité, fatigue, compétences rares), recherche (`?vue=search`), engagements, comptes de la plateforme |
+| `/capacite/opsnet` | unités d'intervention : tableau de bord (préparation, aptitudes par corps, implantation), réseau par corps (`?vue=reseau`), engagements ; fiche `?unite=…` |
 | `/capacite/traceurs` | traceurs GPS |
-| `/capacite/hospinet` | hôpitaux : cartes + détail (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
-| `/capacite/morgue` | service morgue |
-| `/capacite/moyens` | catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
-| `/capacite/abris` | abris : occupation, démographie, besoins, maquette 3D du site (`?abri=…&volet=3d`) |
+| `/capacite/hospinet` | hôpitaux : tableau de bord (pression lits et réanimation, régions, vers qui orienter), réseau (`?vue=reseau`), engagements ; fiche `?hopital=…` (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
+| `/capacite/morgue` | service morgue : tableau de bord (parcours d'identification, prélèvements, sites), réseau (`?vue=reseau`), registre des corps (`?vue=corps`) |
+| `/capacite/moyens` | véhicules et matériel : tableau de bord (stock face au seuil, parc, mouvements de la semaine), recherche (`?vue=search`), engagements, catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
+| `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, à livrer chaque jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…` et maquette 3D du site (`&volet=3d`) |
 | `/capacite/ma-responsabilite` (`/gestion`) | tableau de bord du responsable d'entité, saisie de ses données ; le responsable d'un parc y tient aussi ses véhicules, le Responsable Hôpital ses hôpitaux de campagne |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |

@@ -89,7 +89,7 @@ export function PersonnelDashboard({ dir, onFind }: { dir: PeopleDirectoryView; 
         <HeatMatrix
           caption={p.matrix.title}
           corner={p.matrix.category}
-          columns={[...used.map((k) => ({ key: k, label: kinds[k] })), { key: "all", label: p.matrix.all }]}
+          columns={[...used.map((k) => ({ key: k, label: kinds[k] })), ...(used.length > 1 ? [{ key: "all", label: p.matrix.all }] : [])]}
           onRow={byCategory}
           rowAction={(category) => tpl(m.annuaire.show_category, { category })}
           rows={matrix.map((x) => ({
@@ -101,6 +101,7 @@ export function PersonnelDashboard({ dir, onFind }: { dir: PeopleDirectoryView; 
                 if (c.total === 0) return null;
                 return {
                   text: tpl("{a}/{b}", { a: n(c.free), b: n(c.total) }),
+                  signal: used.length === 1 && c.free === 0 ? ("crit" as const) : undefined,
                   level: c.free / Math.max(1, ...matrix.flatMap((y) => used.map((z) => y.cells[z].free))),
                   title: tpl(p.matrix.cell, { cat: r.category[x.category], kind: kinds[k], free: n(c.free), total: n(c.total) }),
                 };

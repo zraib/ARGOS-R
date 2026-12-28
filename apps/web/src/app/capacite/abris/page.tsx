@@ -59,6 +59,8 @@ import { shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
 
 const VUES = ["tableau", "reseau", "engagements"] as const;
 type Vue = (typeof VUES)[number];
+/** La région que commutent les onglets. */
+const PANEL = "abris-volet";
 type Presentation = "grid" | "list";
 
 /** Un abri répond à la recherche par son nom, sa commune, sa province, son identifiant ou ses besoins déclarés (cochés ou en remarque). */
@@ -237,7 +239,7 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
       {/* --- barre d'outils : vues, recherche, présentation, familles --------- */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={e.views} />
+          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={e.views} controls={PANEL} />
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
             {/* Taper une recherche ramène au réseau : chercher sans voir où l'on cherche n'apprend rien. */}
             <Recherche
@@ -299,21 +301,23 @@ function AbrisListe({ onOpen }: { onOpen: (id: string) => void }) {
         )}
       </div>
 
-      {/* --- le réseau ------------------------------------------------------ */}
-      {vue === "reseau" &&
-        (enCours ? (
-          <Chargement />
-        ) : vus.length === 0 ? (
-          <EmptyState carte label={shelters.length === 0 ? vide : k.no_match} />
-        ) : presentation === "list" ? (
-          <CapacityBoard shelters={vus} onOpen={onOpen} />
-        ) : (
-          renderRangs()
-        ))}
+      <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${vue}`} className="flex min-w-0 flex-col gap-5">
+        {/* --- le réseau ------------------------------------------------------ */}
+        {vue === "reseau" &&
+          (enCours ? (
+            <Chargement />
+          ) : vus.length === 0 ? (
+            <EmptyState carte label={shelters.length === 0 ? vide : k.no_match} />
+          ) : presentation === "list" ? (
+            <CapacityBoard shelters={vus} onOpen={onOpen} />
+          ) : (
+            renderRangs()
+          ))}
 
-      {vue === "engagements" && <SheltersEngagements onOpen={onOpen} />}
+        {vue === "engagements" && <SheltersEngagements onOpen={onOpen} />}
 
-      {vue === "tableau" && (enCours ? <Chargement /> : shelters.length === 0 ? <EmptyState carte label={vide} /> : <AbrisDashboard onOpen={onOpen} />)}
+        {vue === "tableau" && (enCours ? <Chargement /> : shelters.length === 0 ? <EmptyState carte label={vide} /> : <AbrisDashboard onOpen={onOpen} />)}
+      </div>
 
       <AddShelterModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />
     </div>

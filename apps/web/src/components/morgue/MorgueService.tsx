@@ -62,6 +62,8 @@ import { useView } from "@/components/dashboards/useView";
 
 const VUES = ["tableau", "reseau", "corps"] as const;
 type Vue = (typeof VUES)[number];
+/** La région que commutent les onglets. */
+const PANEL = "morgue-volet";
 
 /** Action d'une ligne du registre : compacte au bureau, 44 px au doigt. */
 const ROW_BTN = "cible-tactile px-2.5 py-1 text-xs";
@@ -329,7 +331,7 @@ function MorgueConsole({
       {/* --- barre d'outils : vues, recherche, échelons, région ------------ */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={km.views} />
+          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={km.views} controls={PANEL} />
           {vue === "reseau" && (
             <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
               <select className={`${FIELD} max-sm:flex-1 sm:w-auto`} value={regionFilter} onChange={(e) => setRegionFilter(e.target.value)} aria-label={km.all_regions}>
@@ -377,194 +379,196 @@ function MorgueConsole({
         )}
       </div>
 
-      {/* --- le réseau, rangé par échelon ---------------------------------- */}
-      {vue === "reseau" &&
-        (enCours ? (
-          <Chargement />
-        ) : actifs.length === 0 ? (
-          <EmptyState carte label={canCreate ? tpl(km.empty_manage, { action: km.add_site }) : km.empty} />
-        ) : rangs.length === 0 ? (
-          <EmptyState carte label={k.no_match} />
-        ) : (
-          <div className="flex flex-col gap-6">
-            {rangs.map((r) => {
-              const p = r.list.reduce((a, x) => a + presentOf(x), 0);
-              const f = r.list.filter((x) => x.statut !== "closed").reduce((a, x) => a + Math.max(0, x.capacity - presentOf(x)), 0);
-              return (
-                <NodeGroup
-                  key={r.level}
-                  title={levelLabel[r.level]}
-                  count={r.list.length}
-                  insignia={<Insignia size="md" code={km.code[r.level]} icon={MORGUE_LEVEL_ICONS[r.level]} />}
-                  summary={tpl(km.group_summary, { p: nf(p), f: nf(f) })}
-                  rail={MORGUE_LOADS.map((l) => ({ key: l, value: r.list.filter((x) => chargeOf(x) === l).length, signal: MORGUE_LOAD_SIGNAL[l] }))}
-                  limit={9}
-                >
-                  {r.list.map((x) => {
-                    const pr = presentOf(x);
-                    const l = chargeOf(x);
-                    const occ = morgueOccupancy(x, pr);
-                    const attente = records.filter((rec) => rec.mid === x.id && rec.pendingReceipt).length;
-                    const inconnus = records.filter((rec) => rec.mid === x.id && rec.status === "unidentified").length;
-                    const libresSite = Math.max(0, x.capacity - pr);
-                    const mission = x.deployment ? [x.deployment.site, x.deployment.incidentId].filter(Boolean).join(" · ") : "";
-                    return (
-                      <NodeCard
-                        key={x.id}
-                        id={x.id}
-                        title={x.nom}
-                        place={[x.ville, x.region].filter(Boolean).join(" · ")}
-                        openLabel={tpl(k.open_record, { name: x.nom })}
-                        status={{ label: km.load[l], signal: MORGUE_LOAD_SIGNAL[l] }}
-                        insignia={<Insignia size="xs" code={km.code[r.level]} title={levelLabel[r.level]} />}
-                        meter={{ label: km.card_occupancy, value: x.capacity > 0 ? occ : null, signal: MORGUE_LOAD_SIGNAL[l], display: x.capacity > 0 ? pct(occ) : undefined }}
-                        stats={[
-                          { label: km.stat_free, value: nf(libresSite), sub: tpl(k.of, { t: nf(x.capacity) }), signal: libresSite === 0 && l !== "closed" ? "crit" : undefined },
-                          { label: km.stat_unidentified, value: nf(inconnus), signal: inconnus > 0 ? "warn" : undefined },
-                          { label: km.stat_staff, value: nf(x.staff) },
-                        ]}
-                        note={
-                          attente > 0
-                            ? { label: attente === 1 ? km.note_pending_one : tpl(km.note_pending, { n: nf(attente) }), signal: "warn" }
-                            : mission
-                              ? { label: mission, signal: "info" }
-                              : undefined
-                        }
-                        onOpen={() => onOpen(x.id)}
-                      />
-                    );
-                  })}
-                </NodeGroup>
-              );
-            })}
-          </div>
-        ))}
+      <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${vue}`} className="flex min-w-0 flex-col gap-5">
+        {/* --- le réseau, rangé par échelon ---------------------------------- */}
+        {vue === "reseau" &&
+          (enCours ? (
+            <Chargement />
+          ) : actifs.length === 0 ? (
+            <EmptyState carte label={canCreate ? tpl(km.empty_manage, { action: km.add_site }) : km.empty} />
+          ) : rangs.length === 0 ? (
+            <EmptyState carte label={k.no_match} />
+          ) : (
+            <div className="flex flex-col gap-6">
+              {rangs.map((r) => {
+                const p = r.list.reduce((a, x) => a + presentOf(x), 0);
+                const f = r.list.filter((x) => x.statut !== "closed").reduce((a, x) => a + Math.max(0, x.capacity - presentOf(x)), 0);
+                return (
+                  <NodeGroup
+                    key={r.level}
+                    title={levelLabel[r.level]}
+                    count={r.list.length}
+                    insignia={<Insignia size="md" code={km.code[r.level]} icon={MORGUE_LEVEL_ICONS[r.level]} />}
+                    summary={tpl(km.group_summary, { p: nf(p), f: nf(f) })}
+                    rail={MORGUE_LOADS.map((l) => ({ key: l, value: r.list.filter((x) => chargeOf(x) === l).length, signal: MORGUE_LOAD_SIGNAL[l] }))}
+                    limit={9}
+                  >
+                    {r.list.map((x) => {
+                      const pr = presentOf(x);
+                      const l = chargeOf(x);
+                      const occ = morgueOccupancy(x, pr);
+                      const attente = records.filter((rec) => rec.mid === x.id && rec.pendingReceipt).length;
+                      const inconnus = records.filter((rec) => rec.mid === x.id && rec.status === "unidentified").length;
+                      const libresSite = Math.max(0, x.capacity - pr);
+                      const mission = x.deployment ? [x.deployment.site, x.deployment.incidentId].filter(Boolean).join(" · ") : "";
+                      return (
+                        <NodeCard
+                          key={x.id}
+                          id={x.id}
+                          title={x.nom}
+                          place={[x.ville, x.region].filter(Boolean).join(" · ")}
+                          openLabel={tpl(k.open_record, { name: x.nom })}
+                          status={{ label: km.load[l], signal: MORGUE_LOAD_SIGNAL[l] }}
+                          insignia={<Insignia size="xs" code={km.code[r.level]} title={levelLabel[r.level]} />}
+                          meter={{ label: km.card_occupancy, value: x.capacity > 0 ? occ : null, signal: MORGUE_LOAD_SIGNAL[l], display: x.capacity > 0 ? pct(occ) : undefined }}
+                          stats={[
+                            { label: km.stat_free, value: nf(libresSite), sub: tpl(k.of, { t: nf(x.capacity) }), signal: libresSite === 0 && l !== "closed" ? "crit" : undefined },
+                            { label: km.stat_unidentified, value: nf(inconnus), signal: inconnus > 0 ? "warn" : undefined },
+                            { label: km.stat_staff, value: nf(x.staff) },
+                          ]}
+                          note={
+                            attente > 0
+                              ? { label: attente === 1 ? km.note_pending_one : tpl(km.note_pending, { n: nf(attente) }), signal: "warn" }
+                              : mission
+                                ? { label: mission, signal: "info" }
+                                : undefined
+                          }
+                          onOpen={() => onOpen(x.id)}
+                        />
+                      );
+                    })}
+                  </NodeGroup>
+                );
+              })}
+            </div>
+          ))}
 
-      {vue === "tableau" &&
-        (!loaded ? (
-          <Chargement />
-        ) : failed ? (
-          <EmptyState carte label={s.mg_failed} />
-        ) : actifs.length === 0 ? (
-          <EmptyState carte label={canCreate ? tpl(km.empty_manage, { action: km.add_site }) : km.empty} />
-        ) : (
-          <MorguesDashboard
-            records={records}
-            onOpen={onOpen}
-            onStatus={(st) => {
-              setStatusFilter(st);
-              setVue("corps");
-            }}
-          />
-        ))}
-
-      {vue === "corps" && (
-        <>
-          {/* --- recherche avec auto-complétion, puis les filtres ------------------ */}
-          <div className="carte flex flex-col gap-3 p-3 sm:p-4" role="search" aria-label={s.mg_filters}>
-            <SearchBox
-              value={query}
-              onChange={setQuery}
-              suggestions={suggestions}
-              placeholder={m.morgue.search_bodies_ph}
-              hint={m.morgue.sugg_hint}
-              emptyLabel={m.morgue.sugg_none}
-              onPick={(sug) => {
-                const r = records.find((x) => x.id === sug.id);
-                if (!r) return;
-                setQuery(r.reference);
-                setDetail(r);
+        {vue === "tableau" &&
+          (!loaded ? (
+            <Chargement />
+          ) : failed ? (
+            <EmptyState carte label={s.mg_failed} />
+          ) : actifs.length === 0 ? (
+            <EmptyState carte label={canCreate ? tpl(km.empty_manage, { action: km.add_site }) : km.empty} />
+          ) : (
+            <MorguesDashboard
+              records={records}
+              onOpen={onOpen}
+              onStatus={(st) => {
+                setStatusFilter(st);
+                setVue("corps");
               }}
             />
-            <div role="group" aria-label={s.mg_status_filter} className="-mx-3 flex min-w-0 gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-              <button type="button" className={choiceCls(statusFilter === "")} onClick={() => setStatusFilter("")} aria-pressed={statusFilter === ""}>
-                {m.morgue.status_all}
-                <span className="font-normal tabular-nums">{nf(records.length)}</span>
-              </button>
-              {DVI_STATUSES.map((st) => (
-                <button key={st} type="button" className={choiceCls(statusFilter === st)} onClick={() => setStatusFilter(statusFilter === st ? "" : st)} aria-pressed={statusFilter === st}>
-                  {m.resp.dvi_status[st]}
-                  <span className="font-normal tabular-nums">{nf(parStatut(st))}</span>
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem]`} value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} aria-label={m.morgue.filter_site}>
-                <option value="">{m.morgue.filter_site}</option>
-                {morgues.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
-              </select>
-              <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem]`} value={incidentFilter} onChange={(e) => setIncidentFilter(e.target.value)} aria-label={m.morgue.filter_incident}>
-                <option value="">{m.morgue.filter_incident}</option>
-                {incidents.map((i) => <option key={i.id} value={i.id}>{i.id} — {i.titre}</option>)}
-              </select>
-              <label className="cible-tactile flex cursor-pointer items-center gap-2 text-[13px] text-fg-2">
-                <input type="checkbox" className="size-4 accent-[rgb(var(--accent-fill))]" checked={pendingOnly} onChange={(e) => setPendingOnly(e.target.checked)} />
-                {m.morgue.filter_pending}
-              </label>
-            </div>
-          </div>
+          ))}
 
-          <BlockTitle
-            title={m.morgue.registry}
-            actions={
-              <p className="flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
-                {tpl(s.mg_shown, { n: nf(visibles.length), total: nf(records.length) })}
-                {filtreRegistre && (
-                  <button type="button" className={RESET} onClick={() => { setSiteFilter(""); setIncidentFilter(""); setStatusFilter(""); setPendingOnly(false); setQuery(""); }}>
-                    {s.hn_reset_filters}
+        {vue === "corps" && (
+          <>
+            {/* --- recherche avec auto-complétion, puis les filtres ------------------ */}
+            <div className="carte flex flex-col gap-3 p-3 sm:p-4" role="search" aria-label={s.mg_filters}>
+              <SearchBox
+                value={query}
+                onChange={setQuery}
+                suggestions={suggestions}
+                placeholder={m.morgue.search_bodies_ph}
+                hint={m.morgue.sugg_hint}
+                emptyLabel={m.morgue.sugg_none}
+                onPick={(sug) => {
+                  const r = records.find((x) => x.id === sug.id);
+                  if (!r) return;
+                  setQuery(r.reference);
+                  setDetail(r);
+                }}
+              />
+              <div role="group" aria-label={s.mg_status_filter} className="-mx-3 flex min-w-0 gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+                <button type="button" className={choiceCls(statusFilter === "")} onClick={() => setStatusFilter("")} aria-pressed={statusFilter === ""}>
+                  {m.morgue.status_all}
+                  <span className="font-normal tabular-nums">{nf(records.length)}</span>
+                </button>
+                {DVI_STATUSES.map((st) => (
+                  <button key={st} type="button" className={choiceCls(statusFilter === st)} onClick={() => setStatusFilter(statusFilter === st ? "" : st)} aria-pressed={statusFilter === st}>
+                    {m.resp.dvi_status[st]}
+                    <span className="font-normal tabular-nums">{nf(parStatut(st))}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem]`} value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} aria-label={m.morgue.filter_site}>
+                  <option value="">{m.morgue.filter_site}</option>
+                  {morgues.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+                </select>
+                <select className={`${FIELD} min-w-0 max-sm:w-full sm:w-auto sm:max-w-[16rem]`} value={incidentFilter} onChange={(e) => setIncidentFilter(e.target.value)} aria-label={m.morgue.filter_incident}>
+                  <option value="">{m.morgue.filter_incident}</option>
+                  {incidents.map((i) => <option key={i.id} value={i.id}>{i.id} — {i.titre}</option>)}
+                </select>
+                <label className="cible-tactile flex cursor-pointer items-center gap-2 text-[13px] text-fg-2">
+                  <input type="checkbox" className="size-4 accent-[rgb(var(--accent-fill))]" checked={pendingOnly} onChange={(e) => setPendingOnly(e.target.checked)} />
+                  {m.morgue.filter_pending}
+                </label>
+              </div>
+            </div>
+
+            <BlockTitle
+              title={m.morgue.registry}
+              actions={
+                <p className="flex items-center gap-3 text-xs tabular-nums text-fg-2" aria-live="polite">
+                  {tpl(s.mg_shown, { n: nf(visibles.length), total: nf(records.length) })}
+                  {filtreRegistre && (
+                    <button type="button" className={RESET} onClick={() => { setSiteFilter(""); setIncidentFilter(""); setStatusFilter(""); setPendingOnly(false); setQuery(""); }}>
+                      {s.hn_reset_filters}
+                    </button>
+                  )}
+                </p>
+              }
+            />
+
+            {visibles.length === 0 ? (
+              <EmptyState carte label={!loaded ? s.mg_loading : failed ? s.mg_failed : m.morgue.no_record}>
+                {loaded && failed && (
+                  <button type="button" className="btn-secondaire mx-auto mt-3 flex text-xs" onClick={refresh}>
+                    <Icon path={UI_ICONS.refresh} size={13} />
+                    {m.morgue.refresh}
                   </button>
                 )}
-              </p>
-            }
-          />
-
-          {visibles.length === 0 ? (
-            <EmptyState carte label={!loaded ? s.mg_loading : failed ? s.mg_failed : m.morgue.no_record}>
-              {loaded && failed && (
-                <button type="button" className="btn-secondaire mx-auto mt-3 flex text-xs" onClick={refresh}>
-                  <Icon path={UI_ICONS.refresh} size={13} />
-                  {m.morgue.refresh}
-                </button>
-              )}
-            </EmptyState>
-          ) : (
-            <>
-              {/* Tableau à partir de md ; une carte par dossier en dessous. */}
-              <div className="hidden md:block">
-                <Table caption={m.morgue.registry} headers={[m.morgue.col_ref, m.morgue.col_site, m.morgue.col_status, m.morgue.col_identity, m.morgue.col_origin, m.morgue.col_last, m.morgue.col_actions]}>
+              </EmptyState>
+            ) : (
+              <>
+                {/* Tableau à partir de md ; une carte par dossier en dessous. */}
+                <div className="hidden md:block">
+                  <Table caption={m.morgue.registry} headers={[m.morgue.col_ref, m.morgue.col_site, m.morgue.col_status, m.morgue.col_identity, m.morgue.col_origin, m.morgue.col_last, m.morgue.col_actions]}>
+                    {visibles.map((r) => (
+                      <tr key={r.id} className={TR}>
+                        <td className={`${TD} whitespace-nowrap font-mono text-xs text-fg`}>{r.reference}</td>
+                        <td dir="auto" className={`${TD} text-[13px] text-fg [text-align:match-parent]`}>{siteOf(r.mid)?.nom ?? r.mid}</td>
+                        <td className={TD}>{pastilles(r)}</td>
+                        <td dir="auto" className={`${TD} text-[13px] [text-align:match-parent] ${identite(r) ? "text-fg" : "text-fg-3"}`}>{identite(r) ?? "—"}</td>
+                        <td className={TD_MUTED}>{origine(r)}</td>
+                        <td className={TD_MUTED}>{derniere(r)}</td>
+                        <td className={TD}>{actions(r)}</td>
+                      </tr>
+                    ))}
+                  </Table>
+                </div>
+                <ul className="flex flex-col gap-2 md:hidden">
                   {visibles.map((r) => (
-                    <tr key={r.id} className={TR}>
-                      <td className={`${TD} whitespace-nowrap font-mono text-xs text-fg`}>{r.reference}</td>
-                      <td dir="auto" className={`${TD} text-[13px] text-fg [text-align:match-parent]`}>{siteOf(r.mid)?.nom ?? r.mid}</td>
-                      <td className={TD}>{pastilles(r)}</td>
-                      <td dir="auto" className={`${TD} text-[13px] [text-align:match-parent] ${identite(r) ? "text-fg" : "text-fg-3"}`}>{identite(r) ?? "—"}</td>
-                      <td className={TD_MUTED}>{origine(r)}</td>
-                      <td className={TD_MUTED}>{derniere(r)}</td>
-                      <td className={TD}>{actions(r)}</td>
-                    </tr>
+                    <li key={r.id} className="carte p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 truncate font-mono text-[13px] font-semibold text-fg">{r.reference}</span>
+                        <span className="shrink-0">{pastilles(r)}</span>
+                      </div>
+                      <p dir="auto" className="mt-1.5 text-[13px] text-fg [text-align:match-parent]">{identite(r) ?? m.morgue.unknown}</p>
+                      <p dir="auto" className="text-xs text-fg-2 [text-align:match-parent]">{siteOf(r.mid)?.nom ?? r.mid}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-fg-3">
+                        {origine(r)} · {derniere(r)}
+                      </p>
+                      <div className="mt-2 border-t border-line pt-2">{actions(r)}</div>
+                    </li>
                   ))}
-                </Table>
-              </div>
-              <ul className="flex flex-col gap-2 md:hidden">
-                {visibles.map((r) => (
-                  <li key={r.id} className="carte p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="min-w-0 truncate font-mono text-[13px] font-semibold text-fg">{r.reference}</span>
-                      <span className="shrink-0">{pastilles(r)}</span>
-                    </div>
-                    <p dir="auto" className="mt-1.5 text-[13px] text-fg [text-align:match-parent]">{identite(r) ?? m.morgue.unknown}</p>
-                    <p dir="auto" className="text-xs text-fg-2 [text-align:match-parent]">{siteOf(r.mid)?.nom ?? r.mid}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                      {origine(r)} · {derniere(r)}
-                    </p>
-                    <div className="mt-2 border-t border-line pt-2">{actions(r)}</div>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </>
-      )}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+      </div>
 
       {adding && <AddMorgueModal onClose={() => setAdding(false)} onDone={() => { setAdding(false); refresh(); }} onCreated={onOpen} />}
       {deploying && <DeployMobileModal onClose={() => setDeploying(false)} onDone={() => { setDeploying(false); refresh(); }} />}

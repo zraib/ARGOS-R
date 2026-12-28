@@ -29,6 +29,8 @@ export function useView<V extends string>(views: readonly V[], first: V): [V, (v
   const go = useCallback(
     (next: V, extra?: Readonly<Record<string, string | null>>) => {
       window.history.replaceState(null, "", `${path}${viewQuery(window.location.search, next === first ? null : next, extra)}`);
+      // Un clic au bas du tableau de bord ouvre l'onglet à son début, pas au milieu de sa liste.
+      document.querySelector("main")?.scrollTo({ top: 0 });
     },
     [first, path],
   );

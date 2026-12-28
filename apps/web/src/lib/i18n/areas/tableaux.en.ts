@@ -205,6 +205,14 @@ export const TABLEAUX_EN: TableauxDict = {
       cell: "{shelter}: {need}",
       empty: "No shelter has ticked a need.",
     },
+    plans: {
+      title: "Sites seen from above",
+      insight: "Typical layout worked out from each shelter's record, not a survey.",
+      shown: "Shelters shown: {n} of {total}.",
+      count: "{n} of {c} places",
+      open: "{name}: open the 3D model",
+      empty: "No shelter declared.",
+    },
     staff: {
       title: "Staffing",
       insight: "Staff to find: {n}, to hold 1 per 50 in every shelter.",
@@ -306,6 +314,7 @@ export const TABLEAUX_EN: TableauxDict = {
       value: "{s} of {t}",
       missing: "Short by {n}",
       enough: "Above",
+      level: "At threshold",
       empty: "No item has a threshold.",
     },
     movements: { title: "Stock movements over seven days", insight: "Movements: {n}.", day: "Day", empty: "No movement in the last seven days." },

@@ -205,6 +205,14 @@ export const TABLEAUX_AR: TableauxDict = {
       cell: "{shelter}: {need}",
       empty: "لم يحدد أي ملجأ حاجة.",
     },
+    plans: {
+      title: "المواقع من الأعلى",
+      insight: "تخطيط نموذجي محسوب من بطاقة كل ملجأ، وليس مسحا ميدانيا.",
+      shown: "الملاجئ المعروضة: {n} من {total}.",
+      count: "{n} من {c} مكان",
+      open: "{name}: فتح المجسم ثلاثي الأبعاد",
+      empty: "لا يوجد ملجأ مصرح به.",
+    },
     staff: {
       title: "التأطير",
       insight: "المؤطرون المطلوب توفيرهم: {n}، لضمان 1 لكل 50 في كل ملجأ.",
@@ -306,6 +314,7 @@ export const TABLEAUX_AR: TableauxDict = {
       value: "{s} من {t}",
       missing: "النقص {n}",
       enough: "فوق العتبة",
+      level: "عند العتبة",
       empty: "لا مادة لها عتبة.",
     },
     movements: { title: "حركات المخزون خلال سبعة أيام", insight: "الحركات: {n}.", day: "اليوم", empty: "لا حركة خلال الأيام السبعة الأخيرة." },
