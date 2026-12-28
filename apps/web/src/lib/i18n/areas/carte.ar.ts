@@ -31,8 +31,6 @@ export const CARTE_AR: CarteDict = {
 
   map_canvas: "الخريطة",
   map_marker: "علامة على الخريطة",
-  map_attribution: "إظهار أو إخفاء مصادر البيانات",
-  map_feedback: "الإبلاغ عن خطأ في الخريطة",
   popup_close: "إغلاق النافذة",
 
   situation_country: "المغرب",
@@ -76,6 +74,7 @@ export const CARTE_AR: CarteDict = {
   lg_shelter_tight: "ضغط",
   lg_shelter_full: "ممتلئ",
   lg_shelter_places: "{n} مكان شاغر من {c}",
+  lg_sources: "مصادر خلفية الخريطة",
   sel_shelter_kind: "النوع",
   sel_shelter_occupants: "المؤوَون",
   sel_shelter_free: "الأماكن الشاغرة",

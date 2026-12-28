@@ -21,6 +21,7 @@ import {
   SHELTER_COLOR,
   QUAKE_CLASS_COLOR,
 } from "@/lib/map/palette";
+import { MAP_CREDITS, TILES_MODE } from "@/lib/map/tiles";
 import { PanelBody, PanelSection } from "@/components/map/parts/Panel";
 
 // ============================================================================
@@ -182,6 +183,25 @@ export function LegendPanel() {
           ))}
         </ul>
       </PanelSection>
+
+      {/* Les fournisseurs du fond externe : nommés ici, pas sur la carte. */}
+      {TILES_MODE === "external" && (
+        <PanelSection title={c.lg_sources}>
+          <ul dir="ltr" className="flex flex-col gap-0.5 text-[11.5px] leading-snug text-fg-3 rtl:text-right">
+            {MAP_CREDITS.map(({ name, href }) => (
+              <li key={name}>
+                {href ? (
+                  <a href={href} target="_blank" rel="noreferrer noopener" className="inline-flex items-center underline-offset-2 hover:text-fg hover:underline max-lg:min-h-[44px]">
+                    {name}
+                  </a>
+                ) : (
+                  name
+                )}
+              </li>
+            ))}
+          </ul>
+        </PanelSection>
+      )}
     </PanelBody>
   );
 }

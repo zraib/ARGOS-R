@@ -31,8 +31,6 @@ export const CARTE_EN: CarteDict = {
 
   map_canvas: "Map",
   map_marker: "Map marker",
-  map_attribution: "Show or hide the data sources",
-  map_feedback: "Report a map error",
   popup_close: "Close the pop-up",
 
   situation_country: "Morocco",
@@ -76,6 +74,7 @@ export const CARTE_EN: CarteDict = {
   lg_shelter_tight: "Tight",
   lg_shelter_full: "Full",
   lg_shelter_places: "{n} free places of {c}",
+  lg_sources: "Basemap sources",
   sel_shelter_kind: "Type",
   sel_shelter_occupants: "Housed",
   sel_shelter_free: "Free places",

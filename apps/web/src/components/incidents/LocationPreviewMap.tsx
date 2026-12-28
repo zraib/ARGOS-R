@@ -155,7 +155,7 @@ export function LocationPreviewMap({ value, onPick, labels, context }: Props) {
       center: init ?? ctx?.ll ?? MAP_CENTER,
       zoom: init || ctx ? 12 : MAP_ZOOM,
       ...(cadre ? { bounds: cadre, fitBoundsOptions: { padding: 48, maxZoom: 14 } } : {}),
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");

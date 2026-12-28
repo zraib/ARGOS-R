@@ -8,8 +8,6 @@ export function mapLocale(noms: CarteDict): Record<string, string> {
   return {
     "Map.Title": noms.map_canvas,
     "Marker.Title": noms.map_marker,
-    "AttributionControl.ToggleAttribution": noms.map_attribution,
-    "AttributionControl.MapFeedback": noms.map_feedback,
     "NavigationControl.ResetBearing": noms.compass,
     "NavigationControl.ZoomIn": noms.zoom_in,
     "NavigationControl.ZoomOut": noms.zoom_out,

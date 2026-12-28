@@ -6,6 +6,8 @@
   du mode externe passent en tuiles VECTORIELLES stylées par l'application
   (OpenFreeMap, données OpenStreetMap) ; les images OpenStreetMap et les
   repères Esri sont abandonnés.
+- **Révisé le 2026-12-28 :** les mentions des fournisseurs quittent la carte ;
+  elles se lisent au bas de la légende.
 - **Portée :** `apps/web/src/lib/map/tiles.ts` et `next.config.mjs` (règle du
   mode et CSP), `deploy/docker-compose.yml` (`MAP_TILES`, profil `sovereign`
   du service `tiles`), `deploy/.env.example`, `deploy/scripts/package.sh`
@@ -102,8 +104,16 @@ seul un rendu que l'application contrôle le permet.
   fermer. C'est accepté pour la phase actuelle et pour les démonstrations ;
   une station en exploitation réelle sur réseau isolé devra être construite
   en mode `sovereign`. Les conditions d'utilisation des fournisseurs
-  s'appliquent (usage en ligne, attribution affichée) ; aucune tuile n'est
-  aspirée ni stockée.
+  s'appliquent (usage en ligne, attribution) ; aucune tuile n'est aspirée ni
+  stockée.
+- **Mentions des fournisseurs (révision du 2026-12-28)** : le propriétaire du
+  produit ne veut aucune ligne de crédit sur la carte. Les trois cartes
+  (opérationnelle, globe d'accueil, fenêtres de création) n'en portent plus ;
+  Esri, OpenFreeMap, OpenMapTiles et OpenStreetMap sont nommés, avec leurs
+  liens, au bas de la légende (`MAP_CREDITS`, `lib/map/tiles.ts`). Esri et
+  OpenStreetMap demandent une mention visible sur la carte elle-même : avant
+  une diffusion hors de l'organisme, la remettre
+  (`attributionControl: { compact: true }`) ou obtenir leur accord.
 - **Ce qui ne change pas** : aucun repli silencieux — un mode souverain sans
   tuiles donne toujours une carte vide et un bandeau, jamais un appel externe.
 

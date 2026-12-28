@@ -22,7 +22,6 @@ import { BACKDROP_STYLE } from "@/lib/map/style";
 import { GLOBE_SPACE } from "@/lib/map/globe";
 import { initialCamera, useHomeCamera } from "@/components/map/parts/useHomeCamera";
 import { mapLocale } from "@/components/map/parts/mapLocale";
-import { collapseAttributionOnTouch } from "@/components/map/parts/attribution";
 
 export function GlobeView() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -42,11 +41,9 @@ export function GlobeView() {
       zoom: depart.view.zoom,
       pitch: depart.view.pitch,
       bearing: depart.view.bearing,
-      // La mention des sources de l'imagerie reste, comme sur la carte.
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
     map.setPadding(depart.padding);
-    collapseAttributionOnTouch(map);
     mapRef.current = map;
     // Accès console dev, comme la carte opérationnelle.
     const dev = window as unknown as { __map?: maplibregl.Map };
@@ -61,24 +58,16 @@ export function GlobeView() {
   // Après l'effet de création : la carte existe quand la caméra s'y branche.
   useHomeCamera(mapRef, containerRef, true);
 
-  // MapLibre nomme son canevas et le bouton des sources une fois, à leur
-  // création : un changement de langue les renomme ici.
+  // MapLibre nomme son canevas une fois, à sa création : un changement de
+  // langue le renomme ici.
   useEffect(() => {
     mapRef.current?.getCanvas().setAttribute("aria-label", c.map_canvas);
-    const bouton = containerRef.current?.querySelector(".maplibregl-ctrl-attrib-button");
-    bouton?.setAttribute("aria-label", c.map_attribution);
-    bouton?.setAttribute("title", c.map_attribution);
-  }, [c.map_canvas, c.map_attribution]);
+  }, [c.map_canvas]);
 
   // `h-full` dans un cadre `absolute` : MapLibre impose `position: relative`
-  // à son conteneur, un `absolute inset-0` posé dessus serait écrasé. Le
-  // cadre porte `carte-page` : la mention des sources prend la place et
-  // l'habillage de celle de la carte opérationnelle (`globals.css`), au-dessus
-  // des boutons flottants de la coquille, côté fin de ligne ; `carte-nue` :
-  // sous lg, sans rail d'outils au-dessus d'elle, elle prend le haut du coin
-  // (`globe.css`).
+  // à son conteneur, un `absolute inset-0` posé dessus serait écrasé.
   return (
-    <div className="carte-page carte-nue absolute inset-0">
+    <div className="carte-page absolute inset-0">
       <div ref={containerRef} className="h-full w-full" style={{ background: GLOBE_SPACE }} />
     </div>
   );
