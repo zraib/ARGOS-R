@@ -16,6 +16,15 @@ export function presentBodies(site: MorgueSite, records: readonly MortuaryRecord
   return records.filter((r) => r.mid === site.id && r.status !== "released").length;
 }
 
+/**
+ * Un corps à identifier : présent, sans identité établie — que la comparaison
+ * ait commencé ou non. Le bandeau, les cartes et le tableau de bord comptent
+ * tous avec cette règle.
+ */
+export function toIdentify(r: Pick<MortuaryRecord, "status">): boolean {
+  return r.status === "unidentified" || r.status === "in_progress";
+}
+
 /** Emplacements libres d'un site. */
 export function freePlaces(site: MorgueSite, records: readonly MortuaryRecord[]): number {
   return site.capacity - presentBodies(site, records);

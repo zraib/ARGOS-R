@@ -7,6 +7,7 @@
 // étape, et ceux qui y ATTENDENT.
 // ============================================================================
 
+import { toIdentify } from "@/lib/morgue";
 import type { DviStatus, MortuaryRecord } from "@/lib/types";
 
 export const SAMPLES = ["fingerprint", "dental", "dna"] as const;
@@ -41,7 +42,7 @@ export interface SampleCoverage {
 
 /** Les prélèvements faits sur les corps qui restent à identifier. */
 export function sampleCoverage(records: readonly MortuaryRecord[]): SampleCoverage {
-  const open = records.filter((r) => r.status === "unidentified" || r.status === "in_progress");
+  const open = records.filter(toIdentify);
   return {
     open: open.length,
     bySample: Object.fromEntries(SAMPLES.map((s) => [s, open.filter((r) => r.samples.includes(s)).length])) as Record<Sample, number>,
@@ -70,7 +71,7 @@ export function bodiesByIncident(records: readonly MortuaryRecord[]): { incident
     const key = r.incidentId ?? "";
     const cur = map.get(key) ?? { incidentId: key, present: 0, open: 0 };
     cur.present += 1;
-    if (r.status !== "identified") cur.open += 1;
+    if (toIdentify(r)) cur.open += 1;
     map.set(key, cur);
   }
   return [...map.values()].sort((a, b) => Number(!a.incidentId) - Number(!b.incidentId) || b.present - a.present || a.incidentId.localeCompare(b.incidentId));

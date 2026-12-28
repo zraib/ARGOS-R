@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { foldFlow, layoutFlow } from "@/lib/charts/flow";
+import { placeLabels } from "@/lib/charts/labels";
 import { boundsOf, bubbleRadius, projector } from "@/lib/charts/project";
 import { axisFloor, axisTicks, groupClose, linePath, nearestIndex, spreadLabels, timeTicks } from "@/lib/charts/scale";
 
@@ -99,5 +100,42 @@ describe("croquis des sites", () => {
   it("l'aire d'une bulle suit la valeur", () => {
     expect(bubbleRadius(25, 100, 2, 20)).toBe(10);
     expect(bubbleRadius(0, 100, 2, 20)).toBe(2);
+  });
+});
+
+describe("noms des villes sur un croquis", () => {
+  const distance = (b: { x0: number; y0: number; x1: number; y1: number }, o: { x: number; y: number }) =>
+    Math.hypot(Math.max(b.x0 - o.x, 0, o.x - b.x1), Math.max(b.y0 - o.y, 0, o.y - b.y1));
+
+  it("sans rien autour, le nom touche son point : à l'est, ou côté océan", () => {
+    const [fes, rabat] = placeLabels([{ name: "Fès", x: 200, y: 60 }, { name: "Rabat", x: 100, y: 60, sea: true }], [], 300, 200);
+    expect(fes.box.x0).toBeGreaterThan(200);
+    expect(rabat.box.x1).toBeLessThan(100);
+    expect(fes.tie ?? rabat.tie).toBeUndefined();
+  });
+
+  it("une pastille sur la ville écarte le nom, qu'un trait relie à son point", () => {
+    const amas = [{ x: 150, y: 100, r: 12 }, { x: 168, y: 98, r: 10 }, { x: 134, y: 104, r: 10 }];
+    const [v] = placeLabels([{ name: "Rabat", x: 150, y: 100, sea: true }], amas, 300, 200);
+    for (const o of amas) expect(distance(v.box, o)).toBeGreaterThanOrEqual(o.r);
+    expect(v.tie).toBeDefined();
+  });
+
+  it("deux noms ne se couvrent pas, aucun ne sort du cadre ni n'entre dans une zone prise", () => {
+    const pris = { x0: 220, y0: 6, x1: 294, y1: 90 };
+    const noms = placeLabels([{ name: "Marrakech", x: 215, y: 50 }, { name: "Asni", x: 217, y: 54 }, { name: "Oujda", x: 290, y: 120 }], [], 300, 200, [pris]);
+    expect(noms).toHaveLength(3);
+    const boites = [pris, ...noms.map((x) => x.box)];
+    boites.forEach((a, i) => boites.slice(i + 1).forEach((b) => expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).toBe(false)));
+    for (const { box } of noms) expect(box.x0 >= 0 && box.y0 >= 0 && box.x1 <= 300 && box.y1 <= 200).toBe(true);
+  });
+
+  it("un nom ne passe pas sur le point d'une autre ville", () => {
+    const [marrakech] = placeLabels([{ name: "Marrakech", x: 100, y: 100 }, { name: "Errachidia", x: 140, y: 99 }], [], 300, 200);
+    expect(distance(marrakech.box, { x: 140, y: 99 })).toBeGreaterThan(2);
+  });
+
+  it("un nom sans aucune place n'est pas écrit", () => {
+    expect(placeLabels([{ name: "Casablanca", x: 20, y: 10 }], [], 40, 20)).toEqual([]);
   });
 });

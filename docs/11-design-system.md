@@ -207,6 +207,15 @@ graphiques sont dans `components/charts/`, leurs calculs dans `lib/charts/`.
 - **Tout se lit sans la couleur et sans la souris** : bascule « Tableau », trait
   propre à chaque courbe, dernière valeur écrite, flèches du clavier sur les
   courbes.
+- **Des parts sans état** (entrée, sortie, transfert de stock) prennent
+  `bg-serie-1` à `bg-serie-4`, dans cet ordre ; « le reste » ou une écriture
+  de correction reste neutre (`bg-fg-3`). Deux opacités d'une même teinte ne
+  distinguent pas deux natures.
+- **Un même compte a une seule règle**, une fonction que le bandeau, les cartes
+  et le tableau de bord appellent (`toIdentify` pour un corps à identifier).
+  Un besoin calculé dit pour qui : les hébergés du jour ou la pleine capacité.
+- **Sur un croquis**, `placeLabels` écrit le nom d'une ville là où les pastilles
+  le gênent le moins, relié à son point par un trait s'il s'en éloigne.
 - **Rien à montrer se dit** : `empty` remplace le dessin par ce qui manque. Une
   donnée que le rôle ne lit pas retire le panneau, elle n'affiche pas zéro.
 - **Un clic mène au geste** : la fiche, ou l'onglet déjà filtré.

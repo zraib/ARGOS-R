@@ -175,7 +175,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/hospinet` | hôpitaux : tableau de bord (pression lits et réanimation, régions, vers qui orienter), réseau (`?vue=reseau`), engagements ; fiche `?hopital=…` (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
 | `/capacite/morgue` | service morgue : tableau de bord (parcours d'identification, prélèvements, sites), réseau (`?vue=reseau`), registre des corps (`?vue=corps`) |
 | `/capacite/moyens` | véhicules et matériel : tableau de bord (stock face au seuil, parc, mouvements de la semaine), recherche (`?vue=search`), engagements, catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
-| `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, à livrer chaque jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…` et maquette 3D du site (`&volet=3d`) |
+| `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…` et maquette 3D du site (`&volet=3d`) |
 | `/capacite/ma-responsabilite` (`/gestion`) | tableau de bord du responsable d'entité, saisie de ses données ; le responsable d'un parc y tient aussi ses véhicules, le Responsable Hôpital ses hôpitaux de campagne |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |

@@ -203,7 +203,7 @@ export function AddMorgueModal({ onClose, onDone, onCreated }: { onClose: () => 
                 meter={{ label: km.card_occupancy, value: 0, signal: "ok", display: pct(0) }}
                 stats={[
                   { label: km.stat_free, value: n(capacity), sub: tpl(k.of, { t: n(capacity) }) },
-                  { label: km.stat_unidentified, value: "—" },
+                  { label: km.stat_to_identify, value: "—" },
                   { label: km.stat_staff, value: staff > 0 ? n(staff) : "—" },
                 ]}
                 note={hosp ? { label: `${mo.attached} ${hosp.nom}`, signal: "info" } : undefined}

@@ -164,7 +164,7 @@ export function DeployMobileModal({ onClose, onDone }: { onClose: () => void; on
                 meter={{ label: km.card_occupancy, value: 0, signal: "ok", display: pct(0) }}
                 stats={[
                   { label: km.stat_free, value: n(capacity), sub: tpl(k.of, { t: n(capacity) }) },
-                  { label: km.stat_unidentified, value: "—" },
+                  { label: km.stat_to_identify, value: "—" },
                   { label: km.stat_staff, value: staff > 0 ? n(staff) : "—" },
                 ]}
                 note={incident ? { label: `${mo.d_incident} : ${incident.id}`, signal: "info" } : undefined}

@@ -48,8 +48,8 @@ gardait celui d'hier. Une courbe d'occupation aurait dû être inventée.
    - *OPSnet* : ce que chaque corps sait faire et quelles aptitudes ne sont
      plus couvertes, quelles unités remettre en condition ;
    - *Abris* : ce que demande chaque abri, chaque site vu de dessus et rempli
-     de ses places prises (le plan de l'ADR 0038), l'encadrement, ce qu'il faut
-     livrer chaque jour ;
+     de ses places prises (le plan de l'ADR 0038), l'encadrement, ce qu'il
+     faut aux hébergés du jour (la maquette dit aussi la pleine capacité) ;
    - *Morgues* : où s'arrête l'identification, quels prélèvements manquent ;
    - *Personnel* : combien d'équipes on peut former et le métier qui les
      limite, la fatigue, les compétences rares ;

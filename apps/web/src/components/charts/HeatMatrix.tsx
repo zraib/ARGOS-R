@@ -112,7 +112,7 @@ export function HeatMatrix({
         {footer && (
           <tfoot>
             <tr className="font-semibold">
-              <th scope="row" className="sticky start-0 z-[1] bg-surface pe-3 pt-1 text-start text-fg">{footer.label}</th>
+              <th scope="row" className="sticky start-0 z-[1] bg-surface pe-3 text-start text-fg">{footer.label}</th>
               {columns.map((c, i) => cell(footer.cells[i] ?? null, c.key))}
             </tr>
           </tfoot>
