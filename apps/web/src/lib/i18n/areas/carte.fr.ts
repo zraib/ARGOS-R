@@ -34,8 +34,6 @@ export const CARTE_FR = {
   // --- noms des éléments natifs du moteur de carte -----------------------------
   map_canvas: "Carte",
   map_marker: "Repère de carte",
-  map_attribution: "Afficher ou masquer les sources des données",
-  map_feedback: "Signaler une erreur sur la carte",
   popup_close: "Fermer la fenêtre",
 
   // --- situation nationale, vue de l'espace (accueil) -------------------------
@@ -83,6 +81,7 @@ export const CARTE_FR = {
   lg_shelter_tight: "Tendu",
   lg_shelter_full: "Saturé",
   lg_shelter_places: "{n} places libres sur {c}",
+  lg_sources: "Sources du fond de carte",
   sel_shelter_kind: "Nature",
   sel_shelter_occupants: "Hébergés",
   sel_shelter_free: "Places libres",

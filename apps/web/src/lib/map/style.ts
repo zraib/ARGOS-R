@@ -25,8 +25,6 @@ const EXTERNAL_SOURCES: StyleSpecification["sources"] = {
     tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
     tileSize: 256,
     maxzoom: 19,
-    // Mention exigée par Esri pour World Imagery, mot pour mot.
-    attribution: "Esri, Maxar, Earthstar Geographics, and the GIS User Community",
   },
   dem: {
     type: "raster-dem",

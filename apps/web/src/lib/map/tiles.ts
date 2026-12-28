@@ -59,6 +59,19 @@ export const EXTERNAL_TILE_HOSTS = [
 ] as const;
 
 /**
+ * Les fournisseurs du fond de carte externe, à nommer d'après leurs conditions
+ * d'utilisation : Esri mot pour mot pour l'imagerie, OpenMapTiles et
+ * OpenStreetMap pour le plan et les repères. La carte ne les affiche pas
+ * (`attributionControl: false`) ; ils se lisent au bas de la légende.
+ */
+export const MAP_CREDITS: readonly { name: string; href?: string }[] = [
+  { name: "Esri, Maxar, Earthstar Geographics, and the GIS User Community" },
+  { name: "OpenFreeMap", href: "https://openfreemap.org/" },
+  { name: "© OpenMapTiles", href: "https://www.openmaptiles.org/" },
+  { name: "© OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
+];
+
+/**
  * URL d'une tuile d'altitude (terrarium) dans le mode courant : la source
  * externe en développement, le serveur de tuiles de la station en mode
  * souverain — `null` si aucune source n'est disponible. C'est par ici que

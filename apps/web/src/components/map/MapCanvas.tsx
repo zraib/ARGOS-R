@@ -31,7 +31,6 @@ import { MarkersRuntime, setupRoutesLayer, syncMarkers } from "@/components/map/
 import { initialCamera, useHomeCamera } from "@/components/map/parts/useHomeCamera";
 import { useHomeDescent } from "@/components/map/parts/homeDescent";
 import { SituationLabel } from "@/components/map/parts/SituationLabel";
-import { collapseAttributionOnTouch } from "@/components/map/parts/attribution";
 import { mapLocale } from "@/components/map/parts/mapLocale";
 import { dropAircraft, renderAircraft, type AircraftRegistry } from "@/components/map/layers/aircraft";
 import { pulseQuakes, quakePopup, setupQuakeLayers, syncQuakes } from "@/components/map/layers/quakes";
@@ -248,10 +247,10 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       zoom: depart.view.zoom,
       pitch: depart.view.pitch,
       bearing: depart.view.bearing,
-      attributionControl: { compact: true },
+      // Pas de mention des sources sur la carte : la légende la porte.
+      attributionControl: false,
     });
     map.setPadding(depart.padding);
-    collapseAttributionOnTouch(map);
     mapRef.current = map;
     setCarte(map);
     // Le panache laissé par un autre écran est tenu pour déjà cadré.
@@ -298,7 +297,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     };
     map.addControl(centerCtrl, "bottom-right");
     // Zoom, boussole et recentrage s'effacent derrière la fenêtre des sections
-    // de l'accueil (`globe.css`) ; la mention des sources, elle, reste.
+    // de l'accueil (`globe.css`).
     map.getContainer().querySelectorAll(".maplibregl-ctrl-group").forEach((el) => el.classList.add("carte-ctrl-voilable"));
 
     // (Maj + clic droit : géré par onContextMenu sur le conteneur React —
@@ -584,8 +583,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     nommer(host?.querySelector(".maplibregl-ctrl-zoom-in"), c.zoom_in);
     nommer(host?.querySelector(".maplibregl-ctrl-zoom-out"), c.zoom_out);
     nommer(host?.querySelector(".maplibregl-ctrl-compass"), c.compass);
-    nommer(host?.querySelector(".maplibregl-ctrl-attrib-button"), c.map_attribution);
-  }, [c.map_canvas, c.recenter, c.zoom_in, c.zoom_out, c.compass, c.map_attribution]);
+  }, [c.map_canvas, c.recenter, c.zoom_in, c.zoom_out, c.compass]);
 
   // --- re-synchro des marqueurs si données / sélection / couche changent ---
   // Les dictionnaires comptent aussi : chaque repère porte un nom lu par les
