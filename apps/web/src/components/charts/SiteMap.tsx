@@ -14,6 +14,7 @@
 
 import { useMemo, useState, type PointerEvent } from "react";
 import { MOROCCO_POLY } from "@/lib/map/morocco";
+import { placeLabels } from "@/lib/charts/labels";
 import { boundsOf, bubbleRadius, projector, type LngLat } from "@/lib/charts/project";
 import { ChartTip, TipRow } from "@/components/charts/ChartTip";
 import { useWidth } from "@/components/charts/useWidth";
@@ -36,7 +37,7 @@ export interface MapIncident {
   ll: LngLat;
 }
 
-/** Villes repères, de la plus utile à la moins utile ; écrites seulement si elles tombent dans le cadre et n'en couvrent pas une autre. Au bord de l'Atlantique, le nom s'écrit côté océan. */
+/** Villes repères, de la plus utile à la moins utile ; écrites seulement si elles tombent dans le cadre et trouvent une place (`placeLabels`). Au bord de l'Atlantique, le nom s'écrit d'abord côté océan. */
 const TOWNS: readonly { name: string; ll: LngLat; major: boolean; sea?: boolean }[] = [
   { name: "Rabat", ll: [-6.84, 34.02], major: true, sea: true },
   { name: "Marrakech", ll: [-7.99, 31.63], major: true },
@@ -87,19 +88,18 @@ export function SiteMap({
   const rMax = zoomed ? 20 : sites.length > 40 ? 10 : 14;
   const marks = [...sites].sort((a, b) => b.size - a.size).map((s) => ({ s, ...at(s.ll), r: bubbleRadius(s.size, max, sites.length > 40 ? 2.5 : 3.5, rMax) }));
   const inside = (p: { x: number; y: number }) => p.x > 4 && p.x < W - 4 && p.y > 4 && p.y < height - 4;
-  const towns: { name: string; x: number; y: number; at: number; end: boolean }[] = [];
-  for (const v of TOWNS.filter((t) => zoomed || t.major)) {
-    const p = at(v.ll);
-    if (!inside(p)) continue;
-    const w = v.name.length * 6.2;
-    const end = p.x - 8 - w > 0 && (!!v.sea || p.x + 8 + w > W);
-    const x0 = end ? p.x - 8 - w : p.x + 8;
-    if (towns.some((t) => Math.abs(t.y - p.y) < 13 && x0 < (t.end ? t.at : t.at + t.name.length * 6.2) && (t.end ? t.at - t.name.length * 6.2 : t.at) < x0 + w)) continue;
-    towns.push({ name: v.name, ...p, at: end ? p.x - 8 : p.x + 8, end });
-  }
   const cur = marks.find((m) => m.s.id === hover);
   const over = incidents.map((i) => ({ i, ...at(i.ll) })).filter(inside);
   const curInc = over.find((k) => `inc:${k.i.id}` === hover);
+  const inset = { w: 74, h: 84 };
+  const asks = TOWNS.filter((t) => zoomed || t.major).map((t) => ({ name: t.name, sea: t.sea, ...at(t.ll) })).filter(inside);
+  const towns = placeLabels(
+    asks,
+    [...marks, ...over.map((k) => ({ x: k.x, y: k.y, r: 7 }))],
+    W,
+    height,
+    zoomed ? [{ x0: W - inset.w - 6, y0: 6, x1: W - 6, y1: 6 + inset.h }] : [],
+  );
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -114,7 +114,6 @@ export function SiteMap({
   };
 
   // Le médaillon : le pays entier, le cadre courant dedans.
-  const inset = { w: 74, h: 84 };
   const mini = projector(COUNTRY, inset.w, inset.h);
   const frame = near && { a: mini.at([near.west, near.north]), b: mini.at([near.east, near.south]) };
 
@@ -139,9 +138,13 @@ export function SiteMap({
           {over.map(({ i, x, y }) => (
             <path key={i.id} d={`M${x},${y - 7}l7,7l-7,7l-7,-7z`} fill={SERIE.critique} strokeWidth={1.5} className="stroke-surface" />
           ))}
-          {/* Les villes repères par-dessus, cernées de la couleur du fond : une bulle ne mange pas leur nom. */}
+          {/* Les noms par-dessus, cernés de la couleur du fond, là où les bulles les gênent le moins. */}
           {towns.map((v) => (
-            <text key={v.name} x={v.at} y={v.y + 4} textAnchor={v.end ? "end" : "start"} fontSize={11} strokeWidth={3} paintOrder="stroke" className="pointer-events-none fill-fg-2 stroke-surface">{v.name}</text>
+            <g key={v.name} className="pointer-events-none">
+              {v.tie && <line x1={v.x} y1={v.y} x2={v.tie.x} y2={v.tie.y} strokeWidth={1} className="stroke-fg-3" />}
+              {v.tie && <circle cx={v.x} cy={v.y} r={1.5} className="fill-fg" />}
+              <text x={(v.box.x0 + v.box.x1) / 2} y={v.box.y1 - 2} textAnchor="middle" fontSize={11} strokeWidth={3} paintOrder="stroke" className="fill-fg-2 stroke-surface">{v.name}</text>
+            </g>
           ))}
           {zoomed && frame && (
             <g transform={`translate(${W - inset.w - 6},6)`} aria-hidden>

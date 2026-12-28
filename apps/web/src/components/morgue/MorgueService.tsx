@@ -39,7 +39,7 @@ import { Table, TD, TD_MUTED, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { lastCustody, levelOf, presentBodies, sortRegistry, type SiteLevel } from "@/lib/morgue";
+import { lastCustody, levelOf, presentBodies, sortRegistry, toIdentify, type SiteLevel } from "@/lib/morgue";
 import { BlockTitle, DVI_TONES, FIELD, IconButton, choiceCls } from "@/components/responsibility/Shared";
 import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import { MorgueRecord } from "@/components/morgue/MorgueRecord";
@@ -148,7 +148,7 @@ function MorgueConsole({
   const presentsOuverts = ouverts.reduce((a, x) => a + presentOf(x), 0);
   const libres = ouverts.reduce((a, x) => a + Math.max(0, x.capacity - presentOf(x)), 0);
   const occGlobale = totalPlaces > 0 ? Math.min(100, (100 * presentsOuverts) / totalPlaces) : null;
-  const nonIdentifies = records.filter((r) => r.status === "unidentified").length;
+  const aIdentifier = records.filter(toIdentify).length;
   const enAttente = records.filter((r) => r.pendingReceipt).length;
   const regions = useMemo(() => [...new Set(actifs.map((x) => x.region).filter((r): r is string => !!r))].sort((a, b) => a.localeCompare(b, "fr")), [actifs]);
   const hospitalOf = (x: MorgueSite) => (x.hospitalId ? hospitals.find((h) => h.id === x.hospitalId) : undefined);
@@ -304,7 +304,7 @@ function MorgueConsole({
             value: occGlobale === null ? "—" : pct(occGlobale),
             signal: occGlobale === null ? undefined : LOAD_SIGNAL[loadOfOccupancy(occGlobale)],
           },
-          { key: "unidentified", label: km.m_unidentified, value: loaded ? nf(nonIdentifies) : "—", signal: nonIdentifies > 0 ? "warn" : undefined },
+          { key: "to_identify", label: km.m_to_identify, value: loaded ? nf(aIdentifier) : "—", signal: aIdentifier > 0 ? "warn" : undefined },
           { key: "pending", label: km.m_pending, value: loaded ? nf(enAttente) : "—", signal: enAttente > 0 ? "warn" : undefined },
         ]}
         rail={MORGUE_LOADS.filter((l) => l !== "closed" || byLoad.closed > 0).map((l) => ({ key: l, label: km.load_pl[l], value: byLoad[l], signal: MORGUE_LOAD_SIGNAL[l] }))}
@@ -408,7 +408,7 @@ function MorgueConsole({
                       const l = chargeOf(x);
                       const occ = morgueOccupancy(x, pr);
                       const attente = records.filter((rec) => rec.mid === x.id && rec.pendingReceipt).length;
-                      const inconnus = records.filter((rec) => rec.mid === x.id && rec.status === "unidentified").length;
+                      const sansNom = records.filter((rec) => rec.mid === x.id && toIdentify(rec)).length;
                       const libresSite = Math.max(0, x.capacity - pr);
                       const mission = x.deployment ? [x.deployment.site, x.deployment.incidentId].filter(Boolean).join(" · ") : "";
                       return (
@@ -423,7 +423,7 @@ function MorgueConsole({
                           meter={{ label: km.card_occupancy, value: x.capacity > 0 ? occ : null, signal: MORGUE_LOAD_SIGNAL[l], display: x.capacity > 0 ? pct(occ) : undefined }}
                           stats={[
                             { label: km.stat_free, value: nf(libresSite), sub: tpl(k.of, { t: nf(x.capacity) }), signal: libresSite === 0 && l !== "closed" ? "crit" : undefined },
-                            { label: km.stat_unidentified, value: nf(inconnus), signal: inconnus > 0 ? "warn" : undefined },
+                            { label: km.stat_to_identify, value: nf(sansNom), signal: sansNom > 0 ? "warn" : undefined },
                             { label: km.stat_staff, value: nf(x.staff) },
                           ]}
                           note={

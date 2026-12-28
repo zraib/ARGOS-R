@@ -3,6 +3,7 @@ import { viewQuery } from "@/components/dashboards/useView";
 import { recordHref } from "@/components/entites/useRecordParam";
 import { needsMatrix, shelterRows } from "@/lib/dashboards/abris";
 import { change, incidentMarks, occupancyOf, pick, readingAgo, sample, type Reading } from "@/lib/dashboards/history";
+import { toIdentify } from "@/lib/morgue";
 import { bodiesByIncident, identificationFunnel, medianIdentification, sampleCoverage } from "@/lib/dashboards/morgues";
 import { fleetHealth, fleetMatrix, movementsByDay, stockCover } from "@/lib/dashboards/moyens";
 import { fatigueBands, formableTeams, peopleMatrix, reliefWithin } from "@/lib/dashboards/personnel";
@@ -204,6 +205,8 @@ describe("tableaux — Morgues", () => {
   });
 
   it("les prélèvements se comptent sur les corps à identifier, le délai sur les identifiés", () => {
+    // Le bandeau et les cartes comptent avec la même règle que ces panneaux.
+    expect(fiches.filter(toIdentify)).toHaveLength(2);
     expect(sampleCoverage(fiches)).toEqual({ open: 2, bySample: { fingerprint: 0, dental: 0, dna: 1 }, none: 1 });
     expect(medianIdentification(fiches)).toEqual({ hours: 17, cases: 2 });
     expect(medianIdentification([corps("a")])).toBeNull();

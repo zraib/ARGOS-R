@@ -5,7 +5,7 @@
 //
 // Les hébergés face à la capacité ; qui demande quoi, abri par abri ; chaque
 // site vu de dessus, rempli de ses places prises ; où l'encadrement ne suit
-// pas ; ce qu'il faut livrer chaque jour. Le recensement par âge garde sa
+// pas ; ce qu'il faut aux hébergés du jour. Le recensement par âge garde sa
 // place : il dit pour qui on livre.
 // ============================================================================
 
@@ -112,7 +112,7 @@ export function AbrisDashboard({ onOpen }: { onOpen: (id: string) => void }) {
       <DashPanel
         title={a.daily.title}
         className={SPAN.large}
-        insight={tpl(a.daily.insight, { w: tpl(m.entites.ab.need_water_value, { v: water(net.needs.waterM3) }), m: n(net.needs.meals) })}
+        insight={tpl(a.daily.insight, { p: n(net.occupants), w: tpl(m.entites.ab.need_water_value, { v: water(net.needs.waterM3) }), m: n(net.needs.meals) })}
         empty={rows.length === 0 && a.daily.empty}
       >
         <HeatMatrix

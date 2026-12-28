@@ -27,7 +27,8 @@ import type { MeansDirectoryView } from "@/lib/registres";
 import { HOLDER_KINDS, VEHICLE_KINDS, type VehicleKind } from "@/lib/roster";
 
 /** Une nature de mouvement n'est pas un état : quatre pas de la teinte de section et du gris. */
-const MOVE_FILL: Record<MovementType, string> = { in: "bg-sec", out: "bg-sec/55", transfer: "bg-fg-3/70", adjust: "bg-fg-3/35" };
+/** Trois mouvements réels, trois teintes ; une correction ne déplace rien : elle reste neutre. */
+const MOVE_FILL: Record<MovementType, string> = { in: "bg-serie-1", out: "bg-serie-2", transfer: "bg-serie-3", adjust: "bg-fg-3" };
 /** Assez pour voir les manques et le premier article tranquille ; le tableau les liste tous. */
 const COVER_SHOWN = 6;
 

@@ -53,6 +53,14 @@ const config: Config = {
         // Couleur de la section courante : posée par `data-section` sur un
         // conteneur (coquille, carte de l'accueil).
         sec: token("sec"),
+        // Séries SANS état d'un graphique (`--serie-cat-*`), dans leur ordre
+        // fixe : pour une marque pleine. Un trait SVG passe par `palette.ts`.
+        serie: {
+          1: token("serie-cat-1"),
+          2: token("serie-cat-2"),
+          3: token("serie-cat-3"),
+          4: token("serie-cat-4"),
+        },
         // Anneau de focus du thème courant.
         focus: token("focus"),
         // Vert de l'insigne — identité, bouton primaire du thème clair.
