@@ -11,6 +11,7 @@ import type { AnticipationDict } from "@/lib/i18n/areas/anticipation.fr";
 import type { CapaciteDict } from "@/lib/i18n/areas/capacite.fr";
 import type { RegistresDict } from "@/lib/i18n/areas/registres.fr";
 import type { ConsoleDict } from "@/lib/i18n/areas/console.fr";
+import type { MaquetteDict } from "@/lib/i18n/areas/maquette.fr";
 import type { AnnuaireDict } from "@/lib/i18n/areas/annuaire.fr";
 import type { MaterielDict } from "@/lib/i18n/areas/materiel.fr";
 import type { EntitesDict } from "@/lib/i18n/areas/entites.fr";
@@ -892,6 +893,7 @@ export interface ModulesDict {
   registres: RegistresDict;
   /** Console de réseau (OPSnet, Hospinet, Abris) : textes partagés et corps des unités. */
   console: ConsoleDict;
+  maquette: MaquetteDict;
   annuaire: AnnuaireDict;
   materiel: MaterielDict;
   entites: EntitesDict;

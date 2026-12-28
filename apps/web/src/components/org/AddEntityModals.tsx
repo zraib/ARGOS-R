@@ -38,6 +38,7 @@ import {
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { loadOfOccupancy } from "@/lib/soins";
 import { FAMILY_ICON, SUPPLY_SIGNAL } from "@/components/abris/signals";
+import { ShelterPreview } from "@/components/abris/maquette/ShelterPreview";
 import { distKmExact, proposeNear, resolvePoint, type ResolvedPlace } from "@/lib/geo";
 import { SHELTER_NEAR, SHELTER_RINGS_KM, incidentChoices } from "@/lib/shelter-incident";
 import { ChipPicker, LeadPicker } from "@/components/console";
@@ -754,6 +755,13 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
                 <span className="font-mono text-lg font-semibold tabular-nums text-sec">{n(places)}</span>
               </div>
             </div>
+          )}
+          {/* La maquette n'existe que fenêtre ouverte : un contexte graphique ne reste pas pris derrière elle. */}
+          {open && places > 0 && (
+            <ShelterPreview
+              config={{ nom: nom.trim(), kind, ...(kind === "tentes" ? { tents, perTent } : { building }), capacity: places, staff, supplies, needItems }}
+              ll={ll}
+            />
           )}
         </ComposerStep>
         <ComposerStep index={4} title={kc.s_supply} hint={kc.s_supply_hint} done={staff > 0}>
