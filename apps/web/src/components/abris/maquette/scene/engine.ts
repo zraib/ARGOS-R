@@ -9,7 +9,6 @@
 
 import {
   AdditiveBlending,
-  Box3,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -38,6 +37,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { atHour, boundsOf, DEFAULT_LL, placeBeds, sunPosition, toSite, type PersonKind, type Place, type Rect, type SitePlan } from "@/lib/maquette";
 import { Batch } from "./batch";
 import { buildings, floorOf, ghostShell, LEVEL_H, pitch } from "./buildings";
+import { direction, frameSite } from "./framing";
 import { paths, terrain, type Terrain } from "./ground";
 import { BOTH, matter, Shared, type Uniform } from "./materials";
 import { CLAY, LIGHT, MATTER, readPalette, SKY, type ReadPalette } from "./palette";
@@ -538,61 +538,32 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
   canvas.addEventListener("wheel", gateWheel, { capture: true });
 
   // --- cadrage ---
-  const box = new Box3();
   const reach = () => Math.hypot(model.terrain.half.x, model.terrain.half.z);
-  const direction = (azimuth: number, elevation: number) => new Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
-  /** La cible et la distance qui centrent le site dans le cadre, vu dans une direction. */
-  const fit = (azimuth: number, elevation: number, margin = 1.05): { target: Vector3; distance: number } => {
-    const { x, z } = model.terrain.half;
-    box.min.set(-x * 0.96, -model.terrain.depth, -z * 0.96);
-    box.max.set(x * 0.96, height, z * 0.96);
-    const dir = direction(azimuth, elevation);
-    const right = new Vector3().crossVectors(UP, dir).normalize();
-    if (right.lengthSq() < 0.5) right.set(1, 0, 0);
-    const up = new Vector3().crossVectors(dir, right).normalize();
-    const tv = Math.tan((FOV * RAD) / 2);
-    const th = tv * camera.aspect;
-    const corners = Array.from({ length: 8 }, (_, i) => new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
-    const target = new Vector3();
-    let distance = 1;
-    const rel = new Vector3();
-    // La perspective décale le centre : on recentre l'image, puis la distance, trois fois.
-    for (let pass = 0; pass < 4; pass++) {
-      distance = 0;
-      for (const c of corners) {
-        rel.copy(c).sub(target);
-        distance = Math.max(distance, rel.dot(dir) + Math.max(Math.abs(rel.dot(right)) / th, Math.abs(rel.dot(up)) / tv));
-      }
-      let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
-      for (const c of corners) {
-        rel.copy(c).sub(target);
-        const away = distance - rel.dot(dir);
-        const [px, py] = [rel.dot(right) / away, rel.dot(up) / away];
-        [x0, x1, y0, y1] = [Math.min(x0, px), Math.max(x1, px), Math.min(y0, py), Math.max(y1, py)];
-      }
-      if (pass < 3) target.addScaledVector(right, ((x0 + x1) / 2) * distance).addScaledVector(up, ((y0 + y1) / 2) * distance);
-    }
-    // La cible redescend au sol, le long du regard : la rotation garde son pivot sur le site.
-    const drop = dir.y > 0.05 ? target.y / dir.y : 0;
-    target.addScaledVector(dir, -drop);
-    return { target, distance: (distance + drop) * margin };
-  };
+  const frameAt = (azimuth: number, elevation: number) =>
+    frameSite({ x: model.terrain.half.x * 0.96, z: model.terrain.half.z * 0.96, height, depth: model.terrain.depth }, azimuth, elevation, FOV * RAD, camera.aspect);
+  /** Un peu d'air entre le site et le bord du cadre. */
+  const AIR = 1.05;
 
   interface Pose {
     target: Vector3;
     azimuth: number;
     elevation: number;
     distance: number;
+    /** On regarde le site entier, à cette échelle (1 : il remplit le cadre). Absent : on regarde un point du site. */
+    zoom?: number;
   }
+  /** Le site entier tel que la caméra l'a cadré : il reste centré quand on tourne autour. */
+  let whole: { zoom: number; target: Vector3; distance: number } | null = null;
   const poseNow = (): Pose => {
     const v = camera.position.clone().sub(controls.target);
     const distance = v.length();
-    return { target: controls.target.clone(), azimuth: Math.atan2(v.x, v.z), elevation: Math.asin(v.y / distance), distance };
+    return { target: controls.target.clone(), azimuth: Math.atan2(v.x, v.z), elevation: Math.asin(v.y / distance), distance, zoom: whole?.zoom };
   };
   const setPose = (p: Pose) => {
     controls.target.copy(p.target);
     camera.position.copy(p.target).addScaledVector(direction(p.azimuth, p.elevation), p.distance);
     camera.lookAt(p.target);
+    whole = p.zoom === undefined ? null : { zoom: p.zoom, target: p.target.clone(), distance: p.distance };
   };
   let flight: { from: Pose; to: Pose; start: number; ms: number } | null = null;
   const fly = (to: Pose, ms = 950) => {
@@ -610,18 +581,31 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
     invalidate();
   };
   const OVERVIEW = { azimuth: 30 * RAD, elevation: 33 * RAD };
+  /** L'angle d'ouverture ; un cadre étroit (téléphone) se lit mieux de plus haut. */
+  const opening = () => (camera.aspect < 1.15 ? { azimuth: 17 * RAD, elevation: 44 * RAD } : OVERVIEW);
+  /**
+   * Le site entier sous un angle. La distance de la vue d'ensemble sert de plancher : la maquette
+   * ne s'approche ni ne recule quand on tourne, sauf si un angle demande plus de recul.
+   */
+  const poseWhole = (azimuth: number, elevation: number, zoom: number): Pose => {
+    const { aim, distance } = frameAt(azimuth, elevation);
+    const open = opening();
+    const back = Math.max(distance, frameAt(open.azimuth, open.elevation).distance);
+    return { target: aim.multiplyScalar(zoom), azimuth, elevation, distance: back * AIR * zoom, zoom };
+  };
   const poseOf = (shot: Shot): Pose => {
-    if (shot === "plan") return { azimuth: 0, elevation: 89.2 * RAD, ...fit(0, 89.2 * RAD, 1.04) };
+    if (shot === "plan") {
+      // De dessus, le site remplit le cadre, même si la vue d'ensemble demande plus de recul.
+      const top = poseWhole(0, 89.2 * RAD, 1);
+      return poseWhole(0, 89.2 * RAD, (frameAt(0, 89.2 * RAD).distance * AIR) / top.distance);
+    }
     if (shot === "ground") {
       // À hauteur d'homme, au portail, le regard vers le cœur du site.
       const d = Math.min(46, plan.site.d * 0.42);
       return { target: new Vector3(plan.gateX * 0.7, 2.4, plan.site.d / 2 - d * 0.55), azimuth: 13 * RAD, elevation: 4.5 * RAD, distance: d };
     }
-    // Un cadre étroit (téléphone) se lit mieux de plus haut.
-    const narrow = camera.aspect < 1.15;
-    const elevation = narrow ? 44 * RAD : OVERVIEW.elevation;
-    const azimuth = narrow ? 17 * RAD : OVERVIEW.azimuth;
-    return { azimuth, elevation, ...fit(azimuth, elevation) };
+    const { azimuth, elevation } = opening();
+    return poseWhole(azimuth, elevation, 1);
   };
   let lastShot: Shot | null = "overview";
 
@@ -760,12 +744,16 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
       const t = Math.min(1, (now - flight.start) / flight.ms);
       const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       const { from, to } = flight;
-      setPose({
-        target: from.target.clone().lerp(to.target, k),
-        azimuth: from.azimuth + (to.azimuth - from.azimuth) * k,
-        elevation: from.elevation + (to.elevation - from.elevation) * k,
-        distance: from.distance * Math.pow(to.distance / from.distance, k),
-      });
+      setPose(
+        t >= 1
+          ? to
+          : {
+              target: from.target.clone().lerp(to.target, k),
+              azimuth: from.azimuth + (to.azimuth - from.azimuth) * k,
+              elevation: from.elevation + (to.elevation - from.elevation) * k,
+              distance: from.distance * Math.pow(to.distance / from.distance, k),
+            },
+      );
       if (t >= 1) flight = null;
       busy = true;
     }
@@ -828,6 +816,12 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
   // --- taille ---
   let size = { w: 0, h: 0 };
   let touched = false;
+  /** Le cadre ou le site a changé : même angle, même échelle, de nouveau centré. */
+  const reframeWhole = () => {
+    if (!whole || flight) return;
+    const p = poseNow();
+    setPose(poseWhole(p.azimuth, p.elevation, whole.zoom));
+  };
   const resize = () => {
     const w = Math.max(1, Math.round(root.clientWidth));
     const h = Math.max(1, Math.round(root.clientHeight));
@@ -839,6 +833,7 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
     camera.updateProjectionMatrix();
     // Tant que personne n'a touché à la caméra, le site reste cadré.
     if (!touched && lastShot) setPose(poseOf(lastShot));
+    else reframeWhole();
     // Changer la taille efface le canevas : on redessine dans la même image, sans clignotement.
     if (shownOnce && !lost && visible) {
       cancelAnimationFrame(raf);
@@ -864,14 +859,28 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
   controls.addEventListener("start", () => {
     touched = true;
     lastShot = null;
+    // Un geste interrompt le vol ; s'il allait vers le site entier, on y reste.
+    if (flight?.to.zoom !== undefined) {
+      const p = poseNow();
+      whole = { zoom: p.distance / poseWhole(p.azimuth, p.elevation, 1).distance, target: p.target, distance: p.distance };
+    }
     flight = null;
   });
 
-  // La cible reste au-dessus du site : on ne perd jamais la maquette.
   controls.addEventListener("change", () => {
+    if (flight) return;
+    if (whole && controls.target.distanceToSquared(whole.target) < 1e-6) {
+      // On a tourné ou zoomé : le site est recentré pour ce nouvel angle.
+      const p = poseNow();
+      const ratio = p.distance / whole.distance;
+      setPose(poseWhole(p.azimuth, p.elevation, Math.abs(ratio - 1) < 1e-5 ? whole.zoom : whole.zoom * ratio));
+      return;
+    }
+    // On a déplacé la vue : on tourne désormais autour de ce point, qui reste sur le site.
+    whole = null;
     const { x, z } = model.terrain.half;
     const t = controls.target;
-    t.set(Math.min(x, Math.max(-x, t.x)), Math.min(height, Math.max(0, t.y)), Math.min(z, Math.max(-z, t.z)));
+    t.set(Math.min(x, Math.max(-x, t.x)), Math.min(height, t.y), Math.min(z, Math.max(-z, t.z)));
   });
 
   // --- pointeur ---
@@ -955,6 +964,7 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
     measure();
     applyView(false);
     if (reframe) fly(poseOf(lastShot ?? "overview"), 700);
+    else reframeWhole();
   }
 
   shared.grow.value = growth;
@@ -1005,15 +1015,18 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
     },
     orbit(yaw, pitchBy) {
       const p = flight ? { ...flight.to } : poseNow();
+      const azimuth = p.azimuth + yaw;
+      const elevation = Math.min(89 * RAD, Math.max(4 * RAD, p.elevation + pitchBy));
       touched = true;
       lastShot = null;
-      fly({ ...p, azimuth: p.azimuth + yaw, elevation: Math.min(89 * RAD, Math.max(4 * RAD, p.elevation + pitchBy)) }, 320);
+      fly(p.zoom === undefined ? { ...p, azimuth, elevation } : poseWhole(azimuth, elevation, p.zoom), 320);
     },
     zoom(factor) {
       const p = flight ? { ...flight.to } : poseNow();
+      const distance = Math.min(controls.maxDistance, Math.max(controls.minDistance, p.distance * factor));
       touched = true;
       lastShot = null;
-      fly({ ...p, distance: Math.min(controls.maxDistance, Math.max(controls.minDistance, p.distance * factor)) }, 320);
+      fly(p.zoom === undefined ? { ...p, distance } : poseWhole(p.azimuth, p.elevation, (p.zoom * distance) / p.distance), 320);
     },
     spin(on) {
       spinning = on;
