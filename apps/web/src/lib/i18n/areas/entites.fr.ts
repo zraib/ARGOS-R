@@ -93,7 +93,6 @@ export const ENTITES_FR = {
   // --- lecture opérationnelle d'un abri ---
   reading: "Lecture opérationnelle",
   reading_hint: "Repères de planification, recalculés à chaque mise à jour de la fiche.",
-  places_left: "Places libres",
   places_of: "sur {c}",
   staffing: "Encadrement",
   staffing_ratio: "1 pour {n}",
@@ -166,7 +165,6 @@ export const ENTITES_FR = {
 
     view_network: "Réseau",
     view_engagements: "Engagements",
-    view_analysis: "Analyse",
     filter_family: "Type d'abri",
     family: {
       tentes: { code: "TENTES", long: "Camps de tentes" },

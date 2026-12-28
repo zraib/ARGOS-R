@@ -66,7 +66,7 @@ export function staffingOf(members: readonly MemberView[]): Staffing {
 }
 
 /** Le texte d'une fiche où chercher un métier : fonction et spécialité (pas les compétences annexes). */
-const metier = (m: MemberView) => fold(`${m.fonction} ${m.spec}`);
+const metier = (m: Pick<MemberView, "fonction" | "spec">) => fold(`${m.fonction} ${m.spec}`);
 const RE_SURGEON = /chirurg/;
 const RE_ANESTH = /anesth/;
 const RE_BLOC = /bloc|instrument/;
@@ -76,7 +76,7 @@ const RE_LEGISTE = /legiste|medecine legale/;
 const RE_IDENT = /identif|technicien|agent|autops|thanato|mortuaire/;
 
 /** Les véhicules sanitaires (transport de blessés). */
-export const isSanitary = (v: VehicleView) => v.kind === "ambulance" || v.kind === "medical" || v.kind === "helicopter";
+export const isSanitary = (v: Pick<VehicleView, "kind">) => v.kind === "ambulance" || v.kind === "medical" || v.kind === "helicopter";
 
 export interface CareTeams {
   /** Équipes chirurgicales formables avec les personnes libres. */
@@ -97,7 +97,11 @@ function limitOf<K extends string>(counts: Record<K, number>, order: readonly K[
   return best;
 }
 
-export function careTeams(members: readonly MemberView[], vehicles: readonly VehicleView[]): CareTeams {
+/** Ce qu'une fiche doit dire pour entrer dans une équipe : la liste d'une entité comme le registre de la station le disent. */
+type TeamMember = Pick<MemberView, "status" | "engagement" | "category" | "fonction" | "spec" | "skills">;
+type TeamVehicle = Pick<VehicleView, "status" | "engagement" | "kind">;
+
+export function careTeams(members: readonly TeamMember[], vehicles: readonly TeamVehicle[]): CareTeams {
   const free = members.filter(isFreeCard);
   // Équipes chirurgicales : chaque personne prend le premier rôle qu'elle peut tenir.
   let surgeon = 0;
@@ -133,7 +137,7 @@ export interface IdentificationTeams {
 }
 
 /** Équipes d'identification (DVI) d'un site mortuaire : un médecin légiste et un technicien libres. */
-export function identificationTeams(members: readonly MemberView[]): IdentificationTeams {
+export function identificationTeams(members: readonly TeamMember[]): IdentificationTeams {
   let legiste = 0;
   let technician = 0;
   for (const m of members.filter(isFreeCard)) {

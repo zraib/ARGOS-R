@@ -1622,6 +1622,32 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "panic"
     ]
   },
+  "CapacityHistoryView": {
+    "description": "Les relevés d'une durée, tels qu'un compte peut les lire.",
+    "type": "object",
+    "properties": {
+      "hours": {
+        "type": "number",
+        "description": "Durée rendue, en heures."
+      },
+      "everyMinutes": {
+        "type": "number",
+        "description": "Intervalle entre deux relevés automatiques, en minutes."
+      },
+      "readings": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ReadableReading"
+        },
+        "description": "Du plus ancien au plus récent ; le dernier est l'état du moment. Une série fermée au compte est absente."
+      }
+    },
+    "required": [
+      "hours",
+      "everyMinutes",
+      "readings"
+    ]
+  },
   "CardEngagement": {
     "description": "L'engagement en cours d'une fiche sur un incident.",
     "type": "object",
@@ -5316,6 +5342,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "roles"
     ]
   },
+  "Load": {
+    "description": "Une capacité et ce qui en est pris.",
+    "type": "object",
+    "properties": {
+      "total": {
+        "type": "number"
+      },
+      "used": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "total",
+      "used"
+    ]
+  },
   "LoginSession": {
     "description": "Connexion d'un compte géré : le jeton, l'identité et l'état du cycle de vie.",
     "type": "object",
@@ -7296,6 +7338,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at"
     ]
   },
+  "PeopleCount": {
+    "description": "Les personnes des listes nominatives, selon leur disponibilité.",
+    "type": "object",
+    "properties": {
+      "available": {
+        "type": "number"
+      },
+      "deployed": {
+        "type": "number"
+      },
+      "rest": {
+        "type": "number"
+      },
+      "unavailable": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "available",
+      "deployed",
+      "rest",
+      "unavailable"
+    ]
+  },
   "PeopleDirectoryView": {
     "description": "La recherche du personnel.",
     "type": "object",
@@ -8267,6 +8333,51 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "v",
       "region",
       "ll"
+    ]
+  },
+  "ReadableReading": {
+    "description": "Un relevé tel qu'un compte le lit : les séries qui lui sont ouvertes.",
+    "allOf": [
+      {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at"
+        ]
+      },
+      {
+        "type": "object",
+        "properties": {
+          "beds": {
+            "$ref": "#/components/schemas/Load"
+          },
+          "icu": {
+            "$ref": "#/components/schemas/Load"
+          },
+          "field": {
+            "$ref": "#/components/schemas/Load"
+          },
+          "shelters": {
+            "$ref": "#/components/schemas/Load"
+          },
+          "morgues": {
+            "$ref": "#/components/schemas/Load"
+          },
+          "units": {
+            "$ref": "#/components/schemas/UnitStrength"
+          },
+          "people": {
+            "$ref": "#/components/schemas/PeopleCount"
+          },
+          "vehicles": {
+            "$ref": "#/components/schemas/VehicleCount"
+          }
+        }
+      }
     ]
   },
   "RecordChange": {
@@ -11088,6 +11199,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll"
     ]
   },
+  "UnitStrength": {
+    "description": "L'effectif des unités selon leur disponibilité.",
+    "type": "object",
+    "properties": {
+      "ready": {
+        "type": "number"
+      },
+      "standby": {
+        "type": "number"
+      },
+      "deployed": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "ready",
+      "standby",
+      "deployed"
+    ]
+  },
   "UpdatedProfile": {
     "description": "Ce que rend la mise à jour de son propre profil : le nom enregistré et la photo.",
     "type": "object",
@@ -11185,6 +11316,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "createdAt",
       "updatedAt",
       "engagement"
+    ]
+  },
+  "VehicleCount": {
+    "description": "Les véhicules des parcs, selon leur état.",
+    "type": "object",
+    "properties": {
+      "available": {
+        "type": "number"
+      },
+      "engaged": {
+        "type": "number"
+      },
+      "maintenance": {
+        "type": "number"
+      },
+      "out_of_service": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "available",
+      "engaged",
+      "maintenance",
+      "out_of_service"
     ]
   },
   "VehicleKindName": {

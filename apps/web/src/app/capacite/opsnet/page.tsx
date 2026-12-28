@@ -9,13 +9,14 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { UI_ICONS } from "@/lib/icons";
 import { AddUnitModal } from "@/components/org/AddEntityModals";
-import { Anneau, DispoUnites, PreparationUnites } from "@/components/opsnet/OpsnetCharts";
 import { OpsnetAffecteurIA } from "@/components/opsnet/OpsnetAffecteurIA";
 import { Chargement, DISPOS, Recherche } from "@/components/opsnet/OpsnetParts";
 import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup, readinessSignal } from "@/components/console";
 import { CORPS_ICONS, CORPS_ORDER, corpsOf, type CorpsKey } from "@/lib/corps";
 import type { ConsoleDict } from "@/lib/i18n/areas/console.fr";
 import { DISPO_SIGNAL, UnitRecord } from "@/components/entites/UnitRecord";
+import { OpsnetDashboard } from "@/components/dashboards/OpsnetDashboard";
+import { useView } from "@/components/dashboards/useView";
 import { UnitsEngagements } from "@/app/capacite/opsnet/_parts/UnitsEngagements";
 import { PresentationToggle, UnitsTable, type Presentation } from "@/components/entites/ListParts";
 import { useRecordParam } from "@/components/entites/useRecordParam";
@@ -34,17 +35,21 @@ import type { Unit } from "@/lib/types";
 // vivaient, ont leur écran (Abris) : un lieu d'accueil se gère par ses
 // places et ses équipes, pas par une préparation.
 //
-// TROIS NIVEAUX DE LECTURE. La vue d'ensemble dit ce qui est engageable
-// maintenant ; la liste compare les unités (cartes ou tableau) ; la fiche
-// d'une unité (`?unite=U2`, lien partageable) tient son personnel nommé, ses
-// véhicules, son équipement et ce qui en est parti sur un incident.
+// TROIS NIVEAUX DE LECTURE. Le tableau de bord (premier onglet) dit ce qui est
+// engageable et ce qui manque ; l'onglet « Réseau » (`?vue=reseau`) compare et
+// gère les unités (cartes ou tableau) ; la fiche d'une unité (`?unite=U2`,
+// lien partageable) tient son personnel nommé, ses véhicules, son équipement
+// et ce qui en est parti sur un incident.
 //
 // CE QUE L'ÉCRAN NE FAIT PAS TOUT SEUL. L'affecteur CLASSE et montre
 // pourquoi ; engager reste un acte de commandement, tracé au registre des
 // engagements (choisir des personnes ou des véhicules dans la fiche).
 // ============================================================================
 
-type Vue = "reseau" | "engagements" | "analyse";
+const VUES = ["tableau", "reseau", "engagements"] as const;
+type Vue = (typeof VUES)[number];
+/** La région que commutent les onglets. */
+const PANEL = "opsnet-volet";
 type Filtre = "all" | Unit["dispo"];
 
 /** Ordre dans un rang : les prêtes d'abord (ce qu'on peut engager), les déployées ensuite. */
@@ -103,7 +108,7 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
   const board = useArgos((s) => s.engagementsBoard);
   const loadEngagements = useArgos((s) => s.loadEngagements);
 
-  const [vue, setVue] = useState<Vue>("reseau");
+  const [vue, setVue] = useView<Vue>(VUES, "tableau");
   const [filtre, setFiltre] = useState<Filtre>("all");
   const [corps, setCorps] = useState<CorpsKey | "all">("all");
   const [presentation, setPresentation] = useState<Presentation>("cards");
@@ -183,10 +188,11 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
       ? o.caption_none
       : tpl(compte.ready === 1 ? o.caption_ready_one : o.caption_ready, { n: n(compte.ready), p: pct(kpi.dispoPct) });
 
+  const vide = canAdd ? tpl(c.units.empty_manage, { action: t.add_unit }) : c.units.empty;
   const vuesOptions: SegmentedOption<Vue>[] = [
+    { value: "tableau", label: m.tableaux.tab },
     { value: "reseau", label: o.view_network, count: units.length },
     ...(litRegistre ? [{ value: "engagements" as const, label: o.view_engagements, count: board ? totalEngages : undefined }] : []),
-    { value: "analyse", label: o.view_analysis },
   ];
 
   return (
@@ -237,7 +243,7 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
       {/* --- barre d'outils : vues, recherche, corps ------------------------ */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={o.views} />
+          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={o.views} controls={PANEL} />
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
             {/* Taper une recherche ramène au réseau : chercher sans voir où l'on cherche n'apprend rien. */}
             <Recherche
@@ -289,38 +295,31 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
         )}
       </div>
 
-      {/* --- le réseau, rangé par corps ---------------------------------- */}
-      {vue === "reseau" &&
-        (enCours ? (
-          <Chargement />
-        ) : vues.length === 0 ? (
-          <EmptyState
-            carte
-            label={units.length === 0 ? (canAdd ? tpl(c.units.empty_manage, { action: t.add_unit }) : c.units.empty) : k.no_match}
-          />
-        ) : presentation === "table" ? (
-          <>
-            <div className="hidden md:block">
-              <UnitsTable units={vues} onOpen={onOpen} />
-            </div>
-            <div className="md:hidden">{renderRangs()}</div>
-          </>
-        ) : (
-          renderRangs()
-        ))}
+      <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${vue}`} className="flex min-w-0 flex-col gap-5">
+        {/* --- le réseau, rangé par corps ---------------------------------- */}
+        {vue === "reseau" &&
+          (enCours ? (
+            <Chargement />
+          ) : vues.length === 0 ? (
+            <EmptyState
+              carte
+              label={units.length === 0 ? vide : k.no_match}
+            />
+          ) : presentation === "table" ? (
+            <>
+              <div className="hidden md:block">
+                <UnitsTable units={vues} onOpen={onOpen} />
+              </div>
+              <div className="md:hidden">{renderRangs()}</div>
+            </>
+          ) : (
+            renderRangs()
+          ))}
 
-      {vue === "engagements" && <UnitsEngagements onOpen={onOpen} />}
+        {vue === "engagements" && <UnitsEngagements onOpen={onOpen} />}
 
-      {vue === "analyse" &&
-        (enCours ? (
-          <Chargement />
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <Anneau pct={100 - kpi.dispoPct} label={t.ops_engagement_rate} sous={tpl(c.opsnet.available_now, { p: pct(kpi.dispoPct) })} />
-            <DispoUnites units={units} />
-            <PreparationUnites units={units} />
-          </div>
-        ))}
+        {vue === "tableau" && (enCours ? <Chargement /> : units.length === 0 ? <EmptyState carte label={vide} /> : <OpsnetDashboard onOpen={onOpen} />)}
+      </div>
 
       {/* --- modales ------------------------------------------------------- */}
       <AddUnitModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />

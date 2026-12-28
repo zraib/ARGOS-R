@@ -16,6 +16,7 @@ import type { AnnuaireDict } from "@/lib/i18n/areas/annuaire.fr";
 import type { MaterielDict } from "@/lib/i18n/areas/materiel.fr";
 import type { EntitesDict } from "@/lib/i18n/areas/entites.fr";
 import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
+import type { TableauxDict } from "@/lib/i18n/areas/tableaux.fr";
 import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
 import type { SimulationDict } from "@/lib/i18n/areas/simulation.fr";
 import type { AdminDict } from "@/lib/i18n/areas/admin.fr";
@@ -897,4 +898,6 @@ export interface ModulesDict {
   materiel: MaterielDict;
   entites: EntitesDict;
   soins: SoinsDict;
+  /** Tableaux de bord de Capacité (ADR 0037) : l'accueil et les six registres. */
+  tableaux: TableauxDict;
 }

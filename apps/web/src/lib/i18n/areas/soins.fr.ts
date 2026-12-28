@@ -103,7 +103,6 @@ export const SOINS_FR = {
     load_pl: { ok: "Nominal", tight: "Tendus", saturated: "Saturés", unknown: "Non déclarés" },
     views: "Vues d'Hospinet",
     view_network: "Réseau",
-    view_summary: "Synthèse",
     view_engagements: "Engagements",
     filter_kind: "Filtrer par catégorie",
     kinds: {

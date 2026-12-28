@@ -14,6 +14,7 @@ import { ANNUAIRE_FR } from "@/lib/i18n/areas/annuaire.fr";
 import { MATERIEL_FR } from "@/lib/i18n/areas/materiel.fr";
 import { ENTITES_FR } from "@/lib/i18n/areas/entites.fr";
 import { SOINS_FR } from "@/lib/i18n/areas/soins.fr";
+import { TABLEAUX_FR } from "@/lib/i18n/areas/tableaux.fr";
 import { OPERATIONS_FR } from "@/lib/i18n/areas/operations.fr";
 import { SIMULATION_FR } from "@/lib/i18n/areas/simulation.fr";
 import { ADMIN_FR } from "@/lib/i18n/areas/admin.fr";
@@ -461,6 +462,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   materiel: MATERIEL_FR,
   entites: ENTITES_FR,
   soins: SOINS_FR,
+  tableaux: TABLEAUX_FR,
   operations: OPERATIONS_FR,
   simu: SIMULATION_FR,
   admin: ADMIN_FR,

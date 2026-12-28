@@ -82,7 +82,6 @@ export const ENTITES_AR: EntitesDict = {
 
   reading: "قراءة عملياتية",
   reading_hint: "مؤشرات تخطيط، يعاد حسابها مع كل تحديث للبطاقة.",
-  places_left: "الأماكن الشاغرة",
   places_of: "من {c}",
   staffing: "التأطير",
   staffing_ratio: "1 لكل {n}",
@@ -153,7 +152,6 @@ export const ENTITES_AR: EntitesDict = {
 
     view_network: "الشبكة",
     view_engagements: "التكليفات",
-    view_analysis: "التحليل",
     filter_family: "نوع الملجأ",
     family: {
       tentes: { code: "TENTES", long: "مخيمات الخيام" },

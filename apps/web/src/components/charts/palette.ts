@@ -34,6 +34,19 @@ export const SERIE = {
 export type SerieKey = keyof typeof SERIE;
 
 /**
+ * Couleurs d'une capacité suivie dans le temps, qui n'est pas un état : la
+ * même chose garde la même teinte sur tous les tableaux de bord. Les quatre se
+ * distinguent entre elles pour un œil qui confond le rouge et le vert ; chaque
+ * courbe porte en plus son propre trait et sa valeur écrite.
+ */
+export const SERIE_CAPACITE = {
+  beds: "rgb(var(--serie-cat-1))",
+  shelters: "rgb(var(--serie-cat-2))",
+  icu: "rgb(var(--serie-cat-3))",
+  morgues: "rgb(var(--serie-cat-4))",
+} as const;
+
+/**
  * Grades de dommage EMS-98, du plus léger (1) au plus lourd (5) : les teintes
  * des pastilles de grade — vert, bleu, ambre, rouge, rouge profond (`red-700`).
  */

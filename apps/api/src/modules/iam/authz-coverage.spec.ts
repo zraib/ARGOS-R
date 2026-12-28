@@ -68,6 +68,9 @@ describe("couverture des gardes", () => {
       // est filtrée par la permission de son module (`CatalogService.forReader`,
       // prouvé par `catalog-reader.spec.ts`).
       "domain/http/dashboard.controller.ts : GET catalog → catalogAll",
+      // Relevés de capacité : même règle, chaque série suit la permission de son
+      // registre (`openSeries`, prouvé par `capacity-history.authz.spec.ts`).
+      "capacity-history/http/capacity-history.controller.ts : GET history → view",
       // Partage de position par l'application (ADR 0008, révision) : un compte ne
       // lit et ne verse que SON partage — la propriété est vérifiée par le service.
       "tracking/http/tracking.controller.ts : GET trackers/mine → mine",

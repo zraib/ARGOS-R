@@ -334,6 +334,12 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | --- | --- | --- | --- |
 | `GET` | `/api/analytics` | `analytics:view` | Indicateurs de la station : délais d'intervention et d'évacuation sur 30 jours, tendance, utilisation, saturation, issues du triage |
 
+## capacity
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/capacity/history` | authentifié (soi-même) | Relevés de capacité de la station sur une durée (`hours`, de 1 à 336 ; 168 par défaut) : lits, réanimation, hôpitaux de campagne, abris, morgues, unités, personnel, véhicules. Chaque série suit le droit de lecture de son registre ; une série fermée est absente. Le dernier relevé est l'état du moment (ADR 0037) |
+
 ## triage
 
 | Méthode | Route | Accès | Rôle |

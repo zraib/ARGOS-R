@@ -238,8 +238,6 @@ export const CAPACITE_EN: CapaciteDict = {
     units_ranking: "Ranking of units",
     shelters_ranking: "Ranking of shelters",
     critical: "Shelters out of supplies: {n}.",
-    available_now: "{p} of the strength available immediately",
-    places_left: "Places left: {n}",
     minutes: "{n} min",
     km: "{n} km",
     cover_none: "Need not covered by the network: {besoin}.",

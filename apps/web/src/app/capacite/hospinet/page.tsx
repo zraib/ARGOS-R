@@ -11,10 +11,10 @@
 // rangé par famille — ici par catégorie d'établissement, le réseau militaire
 // d'abord, les plus chargés en tête de chaque rang.
 //
-// TROIS VUES. Le réseau (les cartes) ; la synthèse (occupation par service,
-// par réseau, synthèse rédigée) ; les engagements (ce que chaque
-// établissement a de parti sur un incident), pour un compte qui lit le
-// registre.
+// TROIS ONGLETS, tenus dans l'adresse. Le tableau de bord (tendance, pression,
+// régions, où orienter, synthèse rédigée) ; le réseau (`?vue=reseau`, les
+// cartes et la gestion) ; les engagements (ce que chaque établissement a de
+// parti sur un incident), pour un compte qui lit le registre.
 //
 // LA FICHE EST UNE PAGE. `?hopital=H4` ouvre la fiche d'un établissement à la
 // place de la liste (lien partageable, rouvert au rechargement ; le bouton
@@ -43,7 +43,6 @@ import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
 import { ComposeLauncher, ConsoleBand, FilterChips, Insignia, NodeCard, NodeGroup } from "@/components/console";
 import { Chargement, Recherche } from "@/components/opsnet/OpsnetParts";
 import { AddHospitalModal } from "@/components/org/AddEntityModals";
-import { HospinetIAPanel } from "@/components/health/HospinetIAPanel";
 import { HospinetAffecteurIA } from "@/components/health/HospinetAffecteurIA";
 import { useCanReadEngagements } from "@/components/soins/HolderEngagements";
 import { HOSPITAL_KIND_ICONS, HOSPITAL_KIND_ORDER, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
@@ -55,8 +54,14 @@ import { STANDALONE_BOARD } from "@/lib/store/slices/field-hospitals";
 import { fieldOccupancy } from "@/lib/field-hospitals";
 import { hasPermission } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
+import { recordHref } from "@/components/entites/useRecordParam";
+import { HospinetDashboard } from "@/components/dashboards/HospinetDashboard";
+import { useView } from "@/components/dashboards/useView";
 
-type Vue = "reseau" | "synthese" | "engagements";
+const VUES = ["tableau", "reseau", "engagements"] as const;
+type Vue = (typeof VUES)[number];
+/** La région que commutent les onglets. */
+const PANEL = "hospinet-volet";
 
 /** Le paramètre d'adresse qui porte la fiche ouverte. */
 const PARAM = "hopital";
@@ -101,13 +106,13 @@ function Hospinet() {
   const open = useCallback(
     (id: string, tab?: HospitalTab) => {
       setVolet(tab);
-      router.push(`${path}?${PARAM}=${encodeURIComponent(id)}`, { scroll: true });
+      router.push(recordHref(path, window.location.search, PARAM, id), { scroll: true });
     },
     [path, router],
   );
   const close = useCallback(() => {
     setSelHosp(null);
-    router.push(path, { scroll: true });
+    router.push(recordHref(path, window.location.search, PARAM, null), { scroll: true });
   }, [path, router, setSelHosp]);
 
   // L'adresse fait foi, le magasin la suit : le copilote sait quel
@@ -178,7 +183,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
   const loadEngagements = useArgos((st) => st.loadEngagements);
   const litRegistre = useCanReadEngagements();
 
-  const [vue, setVue] = useState<Vue>("reseau");
+  const [vue, setVue] = useView<Vue>(VUES, "tableau");
   const [charge, setCharge] = useState<HospitalLoad | "all">("all");
   const [categorie, setCategorie] = useState<HospitalKind | "all">("all");
   const [q, setQ] = useState("");
@@ -257,8 +262,8 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
   const surTotal = (total: number) => tpl(k.of, { t: n(total) });
 
   const vuesOptions: SegmentedOption<Vue>[] = [
+    { value: "tableau", label: m.tableaux.tab },
     { value: "reseau", label: net.view_network, count: total },
-    { value: "synthese", label: net.view_summary },
     ...(litRegistre ? [{ value: "engagements" as const, label: net.view_engagements, count: board ? totalEngages : undefined }] : []),
   ];
 
@@ -311,13 +316,13 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
               <ComposeLauncher label={t.add_hosp} onClick={() => setAjout(true)} />
             )}
             {canDeploy && (
-              <button type="button" onClick={() => setDeploiement(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
+              <button type="button" onClick={() => setDeploiement(true)} className="btn-secondaire cible-tactile text-[13px]">
                 <Icon path={HOSPITAL_KIND_ICONS.mil_field} size={15} strokeWidth={2} />
                 <span className="tracking-wide">{f.deploy}</span>
               </button>
             )}
             {/* L'affecteur n'est pas une vue : c'est un OUTIL qu'on ouvre par-dessus l'écran. */}
-            <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px] max-sm:flex-1">
+            <button type="button" onClick={() => setAffecteurOpen(true)} className="btn-secondaire cible-tactile text-[13px]">
               <Icon path={UI_ICONS.target} size={15} strokeWidth={2} />
               <span className="tracking-wide">{t.af_launcher}</span>
             </button>
@@ -328,7 +333,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
       {/* --- barre d'outils : vues, recherche, catégories ------------------ */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={net.views} />
+          <Segmented options={vuesOptions} value={vue} onChange={setVue} label={net.views} controls={PANEL} />
           <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:w-full sm:ms-auto">
             {/* Taper une recherche ramène au réseau : chercher sans voir où l'on cherche n'apprend rien. */}
             <Recherche
@@ -379,20 +384,35 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string, tab?: Ho
         )}
       </div>
 
-      {/* --- le réseau, rangé par catégorie -------------------------------- */}
-      {vue === "reseau" &&
-        (enCours ? (
-          <Chargement />
-        ) : vues.length + campagnes.length === 0 ? (
-          <EmptyState carte label={hospitals.length === 0 ? (loaded ? s.hn_empty : s.hn_loading) : k.no_match} />
-        ) : (
-          renderRangs()
-        ))}
+      <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${vue}`} className="flex min-w-0 flex-col gap-5">
+        {/* --- le réseau, rangé par catégorie -------------------------------- */}
+        {vue === "reseau" &&
+          (enCours ? (
+            <Chargement />
+          ) : vues.length + campagnes.length === 0 ? (
+            <EmptyState carte label={hospitals.length === 0 ? (loaded ? s.hn_empty : s.hn_loading) : k.no_match} />
+          ) : (
+            renderRangs()
+          ))}
 
-      {/* La synthèse du réseau, entière : occupation par service et par réseau, synthèse rédigée. */}
-      {vue === "synthese" && <HospinetIAPanel />}
+        {vue === "tableau" &&
+          (enCours ? (
+            <Chargement />
+          ) : total === 0 ? (
+            <EmptyState carte label={loaded ? s.hn_empty : s.hn_loading} />
+          ) : (
+            <HospinetDashboard
+              onOpen={onOpen}
+              onField={(id) => {
+                const hid = fieldHosps.find((x) => x.id === id)?.hid;
+                if (hid) onOpen(hid, "field");
+                else onStandalone();
+              }}
+            />
+          ))}
 
-      {vue === "engagements" && <HospitalsEngagements onOpen={onOpen} />}
+        {vue === "engagements" && <HospitalsEngagements onOpen={onOpen} />}
+      </div>
 
       {/* --- modales ------------------------------------------------------- */}
       <AddHospitalModal open={ajout} onClose={() => setAjout(false)} onCreated={(id) => id && onOpen(id)} />

@@ -5,17 +5,17 @@
 //
 // Tout ce que la station peut faire partir, d'un seul écran : les véhicules
 // de toutes les entités (unités, établissements de santé, abris, sites
-// mortuaires) et le matériel de tous les parcs. Les chiffres du haut sont
-// ceux de la station ; la recherche et les facettes resserrent les graphes et
-// les résultats ensemble, pour répondre à « combien d'ambulances libres dans
-// les établissements de santé ? » sans quitter l'écran.
+// mortuaires) et le matériel de tous les parcs. La recherche et les facettes
+// resserrent les résultats et leurs graphes (repliés) ensemble, pour répondre
+// à « combien d'ambulances libres dans les établissements de santé ? » sans
+// quitter l'écran. Les chiffres de la station sont dans le bandeau et le
+// tableau de bord ; la page tient le filtre, le bandeau ouvre la recherche dessus.
 // ============================================================================
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { StatTile } from "@/components/ui/StatTile";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
@@ -29,12 +29,12 @@ import {
   filterIsEmpty,
   filterStockLines,
   filterVehicles,
-  meansKpis,
   type MaterielFilter,
   type MeansScope,
 } from "@/lib/materiel";
 import { MeansCombobox } from "@/components/materiel/MeansCombobox";
 import { IncidentsChart, KindsChart, LowStockChart } from "@/components/materiel/MeansCharts";
+import { DashDisclosure } from "@/components/dashboards/DashPanel";
 import { MeansResults } from "@/components/materiel/MeansResults";
 import { VehicleProfileModal } from "@/components/materiel/VehicleProfileModal";
 import { StockLineModal } from "@/components/materiel/StockLineModal";
@@ -42,7 +42,15 @@ import { StockLineModal } from "@/components/materiel/StockLineModal";
 const STATUSES: readonly MeansFilter["status"][] = ["all", "free", "available", "engaged", "maintenance", "out_of_service"];
 const SCOPES: readonly MeansScope[] = ["all", "vehicles", "stock"];
 
-export function MeansSearchTab({ onMovements }: { onMovements?: (itemId: string) => void }) {
+export function MeansSearchTab({
+  filter: f,
+  onFilter: setF,
+  onMovements,
+}: {
+  filter: MaterielFilter;
+  onFilter: Dispatch<SetStateAction<MaterielFilter>>;
+  onMovements?: (itemId: string) => void;
+}) {
   const m = useModules();
   const d = m.materiel;
   const r = m.capacite.roster;
@@ -51,16 +59,8 @@ export function MeansSearchTab({ onMovements }: { onMovements?: (itemId: string)
   const uid = useId();
   const dir = useArgos((s) => s.meansDir);
   const status = useArgos((s) => s.meansStatus);
-  const permissions = useArgos((s) => s.permissions);
-  const loadMeans = useArgos((s) => s.loadMeans);
-  const [f, setF] = useState<MaterielFilter>(NO_MATERIEL_FILTER);
   const [vehicleId, setVehicleId] = useState<string | null>(null);
   const [line, setLine] = useState<StockEntry | null>(null);
-
-  // La recherche se lit dès que les droits sont connus ; le flux temps réel la tient à jour.
-  useEffect(() => {
-    void loadMeans();
-  }, [loadMeans, permissions]);
 
   const kindLabels = r.vehicle_kind;
   const vehicles = useMemo(() => (dir ? filterVehicles(dir.vehicles, f, (k) => kindLabels[k]) : []), [dir, f, kindLabels]);
@@ -70,7 +70,6 @@ export function MeansSearchTab({ onMovements }: { onMovements?: (itemId: string)
   if (status === "error" && !dir) return <EmptyState carte label={d.error} />;
   if (!dir) return <Chargement />;
 
-  const k = meansKpis(dir.vehicles, dir.stock, dir.open);
   const set = (patch: Partial<MaterielFilter>) => setF((cur) => ({ ...cur, ...patch }));
   const scopes: SegmentedOption<MeansScope>[] = SCOPES.map((s) => ({ value: s, label: d.scope[s] }));
   // Le matériel des parcs n'a ni catégorie de véhicule ni autre entité qu'une unité : le dire quand une facette l'écarte.
@@ -80,15 +79,6 @@ export function MeansSearchTab({ onMovements }: { onMovements?: (itemId: string)
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <StatTile label={d.kpi_vehicles} value={n(k.vehicles)} icon={UI_ICONS.truck} tint="gray" sub={d.kpi_vehicles_sub} />
-        <StatTile label={d.kpi_free} value={n(k.free)} icon={UI_ICONS.check} tint="green" sub={d.kpi_free_sub} />
-        <StatTile label={d.kpi_engaged} value={n(k.engaged)} icon={UI_ICONS.target} tint="blue" sub={d.kpi_engaged_sub} />
-        <StatTile label={d.kpi_down} value={n(k.down)} icon={UI_ICONS.power} tint={k.down > 0 ? "amber" : "gray"} sub={d.kpi_down_sub} />
-        <StatTile label={d.kpi_low} value={n(k.lowLines)} icon={UI_ICONS.alert} tint={k.lowLines > 0 ? "danger" : "gray"} sub={tpl(d.kpi_low_sub, { n: n(k.stockLines) })} />
-        <StatTile label={d.kpi_attention} value={n(k.attention)} icon={UI_ICONS.clock} tint={k.attention > 0 ? "amber" : "gray"} sub={d.kpi_attention_sub} />
-      </div>
-
       <section aria-label={d.facets} className="carte flex flex-col gap-3 p-3 sm:p-4">
         <MeansCombobox
           value={f.q}
@@ -141,11 +131,13 @@ export function MeansSearchTab({ onMovements }: { onMovements?: (itemId: string)
         </p>
       </section>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <KindsChart vehicles={vehicles} />
-        <LowStockChart stock={stock} onOpen={setLine} />
-        <IncidentsChart open={dir.open} />
-      </div>
+      <DashDisclosure title={d.analysis}>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <KindsChart vehicles={vehicles} />
+          <LowStockChart stock={stock} onOpen={setLine} />
+          <IncidentsChart open={dir.open} />
+        </div>
+      </DashDisclosure>
 
       <MeansResults
         vehicles={vehicles}

@@ -238,8 +238,6 @@ export const CAPACITE_AR: CapaciteDict = {
     units_ranking: "ترتيب الوحدات",
     shelters_ranking: "ترتيب الملاجئ",
     critical: "ملاجئ نفدت مؤونتها: {n}.",
-    available_now: "{p} من التعداد متاح فورًا",
-    places_left: "الأماكن المتبقية: {n}",
     minutes: "{n} د",
     km: "{n} كم",
     cover_none: "الحاجة غير مغطّاة من الشبكة: {besoin}.",

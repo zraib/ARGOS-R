@@ -88,6 +88,7 @@ import type { DamageBoardView } from "@/modules/damage/application/damage.servic
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
 import type { TriageBoardView } from "@/modules/triage/application/triage.service";
 import type { IcsBoardView } from "@/modules/ics/application/ics.service";
+import type { CapacityHistoryView } from "@/modules/capacity-history/application/capacity-history.service";
 import type { AnalyticsView } from "@/modules/analytics/application/analytics.service";
 import type { DispatchBoardView } from "@/modules/dispatch/application/dispatch.service";
 import type { InventoryBoardView } from "@/modules/inventory/application/inventory.service";
@@ -121,6 +122,7 @@ export interface ContractTypes {
   AuditEntry: AuditEntry;
   AuditVerification: AuditVerification;
   AuthUser: AuthUser;
+  CapacityHistoryView: CapacityHistoryView;
   Catalog: Catalog;
   Channel: Channel;
   CommCategory: CommCategory;

@@ -67,7 +67,7 @@ export function ParkPanel({ park }: { park: Park }) {
         <p className="text-sm text-fg-2">
           {tpl(e.park_summary, { n: n(lecture.total), low: n(lecture.low), repair: n(lecture.repair), oos: n(lecture.oos) })}
         </p>
-        <Link href="/capacite/moyens" className="btn-discret text-sm max-lg:min-h-[44px] sm:ms-auto">
+        <Link href="/capacite/moyens?vue=catalog" className="btn-discret text-sm max-lg:min-h-[44px] sm:ms-auto">
           <Icon path={UI_ICONS.package} size={14} />
           {e.park_open}
         </Link>

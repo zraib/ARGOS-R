@@ -59,6 +59,7 @@ src/
 | `aviation` | `http/aviation.controller` (states, aircraft) | `ports/feed` · `infrastructure/opensky.feed` · `exercise.feed` | aircraft.matching |
 | `tracking` | `http/tracking.controller` (trackers, positions) | `infrastructure/fmc920.tcp-server` (Codec 8/8E) · `ports/` | codec8, tracking |
 | `realtime` | `realtime.controller` (stream SSE, presence, attachments) | `realtime.service` (présence = connexion) · `attachments.service` (liste blanche + octets) | comms |
+| `capacity-history` | `http/capacity-history.controller` (relevés de capacité) | `domain/readings` (conservation, lecture selon les droits) · `application/capacity-history.service` · `ports/` · `infrastructure/` (sources, horloge, instantané, jeu de démonstration) | 5 suites |
 
 **Règle de dépendance** (vérifiée par `architecture.spec.ts` dans `orders` et
 `missions`) : `domain` ne dépend de rien ; `application` dépend de `domain` et
@@ -73,7 +74,7 @@ des `ports` ; `infrastructure` implémente les ports ; `http` n'appelle que
 | --- | --- |
 | `/` | connexion, puis accueil à quatre sections |
 | `/anticipation/…` | veille, sismologie, prédiction, analytique, ORSEC, plans |
-| `/capacite/…` | unités, personnel, OPSnet, traceurs GPS (N-2), Hospinet, morgue, moyens, abris, ma-responsabilité(/gestion), supervision |
+| `/capacite` · `/capacite/…` | tableau de bord de la section ; unités, personnel, OPSnet, traceurs GPS (N-2), Hospinet, morgue, moyens, abris, ma-responsabilité(/gestion), supervision |
 | `/operations` · `/operations/incidents` · `/operations/incidents/[id]` | mosaïque des incidents ; registre et déclaration ; tableau de bord d'une opération |
 | `/operations/…` | situation nationale, carte (2D/3D, satellite, couches, météo), répartition, triage, bons de travail, dommages, ICS, rapports, communication temps réel |
 | `/simulation/…` | simulateurs sur la carte (NRBC, feux, crues, trafic aérien), What-If, substances dangereuses (N-3/N-5) |
@@ -105,6 +106,8 @@ lib/i18n/     trois langues, fichiers séparés, parité vérifiée par test
 | `ai/draft/` | `lexicon.ts` · `semantic.ts` · `pools.ts` · `proposal.ts` | draft.test |
 | `ai/risk/` · `ai/situational/` · `ai/whatif/` | moteurs de prédiction et de simulation | — |
 | `map/` | `canvas/{dem,weather-raster,weather-grid,weather-render,quakes,plume}.ts`, `wind.ts`, style, marqueurs | canvas.test, wind.test |
+| `charts/` | calculs des graphiques : `scale` (graduations, repères de temps, tracés, étiquettes), `flow` (flux entité → opération), `project` (croquis des sites) | charts-scale |
+| `dashboards/` | un fichier par tableau de bord de Capacité (`soins`, `unites`, `abris`, `morgues`, `personnel`, `moyens`), `synthese` (chaîne, points à traiter, régions), `history` (lecture des relevés) | dashboards |
 | `maquette/` | `planShelter` : d'une fiche d'abri à son plan de site (`camp`, `building`, `services`, `people`), `present.ts` (ce que l'écran en dit), `sun.ts` | maquette, maquette-present |
 | `incidents/` | `wizard.ts` : formulaire de déclaration — validation par étape, appariement d'adresse, rattachement région, charge envoyée, pré-remplissage | wizard.test |
 | `realtime/` | `stream.ts` (SSE par `fetch`, reconnexion, arrêt sur 401/403) | realtime-stream.test |

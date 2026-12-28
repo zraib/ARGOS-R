@@ -47,6 +47,12 @@
   --serie-nominal: 5 150 105;
   --serie-info: 37 99 235;
   --serie-accent: 168 130 30;
+  /* Séries SANS état (lits, abris, réanimation, morgues) : quatre teintes qui
+     se distinguent aussi sans le rouge ni le vert. Ordre fixe. */
+  --serie-cat-1: 47 111 208;
+  --serie-cat-2: 192 138 18;
+  --serie-cat-3: 164 58 168;
+  --serie-cat-4: 15 154 140;
   --or-text-500: 132 100 16;
   --or-text-600: 112 85 12;
 
@@ -95,6 +101,10 @@
   --serie-nominal: 16 185 129;
   --serie-info: 59 130 246;
   --serie-accent: 208 171 75;
+  --serie-cat-1: 58 120 224;
+  --serie-cat-2: 196 147 42;
+  --serie-cat-3: 207 119 201;
+  --serie-cat-4: 31 166 148;
   --or-text-500: 208 171 75;
   --or-text-600: 221 187 92;
 

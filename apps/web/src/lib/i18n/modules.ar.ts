@@ -14,6 +14,7 @@ import { ANNUAIRE_AR } from "@/lib/i18n/areas/annuaire.ar";
 import { MATERIEL_AR } from "@/lib/i18n/areas/materiel.ar";
 import { ENTITES_AR } from "@/lib/i18n/areas/entites.ar";
 import { SOINS_AR } from "@/lib/i18n/areas/soins.ar";
+import { TABLEAUX_AR } from "@/lib/i18n/areas/tableaux.ar";
 import { OPERATIONS_AR } from "@/lib/i18n/areas/operations.ar";
 import { SIMULATION_AR } from "@/lib/i18n/areas/simulation.ar";
 import { ADMIN_AR } from "@/lib/i18n/areas/admin.ar";
@@ -461,6 +462,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   materiel: MATERIEL_AR,
   entites: ENTITES_AR,
   soins: SOINS_AR,
+  tableaux: TABLEAUX_AR,
   operations: OPERATIONS_AR,
   simu: SIMULATION_AR,
   admin: ADMIN_AR,

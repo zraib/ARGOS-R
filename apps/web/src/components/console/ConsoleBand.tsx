@@ -68,7 +68,7 @@ export function ConsoleBand({
           </p>
           {caption && <p className="mt-1 text-[13px] text-fg-2">{caption}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-1 [&>*]:whitespace-nowrap">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-auto [&>*]:whitespace-nowrap">{actions}</div>}
       </div>
 
       <dl className="grid grid-cols-2 border-t border-line sm:grid-cols-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">

@@ -83,7 +83,10 @@ Règles d'emploi :
 - **Graphiques** : les couleurs de série viennent de `components/charts/palette.ts`
   (`SERIE.critique`, `tendu`, `nominal`, `info`, `accent`), qui lit les
   variables `--serie-*` du thème : un trait reste à 3:1 au moins sur blanc
-  comme sur fond sombre.
+  comme sur fond sombre. Une capacité suivie dans le temps (lits, réanimation,
+  abris, morgues) prend sa teinte dans `SERIE_CAPACITE` (`--serie-cat-1` à
+  `4`) : elle garde la même sur tous les tableaux de bord, et n'emprunte
+  jamais une couleur d'état.
 - **Le bouton principal** est or en thème sombre et vert insigne en thème
   clair : un aplat or sur blanc ne détache pas assez son contour.
 
@@ -177,6 +180,38 @@ d'une section ; `screens={false}` quand la section présente elle-même ses
 écrans, `header={false}` quand l'accueil est un écran de travail, comme la
 mosaïque des Opérations), `components/emblems/SectionEmblem` (emblème d'une
 section).
+
+### Tableaux de bord et graphiques
+
+Les écrans de Capacité s'ouvrent sur un tableau de bord
+([ADR 0037](adr/0037-tableaux-de-bord-de-capacite.md)). Il se compose de
+`DashGrid` (douze colonnes, une seule au téléphone) et de `DashPanel` ; les
+graphiques sont dans `components/charts/`, leurs calculs dans `lib/charts/`.
+
+| Question posée | Composant |
+| --- | --- |
+| comment cela évolue | `TrendChart` (dans `TrendPanel`, qui lit les relevés) ; `Sparkline` dans une ligne de tableau |
+| qui cumule deux difficultés | `QuadrantChart` : la zone à surveiller est tracée et nommée |
+| qui fait quoi, où, combien | `HeatMatrix` : le chiffre est écrit dans chaque case |
+| face à un seuil | `BulletRows` : un trait marque le seuil, dit sous la liste |
+| comment cela se répartit | `StackBars`, `ColumnChart` |
+| qui est parti où | `FlowDiagram` |
+| où cela se trouve | `SiteMap` (croquis ; la carte opérationnelle reste l'écran de travail) |
+
+- **Un panneau répond à une question**, son titre la dit, et la phrase
+  au-dessous donne le constat calculé sur les données : un chiffre ou un nom,
+  jamais un slogan.
+- **Une échelle par graphique.** Deux mesures d'unités différentes font deux
+  graphiques. Un axe de quantité part de zéro ; seul le nuage de points peut
+  commencer plus haut.
+- **Tout se lit sans la couleur et sans la souris** : bascule « Tableau », trait
+  propre à chaque courbe, dernière valeur écrite, flèches du clavier sur les
+  courbes.
+- **Rien à montrer se dit** : `empty` remplace le dessin par ce qui manque. Une
+  donnée que le rôle ne lit pas retire le panneau, elle n'affiche pas zéro.
+- **Un clic mène au geste** : la fiche, ou l'onglet déjà filtré.
+- **Le temps et les flux** se lisent de gauche à droite sur les courbes dans
+  toutes les langues ; les schémas (chaîne, flux) suivent le sens de lecture.
 
 ### Emblèmes des sections
 
