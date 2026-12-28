@@ -8,8 +8,10 @@
 // les faits qui comptent : capacité, places libres, ravitaillement,
 // encadrement, type), puis le responsable ; à droite les volets. Le premier,
 // « Situation », dit ce qu'il faut livrer et tenir aujourd'hui et qui est
-// hébergé ; viennent ensuite le personnel nommé, les véhicules et ce qui est
-// parti sur un incident (mêmes panneaux et mêmes droits que partout).
+// hébergé ; « Maquette 3D » montre le site bâti d'après la fiche (ADR 0038,
+// `&volet=3d` l'ouvre directement) ; viennent ensuite le personnel nommé, les
+// véhicules et ce qui est parti sur un incident (mêmes panneaux et mêmes droits
+// que partout).
 //
 // L'encadrement vient de la liste nominative quand elle est tenue : qui est
 // EN POSTE, pas qui est inscrit.
@@ -21,6 +23,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -34,6 +37,7 @@ import { EraseEntityButton } from "@/components/registres/EraseEntity";
 import { useTypologie } from "@/components/opsnet/OpsnetParts";
 import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia } from "@/components/console";
 import { FAMILY_ICON, NIVEAU_SIGNAL, SUPPLY_SIGNAL } from "@/components/abris/signals";
+import { ShelterModel } from "@/components/abris/maquette/ShelterModel";
 import { EditShelterModal } from "@/components/entites/EditShelterModal";
 import { ShelterReading } from "@/components/entites/ShelterReading";
 import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
@@ -52,7 +56,7 @@ export function useCanEditShelter(shelterId: string): boolean {
   return role !== "resp_shelter" || (kind === "shelter" && entityId === shelterId);
 }
 
-type Volet = "sit" | "pers" | "veh" | "eng";
+type Volet = "sit" | "3d" | "pers" | "veh" | "eng";
 const PANEL = "fiche-abri-volet";
 
 export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: () => void }) {
@@ -68,7 +72,8 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
   const canEdit = useCanEditShelter(shelter.id);
   const typologie = useTypologie()(shelter);
   const [edition, setEdition] = useState(false);
-  const [volet, setVolet] = useState<Volet>("sit");
+  const demande = useSearchParams().get("volet");
+  const [volet, setVolet] = useState<Volet>(demande === "3d" ? "3d" : "sit");
 
   // La fiche tient la liste nominative et le parc de l'abri ouverts tant qu'elle est affichée :
   // le volet Situation en a besoin (encadrement en poste), pas seulement le volet Personnel.
@@ -108,6 +113,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
 
   const tous: (SegmentedOption<Volet> & { show: boolean })[] = [
     { value: "sit", label: a.tab_situation, show: true },
+    { value: "3d", label: mo.maquette.tab, show: true },
     { value: "pers", label: e.tab_staff, count: liste?.length, show: lit(ROSTER_READ.shelter.members) },
     { value: "veh", label: e.tab_vehicles, count: parc?.length, show: lit(ROSTER_READ.shelter.vehicles) },
     { value: "eng", label: e.tab_engagements, count: engagements.loading ? undefined : engagements.rows.length, show: true },
@@ -177,6 +183,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack: (
         </div>
         <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${courant}`} className="flex min-w-0 flex-col gap-4">
           {courant === "sit" && <ShelterReading shelter={shelter} named={liste} />}
+          {courant === "3d" && <ShelterModel shelter={shelter} staff={r.staff} vehicles={parc?.length} />}
           {courant === "pers" && <MembersPanel />}
           {courant === "veh" && <VehiclesPanel />}
           {courant === "eng" && <EngagementsPanel kind="shelter" id={shelter.id} />}

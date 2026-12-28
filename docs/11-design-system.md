@@ -197,8 +197,28 @@ une seule fois dans `model.ts`, lu par le dessin et par la scène : le fondu ne
 déplace rien. La scène tourne sur une seule boucle partagée, se met en pause
 hors champ ou onglet masqué, et rend ses ressources au démontage.
 
-Règle : three.js n'est importé **que** sous `components/emblems/scene/`. Un
-écran qui veut un emblème passe par `SectionEmblem`.
+Règle : three.js n'est importé **que** sous `components/emblems/scene/` et
+`components/abris/maquette/scene/`. Un écran qui veut un emblème passe par
+`SectionEmblem`, une maquette d'abri par `ShelterStage`.
+
+### La maquette d'un abri
+
+Le volet « Maquette 3D » d'une fiche d'abri et l'aperçu de la fenêtre d'ajout
+([ADR 0038](adr/0038-maquette-3d-des-abris.md)) suivent la même façon de faire
+que les emblèmes, avec une exigence de plus : c'est une lecture, pas un décor.
+
+- **Le plan d'abord, la 3D ensuite.** `ShelterStage` montre le plan à plat
+  (`PlanSvg`), puis la scène en fondu si le poste sait la rendre. Sans WebGL,
+  le plan reste, avec les mêmes chiffres et la même désignation.
+- **Les chiffres viennent de `lib/maquette`**, jamais de la scène. Chaque
+  ligne de l'inventaire dit sa source (fiche, repère, implantation type).
+- **Matières et couleurs** vivent dans `scene/palette.ts` ; les couleurs qui
+  portent un sens viennent des tokens, et la légende les nomme.
+- **Les étiquettes sont du HTML** posé sur l'image : nettes, traduites, dans
+  le sens de la langue. `declutter` ne garde que celles qui ne se recouvrent
+  pas, les manques d'abord.
+- **Une image par changement**, pas de boucle ; flèches, `+`, `−` et `0` au
+  clavier ; « Aller à » pour désigner sans pointer.
 
 Avant d'écrire un composant, chercher s'il existe. S'il manque et qu'il servira
 à plusieurs écrans, il va dans `components/ui/` avec son commentaire d'en-tête.

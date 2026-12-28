@@ -85,6 +85,8 @@ apps/web/src/
 │   ├── dashboard/            tableau de bord + situational/ (conscience situationnelle)
 │   ├── health/               Hospinet : HospinetIAPanel + parts/, affecteur IA
 │   ├── opsnet/               OPSnet (unités et abris), pendant d'Hospinet
+│   ├── abris/maquette/       maquette 3D d'un abri (volet de la fiche, aperçu
+│   │                         à la création) ; scene/ = three.js, à la demande
 │   ├── whatif/               WhatIfPageShell + parts/ (simulation)
 │   ├── missions/ · org/ · responsibility/ · substances/
 │   ├── roster/               liste nominative et parc de véhicules d'une
@@ -110,6 +112,8 @@ apps/web/src/
     │                         couche lue par le serveur) · draft/ (brouillon
     │                         d'incident) · risk/ · situational/ · whatif/
     │                         · client.ts (demandes à /api/assistant) · config.ts
+    ├── maquette/             d'une fiche d'abri à son plan de site en mètres :
+    │                         repères, implantation, inventaire, soleil (pur)
     ├── map/                  style, marqueurs, villes, Maroc, routage, vent ;
     │                         canvas/ = aides pures du rendu (MNT, météo,
     │                         séismes, panache)
@@ -162,7 +166,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/hospinet` | hôpitaux : cartes + détail (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
 | `/capacite/morgue` | service morgue |
 | `/capacite/moyens` | catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
-| `/capacite/abris` | abris : occupation, démographie, besoins |
+| `/capacite/abris` | abris : occupation, démographie, besoins, maquette 3D du site (`?abri=…&volet=3d`) |
 | `/capacite/ma-responsabilite` (`/gestion`) | tableau de bord du responsable d'entité, saisie de ses données ; le responsable d'un parc y tient aussi ses véhicules, le Responsable Hôpital ses hôpitaux de campagne |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |
