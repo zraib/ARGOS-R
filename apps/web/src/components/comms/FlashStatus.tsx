@@ -60,7 +60,7 @@ export function FlashStatus({ channel: c, message: x }: { channel: Channel; mess
 
 function Recipients({ channelId, messageId, acked }: { channelId: string; messageId: number; acked: number }) {
   const m = useModules().comms;
-  const { time } = useFormat();
+  const { n, time } = useFormat();
   const online = useOnline();
   const roleLabel = useRoleLabel();
   const [people, setPeople] = useState<FlashRecipient[] | null>(null);
@@ -78,31 +78,36 @@ function Recipients({ channelId, messageId, acked }: { channelId: string; messag
     };
   }, [channelId, messageId, acked]);
   // Ouverte en bas du fil, la liste tomberait sous la saisie.
-  const box = useRef<HTMLUListElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const loaded = people !== null;
   useEffect(() => {
     if (loaded) box.current?.scrollIntoView({ block: "nearest" });
   }, [loaded]);
   if (!people) return <p role="status" className="mt-2 text-xs text-fg-3">{failed ? m.flash.list_failed : m.list.loading}</p>;
+  const sorted = sortRecipients(people, online);
+  const groups = [
+    { key: "waiting", label: tpl(m.flash.waiting, { n: n(sorted.filter((p) => !p.at).length) }), people: sorted.filter((p) => !p.at) },
+    { key: "acked", label: tpl(m.flash.received, { n: n(sorted.filter((p) => p.at).length) }), people: sorted.filter((p) => p.at) },
+  ].filter((g) => g.people.length > 0);
   return (
-    <ul ref={box} className="mt-2 grid gap-x-4 rounded-xl border border-line bg-surface px-3 py-1.5 sm:grid-cols-2">
-      {sortRecipients(people, online).map((p) => (
-        <li key={p.matricule} className="flex items-center gap-2.5 py-1.5">
-          <Portrait name={p.nom} initials={p.initials} side={p.side} size={28} online={online(p.matricule)} />
-          <span className="min-w-0 flex-1">
-            <span dir="auto" className="block truncate text-xs font-medium text-fg [text-align:match-parent]">{nomAvecGrade(p)}</span>
-            <span className="block truncate text-[11px] text-fg-3" title={roleLabel(p.role)}>{roleLabel(p.role)}</span>
-          </span>
-          {p.at ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums text-emerald-700 dark:text-emerald-400">
-              <Icon path={UI_ICONS.check} size={12} />
-              {time(p.at)}
-            </span>
-          ) : (
-            <span className="shrink-0 text-[11px] font-medium text-amber-800 dark:text-amber-400">{m.flash.waiting}</span>
-          )}
-        </li>
+    <div ref={box} className="mt-2 flex flex-col gap-2 rounded-xl border border-line bg-surface px-3 py-2.5">
+      {groups.map((g) => (
+        <section key={g.key} aria-label={g.label}>
+          <h4 className={`text-[11px] font-semibold ${g.key === "waiting" ? "text-amber-800 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400"}`}>{g.label}</h4>
+          <ul className="grid gap-x-4 sm:grid-cols-2">
+            {g.people.map((p) => (
+              <li key={p.matricule} className="flex items-center gap-2.5 py-1.5">
+                <Portrait name={p.nom} initials={p.initials} side={p.side} size={28} online={online(p.matricule)} />
+                <span className="min-w-0 flex-1">
+                  <span dir="auto" className="line-clamp-2 text-xs font-medium leading-snug text-fg [text-align:match-parent]">{nomAvecGrade(p)}</span>
+                  <span className="block truncate text-[11px] text-fg-3" title={roleLabel(p.role)}>{roleLabel(p.role)}</span>
+                </span>
+                {p.at && <time dateTime={p.at} className="shrink-0 text-[11px] font-medium tabular-nums text-fg-2">{time(p.at)}</time>}
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   );
 }

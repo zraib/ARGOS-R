@@ -73,7 +73,7 @@ export function MessageRow({
             <p className="flex flex-wrap items-center gap-x-1.5 leading-snug">
               <span className="text-[13px] font-semibold text-fg">{mine ? m.comms.you : x.who}</span>
               {x.author && !mine && <DeployedShortcut matricule={x.author} />}
-              {c.audience === "joint" && known?.side === "civil" && (
+              {!mine && c.audience === "joint" && known?.side === "civil" && (
                 <span className="rounded-md border border-dashed border-line-strong px-1.5 text-[11px] font-medium leading-[18px] text-fg-2">{m.moyens.account_civil}</span>
               )}
               <time dateTime={x.at} className="ms-0.5 text-[11px] tabular-nums text-fg-3">{time(x.at)}</time>
