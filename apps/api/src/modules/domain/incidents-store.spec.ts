@@ -135,6 +135,16 @@ describe.each(BACKENDS)("Magasin des incidents — %s", (_nom, { make, reopen })
     expect(relu).toEqual(etat({ incidents: [a], victims: [victime("V-1", "INC-1")], posts: [poste("P-1", "INC-1")] }));
   });
 
+  it("garde l'ordre d'un redémarrage à l'autre, même après une modification", async () => {
+    const recent = incident("INC-3", { createdAt: "2026-12-31T10:00:00.000Z" });
+    const ancien = incident("INC-2", { createdAt: "2026-12-30T10:00:00.000Z" });
+    const victims = ["V-1", "V-2", "V-3"].map((id, i) => victime(id, "INC-3", { createdAt: `2026-12-31T1${i}:00:00.000Z` }));
+    await store.save(etat({ incidents: [recent, ancien], victims }));
+    await store.save(etat({ incidents: [{ ...recent, st: "prog" }, ancien], victims: [{ ...victims[0], lastName: "Berrada" }, victims[1], victims[2]] }));
+    const relu = await reopen(store).load();
+    expect([relu!.incidents.map((i) => i.id), relu!.victims.map((v) => v.id)]).toEqual([["INC-3", "INC-2"], ["V-1", "V-2", "V-3"]]);
+  });
+
   it("suit chaque changement : modifié, retiré, ajouté — y compris après relecture", async () => {
     await store.save(
       etat({

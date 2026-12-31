@@ -14,6 +14,16 @@ export interface AuditVerification {
   brokenAt?: number;
 }
 
+/** Les mêmes détails donnent le même texte, quel que soit l'ordre de leurs clés : PostgreSQL les range à sa façon. */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_, v: unknown) =>
+    v !== null && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
+  );
+
+/** Détails d'une entrée ancienne, au plus, dont on essaie tous les ordres. */
+const OLD_DETAILS = 6;
+const orders = (keys: readonly string[]): string[][] => (keys.length < 2 ? [[...keys]] : keys.flatMap((k) => orders(keys.filter((x) => x !== k)).map((rest) => [k, ...rest])));
+
 /**
  * Journal d'audit append-only et infalsifiable (chaîné par hash) — MASTER_PLAN
  * §4.3. Chaque ligne inclut le hash de la précédente ; toute altération casse la
@@ -28,9 +38,22 @@ export interface AuditVerification {
 export class AuditService {
   constructor(@Inject(AUDIT_REPOSITORY) private readonly repo: AuditRepository) {}
 
-  private computeHash(e: Omit<AuditEntry, "hash">): string {
-    const payload = `${e.seq}|${e.ts}|${e.actor}|${e.role}|${e.method}|${e.path}|${e.status ?? ""}|${e.prevHash}|${JSON.stringify(e.meta ?? {})}`;
+  private computeHash(e: Omit<AuditEntry, "hash">, details = canonical(e.meta ?? {})): string {
+    const payload = `${e.seq}|${e.ts}|${e.actor}|${e.role}|${e.method}|${e.path}|${e.status ?? ""}|${e.prevHash}|${details}`;
     return createHash("sha256").update(payload).digest("hex");
+  }
+
+  /**
+   * L'entrée porte-t-elle bien sa signature ? Les premières se signaient dans
+   * l'ordre où le geste écrivait ses détails, que la base ne garde pas : on les
+   * essaie tous, sans quoi une chaîne intacte passerait pour altérée.
+   */
+  private signed(base: Omit<AuditEntry, "hash">, hash: string): boolean {
+    if (this.computeHash(base) === hash) return true;
+    const meta = base.meta ?? {};
+    const keys = Object.keys(meta);
+    if (keys.length < 2 || keys.length > OLD_DETAILS) return false;
+    return orders(keys).some((order) => this.computeHash(base, JSON.stringify(Object.fromEntries(order.map((k) => [k, meta[k]])))) === hash);
   }
 
   private last: Promise<unknown> = Promise.resolve();
@@ -72,7 +95,7 @@ export class AuditService {
     for (const e of entries) {
       const { hash, ...base } = e;
       if (base.prevHash !== prevHash) return { valid: false, count: entries.length, brokenAt: e.seq };
-      if (this.computeHash(base) !== hash) return { valid: false, count: entries.length, brokenAt: e.seq };
+      if (!this.signed(base, hash)) return { valid: false, count: entries.length, brokenAt: e.seq };
       prevHash = hash;
     }
     return { valid: true, count: entries.length };

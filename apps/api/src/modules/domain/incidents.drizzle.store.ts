@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray, sql, type AnyColumn } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { domainSettings, incidentPosts, incidentVictims, incidents } from "@/db/schema";
 import type { Incident, IncidentPost, IncidentVictim } from "@/modules/domain/domain.types";
@@ -7,6 +7,9 @@ import type { IncidentsSnapshot, IncidentsStore } from "@/modules/domain/inciden
 const SEED_VERSION_KEY = "incidentsSeedVersion";
 /** Lignes par requête : loin de la limite de paramètres de PostgreSQL (65 535). */
 const CHUNK = 500;
+
+/** L'instant de saisie écrit dans une fiche ; vide pour une fiche plus ancienne que ce champ. */
+const createdAt = (data: AnyColumn) => sql`coalesce(${data}->>'createdAt', '')`;
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
@@ -68,9 +71,12 @@ export class DrizzleIncidentsStore implements IncidentsStore {
       this.known = null;
       return null;
     }
-    const inc = await this.db.select({ data: incidents.data }).from(incidents);
-    const vic = await this.db.select({ data: incidentVictims.data }).from(incidentVictims);
-    const pos = await this.db.select({ data: incidentPosts.data }).from(incidentPosts);
+    // Une fiche modifiée change de place dans la table : sans ordre demandé, les
+    // listes se mélangeraient à chaque redémarrage. Le service range les
+    // incidents du plus récent au plus ancien, le reste dans l'ordre de saisie.
+    const inc = await this.db.select({ data: incidents.data }).from(incidents).orderBy(desc(createdAt(incidents.data)), desc(incidents.id));
+    const vic = await this.db.select({ data: incidentVictims.data }).from(incidentVictims).orderBy(asc(createdAt(incidentVictims.data)), asc(incidentVictims.id));
+    const pos = await this.db.select({ data: incidentPosts.data }).from(incidentPosts).orderBy(asc(createdAt(incidentPosts.data)), asc(incidentPosts.id));
     const snapshot: IncidentsSnapshot = {
       seedVersion: setting.value,
       incidents: inc.map((r) => r.data as Incident),

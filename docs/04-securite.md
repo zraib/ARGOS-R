@@ -423,7 +423,8 @@ Toutes les mutations sont journalisées par un intercepteur global. Le journal
 est **append-only** et **chaîné** : chaque entrée intègre l'empreinte de la
 précédente, ce qui rend toute altération détectable. Les inscriptions se
 suivent une à une : deux gestes du même instant ont deux rangs
-(`audit.service.spec.ts`).
+(`audit.service.spec.ts`). L'empreinte ne dépend pas de l'ordre des détails d'un
+geste, que PostgreSQL range à sa façon (`audit.db.spec.ts`).
 
 - Lecture : `GET /api/audit` (`audit:view`)
 - Vérification d'intégrité : `GET /api/audit/verify` (`audit:view`)
