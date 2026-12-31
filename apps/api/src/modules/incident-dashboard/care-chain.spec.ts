@@ -96,6 +96,12 @@ describe("chaîne de prise en charge d'une opération", () => {
     expect(v.flows.at(-1)).toEqual({ from: "hospital:H4", to: "morgue:M1", asked: 0, reserved: 0, coming: 1, arrived: 0 });
   });
 
+  it("un hôpital qui n'a plus que ses morts reste sur la chaîne, le temps que la morgue les ait", () => {
+    const v = composeCareChain(facts({ bodies: [{ mid: "M1", expected: true, identified: false, from: "hospital:H4" }, { mid: "M1", expected: true, identified: false, from: "hospital:H99" }] }));
+    expect(v.sites).toMatchObject([{ key: "hospital:H4", named: false, admitted: 0 }]);
+    expect(v.flows).toEqual([expect.objectContaining({ from: "hospital:H4", to: "morgue:M1", coming: 1 })]);
+  });
+
   it("dit ce qui manque, le plus grave d'abord", () => {
     const v = composeCareChain(
       facts({

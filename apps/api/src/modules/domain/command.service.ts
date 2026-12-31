@@ -105,12 +105,13 @@ const namedOn = (inc: Incident): Entity[] => [
 
 const blesses = (n: number) => `${n} blessé${n > 1 ? "s" : ""}`;
 
-/** Les blessés qui empêchent de clore, dits comme on les dirait au téléphone ; vide si plus personne n'attend. */
+/** Les blessés et les corps qui empêchent de clore, dits comme on les dirait au téléphone ; vide si plus personne n'attend. */
 function stillWaiting(standing: readonly StandingEntry[]): string {
-  const said = standing
-    .filter((e) => e.fate === "blocks")
-    .map((e) => (e.kind === "evacuating" ? `${blesses(e.count ?? 0)} en route vers un établissement` : `${blesses(e.count ?? 0)} en attente au point « ${e.label} »`));
-  return said.join(", ");
+  const said = ({ kind, count = 0, label }: StandingEntry): string => {
+    if (kind === "evacuating") return `${blesses(count)} en route vers un établissement`;
+    return kind === "body" ? `${count} corps sans morgue au point « ${label} »` : `${blesses(count)} en attente au point « ${label} »`;
+  };
+  return standing.filter((e) => e.fate === "blocks").map(said).join(", ");
 }
 
 @Injectable()
