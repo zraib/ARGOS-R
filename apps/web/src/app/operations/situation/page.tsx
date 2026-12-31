@@ -23,6 +23,7 @@ import { freeBeds, isReported } from "@/lib/hospitals";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { HospitalKind, Incident, Lang, UnitReadiness } from "@/lib/types";
+import { feedDot } from "@/lib/feed";
 import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarenessPanel";
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
@@ -430,7 +431,7 @@ export default function DashboardPage() {
               {shown.map((e, i) => (
                 <li key={`${e.at ?? e.time}-${i}`} className="flex items-center gap-2.5 border-b border-line py-1.5 last:border-b-0">
                   <EventTime stack at={e.at} time={e.time} className="w-12 shrink-0 font-mono text-xs text-fg-3" />
-                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${e.c}`} />
+                  <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${feedDot(e.c)}`} />
                   <span dir="auto" className={cn("min-w-0 flex-1 text-[13px] text-fg [text-align:match-parent]", !detail && "truncate")} title={detail ? undefined : e.txt}>{e.txt}</span>
                 </li>
               ))}

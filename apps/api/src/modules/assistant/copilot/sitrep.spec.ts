@@ -10,7 +10,7 @@ const ctxAvec = (incidents: Incident[], alertLevel: 1 | 2 | 3 | 4): AiContext =>
   units: [],
   hospitals: [],
   equipment: [],
-  orsec: buildOrsecBoard({ alertLevel, dashStats: null, incidents, units: [], hospitals: [], shelters: [] }),
+  orsec: buildOrsecBoard({ alertLevel, dashStats: null, incidents, units: [], hospitals: [], shelters: [], movements: [] }),
 });
 
 const LITTERAUX = /SALAMA|Al Haouz|M5\.9|RP2010|14h00|Amizmiz/;
@@ -34,6 +34,5 @@ describe("SITREP — brouillon depuis les données réelles", () => {
     expect(r.text).toContain("1 décès, 4 blessés, 2 disparus");
     expect(r.text).toContain("niveau d'alerte 3");
     expect(r.text).not.toMatch(LITTERAUX);
-    expect(r.stats?.rescued).toBeUndefined();
   });
 });

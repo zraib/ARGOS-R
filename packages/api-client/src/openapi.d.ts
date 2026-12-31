@@ -1544,7 +1544,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fil des événements */
+        /**
+         * Fil des événements, du plus récent au plus ancien.
+         * @description Chaque compte lit ce qui touche les incidents qu'il voit, les moyens qui les servent et les décisions nationales (ADR 0076). Un compte civil ne lit pas les lignes sur un moyen militaire que le PC FAR ne lui a pas montré.
+         */
         get: operations["DashboardController_feed"];
         put?: never;
         post?: never;
@@ -7835,7 +7838,6 @@ export interface components {
             infected?: number;
             contaminated?: number;
             missing?: number;
-            rescued?: number;
             unitsReady?: number;
             unitsDeployed?: number;
             avgReadiness?: number;
@@ -7977,7 +7979,6 @@ export interface components {
                 missing: number;
                 infected?: number;
                 contaminated?: number;
-                rescued?: number;
             };
             lieu?: string;
             coords?: [
@@ -8117,13 +8118,14 @@ export interface components {
                 evacAdmit: number | null;
                 /** @description Part des incidents clos (%) ; `null` sans incident. */
                 closedRate: number | null;
-                /** @description Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`. */
-                util: number | null;
+                /** @description Part des unités déployées (%) ; `null` sans unité. */
+                unitsDeployed: number | null;
             };
-            /** @description Nombre de mesures derrière les deux délais moyens. */
+            /** @description Ce qu'il y a derrière les indicateurs : nombre de mesures des deux délais, nombre d'unités enregistrées. */
             samples: {
                 avgResponse: number;
                 evacAdmit: number;
+                units: number;
             };
             /** @description Fenêtre des délais, en jours. */
             windowDays: number;
@@ -9324,7 +9326,8 @@ export interface components {
             time: string;
             /** @description Instant de l'événement (ISO) — absent des lignes écrites avant ce champ. */
             at?: string;
-            c: string;
+            /** @enum {string} */
+            c: "bg-blue-500" | "bg-danger-500" | "bg-gray-400" | "bg-green-500" | "bg-or-500" | "bg-rdia-500" | "bg-sky-500" | "bg-slate-500";
             txt: string;
             /**
              * @description Incident concerné, quand la ligne en concerne un.

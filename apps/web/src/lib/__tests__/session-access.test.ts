@@ -540,7 +540,7 @@ describe("session — fermeture", () => {
       incidents: [{ id: "INC-1" }] as never,
       units: [{ id: "U-1" }] as never,
       hospitals: [{ id: "H-1" }] as never,
-      feed: [{ time: "07:12", c: "", txt: "journal" }],
+      feed: [{ time: "07:12", c: "bg-blue-500", txt: "journal" }],
       domainLoaded: true,
       quakes: [{ id: "Q-1" }] as never,
       quakesFeed: "ok",
@@ -635,7 +635,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     await useArgos.getState().loadDomain({ ai: false });
     expect(routesLues()).toEqual(
       [
-        "/api/incidents", "/api/incident-types", "/api/hospitals", "/api/field-hospitals",
+        "/api/incidents", "/api/feed", "/api/incident-types", "/api/hospitals", "/api/field-hospitals",
         "/api/comms", "/api/comms/responsables", "/api/comms/notices", "/api/posts", "/api/morgues",
         // Ouvertes à tout compte connecté.
         "/api/reference", "/api/catalog",
@@ -661,19 +661,19 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     useArgos.getState().chooseRole(etroit, "resp_hospital");
     serveur.appels.length = 0;
     await useArgos.getState().loadDomain({ ai: false });
-    expect(routesLues()).toEqual(["/api/catalog", "/api/incident-types", "/api/incidents", "/api/reference"]);
+    expect(routesLues()).toEqual(["/api/catalog", "/api/feed", "/api/incident-types", "/api/incidents", "/api/reference"]);
     const s = useArgos.getState();
     // Lectures ouvertes : relues.
     expect(s.incidents).toHaveLength(1);
     expect(s.incidentTypes).toHaveLength(1);
     expect(s.provinces).toHaveLength(1);
+    expect(s.feed).toHaveLength(1);
     // Le catalogue est relu lui aussi : le serveur en filtre les sections selon le rôle.
     expect(s.catalog).toMatchObject({ marque: "catalogue du serveur" });
     // Lectures fermées : vidées, pas gardées de l'ancien rôle.
     expect(s.units).toEqual([]);
     expect(s.hospitals).toEqual([]);
     expect(s.fieldHosps).toEqual([]);
-    expect(s.feed).toEqual([]);
     expect(s.movements).toEqual([]);
     expect(s.transportBoard).toBeNull();
     expect(s.posts).toEqual([]);

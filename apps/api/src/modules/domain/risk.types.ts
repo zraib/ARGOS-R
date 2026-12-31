@@ -114,7 +114,7 @@ export interface RiskContext {
     evolution: { d: string; opened: number; closed: number }[];
     severity: { high: number; medium: number; low: number };
     status: { open: number; prog: number; closed: number };
-    casualties?: { dead?: number; injured?: number; missing?: number; rescued?: number };
+    casualties?: { dead?: number; injured?: number; missing?: number };
   } | null;
   /** Timestamp "maintenant" pour la déterministe (tests). */
   now?: number;

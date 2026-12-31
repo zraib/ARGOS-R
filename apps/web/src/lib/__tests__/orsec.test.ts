@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOrsecBoard, orsecValue, type OrsecBoardView } from "@/lib/orsec";
+import { buildOrsecBoard, type OrsecBoardView } from "@/lib/orsec";
 import type { DashStats } from "@/lib/types";
 
 const vide = { alertLevel: 1 as const, dashStats: null, incidents: [], units: [], hospitals: [], shelters: [] };
@@ -9,7 +9,7 @@ describe("tableau ORSEC — sources réelles seulement", () => {
     const b = buildOrsecBoard(vide);
     expect(b.planLevel).toBe(1);
     expect(b.casualties).toEqual({ dead: 0, injured: 0, infected: 0, contaminated: 0, missing: 0, total: 0 });
-    expect(b.vehicles).toEqual({ engaged: null, available: null });
+    expect(b.convoys).toBeNull();
     expect(b.hospitalLoad).toBeNull();
     expect(b.sheltersActive).toBe(0);
     expect([b.org, b.decisions, b.duty]).toEqual([[], [], []]);
@@ -30,7 +30,9 @@ describe("tableau ORSEC — sources réelles seulement", () => {
       units: [{ dispo: "deployed", eff: 120 }, { dispo: "ready", eff: 80 }, { dispo: "standby", eff: 40 }],
       hospitals: [{ lits: 100, occ: 60, reportedAt: "2026-12-01T08:00:00Z" }, { lits: 100, occ: 80, reportedAt: "2026-12-01T08:00:00Z" }, { lits: 500, occ: 0 }],
       shelters: [{}, {}],
+      movements: [{ status: "en_route" }, { status: "planned" }, { status: "en_route" }, { status: "arrived" }],
     });
+    expect(b.convoys).toEqual({ enRoute: 2, planned: 1 });
     expect(b.planLevel).toBe(4);
     expect(b.casualties).toEqual({ dead: 2, injured: 5, infected: 40, contaminated: 0, missing: 1, total: 48 });
     expect(b.units).toEqual({ engaged: 1, available: 1 });
@@ -75,11 +77,6 @@ describe("tableau ORSEC — sources réelles seulement", () => {
   it("plan levé : non déclenché, sans date tant qu'il ne l'a jamais été", () => {
     const board = { activation: { active: false }, organisation: [], duty: [], journal: [], journalTotal: 0, canRecord: false, canManage: false, canOrganise: false };
     expect(buildOrsecBoard({ ...vide, board }).plan).toEqual({ active: false, since: null, byName: null });
-  });
-
-  it("« — » pour une valeur sans source", () => {
-    expect(orsecValue(null)).toBe("—");
-    expect(orsecValue(42, " %")).toBe("42 %");
   });
 
   it("un réseau dont aucun établissement n'a déclaré son occupation n'a pas de charge", () => {

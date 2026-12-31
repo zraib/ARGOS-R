@@ -40,7 +40,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 // importateurs existants (contrôleurs, autres modules).
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MilitaryLosses, MorgueType, BodyOrigin, DeathInput } from "@/modules/domain/domain.types";
+import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, FeedTint, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MilitaryLosses, MorgueType, BodyOrigin, DeathInput } from "@/modules/domain/domain.types";
 import { checkPost, POST_LABELS, type PostLookup } from "@/modules/domain/post.rules";
 import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
@@ -99,6 +99,9 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  *      champ `kind` différenciant les symboles cartographiques.
  */
 export const DOMAIN_SEED_VERSION = 20;
+
+/** Lignes du fil des événements rendues à un poste. */
+const FEED_MAX = 30;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -806,7 +809,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     if (kind === "shelter") drop(this.shelters);
     if (kind === "morgue") drop(this.morgues);
     this.retired.add(id);
-    this.writeFeed(`${label} : ${nom} (par ${actor})`, "bg-slate-500");
+    this.writeFeed(`${label} : ${nom} (par ${actor})`, "bg-slate-500", undefined, { kind, id });
     this.persist();
     return { removed: { id, nom } };
   }
@@ -1280,7 +1283,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    * Un pas du dispositif ou de la clôture : le domaine enregistre ce que les
    * règles (`command.rules.ts`) ont décidé, et inscrit la ligne au fil de l'incident.
    */
-  recordCommand(id: string, patch: Pick<Incident, "command" | "closure"> & { st?: Incident["st"] }, line?: string, tone = "bg-or-500"): Incident | undefined {
+  recordCommand(id: string, patch: Pick<Incident, "command" | "closure"> & { st?: Incident["st"] }, line?: string, tone: FeedTint = "bg-or-500"): Incident | undefined {
     const inc = this.incidents.find((i) => i.id === id);
     if (!inc) return undefined;
     const wasClosed = inc.st === "closed";
@@ -1500,7 +1503,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /** Les opérations ouvertes que cette entité sert ; à défaut, celles qu'un PC conduit dans sa région. */
-  private operationsOf(kind: SitrepKind, id: string): string[] {
+  operationsOf(kind: SitrepKind, id: string): string[] {
     const open = this.incidents.filter((i) => i.st !== "closed" && !i.archived);
     const served = open.filter((i) => this.entitiesOnIncident(i.id).includes(id));
     if (served.length > 0) return served.map((i) => i.id);
@@ -1713,7 +1716,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const { lead, ...rest } = input;
     const unit: Unit = { ...rest, cmdt: lead ? leadLabel(lead) : input.cmdt?.trim() || "—", ...(lead ? { lead } : {}), id: `U${n}` };
     this.units.push(unit);
-    this.writeFeed(`Nouvelle unité enregistrée : ${unit.nom} (${unit.ville})`, "bg-green-500");
+    this.writeFeed(`Nouvelle unité enregistrée : ${unit.nom} (${unit.ville})`, "bg-green-500", undefined, { kind: "unit", id: unit.id });
     this.persist();
     return unit;
   }
@@ -1829,7 +1832,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // `kind` par défaut : militaire — le réseau de commandement historique.
     const hosp: Hospital = { ...input, kind: input.kind ?? "mil", id: `H${n}`, occ: 0, reaOcc: 0 };
     this.hospitals.push(hosp);
-    this.writeFeed(`Nouvel hôpital intégré au réseau : ${hosp.nom}`, "bg-green-500");
+    this.writeFeed(`Nouvel hôpital intégré au réseau : ${hosp.nom}`, "bg-green-500", undefined, { kind: "hospital", id: hosp.id });
     this.persist();
     return hosp;
   }
@@ -2043,6 +2046,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       this.writeFeed(
         lead ? `${LEAD_TITLE[kind]} désigné pour ${row.nom} : ${leadLabel(lead)}` : `${LEAD_TITLE[kind]} de ${row.nom} : désignation retirée`,
         "bg-sky-500",
+        undefined,
+        { kind, id },
       );
       this.persist();
     }
@@ -2086,13 +2091,13 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    * extérieur (comme le publieur d'événements des missions) n'a pas à savoir
    * comment il est ordonné ni persisté.
    */
-  pushFeed(txt: string, colorClass = "bg-or-500", incidentId?: string, about?: FeedItem["about"]): void {
+  pushFeed(txt: string, colorClass: FeedTint = "bg-or-500", incidentId?: string, about?: FeedItem["about"]): void {
     this.writeFeed(txt, colorClass, incidentId, about);
     this.persist();
   }
 
   /** Une ligne datée en tête du fil ; l'appelant enregistre. */
-  private writeFeed(txt: string, c: string, incidentId?: string, about?: FeedItem["about"]): void {
+  private writeFeed(txt: string, c: FeedTint, incidentId?: string, about?: FeedItem["about"]): void {
     this.feed.unshift({ ...stamp(), c, txt, ...(incidentId ? { incidentId } : {}), ...(about ? { about } : {}) });
   }
 
@@ -2710,12 +2715,13 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return e;
   }
 
-  listFeed(): FeedItem[] {
-    return this.feed.slice(0, 8);
+  /** Les dernières lignes du fil que ce lecteur peut lire (`feedReach`). */
+  listFeed(reads: (line: FeedItem) => boolean = () => true): FeedItem[] {
+    return this.feed.filter(reads).slice(0, FEED_MAX);
   }
 
   /**
-   * Le fil d'UNE opération. Filtrer les huit dernières lignes du poste de
+   * Le fil d'UNE opération. Filtrer les dernières lignes du poste de
    * commandement vidait celui d'un incident dès que d'autres événements
    * arrivaient ailleurs.
    */

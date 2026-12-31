@@ -82,6 +82,26 @@ export function mayAssignUnit(me: Assigner, u: { corps?: string; region?: string
   return me.role !== "place_arme" || !u.region || u.region === me.region;
 }
 
+/** D'où vient une unité, pour ce compte : il l'affecte, elle est d'une autre région, elle relève d'un côté qu'il n'affecte pas, ou elle sert déjà ici. */
+export type UnitGroup = "mine" | "region" | Side | "serving";
+
+/**
+ * Des unités classées, réparties selon qui les affecte. Celles que ce compte
+ * affecte viennent d'abord ; à défaut, celles de son côté ; celles qui servent
+ * déjà l'opération ferment la liste. Un classement unique plaçait en tête des
+ * unités qu'il ne peut pas prendre, au-dessus de la « meilleure option ».
+ */
+export function groupByAssigner<T extends { unit: { id: string; corps?: string; region?: string } }>(
+  ranked: readonly T[],
+  me: { role: Role; holds: boolean; assigns: (unit: T["unit"]) => boolean },
+  serving: ReadonlySet<string> = new Set(),
+): { key: UnitGroup; list: T[] }[] {
+  const own = sideOfRole(me.role);
+  const of = (u: T["unit"]): UnitGroup => (serving.has(u.id) ? "serving" : me.assigns(u) ? "mine" : me.holds && sideOfUnit(u) === own ? "region" : sideOfUnit(u));
+  const order: UnitGroup[] = ["mine", "region", own, own === "civil" ? "military" : "civil", "serving"];
+  return order.map((key) => ({ key, list: ranked.filter((r) => of(r.unit) === key) })).filter((g) => g.list.length > 0);
+}
+
 /**
  * Ce compte tient-il les fiches de ce côté ? Le PC FAR les militaires, le PC
  * opérationnel les civiles ; un responsable tient la sienne, que sa portée désigne.

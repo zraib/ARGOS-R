@@ -104,7 +104,7 @@ describe("délais d'évacuation — fiches de triage", () => {
   it("sans aucune mesure, les délais valent null et le graphique n'a pas de barre", () => {
     const a = computeAnalytics(vide, [ordre(ilYa(1))], [fiche(ilYa(1))], NOW);
     expect(a.kpis).toMatchObject({ avgResponse: null, evacAdmit: null });
-    expect(a.samples).toEqual({ avgResponse: 0, evacAdmit: 0 });
+    expect(a.samples).toEqual({ avgResponse: 0, evacAdmit: 0, units: 0 });
     expect(a.responseTimes).toBeNull();
   });
 });
@@ -141,9 +141,9 @@ describe("issues du triage", () => {
 });
 
 describe("registre du domaine — seulement ce qui a une source", () => {
-  it("sans rien, le taux de clôture et l'utilisation globale valent null, la tendance est plate", () => {
+  it("sans rien, le taux de clôture et la part des unités déployées valent null, la tendance est plate", () => {
     const a = computeAnalytics(vide, [], [], NOW);
-    expect(a.kpis).toEqual({ avgResponse: null, evacAdmit: null, closedRate: null, util: null });
+    expect(a.kpis).toEqual({ avgResponse: null, evacAdmit: null, closedRate: null, unitsDeployed: null });
     expect(a.windowDays).toBe(WINDOW_DAYS);
     expect(a.resourceUtil).toEqual([]);
     expect(a.hospitalSat).toEqual([]);
@@ -163,6 +163,7 @@ describe("registre du domaine — seulement ce qui a une source", () => {
       NOW,
     );
     expect(a.kpis.closedRate).toBe(50);
+    expect([a.kpis.unitsDeployed, a.samples.units]).toEqual([50, 2]);
     expect(a.incidentTrend.map((b) => b.label)).toEqual(["J-6", "J-5", "J-4", "J-3", "J-2", "J-1", "Auj."]);
     expect(a.incidentTrend.map((b) => b.value)).toEqual([1, 0, 0, 0, 0, 0, 1]);
     // Seuls les établissements qui ont déclaré.

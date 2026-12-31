@@ -1159,7 +1159,6 @@ export function buildBlocksFromMessage(msg: AiMessage): Block[] {
     if (s.infected) pairs.push({ label: "Infectés", value: s.infected });
     if (s.contaminated) pairs.push({ label: "Contaminés", value: s.contaminated });
     if (s.missing !== undefined) pairs.push({ label: "Disparus", value: s.missing });
-    if (s.rescued !== undefined) pairs.push({ label: "Secourus", value: s.rescued });
     if (s.unitsReady !== undefined) pairs.push({ label: "Unités prêtes", value: s.unitsReady });
     if (s.unitsDeployed !== undefined) pairs.push({ label: "Unités déployées", value: s.unitsDeployed });
     if (s.avgReadiness !== undefined) pairs.push({ label: "Readiness moyenne", value: `${s.avgReadiness} %` });

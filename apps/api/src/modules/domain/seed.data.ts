@@ -532,11 +532,14 @@ export const MORTUARY_RECORD_SEEDS: MortuaryRecord[] = [
 /** Champs d'un dossier DVI semé qui ont changé depuis V-4 (incident désigné, dates, autorité) : ignorés pour reconnaître une graine. */
 export const MORTUARY_SEED_DRIFT = ["incidentId", "admittedAt", "updatedAt", "idAuthority", "idAuthorityRef"] as const;
 
-export const FEED_SEEDS: FeedItem[] = [
+/** Le fil de démonstration : la déclaration de chaque incident, comme le serveur l'écrit, et les premières heures du séisme. */
+const FEED_ROWS: FeedItem[] = [
   { time: "07:12", at: later(SEISME_AT, 30), incidentId: "INC-2616", c: "bg-danger-500", txt: "Réplique M4.2 enregistrée — Al Haouz" },
   { time: "07:02", at: later(SEISME_AT, 20), incidentId: "INC-2616", c: "bg-or-500", txt: "7e Régiment Aéroporté : 120 personnels héliportés vers Amizmiz" },
   { time: "06:55", at: later(SEISME_AT, 13), incidentId: "INC-2616", c: "bg-blue-500", txt: "EVASAN : 14 blessés graves transférés vers HM Avicenne" },
   { time: "06:48", at: later(SEISME_AT, 6), incidentId: "INC-2616", c: "bg-green-500", txt: "HMC Amizmiz opérationnel — capacité 60 lits" },
   { time: "06:42", at: SEISME_AT, incidentId: "INC-2616", c: "bg-danger-500", txt: "Séisme M5.9 détecté, épicentre province d'Al Haouz" },
+  ...SEED_INCIDENTS.filter((i) => i.id !== "INC-2616").map((i): FeedItem => ({ time: i.time, at: i.createdAt, incidentId: i.id, c: "bg-danger-500", txt: `${i.id} — ${i.titre}` })),
 ];
+export const FEED_SEEDS: FeedItem[] = FEED_ROWS.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
 

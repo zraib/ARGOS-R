@@ -104,11 +104,11 @@ export interface AnalyticsView {
     evacAdmit: number | null;
     /** Part des incidents clos (%) ; `null` sans incident. */
     closedRate: number | null;
-    /** Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`. */
-    util: number | null;
+    /** Part des unités déployées (%) ; `null` sans unité. */
+    unitsDeployed: number | null;
   };
-  /** Nombre de mesures derrière les deux délais moyens. */
-  samples: { avgResponse: number; evacAdmit: number };
+  /** Ce qu'il y a derrière les indicateurs : nombre de mesures des deux délais, nombre d'unités enregistrées. */
+  samples: { avgResponse: number; evacAdmit: number; units: number };
   /** Fenêtre des délais, en jours. */
   windowDays: number;
   /** Délai moyen de chaque étape mesurée sur la fenêtre (min) ; `null` sans aucune mesure. */
@@ -294,9 +294,8 @@ export function computeAnalytics(domain: DomainFacts, orders: OrderFact[], triag
   //   Hôpitaux    : lits occupés / lits armés des établissements qui ont déclaré.
   // Personnel et véhicules n'ont pas de suivi d'engagement : absents.
   const resourceUtil: AnalyticsBar[] = [];
-  if (domain.units.length > 0) {
-    resourceUtil.push({ key: "units", label: "Unités", value: pct(domain.units.filter((u) => u.dispo === "deployed").length, domain.units.length), couleur: "#C9A84C" });
-  }
+  const unitsDeployed = domain.units.length > 0 ? pct(domain.units.filter((u) => u.dispo === "deployed").length, domain.units.length) : null;
+  if (unitsDeployed !== null) resourceUtil.push({ key: "units", label: "Unités", value: unitsDeployed, couleur: "#C9A84C" });
   if (domain.equipment.length > 0) {
     const ok = domain.equipment.filter((e) => e.stock >= e.threshold && e.cond === "ok").length;
     resourceUtil.push({ key: "equipment", label: "Équipements", value: pct(ok, domain.equipment.length), couleur: "#10B981" });
@@ -321,8 +320,8 @@ export function computeAnalytics(domain: DomainFacts, orders: OrderFact[], triag
         }));
 
   return {
-    kpis: { avgResponse: mean(m.alert_onsite), evacAdmit: mean(m.evac_admit), closedRate, util: null },
-    samples: { avgResponse: m.alert_onsite.length, evacAdmit: m.evac_admit.length },
+    kpis: { avgResponse: mean(m.alert_onsite), evacAdmit: mean(m.evac_admit), closedRate, unitsDeployed },
+    samples: { avgResponse: m.alert_onsite.length, evacAdmit: m.evac_admit.length, units: domain.units.length },
     windowDays: WINDOW_DAYS,
     responseTimes: steps.length > 0 ? steps : null,
     incidentTrend,

@@ -11,15 +11,16 @@
 //   - personnels    → effectifs déclarés des unités (`eff`)
 //   - charge hosp.  → `/hospitals` (lits occupés / lits armés)
 //   - abris         → `/shelters`
+//   - convois       → `/transport/movements` (en route / prévus)
 //   - plan, organigramme, permanence, décisions → `/orsec` (ADR 0018)
-// Sans source, la valeur est `null` et l'écran affiche « — » : les véhicules
-// n'ont aujourd'hui aucune source. Un compte qui ne lit pas `/orsec`
-// a un plan inconnu (`null`) et des listes vides.
+// Ce que le compte ne lit pas vaut `null` : l'écran le tait. Un compte qui ne
+// lit pas `/orsec` a un plan inconnu (`null`) et des listes vides.
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
 import { sumTolls, type Toll } from "@/lib/casualties";
 import { formatDayTime } from "@/lib/i18n/format";
+import type { TransportMovement } from "@/lib/transport";
 import type { DashStats, Hospital, Incident, Unit } from "@/lib/types";
 
 type Schemas = components["schemas"];
@@ -37,7 +38,8 @@ export interface LiveOrsecBoard {
   units: { engaged: number; available: number };
   /** Effectifs déclarés des unités déployées / prêtes. */
   personnel: { engaged: number; available: number };
-  vehicles: { engaged: number | null; available: number | null };
+  /** Convois en route et prévus ; `null` quand le compte ne lit pas les mouvements. */
+  convoys: { enRoute: number; planned: number } | null;
   /** Lits occupés / lits armés des établissements déclarés, en %, ou `null` sans déclaration. */
   hospitalLoad: number | null;
   sheltersActive: number;
@@ -57,6 +59,8 @@ export interface OrsecSources {
   units: Pick<Unit, "dispo" | "eff">[];
   hospitals: Pick<Hospital, "lits" | "occ" | "reportedAt">[];
   shelters: unknown[];
+  /** Les mouvements de transport, ou `null` sans le droit de les lire. */
+  movements?: Pick<TransportMovement, "status">[] | null;
   /** Le tableau servi par `/orsec`, s'il a été lu. */
   board?: OrsecBoardView | null;
 }
@@ -75,6 +79,7 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
   const lits = declared.reduce((n, h) => n + Math.max(0, h.lits), 0);
   const occ = declared.reduce((n, h) => n + Math.max(0, h.occ), 0);
 
+  const moves = (status: TransportMovement["status"]) => (src.movements ?? []).filter((m) => m.status === status).length;
   const o = src.board ?? null;
   // La main courante arrive la plus récente d'abord ; le résumé la lit dans
   // l'ordre du temps, comme on la lirait sur papier.
@@ -87,7 +92,7 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
     casualties: cas,
     units: { engaged: deployed.length, available: ready.length },
     personnel: { engaged: eff(deployed), available: eff(ready) },
-    vehicles: { engaged: null, available: null },
+    convoys: src.movements ? { enRoute: moves("en_route"), planned: moves("planned") } : null,
     hospitalLoad: lits > 0 ? Math.round((100 * occ) / lits) : null,
     sheltersActive: src.shelters.length,
     plan: o
@@ -97,9 +102,4 @@ export function buildOrsecBoard(src: OrsecSources): LiveOrsecBoard {
     decisions,
     duty: (o?.duty ?? []).map(({ role, name }) => ({ role, name })),
   };
-}
-
-/** Une valeur du tableau pour un texte : « — » quand elle n'a pas de source. */
-export function orsecValue(v: number | null, suffix = ""): string {
-  return v === null ? "—" : `${v}${suffix}`;
 }

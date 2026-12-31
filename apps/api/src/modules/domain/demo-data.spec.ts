@@ -398,8 +398,8 @@ describe("SEED_DEMO_DATA", () => {
     const inc = svc.createIncident({ type: "incendie", titre: "Feu", region: "Casablanca-Settat", sev: "low", st: "open", x: 0, y: 0, ll: [-7.6, 33.6] });
     svc.addSubIncident(inc.id, { type: "evacuation", sev: "low" });
     expect(Date.parse(inc.subIncidents![0].createdAt!)).not.toBeNaN();
-    for (let n = 0; n < 10; n++) svc.pushFeed(`ailleurs ${n}`);
-    expect(svc.listFeed()).toHaveLength(8);
+    for (let n = 0; n < 40; n++) svc.pushFeed(`ailleurs ${n}`);
+    expect(svc.listFeed()).toHaveLength(30);
     const fil = svc.listIncidentFeed(inc.id, 40);
     expect(fil.map((f) => f.txt)).toEqual([`Sous-incident rattaché à ${inc.id}`, `${inc.id} — Feu`]);
     for (const f of [...fil, ...svc.listFeed()]) expect(Date.parse(f.at!)).not.toBeNaN();

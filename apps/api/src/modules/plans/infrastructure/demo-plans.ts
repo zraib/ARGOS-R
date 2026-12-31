@@ -7,13 +7,14 @@
 // déclenché avec le plan ORSEC de démonstration (demo-orsec.ts).
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import type { Plan, PlanEvent, PlanStatus, PlansState } from "@/modules/plans/domain/plans";
 
 export function demoPlansState(now: Date): PlansState {
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
   const days = (n: number) => ago(n * 24 * 60);
-  const planif = { by: "demo-planif", byName: "Lt-Col. A. Tazi" };
-  const dos = { by: "demo-dos", byName: "Gén. R. Alaoui" };
+  const planif = { by: "demo-planif", byName: DEMO_PEOPLE.farPlanification };
+  const dos = { by: "demo-dos", byName: DEMO_PEOPLE.wali };
   const created = (at: string, status: PlanStatus, version: string): PlanEvent => ({ kind: "created", at, ...planif, status, version });
   const status = (at: string, to: PlanStatus): PlanEvent => ({ kind: "status", at, ...planif, status: to });
   const plan = (

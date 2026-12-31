@@ -164,6 +164,9 @@ export const ANTICIPATION_FR = {
     /** Moyens d'une ligne : « Engagés : 1 965 · disponibles : 1 305 ». */
     engaged_n: "Engagés : {n}",
     available_n: "disponibles : {n}",
+    convoys: "Convois",
+    en_route_n: "En route : {n}",
+    planned_n: "prévus : {n}",
     fullscreen_hint: "Affiche le tableau en plein écran pour la salle de crise",
     shelters_active: "Abris actifs",
     plan_label: "Plan ORSEC",

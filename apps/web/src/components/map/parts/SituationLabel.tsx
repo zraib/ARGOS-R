@@ -52,9 +52,8 @@ export function SituationLabel({ map }: { map: maplibregl.Map }) {
   const { active, critical } = useMemo(() => situationCounts(incidents), [incidents]);
   const niveau = { 1: t.lvl1, 2: t.lvl2, 3: t.lvl3, 4: t.lvl4 }[alertLevel];
   const voitLesIncidents = mayRead(permissions, "incidents:view");
-  // Le fil n'est montré qu'à un rôle dont on SAIT qu'il le lit : tant que les
-  // permissions ne sont pas arrivées, rien.
-  const evenement = permissions !== null && mayRead(permissions, "dashboard:view") ? dernier : undefined;
+  // Le fil suit la lecture des incidents ; tant que les permissions ne sont pas arrivées, rien.
+  const evenement = permissions !== null && voitLesIncidents ? dernier : undefined;
 
   // L'étiquette suit la pointe nord du pays à chaque image de la caméra. Posée
   // avant la première peinture : elle n'apparaît jamais dans le coin.

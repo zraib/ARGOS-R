@@ -126,8 +126,8 @@ apps/web/src/
     │                         · fire · wards · orsec · damage · plans
     │                         · triage · ics · dispatch · inventory · roster
     │                         · field-hospitals · transport · voice · exercises
-    ├── api.ts · config.ts    accès API (jeton, base) et configuration ; `station`
-    │                         parle au réel depuis un exercice
+    ├── api.ts                accès API (jeton, base) ; `station` parle au réel
+    │                         depuis un exercice
     ├── exercise-seat.ts      où est l'onglet, dans le réel ou dans un exercice :
     │                         session réelle mise de côté, retour (testé)
     ├── api-client/           types générés depuis l'OpenAPI — NE PAS ÉDITER
@@ -184,7 +184,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation/sismologie` | activité sismique CSEM/EMSC en direct |
 | `/anticipation/prediction` | conscience situationnelle et risques calculés |
 | `/anticipation/analytique` | indicateurs et graphiques calculés par le serveur (`GET /analytics`) : délai moyen d'intervention et d'évacuation sur 30 jours avec leur nombre de mesures, délai par étape, tendance, utilisation, saturation, issues du triage (ADR 0023) |
-| `/anticipation/orsec` | tableau ORSEC : bilan et moyens du poste ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
+| `/anticipation/orsec` | tableau ORSEC : bilan, moyens et convois ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
 | `/anticipation/plans` | registre des plans tenu par le serveur : inscription, cycle de vie, version en vigueur figée, déclenchement et levée inscrits dans la main courante ORSEC, historique de chaque plan (ADR 0020) |
 | **Capacité** | |
 | `/capacite` | tableau de bord de la section : chaîne de prise en charge du réseau, ou celle d'une opération en vue éclatée (`?incident=`, ADR 0049), occupation dans le temps, points à traiter, ce que tient chaque registre, carte, capacité libre par région, qui est parti où (ADR 0037) |

@@ -61,6 +61,8 @@ export default function OrsecPage() {
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
   const shelters = useArgos((s) => s.shelters);
+  // Sans le droit de lire les mouvements, la ligne des convois se tait.
+  const movements = useArgos((s) => (s.transportBoard ? s.movements : null));
   const board = useArgos((s) => s.orsecBoard);
   const orsecStatus = useArgos((s) => s.orsecStatus);
   const loadOrsec = useArgos((s) => s.loadOrsec);
@@ -71,8 +73,8 @@ export default function OrsecPage() {
     void loadOrsec();
   }, [loadOrsec, permissions]);
   const b = useMemo(
-    () => buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, board }),
-    [alertLevel, dashStats, incidents, units, hospitals, shelters, board],
+    () => buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, movements, board }),
+    [alertLevel, dashStats, incidents, units, hospitals, shelters, movements, board],
   );
   const levelLabel = { 1: t.lvl1, 2: t.lvl2, 3: t.lvl3, 4: t.lvl4 }[b.planLevel];
   // « NIVEAU 3 · VIGILANCE RENFORCÉE » : le chiffre est déjà dans la pastille.
@@ -81,10 +83,9 @@ export default function OrsecPage() {
   const load = b.hospitalLoad;
   const etat = load === null ? null : loadState(load);
 
-  const moyens: { label: string; e: number | null; a: number | null; hint?: string }[] = [
+  const moyens: { label: string; e: number; a: number; hint?: string }[] = [
     { label: t.nav_units, e: b.units.engaged, a: b.units.available },
     { label: t.kpi_pers, e: b.personnel.engaged, a: b.personnel.available, hint: m.orsec.personnel_hint },
-    { label: t.lg_veh, e: b.vehicles.engaged, a: b.vehicles.available },
   ];
 
   return (
@@ -135,7 +136,7 @@ export default function OrsecPage() {
         <Panel title={m.orsec.resources}>
           <ul className="flex flex-col gap-3.5">
             {moyens.map((r) => {
-              const total = (r.e ?? 0) + (r.a ?? 0);
+              const total = r.e + r.a;
               return (
                 <li key={r.label}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -143,16 +144,11 @@ export default function OrsecPage() {
                       {r.label}
                       {r.hint && <span className="block text-xs text-fg-3">{r.hint}</span>}
                     </span>
-                    {r.e === null ? (
-                      <span className="text-[13px] text-fg-3">{m.orsec.not_provided}</span>
-                    ) : (
-                      <span className="text-[13px] tabular-nums text-fg-2">
-                        <strong className="font-semibold text-fg">{tpl(a.orsec.engaged_n, { n: fmt.n(r.e) })}</strong>
-                        {r.a !== null && <> · {tpl(a.orsec.available_n, { n: fmt.n(r.a) })}</>}
-                      </span>
-                    )}
+                    <span className="text-[13px] tabular-nums text-fg-2">
+                      <strong className="font-semibold text-fg">{tpl(a.orsec.engaged_n, { n: fmt.n(r.e) })}</strong> · {tpl(a.orsec.available_n, { n: fmt.n(r.a) })}
+                    </span>
                   </div>
-                  {r.e !== null && total > 0 && (
+                  {total > 0 && (
                     <div className="mt-1.5">
                       <ProgressBar value={(r.e / total) * 100} fill="bg-accent-fill" />
                     </div>
@@ -160,6 +156,14 @@ export default function OrsecPage() {
                 </li>
               );
             })}
+            {b.convoys && (
+              <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span className="min-w-0 text-[13px] text-fg">{a.orsec.convoys}</span>
+                <span className="text-[13px] tabular-nums text-fg-2">
+                  <strong className="font-semibold text-fg">{tpl(a.orsec.en_route_n, { n: fmt.n(b.convoys.enRoute) })}</strong> · {tpl(a.orsec.planned_n, { n: fmt.n(b.convoys.planned) })}
+                </span>
+              </li>
+            )}
           </ul>
         </Panel>
 

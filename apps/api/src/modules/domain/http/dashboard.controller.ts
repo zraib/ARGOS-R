@@ -16,6 +16,7 @@ import { DomainService } from "@/modules/domain/domain.service";
 import { CatalogService } from "@/modules/domain/catalog.service";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
+import { feedReach } from "@/modules/domain/feed-reach";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
@@ -67,10 +68,15 @@ export class DashboardController {
 
   @Get("feed")
   @ApiReturns("FeedItem", { array: true })
-  @RequirePermission("dashboard:view")
-  @ApiOperation({ summary: "Fil des événements" })
-  feed() {
-    return this.domain.listFeed();
+  @RequirePermission("incidents:view")
+  @ApiOperation({
+    summary: "Fil des événements, du plus récent au plus ancien.",
+    description:
+      "Chaque compte lit ce qui touche les incidents qu'il voit, les moyens qui les servent et les décisions nationales " +
+      "(ADR 0076). Un compte civil ne lit pas les lignes sur un moyen militaire que le PC FAR ne lui a pas montré.",
+  })
+  feed(@CurrentUser() user: AuthUser) {
+    return this.domain.listFeed(feedReach(user, this.domain, this.visibility, this.means));
   }
 
   @Get("reference")

@@ -10,6 +10,16 @@ describe("initiales d'avatar", () => {
     expect(initials("Cdt. H. Alami")).toBe("HA");
     expect(initials("Lt-Col. S. Amrani")).toBe("SA");
   });
+  it("un grade ou un titre en toutes lettres non plus", () => {
+    const attendu = {
+      "Colonel-major Adil Berrami": "AB", "Colonel Tarik Mansouri": "TM", "Lt-Colonel Mehdi Kettani": "MK", "Lieutenant-Colonel Mehdi Kettani": "MK",
+      "Médecin-Cdt Nadia Zerouali": "NZ", "Général de Division Omar Alami": "OA", "Commissaire divisionnaire Nabil Chraibi": "NC",
+      "Administratrice générale Amina Naciri": "AN", "Ingénieure en chef Leila Berrada": "LB", "Attachée de presse Imane Ouazzani": "IO", "Adjudant-chef Elias Saidi": "ES",
+    };
+    expect(Object.fromEntries(Object.keys(attendu).map((nom) => [nom, initials(nom)]))).toEqual(attendu);
+    // Un nom de famille qui ressemble à un grade reste un nom.
+    expect(initials("Colonel")).toBe("C");
+  });
   it("un seul mot, ou rien d'exploitable : jamais de chaîne vide", () => {
     expect(initials("Zraib")).toBe("Z");
     expect(initials("Cdt.")).toBe("C");

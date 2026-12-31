@@ -973,6 +973,9 @@ plateforme de commandement, une ligne de journal manquante ne se remarque pas.
 `FeedItem.incidentId` a donc été ajouté, et `pushFeed` accepte le rattachement.
 Six sites d'appel seulement : le coût était moindre que celui de l'heuristique.
 
+Le même lien dit qui lit la ligne : le fil de la veille ne rend à chaque compte que
+les événements des incidents qu'il voit ([ADR 0076](adr/0076-chaque-poste-lit-les-evenements-qui-le-concernent.md)).
+
 ### 16.5 Deux défauts corrigés en chemin
 
 **La description était perdue.** L'assistant de création collectait un champ

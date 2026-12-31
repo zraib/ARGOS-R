@@ -25,6 +25,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { itemVisible, navItem, navLabel, type NavKey } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
 import { pointInMorocco } from "@/lib/map/morocco";
+import { feedDot } from "@/lib/feed";
 import { fmtUTC, magClass, quakesLast24h } from "@/app/anticipation/_parts/quakes";
 import { EventTime } from "@/components/ui/EventTime";
 
@@ -265,7 +266,7 @@ export function WatchOverview() {
               <li key={`${e.at ?? e.time}-${i}`} className="flex items-start gap-3 border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
                 <EventTime stack at={e.at} time={e.time} className="w-12 shrink-0 pt-px font-mono text-xs text-fg-3" />
                 {/* La teinte du point vient du serveur avec la ligne : un repère, le texte dit tout. */}
-                <span aria-hidden className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${e.c}`} />
+                <span aria-hidden className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${feedDot(e.c)}`} />
                 {/* Le texte vient du serveur, dans sa langue : il se pose dans son propre sens d'écriture. */}
                 <span dir="auto" className="min-w-0 flex-1 break-words text-[13px] leading-snug text-fg rtl:text-right">{e.txt}</span>
               </li>

@@ -52,6 +52,7 @@ import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCa
 import { SubIncidentWizard } from "@/app/operations/incidents/_parts/SubIncidentWizard";
 import { ScreenLink } from "@/components/ui/ScreenLink";
 import { useOpens } from "@/lib/useNavContext";
+import { feedDot } from "@/lib/feed";
 
 // ============================================================================
 // Tableau de bord d'UNE opération (lot V-3)
@@ -535,7 +536,7 @@ export default function IncidentDashboardPage() {
                   <li key={`${e.at ?? e.time}-${k}`} className="relative flex items-start gap-3 pb-3 last:pb-0">
                     {/* Le trait relie les événements ; la pastille garde la couleur d'état posée par le serveur. */}
                     {k < timeline.length - 1 && <span aria-hidden className="absolute bottom-0 start-[3px] top-3 w-px bg-line" />}
-                    <span aria-hidden className={`relative mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ${e.c}`} />
+                    <span aria-hidden className={`relative mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full ${feedDot(e.c)}`} />
                     <EventTime stack at={e.at} time={e.time} className="w-12 shrink-0 pt-px font-mono text-xs text-fg-3" />
                     <span dir="auto" className="min-w-0 flex-1 break-words text-sm leading-snug text-fg [text-align:match-parent]">{e.txt}</span>
                   </li>

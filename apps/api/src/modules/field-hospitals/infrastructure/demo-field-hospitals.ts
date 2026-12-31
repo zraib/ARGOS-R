@@ -11,6 +11,7 @@
 // Chaque fiche porte `seeded: true` : passer à `SEED_DEMO_DATA=off` retire ce
 // qui en reste, et garde celles des opérateurs.
 // ============================================================================
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import { SEED_INCIDENTS } from "@/modules/domain/seed.data";
 import type { FieldEvent, FieldHospitalRecord, FieldKind, FieldState, FieldStatus } from "@/modules/field-hospitals/domain/field-hospital";
 import type { CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
@@ -23,7 +24,7 @@ interface Person {
   byName: string;
 }
 
-const LOGISTIQUE: Person = { by: "demo-logistique", byName: "Cdt. H. Alaoui" };
+const LOGISTIQUE: Person = { by: "demo-logistique", byName: DEMO_PEOPLE.farLogistique };
 const SANTE: Person = { by: "demo-sante", byName: "Dr. L. Benjelloun" };
 
 type DemoField = [hid: string, nom: string, cap: number, occ: number, statut: FieldStatus, kind: FieldKind, ll: [number, number], hoursAfter: number, who: Person, specialties: CareSpecialty[]];

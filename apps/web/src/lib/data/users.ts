@@ -12,6 +12,10 @@ import type { NavKey } from "@/lib/nav";
 /** Un grade abrégé en tête d'un nom : « Cdt. », « Lt-Col. » (plusieurs lettres, puis un point). */
 const GRADE_ABREGE = /^[A-Za-zÀ-ÿ-]{2,}\.$/;
 
+/** Un grade ou un titre en toutes lettres : « Colonel-major », « Médecin-Cdt », « Commissaire divisionnaire ». */
+const GRADE_ENTIER =
+  /^(?:(?:(?:sous-)?lieutenant|(?:lt|lieutenant)-colonel|caporal|sergent|adjudant|capitaine|commandant|colonel)(?:-(?:chef|major))?|médecin-\S+|général(?: de (?:brigade|division|corps d'armée))?|commissaire(?: (?:divisionnaire|principale?))?|administrat(?:eur|rice)(?: générale?)?|ingénieure?(?: (?:principale?|en chef))?|attachée? de presse)\s+(?=\S)/i;
+
 /**
  * Nom précédé du grade. Un nom qui porte déjà le sien (« Cdt. H. Alami ») reste
  * tel quel : l'annuaire affichait « Commandant Cdt. H. Alami ».
@@ -22,12 +26,12 @@ export function nomAvecGrade(u: { nom: string; grade?: string | null }): string 
 }
 
 /**
- * Initiales pour l'avatar (2 lettres). Un grade abrégé en tête (« Cdt. »,
- * « Lt-Col. » : plusieurs lettres suivies d'un point) n'est pas un prénom et
- * ne compte pas : « Lt-Col. S. Amrani » → « SA », « Mohammed Zraib » → « MZ ».
+ * Initiales pour l'avatar (2 lettres). Un grade en tête, abrégé (« Lt-Col. »)
+ * ou entier (« Colonel-major »), n'est pas un prénom et ne compte pas :
+ * « Lt-Col. S. Amrani » → « SA », « Colonel Tarik Mansouri » → « TM ».
  */
 export function initials(nom: string): string {
-  const mots = nom.trim().split(/\s+/).filter(Boolean);
+  const mots = nom.trim().replace(GRADE_ENTIER, "").split(/\s+/).filter(Boolean);
   const sansGrade = mots.length > 1 && GRADE_ABREGE.test(mots[0]) ? mots.slice(1) : mots;
   const lettres = sansGrade
     .map((m) => m.replace(/^[^A-Za-zÀ-ÿ]+/, "")[0] ?? "")

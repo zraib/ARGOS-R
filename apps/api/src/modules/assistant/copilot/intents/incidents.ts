@@ -41,7 +41,7 @@ export function sitrep(_q: string, ctx: AiContext): AiAnswer {
       : `1. SITUATION : niveau d'alerte ${b.planLevel} ; aucune opération active.`,
     ...tete.map((i) => `   • ${i.id} — ${i.titre} (${INCIDENT_PLACE[i.id] ?? i.region}) · gravité ${SEV_LABEL[i.sev] ?? i.sev} · ${ST_LABEL[i.st] ?? i.st}`),
     actifs.length > tete.length ? `   … et ${actifs.length - tete.length} autre(s).` : "",
-    `2. BILAN HUMAIN : ${tollText(c)}${c.rescued === null ? "" : `, ${c.rescued} secourus`}.`,
+    `2. BILAN HUMAIN : ${tollText(c)}.`,
     `3. MOYENS : ${b.units.engaged} unité(s) déployée(s), ${b.units.available} prête(s) ; effectifs déclarés engagés : ${b.personnel.engaged}.`,
     `4. SANTÉ & ABRIS : charge hospitalière ${orsecValue(b.hospitalLoad, " %")} ; ${b.sheltersActive} abri(s) ouvert(s).`,
     ctx.movements.length
@@ -56,7 +56,6 @@ export function sitrep(_q: string, ctx: AiContext): AiAnswer {
     incidents: tete.map(incidentRow),
     stats: {
       dead: c.dead, injured: c.injured, missing: c.missing,
-      ...(c.rescued === null ? {} : { rescued: c.rescued }),
       unitsDeployed: b.units.engaged, unitsReady: b.units.available,
     },
   };
@@ -202,7 +201,6 @@ export function incidentConcise(q: string, ctx: AiContext, kind: IncSubIntent): 
       text = `${header} · Coordonnées [${target.ll[1].toFixed(3)}, ${target.ll[0].toFixed(3)}] (région ${target.region}${target.adresse ? ` · ${target.adresse}` : ""}).`;
       break;
     case "casualties":
-      // rescued n'existe PAS sur Incident.casualties (seulement sur DashStats.casualties résumé).
       if (cas) text = `${header} · Bilan humain : ${tollText(tollOf(target.type, cas), " · ")}.`;
       else text = `${header} · Aucun bilan humain saisi à ce stade (incident ${target.type}, ${st}).`;
       break;
@@ -361,7 +359,7 @@ export function casualtiesSummary(q: string, ctx: AiContext): AiAnswer {
     return {
       intent: "casualties_summary",
       layer1: `bilan humain ciblé sur ${target.id} (${place})`,
-      text: `BILAN HUMAIN · ${target.id} — ${target.titre} (${place})\n${tollText(c, "\n")}\n\nBilan consolidé du poste — ${tollText(b)}, secourus ${orsecValue(b.rescued)}.`,
+      text: `BILAN HUMAIN · ${target.id} — ${target.titre} (${place})\n${tollText(c, "\n")}\n\nBilan consolidé du poste — ${tollText(b)}.`,
       stats: { dead: c.dead, injured: c.injured, infected: c.infected, contaminated: c.contaminated, missing: c.missing },
       incidents: [incidentRow(target)],
       suggestions: suggestionsForIncident(target),
@@ -377,11 +375,11 @@ export function casualtiesSummary(q: string, ctx: AiContext): AiAnswer {
       layer1: "bilan humain agrégé : ORSEC + somme des incidents déclarants + détail par incident",
       text: [
         "BILAN HUMAIN GLOBAL (sources croisées)",
-        `Bilan consolidé du poste : ${tollText(b, " · ")} · secourus ${orsecValue(b.rescued)}`,
+        `Bilan consolidé du poste : ${tollText(b, " · ")}`,
         `Somme des incidents (${withCas.length} incidents rapportent un bilan) : ${tollText(sum, " · ")}`,
         ...withCasIncidents.slice(0, 6).map((i) => `  • ${i.id} — ${i.region} : ${tollText(tollOf(i.type, i.casualties))}`),
       ].join("\n"),
-      stats: { dead: b.dead, injured: b.injured, infected: b.infected, contaminated: b.contaminated, missing: b.missing, ...(b.rescued === null ? {} : { rescued: b.rescued }) },
+      stats: { dead: b.dead, injured: b.injured, infected: b.infected, contaminated: b.contaminated, missing: b.missing },
       incidents: withCas.slice(0, 8),
       suggestions: lastInc
         ? [

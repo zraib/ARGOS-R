@@ -96,9 +96,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "missing": {
         "type": "number"
       },
-      "rescued": {
-        "type": "number"
-      },
       "unitsReady": {
         "type": "number"
       },
@@ -595,9 +592,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           },
           "contaminated": {
             "type": "number"
-          },
-          "rescued": {
-            "type": "number"
           }
         },
         "required": [
@@ -1063,17 +1057,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "nullable": true,
             "description": "Part des incidents clos (%) ; `null` sans incident."
           },
-          "util": {
+          "unitsDeployed": {
             "type": "number",
             "nullable": true,
-            "description": "Utilisation globale des moyens (%). Personnel et véhicules non suivis : `null`."
+            "description": "Part des unités déployées (%) ; `null` sans unité."
           }
         },
         "required": [
           "avgResponse",
           "evacAdmit",
           "closedRate",
-          "util"
+          "unitsDeployed"
         ]
       },
       "samples": {
@@ -1084,13 +1078,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           },
           "evacAdmit": {
             "type": "number"
+          },
+          "units": {
+            "type": "number"
           }
         },
         "required": [
           "avgResponse",
-          "evacAdmit"
+          "evacAdmit",
+          "units"
         ],
-        "description": "Nombre de mesures derrière les deux délais moyens."
+        "description": "Ce qu'il y a derrière les indicateurs : nombre de mesures des deux délais, nombre d'unités enregistrées."
       },
       "windowDays": {
         "type": "number",
@@ -4911,7 +4909,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "description": "Instant de l'événement (ISO) — absent des lignes écrites avant ce champ."
       },
       "c": {
-        "type": "string"
+        "type": "string",
+        "enum": [
+          "bg-blue-500",
+          "bg-danger-500",
+          "bg-gray-400",
+          "bg-green-500",
+          "bg-or-500",
+          "bg-rdia-500",
+          "bg-sky-500",
+          "bg-slate-500"
+        ]
       },
       "txt": {
         "type": "string"
