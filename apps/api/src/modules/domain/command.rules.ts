@@ -189,6 +189,30 @@ export function seatOut(inc: WithCommand, matricule: string): IncidentCommand | 
   return { ...command, far: { ...command.far!, seats: without(command.far!.seats) }, ...(command.tactical ? { tactical } : {}) };
 }
 
+/** La fonction que tient cet officier, et le PC tactique où il la tient. */
+export function seatHeld(inc: WithCommand, matricule: string): { seat: CommandSeat; post?: TacticalPost } | undefined {
+  if (!farActive(inc)) return undefined;
+  const of = (seats: CommandSeat[]) => seats.find((s) => s.matricule === matricule);
+  const far = of(inc.command!.far!.seats);
+  if (far) return { seat: far };
+  const post = inc.command!.tactical?.find((t) => of(t.seats));
+  return post && { seat: of(post.seats)!, post };
+}
+
+/** Un officier en remplace un autre : même fonction, même PC, sans que le poste reste vide entre les deux. */
+export function seatSwap(inc: WithCommand, matricule: string, next: CommandSeat): IncidentCommand {
+  requireOpen(inc);
+  if (!seatHeld(inc, matricule)) throw new CommandInputError("Ce compte ne tient aucune fonction d'un PC : retirez-le, puis désignez l'autre.");
+  if (seatHeld(inc, next.matricule)) throw new CommandStateError(`${next.name} tient déjà une fonction sur ${inc.id}.`);
+  const swap = (seats: CommandSeat[]) => seats.map((s) => (s.matricule === matricule ? next : s));
+  const command = inc.command!;
+  return {
+    ...command,
+    far: { ...command.far!, seats: swap(command.far!.seats) },
+    ...(command.tactical ? { tactical: command.tactical.map((t) => ({ ...t, seats: swap(t.seats) })) } : {}),
+  };
+}
+
 export function proposeClosure(inc: WithCommand, a: CommandAct): IncidentClosure {
   requireOpen(inc);
   if (inc.closure?.proposed) throw new CommandStateError(`La clôture de ${inc.id} est déjà proposée.`);

@@ -505,6 +505,7 @@ export const CONDUITE_AR: ConduiteDict = {
     remind: "تذكير",
     remind_named: "تذكير المسؤول عن {name}",
     reminded: "ذكّره {name} ({when})",
+    remind_again: "يمكن إرسال تذكير جديد عند {at}.",
     remind_failed: "لم يُرسل التذكير. أعد المحاولة.",
     never: "لم يُرفع أي تقرير",
     overdue_min: "{n} د",

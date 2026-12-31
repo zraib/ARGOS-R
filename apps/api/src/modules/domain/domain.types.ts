@@ -292,6 +292,8 @@ export interface MissingSitrepView extends MissingSitrep {
 
 export interface SitrepReminder {
   at: string;
+  /** À partir de quand l'entité peut être relancée de nouveau (ISO 8601). */
+  againAt: string;
   byName: string;
 }
 

@@ -203,6 +203,19 @@ export const DISPOSITIF_EN: DispositifDict = {
     done: "{name} joins the operation.",
     check: "Choose an account",
   },
+  relieve: {
+    title: "Withdraw an officer",
+    who: "Who takes over?",
+    who_hint: "The replacement holds the position as soon as you confirm. Both officers are alerted.",
+    nobody: "Nobody for now",
+    loses: "{name} will no longer see {ids}.",
+    no_chief: "Without a replacement, this CP has no chief until you appoint one.",
+    vacant: "Without a replacement, the position stays vacant.",
+    next: "Replacement",
+    submit: "Withdraw",
+    submit_replace: "Replace",
+    replaced: "{name} takes over the position.",
+  },
 
   employ: {
     button: "Employ",
@@ -395,10 +408,15 @@ export const DISPOSITIF_EN: DispositifDict = {
   },
 
   notice: {
+    engaged: "{name} engages you on the operation",
     command: {
       requested: "{name} asks for the military command",
       activated: "FAR CP activated by {name}",
       tactical_installed: "Tactical CP installed by {name}",
+      designated: "{name} appoints you: {role}",
+      relieved: "{name} withdraws you from the operation",
+      joined: "{who} takes a position: {role}",
+      left: "{who} leaves a vacant position: {role}",
       end_proposed: "{name} proposes to end the FAR CP",
       ended: "FAR CP ended by {name}",
       handed_over: "FAR CP ended by {name}: the operational CP takes over the operation",

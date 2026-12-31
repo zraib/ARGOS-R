@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useArgos, useModules, useDict } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -11,6 +12,7 @@ import { Pill } from "@/components/ui/Pill";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { TOLL_KEYS, type TollKey } from "@/lib/casualties";
+import { entrerPleinEcran } from "@/lib/kiosque";
 import { buildOrsecBoard } from "@/lib/orsec";
 import { loadState } from "@/app/anticipation/_parts/load";
 import { Notice } from "@/app/administration/_parts/AdminUI";
@@ -38,11 +40,21 @@ const TOLL_TILE: Record<TollKey, { icon: string; tint: "danger" | "amber" | "gra
   missing: { icon: UI_ICONS.search, tint: "gray" },
 };
 
-/** Bascule le plein écran du navigateur (mode « grand écran » de la salle de crise). */
-function toggleFullscreen() {
-  if (typeof document === "undefined") return;
-  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-  else void document.documentElement.requestFullscreen?.().catch(() => {});
+/** Le tableau seul sur le mur de la salle de crise : ni menus ni saisie, tout en plus grand. Échap en sort. */
+function Mur({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return createPortal(
+    <div data-mur className="fixed inset-x-0 bottom-0 top-[var(--bandeau)] z-[80] overflow-y-auto bg-app p-6 font-sans text-fg" style={{ zoom: 1.25 }}>
+      {children}
+    </div>,
+    document.body,
+  );
 }
 
 /**
@@ -63,15 +75,19 @@ export default function OrsecPage() {
   const shelters = useArgos((s) => s.shelters);
   // Sans le droit de lire les mouvements, la ligne des convois se tait.
   const movements = useArgos((s) => (s.transportBoard ? s.movements : null));
-  const board = useArgos((s) => s.orsecBoard);
+  const tenu = useArgos((s) => s.orsecBoard);
   const orsecStatus = useArgos((s) => s.orsecStatus);
   const loadOrsec = useArgos((s) => s.loadOrsec);
   const permissions = useArgos((s) => s.permissions);
+  const [mur, setMur] = useState(false);
+  const fermer = useCallback(() => setMur(false), []);
   // Relu à l'ouverture et quand les droits du rôle arrivent ou changent ; les
   // autres postes le font relire par le flux temps réel.
   useEffect(() => {
     void loadOrsec();
   }, [loadOrsec, permissions]);
+  // Sur le mur, le tableau se lit : aucun geste n'y est proposé.
+  const board = useMemo(() => (tenu && mur ? { ...tenu, canRecord: false, canManage: false, canOrganise: false } : tenu), [tenu, mur]);
   const b = useMemo(
     () => buildOrsecBoard({ alertLevel, dashStats, incidents, units, hospitals, shelters, movements, board }),
     [alertLevel, dashStats, incidents, units, hospitals, shelters, movements, board],
@@ -88,7 +104,7 @@ export default function OrsecPage() {
     { label: t.kpi_pers, e: b.personnel.engaged, a: b.personnel.available, hint: m.orsec.personnel_hint },
   ];
 
-  return (
+  const tableau = (
     <div className="flex flex-col gap-4">
       {/* État du plan — le niveau est celui que sert `/alert-level`. */}
       {/* Le bloc du niveau garde une largeur plancher : en dessous, l'activation
@@ -112,11 +128,14 @@ export default function OrsecPage() {
         <button
           type="button"
           className="btn-secondaire ms-auto min-h-[36px] px-3 text-[13px] max-lg:min-h-[44px]"
-          title={a.orsec.fullscreen_hint}
-          onClick={toggleFullscreen}
+          title={mur ? undefined : a.orsec.wall_hint}
+          onClick={() => {
+            if (!mur) void entrerPleinEcran();
+            setMur(!mur);
+          }}
         >
-          <Icon path={UI_ICONS.expand} size={15} />
-          {m.orsec.big_screen}
+          <Icon path={mur ? UI_ICONS.close : UI_ICONS.expand} size={15} />
+          {mur ? a.orsec.wall_exit : m.orsec.big_screen}
         </button>
       </section>
 
@@ -236,4 +255,6 @@ export default function OrsecPage() {
       )}
     </div>
   );
+
+  return mur ? <Mur onClose={fermer}>{tableau}</Mur> : tableau;
 }

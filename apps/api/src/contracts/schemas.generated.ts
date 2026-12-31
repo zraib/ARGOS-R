@@ -3262,9 +3262,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "closed",
           "closure_proposed",
           "closure_refused",
+          "designated",
           "end_proposed",
           "ended",
           "handed_over",
+          "joined",
+          "left",
+          "relieved",
           "reopened",
           "requested",
           "tactical_installed"
@@ -3282,6 +3286,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "note": {
         "type": "string",
         "description": "Ce qu'a écrit celui qui a fait le geste, ou la zone d'un PC tactique."
+      },
+      "seat": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ],
+        "description": "Une fonction change de mains : laquelle, et l'officier qui la prend ou la laisse."
       },
       "id": {
         "type": "string"
@@ -4259,6 +4279,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "changed": {
         "type": "boolean",
         "description": "`false` quand le compte était déjà sur cette opération (geste sans effet)."
+      },
+      "successor": {
+        "type": "string",
+        "description": "Celui qui a repris la fonction du même geste."
       }
     },
     "required": [
@@ -14361,12 +14385,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at": {
         "type": "string"
       },
+      "againAt": {
+        "type": "string",
+        "description": "À partir de quand l'entité peut être relancée de nouveau (ISO 8601)."
+      },
       "byName": {
         "type": "string"
       }
     },
     "required": [
       "at",
+      "againAt",
       "byName"
     ]
   },

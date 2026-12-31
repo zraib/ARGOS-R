@@ -43,6 +43,7 @@ export type CommandActKind = (typeof COMMAND_ACTS)[number];
 export type CommandWindow =
   | { kind: "activate" | "tactical" | CommandActKind; incidentId: string }
   | { kind: "seat"; incidentId: string; roles: readonly Role[]; postId?: string }
+  | { kind: "relieve"; incidentId: string; matricule: string; name: string; role?: Role }
   | { kind: "employ"; incidentId: string; unitId: string }
   | { kind: "signal" }
   | { kind: "decide"; signalId: string }

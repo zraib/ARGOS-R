@@ -29,7 +29,7 @@ import { MICRO, SEV_ORDER, STATUSES, FilterSpec } from "@/app/operations/inciden
 import { ColumnFilter } from "@/app/operations/incidents/_parts/ColumnFilter";
 import { DetailsModal } from "@/app/operations/incidents/_parts/DetailsModal";
 import { SubIncidentTree } from "@/app/operations/incidents/_parts/SubIncidentTree";
-import { SubIncidentWizard } from "@/app/operations/incidents/_parts/SubIncidentWizard";
+import { SubIncidentWindow } from "@/app/operations/incidents/_parts/SubIncidentWindow";
 import { DecisionsStrip } from "@/components/command/DecisionsStrip";
 import { SignalButton } from "@/components/command/SignalButton";
 import { SignalsRegister } from "@/components/command/SignalsRegister";
@@ -94,7 +94,7 @@ function IncidentsRegister() {
   const [expanded, setExpanded] = useState<string[]>([]);
   // Ajout d'un sous-incident : modale SÉPARÉE (pas imbriquée dans la modale de détails).
   /** La fenêtre d'un sous-incident : à ajouter, ou à corriger (`sub`). */
-  const [subFor, setSubFor] = useState<{ incident: Incident; sub?: SubIncident } | null>(null);
+  const [subFor, setSubFor] = useState<{ incident: Incident; sub?: SubIncident; remove?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   // Suppression définitive : la modale porte le code de confirmation (N-5).
   const [deletePrompt, setDeletePrompt] = useState<Incident | null>(null);
@@ -497,7 +497,7 @@ function IncidentsRegister() {
                     {isOpen && (
                       <tr className="border-b border-line/60 bg-surface-2 last:border-b-0">
                         <td colSpan={8} className="px-4 pb-3 pt-0">
-                          <SubIncidentTree incident={i} onAddSub={() => setSubFor({ incident: i })} onEditSub={(sub) => setSubFor({ incident: i, sub })} />
+                          <SubIncidentTree incident={i} onAddSub={() => setSubFor({ incident: i })} onEditSub={(sub) => setSubFor({ incident: i, sub })} onRemoveSub={(sub) => setSubFor({ incident: i, sub, remove: true })} />
                         </td>
                       </tr>
                     )}
@@ -547,7 +547,7 @@ function IncidentsRegister() {
                     <div className="flex items-center gap-0.5">{rowActions(i)}</div>
                   </div>
 
-                  {isOpen && <SubIncidentTree incident={i} onAddSub={() => setSubFor({ incident: i })} onEditSub={(sub) => setSubFor({ incident: i, sub })} />}
+                  {isOpen && <SubIncidentTree incident={i} onAddSub={() => setSubFor({ incident: i })} onEditSub={(sub) => setSubFor({ incident: i, sub })} onRemoveSub={(sub) => setSubFor({ incident: i, sub, remove: true })} />}
                 </li>
               );
             })}
@@ -559,8 +559,8 @@ function IncidentsRegister() {
 
       {/* Détails masqués tant que la modale d'ajout de sous-incident est ouverte : une seule modale à la fois (pas d'imbrication). */}
       {victimsFor && <VictimsModal incident={victimsFor} onClose={() => setVictimsFor(null)} />}
-      {viewInc && !subFor && !victimsFor && <DetailsModal incident={viewInc} onClose={() => setViewInc(null)} onMap={mapOpen ? toMap : undefined} onVictims={(inc) => setVictimsFor(inc)} onEdit={canEdit ? (inc) => { openWizardEdit(inc); setViewInc(null); } : undefined} onSub={(incident, sub) => setSubFor({ incident, sub })} />}
-      {subFor && <SubIncidentWizard {...subFor} onClose={() => setSubFor(null)} />}
+      {viewInc && !subFor && !victimsFor && <DetailsModal incident={viewInc} onClose={() => setViewInc(null)} onMap={mapOpen ? toMap : undefined} onVictims={(inc) => setVictimsFor(inc)} onEdit={canEdit ? (inc) => { openWizardEdit(inc); setViewInc(null); } : undefined} onSub={(incident, sub, remove) => setSubFor({ incident, sub, remove })} />}
+      {subFor && <SubIncidentWindow {...subFor} onClose={() => setSubFor(null)} />}
       {deletePrompt && (
         <DeleteIncidentModal
           incident={deletePrompt}

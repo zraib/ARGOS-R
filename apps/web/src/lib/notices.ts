@@ -7,6 +7,7 @@ import type { ModulesDict } from "@/lib/i18n/modules";
 import { tpl } from "@/lib/i18n/format";
 import { nrbcFamilyLabel } from "@/lib/helpers";
 import type { NeedLevel } from "@/lib/data/dispatch";
+import type { Role } from "@/lib/roles";
 import type { Lang, MyEntity, Notice } from "@/lib/types";
 
 /** Les alertes que l'opérateur n'a pas encore ouvertes. */
@@ -47,7 +48,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "bons" | "exercice" | "deces">): NoticeText {
+export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, "moyens" | "operations" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces" | "bons" | "exercice" | "deces" | "roles">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -71,7 +72,12 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
     case "means_overdue":
       return { title: n.label, what: tpl(m.demandes.notice.overdue, { at: m.demandes.at[n.level as NeedLevel] ?? "", min: n.minutes }) };
     case "command":
-      return { title: n.titre, what: tpl(m.dispositif.notice.command[n.step], { name: n.byName }), detail: n.note };
+      if (n.step === "designated" && !n.seat) return { title: n.titre, what: tpl(m.dispositif.notice.engaged, { name: n.byName }) };
+      return {
+        title: n.titre,
+        what: tpl(m.dispositif.notice.command[n.step], { name: n.byName, who: n.seat?.name ?? "", role: n.seat ? (m.roles[n.seat.role as Role] ?? "") : "" }),
+        detail: n.note,
+      };
     case "signal":
       return { title: n.titre, what: tpl(m.dispositif.notice.signal[n.step], { name: n.byName }), detail: n.step === "received" ? n.region : n.note };
     case "bed": {

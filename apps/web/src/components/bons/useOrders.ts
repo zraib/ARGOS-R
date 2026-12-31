@@ -10,7 +10,13 @@ import { byDeadline, type WorkOrder } from "@/lib/workorders";
 /** Les bons que ce compte suit, ou ceux d'une unité : relus à chaque pas, les plus pressés d'abord. */
 export function useOrders(unitId?: string): Reading<WorkOrder[]> {
   const turn = useArgos((s) => s.ordersTurn);
-  const reading = useReading<WorkOrder[]>(unitId ?? "", (id) => api.getOrders(id ? { unitId: id } : {}), turn);
+  // La fiche d'une unité s'ouvre aussi à qui ne lit pas les bons : la question n'est alors pas posée.
+  const reads = useReadsOrders();
+  const reading = useReading<WorkOrder[]>(
+    `${reads}|${unitId ?? ""}`,
+    () => (reads ? api.getOrders(unitId ? { unitId } : {}) : Promise.resolve({ response: new Response(null, { status: 403 }) })),
+    turn,
+  );
   const data = useMemo(() => reading.data && [...reading.data].sort(byDeadline), [reading.data]);
   return { ...reading, data };
 }

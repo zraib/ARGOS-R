@@ -349,8 +349,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** `seat` : le poste à tenir, et le PC tactique à compléter, quand on les précise. */
     deployPost: (id: string, matricule: string, seat: { role?: string; postId?: string } = {}) =>
       client.POST("/api/incidents/{id}/deployments", { params: { path: { id } }, body: { matricule, ...seat } }),
-    withdrawPost: (id: string, matricule: string) =>
-      client.DELETE("/api/incidents/{id}/deployments/{matricule}", { params: { path: { id, matricule } } }),
+    withdrawPost: (id: string, matricule: string, successor?: string) =>
+      client.DELETE("/api/incidents/{id}/deployments/{matricule}", { params: { path: { id, matricule }, query: successor ? { successor } : {} } }),
 
     /** Partager un moyen militaire avec les civils d'un incident, ou ne plus le partager (ADR 0041). */
     shareMeans: (id: string, kind: MeansShareKind, means: string) =>

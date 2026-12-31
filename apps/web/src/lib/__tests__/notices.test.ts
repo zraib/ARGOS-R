@@ -4,6 +4,7 @@ import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
 import { ORDRES_FR } from "@/lib/i18n/areas/ordres.fr";
 import { BONS_FR } from "@/lib/i18n/areas/bons.fr";
 import { DECES_FR } from "@/lib/i18n/areas/deces.fr";
+import { FR_MODULES } from "@/lib/i18n/modules.fr";
 import { COMMS_FR } from "@/lib/i18n/areas/comms.fr";
 import { CONDUITE_FR } from "@/lib/i18n/areas/conduite.fr";
 import { EVACUATION_FR } from "@/lib/i18n/areas/evacuation.fr";
@@ -18,7 +19,7 @@ import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeEntity, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { MyEntity, Notice } from "@/lib/types";
 
-const AREAS = { bons: BONS_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR };
+const AREAS = { bons: BONS_FR, deces: DECES_FR, operations: OPERATIONS_FR, moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, communiques: COMMUNIQUES_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR, comms: COMMS_FR, traces: TRACES_FR, exercice: EXERCICE_FR, roles: FR_MODULES.roles };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
 
 describe("alertes adressées", () => {
@@ -48,6 +49,15 @@ describe("alertes adressées", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "order" as const, missionId: "M-0004", incidentId: "INC-1", unitId: "U3", unit: "7e RA", byName: "Gén. A. Berrami" };
     expect(dit({ ...base, step: "impeded", note: "Panne" })).toEqual({ title: "7e RA", what: "Empêchement signalé · Gén. A. Berrami · Panne", detail: "INC-1" });
     expect(dit({ ...base, step: "taken", note: "INC-9" }).what).toBe("Change d'incident · Gén. A. Berrami l'affecte à INC-9");
+  });
+  it("une fonction qui change de mains dit laquelle, à celui qui la prend et à son chef", () => {
+    const dit = (n: Notice) => noticeText(n, FR_DICT, "fr", AREAS).what;
+    const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "command" as const, incidentId: "INC-1", titre: "Séisme", byName: "A. Berrami" };
+    const seat = { name: "R. Benjelloun", role: "far_chef" };
+    expect(dit({ ...base, step: "designated", seat })).toBe("A. Berrami vous désigne\u00a0: PC FAR · Chef PC");
+    expect(dit({ ...base, step: "designated" })).toBe("A. Berrami vous engage sur l'opération");
+    expect(dit({ ...base, step: "relieved" })).toBe("A. Berrami vous retire de l'opération");
+    expect(dit({ ...base, step: "left", seat })).toBe("R. Benjelloun laisse une fonction à pourvoir\u00a0: PC FAR · Chef PC");
   });
   it("un danger identifié dit la substance dans la langue du poste, et la distance à tenir", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "hazard" as const, incidentId: "INC-1", titre: "Fuite au port", byName: "Cdt H. Amrani" };

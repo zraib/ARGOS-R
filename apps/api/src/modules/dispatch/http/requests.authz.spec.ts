@@ -166,7 +166,7 @@ describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
   });
 
   it("relance : celui qui conduit alerte le responsable, une fois ; elle s'efface au compte rendu (ADR 0075)", async () => {
-    type Late = { entityId: string; holders: string[]; reminder?: { byName: string } };
+    type Late = { entityId: string; holders: string[]; reminder?: { byName: string; againAt: string } };
     const morgue = await auth("resp_morgue", "j.bouzid");
     const retard = async () => ((await base().get("/api/sitreps/missing").set(await far()).expect(200)).body.missing as Late[]).find((m) => m.entityId === "M3");
     const relancer = async (who: Record<string, string>, entityId: string, code: number, entityKind = "morgue") =>
@@ -181,7 +181,9 @@ describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
     await relancer(await far(), "AB-01", 409, "shelter");
 
     expect(await relancer(await far(), "M3", 200)).toMatchObject({ holders: ["Médecin-Cne Jamal Bouzid"], reminder: { byName: DEMO_PEOPLE.farOperations } });
-    expect((await retard())?.reminder?.byName).toBe(DEMO_PEOPLE.farOperations);
+    const relance = (await retard())!.reminder!;
+    expect(relance.byName).toBe(DEMO_PEOPLE.farOperations);
+    expect(Date.parse(relance.againAt)).toBeGreaterThan(Date.now());
     const avis = (await base().get("/api/comms/notices").set(morgue).expect(200)).body as { kind: string; about?: string[] }[];
     expect(avis[0]).toMatchObject({ kind: "sitrep_due", about: ["M3"] });
     // Un autre poste ne relance pas dans la foulée.

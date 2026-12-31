@@ -210,6 +210,21 @@ export const DISPOSITIF_FR = {
     check: "Choisir un compte",
   },
 
+  /** Retirer un officier du dispositif, et le remplacer du même geste. */
+  relieve: {
+    title: "Retirer un officier",
+    who: "Qui prend sa place ?",
+    who_hint: "Le remplaçant tient la fonction dès que vous validez. Les deux officiers sont prévenus.",
+    nobody: "Personne pour l'instant",
+    loses: "{name} ne verra plus {ids}.",
+    no_chief: "Sans remplaçant, ce PC n'a plus de chef jusqu'à votre prochaine désignation.",
+    vacant: "Sans remplaçant, la fonction reste à pourvoir.",
+    next: "Remplaçant",
+    submit: "Retirer",
+    submit_replace: "Remplacer",
+    replaced: "{name} reprend la fonction.",
+  },
+
   /** La mise en œuvre d'une unité affectée, par le PC tactique. */
   employ: {
     button: "Mettre en œuvre",
@@ -405,10 +420,15 @@ export const DISPOSITIF_FR = {
 
   /** Les alertes de la cloche. */
   notice: {
+    engaged: "{name} vous engage sur l'opération",
     command: {
       requested: "{name} demande le dispositif militaire",
       activated: "PC FAR activé par {name}",
       tactical_installed: "PC tactique installé par {name}",
+      designated: "{name} vous désigne : {role}",
+      relieved: "{name} vous retire de l'opération",
+      joined: "{who} prend une fonction : {role}",
+      left: "{who} laisse une fonction à pourvoir : {role}",
       end_proposed: "{name} propose la fin du PC FAR",
       ended: "PC FAR terminé par {name}",
       handed_over: "PC FAR terminé par {name} : le PC opérationnel reprend l'opération",

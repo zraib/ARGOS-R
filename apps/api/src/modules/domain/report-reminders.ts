@@ -21,6 +21,8 @@ export const REMIND_AGAIN_AFTER_MIN = 10;
 
 type Reminder = { at: string; by: string };
 
+const againAt = (r: Reminder) => Date.parse(r.at) + REMIND_AGAIN_AFTER_MIN * 60_000;
+
 @Injectable()
 export class ReportReminders {
   /** La dernière relance de chaque entité (`nature:identifiant`). */
@@ -43,7 +45,7 @@ export class ReportReminders {
     const late = this.domain.missingSitreps().find((m) => m.entityKind === kind && m.entityId === id);
     if (!late) return null;
     const last = this.reminder(late);
-    if (last && Date.now() - Date.parse(last.at) < REMIND_AGAIN_AFTER_MIN * 60_000) {
+    if (last && Date.now() < againAt(last)) {
       throw new ConflictException(`${late.nom} vient d'être relancé par ${accountName(this.users, last.by)}. Laissez-lui le temps de répondre.`);
     }
     this.sent.set(`${kind}:${id}`, { at: new Date().toISOString(), by });
@@ -64,7 +66,7 @@ export class ReportReminders {
     return {
       ...m,
       holders: this.users.holdersOf(m.entityKind, m.entityId).map((u) => accountName(this.users, u)),
-      ...(last ? { reminder: { at: last.at, byName: accountName(this.users, last.by) } } : {}),
+      ...(last ? { reminder: { at: last.at, againAt: new Date(againAt(last)).toISOString(), byName: accountName(this.users, last.by) } } : {}),
     };
   }
 }

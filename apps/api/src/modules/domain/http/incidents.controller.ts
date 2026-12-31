@@ -444,8 +444,10 @@ export class IncidentsController {
   @ApiReturns("Incident")
   @RequirePermission("subincidents:archive")
   @ApiOperation({ summary: "Détacher un sous-incident (audité)" })
+  @ApiResponse({ status: 409, description: "L'opération est close." })
   removeSubIncident(@Param("id") id: string, @Param("subId") subId: string, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
+    this.assertUnderWay(id);
     const inc = this.domain.removeSubIncident(id, subId);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
     return this.forReader(inc, user);
@@ -563,9 +565,13 @@ export class IncidentsController {
   @ApiReturns("DeploymentChange")
   @RequirePermission("incidents:update")
   @ApiOperation({
-    summary: "Retirer un poste de l'opération.",
-    description: "Le compte perd sa portée : il ne voit plus aucun incident tant qu'il n'est pas redéployé.",
+    summary: "Retirer un poste de l'opération, et le remplacer du même geste.",
+    description:
+      "Le compte perd sa portée : il ne voit plus aucun incident tant qu'il n'est pas redéployé. " +
+      "Avec `successor`, un autre officier reprend aussitôt sa fonction, dans le même PC. Les deux sont prévenus, et leur chef.",
   })
+  @ApiQuery({ name: "successor", required: false, description: "Matricule de celui qui reprend la fonction." })
+  @ApiResponse({ status: 400, description: "Le compte retiré ne tient aucune fonction d'un PC, ou son remplaçant ne tient pas ce poste." })
   @ApiResponse({ status: 404, description: "Incident ou compte inconnu." })
   @ApiResponse({ status: 409, description: "Ce compte n'est pas déployé sur cette opération." })
   withdrawPost(
@@ -573,10 +579,11 @@ export class IncidentsController {
     @Param("matricule") matricule: string,
     @CurrentUser() user: AuthUser,
     @AuditMeta() audit: AuditMetaSetter,
+    @Query("successor") successor?: string,
   ) {
     this.assertCanSee(id, user);
-    const res = this.deployment.withdraw(id, matricule, user.username, user.role);
-    audit({ withdrawn: res.matricule, from: res.incidentId });
+    const res = this.command.relieve(id, matricule, { username: user.username, role: user.role }, successor?.trim() || undefined);
+    audit({ withdrawn: res.matricule, from: res.incidentId, ...(res.successor ? { successor: res.successor } : {}) });
     return res;
   }
 

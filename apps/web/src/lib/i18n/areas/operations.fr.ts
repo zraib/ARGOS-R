@@ -86,6 +86,8 @@ export const OPERATIONS_FR = {
     edited: "Sous-incident corrigé.",
     remove: "Retirer le sous-incident",
     remove_named: "Retirer le sous-incident « {name} »",
+    remove_what: "Ce qui disparaît",
+    remove_hint: "Son type, sa gravité, sa précision, son lieu et son propre bilan. Le bilan de l'incident ne change pas, et ses unités restent sur la fiche de l'incident.",
   },
   // --- le danger d'un incident NRBC : ce que c'est, à quelle distance se tenir (ADR 0065) ---
   hazard: {
