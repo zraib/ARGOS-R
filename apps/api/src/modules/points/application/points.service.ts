@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { Inject, Injectable } from "@nestjs/common";
-import { PointValidationError, publishPoint, type PointInput, type PointsState, type SituationPoint } from "@/modules/points/domain/points";
+import { PointValidationError, publishPoint, readByCivils, type PointInput, type PointsState, type SituationPoint } from "@/modules/points/domain/points";
 import {
   POINT_INCIDENTS,
   POINTS_CLOCK,
@@ -53,13 +53,14 @@ export class PointsService {
 
   publish(input: PointInput, by: PointActor): PointView {
     if (!this.incidents.isOpen(input.incidentId)) throw new PointValidationError(`${input.incidentId} n'est pas une opération ouverte.`);
-    if (input.audience === "civil") {
+    const audience = input.audience === "civil" ? "civil" : "coia";
+    const desk = this.incidents.desk(input.incidentId);
+    if (readByCivils({ audience, ...(desk === "pco" ? { desk } : {}) })) {
       const named = this.incidents.hiddenMeansIn(input.incidentId, [input.situation, input.actions, input.asks].filter(Boolean).join("\n"));
       if (named) throw new PointValidationError(`Les autorités civiles liront ce texte, et il nomme « ${named} ». Dites « une unité militaire », ou partagez ce moyen avec elles sur l'incident.`);
     }
-    const audience = input.audience === "civil" ? "civil" : "coia";
     const author = { by: by.username, byName: this.directory.nameOf(by.username) || by.username, byRole: by.role };
-    const { state, point } = publishPoint(this.state, input, author, this.incidents.figures(input.incidentId, audience), this.clock.now().toISOString());
+    const { state, point } = publishPoint(this.state, input, desk, author, this.incidents.figures(input.incidentId, audience, desk), this.clock.now().toISOString());
     this.state = state;
     this.store.save(state);
     this.incidents.note(point.incidentId, `${point.id} — ${audience === "coia" ? "synthèse au COIA" : "point de situation aux autorités civiles"} (${point.byName})`, audience);

@@ -2,7 +2,7 @@
 // IRIS — ports des points d'opération : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { PointAudience, PointsState, SituationPoint } from "@/modules/points/domain/points";
+import type { PointAudience, PointDesk, PointsState, SituationPoint } from "@/modules/points/domain/points";
 
 export interface PointsStore {
   /** L'état enregistré, ou celui de départ (vide, ou la démonstration). */
@@ -21,8 +21,10 @@ export interface PointActor {
 export interface PointIncidents {
   /** Ouverte : ni close, ni archivée. */
   isOpen(incidentId: string): boolean;
-  /** Ses chiffres à cette heure. Les autorités civiles ne lisent pas le nombre d'unités engagées. */
-  figures(incidentId: string, audience: PointAudience): Record<string, number>;
+  /** Qui la conduit : un PC FAR, ou le PC opérationnel tant qu'il n'y en a pas. */
+  desk(incidentId: string): PointDesk;
+  /** Ses chiffres à cette heure. Ce que les civils lisent ne compte ni les unités militaires, ni leurs pertes. */
+  figures(incidentId: string, audience: PointAudience, desk: PointDesk): Record<string, number>;
   /** Le moyen militaire que ce texte nomme et que les autorités civiles de cette opération ne voient pas. */
   hiddenMeansIn(incidentId: string, text: string): string | undefined;
   note(incidentId: string, line: string, audience: PointAudience): void;

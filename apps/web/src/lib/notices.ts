@@ -79,7 +79,7 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
     case "sitrep":
       return { title: n.nom, what: [m.points.notice.sitrep[n.state], n.byName, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
     case "point":
-      return { title: n.titre, what: [m.points.notice.point[n.audience], m.points.state[n.state], n.byName].join(" · "), detail: n.incidentId };
+      return { title: n.titre, what: [(n.desk === "pco" ? m.points.notice.point_pco : m.points.notice.point)[n.audience], m.points.state[n.state], n.byName].join(" · "), detail: n.incidentId };
     case "relative":
       return { title: n.sought, what: tpl(m.familles.notice[n.step], { state: m.familles.trace.state[n.state], place: n.place }), detail: n.incidentId };
     case "release":

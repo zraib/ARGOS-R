@@ -1,5 +1,5 @@
 // ============================================================================
-// IRIS — les points d'une opération, écrits par le PC FAR (ADR 0047)
+// IRIS — les points d'une opération, écrits par le PC qui la conduit (ADR 0047)
 //
 // Les responsables rendent compte au PC tactique et au PC FAR. Le PC FAR en tire
 // deux écrits, et chacun a son lecteur :
@@ -7,6 +7,10 @@
 //   synthèse            pour le COIA, avec les besoins et les moyens engagés ;
 //   point de situation  pour les autorités civiles, sans nommer un moyen
 //                       militaire qu'on ne leur a pas partagé.
+//
+// Tant qu'aucun PC FAR ne conduit l'opération, le PC opérationnel les écrit : le
+// COIA y lit de quoi décider, et les civils relisent ce qu'ils lui ont dit
+// (ADR 0064).
 //
 // Publié, un point est numéroté et figé, avec les chiffres de l'heure.
 // Domaine pur : ni NestJS, ni HTTP, ni horloge.
@@ -17,6 +21,9 @@ export type PointAudience = (typeof POINT_AUDIENCES)[number];
 
 export const POINT_STATES = ["nominal", "strained", "overwhelmed"] as const;
 export type PointState = (typeof POINT_STATES)[number];
+
+/** Le PC qui conduit l'opération, et qui en écrit les points. */
+export type PointDesk = "far" | "pco";
 
 export const POINT_LIMITS = { situation: 2000, line: 800, items: 5000 } as const;
 
@@ -36,6 +43,8 @@ export interface SituationPoint {
   nextAt?: string;
   /** Les chiffres d'IRIS à cette heure-là. */
   figures: Record<string, number>;
+  /** Écrit par le PC opérationnel, aucun PC FAR ne conduisant l'opération. */
+  desk?: "pco";
   by: string;
   byName: string;
   byRole: string;
@@ -74,7 +83,7 @@ export function emptyPointsState(): PointsState {
 }
 
 /** Publie un point. Rien ne se corrige ensuite : le suivant dit ce qui a changé. */
-export function publishPoint(state: PointsState, input: PointInput, author: PointAuthor, figures: Record<string, number>, now: string): { state: PointsState; point: SituationPoint } {
+export function publishPoint(state: PointsState, input: PointInput, desk: PointDesk, author: PointAuthor, figures: Record<string, number>, now: string): { state: PointsState; point: SituationPoint } {
   if (!POINT_AUDIENCES.includes(input.audience as PointAudience)) throw new PointValidationError("Dites à qui ce point s'adresse : au COIA ou aux autorités civiles.");
   if (!POINT_STATES.includes(input.state as PointState)) throw new PointValidationError("Dites où en est l'opération.");
   const situation = text(input.situation, POINT_LIMITS.situation);
@@ -94,10 +103,16 @@ export function publishPoint(state: PointsState, input: PointInput, author: Poin
     ...(asks ? { asks } : {}),
     ...(input.nextAt ? { nextAt: new Date(input.nextAt).toISOString() } : {}),
     figures,
+    ...(desk === "pco" ? { desk } : {}),
     ...author,
     at: now,
   };
   return { state: { items: [point, ...state.items].slice(0, POINT_LIMITS.items), seq: number }, point };
+}
+
+/** Les autorités civiles lisent ce point : il leur est destiné, ou leur PC l'a écrit. */
+export function readByCivils(point: Pick<SituationPoint, "audience" | "desk">): boolean {
+  return point.audience === "civil" || point.desk === "pco";
 }
 
 /** Relit un état enregistré ; ce qui n'a pas la forme d'un point est laissé de côté. */

@@ -57,6 +57,7 @@ describe("alertes adressées", () => {
     const dit = (x: Notice) => noticeText(x, FR_DICT, AREAS);
     expect(dit({ ...base, kind: "sitrep", sitrepId: "SIT-0007", nom: "HMC d'Amizmiz", state: "overwhelmed", note: "Six lits" })).toEqual({ title: "HMC d'Amizmiz", what: "Compte rendu : entité débordée · Cdt B. Haddad · Six lits", detail: "INC-1" });
     expect(dit({ ...base, kind: "point", pointId: "PS-0003", titre: "Séisme", audience: "civil", state: "strained" }).what).toBe("Point de situation du PC FAR · Tendue · Cdt B. Haddad");
+    expect(dit({ ...base, kind: "point", pointId: "PS-0004", titre: "Séisme", audience: "coia", state: "strained", desk: "pco" }).what).toBe("Synthèse du PC opérationnel · Tendue · Cdt B. Haddad");
   });
   it("un lit demandé dit la victime, l'établissement et qui répond ; un refus nomme le suivant", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "bed" as const, victimId: "TV-3", tag: "T-1003", color: "red" as const, site: "HMI Marrakech", byName: "Cdt Z. Lahlou" };

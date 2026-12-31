@@ -55,6 +55,10 @@ requête ─▶ JwtAuthGuard ─▶ PermissionsGuard ─▶ ScopeGuard ─▶ co
   `@Public`. Une garde par défaut qui laisse passer les routes muettes est un
   trou qui se rouvre à chaque ajout de route ; ce test le referme.
 
+- Le **corps d'une demande** est relu contre le contrat (`common/pipes/api.pipe.ts`) :
+  un champ inconnu est refusé, et un `null` aussi, sauf là où le contrat le dit
+  « nullable ». Un champ facultatif s'omet.
+
 Source : `apps/api/src/common/guards/`, `apps/api/src/shared/permissions.ts`.
 
 ## 2. Authentification
@@ -197,8 +201,11 @@ et parcs, et lit ceux de l'autre.
 
 Un point de situation du PC FAR aux autorités civiles passe le même filtre à
 l'écriture : `POST /api/points` refuse un texte qui nomme un moyen militaire non
-partagé. La synthèse destinée au COIA n'est pas servie à un compte civil
-([ADR 0047](adr/0047-le-compte-rendu-monte-le-point-redescend.md)).
+partagé. La synthèse d'un PC FAR au COIA n'est pas servie à un compte civil
+([ADR 0047](adr/0047-le-compte-rendu-monte-le-point-redescend.md)). Celle du PC
+opérationnel, écrite tant qu'aucun PC FAR ne conduit, l'est : elle ne compte que les
+unités civiles et tait les pertes militaires
+([ADR 0064](adr/0064-le-pc-qui-conduit-ecrit-le-point.md)).
 
 ### Gestes à deux
 
@@ -419,11 +426,14 @@ protège rien. La protection reste l'`@RequirePermission` côté API.
 
 Toutes les mutations sont journalisées par un intercepteur global. Le journal
 est **append-only** et **chaîné** : chaque entrée intègre l'empreinte de la
-précédente, ce qui rend toute altération détectable.
+précédente, ce qui rend toute altération détectable. Les inscriptions se
+suivent une à une : deux gestes du même instant ont deux rangs
+(`audit.service.spec.ts`).
 
-- Lecture : `GET /api/audit` (`audit:log:read`)
-- Vérification d'intégrité : `GET /api/audit/verify` (`audit:log:verify`)
-- Consultable dans l'écran `/parametres` (Super Administrateur).
+- Lecture : `GET /api/audit` (`audit:view`)
+- Vérification d'intégrité : `GET /api/audit/verify` (`audit:view`)
+- Consultable dans l'écran `/parametres` par l'Administrateur et le Super
+  Administrateur (réponse 82).
 
 Deux routes portent un **signal**, pas un acte, et restent hors du journal
 (`@SkipAudit()`, lu par `AuditInterceptor`) : « en train d'écrire »

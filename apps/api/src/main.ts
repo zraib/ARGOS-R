@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import type { NextFunction, Request, Response } from "express";
-import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ConfigService } from "@nestjs/config";
@@ -8,6 +7,7 @@ import { SwaggerModule } from "@nestjs/swagger";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "@/app.module";
 import { useDatabaseForState } from "@/common/dev-store";
+import { ApiPipe } from "@/common/pipes/api.pipe";
 import configuration from "@/config/configuration";
 import { connectDatabase } from "@/db/connect";
 import { exerciseProxy, EXERCISE_PREFIX } from "@/modules/exercises/infrastructure/world.proxy";
@@ -43,7 +43,7 @@ async function bootstrap() {
     if (req.method === "GET") res.setHeader("Cache-Control", "private, no-cache");
     next();
   });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+  app.useGlobalPipes(new ApiPipe());
   // CORS : liste stricte en production. En mode dev, on accepte AUSSI les
   // origines du réseau privé (localhost, 192.168.x, 10.x, 172.16-31.x, *.local)
   // pour pouvoir tester depuis un téléphone du LAN — sinon le préflight repart

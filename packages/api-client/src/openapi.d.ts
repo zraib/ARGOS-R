@@ -4074,7 +4074,7 @@ export interface paths {
         put?: never;
         /**
          * Publier une synthèse au COIA ou un point de situation aux autorités civiles
-         * @description Écrit par le PC FAR pour l'opération qu'il conduit. Numéroté et figé avec les chiffres de l'heure ; ceux à qui il s'adresse sont alertés.
+         * @description Écrit par le PC FAR pour l'opération qu'il conduit ou, tant qu'il n'y en a pas, par le PC opérationnel de la région. Numéroté et figé avec les chiffres de l'heure ; ceux à qui il s'adresse sont alertés.
          */
         post: operations["PointsController_publish"];
         delete?: never;
@@ -11188,7 +11188,7 @@ export interface components {
             /** @description Nappe d'AXE sous le seuil de vent : la carte la trace en tireté, ce n'est pas un périmètre. */
             lowWind: boolean;
         };
-        /** @description Le PC FAR a publié une synthèse (COIA) ou un point de situation (autorités civiles). */
+        /** @description Le PC qui conduit a publié une synthèse (COIA) ou un point de situation (autorités civiles). */
         PointNotice: {
             /** @enum {string} */
             kind: "point";
@@ -11199,6 +11199,11 @@ export interface components {
             audience: "civil" | "coia";
             /** @enum {string} */
             state: "nominal" | "overwhelmed" | "strained";
+            /**
+             * @description Publié par le PC opérationnel, aucun PC FAR ne conduisant l'opération (ADR 0064).
+             * @enum {string}
+             */
+            desk?: "pco";
             byName: string;
             id: string;
             /** @description ISO 8601. */
@@ -11237,6 +11242,11 @@ export interface components {
             figures: {
                 [key: string]: number;
             };
+            /**
+             * @description Écrit par le PC opérationnel, aucun PC FAR ne conduisant l'opération.
+             * @enum {string}
+             */
+            desk?: "pco";
         };
         PointsBoardView: {
             /** @description Du plus récent au plus ancien. */
@@ -12519,6 +12529,8 @@ export interface components {
             name: string;
             /** @enum {string} */
             state: "active" | "lifted" | "planned";
+            /** @enum {string} */
+            desk: "far" | "pco" | "pct";
             /** @description Du plus ancien au plus récent. */
             steps: components["schemas"]["TracingStep"][];
             /** @enum {string} */
@@ -12529,8 +12541,6 @@ export interface components {
             radiusM?: number;
             /** @description La route suivie entre les points de passage, quand elle est connue. */
             line?: components["schemas"]["LngLat"][];
-            /** @enum {string} */
-            desk: "far" | "pco" | "pct";
         };
         TracingsBoardView: {
             /** @description Du plus récent au plus ancien. */

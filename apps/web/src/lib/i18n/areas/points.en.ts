@@ -8,10 +8,11 @@ export const POINTS_EN: PointsDict = {
   write: "Write an update",
   all: "All updates",
   empty: "No update published.",
-  empty_hint: "From the reports, the FAR CP writes a summary for the COIA and a situation update for the civil authorities.",
+  empty_hint: "From the reports, the FAR CP writes a summary for the COIA and a situation update for the civil authorities. Until there is a FAR CP, the operational CP writes them.",
   empty_mine: "You have not published any update on this operation yet.",
   audience: { coia: "Summary for the COIA", civil: "Update for the civil authorities" },
   audience_hint: { coia: "With needs and committed means", civil: "Interior, Wali and operational CP, without unshared military means" },
+  audience_hint_pco: { coia: "What you hold and what is missing, so it can decide on a FAR CP", civil: "Interior, Wali and operational CP of the region" },
   state: { nominal: "Under control", strained: "Strained", overwhelmed: "Overwhelmed" },
   state_hint: { nominal: "The means are sufficient", strained: "Holding, with little margin", overwhelmed: "Reinforcement needed" },
   figure: { dead: "Dead", injured: "Injured", contaminated: "Contaminated", infected: "Infected", missing: "Missing", sheltered: "People sheltered", military_dead: "Military dead", military_injured: "Military injured", military_missing: "Military missing", units: "Units committed" },
@@ -28,7 +29,7 @@ export const POINTS_EN: PointsDict = {
   filter_all: "All",
 
   modal_title: "Write an update",
-  modal_eyebrow: "FAR CP · {id}",
+  modal_eyebrow: { far: "FAR CP · {id}", pco: "Operational CP · {id}" },
   step_who: "For whom",
   step_who_hint: "The COIA and the civil authorities do not read the same text.",
   incident: "Operation",
@@ -42,6 +43,7 @@ export const POINTS_EN: PointsDict = {
   situation_ph: "What is happening, in three sentences",
   actions_ph: "What the units are doing right now",
   asks_ph: { coia: "Example: a second field hospital", civil: "Example: keep the RN10 clear for convoys" },
+  asks_ph_pco: { coia: "Example: a heavy rescue detachment and a field hospital", civil: "Example: open a second shelter in the commune" },
   step_next: "Next update",
   delay: { "30": "30 min", "60": "1 h", "120": "2 h", "240": "4 h", "0": "No time given" },
   check_who: "The recipient",
@@ -56,6 +58,7 @@ export const POINTS_EN: PointsDict = {
   notice: {
     sitrep: { nominal: "Report: all holding", strained: "Report: entity strained", overwhelmed: "Report: entity overwhelmed" },
     point: { coia: "Summary from the FAR CP", civil: "Situation update from the FAR CP" },
+    point_pco: { coia: "Summary from the operational CP", civil: "Situation update from the operational CP" },
     open: "Read",
   },
 };

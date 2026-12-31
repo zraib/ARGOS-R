@@ -20,8 +20,9 @@ export interface AuditVerification {
  * chaîne, détectable par `verify()`. Le stockage est abstrait par un dépôt
  * (in-memory en Phase 0, table PostgreSQL `audit_log` en production).
  *
- * NB : sous forte concurrence, lire `count`/`lastHash` puis `append` doit se
- * faire dans une transaction avec verrou (advisory lock) — à durcir en prod.
+ * Une entrée s'enchaîne à la précédente : deux gestes simultanés s'écrivent l'un
+ * APRÈS l'autre, sans quoi ils prendraient le même rang. Une seule API tient le
+ * journal d'une station ; la file du processus suffit.
  */
 @Injectable()
 export class AuditService {
@@ -32,7 +33,16 @@ export class AuditService {
     return createHash("sha256").update(payload).digest("hex");
   }
 
-  async record(input: AuditInput): Promise<AuditEntry> {
+  private last: Promise<unknown> = Promise.resolve();
+
+  record(input: AuditInput): Promise<AuditEntry> {
+    const entry = this.last.then(() => this.append(input));
+    // Une écriture manquée se signale à celui qui l'a demandée, sans bloquer les suivantes.
+    this.last = entry.catch(() => undefined);
+    return entry;
+  }
+
+  private async append(input: AuditInput): Promise<AuditEntry> {
     const count = await this.repo.count();
     const prevHash = (await this.repo.lastHash()) ?? GENESIS;
     const base: Omit<AuditEntry, "hash"> = {

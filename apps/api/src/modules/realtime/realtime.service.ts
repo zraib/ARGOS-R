@@ -256,7 +256,7 @@ export interface SitrepNotice extends NoticeBase {
   note?: string;
 }
 
-/** Le PC FAR a publié une synthèse (COIA) ou un point de situation (autorités civiles). */
+/** Le PC qui conduit a publié une synthèse (COIA) ou un point de situation (autorités civiles). */
 export interface PointNotice extends NoticeBase {
   kind: "point";
   pointId: string;
@@ -264,6 +264,8 @@ export interface PointNotice extends NoticeBase {
   titre: string;
   audience: "coia" | "civil";
   state: "nominal" | "strained" | "overwhelmed";
+  /** Publié par le PC opérationnel, aucun PC FAR ne conduisant l'opération (ADR 0064). */
+  desk?: "pco";
   byName: string;
 }
 
