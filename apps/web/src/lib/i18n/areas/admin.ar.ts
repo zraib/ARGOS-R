@@ -178,6 +178,10 @@ export const ADMIN_AR: AdminDict = {
   // --- الملف الشخصي ---
   pf_prefs: "تفضيلات العرض",
   pf_prefs_scope: "خاصة بهذا الجهاز",
+  pf_kiosk: "الفتح بملء الشاشة",
+  pf_kiosk_hint: "عند أول إجراء بعد الفتح. إعداد خاص بهذا الجهاز.",
+  pf_kiosk_on: "نعم",
+  pf_kiosk_off: "لا",
   pf_theme: "المظهر",
   pf_theme_light: "فاتح",
   pf_theme_dark: "داكن",

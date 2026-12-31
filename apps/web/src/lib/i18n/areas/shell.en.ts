@@ -28,6 +28,8 @@ export const SHELL_EN: ShellDict = {
   top_search_esc: "Esc",
   top_theme_light: "Switch to light theme",
   top_theme_dark: "Switch to dark theme",
+  top_fullscreen_enter: "Enter full screen",
+  top_fullscreen_exit: "Exit full screen",
   top_skip: "Skip to content",
   top_home: "Back to home",
   top_level_short: "Level {n}",

@@ -11,6 +11,7 @@ import { isActiveIncident } from "@/lib/derive";
 import { NotificationBell } from "@/components/shell/NotificationBell";
 import { LanguageMenu } from "@/components/shell/LanguageMenu";
 import { UserMenu } from "@/components/shell/UserMenu";
+import { FullscreenButton } from "@/components/shell/FullscreenButton";
 import { ScreenSearch } from "@/components/shell/ScreenSearch";
 import { HOME_HREF, SECTIONS, areaEntryHref, areaForPath, areaLabel, areaVisible, moduleEnabled } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
@@ -161,6 +162,7 @@ export function TopBar() {
         <button onClick={toggleTheme} aria-label={themeLabel} title={themeLabel} className={`${iconButton} max-sm:hidden`}>
           <Icon path={dark ? UI_ICONS.sun : UI_ICONS.moon} size={18} />
         </button>
+        <FullscreenButton className={`${iconButton} max-sm:hidden`} />
         <UserMenu />
       </div>
     </header>

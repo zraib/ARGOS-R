@@ -195,6 +195,7 @@ calcule sur les tuiles d'altitude de la station et reste disponible.
 | Mettre à jour depuis un nouveau paquet | remplacer `images\` puis `.\scripts\install.ps1` (le `.env` est conservé) |
 | Montrer la station à distance, le temps d'une démonstration | `.\scripts\tunnel.ps1` (§ 10, ADR 0013) |
 | Joindre la station depuis le réseau ou Internet, en HTTPS | `.env` : `COMPOSE_FILE=…compose.https.yml` et `STATION_NAMES`, ou `…compose.letsencrypt.yml`, puis `docker compose up -d` (§ 11) |
+| Ouvrir IRIS en plein écran sur un poste | `.\kiosque\iris-kiosque.ps1 -Adresse http://<station>` pose le raccourci « IRIS » (`-Demarrage` : avec la session ; `-Verrouille` : kiosque strict). macOS et Linux : `./kiosque/iris-kiosque.sh http://<station>` |
 | Journaux | `docker compose logs -f api` (ou `web`, `tiles`, `routing`, `proxy`) |
 | Sauvegarder (base + instantané + pièces jointes) | `.\scripts\backup.ps1 -Dest D:\sauvegardes\iris` |
 | Restaurer | `.\scripts\restore.ps1 -Stamp 20260914-103000 -Source D:\sauvegardes\iris` |
