@@ -630,8 +630,8 @@ conséquences :
 
 ### 14.5 Observer, conduire
 
-`strategic` (état-major général et COIA) et `place_arme` lisent la situation et
-n'écrivent rien : ils observent. Le Wali, lui, dirige le PC opérationnel
+`place_arme` lit la situation et n'écrit rien. `strategic` (état-major général
+et COIA) lit tout le pays ; son seul geste est de déclencher ou lever l'ORSEC. Le Wali, lui, dirige le PC opérationnel
 lui-même : il clôt un incident, met un plan en vigueur, déclenche l'ORSEC, donne
 un ordre et valide un rapport dans sa région.
 Le détail par rôle est dans [Rôles et droits](roles-et-droits.md).

@@ -53,13 +53,13 @@ describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
 describe("Organisation ORSEC — qui peut quoi", () => {
   const qui = (permission: Parameters<typeof roleHasPermission>[1]): Role[] => ROLES.filter((r) => r !== "superadmin" && roleHasPermission(r, permission));
 
-  it("déclarer un incident : l'administration, la Cellule opérations de la région, le chef de PC tactique", () => {
-    expect(qui("incidents:create")).toEqual(["admin", "pco_operations", "pct_chef"]);
-    expect(qui("incidents:archive")).toEqual(["admin", "wali", "pco_secretariat", "pco_operations"]);
+  it("déclarer un incident : l'administration, la Cellule opérations de la région, les chefs du PC tactique et du PC FAR", () => {
+    expect(qui("incidents:create")).toEqual(["admin", "pco_operations", "pct_chef", "far_chef"]);
+    expect(qui("incidents:archive")).toEqual(["admin", "wali", "pco_secretariat", "pco_operations", "far_chef"]);
   });
 
-  it("déclencher ou lever ORSEC : le Wali et son Secrétariat Général, personne d'autre", () => {
-    expect(qui("orsec:update")).toEqual(["wali", "pco_secretariat"]);
+  it("déclencher ou lever ORSEC : le Wali et son Secrétariat Général, l'état-major général, le chef du PC FAR", () => {
+    expect(qui("orsec:update")).toEqual(["strategic", "wali", "pco_secretariat", "far_chef"]);
   });
 
   it("le Wali dirige le PC opérationnel lui-même : il clôt, met un plan en vigueur, ordonne ; il ne déclare ni n'engage", () => {

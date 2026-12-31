@@ -263,12 +263,12 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   dash_morgue: { admin: ALL, ...a(V, AUTORITES, CELLULES, ["resp_hospital", "resp_field_hospital", "resp_morgue", "resp_mobile_morgue"]) },
   dash_unit: { admin: ALL, ...a(V, AUTORITES, CELLULES, ["resp_unit", "resp_equipment"]) },
   map: { admin: ALL, ...a(V, AUTORITES, CELLULES, RESPONSABLES) },
-  // Déclarer : la Cellule opérations du PC opérationnel et le chef du PC
-  // tactique. Le Secrétariat modifie et archive, il ne déclare pas. LESQUELS
+  // Déclarer : la Cellule opérations du PC opérationnel, le chef du PC tactique
+  // et celui du PC FAR (réponse du commandement). Le Secrétariat modifie et archive, il ne déclare pas. LESQUELS
   // chacun voit est l'affaire du `VisibilityService`.
   incidents: {
     admin: ALL, ...a(V, AUTORITES, CELLULES, RESPONSABLES),
-    pco_operations: ALL, pco_secretariat: "VMR", wali: "VMR", pct_chef: AMV,
+    pco_operations: ALL, pco_secretariat: "VMR", wali: "VMR", pct_chef: AMV, far_chef: ALL,
   },
   subincidents: {
     admin: ALL, ...a(V, AUTORITES, CELLULES),
@@ -338,10 +338,10 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V, wali: V, ...a(V, ["pco_secretariat", "pco_operations", "pct_chef", "pct_securite", "far_chef", "far_planification"], LOGISTIQUES),
     ...a(AMV, ["resp_unit", "pco_technique", "pct_operations", "far_operations"]),
   },
-  // `M` déclenche et lève le plan : la Direction stratégique et le Secrétariat
-  // Général en son nom. `A` consigne une décision dans la main courante.
+  // `M` déclenche et lève le plan : le Wali et le Secrétariat Général en son
+  // nom, l'état-major général et le chef du PC FAR (réponse du commandement). `A` consigne une décision dans la main courante.
   orsec: {
-    admin: V, strategic: V, place_arme: V, ...a(V, CELLULES), ...a(AV, PCO), pct_chef: AV, far_chef: AV,
+    admin: V, strategic: VM, place_arme: V, ...a(V, CELLULES), ...a(AV, PCO), pct_chef: AV, far_chef: AMV,
     wali: AMV, pco_secretariat: AMV,
   },
   // La Cellule technique rédige ; mettre en vigueur et déclencher demandent en

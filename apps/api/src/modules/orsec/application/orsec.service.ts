@@ -47,7 +47,7 @@ export interface OrsecBoardView {
   journalTotal: number;
   /** Le compte peut consigner une décision (`orsec:create`). */
   canRecord: boolean;
-  /** Le compte peut déclencher ou lever le plan, et tenir l'organisation (`orsec:update`). */
+  /** Le compte peut déclencher ou lever le plan (`orsec:update`) ; avec `canRecord`, tenir aussi l'organisation. */
   canManage: boolean;
 }
 

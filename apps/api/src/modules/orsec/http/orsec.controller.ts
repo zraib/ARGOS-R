@@ -2,12 +2,13 @@
 // IRIS — adaptateur HTTP du tableau ORSEC
 //
 // Lire : `orsec:view`. Consigner une décision : `orsec:create`. Déclencher ou
-// lever le plan, tenir l'organigramme et la permanence : `orsec:update`.
+// lever le plan : `orsec:update`. Tenir l'organigramme et la permanence : les
+// deux droits d'écriture ; l'état-major général déclenche sans les tenir.
 // L'auteur est le compte de la session, l'heure celle du serveur. Les
 // écritures sont journalisées par l'intercepteur d'audit global.
 // ============================================================================
 
-import { BadRequestException, Body, ConflictException, Controller, Get, HttpCode, Post, Put } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, HttpCode, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
@@ -24,6 +25,13 @@ function holds(user: AuthUser, permission: Permission): boolean {
 
 function rightsOf(user: AuthUser): OrsecRights {
   return { canRecord: holds(user, "orsec:create"), canManage: holds(user, "orsec:update") };
+}
+
+/** L'organisation se tient par ceux qui consignent ET déclenchent. */
+function organise(user: AuthUser): OrsecRights {
+  const rights = rightsOf(user);
+  if (!rights.canRecord) throw new ForbiddenException("Tenir l'organigramme et la permanence revient à la direction du plan.");
+  return rights;
 }
 
 /** Erreurs du domaine → codes HTTP. */
@@ -65,7 +73,7 @@ export class OrsecController {
   @RequirePermission("orsec:update")
   @ApiOperation({ summary: "Remplacer l'organigramme du commandement (liste complète)" })
   organisation(@Body() dto: PostsDto, @CurrentUser() user: AuthUser): OrsecBoardView {
-    return run(() => this.orsec.setOrganisation(dto.posts, rightsOf(user)));
+    return run(() => this.orsec.setOrganisation(dto.posts, organise(user)));
   }
 
   @Put("duty")
@@ -73,7 +81,7 @@ export class OrsecController {
   @RequirePermission("orsec:update")
   @ApiOperation({ summary: "Remplacer la liste des officiers de permanence (liste complète)" })
   duty(@Body() dto: PostsDto, @CurrentUser() user: AuthUser): OrsecBoardView {
-    return run(() => this.orsec.setDuty(dto.posts, rightsOf(user)));
+    return run(() => this.orsec.setDuty(dto.posts, organise(user)));
   }
 
   @Post("decisions")

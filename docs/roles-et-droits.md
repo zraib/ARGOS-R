@@ -18,19 +18,21 @@ et `apps/api/src/shared/orsec-organisation.ts` (les cellules et leurs attributio
 | Poste | Son travail dans la plateforme |
 | --- | --- |
 | **Wali / Gouverneur** | dirige lui-même le PC opérationnel : déclenche et lève le plan ORSEC, met un plan en vigueur, clôt un incident, donne un ordre, valide un rapport dans sa région |
-| **État-major général et COIA** | suivent tout le pays, sans rien modifier |
+| **État-major général et COIA** | suivent tout le pays en lecture ; ils peuvent déclencher et lever le plan ORSEC |
 | **PC opérationnel**, à la préfecture | conduit la région : le Secrétariat tient la synthèse et déclenche au nom du Wali ; la Cellule opérations déclare et engage ; la Cellule logistique soutient ; la Cellule technique expertise les risques et rédige les plans ; la Cellule communication informe |
 | **PC tactique**, sur place | conduit une opération : le chef décide, les opérations secourent, trient et accueillent, la logistique soutient, la sécurité tient la zone |
-| **PC FAR** | conduit les moyens militaires engagés dans la région, avec sa planification et sa logistique |
+| **PC FAR** | conduit les moyens militaires engagés dans la région ; son chef déclare et clôt un incident et peut déclencher l'ORSEC, avec sa planification et sa logistique |
 | **Responsables d'entité** | tiennent leur hôpital, hôpital de campagne, abri, morgue, morgue mobile, unité ou parc, et lui seul |
 
 Trois règles qui surprennent parfois :
 
 - **Mettre un plan en vigueur** demande le droit sur les plans ET sur ORSEC :
   la Cellule technique rédige, le Wali ou le Secrétariat Général met en vigueur
-  et déclenche.
+  et déclenche. L'état-major général et le chef du PC FAR peuvent aussi
+  déclencher, pas écrire un plan.
 - **Le Secrétariat modifie et archive un incident, il ne le déclare pas** : la
-  déclaration vient de la Cellule opérations ou du chef du PC tactique.
+  déclaration vient de la Cellule opérations, du chef du PC tactique ou du
+  chef du PC FAR.
 - **Personne ne supprime**, sauf le Super Administrateur. Les autres archivent.
 
 ## Les droits, rôle par rôle
@@ -100,7 +102,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Triage de masse | L | · | · | · |
 | Formulaires ICS | L | · | · | L |
 | Évaluation des dommages | L | · | · | L |
-| Tableau ORSEC | L | L | L | L A M |
+| Tableau ORSEC | L | L M | L | L A M |
 | Plans | L | L | L | L M |
 | Personnel | L A M R | · | · | L |
 | Bons de travail | L | · | · | · |
@@ -197,7 +199,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Tableau de bord Morgue | L | L | L | L |
 | Tableau de bord Unité | L | L | L | L |
 | Carte | L | L | L | L |
-| Incident | L | L | L | L |
+| Incident | L A M R | L | L | L |
 | Sous-incidents | L | L | L A M | L |
 | Bilan des victimes | L | L | L A M | L |
 | Hospinet | L | L | L | L A M |
@@ -214,7 +216,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
-| Tableau ORSEC | L A | L | L | L |
+| Tableau ORSEC | L A M | L | L | L |
 | Plans | L | L A M | L | L |
 | Personnel | L | · | L | L A M |
 | Bons de travail | · | · | · | L A M |

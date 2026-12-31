@@ -33,7 +33,8 @@ clôt un incident, met un plan en vigueur, déclenche l'ORSEC, donne un ordre et
 valide un rapport. Déclarer et engager restent le travail des cellules.
 
 **Le rôle « stratégique » est l'état-major général et le COIA** (réponse du
-commandement) : tout le pays en lecture, rien en écriture. Il en prend le nom.
+commandement) : tout le pays en lecture, et un seul geste, déclencher ou lever
+le plan ORSEC. Il en prend le nom.
 
 **Une relève ne demande rien de particulier** (réponse du commandement) : pas de
 passation à signer ; un compte prend la suite, le fil et les listes restent.
@@ -43,9 +44,9 @@ passation à signer ; un compte prend la suite, le fil et les listes restent.
 
 | Geste | Qui |
 | --- | --- |
-| Déclarer un incident | Cellule opérations du PCO, chef du PC tactique |
-| Clore et archiver un incident | Wali, Secrétariat et Cellule opérations du PCO |
-| Déclencher et lever le plan ORSEC | Wali, Secrétariat du PCO (`orsec:update`) |
+| Déclarer un incident | Cellule opérations du PCO, chefs du PC tactique et du PC FAR |
+| Clore et archiver un incident | Wali, Secrétariat et Cellule opérations du PCO, chef du PC FAR |
+| Déclencher et lever le plan ORSEC | Wali, Secrétariat du PCO, état-major général, chef du PC FAR (`orsec:update`) |
 | Rédiger un plan | Cellule technique, Secrétariat, planification du PC FAR |
 | Mettre un plan en vigueur | Wali, Secrétariat (droit sur les plans et sur ORSEC) |
 | Déployer un hôpital de campagne ou une morgue mobile | les trois cellules logistiques (Soutien médical) |

@@ -73,7 +73,7 @@ export function PlanModal({
   const st = STATUS[p.status];
   const editable = contentEditable(p);
   // La planification rédige et soumet ; le Secrétariat Général met en vigueur et
-  // en retire (`orsec:update` en plus). Déclencher revient à lui et au Wali.
+  // en retire (`orsec:update` en plus). Déclencher revient à qui tient ORSEC.
   const passages = register.canEdit ? nextStatuses(p).filter((to) => register.canCommand || (to !== "active" && p.status !== "active")) : [];
   const evenements = [...p.history].reverse();
 

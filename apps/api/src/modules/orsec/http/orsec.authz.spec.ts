@@ -50,9 +50,10 @@ describe("ORSEC — droits et gestes via HTTP", () => {
   });
 
   it("le tableau dit ce que le compte peut faire", async () => {
-    expect((await base().get("/api/orsec").set(await auth("strategic"))).body).toMatchObject({ canRecord: false, canManage: false });
+    expect((await base().get("/api/orsec").set(await auth("strategic"))).body).toMatchObject({ canRecord: false, canManage: true });
+    expect((await base().get("/api/orsec").set(await auth("place_arme"))).body).toMatchObject({ canRecord: false, canManage: false });
     expect((await base().get("/api/orsec").set(await auth("pct_chef"))).body).toMatchObject({ canRecord: true, canManage: false });
-    for (const role of ["wali", "pco_secretariat"]) {
+    for (const role of ["wali", "pco_secretariat", "far_chef"]) {
       expect((await base().get("/api/orsec").set(await auth(role))).body).toMatchObject({ canRecord: true, canManage: true });
     }
   });

@@ -7821,7 +7821,7 @@ export interface components {
             journalTotal: number;
             /** @description Le compte peut consigner une décision (`orsec:create`). */
             canRecord: boolean;
-            /** @description Le compte peut déclencher ou lever le plan, et tenir l'organisation (`orsec:update`). */
+            /** @description Le compte peut déclencher ou lever le plan (`orsec:update`) ; avec `canRecord`, tenir aussi l'organisation. */
             canManage: boolean;
         };
         /** @description Une entrée de la main courante. */
