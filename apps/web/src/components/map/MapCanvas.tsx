@@ -23,7 +23,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { WeatherPopup } from "@/components/flux/WeatherPopup";
-import { nearestCity } from "@/lib/map/cities";
+import { cityName, nearestCity } from "@/lib/map/cities";
 import { demElevation, demZoomFor } from "@/lib/map/canvas/dem";
 import { WX_GRADIENT, WX_T_MAX, WX_T_MIN, wxDays, wxFmtTime } from "@/lib/map/canvas/weather-raster";
 import { ACFT_POLL_MS, ACFT_FRAME_MS } from "@/lib/map/canvas/weather-render";
@@ -65,6 +65,7 @@ import {
   loadNationalSeries,
   loadWorldSeries,
   mountWindCanvas,
+  renameCities,
   setupWeatherLayers,
   sizeWxsCanvas,
   syncCityVisibility,
@@ -856,6 +857,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // --- grilles météo : nationale dense, mondiale, visibilité des couches ---
   // Chacune peut redonner du travail à la boucle d'animation, arrêtée faute
   // de mouvement : elle est relancée (sans effet si rien n'est à animer).
+  useEffect(() => renameCities(wxRt.current, lang), [lang]);
   useEffect(() => {
     loadNationalSeries(wxRt.current, mapRef.current, wxGrid, onWxStep);
     relancerRef.current();
@@ -1020,7 +1022,8 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
                 onClick={() => {
                   // Si le clic tombe dans la zone d'une ville (≤ 35 km), la
                   // pop-up est titrée de son nom plutôt que des coordonnées.
-                  setWxPopup({ ll: ctxMenu.ll, place: nearestCity(ctxMenu.ll[0], ctxMenu.ll[1])?.name ?? null });
+                  const near = nearestCity(ctxMenu.ll[0], ctxMenu.ll[1]);
+                  setWxPopup({ ll: ctxMenu.ll, place: near && cityName(near.name, lang) });
                   setCtxMenu(null);
                 }}
               >

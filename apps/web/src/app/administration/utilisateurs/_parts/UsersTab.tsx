@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Icon } from "@/components/ui/Icon";
@@ -144,24 +145,17 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
     if (code) setCodes((s) => ({ ...s, [u.id]: code }));
   };
 
-  /** Copie un texte dans le presse-papiers (confirmation par toast). */
-  const copyText = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast(m.users.copied_toast);
-    } catch {
-      /* presse-papiers indisponible (permissions navigateur) */
-    }
-  };
-
   /**
    * Copie le mot de passe provisoire d'un compte SANS l'afficher : s'il n'a pas
-   * encore été révélé, il est demandé à l'API à la volée.
+   * encore été révélé, il est demandé à l'API à la volée. Il ne s'affiche que si
+   * ce navigateur ne sait pas copier : il reste à le recopier à la main.
    */
   const copyUserCode = async (u: ApiUser) => {
     const code = codes[u.id] || (await lireCode(u));
     if (!code) return;
-    await copyText(code);
+    const done = await copyText(code);
+    if (!done) setCodes((s) => ({ ...s, [u.id]: code }));
+    showToast(done ? m.users.copied_toast : m.communiques.copy_failed);
   };
 
   // Activer, désactiver : le message de réussite n'est donné que

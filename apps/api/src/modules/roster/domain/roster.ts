@@ -533,19 +533,23 @@ export function removeVehicle(state: RosterState, vehicleId: string): { state: R
 /** Ce qu'on engage : une personne ou un véhicule. */
 export type CardRef = { kind: "person" | "vehicle"; id: string };
 
+/** La disponibilité telle qu'on la dit : un refus ne montre pas le code interne. */
+const MEMBER_WORDS: Record<MemberStatus, string> = { available: "disponible", deployed: "engagé", rest: "au repos", unavailable: "indisponible" };
+const VEHICLE_WORDS: Record<VehicleStatus, string> = { available: "disponible", engaged: "engagé", maintenance: "en entretien", out_of_service: "hors service" };
+
 /** L'état d'une fiche vu par le registre des engagements : peut-elle partir ? */
 export function engageable(state: RosterState, ref: CardRef): { ok: true } | { ok: false; reason: string; missing?: boolean } {
   if (ref.kind === "person") {
     const m = state.members.find((x) => x.id === ref.id);
     if (!m) return { ok: false, reason: `Personne ${ref.id} introuvable.`, missing: true };
     if (m.engagement) return { ok: false, reason: `${m.nom} est déjà engagé(e) sur ${m.engagement.incidentLabel}.` };
-    if (m.status !== "available") return { ok: false, reason: `${m.nom} n'est pas disponible (${m.status}).` };
+    if (m.status !== "available") return { ok: false, reason: `${m.nom} n'est pas disponible (${MEMBER_WORDS[m.status]}).` };
     return { ok: true };
   }
   const v = state.vehicles.find((x) => x.id === ref.id);
   if (!v) return { ok: false, reason: `Véhicule ${ref.id} introuvable.`, missing: true };
   if (v.engagement) return { ok: false, reason: `Le véhicule ${v.plate} est déjà engagé sur ${v.engagement.incidentLabel}.` };
-  if (v.status !== "available") return { ok: false, reason: `Le véhicule ${v.plate} n'est pas disponible (${v.status}).` };
+  if (v.status !== "available") return { ok: false, reason: `Le véhicule ${v.plate} n'est pas disponible (${VEHICLE_WORDS[v.status]}).` };
   return { ok: true };
 }
 

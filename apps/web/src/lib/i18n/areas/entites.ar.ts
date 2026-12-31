@@ -153,9 +153,9 @@ export const ENTITES_AR: EntitesDict = {
     view_engagements: "التكليفات",
     filter_family: "نوع الملجأ",
     family: {
-      tentes: { code: "TENTES", long: "مخيمات الخيام" },
-      dur: { code: "DUR", long: "بنايات صلبة" },
-      hybride: { code: "HYBR", long: "ملاجئ مختلطة" },
+      tentes: { code: "خيام", long: "مخيمات الخيام" },
+      dur: { code: "مبنى", long: "بنايات صلبة" },
+      hybride: { code: "مختلط", long: "ملاجئ مختلطة" },
       unknown: { code: "?", long: "نوع غير مصرح به" },
     },
     group_summary: "{o} مؤوين · {f} أماكن شاغرة",

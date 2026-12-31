@@ -13,7 +13,7 @@
 // un état valide (SRP : l'agrégat est seul responsable de ses invariants).
 // ============================================================================
 
-import { OrderRightError, OrderTransitionError, OrderValidationError } from "@/modules/orders/domain/order-errors";
+import { OrderRightError, OrderTransitionError, OrderValidationError, STATUS_WORDS } from "@/modules/orders/domain/order-errors";
 
 /** Urgence opérationnelle du bon de travail. */
 export const ORDER_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
@@ -212,7 +212,7 @@ export class WorkOrder {
       throw new OrderRightError("Approuver, vérifier ou renvoyer un bon revient à la cellule logistique.");
     }
     if (REQUIRES_ASSIGNEE.includes(next) && this.s.assignee.length === 0) {
-      throw new OrderValidationError(`Passage à « ${next} » impossible : aucun exécutant n'est désigné sur le bon ${this.s.id}.`);
+      throw new OrderValidationError(`Passage à « ${STATUS_WORDS[next]} » impossible : aucun exécutant n'est désigné sur le bon ${this.s.id}.`);
     }
     if (sentBack) this.s.returnReason = requireText(note, "motif du renvoi", MAX_SUBJECT);
     else if (next === "done") delete this.s.returnReason;

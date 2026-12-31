@@ -24,6 +24,16 @@ export class MissionValidationError extends MissionDomainError {
   }
 }
 
+/** L'état d'une mission tel qu'on le dit : un refus ne montre pas le code interne. */
+const STATE_WORDS: Record<MissionState, string> = {
+  issued: "sans réponse",
+  accepted: "reçue",
+  in_progress: "en cours",
+  declined: "refusée",
+  completed: "terminée",
+  cancelled: "annulée",
+};
+
 /** Transition de cycle de vie interdite par la politique du domaine. */
 export class MissionTransitionError extends MissionDomainError {
   constructor(
@@ -31,7 +41,7 @@ export class MissionTransitionError extends MissionDomainError {
     readonly to: MissionState,
     message?: string,
   ) {
-    super(message ?? `Transition interdite : « ${from} » → « ${to} ».`);
+    super(message ?? `Transition interdite : « ${STATE_WORDS[from]} » → « ${STATE_WORDS[to]} ».`);
   }
 }
 

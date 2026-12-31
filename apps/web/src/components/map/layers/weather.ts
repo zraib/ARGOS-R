@@ -11,9 +11,9 @@
 
 import maplibregl from "maplibre-gl";
 import { useArgos } from "@/lib/store";
-import { WX_CITIES } from "@/lib/map/cities";
+import { cityName, WX_CITIES } from "@/lib/map/cities";
 import { MAP_LABEL_BOX } from "@/lib/map/palette";
-import type { WeatherGridSeries } from "@/lib/types";
+import type { Lang, WeatherGridSeries } from "@/lib/types";
 import { wxMercY, WX_T_MIN, WX_LUT, natIdw, natBlend, WXP_LUT, WX_LUT_N, WX_T_MAX } from "@/lib/map/canvas/weather-raster";
 import { WXG_B } from "@/lib/map/canvas/weather-grid";
 import { lngLatOnPlanet } from "@/components/map/parts/surface";
@@ -50,7 +50,9 @@ export class WeatherRuntime {
   cur: Record<"natT" | "natU" | "natV" | "natP" | "wldT" | "wldU" | "wldV" | "wldP", Float32Array | null> = {
     natT: null, natU: null, natV: null, natP: null, wldT: null, wldU: null, wldV: null, wldP: null,
   };
-  cities: { mk: maplibregl.Marker; el: HTMLDivElement; lon: number; lat: number; minZoom: number }[] = [];
+  /** Langue des étiquettes de villes. */
+  lang: Lang = "fr";
+  cities: { name: string; nameEl: HTMLDivElement; mk: maplibregl.Marker; el: HTMLDivElement; lon: number; lat: number; minZoom: number }[] = [];
   anim: { playing: boolean; idx: number; lastInt: number } = { playing: true, idx: 0, lastInt: -2 };
 }
 
@@ -298,6 +300,12 @@ export function stepWxsWind(rt: WeatherRuntime, map: maplibregl.Map | null, dt: 
   }
 }
 
+/** Les étiquettes suivent la langue de l'écran, sans être reconstruites. */
+export function renameCities(rt: WeatherRuntime, lang: Lang) {
+  rt.lang = lang;
+  for (const city of rt.cities) city.nameEl.textContent = cityName(city.name, lang);
+}
+
 // Étiquettes de température AUX VILLES (au-dessus du point) — remplace
 // l'ancienne matrice de chiffres de la grille. Villes nationales visibles au
 // zoom ≥ 4 ; grandes villes mondiales toujours (elles sont clairsemées).
@@ -312,12 +320,12 @@ export function buildCityLabels(rt: WeatherRuntime, map: maplibregl.Map | null) 
     t.style.cssText = "font:700 12.5px/1.1 Inter,system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;";
     const n = document.createElement("div");
     n.style.cssText = "font:600 9px/1.35 Inter,system-ui,sans-serif;color:rgba(255,255,255,.86);white-space:nowrap;";
-    n.textContent = name;
+    n.textContent = cityName(name, rt.lang);
     root.append(t, n);
     const m = new maplibregl.Marker({ element: root, anchor: "bottom", offset: [0, -2] }).setLngLat([lon, lat]).addTo(map);
     // L'étiquette se lit par son texte (température, ville) : le nom générique que le moteur pose sur tout marqueur est retiré.
     root.removeAttribute("aria-label");
-    rt.cities.push({ mk: m, el: t, lon, lat, minZoom });
+    rt.cities.push({ name, nameEl: n, mk: m, el: t, lon, lat, minZoom });
   };
   for (const city of WX_CITIES) mkCity(city.name, city.lon, city.lat, city.minZoom);
   applyWxStep(rt, Math.max(0, rt.anim.lastInt));

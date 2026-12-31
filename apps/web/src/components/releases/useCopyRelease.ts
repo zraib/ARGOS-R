@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { copyText } from "@/lib/clipboard";
 import { releaseText, type ReleaseView } from "@/lib/releases";
 import { useArgos, useModules } from "@/lib/store";
 
@@ -12,14 +13,10 @@ export function useCopyRelease(release: ReleaseView) {
   const showToast = useArgos((s) => s.showToast);
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(exercise ? `${word.toUpperCase()} — ${word.toUpperCase()} — ${word.toUpperCase()}\n\n${releaseText(release)}` : releaseText(release));
-      setCopied(true);
-      showToast(c.done_toast.copied);
-    } catch {
-      // Hors HTTPS, ou refusé par le navigateur.
-      showToast(c.copy_failed);
-    }
+    const banner = word.toUpperCase();
+    const done = await copyText(exercise ? `${banner} — ${banner} — ${banner}\n\n${releaseText(release)}` : releaseText(release));
+    setCopied(done);
+    showToast(done ? c.done_toast.copied : c.copy_failed);
   };
   return { copy, copied };
 }
