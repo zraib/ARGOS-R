@@ -49,7 +49,7 @@ import {
 } from "@/shared/responsibilities";
 import { type Arme, rankTitle } from "@/shared/armes";
 import type { ScopeResolver } from "@/common/ports/scope-resolver.port";
-import type { LeadCandidate } from "@/shared/leads";
+import { type LeadCandidate, leadLabel } from "@/shared/leads";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { SerialWriter } from "@/common/serial-writer";
 import { IAM_STORE, type IamSnapshot, type IamStore } from "@/modules/iam/iam.store";
@@ -357,8 +357,20 @@ const DEMO_ARMES: Readonly<Record<string, Arme>> = {
   "r.benjelloun": "blindes", "s.lamrani": "transmissions", "a.ziani": "genie", "h.mernissi": "infanterie",
   "n.zerouali": "sante", "r.tahiri": "intendance", "j.bouzid": "sante", "a.sefrioui": "sante", "l.bennis": "sante", "e.saidi": "materiel", "s.moutaouakil": "sante",
 };
-/** Un compte de démonstration d'avant l'arme la reçoit ; celle qu'un administrateur a posée ou retirée reste. */
-const withArme = (u: ManagedUser): ManagedUser => (u.arme === undefined && u.createdBy === "système" && DEMO_ARMES[u.matricule] ? { ...u, arme: DEMO_ARMES[u.matricule] } : u);
+/** Les premiers comptes de démonstration n'avaient qu'un grade abrégé et une initiale : l'ancien nom, puis prénom, nom, arme. */
+const DEMO_ANCIENS: Readonly<Record<string, readonly [string, string, string, Arme]>> = {
+  "h.alami": ["Cdt. H. Alami", "Hicham", "Alami", "transmissions"],
+  "y.tazi": ["Cne. Y. Tazi", "Yassine", "Tazi", "infanterie"],
+  "n.fassi": ["Lt. N. Fassi", "Nizar", "Fassi", "parachutistes"],
+  "s.bennani": ["Cdt. S. Bennani", "Saad", "Bennani", "genie"],
+  "r.idrissi": ["Cne. R. Idrissi", "Rayan", "Idrissi", "blindes"],
+};
+/** Un compte de démonstration d'avant l'arme ou le nom complet les reçoit ; ce qu'un administrateur a changé reste. */
+const completer = (u: ManagedUser): ManagedUser => {
+  const ancien = DEMO_ANCIENS[u.matricule];
+  if (ancien && u.nom === ancien[0]) return { ...u, prenom: u.prenom ?? ancien[1], nom: ancien[2], arme: u.arme ?? ancien[3] };
+  return u.arme === undefined && u.createdBy === "système" && DEMO_ARMES[u.matricule] ? { ...u, arme: DEMO_ARMES[u.matricule] } : u;
+};
 
 @Injectable()
 export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationShutdown {
@@ -366,11 +378,11 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     // Compte fondateur : code initial remis hors-bande (voir `founderInitialCode`),
     // mot de passe personnel OBLIGATOIRE au 1er login — aucun passe-partout.
     { id: "u-benjelloun", matricule: "m.zraib", nom: "Zraib", prenom: "Mohammed", grade: "Commandant", roles: ["superadmin"], passwordChanged: false, tempPassword: DEV_FOUNDER_CODE, activatedByAdmin: true, disabled: false, online: false, builtin: true, createdBy: "système", createdAt: "2026-01-04T08:00:00Z", lastLogin: null },
-    { id: "u-alami", matricule: "h.alami", nom: "Cdt. H. Alami", grade: "Commandant", roles: ["admin"], passwordChanged: true, password: "scrypt$16384$1s0JG1NuVeAEwerY1RQAqA==$c9dbS7Lbm7UDIC1n2ZXBL16ao/G+MFOuCLOK7d78liM=", tempPassword: null, activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-02-11T09:20:00Z", lastLogin: "2026-07-13T18:40:00Z" },
-    { id: "u-tazi", matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["pct_operations"], passwordChanged: true, password: "scrypt$16384$ioFs7w2kCfzyNx6ducv+hg==$ZEtL9fePu5hyUcw/fTXxRytMHJE8rf0QlOIealBdb1Q=", tempPassword: null, activatedByAdmin: false, disabled: false, online: true, createdBy: "h.alami", createdAt: "2026-03-02T14:05:00Z", lastLogin: "2026-07-14T00:10:00Z" },
-    { id: "u-fassi", matricule: "n.fassi", nom: "Lt. N. Fassi", grade: "Lieutenant", roles: ["resp_unit"], assignments: { unit: "U3" }, passwordChanged: false, tempPassword: "A7X2-K9D3", activatedByAdmin: false, disabled: false, online: false, createdBy: "h.alami", createdAt: "2026-07-12T11:30:00Z", lastLogin: null },
-    { id: "u-bennani", matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant", roles: ["pct_chef", "pct_operations", "resp_unit"], assignments: { unit: "U2" }, passwordChanged: false, tempPassword: "Q4M8-P2L6", activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-13T16:45:00Z", lastLogin: null },
-    { id: "u-idrissi", matricule: "r.idrissi", nom: "Cne. R. Idrissi", grade: "Capitaine", roles: ["strategic"], passwordChanged: false, tempPassword: "Z9C1-H5R7", activatedByAdmin: true, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-10T10:15:00Z", lastLogin: null },
+    { id: "u-alami", matricule: "h.alami", nom: "Alami", prenom: "Hicham", arme: "transmissions", grade: "Commandant", roles: ["admin"], passwordChanged: true, password: "scrypt$16384$1s0JG1NuVeAEwerY1RQAqA==$c9dbS7Lbm7UDIC1n2ZXBL16ao/G+MFOuCLOK7d78liM=", tempPassword: null, activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-02-11T09:20:00Z", lastLogin: "2026-07-13T18:40:00Z" },
+    { id: "u-tazi", matricule: "y.tazi", nom: "Tazi", prenom: "Yassine", arme: "infanterie", grade: "Capitaine", roles: ["pct_operations"], passwordChanged: true, password: "scrypt$16384$ioFs7w2kCfzyNx6ducv+hg==$ZEtL9fePu5hyUcw/fTXxRytMHJE8rf0QlOIealBdb1Q=", tempPassword: null, activatedByAdmin: false, disabled: false, online: true, createdBy: "h.alami", createdAt: "2026-03-02T14:05:00Z", lastLogin: "2026-07-14T00:10:00Z" },
+    { id: "u-fassi", matricule: "n.fassi", nom: "Fassi", prenom: "Nizar", arme: "parachutistes", grade: "Lieutenant", roles: ["resp_unit"], assignments: { unit: "U3" }, passwordChanged: false, tempPassword: "A7X2-K9D3", activatedByAdmin: false, disabled: false, online: false, createdBy: "h.alami", createdAt: "2026-07-12T11:30:00Z", lastLogin: null },
+    { id: "u-bennani", matricule: "s.bennani", nom: "Bennani", prenom: "Saad", arme: "genie", grade: "Commandant", roles: ["pct_chef", "pct_operations", "resp_unit"], assignments: { unit: "U2" }, passwordChanged: false, tempPassword: "Q4M8-P2L6", activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-13T16:45:00Z", lastLogin: null },
+    { id: "u-idrissi", matricule: "r.idrissi", nom: "Idrissi", prenom: "Rayan", arme: "blindes", grade: "Capitaine", roles: ["strategic"], passwordChanged: false, tempPassword: "Z9C1-H5R7", activatedByAdmin: true, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-10T10:15:00Z", lastLogin: null },
 
     // --- comptes de DÉMONSTRATION des portées (lot V-4) ---------------------
     // Sans eux, éprouver la doctrine de visibilité imposait de créer trois
@@ -405,7 +417,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
     })),
     { id: "u-resp-h2", matricule: "s.moutaouakil", nom: "Moutaouakil", prenom: "Salma", grade: "Médecin-Cdt", roles: ["resp_hospital"], assignments: { hospital: "H2" }, passwordChanged: false, tempPassword: "HOSP-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
-  ] satisfies ManagedUser[]).map(withArme);
+  ] satisfies ManagedUser[]).map(completer);
 
   private roleFeatures = defaultRoleFeatures();
   /** Ouvertures de modules déjà portées par la matrice : une matrice neuve les a toutes. */
@@ -510,7 +522,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
         return [...new Set(out)];
       };
       const seeded = [...this.users];
-      this.users.splice(0, this.users.length, ...snap.users.map((u) => withArme({ ...u, roles: migrate(u.roles), online: false })));
+      this.users.splice(0, this.users.length, ...snap.users.map((u) => completer({ ...u, roles: migrate(u.roles), online: false })));
 
       // Mots de passe encore EN CLAIR (instantané écrit avant le hachage) :
       // remplacés par leur empreinte, puis l'instantané est réécrit plus bas.
@@ -834,7 +846,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       );
       if (titulaire) {
         throw new ConflictException(
-          `La région « ${region} » a déjà un ${ROLE_LABELS[role]} : ${displayName(titulaire)} (${titulaire.matricule}).`,
+          `La région « ${region} » a déjà un ${ROLE_LABELS[role]} : ${leadLabel({ nom: displayName(titulaire), grade: rankTitle(titulaire) })} (${titulaire.matricule}).`,
         );
       }
     }

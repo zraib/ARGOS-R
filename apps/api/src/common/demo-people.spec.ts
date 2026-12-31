@@ -4,6 +4,7 @@ import { UsersService } from "@/modules/iam/users.service";
 
 const COMPTES: Record<keyof typeof DEMO_PEOPLE, string> = {
   coia: "a.berrami",
+  etatMajor: "r.idrissi",
   farChef: "t.mansouri",
   farPlanification: "d.rami",
   farOperations: "b.haddad",

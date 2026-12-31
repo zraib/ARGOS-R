@@ -146,6 +146,17 @@ describe("Comptes — passage de iam.json à la base", () => {
     expect(svc.ownProfile("x.ray").nom).toBe("Version en base");
   });
 
+  it("un compte de démonstration au nom abrégé reçoit son nom complet ; un nom changé par un administrateur reste", async () => {
+    const { UsersService } = charger();
+    const store = new MemoryIamStore();
+    const grade = "Commandant";
+    store.saved = { users: [compte("u-1", "s.bennani", { nom: "Cdt. S. Bennani", grade }), compte("u-2", "h.alami", { nom: "Alami El Idrissi", grade })] };
+    const svc = new UsersService(store);
+    await svc.onModuleInit();
+    expect(svc.ownProfile("s.bennani")).toMatchObject({ nom: "Saad Bennani", grade: "Commandant du génie" });
+    expect(svc.ownProfile("h.alami")).toMatchObject({ nom: "Alami El Idrissi", grade: "Commandant" });
+  });
+
   it("chaque changement est écrit en base ; une écriture ratée est rattrapée par la suivante", async () => {
     const { UsersService } = charger();
     const store = new MemoryIamStore();

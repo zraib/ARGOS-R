@@ -61,7 +61,7 @@ describe("IAM — mot de passe oublié", () => {
     // n.fassi n'est pas privilégié : le Super Admin ET l'Administrateur sont prévenus.
     for (const [u, r] of [["m.zraib", "superadmin"], ["h.alami", "admin"]] as const) {
       const n = (await noticesOf(u, r)).find((x) => x.kind === "password_reset_requested" && x.matricule === "n.fassi");
-      expect(n).toMatchObject({ userId: fassi!.id, nom: "Lt. N. Fassi" });
+      expect(n).toMatchObject({ userId: fassi!.id, nom: "Lieutenant des parachutistes Nizar Fassi" });
     }
   });
 

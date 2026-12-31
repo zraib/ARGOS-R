@@ -9,6 +9,7 @@
 
 export const DEMO_PEOPLE = {
   coia: "Colonel-major d'infanterie Adil Berrami",
+  etatMajor: "Capitaine des blindés Rayan Idrissi",
   farChef: "Colonel d'infanterie Tarik Mansouri",
   farPlanification: "Commandant des blindés Driss Rami",
   farOperations: "Commandant d'artillerie Bilal Haddad",
