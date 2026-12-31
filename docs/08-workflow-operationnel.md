@@ -66,6 +66,14 @@ Une unité ne sert qu'un incident. L'affecter ailleurs annule l'ordre en cours e
 prévient celui qui l'avait donné ; un niveau inférieur ne reprend pas l'unité
 qu'un niveau supérieur a placée.
 
+### Cocher une unité sur la fiche, c'est lui donner l'ordre
+
+La fiche d'un incident nomme exactement les unités que l'opération tient
+([ADR 0071](adr/0071-cocher-une-unite-c-est-donner-l-ordre.md)). La cocher, à la
+déclaration ou en corrigeant la fiche, fait partir son ordre ; la décocher l'annule. Un
+ordre donné ailleurs l'y inscrit, un ordre fini l'en retire. L'opération close garde sur sa
+fiche celles qui l'ont servie.
+
 ## 3. Les trois natures de boucle
 
 Une seule machine d'états, trois contextes portés par `kind` et `payload` :
@@ -1715,7 +1723,7 @@ unités militaires de la région, véhicules et matériel libres, hôpitaux mili
 campagne avec leurs lits libres. Aucun geste de mise à disposition : elle suit l'activation.
 Qui affecte le fait de là ; une unité écartée dit pourquoi.
 
-| Une unité nommée sur la fiche, sans ordre | Qui peut la prendre pour une autre opération |
+| Une unité nommée sans ordre (données d'avant l'ADR 0071, démonstration) | Qui peut la prendre pour une autre opération |
 | --- | --- |
 | civile | Cellule opérations du PC opérationnel, et au-dessus |
 | militaire, un PC FAR conduit | chef du PC FAR, et au-dessus |

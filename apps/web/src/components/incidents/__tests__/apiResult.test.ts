@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
+import { apiAttempt, apiOutcome, failureMessage } from "@/components/incidents/apiResult";
 
 const answer = (status: number) => Promise.resolve({ response: { ok: status >= 200 && status < 300, status } });
 
@@ -38,5 +38,14 @@ describe("failureMessage", () => {
     expect(failureMessage(dict, "denied", "Archiver")).toBe("Archiver — action refusée.");
     expect(failureMessage(dict, "rejected", "Archiver")).toBe("Archiver — demande rejetée.");
     expect(failureMessage(dict, "offline", "Archiver")).toBe("Archiver — serveur injoignable.");
+  });
+
+  it("dit la raison du serveur quand l'état des choses l'interdit (409), et elle seule", async () => {
+    const refus = (status: number) => Promise.resolve({ error: { message: "U4 sert déjà INC-1." }, response: { ok: false, status } });
+    const { outcome, said } = await apiAttempt(refus(409));
+    expect([outcome, said]).toEqual(["rejected", "U4 sert déjà INC-1."]);
+    expect(failureMessage(dict, "rejected", "Modifier", said)).toBe("U4 sert déjà INC-1.");
+    expect(await apiAttempt(refus(400))).toEqual({ outcome: "rejected" });
+    expect(await apiAttempt(refus(403))).toEqual({ outcome: "denied" });
   });
 });

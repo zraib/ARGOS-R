@@ -76,6 +76,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v20 — une unité ne sert qu'un incident : U2, U8, U9, U11 et U12 en servaient deux (ADR 0071).
  * v19 — le stade de Tahannaout (AB-04) est un abri hybride : gymnase et tentes (ADR 0054).
  * v18 — pertes militaires du séisme, autorité qui a signé les identités (ADR 0050).
  * v16 — le dispositif militaire du séisme et des crues, une demande en attente
@@ -96,7 +97,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 19;
+export const DOMAIN_SEED_VERSION = 20;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -1225,7 +1226,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       ...(input.st === "closed" ? { closedAt: createdAt } : {}),
     };
     this.incidents.unshift(inc);
-    this.deployNamed(inc);
     this.writeFeed(`${inc.id} — ${inc.titre}`, "bg-danger-500", inc.id);
     this.persist();
     return inc;
@@ -1239,7 +1239,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // optionnels absents comme `undefined`, et un Object.assign brut effacerait
     // les valeurs existantes (titre, type, gravité…) lors d'une mise à jour partielle.
     const wasClosed = inc.st === "closed";
-    const nommees = unitsNamedOn(inc);
     const bilan = inc.casualties;
     for (const [k, v] of Object.entries(patch)) {
       if (v !== undefined) (inc as unknown as Record<string, unknown>)[k] = v;
@@ -1255,7 +1254,6 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     }
     touched(inc);
     this.dateClosure(inc, wasClosed);
-    if (patch.responders) this.deployNamed(inc, nommees);
     // Un bilan corrigé par l'opérateur devient le nouveau chiffre déclaré ; la lecture garde le plancher des victimes nommées.
     if (patch.casualties) {
       inc.declaredCasualties = { dead: patch.casualties.dead, injured: patch.casualties.injured, missing: patch.casualties.missing };
@@ -1295,25 +1293,19 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return inc;
   }
 
-  /**
-   * La posture suit la fiche : une unité qu'un incident actif vient de nommer
-   * est déployée, comme celle qui fait route sur un ordre. La clôture relève
-   * les unités (ADR 0061) ; retirée de la fiche, c'est son responsable qui la
-   * dit prête.
-   */
-  private deployNamed(inc: Incident, already: readonly string[] = []): void {
-    if (inc.st === "closed") return;
-    for (const id of unitsNamedOn(inc)) {
-      const u = already.includes(id) ? undefined : this.units.find((x) => x.id === id);
-      if (!u || u.dispo === "deployed") continue;
-      u.dispo = "deployed";
-      touched(u);
-    }
-  }
-
   /** Les incidents en cours dont la fiche nomme cette unité. */
   incidentsNaming(unitId: string): string[] {
     return this.incidents.filter((i) => i.st !== "closed" && !i.archived && unitsNamedOn(i).includes(unitId)).map((i) => i.id);
+  }
+
+  /** L'unité rejoint l'incident : sa fiche la nomme, si l'un de ses sous-incidents ne le fait pas déjà (ADR 0071). */
+  nameUnit(incidentId: string, unitId: string): void {
+    const inc = this.incidents.find((i) => i.id === incidentId);
+    if (!inc || unitsNamedOn(inc).includes(unitId)) return;
+    const { units, ...others } = inc.responders ?? { units: [], hospitals: [] };
+    inc.responders = { ...others, units: [...units, unitId] };
+    touched(inc);
+    this.persist();
   }
 
   /** L'unité quitte l'incident : sa fiche ne la nomme plus, sous-incidents compris, et elle n'y est plus partagée avec les civils. */
@@ -1354,10 +1346,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       casualties: input.casualties,
       responders: input.responders,
     };
-    const nommees = unitsNamedOn(inc);
     inc.subIncidents = [...(inc.subIncidents ?? []), sub];
     touched(inc);
-    this.deployNamed(inc, nommees);
     this.writeFeed(`Sous-incident rattaché à ${inc.id}`, "bg-or-500", inc.id);
     this.persist();
     return inc;
@@ -1368,10 +1358,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     const inc = this.incidents.find((i) => i.id === id);
     const sub = inc?.subIncidents?.find((s) => s.id === subId);
     if (!inc || !sub) return undefined;
-    const nommees = unitsNamedOn(inc);
     Object.assign(sub, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
     touched(inc);
-    this.deployNamed(inc, nommees);
     this.writeFeed(`Sous-incident ${sub.id} mis à jour`, "bg-or-500", inc.id);
     this.persist();
     return inc;
@@ -1644,8 +1632,11 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   removeSubIncident(id: string, subId: string): Incident | undefined {
     const inc = this.incidents.find((i) => i.id === id);
     if (!inc) return undefined;
+    const units = (inc.subIncidents ?? []).find((s) => s.id === subId)?.responders?.units ?? [];
     inc.subIncidents = (inc.subIncidents ?? []).filter((s) => s.id !== subId);
     touched(inc);
+    // L'aléa est fini, pas l'opération : ses unités y restent, sur la fiche.
+    for (const unit of units) this.nameUnit(id, unit);
     this.persist();
     return inc;
   }

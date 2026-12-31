@@ -4,12 +4,15 @@ import { COMPOSE_LABEL, SideMark, Stepper } from "@/components/console";
 import { useDict, useModules } from "@/lib/store";
 import { casualtySecondary, needsMorgue, parseCount, type WizardForm } from "@/lib/incidents/wizard";
 import { sideOfHospital, sideOfUnit } from "@/lib/sides";
+import type { Unit } from "@/lib/types";
 import type { AssignerView } from "@/lib/useAssigner";
+import type { PostOf } from "@/lib/useUnitPosts";
 import { ResponderRow } from "./ResponderRow";
+import { UnitRow } from "./UnitRow";
 import type { WizardActions } from "./useWizardForm";
 
 type Ranked = { id: string; nom: string; ville: string; km: number | null };
-type RankedUnit = Ranked & { corps?: string; region?: string };
+type RankedUnit = Ranked & Pick<Unit, "corps" | "region" | "dispo">;
 
 /** Le bilan humain : trois compteurs, celui du milieu suit la nature de l'incident. */
 export function TollFields({ form, patch }: { form: WizardForm; patch: WizardActions["patch"] }) {
@@ -32,6 +35,7 @@ export function MeansFields({
   nearHosps,
   nearMorgues,
   assigner,
+  postOf,
 }: {
   form: WizardForm;
   actions: WizardActions;
@@ -40,12 +44,16 @@ export function MeansFields({
   nearMorgues: Ranked[];
   /** Les unités que ce compte affecte (aucune : il lit celles qui le sont déjà). */
   assigner: AssignerView;
+  /** Où sert déjà chaque unité. */
+  postOf: PostOf;
 }) {
   const t = useDict();
   const m = useModules();
   const wz = m.operations.wizard;
   const picked = (n: number) => (n > 0 ? <span className="ms-1 tabular-nums text-sec">({n})</span> : null);
   const proposed = nearUnits.filter(assigner.assigns);
+  // On suggère la plus proche des unités libres : prendre celle d'un autre incident est un choix, pas un conseil.
+  const free = proposed.find((u) => postOf(u).free)?.id;
   const readOnly = nearUnits.filter((u) => form.units.includes(u.id) && !assigner.assigns(u));
   const list = "flex max-h-[34dvh] flex-col gap-2 overflow-y-auto p-0.5 pe-1";
   return (
@@ -57,18 +65,20 @@ export function MeansFields({
         </legend>
         {proposed.length > 0 && (
           <div className={list}>
-            {proposed.map((u, i) => (
-              <ResponderRow
+            {proposed.map((u) => (
+              <UnitRow
                 key={u.id}
-                item={u}
+                unit={u}
+                post={postOf(u)}
                 selected={form.units.includes(u.id)}
-                suggested={form.pt !== null && i === 0}
-                marks={assigner.sides.length > 1 ? <SideMark side={sideOfUnit(u)} size="xs" /> : undefined}
+                suggested={form.pt !== null && u.id === free}
+                marked={assigner.sides.length > 1}
                 onToggle={actions.toggleUnit}
               />
             ))}
           </div>
         )}
+        {proposed.length > 0 && <p className="mt-2 text-xs text-fg-3">{wz.units_ordered}</p>}
         {/* Celles de l'autre côté : déjà affectées, elles se lisent ; les affecter ne revient pas à ce compte. */}
         {assigner.sides.length < 2 && <p className={`text-xs text-fg-3 ${proposed.length > 0 ? "mt-2" : ""}`}>{wz.units_by_command}</p>}
         {readOnly.length > 0 && (

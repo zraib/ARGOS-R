@@ -49,6 +49,6 @@ L'écran montre ces gestes et aucun autre.
 - Chaque pas a son alerte : ordre reçu, empêchement, ordre maintenu, unité relevée, unité
   reprise, arrivée à confirmer. Les écrans ouverts relisent les missions aussitôt
   (événement `missions`), sans attendre le relevé de 15 secondes.
-- Nommer une unité sur la fiche d'un incident ne la retire pas encore d'un autre : seul
-  l'ordre le fait.
+- Nommer une unité sur la fiche d'un incident lui donne l'ordre, avec les mêmes suites
+  ([ADR 0071](0071-cocher-une-unite-c-est-donner-l-ordre.md)).
 - Un ordre d'avant cet ADR n'a pas `binding` : il garde l'ancienne règle jusqu'à sa clôture.

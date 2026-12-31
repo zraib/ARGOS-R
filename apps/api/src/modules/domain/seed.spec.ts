@@ -4,6 +4,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
 import { SEED_INCIDENTS, SEED_UNITS } from "@/modules/domain/seed.data";
+import { unitsNamedOn } from "@/modules/domain/domain.service";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import { UNIT_CORPS } from "@/shared/unit-corps";
 import { SHELTERS } from "@/modules/domain/catalog.data";
@@ -65,6 +66,12 @@ describe("V-4 — jeu de démonstration", () => {
         expect(known).toContain(u);
       }
     }
+  });
+
+  it("une unité ne sert qu'un incident à la fois, et elle y est déployée (ADR 0071)", () => {
+    const serving = SEED_INCIDENTS.filter((i) => i.st !== "closed").flatMap((i) => unitsNamedOn(i));
+    expect(new Set(serving).size).toBe(serving.length);
+    for (const id of serving) expect([id, SEED_UNITS.find((u) => u.id === id)?.dispo]).toEqual([id, "deployed"]);
   });
 
   it("U1..U6 gardent leur identité — le catalogue d'équipements s'y rattache", () => {

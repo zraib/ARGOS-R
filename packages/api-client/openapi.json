@@ -1168,7 +1168,7 @@
         ]
       },
       "post": {
-        "description": "Déclarent : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur. Les autres signalent (`POST /signals`). Celui qui déclare garde l'incident sous les yeux : un PC FAR déjà activé conduit aussi celui qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR, et lui qui ouvre une mission sans incident. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.",
+        "description": "Déclarent : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur. Les autres signalent (`POST /signals`). Celui qui déclare garde l'incident sous les yeux : un PC FAR déjà activé conduit aussi celui qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR, et lui qui ouvre une mission sans incident. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles. Chacune reçoit son ordre aussitôt, et quitte l'incident qu'elle servait.",
         "operationId": "IncidentsController_createIncident",
         "parameters": [],
         "requestBody": {
@@ -1193,10 +1193,13 @@
             }
           },
           "400": {
-            "description": "Type inconnu, ou incident déclaré déjà clos."
+            "description": "Type inconnu, unité inconnue, ou incident déclaré déjà clos."
           },
           "403": {
             "description": "Des unités sont nommées sans le droit d'affecter, ou une mission est ouverte par un autre que le COIA."
+          },
+          "409": {
+            "description": "Une unité sert un autre incident sur ordre d'un niveau au-dessus, ou hors de portée : rien n'est déclaré."
           }
         },
         "security": [
@@ -1422,6 +1425,7 @@
         ]
       },
       "patch": {
+        "description": "Une unité ajoutée à la fiche reçoit son ordre ; retirée, elle est relevée. Seul tranche celui qui l'a affectée, sa fonction ou un niveau au-dessus.",
         "operationId": "IncidentsController_updateIncident",
         "parameters": [
           {
@@ -1453,6 +1457,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Le pas demandé n'est pas ouvert, l'opération est close, ou une unité est tenue par un niveau au-dessus."
           }
         },
         "security": [
