@@ -162,6 +162,11 @@ export function useTypologie(): (a: Shelter) => string | null {
   const m = useModules();
   return (a) => {
     if (a.kind === "tentes" && a.tents) return tpl(m.capacite.opsnet.tents, { n: a.tents, p: a.perTent ?? "—" });
+    if (a.kind === "hybride") {
+      const batiment = m.shelters[`b_${a.building ?? "autre"}` as const];
+      // Un plan composé peut mêler des tentes de tailles différentes : il n'a alors pas de « par tente ».
+      return a.perTent ? tpl(m.capacite.opsnet.hybrid, { b: batiment, n: a.tents ?? "—", p: a.perTent }) : tpl(m.capacite.opsnet.hybrid_mixed, { b: batiment, n: a.tents ?? "—" });
+    }
     return a.building ? m.shelters[`b_${a.building}` as const] : null;
   };
 }

@@ -232,6 +232,8 @@ export const CAPACITE_AR: CapaciteDict = {
     views: "عروض OPSnet",
     census_missing: "لم يُسجَّل الإحصاء بحسب الفئة العمرية",
     tents: "الخيام: {n} × {p}",
+    hybrid: "{b} وخيام: {n} × {p}",
+    hybrid_mixed: "{b} و{n} خيمة",
     need: "الحاجة المطلوب تغطيتها",
     result: "الترتيب",
     units_ranking: "ترتيب الوحدات",

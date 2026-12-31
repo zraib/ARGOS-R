@@ -273,7 +273,7 @@ Règle : three.js n'est importé **que** sous `components/emblems/scene/` et
 
 ### La maquette d'un abri
 
-Le volet « Maquette 3D » d'une fiche d'abri et l'aperçu de la fenêtre d'ajout
+Le volet « Plan 2D et 3D » d'une fiche d'abri et l'aperçu de la fenêtre d'ajout
 ([ADR 0038](adr/0038-maquette-3d-des-abris.md)) suivent la même façon de faire
 que les emblèmes, avec une exigence de plus : c'est une lecture, pas un décor.
 
@@ -289,6 +289,23 @@ que les emblèmes, avec une exigence de plus : c'est une lecture, pas un décor.
   pas, les manques d'abord.
 - **Une image par changement**, pas de boucle ; flèches, `+`, `−` et `0` au
   clavier ; « Aller à » pour désigner sans pointer.
+
+### Le plan 2D d'un abri et son configurateur
+
+Le plan ([ADR 0054](adr/0054-abris-hybrides-et-plan-compose.md)) est un SVG en mètres : nord en
+haut, cotes, échelle. `PlanSurface` tient la feuille et ses gestes (déplacer, pincer, molette,
+clavier), `PlanInk` ses encres, `SitePlanView` la lecture, `ComposerPlan` la composition.
+
+- **Une encre par matière**, tirée des tokens : toile dorée, mur en trait épais, eau et latrines
+  bleues, services bleu-vert avec leur pictogramme. Le détail (portes, marches, lits) n'apparaît
+  qu'assez près pour se lire.
+- **Une erreur se voit à la forme** : contour tireté et croix sur ce qui se chevauche ou dépasse ;
+  contour pointillé pour un conseil. La phrase est écrite à côté, et mène au composant.
+- **Poignées et repères gardent leur taille à l'écran**, quelle que soit l'échelle ; au doigt, leur
+  cible s'élargit à 24 px de rayon.
+- **`Modal size="full"`** est réservée à une table de travail comme celle-ci : trois colonnes qui
+  défilent chacune pour soi, empilées sous `lg`. La colonne de droite garde la langue de
+  `ComposerModal` : aperçu, liste de contrôle, action.
 
 Avant d'écrire un composant, chercher s'il existe. S'il manque et qu'il servira
 à plusieurs écrans, il va dans `components/ui/` avec son commentaire d'en-tête.

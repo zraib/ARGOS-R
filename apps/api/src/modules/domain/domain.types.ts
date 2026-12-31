@@ -13,6 +13,7 @@ import type { NrbcDetails } from "@/modules/nrbc/nrbc.types";
 import type { HospitalKind } from "@/modules/domain/hospitals.data";
 import type { EntityLead } from "@/shared/leads";
 import type { ShelterNeed } from "@/shared/shelter-needs";
+import type { ShelterLayout } from "@/modules/domain/shelter.layout";
 import type { MeansKind, MeansShare, Side } from "@/shared/sides";
 
 /**
@@ -389,17 +390,28 @@ export interface Shelter {
   /** Position [lng, lat] : celle de la ville du référentiel, sinon du chef-lieu. Sert à la carte. */
   ll?: [number, number];
   /**
-   * Typologie : camp de tentes ou bâtiment en dur. Absent sur les abris
-   * enregistrés avant la typologie — lus comme « en dur, nature inconnue ».
+   * Typologie : camp de tentes, bâtiment en dur, ou les deux (hybride,
+   * ADR 0054). Absent sur les abris enregistrés avant la typologie — lus
+   * comme « en dur, nature inconnue ».
    */
-  kind?: "tentes" | "dur";
+  kind?: "tentes" | "dur" | "hybride";
   /** Tenu par un militaire ou par un civil ; absent = civil. Un abri militaire se cache aux civils comme tout moyen militaire. */
   side?: Side;
   building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
-  /** Camp de tentes : la capacité en découle (tentes × personnes par tente). */
+  /**
+   * Camp de tentes ou hybride : la capacité en découle (tentes × personnes par
+   * tente). `perTent` manque quand un plan composé mêle plusieurs tentes.
+   */
   tents?: number;
   perTent?: number;
+  /** Hybride : les places du bâtiment ; le reste de la capacité est sous tente. */
+  hardCapacity?: number;
   capacity: number;
+  /**
+   * Le plan que le responsable a composé (ADR 0054). Présent, il fait foi : le
+   * type, les tentes et la capacité en sont déduits.
+   */
+  layout?: ShelterLayout;
   occupants: number;
   staff: number;
   supplies: "ok" | "low" | "critical";

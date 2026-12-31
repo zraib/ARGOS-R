@@ -4,6 +4,7 @@ import { MEANS_KINDS, SIDES, type MeansKind, type Side } from "@/shared/sides";
 import { POST_KINDS, SITREP_KINDS, type SitrepKind } from "@/modules/domain/domain.types";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
+import { LAYOUT_LIMITS, SHELTER_PARTS, type ShelterPartType } from "@/modules/domain/shelter.layout";
 import { SHELTER_NEEDS, type ShelterNeed } from "@/shared/shelter-needs";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import {
@@ -739,6 +740,44 @@ export const SUPPLY_LEVELS = ["ok", "low", "critical"] as const;
  * ouvre est vide, et une capacité absente ferait afficher une saturation à
  * 0 % qui se lirait comme « de la place », alors qu'on ne saurait rien.
  */
+/** Un composant posé sur le plan d'un abri. Les bornes propres à chaque composant sont dans `shelter.layout.ts`. */
+export class ShelterPartDto {
+  @ApiProperty({ example: "p1", maxLength: 12, description: "Repère du composant dans ce plan" }) @IsString() @Length(1, 12) id!: string;
+  @ApiProperty({ enum: SHELTER_PARTS, description: "tents : bloc de tentes ; wing : salles sur galerie ; dorm : chambres sur couloir ; hall : grande salle ; water : point d'eau ; toilets : latrines ; mast : mât d'éclairage…" })
+  @IsIn(SHELTER_PARTS as unknown as string[])
+  type!: ShelterPartType;
+  @ApiProperty({ description: "Mètres vers l'est depuis le centre du terrain" }) @IsNumber() x!: number;
+  @ApiProperty({ description: "Mètres vers le sud depuis le centre du terrain" }) @IsNumber() z!: number;
+  @ApiProperty({ description: "Rotation en degrés, par pas de 15 (0 : façade au sud)" }) @IsInt() rot!: number;
+  @ApiPropertyOptional({ description: "Tentes du bloc, cabines, véhicules" }) @IsOptional() @IsInt() count?: number;
+  @ApiPropertyOptional({ description: "Bloc de tentes : personnes par tente" }) @IsOptional() @IsInt() perTent?: number;
+  @ApiPropertyOptional({ description: "Bloc de tentes : 1 rangée, ou 2 face à face" }) @IsOptional() @IsInt() rows?: number;
+  @ApiPropertyOptional({ description: "Bâtiment : salles par niveau" }) @IsOptional() @IsInt() rooms?: number;
+  @ApiPropertyOptional({ description: "Bâtiment : niveaux" }) @IsOptional() @IsInt() levels?: number;
+  @ApiPropertyOptional({ description: "Bâtiment, grande salle : places" }) @IsOptional() @IsInt() beds?: number;
+  @ApiPropertyOptional({ description: "Point d'eau : réservoirs" }) @IsOptional() @IsInt() tanks?: number;
+  @ApiPropertyOptional({ description: "Point d'eau : volume d'un réservoir, 5 ou 45 m³" }) @IsOptional() @IsInt() tankM3?: number;
+  @ApiPropertyOptional({ description: "Point d'eau : robinets" }) @IsOptional() @IsInt() taps?: number;
+  @ApiPropertyOptional({ description: "Voie : longueur, en mètres" }) @IsOptional() @IsNumber() w?: number;
+  @ApiPropertyOptional({ description: "Voie : largeur, en mètres" }) @IsOptional() @IsNumber() d?: number;
+}
+
+/** Le plan composé d'un abri (ADR 0054). */
+export class ShelterLayoutDto {
+  @ApiProperty({ description: "Terrain clos, d'est en ouest (m)" }) @IsNumber() w!: number;
+  @ApiProperty({ description: "Terrain clos, du nord au sud (m)" }) @IsNumber() d!: number;
+  @ApiProperty({ description: "Portail, sur le côté sud : mètres vers l'est depuis le milieu" }) @IsNumber() gateX!: number;
+  @ApiProperty({ type: [ShelterPartDto] })
+  @IsArray() @ArrayMaxSize(LAYOUT_LIMITS.parts) @ValidateNested({ each: true }) @Type(() => ShelterPartDto)
+  parts!: ShelterPartDto[];
+}
+
+export class SaveShelterLayoutDto extends ShelterLayoutDto {
+  @ApiPropertyOptional({ description: "La date (`at`) du plan dont on est parti, vide s'il n'y en avait pas. Le serveur refuse (409) si quelqu'un l'a changé entre-temps." })
+  @IsOptional() @IsString() @MaxLength(40)
+  basedOn?: string;
+}
+
 export class CreateShelterDto {
   @ApiProperty({ description: "Nom de l'abri", example: "Complexe sportif Amizmiz" })
   @IsString() @Length(2, 80)
@@ -748,11 +787,11 @@ export class CreateShelterDto {
   @IsString() @Length(2, 60)
   ville!: string;
 
-  @ApiProperty({ enum: SHELTER_KINDS, description: "Typologie : camp de tentes (capacité déduite) ou bâtiment en dur (capacité saisie)." })
+  @ApiProperty({ enum: SHELTER_KINDS, description: "Typologie : camp de tentes (capacité déduite), bâtiment en dur (capacité saisie) ou hybride (places du bâtiment + tentes, capacité déduite)." })
   @IsIn(SHELTER_KINDS as unknown as string[])
   kind!: (typeof SHELTER_KINDS)[number];
 
-  @ApiPropertyOptional({ enum: SHELTER_BUILDINGS, description: "En dur : nature du bâtiment — abri dédié, école, collège, lycée, autre établissement." })
+  @ApiPropertyOptional({ enum: SHELTER_BUILDINGS, description: "En dur ou hybride : nature du bâtiment — abri dédié, école, collège, lycée, autre établissement." })
   @IsOptional() @IsIn(SHELTER_BUILDINGS as unknown as string[])
   building?: (typeof SHELTER_BUILDINGS)[number];
 
@@ -768,9 +807,17 @@ export class CreateShelterDto {
   @IsOptional() @IsInt() @Min(1)
   perTent?: number;
 
-  @ApiPropertyOptional({ minimum: 1, description: "En dur : capacité d'accueil, en personnes. Ignorée pour un camp de tentes (déduite)." })
+  @ApiPropertyOptional({ minimum: 1, description: "Hybride : places dans le bâtiment ; les tentes s'y ajoutent." })
+  @IsOptional() @IsInt() @Min(1)
+  hardCapacity?: number;
+
+  @ApiPropertyOptional({ minimum: 1, description: "En dur : capacité d'accueil, en personnes. Ignorée pour un camp de tentes ou un abri hybride (déduite)." })
   @IsOptional() @IsInt() @Min(1)
   capacity?: number;
+
+  @ApiPropertyOptional({ type: ShelterLayoutDto, description: "Plan composé (ADR 0054). Présent, il fait foi : type, tentes et capacité en sont déduits." })
+  @IsOptional() @ValidateNested() @Type(() => ShelterLayoutDto)
+  layout?: ShelterLayoutDto;
 
   @ApiPropertyOptional({ enum: REGIONS_MA, description: "Région d'implantation (référentiel)." })
   @IsOptional() @IsIn(REGIONS_MA)
@@ -818,6 +865,18 @@ export class UpdateShelterDto {
   @IsOptional() @IsIn(SIDES as unknown as string[])
   side?: Side;
 
+  @ApiPropertyOptional({ enum: SHELTER_KINDS, description: "Change la typologie : une école qui reçoit des tentes devient hybride. La capacité est recalculée." })
+  @IsOptional() @IsIn(SHELTER_KINDS as unknown as string[])
+  kind?: (typeof SHELTER_KINDS)[number];
+
+  @ApiPropertyOptional({ enum: SHELTER_BUILDINGS, description: "En dur ou hybride : nature du bâtiment." })
+  @IsOptional() @IsIn(SHELTER_BUILDINGS as unknown as string[])
+  building?: (typeof SHELTER_BUILDINGS)[number];
+
+  @ApiPropertyOptional({ minimum: 1, description: "Hybride : places dans le bâtiment — la capacité est recalculée." })
+  @IsOptional() @IsInt() @Min(1)
+  hardCapacity?: number;
+
   @ApiPropertyOptional({ minimum: 1, description: "Tentes : nombre de tentes — la capacité est recalculée." })
   @IsOptional() @IsInt() @Min(1)
   tents?: number;
@@ -826,7 +885,7 @@ export class UpdateShelterDto {
   @IsOptional() @IsInt() @Min(1)
   perTent?: number;
 
-  @ApiPropertyOptional({ minimum: 0, description: "Capacité d'accueil" })
+  @ApiPropertyOptional({ minimum: 0, description: "En dur : capacité d'accueil. Déduite des tentes ou du plan composé pour les autres." })
   @IsOptional() @IsInt() @Min(0)
   capacity?: number;
 

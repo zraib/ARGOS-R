@@ -5,7 +5,7 @@
 // dessus et l'on regarde dans les salles. Le toit est un niveau de plus.
 
 import { BufferGeometry, type Color, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape, ShapeGeometry } from "three";
-import { HALL_LOBBY, STOREY_M, toSite, type Hall, type SitePlan, type Wing } from "@/lib/maquette";
+import { HALL_LOBBY, STOREY_M, toSite, type Hall, type Place, type SitePlan, type Wing } from "@/lib/maquette";
 import { Batch, frameOf } from "./batch";
 import { MATTER } from "./palette";
 
@@ -295,15 +295,15 @@ function hall(h: Hall, l: LevelBatches, roof: LevelBatches, plain: boolean): voi
 
 /** Les cloisons basses des box d'une grande salle : on voit par-dessus, on s'isole derrière. */
 function partitions(plan: SitePlan, l: LevelBatches): void {
-  l.inside.frame = new Matrix4();
   const h = 1.45;
   for (const p of plan.places) {
     if (p.kind !== "bay") continue;
-    const [x0, x1, z0, z1] = [p.x - p.w / 2 - 0.2, p.x + p.w / 2 + 0.2, p.z - p.d / 2, p.z + p.d / 2];
+    l.inside.frame = frameOf(p);
+    const [x0, x1, z0, z1] = [-p.w / 2 - 0.2, p.w / 2 + 0.2, -p.d / 2, p.d / 2];
     const y = BASE;
     for (const x of [x0, x1]) l.inside.box(x - 0.03, x + 0.03, y, y + h, z0, z1, MATTER.cladding, { ground: y, reach: 1.2 });
-    l.inside.box(x0, p.x - 0.6, y, y + h, z0 - 0.03, z0 + 0.03, MATTER.cladding, { ground: y, reach: 1.2 });
-    l.inside.box(p.x + 0.6, x1, y, y + h, z0 - 0.03, z0 + 0.03, MATTER.cladding, { ground: y, reach: 1.2 });
+    l.inside.box(x0, -0.6, y, y + h, z0 - 0.03, z0 + 0.03, MATTER.cladding, { ground: y, reach: 1.2 });
+    l.inside.box(0.6, x1, y, y + h, z0 - 0.03, z0 + 0.03, MATTER.cladding, { ground: y, reach: 1.2 });
   }
 }
 
@@ -317,8 +317,12 @@ const WALLS: Record<string, { wall: Color; ground: Color }> = {
 export function buildings(plan: SitePlan): { levels: LevelBatches[]; roof: LevelBatches } {
   const levels = Array.from({ length: plan.levels }, level);
   const roof = level();
-  const paint = WALLS[plan.building ?? "ecole"] ?? WALLS.ecole;
-  for (const w of plan.wings) wing(w, levels, roof, paint.wall, paint.ground);
+  // Une aile à galerie est un établissement scolaire, une aile à couloir un foyer : un plan composé peut avoir les deux.
+  const school = WALLS[plan.building ?? ""] && plan.building !== "dedie" ? WALLS[plan.building as string] : WALLS.ecole;
+  for (const w of plan.wings) {
+    const paint = w.sides === 2 ? WALLS.dedie : school;
+    wing(w, levels, roof, paint.wall, paint.ground);
+  }
   for (const h of plan.halls) hall(h, levels[0], roof, plan.form === "unknown");
   if (plan.halls.length > 0) partitions(plan, levels[0]);
   return { levels, roof };
@@ -344,8 +348,10 @@ export function ghostShell(plan: SitePlan): { faces: Batch; edges: Batch } {
   return { faces, edges };
 }
 
-/** L'altitude du sol d'une cellule. */
-export const floorOf = (plan: SitePlan, lv: number) => (plan.form === "camp" ? 0.05 : BASE + lv * LEVEL_H);
+/** L'altitude du sol d'une tente, d'une salle ou d'un box. */
+export const floorOf = (p: Pick<Place, "kind" | "level">) => (p.kind === "tent" ? 0.05 : BASE + p.level * LEVEL_H);
+/** La hauteur d'une cellule : ce qu'on vise du pointeur, ce qu'entoure la désignation. */
+export const heightOf = (plan: SitePlan, p: Place) => (p.kind === "tent" ? (plan.tentModels[p.model ?? 0]?.ridge ?? 2.5) : p.kind === "room" ? LEVEL_H - 0.2 : 2.4);
 
 /** Le terrain de sport : pelouse, tracés, cages, et une tribune à gradins. */
 export function pitch(b: Batch, plan: SitePlan): void {

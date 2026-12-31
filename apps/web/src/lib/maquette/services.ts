@@ -14,6 +14,9 @@ import type { ServiceKind, ServiceUnit, ShelterConfig, SiteSizing } from "./type
 
 const tapsFor = (people: number) => Math.ceil(Math.max(0, people) / SITE_NORMS.peoplePerTap);
 
+/** Les places sous tente d'un abri. */
+const tented = (c: ShelterConfig) => (c.kind === "tentes" ? Math.max(0, c.capacity) : c.kind === "hybride" ? Math.max(0, c.capacity - (c.hardCapacity ?? 0)) : 0);
+
 export function siteSizing(c: ShelterConfig): SiteSizing {
   const full = shelterNeeds(c.capacity, 0);
   const now = shelterNeeds(c.occupants, 0);
@@ -22,7 +25,8 @@ export function siteSizing(c: ShelterConfig): SiteSizing {
     taps: { full: tapsFor(c.capacity), now: tapsFor(c.occupants) },
     waterM3: { full: full.waterM3, now: now.waterM3 },
     coveredM2: Math.round(Math.max(0, c.capacity) * SITE_NORMS.coveredM2PerPerson),
-    landM2: c.kind === "tentes" ? Math.max(0, c.capacity) * SITE_NORMS.landM2PerPerson : null,
+    // Un bâtiment a déjà son terrain : seuls ceux qui dorment sous la tente en demandent.
+    landM2: tented(c) > 0 ? tented(c) * SITE_NORMS.landM2PerPerson : null,
   };
 }
 
@@ -34,7 +38,10 @@ export function missingServices(needs: readonly ShelterNeed[]): Partial<Record<S
 }
 
 /** Palettes en stock : l'approvisionnement déclaré, rendu visible. */
-const PALLETS: Record<ShelterConfig["supplies"], number> = { ok: 12, low: 5, critical: 1 };
+export const PALLETS: Record<ShelterConfig["supplies"], number> = { ok: 12, low: 5, critical: 1 };
+
+/** Largeur et profondeur des tentes de service, en mètres. */
+export const SERVICE_SIZE = { reception: [6, 5], kitchen: [10, 6.5], store: [9, 6], medical: [7, 6], children: [12, 9] } as const;
 
 /** Un service à poser : ses unités dans un repère local centré, façade vers +z. */
 export interface ServiceBlock {
@@ -43,22 +50,30 @@ export interface ServiceBlock {
   units: Omit<ServiceUnit, "rot">[];
 }
 
-const single = (kind: ServiceKind, w: number, d: number, count = 1): ServiceBlock => ({ w, d, units: [{ kind, x: 0, z: 0, w, d, count }] });
+const single = (kind: keyof typeof SERVICE_SIZE, count = 1): ServiceBlock => {
+  const [w, d] = SERVICE_SIZE[kind];
+  return { w, d, units: [{ kind, x: 0, z: 0, w, d, count }] };
+};
+/** Une place de stationnement par véhicule. */
+export const parkingLength = (vehicles: number) => vehicles * 3.4 + 0.6;
 
 /** Le point d'eau : les réservoirs d'une journée de stock, et les bornes devant. */
 export function waterBlock(sizing: SiteSizing): ServiceBlock {
   const day = sizing.waterM3.full;
   // Citernes souples de 5 m³ pour un petit site, réservoirs de 45 m³ au-delà.
   const tankM3 = day <= 40 ? 5 : 45;
-  const side = tankM3 === 5 ? 2.6 : 7;
-  const tanks = Math.min(DRAW_LIMITS.tanks, Math.max(1, Math.ceil(day / tankM3)));
-  const taps = Math.min(24, Math.max(1, sizing.taps.full));
+  return waterUnits(Math.min(DRAW_LIMITS.tanks, Math.max(1, Math.ceil(day / tankM3))), tankM3, Math.min(24, Math.max(1, sizing.taps.full)));
+}
+
+/** Des réservoirs en file, leurs robinets devant ; l'un ou l'autre peut manquer. */
+export function waterUnits(tanks: number, tankM3: number, taps: number): ServiceBlock {
+  const side = tanks === 0 ? 0 : tankM3 === 5 ? 2.6 : 7;
   const tankStep = side + 0.8;
   const w = Math.max(tanks * tankStep, taps * 1.7) + 1;
-  const d = side + 4.4;
+  const d = tanks === 0 ? 1.7 : taps === 0 ? side + 0.8 : side + 4.4;
   const units: ServiceBlock["units"] = [];
   for (let i = 0; i < tanks; i++) units.push({ kind: "water", x: (i - (tanks - 1) / 2) * tankStep, z: -d / 2 + side / 2 + 0.4, w: side, d: side, count: 1, tankM3 });
-  for (let i = 0; i < taps; i++) units.push({ kind: "water", x: (i - (taps - 1) / 2) * 1.7, z: d / 2 - 1.5, w: 1.1, d: 1.1, count: 1 });
+  for (let i = 0; i < taps; i++) units.push({ kind: "water", x: (i - (taps - 1) / 2) * 1.7, z: tanks === 0 ? 0 : d / 2 - 1.5, w: 1.1, d: 1.1, count: 1 });
   return { w, d, units };
 }
 
@@ -70,10 +85,10 @@ export function commonBlocks(c: ShelterConfig, sizing: SiteSizing): { near: Serv
   const vehicles = Math.min(DRAW_LIMITS.vehicles, Math.max(0, Math.round(c.vehicles ?? 0)));
   const children = c.children > 0 || c.needItems.includes("enfance");
   return {
-    near: [single("reception", 6, 5), single("kitchen", 10, 6.5), single("store", 9, 6, PALLETS[c.supplies])],
-    far: [single("medical", 7, 6), waterBlock(sizing)],
-    children: children ? single("children", 12, 9) : null,
-    parking: vehicles > 0 ? single("parking", vehicles * 3.4 + 0.6, 7.5, vehicles) : null,
+    near: [single("reception"), single("kitchen"), single("store", PALLETS[c.supplies])],
+    far: [single("medical"), waterBlock(sizing)],
+    children: children ? single("children") : null,
+    parking: vehicles > 0 ? { w: parkingLength(vehicles), d: 7.5, units: [{ kind: "parking", x: 0, z: 0, w: parkingLength(vehicles), d: 7.5, count: vehicles }] } : null,
   };
 }
 

@@ -1,7 +1,7 @@
 import type { MaquetteDict } from "@/lib/i18n/areas/maquette.fr";
 
 export const MAQUETTE_EN: MaquetteDict = {
-  tab: "3D model",
+  tab: "2D and 3D plan",
   title: "Site model",
   hint: "Built from the record: type, capacity, occupants, needs.",
   honesty:
@@ -132,4 +132,26 @@ export const MAQUETTE_EN: MaquetteDict = {
   preview_hint: "Typical layout, updated as you type.",
   preview_needs: "To plan for at full capacity: {toilets} latrines, {taps} taps, {water} m³ of water per day, {covered} m² under cover.",
   preview_land: "Land: {land} m².",
+  hint_composed: "Plan composed by {by} on {date}: the components are where they were placed.",
+  honesty_composed:
+    "A plan composed by hand: each component is where it was placed. Latrine, water and floor-area needs are calculated with Sphere standards. Who sleeps where is not recorded; the spread shown is computed.",
+  sum_hybrid: "{hard} places in buildings and {tents} tents, {o} occupants for {c} places, {toilets} latrines, {taps} taps.",
+  view: "Site view",
+  view_2d: "2D plan",
+  view_3d: "3D view",
+  aria_plan: "Site plan of {name}: {summary}",
+  keys_plan: "Drag to move the plan, pinch or Ctrl + wheel to zoom, tap a tent or a room to read its details. Keyboard: arrows, + and −, 0 to see everything again.",
+  fit: "See the whole site",
+  level: "Floor",
+  gate: "Gate",
+  cut_both_closed: "Roofs and tents closed",
+  cut_both_open: "Roofs and tents open",
+  l_tent: "Tent",
+  l_building: "Permanent building",
+  l_road: "Road",
+  l_service: "Service",
+  l_water: "Water",
+  l_mast: "Light mast",
+  src_plan: "Composed plan",
+  inv_placed: "on the plan: {n}",
 };

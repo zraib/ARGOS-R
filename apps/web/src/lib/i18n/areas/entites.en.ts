@@ -74,7 +74,6 @@ export const ENTITES_EN: EntitesDict = {
 
   edit_shelter: "Edit shelter",
   edit_shelter_hint: "Current figures: they feed the dashboards and the allocator.",
-  tents_hint: "Tent camp: capacity follows the number of tents and their size.",
   err_occupants: "Sheltered people exceed capacity.",
   err_census: "The age census exceeds the number of sheltered people.",
   saved_shelter: "Shelter record saved: {nom}.",
@@ -156,6 +155,7 @@ export const ENTITES_EN: EntitesDict = {
     family: {
       tentes: { code: "TENTS", long: "Tent camps" },
       dur: { code: "HARD", long: "Hard buildings" },
+      hybride: { code: "HYBR", long: "Hybrid shelters" },
       unknown: { code: "?", long: "Type not recorded" },
     },
     group_summary: "{o} sheltered · {f} free places",

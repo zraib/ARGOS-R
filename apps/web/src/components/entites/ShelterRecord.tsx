@@ -8,8 +8,8 @@
 // les faits qui comptent : capacité, places libres, ravitaillement,
 // encadrement, type), puis le responsable ; à droite les volets. Le premier,
 // « Situation », dit ce qu'il faut livrer et tenir aujourd'hui et qui est
-// hébergé ; « Familles », qui est là famille par famille (ADR 0051) ; « Maquette 3D » montre le site bâti d'après la fiche (ADR 0038,
-// `&volet=3d` l'ouvre directement) ; viennent ensuite le personnel nommé, les
+// hébergé ; « Familles », qui est là famille par famille (ADR 0051) ; « Plan 2D et 3D » montre le site bâti d'après la fiche, ou
+// composé à la main (ADR 0038 et 0054, `&volet=3d` l'ouvre directement) ; viennent ensuite le personnel nommé, les
 // véhicules et ce qui est parti sur un incident (mêmes panneaux et mêmes droits
 // que partout). Sur le poste du responsable (ADR 0043), « Aujourd'hui » passe
 // devant et « Demandes » et « Comptes rendus » suivent.
@@ -97,7 +97,9 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
       ? [mo.shelters.kind_tent, typologie].filter(Boolean).join(" · ")
       : famille === "dur"
         ? [mo.shelters.kind_hard, typologie].filter(Boolean).join(" · ")
-        : a.type_unknown;
+        : famille === "hybride"
+          ? [mo.shelters.kind_hybrid, typologie].filter(Boolean).join(" · ")
+          : a.type_unknown;
 
   // L'opération servie (ADR 0036) : un lien vers son tableau de bord quand le poste la connaît.
   const so = mo.console.shelter_op;
@@ -170,7 +172,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
           tabs={[
             { value: "sit", label: a.tab_situation, content: () => <ShelterReading shelter={shelter} named={liste} /> },
             { value: "fam", label: mo.familles.tab, count: familles.data?.families.filter((h) => !h.left).length, content: () => <FamiliesPanel shelter={shelter} reading={familles} /> },
-            { value: "3d", label: mo.maquette.tab, content: () => <ShelterModel shelter={shelter} staff={r.staff} vehicles={parc?.length} /> },
+            { value: "3d", label: mo.maquette.tab, content: () => <ShelterModel shelter={shelter} staff={r.staff} vehicles={parc?.length} mayCompose={canEdit} /> },
             { value: "pers", label: e.tab_staff, count: liste?.length, show: lit(ROSTER_READ.shelter.members), content: () => <MembersPanel /> },
             { value: "veh", label: e.tab_vehicles, count: parc?.length, show: lit(ROSTER_READ.shelter.vehicles), content: () => <VehiclesPanel /> },
             { value: "eng", label: e.tab_engagements, count: engagements.loading ? undefined : engagements.rows.length, content: () => <EngagementsPanel kind="shelter" id={shelter.id} /> },

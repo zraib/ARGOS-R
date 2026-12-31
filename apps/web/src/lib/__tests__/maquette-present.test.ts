@@ -120,7 +120,7 @@ describe("maquette : désigner et montrer", () => {
   it("lit une tente : ses places, son îlot, ses distances", () => {
     const plan = planShelter(camp);
     const p = plan.places[0];
-    expect(placeFacts(plan, p.code)).toMatchObject({ code: p.code, kind: "tent", group: "A", level: 0, beds: 6, used: p.used, areaM2: Math.round(plan.tent!.areaM2) });
+    expect(placeFacts(plan, p.code)).toMatchObject({ code: p.code, kind: "tent", group: "A", level: 0, beds: 6, used: p.used, areaM2: Math.round(plan.tentModels[0].areaM2) });
     expect(placeFacts(plan, null)).toBeNull();
     expect(placeFacts(plan, "Z-99")).toBeNull();
   });

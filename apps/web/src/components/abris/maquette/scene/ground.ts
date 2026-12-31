@@ -113,14 +113,16 @@ export function terrain(plan: SitePlan): Terrain {
 
 /** Routes, allées, cour : des nappes posées à quelques centimètres du sol. */
 export function paths(b: Batch, plan: SitePlan, t: Terrain): void {
-  const camp = plan.form === "camp";
   const flat = (r: { x: number; z: number; w: number; d: number; rot?: number }, y: number, c: Color) => {
     b.frame = frameOf(r);
     b.box(-r.w / 2, r.w / 2, 0, y, -r.d / 2, r.d / 2, c);
   };
-  if (!camp) flat({ x: 0, z: 0, w: plan.site.w - 2.4, d: plan.site.d - 2.4 }, 0.04, MATTER.paving);
-  if (camp) for (const g of plan.groups) flat({ x: g.x, z: g.z, w: g.w + 1.6, d: g.d - 2 * (plan.tent?.d ?? 4) - 0.8 }, 0.04, MATTER.path);
-  plan.roads.forEach((r, i) => flat(r, 0.075 + i * 0.012, i === 0 ? MATTER.road : MATTER.path));
+  plan.paved.forEach((r, i) => flat(r, 0.03 + (i % 6) * 0.004, MATTER.paving));
+  // L'allée entre deux rangs de tentes.
+  for (const g of plan.groups) if (g.lane > 0) flat({ x: g.x, z: g.z, w: g.w + 1.6, d: g.lane - 0.8, rot: g.rot }, 0.055, MATTER.path);
+  // Un plan composé peut croiser beaucoup de voies : chacune à sa hauteur, sans monter plus haut qu'un trottoir.
+  const carriage = (r: { w: number; d: number }, i: number) => (plan.composed ? Math.min(r.w, r.d) >= 3 : i === 0);
+  plan.roads.forEach((r, i) => flat(r, 0.075 + (i % 10) * 0.012, carriage(r, i) ? MATTER.road : MATTER.path));
   // La route d'accès jusqu'au bord du socle.
   const z0 = plan.site.d / 2 - 0.5;
   flat({ x: plan.gateX, z: (z0 + t.half.z) / 2, w: 5, d: t.half.z - z0 }, 0.075, MATTER.road);

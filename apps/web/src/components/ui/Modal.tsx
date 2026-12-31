@@ -14,6 +14,9 @@ const SIZES = {
   lg: "sm:max-w-2xl",
   xl: "sm:max-w-4xl",
   "2xl": "sm:max-w-6xl",
+  // Presque tout l'écran, à hauteur fixe : une table de travail (le configurateur
+  // d'un abri), dont les colonnes défilent chacune pour soi.
+  full: "h-[96dvh] !max-h-[96dvh] sm:h-[94dvh] sm:!max-h-[94dvh] sm:max-w-[min(1720px,calc(100vw-2rem))]",
 } as const;
 
 interface ModalProps {

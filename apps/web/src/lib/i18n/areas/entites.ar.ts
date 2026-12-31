@@ -74,7 +74,6 @@ export const ENTITES_AR: EntitesDict = {
 
   edit_shelter: "تعديل الملجأ",
   edit_shelter_hint: "أرقام اللحظة: تغذي لوحات القيادة وأداة التخصيص.",
-  tents_hint: "مخيم خيام: السعة تتبع عدد الخيام وحجمها.",
   err_occupants: "عدد المؤوين يتجاوز السعة.",
   err_census: "الإحصاء حسب العمر يتجاوز عدد المؤوين.",
   saved_shelter: "حُفظت بطاقة الملجأ: {nom}.",
@@ -156,6 +155,7 @@ export const ENTITES_AR: EntitesDict = {
     family: {
       tentes: { code: "TENTES", long: "مخيمات الخيام" },
       dur: { code: "DUR", long: "بنايات صلبة" },
+      hybride: { code: "HYBR", long: "ملاجئ مختلطة" },
       unknown: { code: "?", long: "نوع غير مصرح به" },
     },
     group_summary: "{o} مؤوين · {f} أماكن شاغرة",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { distKmExact, proposeNear } from "@/lib/geo";
 import { SHELTER_NEAR, SHELTER_RINGS_KM, incidentChoices, incidentPatch, shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
-import { shelterChange } from "@/components/entites/EditShelterModal";
+import { shelterChange, shelterForm } from "@/components/entites/EditShelterModal";
 import type { City } from "@/lib/types";
 import type { Shelter } from "@/lib/data/modules";
 
@@ -82,21 +82,7 @@ describe("modifier un abri : le rattachement dans ce qui est envoyé", () => {
     children: 168,
     elderly: 43,
   } as unknown as Shelter;
-  const form = (s: Shelter, incidentId: string) => ({
-    capacity: s.capacity,
-    occupants: s.occupants,
-    staff: s.staff,
-    adults: s.adults,
-    children: s.children,
-    elderly: s.elderly,
-    tents: 1,
-    perTent: 5,
-    supplies: s.supplies,
-    needs: "",
-    needItems: [],
-    incidentId,
-    side: "civil" as const,
-  });
+  const form = (s: Shelter, incidentId: string) => ({ ...shelterForm(s), incidentId });
 
   it("rattacher, détacher, ne rien changer", () => {
     expect(shelterChange(base, form(base, "INC-2616"))).toEqual({ incidentId: "INC-2616" });
