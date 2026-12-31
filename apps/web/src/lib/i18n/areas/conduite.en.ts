@@ -42,6 +42,7 @@ export const CONDUITE_EN: ConduiteDict = {
     caps_undeclared: "capabilities not declared",
     ranked_hint: "Ranked for the selected need, by who assigns them",
     group: { mine: "Units you assign", region: "Military units from another region", military: "Military units", civil: "Civil units", serving: "Already on this operation" },
+    serving_hint: "a task is enough, no new order needed",
     rank: "Rank {n}",
     weights_toggle: "Adjust the ranking priorities",
     st_issued: "Waiting",

@@ -80,7 +80,7 @@ export const LEGACY_FEATURES = [
   "closure",    // Clôture d'un incident : la proposer, la valider
   "alert_level", // Niveau d'alerte national
   "flash",      // Message Flash, à accuser
-  "missions",   // Boucles opérationnelles (ordres, demandes, transferts) — à arbitrer
+  "missions",   // Ordres, tâches et demandes en cours — à arbitrer
   "tracking",   // Moyens suivis au sol : traceurs FMC920 et téléphones (ADR 0008, 0067)
   // Mode édition de la carte (lot #12) : poser, déplacer et retirer les postes
   // d'une opération. AUCUNE ligne dans la matrice, à dessein : seul le joker du
@@ -142,7 +142,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   closure: "Clôture des incidents",
   alert_level: "Niveau d'alerte national",
   flash: "Message Flash, à accuser",
-  missions: "Missions (boucles opérationnelles)",
+  missions: "Missions (ordres, tâches et demandes)",
   tracking: "Traceurs GPS (FMC920)",
   map_edit: "Édition de la carte (postes d'opération)",
 };

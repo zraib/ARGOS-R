@@ -180,6 +180,8 @@ export function recommend(
 
   return suggestions.sort((a, b) => {
     if (a.excluded !== b.excluded) return a.excluded ? 1 : -1;
+    // Proche et disponible ne suffit pas : qui ne sait rien faire de ce qui est demandé passe après.
+    if ((a.capMatched === 0) !== (b.capMatched === 0)) return a.capMatched === 0 ? 1 : -1;
     return b.score - a.score;
   });
 }

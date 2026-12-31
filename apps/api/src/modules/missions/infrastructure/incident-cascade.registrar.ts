@@ -66,7 +66,7 @@ export class IncidentCascadeRegistrar implements OnModuleInit {
     // se retire pas : la boucle resterait sans destinataire (ADR 0032).
     this.domain.registerRemovalGuard(async (_kind, id) => {
       const open = (await this.missions.list({})).filter((m) => OPEN_STATES.has(m.state) && (m.from.entity === id || m.to.entity === id)).length;
-      return open > 0 ? `${open} boucle${open > 1 ? "s" : ""} ouverte${open > 1 ? "s" : ""} (ordre, demande ou transfert) à clore` : undefined;
+      return open > 0 ? `${open} ordre${open > 1 ? "s" : ""} ou demande${open > 1 ? "s" : ""} à clore` : undefined;
     });
   }
 

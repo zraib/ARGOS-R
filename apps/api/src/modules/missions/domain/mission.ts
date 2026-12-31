@@ -165,6 +165,8 @@ export interface MissionSnapshot {
    */
   acceptedAt?: string;
   updatedAt: string;
+  /** Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur. */
+  seeded?: boolean;
 }
 
 /** Données nécessaires à l'émission d'une mission. */

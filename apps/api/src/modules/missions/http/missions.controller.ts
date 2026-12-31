@@ -94,7 +94,7 @@ export class MissionsController {
   @ApiReturns("MissionList")
   @RequirePermission("missions:view")
   @ApiOperation({
-    summary: "Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes).",
+    summary: "Missions des incidents que le compte voit (filtres : incident, nature, état, encore ouvertes).",
     description: "Celles qui lui sont adressées ou qu'il a émises y figurent toujours, même si l'incident est sorti de sa portée.",
   })
   @ApiQuery({ name: "incidentId", required: false })
@@ -142,7 +142,7 @@ export class MissionsController {
   @ApiReturns("MissionList")
   @RequirePermission("missions:view")
   @ApiOperation({
-    summary: "Boucles ouvertes attendant un geste de moi.",
+    summary: "Missions ouvertes attendant un geste de moi.",
     description:
       "Ce que l'écran « Ordres reçus » affiche et ce que compte la pastille de la barre haute. " +
       "Le destinataire est résolu depuis la session (rôle + entité affectée), jamais depuis la requête.",
@@ -154,7 +154,7 @@ export class MissionsController {
   @Get("outbox")
   @ApiReturns("MissionList")
   @RequirePermission("missions:view")
-  @ApiOperation({ summary: "Boucles ouvertes que j'ai émises — le suivi de mes demandes." })
+  @ApiOperation({ summary: "Missions ouvertes que j'ai émises — le suivi de mes ordres et de mes demandes." })
   async outbox(@CurrentUser() user: AuthUser): Promise<MissionList> {
     return { missions: this.view(await this.missions.outbox(actorOf(user)), user) };
   }
@@ -176,7 +176,7 @@ export class MissionsController {
   @ApiOperation({
     summary: "Émettre une mission (affectation, mise en œuvre, demande de moyen).",
     description:
-      "Ouvre une boucle : le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident " +
+      "Le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident " +
       "(COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. " +
       "Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. " +
       "L'émetteur est toujours le compte de la session.",
@@ -311,7 +311,7 @@ export class MissionsController {
   @Post(":id/complete")
   @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
-  @ApiOperation({ summary: "Clore la boucle — réservé au destinataire." })
+  @ApiOperation({ summary: "Rendre compte de la mission accomplie — réservé au destinataire." })
   @ApiResponse({ status: 403, description: "Vous n'êtes pas le destinataire de cette mission." })
   async complete(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     return this.run(() => this.missions.complete(id, actorOf(user)));

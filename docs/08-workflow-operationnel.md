@@ -562,7 +562,9 @@ Répartition**, avec les besoins de la conduite. L'entité vient du compte, jama
 la requête.
 
 Le catalogue de moyens est celui du **moteur de recommandation** (`lib/reco.ts`) :
-demander « eau » signifie la même chose des deux côtés de la file.
+demander « eau » signifie la même chose des deux côtés de la file. La nature du
+besoin dit les capacités à chercher ; une unité déjà sur l'opération n'est pas
+conseillée, une tâche lui suffit ([ADR 0081](adr/0081-la-recommandation-suit-le-besoin.md)).
 
 Servir la demande engage une unité, ce qui ouvre un *ordre* : **les boucles
 s'enchaînent**. Le demandeur suit sa demande dans le même onglet : le poste où elle
@@ -602,8 +604,8 @@ sécurité si le flux se coupe.
 ### Sur la carte — voir ce qui se joue
 
 La carte cesse d'être une photographie des positions pour devenir le **théâtre**
-de ce qui se joue. La couche **« Boucles en cours »** (famille *Forces*, aux
-côtés des unités et des convois — une boucle engage une unité) trace un segment
+de ce qui se joue. La couche **« Ordres en cours »** (famille *Forces*, aux
+côtés des unités et des convois — un ordre engage une unité) trace un segment
 de l'unité vers son incident, pour chaque ordre ouvert.
 
 | Aspect du trait | État |
@@ -618,9 +620,8 @@ nocturne, et pour les opérateurs daltoniens. La couleur confirme, la forme
 informe.
 
 Seuls les **ordres** sont tracés : une demande de moyen ou une tâche n'ont
-pas de trajet d'unité à montrer. Les deux corbeilles sont fusionnées sans
-doublon — selon son rôle on est d'un côté ou de l'autre de la boucle, la carte
-doit montrer les deux.
+pas de trajet d'unité à montrer. La carte montre tous ceux que le compte lit,
+qu'il les ait donnés, reçus, ou qu'il conduise l'opération qu'ils servent.
 
 L'interrupteur de l'arbre des couches éteint les deux traits d'un coup.
 
@@ -950,10 +951,10 @@ point d'écriture par commodité.
 
 | Bloc | Contenu |
 |---|---|
-| Bandeau | Bilan humain, personnel engagé, boucles (total · en cours) |
+| Bandeau | Bilan humain, personnel engagé, ordres donnés (total · en cours) |
 | Situation | La description libre — la seule prose de la fiche |
 | Moyens engagés | Unités (effectif, disponibilité) et hôpitaux (**lits libres = armés − occupés − réservés**, barre de saturation) |
-| Boucles opérationnelles | Les dernières, avec leur état |
+| Ordres donnés | Les derniers, avec leur état |
 | Postes déployés | Le composant V-2, avec le geste d'armement |
 | Danger NRBC | La substance, les distances du guide ERG, et les gestes qui en découlent (§ 18.5) |
 | Fil de l'opération | Les événements de CET incident |

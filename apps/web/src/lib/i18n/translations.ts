@@ -382,7 +382,7 @@ export interface Dict {
   wind_kmh: string; wind_from: string; wind_low: string;
   // Suppression définitive d'un incident (N-5)
   del_title: string; del_warning: string;
-  del_casc_sub: string; del_casc_loops: string; del_casc_posts: string; del_casc_channel: string;
+  del_casc_sub: string; del_casc_orders: string; del_casc_posts: string; del_casc_channel: string;
   del_code_label: string; del_code_help: string; del_code_bad: string;
   del_confirm: string; del_busy: string; del_done: string; del_denied: string; del_failed: string;
   act_delete: string;
@@ -418,8 +418,8 @@ export interface Dict {
   idash_back: string;
   idash_situation: string;
   idash_engagement: string;
-  idash_loops: string;
-  idash_loops_none: string;
+  idash_orders: string;
+  idash_orders_none: string;
   idash_timeline: string;
   idash_timeline_none: string;
   idash_saturation: string;

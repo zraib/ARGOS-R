@@ -5,8 +5,8 @@
 // réclament le séisme d'Al Haouz (INC-2616) et les crues de l'Ourika
 // (INC-2617). Huit besoins attendent dans la file, dont deux
 // demandés par le responsable d'une entité ; un autre, inscrit en
-// double, a été annulé. Aucun n'est servi : les ordres n'ont pas de données de
-// démonstration, et un besoin servi doit nommer un ordre qui existe.
+// double, a été annulé. Aucun n'est servi : les ordres de la démonstration
+// (ADR 0080) sont ceux des unités que la fiche nomme, aucun ne sort de la file.
 //
 // Les délais de réponse sont passés depuis longtemps : chacun porte déjà
 // l'alerte qu'IRIS aurait donnée, pour ne pas en envoyer huit au démarrage.

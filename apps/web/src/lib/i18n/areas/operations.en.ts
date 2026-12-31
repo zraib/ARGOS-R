@@ -119,7 +119,7 @@ export const OPERATIONS_EN: OperationsDict = {
     back_mosaic: "Incident mosaic",
     missing: "This operation cannot be found: it does not exist, was deleted, or is outside your scope.",
     open_map: "View on the map",
-    loops_open: "{n} in progress",
+    orders_open: "{n} in progress",
     vehicles: "Ambulances: {amb} · Helicopters: {heli}",
     means_none_read: "No resource committed to this operation.",
     means_none: "No resource committed to this operation. Commit units from \"{screen}\".",

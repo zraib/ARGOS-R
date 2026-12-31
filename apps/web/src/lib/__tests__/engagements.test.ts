@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commitmentsOf, engagementsFromMissions, pendingImpediment, unitsOn } from "@/lib/engagements";
+import { commitmentsOf, engagementsFromMissions, onSiteOf, pendingImpediment, unitsOn } from "@/lib/engagements";
 import type { Incident, Mission } from "@/lib/types";
 
 const order = (id: string, unitId: string, state: Mission["state"], issuedAt: string, etaMin?: number): Mission => ({
@@ -18,6 +18,12 @@ const order = (id: string, unitId: string, state: Mission["state"], issuedAt: st
 });
 
 describe("engagements lus sur les missions « ordre »", () => {
+  it("une unité arrivée sur zone part de là, plus de sa garnison", () => {
+    const arrived: Mission = { ...order("M1", "U1", "in_progress", "2026-01-01T10:00:00Z"), milestones: [{ key: "on_site", at: "2026-01-01T11:00:00Z", by: "x" }] };
+    const e = engagementsFromMissions([arrived, order("M2", "U2", "in_progress", "2026-01-01T10:00:00Z")]);
+    expect(["U1", "U2", "U3"].map((id) => onSiteOf(id, e))).toEqual(["INC-1", undefined, undefined]);
+  });
+
   it("ne garde que les ordres ouverts", () => {
     const e = engagementsFromMissions([
       order("M1", "U1", "issued", "2026-01-01T10:00:00Z"),

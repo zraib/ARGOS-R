@@ -87,6 +87,8 @@ describe("Chaque pas prévient celui qui fait le suivant", () => {
   });
 
   it("une unité civile qui refuse le dit au PC opérationnel qui l'a affectée", async () => {
+    const open = (await base().get(`/api/missions?incidentId=${FUITE}&openOnly=true`).set(await as(PCO)).expect(200)).body.missions as { id: string; to: { entity: string } }[];
+    for (const m of open.filter((x) => x.to.entity === "U7")) await send(PCO, `/missions/${m.id}/cancel`, { reason: "Relève" }, 201);
     const id = (await send(PCO, "/missions", order("U7"), 201)).id;
     await send(U7, `/missions/${id}/decline`, { reason: "Déjà sur l'A7" }, 201);
     expect(last("essai.pco")).toMatchObject({ kind: "order", step: "declined", unitId: "U7", note: "Déjà sur l'A7" });

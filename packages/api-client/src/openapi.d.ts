@@ -595,7 +595,7 @@ export interface paths {
         post?: never;
         /**
          * Supprimer définitivement un incident — SUPERADMIN uniquement.
-         * @description La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les boucles (annulées avec motif puis purgées) et les canaux de l'incident.
+         * @description La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les ordres (annulés avec motif puis effacés) et les canaux de l'incident.
          */
         delete: operations["IncidentsController_deleteIncident"];
         options?: never;
@@ -3077,14 +3077,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes).
+         * Missions des incidents que le compte voit (filtres : incident, nature, état, encore ouvertes).
          * @description Celles qui lui sont adressées ou qu'il a émises y figurent toujours, même si l'incident est sorti de sa portée.
          */
         get: operations["MissionsController_list"];
         put?: never;
         /**
          * Émettre une mission (affectation, mise en œuvre, demande de moyen).
-         * @description Ouvre une boucle : le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. L'émetteur est toujours le compte de la session.
+         * @description Le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. L'émetteur est toujours le compte de la session.
          */
         post: operations["MissionsController_issue"];
         delete?: never;
@@ -3101,7 +3101,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Boucles ouvertes attendant un geste de moi.
+         * Missions ouvertes attendant un geste de moi.
          * @description Ce que l'écran « Ordres reçus » affiche et ce que compte la pastille de la barre haute. Le destinataire est résolu depuis la session (rôle + entité affectée), jamais depuis la requête.
          */
         get: operations["MissionsController_inbox"];
@@ -3120,7 +3120,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Boucles ouvertes que j'ai émises — le suivi de mes demandes. */
+        /** Missions ouvertes que j'ai émises — le suivi de mes ordres et de mes demandes. */
         get: operations["MissionsController_outbox"];
         put?: never;
         post?: never;
@@ -3264,7 +3264,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clore la boucle — réservé au destinataire. */
+        /** Rendre compte de la mission accomplie — réservé au destinataire. */
         post: operations["MissionsController_complete"];
         delete?: never;
         options?: never;
@@ -10661,6 +10661,8 @@ export interface components {
              */
             acceptedAt?: string;
             updatedAt: string;
+            /** @description Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur. */
+            seeded?: boolean;
         };
         /** @description Une mission et ce que ce compte peut en faire, à l'instant. */
         MissionView: {
@@ -10692,6 +10694,8 @@ export interface components {
              */
             acceptedAt?: string;
             updatedAt: string;
+            /** @description Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur. */
+            seeded?: boolean;
         };
         /** @description Site mortuaire (permanent ou de circonstance), ou morgue MOBILE déployée sur le terrain. */
         MorgueSite: {

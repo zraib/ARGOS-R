@@ -1431,7 +1431,7 @@
     },
     "/api/incidents/{id}": {
       "delete": {
-        "description": "La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les boucles (annulées avec motif puis purgées) et les canaux de l'incident.",
+        "description": "La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les ordres (annulés avec motif puis effacés) et les canaux de l'incident.",
         "operationId": "IncidentsController_deleteIncident",
         "parameters": [
           {
@@ -8929,13 +8929,13 @@
             "bearer": []
           }
         ],
-        "summary": "Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes).",
+        "summary": "Missions des incidents que le compte voit (filtres : incident, nature, état, encore ouvertes).",
         "tags": [
           "missions"
         ]
       },
       "post": {
-        "description": "Ouvre une boucle : le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. L'émetteur est toujours le compte de la session.",
+        "description": "Le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. L'émetteur est toujours le compte de la session.",
         "operationId": "MissionsController_issue",
         "parameters": [],
         "requestBody": {
@@ -9005,7 +9005,7 @@
             "bearer": []
           }
         ],
-        "summary": "Boucles ouvertes attendant un geste de moi.",
+        "summary": "Missions ouvertes attendant un geste de moi.",
         "tags": [
           "missions"
         ]
@@ -9032,7 +9032,7 @@
             "bearer": []
           }
         ],
-        "summary": "Boucles ouvertes que j'ai émises — le suivi de mes demandes.",
+        "summary": "Missions ouvertes que j'ai émises — le suivi de mes ordres et de mes demandes.",
         "tags": [
           "missions"
         ]
@@ -9416,7 +9416,7 @@
             "bearer": []
           }
         ],
-        "summary": "Clore la boucle — réservé au destinataire.",
+        "summary": "Rendre compte de la mission accomplie — réservé au destinataire.",
         "tags": [
           "missions"
         ]
@@ -30475,6 +30475,10 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "seeded": {
+            "type": "boolean",
+            "description": "Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur."
           }
         },
         "required": [
@@ -30583,6 +30587,10 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "seeded": {
+            "type": "boolean",
+            "description": "Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur."
           }
         },
         "required": [

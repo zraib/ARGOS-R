@@ -30,6 +30,7 @@ import { SystemClock } from "@/modules/missions/infrastructure/system-clock";
 import { SequentialMissionIdGenerator } from "@/modules/missions/infrastructure/sequential-mission-id.generator";
 import { IncidentCascadeRegistrar } from "@/modules/missions/infrastructure/incident-cascade.registrar";
 import { ServingRegistrar } from "@/modules/missions/infrastructure/serving.registrar";
+import { DemoOrdersRegistrar } from "@/modules/missions/infrastructure/demo-orders.registrar";
 import { DomainUnitPosts } from "@/modules/missions/infrastructure/domain-unit-posts";
 import { SheetAssignments } from "@/modules/missions/infrastructure/sheet-assignments";
 import { OrderNotices } from "@/modules/missions/infrastructure/order-notices";
@@ -40,6 +41,7 @@ import { OperationalMissionEventPublisher } from "@/modules/missions/infrastruct
   controllers: [MissionsController],
   providers: [
     MissionService,
+    DemoOrdersRegistrar,
     IncidentCascadeRegistrar,
     OrderNotices,
     ServingRegistrar,

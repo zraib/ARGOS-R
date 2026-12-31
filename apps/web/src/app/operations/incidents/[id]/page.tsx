@@ -80,7 +80,7 @@ type Dash = components["schemas"]["IncidentDashboard"];
 type Issue = "missing" | "denied" | "failed";
 
 /**
- * L'état d'une boucle se lit à sa teinte autant qu'à son libellé : ambre tant
+ * L'état d'un ordre se lit à sa teinte autant qu'à son libellé : ambre tant
  * qu'une réponse est attendue, bleu quand elle est en main ou en cours, rouge
  * si elle est refusée, neutre une fois close.
  */
@@ -96,7 +96,7 @@ const STATE_TONE: Record<string, Tone> = {
 /** Un incident sans gestes : le crochet qui les lit s'appelle avant que la fiche soit là. */
 const VIDE = { st: "closed", archived: true } as Incident;
 
-/** Rangée d'une liste de panneau : même gabarit pour unités, hôpitaux, boucles, sous-incidents. */
+/** Rangée d'une liste de panneau : même gabarit pour unités, hôpitaux, ordres, sous-incidents. */
 const ROW = "rounded-lg bg-surface-2 px-3 py-2";
 const SUBHEAD = "mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 /** Événements du fil montrés avant « voir tout » : la page défile, pas le panneau. */
@@ -387,11 +387,11 @@ export default function IncidentDashboardPage() {
         {/* La cinquième tuile finit sa rangée tant que la grille n'a pas cinq colonnes. */}
         <div className="col-span-2 grid xl:col-span-1">
           <StatTile
-            label={t.idash_loops}
+            label={t.idash_orders}
             value={n(dash.missions.total)}
             icon={UI_ICONS.send}
             tint="gray"
-            sub={tpl(d.loops_open, { n: n(dash.missions.open) })}
+            sub={tpl(d.orders_open, { n: n(dash.missions.open) })}
           />
         </div>
       </div>
@@ -504,13 +504,13 @@ export default function IncidentDashboardPage() {
         {/* --- ce que les civils voient des moyens militaires (ADR 0041) --- */}
         {mayShare && stored && <CivilSharing incident={stored} />}
 
-        {/* --- boucles opérationnelles ---------------------------------- */}
+        {/* --- ordres donnés ------------------------------------------- */}
         <Panel
-          title={t.idash_loops}
-          actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.loops_open, { n: n(dash.missions.open) })} /> : undefined}
+          title={t.idash_orders}
+          actions={dash.missions.total > 0 ? <Pill tone={dash.missions.open > 0 ? "amber" : "gray"} label={tpl(d.orders_open, { n: n(dash.missions.open) })} /> : undefined}
         >
           {dash.missions.latest.length === 0 ? (
-            <EmptyState label={t.idash_loops_none} />
+            <EmptyState label={t.idash_orders_none} />
           ) : (
             <ul className="flex flex-col gap-1.5">
               {dash.missions.latest.map((ms) => (

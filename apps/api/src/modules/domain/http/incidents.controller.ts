@@ -237,7 +237,7 @@ export class IncidentsController {
     description:
       "La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. " +
       "L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les " +
-      "sous-incidents, les boucles (annulées avec motif puis purgées) et les canaux de l'incident.",
+      "sous-incidents, les ordres (annulés avec motif puis effacés) et les canaux de l'incident.",
   })
   @ApiResponse({ status: 403, description: "Réservé au Super Administrateur." })
   @ApiResponse({ status: 404, description: "Incident inconnu." })

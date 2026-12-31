@@ -49,6 +49,7 @@ export const CONDUITE_FR = {
     caps_undeclared: "capacités non déclarées",
     ranked_hint: "Classées pour le besoin sélectionné, selon qui les affecte",
     group: { mine: "Unités que vous affectez", region: "Unités militaires d'une autre région", military: "Unités militaires", civil: "Unités civiles", serving: "Déjà sur cette opération" },
+    serving_hint: "une tâche suffit, sans nouvel ordre",
     rank: "Rang {n}",
     weights_toggle: "Régler les priorités du classement",
     st_issued: "En attente",

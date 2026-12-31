@@ -11,6 +11,7 @@
 // vrai appel de matrice plus tard.
 // ============================================================================
 
+import type { DispatchNeed } from "@/lib/data/dispatch";
 import type { Incident, IncidentType, Unit } from "@/lib/types";
 
 export type Capability = NonNullable<Unit["capabilities"]>[number];
@@ -58,6 +59,25 @@ const FALLBACK_CAPS: Capability[] = ["sar", "medical", "logistique"];
 /** Capacités requises pour un type d'incident, repli compris. */
 export function capsFor(type: IncidentType): Capability[] {
   return REQUIRED_CAPS[type] ?? FALLBACK_CAPS;
+}
+
+/**
+ * Ce que réclame la NATURE d'un besoin : des groupes électrogènes demandent une
+ * unité logistique, que l'incident soit un séisme ou une crue. Un besoin
+ * d'« unités » garde le profil de l'incident.
+ */
+const KIND_CAPS: Record<Exclude<DispatchNeed["kind"], "unit">, Capability[]> = {
+  logistics: ["logistique", "eau"],
+  shelter: ["logistique", "eau"],
+  medical: ["medical"],
+  evac: ["medical", "aeroporte"],
+};
+
+/** Capacités requises pour un besoin de la file ; soigner ou évacuer sous contamination garde la capacité dure. */
+export function capsForNeed(kind: DispatchNeed["kind"], type: IncidentType): Capability[] {
+  if (kind === "unit") return capsFor(type);
+  const hard = kind === "medical" || kind === "evac" ? capsFor(type).filter((c) => HARD_CAPS.includes(c)) : [];
+  return [...hard, ...KIND_CAPS[kind]];
 }
 
 export const CAP_LABELS: Record<Capability, string> = {
@@ -121,7 +141,12 @@ export interface Need {
   target: [number, number];
   type: IncidentType;
   label: string;
+  /** Les capacités demandées, quand la nature du besoin les dit ; sinon celles du type d'incident. */
+  caps?: Capability[];
 }
+
+/** Ce qu'un besoin réclame d'une unité. */
+export const requiredCapsOf = (need: Need): Capability[] => need.caps ?? capsFor(need.type);
 
 export function needFromIncident(inc: Incident): Need {
   return { target: inc.ll, type: inc.type, label: `${inc.id} — ${inc.titre}` };
@@ -142,7 +167,7 @@ export function recommend(
   const sum = raw.travel + raw.capability + raw.readiness + raw.availability || 1;
   const w: Weights = { travel: raw.travel / sum, capability: raw.capability / sum, readiness: raw.readiness / sum, availability: raw.availability / sum };
   const engaged = opts.engagedUnitIds ?? new Set<string>();
-  const required = capsFor(need.type);
+  const required = requiredCapsOf(need);
   const hardNeeded = required.filter((c) => HARD_CAPS.includes(c));
 
   const suggestions: Suggestion[] = units.map((u) => {
@@ -180,6 +205,8 @@ export function recommend(
 
   return suggestions.sort((a, b) => {
     if (a.excluded !== b.excluded) return a.excluded ? 1 : -1;
+    // Proche et disponible ne suffit pas : qui ne sait rien faire de ce qui est demandé passe après.
+    if ((a.capMatched === 0) !== (b.capMatched === 0)) return a.capMatched === 0 ? 1 : -1;
     return b.score - a.score;
   });
 }
