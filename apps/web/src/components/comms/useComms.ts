@@ -42,7 +42,7 @@ export function useLastLine(): (c: Channel) => string {
       if (!last) return m.list.no_message;
       const who = isMe(last.author) ? m.you : last.who;
       if (last.event) return tpl(m.thread.events[last.event], { name: last.who, txt: last.txt });
-      const said = last.deleted && !last.txt ? m.list.deleted : last.txt || m.list.attachment;
+      const said = last.deleted && !last.txt ? m.list.deleted : last.flash && !last.deleted ? `${m.flash.mark} · ${last.txt}` : last.txt || m.list.attachment;
       // Dans une conversation à deux, on sait qui parle : seul « Vous » se précise.
       return c.kind === "direct" && c.basis === "member" && !isMe(last.author) ? said : `${who}\u00a0: ${said}`;
     },

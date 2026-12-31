@@ -53,6 +53,10 @@ export type ChannelKey = NonNullable<Channel["key"]>;
 export type ChannelAudience = Channel["audience"];
 export type CommsView = Schemas["CommsView"];
 export type ChannelInvitation = CommsView["invitations"][number];
+/** Un message Flash qui attend l'accusé de ce compte (ADR 0053). */
+export type FlashAlert = CommsView["flashes"][number];
+/** Un destinataire d'un Flash ; `at` absent : on l'attend encore. */
+export type FlashRecipient = Schemas["FlashRecipient"];
 /** Un canal ouvert : ses messages, ceux qui y sont, jusqu'où ils ont lu. */
 export type ChannelThread = Schemas["ChannelThread"];
 export type ChannelMember = ChannelThread["members"][number];

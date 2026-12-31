@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { FlashModal } from "@/components/comms/FlashModal";
 import { Icon } from "@/components/ui/Icon";
 import { SIDE_ICONS } from "@/components/console";
 import { ATTACHMENT_ACCEPT, formatBytes, uploadAttachment } from "@/lib/comms/attachments";
@@ -10,6 +11,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { useAccountSide } from "@/lib/useAccountSide";
+import { useCan } from "@/lib/usePermissions";
 import type { Channel, UploadedAttachment } from "@/lib/types";
 
 /** Longueur admise par le serveur. */
@@ -47,6 +49,8 @@ export function MessageComposer({ channel: c, onSent, compact = false, covered =
   const [file, setFile] = useState<UploadedAttachment | null>(null);
   const [busy, setBusy] = useState<"upload" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const mayFlash = useCan("flash:create") && !compact;
+  const [flash, setFlash] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -159,6 +163,19 @@ export function MessageComposer({ channel: c, onSent, compact = false, covered =
         >
           <Icon path={UI_ICONS.paperclip} size={17} />
         </button>
+        {mayFlash && (
+          <button
+            type="button"
+            onClick={() => setFlash(true)}
+            disabled={busy !== null}
+            title={m.comms.flash.send}
+            aria-label={m.comms.flash.send}
+            className="cible-tactile flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-red-700 transition-colors hover:bg-danger-500/10 disabled:opacity-40 dark:text-danger-400"
+          >
+            <Icon path={UI_ICONS.flash} size={16} />
+            <span className="max-sm:hidden">{m.comms.flash.mark}</span>
+          </button>
+        )}
         <textarea
           ref={field}
           rows={1}
@@ -187,6 +204,19 @@ export function MessageComposer({ channel: c, onSent, compact = false, covered =
         <p className={`mt-1 text-[11px] max-sm:hidden ${tooLong ? "font-medium text-red-700 dark:text-danger-400" : "text-fg-3"}`}>
           {txt.length >= COUNT_FROM ? tpl(w.too_long, { n: n(txt.trim().length), max: n(MAX) }) : w.hint}
         </p>
+      )}
+      {flash && (
+        <FlashModal
+          channel={c}
+          draft={txt}
+          onClose={() => setFlash(false)}
+          onSent={() => {
+            setFlash(false);
+            // Le texte est parti avec le Flash : il ne reste pas à envoyer deux fois.
+            change("");
+            onSent?.();
+          }}
+        />
       )}
     </div>
   );

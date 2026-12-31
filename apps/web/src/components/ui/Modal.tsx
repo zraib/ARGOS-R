@@ -24,6 +24,8 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   size?: keyof typeof SIZES;
+  /** Attend une réponse : ni croix, ni voile, ni Échap ne la ferment (message Flash). */
+  held?: boolean;
   children: ReactNode;
 }
 
@@ -49,7 +51,7 @@ const PILE: symbol[] = [];
  * `position: fixed`. Chaque modale a désormais tout l'écran ; la dernière
  * ouverte passe au-dessus.
  */
-export function Modal({ open, title, onClose, size = "lg", children }: ModalProps) {
+export function Modal({ open, title, onClose, size = "lg", held = false, children }: ModalProps) {
   const t = useDict();
   const panneau = useRef<HTMLDivElement>(null);
   const id = useRef<symbol>(Symbol("modal"));
@@ -69,8 +71,9 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
    * La référence est mise à jour à chaque rendu : la fermeture appelle donc
    * toujours la version courante, sans que l'installation ne rejoue.
    */
-  const fermer = useRef(onClose);
-  fermer.current = onClose;
+  const leave = held ? () => undefined : onClose;
+  const fermer = useRef(leave);
+  fermer.current = leave;
 
   // L'installation attend le portail (`monte`) : une modale montée déjà
   // ouverte — `{ouvert && <Modal open … />}`, ou un composant chargé à la
@@ -142,7 +145,9 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
     // continue d'annoncer la page du dessous.
     const t = window.setTimeout(() => {
       if (panneau.current?.contains(document.activeElement)) return;
-      (focusables()[0] ?? panneau.current)?.focus();
+      // Une fenêtre qui attend une réponse s'ouvre sous la main de quelqu'un qui tape :
+      // le focus va à la boîte, pas au bouton qu'une touche presserait.
+      (held ? panneau.current : (focusables()[0] ?? panneau.current))?.focus();
     }, 0);
 
     return () => {
@@ -176,27 +181,29 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
         className="absolute inset-0 animate-fade-in bg-black/55"
-        onClick={onClose}
+        onClick={leave}
         aria-hidden="true"
       />
       <div
         ref={panneau}
         tabIndex={-1}
-        role="dialog"
+        role={held ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-label={title}
-        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-card border border-line bg-surface shadow-overlay animate-fade-in-up sm:rounded-card ${SIZES[size]}`}
+        className={`relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-card outline-none border border-line bg-surface shadow-overlay animate-fade-in-up sm:rounded-card ${SIZES[size]}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pb-3 pt-4 sm:border-b-0 sm:px-6 sm:pb-5 sm:pt-6">
           {/* Deux lignes au plus : un titre long (nom d'établissement) reste lisible. */}
           <h2 className="line-clamp-2 min-w-0 text-base font-semibold leading-snug text-fg">{title}</h2>
-          <button
-            className="cible-tactile -me-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
-            onClick={onClose}
-            aria-label={t.cp_close}
-          >
-            <Icon path={UI_ICONS.close} size={16} strokeWidth={2} />
-          </button>
+          {!held && (
+            <button
+              className="cible-tactile -me-1.5 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-3 hover:text-fg"
+              onClick={onClose}
+              aria-label={t.cp_close}
+            >
+              <Icon path={UI_ICONS.close} size={16} strokeWidth={2} />
+            </button>
+          )}
         </div>
         {/* Seul le corps défile, et VERTICALEMENT seulement : un axe `visible`
             à côté d'un axe `auto` devient `auto` lui aussi, et tout enfant trop

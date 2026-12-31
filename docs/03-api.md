@@ -251,8 +251,11 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/comms/attachments` | `comms:view` | Verser un fichier (image, vidéo, document) avant de le joindre à un message |
 | `GET` | `/api/comms/attachments/{id}` | `comms:view` | Télécharger un fichier joint à un canal que ce compte lit |
 | `GET` | `/api/comms/channels/{id}` | `comms:view` | Le fil d'un canal : ses derniers messages, ses membres, jusqu'où chacun a lu |
+| `POST` | `/api/comms/channels/{id}/flash` | `flash:create` | Envoyer un message Flash, que chacun dans le canal doit accuser (audité) |
 | `POST` | `/api/comms/channels/{id}/messages` | `comms:view` | Écrire dans un canal (audité) |
 | `DELETE` | `/api/comms/channels/{id}/messages/{messageId}` | `comms:view` | Supprimer un message que l'on a écrit (audité) |
+| `POST` | `/api/comms/channels/{id}/messages/{messageId}/ack` | `comms:view` | Accuser réception d'un message Flash (audité) |
+| `GET` | `/api/comms/channels/{id}/messages/{messageId}/acks` | `comms:view` | Qui a accusé un message Flash, et qui manque |
 | `POST` | `/api/comms/channels/{id}/messages/{messageId}/share` | `comms:view` | Porter un message d'un canal militaire dans le canal commun de l'incident (audité) |
 | `POST` | `/api/comms/channels/{id}/receipts` | `comms:view` | Dire jusqu'où l'on a reçu, ou lu (non journalisé) |
 | `POST` | `/api/comms/channels/{id}/typing` | `comms:view` | Signaler qu'on écrit, dans une conversation directe ou un canal privé (transitoire, non journalisé) |
@@ -526,7 +529,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-252 chemins · 330 opérations · 32 groupes.
+255 chemins · 333 opérations · 32 groupes.
 
 ## Modifier le contrat
 

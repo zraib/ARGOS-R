@@ -57,6 +57,10 @@ export interface CommsEvents {
   channels(to: readonly string[], channelId: string): void;
   receipt(to: readonly string[], channelId: string, by: string, state: "delivered" | "read", upToId: number): void;
   typing(to: readonly string[], channelId: string, matricule: string, nom: string): void;
+  /** Un Flash attend ces comptes, ou ne les attend plus : ils relisent ce qui les attend. */
+  flash(to: readonly string[], channelId: string, messageId: number): void;
+  /** `by` vient d'accuser un Flash : `count` accusés, tels que ces comptes les comptent. */
+  acked(to: readonly string[], channelId: string, messageId: number, by: string, count: number): void;
   invited(to: readonly string[], channelId: string, name: string, byName: string): void;
 }
 export const COMMS_EVENTS = Symbol("COMMS_EVENTS");

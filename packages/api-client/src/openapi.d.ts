@@ -1837,6 +1837,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comms/channels/{id}/flash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer un message Flash, que chacun dans le canal doit accuser (audité)
+         * @description Il s'affiche sur l'écran de chaque destinataire jusqu'à son accusé, et l'attend à sa prochaine connexion s'il est absent.
+         */
+        post: operations["CommsController_flash"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}/messages/{messageId}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accuser réception d'un message Flash (audité) */
+        post: operations["CommsController_acknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comms/channels/{id}/messages/{messageId}/acks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qui a accusé un message Flash, et qui manque
+         * @description Un compte civil n'y lit pas ceux qui tiennent un moyen militaire.
+         */
+        get: operations["CommsController_recipients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/comms/channels/{id}/receipts": {
         parameters: {
             query?: never;
@@ -4885,7 +4942,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -5805,6 +5862,13 @@ export interface components {
             txt: string;
             /** @description Un fichier déjà versé par ce compte (`POST /comms/attachments`). */
             attachmentId?: string;
+        };
+        FlashDto: {
+            /**
+             * @description Le texte, lisible d'un coup d'œil.
+             * @example Réplique attendue. Tous les postes quittent les bâtiments.
+             */
+            txt: string;
         };
         ReceiptDto: {
             /**
@@ -7855,6 +7919,8 @@ export interface components {
         CommsView: {
             channels: components["schemas"]["ChannelView"][];
             invitations: components["schemas"]["InvitationView"][];
+            /** @description Les messages Flash à accuser, du plus ancien au plus récent. */
+            flashes: components["schemas"]["FlashAlert"][];
         };
         /** @description Un compte joignable, et de quoi le trouver : son rôle, sa région, l'opération où il sert. */
         Contact: {
@@ -8393,6 +8459,29 @@ export interface components {
             canEdit: boolean;
             /** @description Retirer une fiche saisie par erreur. */
             canRemove: boolean;
+        };
+        /** @description Un message Flash qui attend l'accusé de ce compte. */
+        FlashAlert: {
+            channel: components["schemas"]["ChannelView"];
+            message: components["schemas"]["MessageView"];
+            from?: components["schemas"]["Person"];
+        };
+        FlashCount: {
+            acked: number;
+            total: number;
+            /** @description Ce compte doit encore l'accuser. */
+            mine?: boolean;
+        };
+        /** @description Un destinataire d'un message Flash. `at` absent : on l'attend encore. */
+        FlashRecipient: {
+            at?: string;
+            matricule: string;
+            nom: string;
+            initials: string;
+            grade?: string;
+            role: string;
+            /** @enum {string} */
+            side: "civil" | "military";
         };
         /**
          * @description Les entités qui tiennent un parc.
@@ -9127,6 +9216,7 @@ export interface components {
             deleted: boolean;
             /** @enum {string} */
             event?: "closed" | "created" | "handed" | "joined" | "left" | "removed" | "renamed";
+            flash?: boolean;
         };
         /** @description Un compte qu'on peut désigner : ce que la fenêtre de création en montre. */
         LeadCandidate: {
@@ -9330,6 +9420,7 @@ export interface components {
             sharedFrom?: string;
             /** @enum {string} */
             event?: "closed" | "created" | "handed" | "joined" | "left" | "removed" | "renamed";
+            flash?: components["schemas"]["FlashCount"];
             /** @description Supprimé par son auteur. Le texte n'est rendu qu'au superadministrateur. */
             deletedAt?: string;
         };
@@ -10049,7 +10140,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -15117,6 +15208,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageView"];
+                };
+            };
+        };
+    };
+    CommsController_flash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlashDto"];
+            };
+        };
+        responses: {
+            /** @description MessageView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageView"];
+                };
+            };
+            /** @description Texte vide, trop long, ou canal sans autre membre. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_acknowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CommsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommsView"];
+                };
+            };
+            /** @description Ce message n'attend pas l'accusé de ce compte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CommsController_recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                messageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de FlashRecipient */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlashRecipient"][];
                 };
             };
         };

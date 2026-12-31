@@ -3266,11 +3266,19 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/components/schemas/InvitationView"
         }
+      },
+      "flashes": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/FlashAlert"
+        },
+        "description": "Les messages Flash à accuser, du plus ancien au plus récent."
       }
     },
     "required": [
       "channels",
-      "invitations"
+      "invitations",
+      "flashes"
     ]
   },
   "Contact": {
@@ -4989,6 +4997,82 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "hospitalName",
       "canEdit",
       "canRemove"
+    ]
+  },
+  "FlashAlert": {
+    "description": "Un message Flash qui attend l'accusé de ce compte.",
+    "type": "object",
+    "properties": {
+      "channel": {
+        "$ref": "#/components/schemas/ChannelView"
+      },
+      "message": {
+        "$ref": "#/components/schemas/MessageView"
+      },
+      "from": {
+        "$ref": "#/components/schemas/Person"
+      }
+    },
+    "required": [
+      "channel",
+      "message"
+    ]
+  },
+  "FlashCount": {
+    "type": "object",
+    "properties": {
+      "acked": {
+        "type": "number"
+      },
+      "total": {
+        "type": "number"
+      },
+      "mine": {
+        "type": "boolean",
+        "description": "Ce compte doit encore l'accuser."
+      }
+    },
+    "required": [
+      "acked",
+      "total"
+    ]
+  },
+  "FlashRecipient": {
+    "description": "Un destinataire d'un message Flash. `at` absent : on l'attend encore.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "initials",
+      "role",
+      "side"
     ]
   },
   "FleetHolderKind": {
@@ -7145,6 +7229,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "removed",
           "renamed"
         ]
+      },
+      "flash": {
+        "type": "boolean"
       }
     },
     "required": [
@@ -7960,6 +8047,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "removed",
           "renamed"
         ]
+      },
+      "flash": {
+        "$ref": "#/components/schemas/FlashCount"
       },
       "deletedAt": {
         "type": "string",
@@ -10121,6 +10211,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "field_deployment:delete",
       "field_deployment:update",
       "field_deployment:view",
+      "flash:archive",
+      "flash:create",
+      "flash:delete",
+      "flash:update",
+      "flash:view",
       "hospinet:archive",
       "hospinet:create",
       "hospinet:delete",

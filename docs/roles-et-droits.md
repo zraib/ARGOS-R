@@ -148,6 +148,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Dispositif militaire (PC FAR, PC tactique) | L A M R | L A M | L | L |
 | Clôture des incidents | L M | L M | L M | L |
 | Niveau d'alerte national | L M | L M | L M | L |
+| Message Flash, à accuser | L A | L A | L A | L A |
 | Missions (boucles opérationnelles) | L A M R | L A M | L A M | L A M |
 | Traceurs GPS (FMC920) | L A M R | L A M | L | L |
 
@@ -195,6 +196,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Dispositif militaire (PC FAR, PC tactique) | L M | L | L | L |
 | Clôture des incidents | L A | L | L A | L |
 | Niveau d'alerte national | L | L | L | L |
+| Message Flash, à accuser | L A | · | L A | · |
 | Missions (boucles opérationnelles) | L A M | L | L A M | L A M |
 | Traceurs GPS (FMC920) | L | L | L A M | L A M |
 
@@ -241,6 +243,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Dispositif militaire (PC FAR, PC tactique) | L | L | L | L |
 | Clôture des incidents | L A | L | L A | L |
 | Niveau d'alerte national | L | L | L | L |
+| Message Flash, à accuser | L A | · | · | · |
 | Missions (boucles opérationnelles) | L A M | L A M | L A M | L A M |
 | Traceurs GPS (FMC920) | L A M | L | L | L |
 
@@ -287,6 +290,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Dispositif militaire (PC FAR, PC tactique) | L A | L | L | L | L | L | L |
 | Clôture des incidents | L A M | L | L | L A | L | L | L |
 | Niveau d'alerte national | L M | L | L | L | L | L | L |
+| Message Flash, à accuser | L A | L A | L A | · | · | · | · |
 | Missions (boucles opérationnelles) | L | L A M | L A M | L A M | L A M | L | L |
 
 ### Responsables d'entité
@@ -319,6 +323,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Signalements | L A | L A | L A | L A | L A | L A | L A |
 | Dispositif militaire (PC FAR, PC tactique) | L | L | L | L | L | L | L |
 | Niveau d'alerte national | L | L | L | L | L | L | L |
+| Message Flash, à accuser | L A | L A | L A | L A | L A | L A | L A |
 | Missions (boucles opérationnelles) | L A M | L A M | L A M | L A M | L A M | L A M | L A M |
 
 <!-- fin des tableaux -->

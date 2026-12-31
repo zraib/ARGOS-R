@@ -48,6 +48,7 @@ import {
   type MessageAttachment,
   type PrivateChannel,
 } from "@/modules/comms/domain/conversations";
+import { acknowledge, flashTo, pendingFlashes, readFlash } from "@/modules/comms/domain/flash";
 import type { Role } from "@/shared/permissions";
 import { CommsForbiddenError, CommsInputError, CommsNotFoundError, CommsStateError } from "@/modules/comms/domain/errors";
 import {
@@ -81,8 +82,30 @@ export interface MessageView {
   attachment?: MessageAttachment;
   sharedFrom?: string;
   event?: ChannelEventType;
+  /** Message Flash : combien ont accusé, parmi ceux que ce compte peut nommer. Le détail a sa route. */
+  flash?: FlashCount;
   /** Supprimé par son auteur. Le texte n'est rendu qu'au superadministrateur. */
   deletedAt?: string;
+}
+
+export interface FlashCount {
+  acked: number;
+  total: number;
+  /** Ce compte doit encore l'accuser. */
+  mine?: true;
+}
+
+/** Un message Flash qui attend l'accusé de ce compte. */
+export interface FlashAlert {
+  channel: ChannelView;
+  message: MessageView;
+  /** La fonction de l'auteur, si ce compte peut le joindre. */
+  from?: Person;
+}
+
+/** Un destinataire d'un message Flash. `at` absent : on l'attend encore. */
+export interface FlashRecipient extends Person {
+  at?: string;
 }
 
 /** Le dernier message d'un canal, pour la liste. */
@@ -95,6 +118,7 @@ export interface LastMessage {
   attachment: boolean;
   deleted: boolean;
   event?: ChannelEventType;
+  flash?: true;
 }
 
 export interface ChannelView {
@@ -141,6 +165,8 @@ export interface InvitationView {
 export interface CommsView {
   channels: ChannelView[];
   invitations: InvitationView[];
+  /** Les messages Flash à accuser, du plus ancien au plus récent. */
+  flashes: FlashAlert[];
 }
 
 export interface ChannelMember extends Person {
@@ -217,6 +243,7 @@ export class CommsService {
         const mine = c.invited.find((i) => same(i.matricule, me.username));
         return mine ? [{ channelId: c.id, name: c.name, audience: c.audience, by: this.person(mine.by), at: mine.at, members: c.members.length }] : [];
       }),
+      flashes: this.flashesOf(me, operations),
     };
   }
 
@@ -224,7 +251,7 @@ export class CommsService {
   thread(me: Seat, channelId: string, before?: number): ChannelThread {
     const f = this.access(me, channelId);
     const all = this.messagesOf(channelId).filter((m) => before === undefined || m.id < before);
-    const messages = all.slice(-PAGE).map((m) => this.read(m, me));
+    const messages = all.slice(-PAGE).map((m) => this.read(m, me, f));
     const members = this.members(f, me);
     const known = new Set(members.map((m) => m.matricule.toLowerCase()));
     const marks = (source: CommsState["read"]) =>
@@ -251,7 +278,7 @@ export class CommsService {
       .slice(0, SEARCH_MAX)
       .flatMap(({ channelId, message }) => {
         const f = this.find(me, channelId, operations);
-        return f ? [{ channel: this.shown(f, me), message: this.read(message, me) }] : [];
+        return f ? [{ channel: this.shown(f, me), message: this.read(message, me, f) }] : [];
       });
   }
 
@@ -262,7 +289,73 @@ export class CommsService {
     this.assertWrites(f);
     const attachment = input.attachmentId ? this.attachmentOf(me, input.attachmentId) : undefined;
     const txt = readText(input.txt, !!attachment);
-    return this.publish(channelId, { ...this.signed(me.username), txt, ...(attachment ? { attachment } : {}) }, me);
+    return this.read(this.publish(channelId, { ...this.signed(me.username), txt, ...(attachment ? { attachment } : {}) }, me), me, f);
+  }
+
+  // --- message Flash ----------------------------------------------------------------
+
+  /** Un message que chacun, dans le canal, doit accuser. */
+  flash(me: Seat, channelId: string, raw: unknown): MessageView {
+    const f = this.access(me, channelId);
+    this.assertWrites(f);
+    const txt = readFlash(raw);
+    const flash = flashTo(this.recipientsOf(f), me.username);
+    const message = this.publish(channelId, { ...this.signed(me.username), txt, flash }, me);
+    this.events.flash(flash.to, channelId, message.id);
+    return this.read(message, me, f);
+  }
+
+  /** Accuser réception : le Flash ne m'attend plus, et ceux qui lisent le canal voient mon accusé. */
+  acknowledge(me: Seat, channelId: string, messageId: number): CommsView {
+    this.assertWrites(this.access(me, channelId));
+    const before = this.state;
+    this.commit(acknowledge(this.state, channelId, messageId, me.username, this.now()));
+    if (this.state !== before) {
+      const message = findMessage(this.state, channelId, messageId);
+      for (const { seat, f } of this.readingSeats(channelId)) {
+        if (this.names(seat, f, me.username)) this.events.acked([seat.username], channelId, messageId, me.username, this.flashCount(message, seat, f)?.acked ?? 0);
+      }
+      // Ses autres onglets lèvent l'alerte.
+      this.events.flash([me.username], channelId, messageId);
+    }
+    return this.view(me);
+  }
+
+  /** Qui a accusé un Flash, et qui manque : ceux que ce compte peut nommer. */
+  recipients(me: Seat, channelId: string, messageId: number): FlashRecipient[] {
+    const f = this.access(me, channelId);
+    const { flash } = findMessage(this.state, channelId, messageId);
+    if (!flash) throw new CommsNotFoundError("Ce message n'est pas un Flash.");
+    return flash.to.filter((who) => this.names(me, f, who)).map((who) => {
+      const at = flash.acks[who.toLowerCase()];
+      return { ...this.person(who), ...(at ? { at } : {}) };
+    });
+  }
+
+  private flashesOf(me: Seat, operations: Operation[]): FlashAlert[] {
+    return pendingFlashes(this.state, me.username).flatMap(({ channelId, message }) => {
+      // Relevé de sa fonction depuis l'envoi, ou canal fermé : le Flash ne le concerne plus.
+      const f = this.find(me, channelId, operations);
+      if (!f || this.isClosed(f)) return [];
+      const from = message.author ? this.directory.reachable(me, message.author) : undefined;
+      return [{ channel: this.shown(f, me), message: this.read(message, me, f), ...(from ? { from } : {}) }];
+    });
+  }
+
+  /**
+   * Ce compte peut-il nommer celui-là dans ce canal ? Qui tient un moyen
+   * militaire se tait avec lui pour un civil, sauf là où il est entré de lui-même.
+   */
+  private names(me: Seat, f: Found, matricule: string): boolean {
+    return me.side !== "civil" || f.type !== "duty" || same(matricule, me.username) || !this.directory.personOf(matricule) || !!this.directory.reachable(me, matricule);
+  }
+
+  private flashCount({ flash, deletedAt }: Message, me: Seat, f: Found): FlashCount | undefined {
+    if (!flash) return undefined;
+    const to = flash.to.filter((who) => this.names(me, f, who));
+    const acked = (who: string) => !!flash.acks[who.toLowerCase()];
+    const mine = !deletedAt && !this.isClosed(f) && to.some((who) => same(who, me.username) && !acked(who));
+    return { acked: to.filter(acked).length, total: to.length, ...(mine ? { mine } : {}) };
   }
 
   /** Porte un message d'un canal militaire dans le canal commun de l'incident : c'est le partage que la réponse 76 demande. */
@@ -274,17 +367,20 @@ export class CommsService {
     if (!this.sharesAll(me) && !(m.author && same(m.author, me.username))) throw new CommsForbiddenError("On ne partage que ses propres messages.");
     const common = this.access(me, `i-${f.duty.incidentId!.toLowerCase()}-commun`);
     this.assertWrites(common);
-    return this.publish(this.idOf(common), {
+    const shared = this.publish(this.idOf(common), {
       ...this.signed(me.username), txt: m.txt, sharedFrom: m.who, ...(m.attachment ? { attachment: m.attachment } : {}),
     }, me);
+    return this.read(shared, me, common);
   }
 
   erase(me: Seat, channelId: string, messageId: number): MessageView {
-    this.access(me, channelId);
+    const f = this.access(me, channelId);
     const at = this.now();
     this.commit(erase(this.state, channelId, messageId, me.username, at));
     this.events.erased(this.readers(channelId), channelId, messageId, at);
-    return this.read(findMessage(this.state, channelId, messageId), me);
+    const gone = findMessage(this.state, channelId, messageId);
+    if (gone.flash) this.events.flash(gone.flash.to, channelId, messageId);
+    return this.read(gone, me, f);
   }
 
   /** Une ligne écrite par IRIS dans les canaux d'une opération : au canal militaire, ou au commun si elle ne dit rien des militaires. */
@@ -415,8 +511,15 @@ export class CommsService {
 
   /** Les comptes connectés qui lisent ce canal : à eux seuls part ce qui s'y passe. */
   readers(channelId: string): string[] {
+    return this.readingSeats(channelId).map(({ seat }) => seat.username);
+  }
+
+  private readingSeats(channelId: string): { seat: Seat; f: Found }[] {
     const operations = this.operations.list();
-    return this.directory.online().filter((s) => this.find(s, channelId, operations)).map((s) => s.username);
+    return this.directory.online().flatMap((seat) => {
+      const f = this.find(seat, channelId, operations);
+      return f ? [{ seat, f }] : [];
+    });
   }
 
   /** Ce compte peut-il ouvrir ce fichier ? Celui qui l'a versé, et ceux qui lisent un canal où il est joint. */
@@ -500,6 +603,15 @@ export class CommsService {
     return [...seen.values()];
   }
 
+  /** Ceux qui doivent accuser un Flash : tous ceux du canal, ceux que l'auteur ne peut nommer compris. */
+  private recipientsOf(f: Found): string[] {
+    if (f.type === "direct") return [...f.channel.pair];
+    if (f.type === "private") return [...f.channel.members];
+    // L'administration lit les canaux d'une opération sans y tenir de fonction : elle n'accuse rien.
+    const serves = this.directory.seats().filter((s) => s.role !== "admin" && s.role !== "superadmin" && dutyBasis(f.duty, s) === "member");
+    return [...new Set(serves.map((s) => s.username))];
+  }
+
   /** Les autres, dans une conversation directe ou un canal privé. */
   private others(f: Exclude<Found, { type: "duty" }>, me: Seat): string[] {
     const all = f.type === "direct" ? f.channel.pair : f.channel.members;
@@ -581,17 +693,20 @@ export class CommsService {
   }
 
   /** Un message tel que ce compte le lit : supprimé, son texte ne reste que pour le superadministrateur. */
-  private read({ seeded: _seeded, ...m }: Message, me: Pick<Seat, "role">): MessageView {
+  private read(message: Message, me: Seat, f: Found): MessageView {
+    const { seeded: _seeded, flash: _flash, ...bare } = message;
+    const flash = this.flashCount(message, me, f);
+    const m: MessageView = { ...bare, ...(flash ? { flash } : {}) };
     if (!m.deletedAt || me.role === "superadmin") return m;
     const { attachment: _file, sharedFrom: _from, ...rest } = m;
     return { ...rest, txt: "" };
   }
 
   private summary(m: Message, me: Seat): LastMessage {
-    const v = this.read(m, me);
+    const deleted = !!m.deletedAt;
     return {
-      id: v.id, at: v.at, who: v.who, txt: v.txt.slice(0, 140), attachment: !!v.attachment, deleted: !!v.deletedAt,
-      ...(v.author ? { author: v.author } : {}), ...(v.event ? { event: v.event } : {}),
+      id: m.id, at: m.at, who: m.who, txt: deleted && me.role !== "superadmin" ? "" : m.txt.slice(0, 140), attachment: !!m.attachment && !deleted, deleted,
+      ...(m.author ? { author: m.author } : {}), ...(m.event ? { event: m.event } : {}), ...(m.flash ? { flash: true as const } : {}),
     };
   }
 
@@ -616,13 +731,15 @@ export class CommsService {
     return { author: matricule, who: this.directory.signatureOf(matricule), initials: this.directory.initialsOf(matricule) };
   }
 
-  private publish(channelId: string, draft: Omit<Message, "id" | "at">, me?: Seat): MessageView {
+  private publish(channelId: string, draft: Omit<Message, "id" | "at">, me?: Seat): Message {
     const { state, message } = append(this.state, channelId, { ...draft, at: this.now() });
     // Celui qui écrit a lu ce qui précède.
     this.commit(me ? { ...state, read: mark(state.read, me.username, channelId, message.id) } : state);
-    const shown = this.read(message, { role: "admin" });
-    this.events.message(this.readers(channelId), channelId, shown);
-    return shown;
+    const seats = this.readingSeats(channelId);
+    // Les accusés d'un Flash se comptent différemment pour chacun ; un message ordinaire est le même pour tous.
+    if (message.flash) for (const { seat, f } of seats) this.events.message([seat.username], channelId, this.read(message, seat, f));
+    else if (seats[0]) this.events.message(seats.map(({ seat }) => seat.username), channelId, this.read(message, seats[0].seat, seats[0].f));
+    return message;
   }
 
   /** Une ligne d'événement dans un canal privé : qui est entré, parti, l'a renommé. */

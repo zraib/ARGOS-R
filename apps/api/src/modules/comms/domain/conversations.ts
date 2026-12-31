@@ -7,6 +7,7 @@
 // ============================================================================
 
 import type { Audience } from "@/modules/comms/domain/channels";
+import type { FlashMark } from "@/modules/comms/domain/flash";
 import { CommsForbiddenError, CommsInputError, CommsNotFoundError, CommsStateError } from "@/modules/comms/domain/errors";
 
 /** Un message porte au plus ce nombre de caractères. */
@@ -40,6 +41,8 @@ export interface Message {
   /** Partagé depuis un canal militaire : qui l'y avait écrit. */
   sharedFrom?: string;
   event?: ChannelEventType;
+  /** Message Flash : à qui il s'adresse, et qui a accusé. */
+  flash?: FlashMark;
   deletedAt?: string;
   seeded?: true;
 }

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Attachment } from "@/components/comms/Attachment";
 import { DeployedShortcut } from "@/components/comms/DeployedShortcut";
-import { Portrait } from "@/components/comms/marks";
+import { FlashStatus } from "@/components/comms/FlashStatus";
+import { FlashMark, Portrait } from "@/components/comms/marks";
 import { Receipt } from "@/components/comms/Receipt";
 import { useIsMe, useRoleLabel } from "@/components/comms/useComms";
 import { Icon } from "@/components/ui/Icon";
@@ -53,10 +54,11 @@ export function MessageRow({
   const mine = isMe(x.author);
   const known = members.find((p) => p.matricule.toLowerCase() === x.author?.toLowerCase()) ?? author;
   const gone = !!x.deletedAt;
+  const flash = !!x.flash && !gone;
   const everyone = readers && readers.length > 0 && readers.length === members.filter((p) => p.basis === "member" && !isMe(p.matricule)).length;
 
   return (
-    <article className={`group relative flex gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-surface-3/60 focus-within:bg-surface-3/60 ${head ? "mt-3" : ""}`}>
+    <article className={`group relative flex gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-surface-3/60 focus-within:bg-surface-3/60 ${head ? "mt-3" : ""} ${flash ? "bg-danger-500/[0.06]" : ""}`}>
       {mine && <span aria-hidden className="absolute inset-y-1 start-0 w-0.5 rounded-full bg-sec" />}
       <span className="w-9 shrink-0">
         {head ? (
@@ -71,7 +73,7 @@ export function MessageRow({
             <p className="flex flex-wrap items-center gap-x-1.5 leading-snug">
               <span className="text-[13px] font-semibold text-fg">{mine ? m.comms.you : x.who}</span>
               {x.author && !mine && <DeployedShortcut matricule={x.author} />}
-              {c.audience === "joint" && known?.side === "civil" && (
+              {!mine && c.audience === "joint" && known?.side === "civil" && (
                 <span className="rounded-md border border-dashed border-line-strong px-1.5 text-[11px] font-medium leading-[18px] text-fg-2">{m.moyens.account_civil}</span>
               )}
               <time dateTime={x.at} className="ms-0.5 text-[11px] tabular-nums text-fg-3">{time(x.at)}</time>
@@ -85,6 +87,11 @@ export function MessageRow({
             {tpl(h.shared_from, { name: x.sharedFrom })}
           </p>
         )}
+        {flash && (
+          <p className="mb-1 mt-0.5">
+            <FlashMark />
+          </p>
+        )}
         {gone && (
           <p className="mt-0.5 flex items-center gap-1.5 text-xs italic text-fg-3">
             <Icon path={UI_ICONS.trash} size={12} className="shrink-0" />
@@ -92,11 +99,12 @@ export function MessageRow({
           </p>
         )}
         {x.txt && (
-          <p dir="auto" className={`whitespace-pre-wrap break-words text-sm leading-relaxed [text-align:match-parent] ${gone ? "text-fg-3 line-through" : "text-fg"}`}>
+          <p dir="auto" className={`whitespace-pre-wrap break-words text-sm leading-relaxed [text-align:match-parent] ${gone ? "text-fg-3 line-through" : flash ? "font-semibold text-fg" : "text-fg"}`}>
             {x.txt}
           </p>
         )}
         {x.attachment && <Attachment att={x.attachment} />}
+        {flash && <FlashStatus channel={c} message={x} />}
         {readers && readers.length > 0 && (
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-fg-3">
             <Icon path={UI_ICONS.eye} size={11} className="shrink-0" />

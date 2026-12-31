@@ -17,8 +17,8 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { SkipAudit } from "@/common/decorators/skip-audit.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import { CommsService, type ChannelThread, type ChannelView, type CommsView, type MessageHit, type MessageView, type SignalApplied } from "@/modules/comms/application/comms.service";
-import { AnswerInvitationDto, CreatePrivateDto, InviteDto, PostMessageDto, ReceiptDto, RenameChannelDto } from "@/modules/comms/http/dto";
+import { CommsService, type ChannelThread, type ChannelView, type CommsView, type FlashRecipient, type MessageHit, type MessageView, type SignalApplied } from "@/modules/comms/application/comms.service";
+import { AnswerInvitationDto, CreatePrivateDto, FlashDto, InviteDto, PostMessageDto, ReceiptDto, RenameChannelDto } from "@/modules/comms/http/dto";
 import { run } from "@/modules/comms/http/errors";
 import { AccountsDirectory, type Contact } from "@/modules/comms/infrastructure/seats";
 import { AttachmentsService, MAX_BYTES, type UploadedFileLike } from "@/modules/realtime/attachments.service";
@@ -105,6 +105,39 @@ export class CommsController {
   })
   share(@CurrentUser() user: AuthUser, @Param("id") id: string, @Param("messageId", ParseIntPipe) messageId: number): MessageView {
     return run(() => this.comms.share(this.accounts.seatOf(user), id, messageId));
+  }
+
+  @Post("channels/:id/flash")
+  @RequirePermission("flash:create")
+  @ApiReturns("MessageView", { status: 201 })
+  @ApiOperation({
+    summary: "Envoyer un message Flash, que chacun dans le canal doit accuser (audité)",
+    description: "Il s'affiche sur l'écran de chaque destinataire jusqu'à son accusé, et l'attend à sa prochaine connexion s'il est absent.",
+  })
+  @ApiResponse({ status: 400, description: "Texte vide, trop long, ou canal sans autre membre." })
+  flash(@CurrentUser() user: AuthUser, @Param("id") id: string, @Body() dto: FlashDto): MessageView {
+    return run(() => this.comms.flash(this.accounts.seatOf(user), id, dto.txt));
+  }
+
+  @Post("channels/:id/messages/:messageId/ack")
+  @HttpCode(200)
+  @RequirePermission("comms:view")
+  @ApiReturns("CommsView")
+  @ApiOperation({ summary: "Accuser réception d'un message Flash (audité)" })
+  @ApiResponse({ status: 404, description: "Ce message n'attend pas l'accusé de ce compte." })
+  acknowledge(@CurrentUser() user: AuthUser, @Param("id") id: string, @Param("messageId", ParseIntPipe) messageId: number): CommsView {
+    return run(() => this.comms.acknowledge(this.accounts.seatOf(user), id, messageId));
+  }
+
+  @Get("channels/:id/messages/:messageId/acks")
+  @RequirePermission("comms:view")
+  @ApiReturns("FlashRecipient", { array: true })
+  @ApiOperation({
+    summary: "Qui a accusé un message Flash, et qui manque",
+    description: "Un compte civil n'y lit pas ceux qui tiennent un moyen militaire.",
+  })
+  recipients(@CurrentUser() user: AuthUser, @Param("id") id: string, @Param("messageId", ParseIntPipe) messageId: number): FlashRecipient[] {
+    return run(() => this.comms.recipients(this.accounts.seatOf(user), id, messageId));
   }
 
   @Post("channels/:id/receipts")

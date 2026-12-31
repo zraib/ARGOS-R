@@ -71,6 +71,8 @@ const PARAMS: Record<string, string[]> = {
   "/api/triage/victims/{id}/beds": ["TV-1", "TV-2", "TV-3", "TV-12", "TV-20", "TV-30"],
   "/api/comms/attachments/{id}": ["1"],
   "/api/comms/channels/{id}": ["n-commandement", "n-autorites-civiles", "n-pco-marrakech-safi", "i-inc-2616-commun", "i-inc-2616-militaire", "i-inc-2616-l-operations", "dm-t.mansouri_w.marrakech"],
+  // Rempli par le dernier test, une fois un Flash envoyé. Deux paramètres se séparent d'une espace.
+  "/api/comms/channels/{id}/messages/{messageId}/acks": [],
   // Sources externes : aucune donnée de la station.
   "/api/floods/gauges/{id}/forecast": [],
   "/api/floods/polygons/{id}": [],
@@ -126,7 +128,7 @@ describe("Moyens militaires — ce qu'un compte civil lit, demande et engage", (
     const doc = SwaggerModule.createDocument(app, buildOpenApiConfig());
     const reads = Object.entries(doc.paths).filter(([path, ops]) => ops.get && !EXTERNAL.test(path)).map(([path]) => path);
     expect(reads.filter((p) => p.includes("{") && !(p in PARAMS))).toEqual([]);
-    const urls = reads.flatMap((p) => (p.includes("{") ? PARAMS[p].map((v) => p.replace(/\{[^}]+\}/, v)) : [p]));
+    const urls = reads.flatMap((p) => (p.includes("{") ? PARAMS[p].map((v) => v.split(" ").reduce((url, x) => url.replace(/\{[^}]+\}/, x), p)) : [p]));
     const leaks: string[] = [];
     let served = 0;
     for (const [role, matricule] of CIVILS) {
@@ -231,6 +233,8 @@ describe("Moyens militaires — ce qu'un compte civil lit, demande et engage", (
   });
 
   it("après tous ces gestes (ordres, partage, demandes, fil), rien de plus ne passe", async () => {
+    const flash = await base().post("/api/comms/channels/i-inc-2616-commun/flash").set(await far()).send({ txt: "Réplique attendue." }).expect(201);
+    PARAMS["/api/comms/channels/{id}/messages/{messageId}/acks"].push(`i-inc-2616-commun ${flash.body.id}`);
     expect((await sweep()).leaks).toEqual([]);
   }, 120_000);
 });

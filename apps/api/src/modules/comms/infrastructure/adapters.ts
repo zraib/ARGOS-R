@@ -67,6 +67,14 @@ export class RealtimeCommsEvents implements CommsEvents {
     this.realtime?.emitTo(to, { kind: "typing", channelId, matricule, nom });
   }
 
+  flash(to: readonly string[], channelId: string, messageId: number): void {
+    this.realtime?.emitTo(to, { kind: "flash", channelId, messageId });
+  }
+
+  acked(to: readonly string[], channelId: string, messageId: number, by: string, count: number): void {
+    this.realtime?.emitTo(to, { kind: "flashAck", channelId, messageId, by, acked: count });
+  }
+
   invited(to: readonly string[], channelId: string, name: string, byName: string): void {
     this.notices.push(to, { kind: "channel_invite", channelId, name, byName });
   }

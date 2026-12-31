@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { FLUX_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { SIDE_ICONS } from "@/components/console";
 import { initials as initialsOf } from "@/lib/data/users";
-import { useDict } from "@/lib/store";
+import { useDict, useModules } from "@/lib/store";
 import type { Channel, ChannelKey } from "@/lib/types";
 
 const LOCK = "M5 11h14v10H5z M8 11V7a4 4 0 018 0v4";
@@ -83,6 +83,17 @@ export function UnreadBadge({ n, label }: { n: number; label: string }) {
     <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-danger-600 px-1 font-mono text-[10px] font-bold leading-none text-white">
       <span aria-hidden>{n > 99 ? "99+" : n}</span>
       <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/** « FLASH », la marque d'un message à accuser. */
+export function FlashMark() {
+  const { mark } = useModules().comms.flash;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-danger-600 px-1.5 py-0.5 text-[11px] font-bold uppercase leading-none tracking-wide text-white">
+      <Icon path={UI_ICONS.flash} size={11} />
+      {mark}
     </span>
   );
 }

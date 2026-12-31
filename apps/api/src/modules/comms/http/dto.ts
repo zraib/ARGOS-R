@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, MaxLength, Min } from "class-validator";
 import { CHANNEL_NAME_MAX, MESSAGE_MAX, PRIVATE_MAX } from "@/modules/comms/domain/conversations";
+import { FLASH_MAX } from "@/modules/comms/domain/flash";
 
 export class PostMessageDto {
   @ApiProperty({ description: "Le texte ; vide s'il n'accompagne qu'un fichier." })
@@ -12,6 +13,13 @@ export class PostMessageDto {
   @IsOptional()
   @IsUUID()
   attachmentId?: string;
+}
+
+export class FlashDto {
+  @ApiProperty({ description: "Le texte, lisible d'un coup d'œil.", maxLength: FLASH_MAX, example: "Réplique attendue. Tous les postes quittent les bâtiments." })
+  @IsString()
+  @Length(1, FLASH_MAX)
+  txt!: string;
 }
 
 export class ReceiptDto {
