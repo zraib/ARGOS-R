@@ -5,10 +5,11 @@
 // `SEED_DEMO_DATA=off` les retire.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import type { LngLat, Tracing, TracingActor, TracingStep, TracingsState } from "@/modules/tracings/domain/tracings";
 
-const PLAN: TracingActor = { by: "d.rami", byName: "Commandant Driss Rami", byRole: "far_planification" };
-const SEC: TracingActor = { by: "h.amrani", byName: "Commandant Hassan Amrani", byRole: "pct_securite" };
+const PLAN: TracingActor = { by: "d.rami", byName: DEMO_PEOPLE.farPlanification, byRole: "far_planification" };
+const SEC: TracingActor = { by: "h.amrani", byName: DEMO_PEOPLE.pctSecurite, byRole: "pct_securite" };
 const PCO: TracingActor = { by: "o.chraibi", byName: "Nabil Chraibi", byRole: "pco_operations" };
 
 /** La route d'Asni à Talat N'Yaaqoub, relevée à la main. */

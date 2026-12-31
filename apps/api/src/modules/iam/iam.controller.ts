@@ -12,6 +12,8 @@ import type { AuthUser } from "@/common/types/auth-user";
 export interface MyAccess extends AuthUser {
   /** Les entités du compte, nommées ; celle de la session est dans `scope`. Vide pour qui n'en tient pas. */
   held: HeldEntity[];
+  /** Le grade et l'arme, qui se lisent devant le nom. */
+  grade?: string;
 }
 
 @ApiTags("iam")
@@ -28,7 +30,7 @@ export class IamController {
   @SelfService()
   @ApiOperation({ summary: "Profil de l'utilisateur courant + permissions résolues" })
   me(@CurrentUser() user: AuthUser): MyAccess {
-    return { ...user, held: this.users.heldBy(user.username) };
+    return { ...user, held: this.users.heldBy(user.username), grade: this.users.rankOf(user.username) };
   }
 
   @Get("roles")

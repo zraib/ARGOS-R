@@ -6,22 +6,23 @@
 // n'y est nommé.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import { emptyCommsState, type CommsState, type Message } from "@/modules/comms/domain/conversations";
 
 /** Il y a tant de minutes, l'auteur, ce qu'il a écrit. */
 type Line = readonly [ago: number, author: string | null, txt: string, extra?: Pick<Message, "sharedFrom" | "event"> & { minutesToErase?: number }];
 
 const NAMES: Record<string, string> = {
-  "a.berrami": "Colonel-major Adil Berrami",
+  "a.berrami": DEMO_PEOPLE.coia,
   "r.idrissi": "Cne. R. Idrissi",
-  "t.mansouri": "Colonel Tarik Mansouri",
-  "d.rami": "Commandant Driss Rami",
-  "b.haddad": "Commandant Bilal Haddad",
-  "f.alaoui": "Commandant Fouad Alaoui",
-  "m.kettani": "Lt-Colonel Mehdi Kettani",
-  "h.amrani": "Commandant Hassan Amrani",
-  "z.lahlou": "Capitaine Zineb Lahlou",
-  "y.sabri": "Capitaine Youssef Sabri",
+  "t.mansouri": DEMO_PEOPLE.farChef,
+  "d.rami": DEMO_PEOPLE.farPlanification,
+  "b.haddad": DEMO_PEOPLE.farOperations,
+  "f.alaoui": DEMO_PEOPLE.farLogistique,
+  "m.kettani": DEMO_PEOPLE.pctChef,
+  "h.amrani": DEMO_PEOPLE.pctSecurite,
+  "z.lahlou": DEMO_PEOPLE.pctOperations,
+  "y.sabri": DEMO_PEOPLE.pctLogistique,
   "s.guerraoui": "Samir Guerraoui",
   "w.marrakech": "Farid Chafik",
   "a.naciri": "Administratrice générale Amina Naciri",
@@ -30,8 +31,8 @@ const NAMES: Record<string, string> = {
   "l.berrada": "Ingénieure en chef Leila Berrada",
   "i.ouazzani": "Attachée de presse Imane Ouazzani",
   "n.zerouali": "Médecin-Cdt Nadia Zerouali",
-  "r.tahiri": "Capitaine Rachida Tahiri",
-  "p.casa": "Colonel Rachid Sekkat",
+  "r.tahiri": DEMO_PEOPLE.abri,
+  "p.casa": DEMO_PEOPLE.placeArmes,
 };
 
 const HAOUZ = "i-inc-2616";
@@ -62,11 +63,11 @@ const THREADS: Record<string, readonly Line[]> = {
     [185, "o.chraibi", "La route provinciale vers Ijoukak est coupée au kilomètre 14. Déviation par Ouirgane pour les ambulances."],
     [160, "z.lahlou", "Bien reçu, les évacuations passent par Ouirgane."],
     [98, "l.berrada", "Relevé des sols : le versant au-dessus de Talat N'Yaaqoub bouge encore. Évitez d'y installer des tentes."],
-    [52, "t.mansouri", "Talat N'Yaaqoub est rouvert à la circulation, une voie, véhicules légers seulement.", { sharedFrom: "Capitaine Youssef Sabri" }],
+    [52, "t.mansouri", "Talat N'Yaaqoub est rouvert à la circulation, une voie, véhicules légers seulement.", { sharedFrom: DEMO_PEOPLE.pctLogistique }],
     [40, "k.filali", "Parfait, le convoi de vivres part vers Talat N'Yaaqoub."],
   ],
   [`${HAOUZ}-militaire`]: [
-    [188, null, "PC FAR activé, chef Colonel Tarik Mansouri."],
+    [188, null, `PC FAR activé, chef ${DEMO_PEOPLE.farChef}.`],
     [170, "m.kettani", "PC tactique installé à Amizmiz. Le 3e Bataillon du Génie ouvre la piste d'Aghbar, le 7e Régiment Aéroporté ratisse les douars."],
     [104, "b.haddad", "Deux rotations d'hélicoptère de plus accordées pour cet après-midi. Priorité aux blessés d'Ijoukak."],
     [58, "y.sabri", "Talat N'Yaaqoub est rouvert à la circulation, une voie, véhicules légers seulement."],

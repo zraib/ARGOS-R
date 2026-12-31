@@ -201,7 +201,7 @@ au plus ancien membre. Une conversation directe s'ouvre sans invitation.
 
 | Champ | Contenu | Pourquoi |
 | --- | --- | --- |
-| `who` | nom affiché (« Colonel Tarik Mansouri ») | ce qu'on lit dans le fil ; un matricule ne se lit pas |
+| `who` | nom affiché (« Colonel d'infanterie Tarik Mansouri », [ADR 0077](adr/0077-le-grade-et-l-arme-devant-le-nom.md)) | ce qu'on lit dans le fil ; un matricule ne se lit pas |
 | `author` | **matricule** | l'identité ; c'est sur elle, et non sur le nom, que chaque poste décide si le message est le sien |
 | `id` | numéro strictement croissant, donné par le serveur | la clé de dédoublonnage du flux temps réel, et la marque « lu jusqu'à » |
 

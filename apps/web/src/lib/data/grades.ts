@@ -25,3 +25,11 @@ export const GRADES = [
 ] as const;
 
 export type Grade = (typeof GRADES)[number];
+
+/** Arme ou service, dans l'ordre du formulaire : la liste fermée du serveur (`apps/api/src/shared/armes.ts`), qui en fait la formule lue devant le nom. */
+export const ARMES = [
+  "infanterie", "parachutistes", "blindes", "artillerie", "genie", "transmissions", "train",
+  "materiel", "intendance", "sante", "air", "marine", "gendarmerie",
+] as const;
+
+export type Arme = (typeof ARMES)[number];

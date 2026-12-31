@@ -6,7 +6,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { initials } from "@/lib/data/users";
+import { initials, nomAvecGrade } from "@/lib/data/users";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
 import { Pill } from "@/components/ui/Pill";
@@ -200,7 +200,7 @@ export function AdminOverview() {
                   <AccountDisc text={initials(fullName(u))} size={32} />
                   <div className={`${DATA_STACK} flex-1`}>
                     <span dir="auto" className={`${DATA_LINE} text-[13px] font-medium text-fg`}>
-                      {fullName(u)}
+                      {nomAvecGrade({ nom: fullName(u), grade: u.title })}
                     </span>
                     <span dir="ltr" className={`${DATA_LINE} font-mono text-[11px] text-fg-3`}>
                       {u.matricule}

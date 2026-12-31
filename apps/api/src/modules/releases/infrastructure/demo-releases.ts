@@ -4,10 +4,11 @@
 // `SEED_DEMO_DATA=off` les retire.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import type { ReleaseActor, ReleaseStep, ReleaseStepName, ReleasesState } from "@/modules/releases/domain/releases";
 
 const COM: ReleaseActor = { by: "i.ouazzani", byName: "Attachée de presse Imane Ouazzani", byRole: "pco_communication" };
-const FAR: ReleaseActor = { by: "b.haddad", byName: "Commandant Bilal Haddad", byRole: "far_operations" };
+const FAR: ReleaseActor = { by: "b.haddad", byName: DEMO_PEOPLE.farOperations, byRole: "far_operations" };
 const WALI: ReleaseActor = { by: "w.marrakech", byName: "Farid Chafik", byRole: "wali" };
 
 export function demoReleasesState(now: Date): ReleasesState {

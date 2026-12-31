@@ -12,7 +12,7 @@ import { Table, TD, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
 import { RoleOptions } from "@/components/roles/RoleOptions";
 import { assignableRoles, isSuperAdmin, type Role } from "@/lib/roles";
-import { initials } from "@/lib/data/users";
+import { initials, nomAvecGrade } from "@/lib/data/users";
 import { type ApiUser, fullName } from "@/app/administration/utilisateurs/_parts/shared";
 import { RoleChips } from "@/app/administration/utilisateurs/_parts/RoleChips";
 import { CodeCell } from "@/app/administration/utilisateurs/_parts/CodeCell";
@@ -182,7 +182,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
       </span>
     ) : null;
 
-  /** Le compte : initiales, présence, nom, identifiant et grade. */
+  /** Le compte : initiales, présence, grade, arme et nom, identifiant. */
   const identite = (u: ApiUser, isSelf: boolean, enLigne: boolean) => (
     <>
       <AccountDisc text={initials(fullName(u))}>
@@ -190,17 +190,15 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
       </AccountDisc>
       <div className="min-w-0 flex-1">
         <div className={`flex items-center gap-1.5 font-medium text-fg ${enLigne ? "" : "flex-wrap text-sm"}`}>
-          <span dir="auto" className={enLigne ? "truncate" : "min-w-0 break-words"}>
-            {fullName(u)}
+          <span dir="auto" className={enLigne ? "line-clamp-2" : "min-w-0 break-words"}>
+            {nomAvecGrade({ nom: fullName(u), grade: u.title })}
           </span>
           {isSelf && <span className="shrink-0 text-[11px] font-normal text-fg-3">({m.users.you})</span>}
         </div>
-        {/* Identifiant et grade : une suite latine, lue de gauche à droite et
-            calée au début de la ligne. Seul l'identifiant est en chasse fixe. */}
+        {/* L'identifiant, et le téléphone : une suite latine, lue de gauche à droite et calée au début de la ligne. */}
         <div className="flex text-[11px] text-fg-3">
           <span dir="ltr" className={enLigne ? "truncate" : "min-w-0 break-all"}>
-            <span className="font-mono">{u.matricule}</span>
-            {u.grade ? ` · ${u.grade}` : ""}
+            <span className="font-mono">{enLigne && u.phone ? `${u.matricule} · ${u.phone}` : u.matricule}</span>
           </span>
         </div>
       </div>
@@ -359,7 +357,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
         </p>
       )}
 
-      {/* Tableau : à partir de `md`, six colonnes redeviennent lisibles. */}
+      {/* Tableau : à partir de `md`, cinq colonnes redeviennent lisibles ; le téléphone tient sous le nom. */}
       <div className="hidden md:block">
         {loading && users.length === 0 ? (
           <div className="carte flex flex-col gap-3 p-4" aria-busy>
@@ -374,7 +372,6 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
             caption={a.ov_accounts}
             headers={[
               m.users.col_user,
-              m.users.col_phone,
               m.users.col_roles,
               m.users.col_status,
               m.users.col_code,
@@ -390,15 +387,6 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
                 <tr key={u.id} className={TR}>
                   <td className={TD}>
                     <div className="flex max-w-[280px] items-center gap-3">{identite(u, isSelf, true)}</div>
-                  </td>
-                  <td className={TD}>
-                    {u.phone ? (
-                      <span className="whitespace-nowrap font-mono text-xs text-fg-2" dir="ltr">
-                        {u.phone}
-                      </span>
-                    ) : (
-                      <span className="text-fg-3">—</span>
-                    )}
                   </td>
                   <td className={TD}>
                     <div className="max-w-[260px]">

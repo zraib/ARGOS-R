@@ -11,6 +11,8 @@ const COMPTES: Record<keyof typeof DEMO_PEOPLE, string> = {
   pctChef: "m.kettani",
   pctSecurite: "h.amrani",
   pctOperations: "z.lahlou",
+  pctLogistique: "y.sabri",
+  placeArmes: "p.casa",
   wali: "w.marrakech",
   secretariat: "a.naciri",
   pcoOperations: "o.chraibi",

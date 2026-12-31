@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SIDE_ICONS } from "@/components/console/SideMark";
 import { useAccountSide } from "@/lib/useAccountSide";
 import { Avatar } from "@/components/ui/Avatar";
+import { PersonName } from "@/components/ui/PersonName";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
 import { AREA_ICONS, HREF, PROFILE_HREF, areaDef, areaLabel, areaVisible } from "@/lib/nav";
@@ -93,8 +94,8 @@ export function UserMenu() {
         </span>
         {/* Sous `xl`, le nom n'est plus à l'écran mais reste lu : c'est lui qui nomme le bouton. */}
         <span className="sr-only text-start xl:not-sr-only xl:min-w-0">
-          <span className="block max-w-[150px] truncate text-xs font-semibold leading-tight text-fg">{nom}</span>
-          <span className="block max-w-[150px] truncate text-[11px] leading-tight text-fg-3">{m.roles[role]}</span>
+          <PersonName nom={nom} grade={sessionUser?.grade} className="max-w-[170px] text-xs font-semibold leading-tight text-fg 2xl:max-w-[260px]" />
+          <span className="block max-w-[170px] truncate text-[11px] leading-tight text-fg-3">{m.roles[role]}</span>
           <span className="sr-only"> — {sh.top_account}</span>
         </span>
         <Icon
@@ -112,7 +113,7 @@ export function UserMenu() {
           className="absolute end-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-overlay"
         >
           <div className="border-b border-line px-4 pb-2.5 pt-1.5">
-            <div className="truncate text-[13px] font-semibold text-fg">{nom}</div>
+            <PersonName nom={nom} grade={sessionUser?.grade} className="text-[13px] font-semibold text-fg" />
             <div className="flex items-center gap-2 text-[11px] text-fg-3">
               <span className="shrink-0 font-mono">{sessionUser?.matricule}</span>
               <span aria-hidden>·</span>

@@ -11,6 +11,7 @@ import {
   MORGUE_TYPE_OF_ROLE,
   assignableRoles,
   canAssignMultipleRoles,
+  COLLABORATEURS_CIVILS,
   isCivil,
   isSuperAdmin,
   mandatoryScopeKeysOf,
@@ -27,7 +28,7 @@ import {
   type ScopedAssignments,
   type SecondEntity,
 } from "@/lib/roles";
-import { GRADES } from "@/lib/data/grades";
+import { ARMES, GRADES, type Arme } from "@/lib/data/grades";
 import { celluleOf } from "@/lib/organisation";
 import { RolePicker } from "@/components/roles/RolePicker";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
@@ -121,6 +122,7 @@ export function UserForm({
   const [prenom, setPrenom] = useState(user?.prenom ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [grade, setGrade] = useState(user?.grade ?? "");
+  const [arme, setArme] = useState<Arme | "">(user?.arme ?? "");
   // Un Administrateur choisit un rôle, et une deuxième entité s'il le faut ; le
   // reste, plusieurs rôles posés par un Super Administrateur, il le laisse tel quel.
   const charges = chargesOf(user?.roles ?? [], user?.assignments);
@@ -166,6 +168,8 @@ export function UserForm({
   const neededKinds = requiredAssignments(roles);
   const regionNeeded = mandatoryScopeKeysOf(roles).includes("region");
   const civil = isCivil(roles);
+  /** L'arme est militaire, et ne se lit qu'avec un grade. */
+  const armed = !!grade && !roles.some((r) => COLLABORATEURS_CIVILS.includes(r));
   // Un compte qui tient une morgue mobile la déploie ; les autres ajoutent un site fixe.
   const morgueMobile = roles.includes("resp_mobile_morgue") && !roles.includes("resp_morgue");
   // Un poste qu'on déploie sur une opération n'a pas de portée à saisir ici :
@@ -251,7 +255,7 @@ export function UserForm({
   const needsScope = regionNeeded || neededKinds.length > 0;
   const scopeOk = (!regionNeeded || !!region) && neededKinds.every((k) => !!assignments[k]?.trim());
   /** Ce que le compte porte : rien n'est à enregistrer tant que rien n'a bougé. */
-  const trace = JSON.stringify([matricule.trim(), nom.trim(), prenom.trim(), phone.trim(), civil ? "" : grade, [...roles].sort(), neededKinds.map((k) => assignments[k]), regionNeeded && region, secondOffered && second, leadOf]);
+  const trace = JSON.stringify([matricule.trim(), nom.trim(), prenom.trim(), phone.trim(), civil ? "" : grade, armed && arme, [...roles].sort(), neededKinds.map((k) => assignments[k]), regionNeeded && region, secondOffered && second, leadOf]);
   const [atOpening] = useState(trace);
   const checks: PreflightItem[] = [
     { key: "username", label: ck.username, ok: !!matricule.trim() },
@@ -283,6 +287,7 @@ export function UserForm({
           prenom: prenom.trim(),
           phone: phone.trim(),
           grade: gradeOut,
+          arme: armed ? arme : "",
           ...(untouched ? {} : held),
         });
         const status = res.response?.status;
@@ -301,6 +306,7 @@ export function UserForm({
         prenom: prenom.trim() || undefined,
         phone: phone.trim() || undefined,
         grade: gradeOut || undefined,
+        arme: (armed && arme) || undefined,
         ...held,
       });
       // Lus avant tout test : la réponse typée n'a pas de branche d'erreur décrite.
@@ -350,7 +356,7 @@ export function UserForm({
           <ComposerSummary
             code={matricule.trim() || undefined}
             title={[prenom.trim(), nom.trim()].filter(Boolean).join(" ") || m.fenetres.unnamed_person}
-            marks={!civil && grade ? <Pill tone="gray" label={grade} size="sm" /> : undefined}
+            marks={!civil && grade ? <><Pill tone="gray" label={grade} size="sm" />{armed && arme && <Pill tone="gray" label={m.users.armes[arme]} size="sm" />}</> : undefined}
             facts={[{ label: m.users.col_roles, value: kept.length > 0 ? <RoleChips roles={kept} /> : "—" }, ...scope]}
           />
         }
@@ -386,6 +392,16 @@ export function UserForm({
                 // Un grade propre à un service (« Médecin-Colonel ») n'est pas dans la liste : il se garde.
                 options={(grade && !(GRADES as readonly string[]).includes(grade) ? [grade, ...GRADES] : GRADES).map((g) => ({ value: g, label: g }))}
                 onChange={setGrade}
+              />
+            )}
+            {armed && (
+              <SelectField
+                label={m.users.arme}
+                value={arme}
+                none={m.users.arme_none}
+                hint={m.users.arme_hint}
+                options={ARMES.map((x) => ({ value: x, label: m.users.armes[x] }))}
+                onChange={(v) => setArme(v as Arme | "")}
               />
             )}
           </div>

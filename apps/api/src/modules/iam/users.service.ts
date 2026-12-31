@@ -38,6 +38,7 @@ import {
   chargesOf,
   holdsEntity,
   holdsTwoEntities,
+  isCollaborateurCivil,
   isDeployableRole,
   isResponsibilityKind,
   isScopeKey,
@@ -46,6 +47,7 @@ import {
   requiredAssignments,
   scopeKeysOf,
 } from "@/shared/responsibilities";
+import { type Arme, rankTitle } from "@/shared/armes";
 import type { ScopeResolver } from "@/common/ports/scope-resolver.port";
 import type { LeadCandidate } from "@/shared/leads";
 import { loadDevState, saveDevState } from "@/common/dev-store";
@@ -68,6 +70,8 @@ export interface ManagedUser {
   /** Téléphone de contact (SMS d'astreinte, annuaire). */
   phone?: string;
   grade?: string;
+  /** Arme ou service (`shared/armes.ts`), lue avec le grade devant le nom ; `null` : retirée par un administrateur. */
+  arme?: Arme | null;
   roles: Role[];
   /**
    * Entités affectées (portée ABAC), une par nature de responsabilité :
@@ -119,7 +123,11 @@ export interface ManagedUserPublic {
   nom: string;
   prenom?: string;
   phone?: string;
+  /** Le grade seul, tel que l'administrateur le choisit. */
   grade?: string;
+  arme?: Arme;
+  /** Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie ». */
+  title?: string;
   roles: Role[];
   /** Entités affectées (portée ABAC) — visible dans l'écran d'administration. */
   assignments?: Assignments;
@@ -164,6 +172,7 @@ export interface OwnProfile {
   matricule: string;
   /** Nom affiché (« Prénom Nom »). */
   nom: string;
+  /** Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie ». */
   grade?: string;
   roles: Role[];
   photo?: string;
@@ -201,6 +210,18 @@ export function setDisplayName(u: { nom: string; prenom?: string }, saisi: strin
   u.nom = full;
 }
 
+/** Ce que l'annuaire et les fiches disent d'un compte : son nom, et le grade et l'arme qui se lisent devant. */
+function identityOf(u: ManagedUser): LeadCandidate {
+  const grade = rankTitle(u);
+  return { matricule: u.matricule, nom: displayName(u), ...(grade ? { grade } : {}), roles: [...u.roles] };
+}
+
+/** Une arme est militaire : ni une autorité civile ni une cellule du PC opérationnel n'en porte. */
+function assertCivilHasNoArme(roles: readonly Role[], arme: string | undefined): void {
+  const civil = arme ? roles.find((r) => isCollaborateurCivil(r)) : undefined;
+  if (civil) throw new BadRequestException(`${ROLE_LABELS[civil]} : un compte civil ne porte pas d'arme militaire.`);
+}
+
 function userActive(u: ManagedUser): boolean {
   if (u.disabled) return false;
   return u.passwordChanged || u.activatedByAdmin;
@@ -214,6 +235,8 @@ function toPublic(u: ManagedUser, online: boolean): ManagedUserPublic {
     prenom: u.prenom,
     phone: u.phone,
     grade: u.grade,
+    arme: u.arme ?? undefined,
+    title: rankTitle(u),
     roles: u.roles,
     assignments: u.assignments,
     status: userActive(u) ? "active" : "inactive",
@@ -327,9 +350,19 @@ const DEMO_RESPONSABLES: readonly (readonly [string, string, string, string, str
   ["u-resp-parc2", "e.saidi", "Elias", "Saidi", "Adjudant-chef", "resp_equipment", { equipment: "U2" }, "PARC"],
 ];
 
+/** L'arme de chacun ; les comptes de la Protection civile, du corps préfectoral et le compte fondateur n'en ont pas. */
+const DEMO_ARMES: Readonly<Record<string, Arme>> = {
+  "a.berrami": "infanterie", "t.mansouri": "infanterie", "d.rami": "blindes", "b.haddad": "artillerie", "f.alaoui": "intendance",
+  "m.kettani": "genie", "h.amrani": "gendarmerie", "z.lahlou": "transmissions", "y.sabri": "train", "p.casa": "infanterie",
+  "r.benjelloun": "blindes", "s.lamrani": "transmissions", "a.ziani": "genie", "h.mernissi": "infanterie",
+  "n.zerouali": "sante", "r.tahiri": "intendance", "j.bouzid": "sante", "a.sefrioui": "sante", "l.bennis": "sante", "e.saidi": "materiel", "s.moutaouakil": "sante",
+};
+/** Un compte de démonstration d'avant l'arme la reçoit ; celle qu'un administrateur a posée ou retirée reste. */
+const withArme = (u: ManagedUser): ManagedUser => (u.arme === undefined && u.createdBy === "système" && DEMO_ARMES[u.matricule] ? { ...u, arme: DEMO_ARMES[u.matricule] } : u);
+
 @Injectable()
 export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationShutdown {
-  private readonly users: ManagedUser[] = [
+  private readonly users: ManagedUser[] = ([
     // Compte fondateur : code initial remis hors-bande (voir `founderInitialCode`),
     // mot de passe personnel OBLIGATOIRE au 1er login — aucun passe-partout.
     { id: "u-benjelloun", matricule: "m.zraib", nom: "Zraib", prenom: "Mohammed", grade: "Commandant", roles: ["superadmin"], passwordChanged: false, tempPassword: DEV_FOUNDER_CODE, activatedByAdmin: true, disabled: false, online: false, builtin: true, createdBy: "système", createdAt: "2026-01-04T08:00:00Z", lastLogin: null },
@@ -372,7 +405,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
     })),
     { id: "u-resp-h2", matricule: "s.moutaouakil", nom: "Moutaouakil", prenom: "Salma", grade: "Médecin-Cdt", roles: ["resp_hospital"], assignments: { hospital: "H2" }, passwordChanged: false, tempPassword: "HOSP-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
-  ];
+  ] satisfies ManagedUser[]).map(withArme);
 
   private roleFeatures = defaultRoleFeatures();
   /** Ouvertures de modules déjà portées par la matrice : une matrice neuve les a toutes. */
@@ -477,7 +510,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
         return [...new Set(out)];
       };
       const seeded = [...this.users];
-      this.users.splice(0, this.users.length, ...snap.users.map((u) => ({ ...u, roles: migrate(u.roles), online: false })));
+      this.users.splice(0, this.users.length, ...snap.users.map((u) => withArme({ ...u, roles: migrate(u.roles), online: false })));
 
       // Mots de passe encore EN CLAIR (instantané écrit avant le hachage) :
       // remplacés par leur empreinte, puis l'instantané est réécrit plus bas.
@@ -840,12 +873,13 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   create(
     creator: Role,
     actorUsername: string,
-    input: { matricule: string; nom: string; prenom?: string; phone?: string; grade?: string; roles: Role[]; assignments?: Assignments },
+    input: { matricule: string; nom: string; prenom?: string; phone?: string; grade?: string; arme?: Arme; roles: Role[]; assignments?: Assignments },
   ): CreatedAccount {
     this.validateRoles(creator, input.roles);
     const assignments = this.normalizeAssignments(input.roles, input.assignments, input.assignments !== undefined);
     this.assertEntitiesExist(input.roles, assignments);
     this.assertCivilHasNoGrade(input.roles, input.grade);
+    assertCivilHasNoArme(input.roles, input.arme);
     this.assertUniqueOnRegion(input.roles, assignments);
     const matricule = input.matricule.trim();
     if (this.users.some((u) => u.matricule.toLowerCase() === matricule.toLowerCase())) {
@@ -859,6 +893,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       prenom: input.prenom?.trim() || undefined,
       phone: input.phone?.trim() || undefined,
       grade: input.grade?.trim() || undefined,
+      ...(input.arme ? { arme: input.arme } : {}),
       roles: input.roles,
       assignments,
       passwordChanged: false,
@@ -878,7 +913,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   update(
     actorRole: Role,
     id: string,
-    patch: { matricule?: string; nom?: string; prenom?: string; phone?: string; grade?: string; roles?: Role[]; assignments?: Assignments },
+    patch: { matricule?: string; nom?: string; prenom?: string; phone?: string; grade?: string; arme?: Arme | ""; roles?: Role[]; assignments?: Assignments },
   ): ManagedUserPublic {
     const u = this.findVisible(actorRole, id);
     this.assertManageable(actorRole, u);
@@ -900,6 +935,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       u.assignments = assignments;
     }
     this.assertCivilHasNoGrade(u.roles, patch.grade !== undefined ? patch.grade : u.grade);
+    assertCivilHasNoArme(u.roles, patch.arme !== undefined ? patch.arme : (u.arme ?? undefined));
     // Le nom d'utilisateur (identifiant de connexion) n'est modifiable que par
     // le Super Administrateur, et doit rester unique.
     if (patch.matricule !== undefined && patch.matricule.trim() !== u.matricule) {
@@ -915,6 +951,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     if (patch.prenom !== undefined) u.prenom = patch.prenom.trim() || undefined;
     if (patch.phone !== undefined) u.phone = patch.phone.trim() || undefined;
     if (patch.grade !== undefined) u.grade = patch.grade.trim() || undefined;
+    if (patch.arme !== undefined) u.arme = patch.arme || null;
     this.persist();
     return this.publicOf(u);
   }
@@ -1092,7 +1129,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       if (u.disabled || !this.isVisibleTo(viewer, u)) continue;
       const a = u.assignments;
       if (!a) continue;
-      const base = { matricule: u.matricule, nom: displayName(u), grade: u.grade };
+      const base = { matricule: u.matricule, nom: displayName(u), grade: rankTitle(u) };
       for (const { kind, id, role } of chargesOf(u.roles, a)) out.push({ kind, entityId: id, role, ...base });
       if (a.incident) {
         for (const role of u.roles.filter(isDeployableRole)) out.push({ kind: "incident", entityId: a.incident, role, ...base });
@@ -1131,7 +1168,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   leadCandidates(viewer: Role = "superadmin"): LeadCandidate[] {
     return this.users
       .filter((u) => !u.disabled && this.isVisibleTo(viewer, u))
-      .map((u) => ({ matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles] }))
+      .map((u) => identityOf(u))
       .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   }
 
@@ -1139,7 +1176,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   leadIdentity(matricule: string): LeadCandidate | undefined {
     const u = this.byMatricule(matricule);
     if (!u || u.disabled) return undefined;
-    return { matricule: u.matricule, nom: displayName(u), ...(u.grade ? { grade: u.grade } : {}), roles: [...u.roles] };
+    return identityOf(u);
   }
 
   /** Comptes occupant un poste déployable — les candidats au déploiement. */
@@ -1206,11 +1243,17 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return true;
   }
 
+  /** Le grade et l'arme d'un compte ; rien s'il n'est pas au registre (jeton de développement). */
+  rankOf(matricule: string): string | undefined {
+    const u = this.byMatricule(matricule);
+    return u && rankTitle(u);
+  }
+
   /** Profil du compte courant (identité + photo, pour la page profil). */
   ownProfile(matricule: string): OwnProfile {
     const u = this.byMatricule(matricule);
     if (!u) throw new NotFoundException("Compte introuvable.");
-    return { matricule: u.matricule, nom: displayName(u), grade: u.grade, roles: u.roles, photo: u.photo };
+    return { matricule: u.matricule, nom: displayName(u), grade: rankTitle(u), roles: u.roles, photo: u.photo };
   }
 
   /** Mise à jour par l'utilisateur de son propre profil (nom affiché, photo). */

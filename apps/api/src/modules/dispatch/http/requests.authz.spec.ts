@@ -3,6 +3,7 @@
 // au nom de la sienne, et d'elle seule
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import "reflect-metadata";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
@@ -179,8 +180,8 @@ describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
     // À jour : rien à relancer.
     await relancer(await far(), "AB-01", 409, "shelter");
 
-    expect(await relancer(await far(), "M3", 200)).toMatchObject({ holders: ["Médecin-Cne Jamal Bouzid"], reminder: { byName: "Commandant Bilal Haddad" } });
-    expect((await retard())?.reminder?.byName).toBe("Commandant Bilal Haddad");
+    expect(await relancer(await far(), "M3", 200)).toMatchObject({ holders: ["Médecin-Cne Jamal Bouzid"], reminder: { byName: DEMO_PEOPLE.farOperations } });
+    expect((await retard())?.reminder?.byName).toBe(DEMO_PEOPLE.farOperations);
     const avis = (await base().get("/api/comms/notices").set(morgue).expect(200)).body as { kind: string; about?: string[] }[];
     expect(avis[0]).toMatchObject({ kind: "sitrep_due", about: ["M3"] });
     // Un autre poste ne relance pas dans la foulée.

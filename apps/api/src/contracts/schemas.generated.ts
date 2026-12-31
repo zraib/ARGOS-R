@@ -7943,6 +7943,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Nom affiché (« Prénom Nom »)."
       },
+      "grade": {
+        "type": "string",
+        "description": "Le grade et l'arme, qui se lisent devant le nom."
+      },
       "matricule": {
         "type": "string"
       },
@@ -8036,7 +8040,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string"
       },
       "grade": {
-        "type": "string"
+        "type": "string",
+        "description": "Le grade seul, tel que l'administrateur le choisit."
+      },
+      "arme": {
+        "type": "string",
+        "enum": [
+          "air",
+          "artillerie",
+          "blindes",
+          "gendarmerie",
+          "genie",
+          "infanterie",
+          "intendance",
+          "marine",
+          "materiel",
+          "parachutistes",
+          "sante",
+          "train",
+          "transmissions"
+        ]
+      },
+      "title": {
+        "type": "string",
+        "description": "Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie »."
       },
       "roles": {
         "type": "array",
@@ -9689,6 +9716,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Les entités du compte, nommées ; celle de la session est dans `scope`. Vide pour qui n'en tient pas."
       },
+      "grade": {
+        "type": "string",
+        "description": "Le grade et l'arme, qui se lisent devant le nom."
+      },
       "sub": {
         "type": "string",
         "description": "Sujet du jeton."
@@ -10719,7 +10750,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "description": "Nom affiché (« Prénom Nom »)."
       },
       "grade": {
-        "type": "string"
+        "type": "string",
+        "description": "Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie »."
       },
       "roles": {
         "type": "array",

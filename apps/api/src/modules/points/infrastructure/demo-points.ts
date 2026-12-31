@@ -4,6 +4,7 @@
 // `SEED_DEMO_DATA=off` les retire.
 // ============================================================================
 
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import type { PointsState } from "@/modules/points/domain/points";
 
 export function demoPointsState(now: Date): PointsState {
@@ -18,7 +19,7 @@ export function demoPointsState(now: Date): PointsState {
         actions: "Déblaiement à Ijoukak et Talat N'Yaaqoub, tri médical à Tizi N'Test.",
         asks: "Ouvrir deux abris de plus vers Amizmiz et garder la RN10 libre pour les convois.",
         nextAt: at(95), figures: { dead: 34, injured: 187, missing: 12, sheltered: 1907 },
-        by: "b.haddad", byName: "Commandant Bilal Haddad", byRole: "far_operations", at: at(-25),
+        by: "b.haddad", byName: DEMO_PEOPLE.farOperations, byRole: "far_operations", at: at(-25),
       },
       {
         ...common, id: "PS-0001", number: 1, audience: "coia",
@@ -26,7 +27,7 @@ export function demoPointsState(now: Date): PointsState {
         actions: "Le génie rouvre la piste d'Aghbar, les évacuations se font par air.",
         asks: "Un second hôpital de campagne et un détachement de sauvetage lourd.",
         nextAt: at(80), figures: { dead: 34, injured: 187, missing: 12, sheltered: 1907, military_dead: 1, military_injured: 4, units: 2 },
-        by: "b.haddad", byName: "Commandant Bilal Haddad", byRole: "far_operations", at: at(-40),
+        by: "b.haddad", byName: DEMO_PEOPLE.farOperations, byRole: "far_operations", at: at(-40),
       },
     ],
   };

@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { nomSeul } from "@/lib/data/users";
 import type { Channel } from "@/lib/types";
 import { isRole } from "@/lib/roles";
 
@@ -40,7 +41,7 @@ export function useLastLine(): (c: Channel) => string {
     (c) => {
       const last = c.last;
       if (!last) return m.list.no_message;
-      const who = isMe(last.author) ? m.you : last.who;
+      const who = isMe(last.author) ? m.you : nomSeul(last.who);
       if (last.event) return tpl(m.thread.events[last.event], { name: last.who, txt: last.txt });
       const said = last.deleted && !last.txt ? m.list.deleted : last.flash && !last.deleted ? `${m.flash.mark} · ${last.txt}` : last.txt || m.list.attachment;
       // Dans une conversation à deux, on sait qui parle : seul « Vous » se précise.

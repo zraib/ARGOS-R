@@ -15,6 +15,7 @@ import {
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { Avatar } from "@/components/ui/Avatar";
+import { PersonName } from "@/components/ui/PersonName";
 import { UI_ICONS } from "@/lib/icons";
 import { LanguageSwitch } from "@/components/shell/LanguageSwitch";
 import { FullscreenButton } from "@/components/shell/FullscreenButton";
@@ -202,7 +203,7 @@ export function AuthAccount() {
     <div className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 py-2 pe-2 ps-3">
       <Avatar nom={sessionUser.nom} photo={sessionUser.photo} size={34} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-semibold text-fg">{sessionUser.nom}</div>
+        <PersonName nom={sessionUser.nom} grade={sessionUser.grade} className="text-[13px] font-semibold text-fg" />
         <div className="truncate font-mono text-xs text-fg-3">{sessionUser.matricule}</div>
       </div>
       <button type="button" onClick={logout} className="btn-discret shrink-0 px-2.5 text-xs max-lg:min-h-[44px]">
@@ -278,7 +279,7 @@ export function LoginScreen() {
       beginSession({
         token: d.access_token,
         role: d.role,
-        sessionUser: { matricule: d.matricule, nom: d.nom, roles: d.roles, photo: d.photo, assignments: d.assignments },
+        sessionUser: { matricule: d.matricule, nom: d.nom, grade: d.grade, roles: d.roles, photo: d.photo, assignments: d.assignments },
         mustChangePassword: d.mustChangePassword,
         mustChooseRole: d.mustChooseRole,
       });

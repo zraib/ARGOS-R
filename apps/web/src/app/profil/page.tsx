@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { nomAvecGrade } from "@/lib/data/users";
 import { api, passwordRefusal } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
@@ -240,8 +241,8 @@ export default function ProfilPage() {
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickPhoto(f); e.target.value = ""; }}
               />
               <div className={`${DATA_STACK} flex-1`}>
-                <span dir="auto" className={`${DATA_LINE} text-sm font-semibold text-fg`}>
-                  {nom0 || "—"}
+                <span dir="auto" className="line-clamp-3 text-sm font-semibold leading-snug text-fg">
+                  {nom0 ? nomAvecGrade({ nom: nom0, grade: sessionUser?.grade }) : "—"}
                 </span>
                 <span dir="ltr" className={`${DATA_LINE} font-mono text-xs text-fg-3`}>
                   {sessionUser?.matricule}

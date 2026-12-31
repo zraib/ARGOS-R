@@ -133,7 +133,7 @@ async function syncAccess(apply: (patch: (s: SessionSlice) => Partial<SessionSli
     ...(access ? { permissions: access.permissions } : {}),
     // Ce que le compte tient, tel que le registre le dit aujourd'hui : une
     // réaffectation se voit au rechargement, sans se reconnecter.
-    ...(access && s.sessionUser ? { sessionUser: kept({ ...s.sessionUser, assignments: access.assignments, held: access.held }) } : {}),
+    ...(access && s.sessionUser ? { sessionUser: kept({ ...s.sessionUser, assignments: access.assignments, held: access.held, grade: access.grade }) } : {}),
   }));
   if (ctx.flags && ctx.roleFeatures && access) return;
   if (accessRetry) clearTimeout(accessRetry);

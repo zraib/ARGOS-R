@@ -70,7 +70,7 @@ export function personnelFromUsers(users: ManagedUser[], responsables: Responsib
       const holds = [...fromAssign, ...fromResp.filter((h) => !fromAssign.some((x) => x.kind === h.kind && x.entityId === h.entityId))];
       return {
         matricule: u.matricule,
-        grade: u.grade?.trim() || "—",
+        grade: u.title?.trim() || "—",
         nom: [u.nom, u.prenom].filter(Boolean).join(" ").trim() || u.matricule,
         roles: u.roles,
         deployedOn: a.incident ?? idx.deployed.get(u.matricule) ?? null,

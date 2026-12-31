@@ -1,4 +1,5 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, HttpException, HttpStatus, Ip, Patch, Post, UnauthorizedException } from "@nestjs/common";
+import { rankTitle } from "@/shared/armes";
 import { SelfService } from "@/common/decorators/self-service.decorator";
 import { ConfigService } from "@nestjs/config";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
@@ -34,6 +35,8 @@ export interface LoginSession extends AccessToken {
   assignments?: Assignments;
   /** Nom affiché (« Prénom Nom »). */
   nom: string;
+  /** Le grade et l'arme, qui se lisent devant le nom. */
+  grade?: string;
   matricule: string;
   photo?: string;
   /** 1er login : le mot de passe reste à poser. */
@@ -149,6 +152,7 @@ export class AuthController {
       // vers SA page de gestion. Le cantonnement réel reste appliqué par l'API.
       assignments: this.users.resolveScope(res.user.matricule, { role: activeRole }),
       nom: displayName(res.user),
+      grade: rankTitle(res.user),
       matricule: res.user.matricule,
       photo: res.user.photo,
       mustChangePassword: res.mustChangePassword,

@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ARMES, type Arme } from "@/shared/armes";
 import { REGIONS_MA } from "@/modules/domain/provinces.data";
 import { Type } from "class-transformer";
 import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
@@ -176,6 +177,11 @@ export class CreateUserDto {
   @IsString()
   grade?: string;
 
+  @ApiPropertyOptional({ enum: ARMES, example: "genie", description: "Arme ou service : se lit avec le grade, devant le nom. Un compte civil n'en porte pas." })
+  @IsOptional()
+  @IsIn(ARMES)
+  arme?: Arme;
+
   @ApiProperty({ enum: ROLES, isArray: true, example: ["pct_chef", "pct_operations"] })
   @IsArray()
   @ArrayMinSize(1)
@@ -220,6 +226,11 @@ export class UpdateUserDto {
   @IsOptional()
   @IsString()
   grade?: string;
+
+  @ApiPropertyOptional({ enum: [...ARMES, ""], example: "genie", description: "Arme ou service ; vide pour la retirer." })
+  @IsOptional()
+  @IsIn([...ARMES, ""])
+  arme?: Arme | "";
 
   @ApiPropertyOptional({ enum: ROLES, isArray: true })
   @IsOptional()

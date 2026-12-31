@@ -15440,6 +15440,26 @@
             "type": "string",
             "example": "Capitaine"
           },
+          "arme": {
+            "type": "string",
+            "enum": [
+              "infanterie",
+              "parachutistes",
+              "blindes",
+              "artillerie",
+              "genie",
+              "transmissions",
+              "train",
+              "materiel",
+              "intendance",
+              "sante",
+              "air",
+              "marine",
+              "gendarmerie"
+            ],
+            "example": "genie",
+            "description": "Arme ou service : se lit avec le grade, devant le nom. Un compte civil n'en porte pas."
+          },
           "roles": {
             "type": "array",
             "example": [
@@ -15517,6 +15537,27 @@
           "grade": {
             "type": "string",
             "example": "Capitaine"
+          },
+          "arme": {
+            "type": "string",
+            "enum": [
+              "infanterie",
+              "parachutistes",
+              "blindes",
+              "artillerie",
+              "genie",
+              "transmissions",
+              "train",
+              "materiel",
+              "intendance",
+              "sante",
+              "air",
+              "marine",
+              "gendarmerie",
+              ""
+            ],
+            "example": "genie",
+            "description": "Arme ou service ; vide pour la retirer."
           },
           "roles": {
             "type": "array",
@@ -29288,6 +29329,10 @@
             "type": "string",
             "description": "Nom affiché (« Prénom Nom »)."
           },
+          "grade": {
+            "type": "string",
+            "description": "Le grade et l'arme, qui se lisent devant le nom."
+          },
           "matricule": {
             "type": "string"
           },
@@ -29381,7 +29426,30 @@
             "type": "string"
           },
           "grade": {
-            "type": "string"
+            "type": "string",
+            "description": "Le grade seul, tel que l'administrateur le choisit."
+          },
+          "arme": {
+            "type": "string",
+            "enum": [
+              "air",
+              "artillerie",
+              "blindes",
+              "gendarmerie",
+              "genie",
+              "infanterie",
+              "intendance",
+              "marine",
+              "materiel",
+              "parachutistes",
+              "sante",
+              "train",
+              "transmissions"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie »."
           },
           "roles": {
             "type": "array",
@@ -31034,6 +31102,10 @@
             },
             "description": "Les entités du compte, nommées ; celle de la session est dans `scope`. Vide pour qui n'en tient pas."
           },
+          "grade": {
+            "type": "string",
+            "description": "Le grade et l'arme, qui se lisent devant le nom."
+          },
           "sub": {
             "type": "string",
             "description": "Sujet du jeton."
@@ -32064,7 +32136,8 @@
             "description": "Nom affiché (« Prénom Nom »)."
           },
           "grade": {
-            "type": "string"
+            "type": "string",
+            "description": "Le grade et l'arme, comme ils se lisent devant le nom : « Colonel d'infanterie »."
           },
           "roles": {
             "type": "array",

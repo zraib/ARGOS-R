@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initials, nomAvecGrade } from "@/lib/data/users";
+import { initials, nomAvecGrade, nomSeul } from "@/lib/data/users";
 
 describe("initiales d'avatar", () => {
   it("prénom et nom : les deux premières lettres", () => {
@@ -17,6 +17,11 @@ describe("initiales d'avatar", () => {
       "Administratrice générale Amina Naciri": "AN", "Ingénieure en chef Leila Berrada": "LB", "Attachée de presse Imane Ouazzani": "IO", "Adjudant-chef Elias Saidi": "ES",
     };
     expect(Object.fromEntries(Object.keys(attendu).map((nom) => [nom, initials(nom)]))).toEqual(attendu);
+    expect(initials("Commandant de l'intendance Fouad Alaoui")).toBe("FA");
+    expect(initials("Lt-Colonel du génie Mehdi Kettani")).toBe("MK");
+    expect(initials("Colonel-major d'infanterie Adil Berrami")).toBe("AB");
+    expect(nomSeul("Commandant de l'intendance Fouad Alaoui")).toBe("Fouad Alaoui");
+    expect(nomSeul("Farid Chafik")).toBe("Farid Chafik");
     // Un nom de famille qui ressemble à un grade reste un nom.
     expect(initials("Colonel")).toBe("C");
   });

@@ -9,6 +9,7 @@ import type {
   MortuaryRecord,
   Unit,
 } from "@/modules/domain/domain.types";
+import { DEMO_PEOPLE } from "@/common/demo-people";
 import { HOSPITALS_MA } from "@/modules/domain/hospitals.data";
 
 // ============================================================================
@@ -141,18 +142,18 @@ function seedAct(by: string, byName: string, at: string, minutes: number, note?:
 // Le PC FAR de Marrakech-Safi, activé pour le séisme, conduit aussi les crues
 // de l'Ourika ; à Chefchaouen, le Ministère de l'Intérieur a demandé le
 // dispositif et le COIA doit encore le composer. Les trois états se voient.
-const COIA_ACT = ["a.berrami", "Colonel-major Adil Berrami"] as const;
+const COIA_ACT = ["a.berrami", DEMO_PEOPLE.coia] as const;
 const FAR_SEATS_DEMO: CommandSeat[] = [
-  { matricule: "t.mansouri", name: "Colonel Tarik Mansouri", role: "far_chef" },
-  { matricule: "d.rami", name: "Commandant Driss Rami", role: "far_planification" },
-  { matricule: "b.haddad", name: "Commandant Bilal Haddad", role: "far_operations" },
-  { matricule: "f.alaoui", name: "Commandant Fouad Alaoui", role: "far_logistique" },
+  { matricule: "t.mansouri", name: DEMO_PEOPLE.farChef, role: "far_chef" },
+  { matricule: "d.rami", name: DEMO_PEOPLE.farPlanification, role: "far_planification" },
+  { matricule: "b.haddad", name: DEMO_PEOPLE.farOperations, role: "far_operations" },
+  { matricule: "f.alaoui", name: DEMO_PEOPLE.farLogistique, role: "far_logistique" },
 ];
 const PCT_SEATS_DEMO: CommandSeat[] = [
-  { matricule: "m.kettani", name: "Lt-Colonel Mehdi Kettani", role: "pct_chef" },
-  { matricule: "h.amrani", name: "Commandant Hassan Amrani", role: "pct_securite" },
-  { matricule: "z.lahlou", name: "Capitaine Zineb Lahlou", role: "pct_operations" },
-  { matricule: "y.sabri", name: "Capitaine Youssef Sabri", role: "pct_logistique" },
+  { matricule: "m.kettani", name: DEMO_PEOPLE.pctChef, role: "pct_chef" },
+  { matricule: "h.amrani", name: DEMO_PEOPLE.pctSecurite, role: "pct_securite" },
+  { matricule: "z.lahlou", name: DEMO_PEOPLE.pctOperations, role: "pct_operations" },
+  { matricule: "y.sabri", name: DEMO_PEOPLE.pctLogistique, role: "pct_logistique" },
 ];
 
 export const SEED_INCIDENTS: Incident[] = [
