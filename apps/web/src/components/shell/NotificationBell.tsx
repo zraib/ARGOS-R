@@ -302,10 +302,11 @@ export function NotificationBell() {
                         <Icon path={vue.icon} size={14} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block truncate text-[13px] ${fraiche ? "font-semibold text-fg" : "font-medium text-fg-2"}`}>
+                        <span className={`line-clamp-2 text-[13px] ${fraiche ? "font-semibold text-fg" : "font-medium text-fg-2"}`}>
                           <bdi>{dit.title}</bdi>
                         </span>
-                        <span className="block truncate text-xs text-fg-3">
+                        {/* Une alerte se lit en entier : c'est la fin de la phrase qui dit quoi faire. */}
+                        <span className="line-clamp-3 text-xs leading-snug text-fg-3">
                           {dit.detail ? `${dit.what} · ${dit.detail}` : dit.what}
                         </span>
                       </span>

@@ -212,11 +212,16 @@ terrain ou non) et un
 [ADR 0044](adr/0044-droits-selon-les-reponses-du-commandement.md)).
 
 La clôture est refusée (409) tant qu'un blessé attend ou fait route, la fin d'un PC FAR
-tant qu'un de ses tracés tient sur une opération close, l'archivage tant que quelque chose
+tant qu'un de ses tracés est en place, l'archivage tant que quelque chose
 sert encore. Le refus compte tout ; `GET /api/incidents/{id}/standing`, lui, ne montre à un
 compte civil que ce qu'il a le droit de voir : une ligne militaire (`militaryOnly`, `means`)
 ne lui est pas servie
 ([ADR 0061](adr/0061-une-operation-se-referme-sans-rien-oublier.md)).
+
+Le tri change de mains avec le commandement : `triage:create` et `triage:update` de la
+Cellule opérations du PC opérationnel ne valent que sur une opération de sa région qu'aucun
+PC FAR actif ne conduit, et jamais dans un hôpital de campagne militaire (`TriageReader.leads`,
+[ADR 0063](adr/0063-avant-et-apres-le-pc-far.md)).
 
 ### Les noms des blessés et des morts
 
@@ -555,6 +560,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `plans/http/plans.authz.spec.ts` · `plans/application/plans.service.spec.ts` | 401 sans jeton, lecture refusée sans `plans:view`, inscription sans `plans:create`, contenu, état ou déclenchement sans `plans:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; passage d'état hors de la table, plan en vigueur modifié, plan non en vigueur déclenché, plan déclenché changé d'état ou retiré (409) ; déclenchement et levée inscrits dans la main courante ORSEC |
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
 | `triage/http/triage.authz.spec.ts` · `triage/application/triage.service.spec.ts` | 401 sans jeton, lecture refusée sans `triage:view`, point ou fiche sans `triage:create`, nouveau tri, déplacement ou point changé sans `triage:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; étiquette déjà prise, point fermé, départ sans lit réservé, nouveau tri d'une victime partie, point retiré avec des fiches (409) ; réponse d'un autre établissement que celui sollicité, point d'une opération ou d'un hôpital de campagne qui n'est pas le sien (403) ; un compte civil ne lit ni le nom de l'hôpital militaire ni la qualité de militaire (ADR 0048) |
+| `domain/http/retreat.authz.spec.ts` | le PC opérationnel trie avant et après le PC FAR, jamais pendant (403) ; le retrait refusé tant qu'un tracé militaire est en place (409) ; unités militaires relevées, demandes civiles passées au COIA, moyens civils intacts ; chacun prévenu une fois (ADR 0063) |
 | `ics/http/ics.authz.spec.ts` · `ics/application/ics.service.spec.ts` | 401 sans jeton, lecture refusée sans `ics:view`, formulaire ouvert sans `ics:create`, rédaction ou changement d'état sans `ics:update`, retrait par un autre que le Super Administrateur ; formulaire d'un incident hors de la portée du compte (404, en lecture comme en écriture), poste du PC tactique non déployé qui ne voient rien ; auteur et heure pris de la session et du serveur, champ en trop ou rubrique inconnue du type refusés (400) ; passage d'état hors de la table, formulaire approuvé modifié (409) ; formulaires retirés avec leur incident |
 | `capacity-history/http/capacity-history.authz.spec.ts` | relevés de capacité : 401 sans jeton, une série fermée au rôle absente de la réponse, le total du personnel tu au Responsable Unité, le dernier point égal aux registres |
 | `analytics/http/analytics.authz.spec.ts` · `iam/domain-reads.spec.ts` | 401 sans jeton, analytique refusée (403) sans `analytics:view` ; analytique absente du catalogue ; la permission de `GET /analytics` recopiée à l'identique par le poste |

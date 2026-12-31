@@ -90,7 +90,7 @@ export const CONSOLE_AR: ConsoleDict = {
     place_pending: "الموقع لم يُختر بعد",
     preview_record: "معاينة",
     preview_record_hint: "ما سيُسجَّل.",
-    preview_danger_hint: "ما سيسحب.",
+    preview_danger_hint: "ما يشمله هذا القرار.",
     checks_save: "قبل التسجيل",
     checks: "قبل الإنشاء",
     checks_count: "{n} من {total}",

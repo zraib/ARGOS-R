@@ -7,7 +7,7 @@ import { useCommandFailure } from "@/components/command/useCommandFailure";
 import { Badge } from "@/components/ui/Badge";
 import { NOTE_MAX, farActive, noteRequired, type CommandActKind } from "@/lib/command";
 import { sevBadge, stBadge } from "@/lib/helpers";
-import { blocksClosure, holdsFar } from "@/lib/standing";
+import { blocked, type StandingScope } from "@/lib/standing";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import type { Incident } from "@/lib/types";
@@ -22,6 +22,9 @@ const ICON: Record<CommandActKind, string> = {
   reopening: UI_ICONS.alert,
 };
 
+/** Les gestes qui terminent quelque chose, et ce qu'ils terminent. */
+const SCOPES: Partial<Record<CommandActKind, StandingScope>> = { closure_proposal: "operation", closure: "operation", end_proposal: "far", end: "far" };
+
 interface ActProps {
   incident: Incident;
   kind: CommandActKind;
@@ -30,16 +33,16 @@ interface ActProps {
 
 /** Demander, proposer, valider, renvoyer, rouvrir : ce que le geste entraîne, puis le mot qui l'accompagne. */
 export function ActModal(props: ActProps) {
-  // Clore, ou retirer le PC FAR d'une opération close : on lit d'abord ce qu'elle tient encore (ADR 0061).
-  const reads = props.kind === "closure" || props.kind === "closure_proposal" || (props.incident.st === "closed" && (props.kind === "end" || props.kind === "end_proposal"));
-  return reads ? <ClosingAct {...props} /> : <Act {...props} />;
+  // Clore l'opération, ou en retirer le PC FAR : on lit d'abord ce qui est encore tenu (ADR 0061, 0063).
+  const scope = SCOPES[props.kind];
+  return scope ? <ClosingAct {...props} scope={scope} /> : <Act {...props} />;
 }
 
-function ClosingAct(props: ActProps) {
-  return <Act {...props} standing={useStanding(props.incident.id)} />;
+function ClosingAct(props: ActProps & { scope: StandingScope }) {
+  return <Act {...props} standing={useStanding(props.incident.id, props.scope)} />;
 }
 
-function Act({ incident, kind, onClose, standing }: ActProps & { standing?: ReturnType<typeof useStanding> }) {
+function Act({ incident, kind, onClose, scope, standing }: ActProps & { scope?: StandingScope; standing?: ReturnType<typeof useStanding> }) {
   const t = useDict();
   const m = useModules();
   const d = m.dispositif;
@@ -51,14 +54,10 @@ function Act({ incident, kind, onClose, standing }: ActProps & { standing?: Retu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const k = m.cloture;
-  const closed = incident.st === "closed";
-  const held = standing?.data ?? [];
-  const known = standing?.status !== "loading";
+  const stuck = blocked(standing?.data ?? []);
+  const proposes = kind === "closure_proposal" || kind === "end_proposal";
   // La même règle que le serveur : ce qu'il refuserait ne s'envoie pas.
-  const checks = [
-    ...(kind === "closure" ? [{ key: "blocks", label: k.check_blocks, ok: known && !blocksClosure(held) }] : []),
-    ...(kind === "end" && closed ? [{ key: "far", label: k.check_far, ok: known && !holdsFar(held) }] : []),
-  ];
+  const checks = scope && !proposes ? [{ key: "blocks", label: scope === "far" ? k.check_far : k.check_blocks, ok: standing?.status !== "loading" && !stuck }] : [];
   const required = noteRequired(kind, incident);
   const text = note.trim();
   // Ce qui a été proposé se relit avant de trancher.
@@ -117,9 +116,9 @@ function Act({ incident, kind, onClose, standing }: ActProps & { standing?: Retu
         )}
       </ComposerStep>
       {standing && (
-        <ComposerStep index={2} title={closed ? k.step_far : k.step} done={standing.data !== null && checks.every((x) => x.ok)}>
-          {kind === "closure_proposal" && blocksClosure(held) && <p className="text-sm font-medium leading-relaxed text-red-700 dark:text-danger-400">{k.wait}</p>}
-          <StandingState {...standing}>{(items) => <StandingList items={items} incident={incident} />}</StandingState>
+        <ComposerStep index={2} title={scope === "far" ? k.step_far : k.step} done={standing.data !== null && checks.every((x) => x.ok)}>
+          {proposes && stuck && <p className="text-sm font-medium leading-relaxed text-red-700 dark:text-danger-400">{scope === "far" ? k.wait_far : k.wait}</p>}
+          <StandingState {...standing}>{(items) => <StandingList items={items} incident={incident} scope={scope} />}</StandingState>
         </ComposerStep>
       )}
       <ComposerStep index={standing ? 3 : 2} last title={c.note} done={text !== ""} optional={required ? undefined : m.console.compose.optional}>

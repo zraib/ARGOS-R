@@ -10,7 +10,9 @@ export const CLOTURE_EN: ClotureDict = {
   failed: "The list could not be read.",
   retry: "Try again",
   nothing: "Nothing and nobody is engaged for this operation any more.",
+  nothing_far: "No military means are engaged for this operation.",
   fates: { blocks: "Prevents closure", ends: "Ends with the closure", stays: "Remains after the closure" },
+  fates_far: { blocks: "To lift before the FAR CP ends", ends: "Leaves with the FAR CP", stays: "Remains without the FAR CP" },
   still: "Still open or in place",
   one: {
     wounded: "1 injured person is waiting on site",
@@ -55,8 +57,9 @@ export const CLOTURE_EN: ClotureDict = {
   all: "See all {n}",
   open: "Open {name}",
   step: "What the closure brings",
-  step_far: "What remains on the ground",
+  step_far: "What the withdrawal brings about",
   wait: "The closure cannot be approved while an injured person is waiting or on the way.",
+  wait_far: "The COIA cannot end the FAR CP while a military drawing is in place.",
   check_blocks: "No injured person waiting",
   check_far: "Military drawings lifted",
 };

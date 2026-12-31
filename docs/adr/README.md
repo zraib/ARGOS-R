@@ -68,6 +68,7 @@ dépendance runtime.
 | [0060](0060-l-exercice-est-un-monde-a-part.md) | L'exercice est un monde à part : une seconde API lancée par la station, ses fichiers, son secret et ses jetons ; mêmes écrans sous un bandeau « Exercice » qui annonce les vraies alertes |
 | [0061](0061-une-operation-se-referme-sans-rien-oublier.md) | Une opération se referme sans rien oublier : on voit ce qu'elle tient encore, ce qui finit avec elle et ce qui lui survit ; pas de clôture tant qu'un blessé attend |
 | [0062](0062-chaque-pas-previent-le-suivant.md) | Chaque pas prévient celui qui fait le suivant : déclaration au niveau national, unité affectée ou retirée au PC tactique, ordre refusé ou accompli, site qui s'ouvre, moyen partagé |
+| [0063](0063-avant-et-apres-le-pc-far.md) | Avant et après le PC FAR, le PC opérationnel conduit : il tient le tri des blessés ; le PC FAR qui se retire emmène ses unités, et ce que les civils attendent encore passe au COIA |
 
 ## Écrire un ADR
 

@@ -17,13 +17,22 @@
 // ============================================================================
 
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
-import { CLOSED_REASON, ClosingService } from "@/modules/domain/closing.service";
+import { CLOSED_REASON, ClosingService, RETREAT_REASON, type StandingEntry } from "@/modules/domain/closing.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
+import type { DispatchNeed } from "@/modules/dispatch/domain/needs";
 import { DISPATCH_CLOCK, type DispatchClock } from "@/modules/dispatch/ports/dispatch.ports";
 
 const SWEEP_MS = 60_000;
+
+const line = ({ need, stays }: { need: DispatchNeed; stays: boolean }): StandingEntry => ({
+  kind: "request",
+  fate: stays ? "stays" : "ends",
+  id: need.id,
+  label: need.entity ? `${need.label} — ${need.entity.name}` : need.label,
+  militaryOnly: need.from === "military" && need.to === "military",
+});
 
 @Injectable()
 export class DispatchRegistrar implements OnModuleInit, OnModuleDestroy {
@@ -49,17 +58,14 @@ export class DispatchRegistrar implements OnModuleInit, OnModuleDestroy {
     });
     this.domain.registerDemoUsage((kind, id) => kind === "incident" && this.dispatch.documents(id));
     this.closing.register("la file des demandes", {
-      standing: (incidentId) =>
-        this.dispatch.waiting(incidentId).map(({ need, stays }) => ({
-          kind: "request",
-          fate: stays ? "stays" : "ends",
-          id: need.id,
-          label: need.entity ? `${need.label} — ${need.entity.name}` : need.label,
-          militaryOnly: need.from === "military" && need.to === "military",
-        })),
+      standing: (incidentId) => this.dispatch.waiting(incidentId).map(line),
       settle: (incidentId, by) => {
         const n = this.dispatch.closeIncident(incidentId, CLOSED_REASON, by.username);
         if (n > 0) this.logger.log(`${incidentId} clos : ${n} demande(s) retirée(s) de la file.`);
+      },
+      retreat: {
+        standing: (incidentId) => this.dispatch.waitingOnFar(incidentId).map(line),
+        settle: (incidentId, by) => void this.dispatch.farLeaves(incidentId, RETREAT_REASON, by.username),
       },
     });
     this.stop = this.clock.every(SWEEP_MS, () => {

@@ -9,13 +9,13 @@
 // dispositif sont dans `command.rules.ts`.
 // ============================================================================
 
-import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post, Query } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import { ClosingService } from "@/modules/domain/closing.service";
+import { ClosingService, STANDING_SCOPES } from "@/modules/domain/closing.service";
 import { CommandService } from "@/modules/domain/command.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import type { Incident } from "@/modules/domain/domain.types";
@@ -44,11 +44,14 @@ export class CommandController {
     summary: "Ce que l'opération tient encore, et ce qu'il en advient à la clôture",
     description:
       "`blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; " +
-      "`stays` : reste après elle (abris, hôpitaux de campagne, barrages). Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.",
+      "`stays` : reste après elle (abris, hôpitaux de campagne, barrages). Avec `of=far`, la même question pour le PC FAR qui se retire : " +
+      "`blocks`, un tracé militaire encore en place ; `ends`, les unités et convois militaires ; `stays`, ce que reprennent le PC opérationnel et le COIA ; " +
+      "les autres opérations qu'il conduit y sont, nommées. Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.",
   })
-  standing(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+  @ApiQuery({ name: "of", required: false, enum: STANDING_SCOPES, description: "`operation` par défaut" })
+  async standing(@Param("id") id: string, @CurrentUser() user: AuthUser, @Query("of") of?: string) {
     this.assertCanSee(id, user);
-    return this.closing.read(id, this.means.readerOf(user));
+    return this.closing.present(of === "far" ? await this.command.heldByFar(id) : await this.closing.standing(id), this.means.readerOf(user));
   }
 
   @Post("command/request")

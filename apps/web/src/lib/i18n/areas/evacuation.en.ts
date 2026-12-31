@@ -27,6 +27,7 @@ export const EVACUATION_EN: EvacuationDict = {
   who: "The casualty is",
   who_civil: "A civilian",
   who_military: "A service member",
+  who_private: "Only the military read this mark.",
   military: "Military",
   check_tag: "A tag not yet recorded",
   check_color: "A category",

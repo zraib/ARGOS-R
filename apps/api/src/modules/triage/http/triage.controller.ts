@@ -32,6 +32,7 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Permission } from "@/shared/permissions";
 import { DomainService } from "@/modules/domain/domain.service";
+import { farActive } from "@/modules/domain/command.rules";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
@@ -85,6 +86,10 @@ export class TriageController {
       ...(site && held ? { site: { kind: site, id: held } } : {}),
       reaches: incidentReach(user, this.domain, this.visibility),
       sees: (k, id) => means.sees(k, id),
+      leads: (incidentId) => {
+        const incident = means.civil ? this.domain.findIncident(incidentId) : undefined;
+        return !incident || !farActive(incident);
+      },
     };
   }
 

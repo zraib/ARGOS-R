@@ -1,5 +1,6 @@
 // ============================================================================
-// IRIS — ce qu'une opération tient encore (ADR 0061), rangé pour être lu
+// IRIS — ce qu'une opération tient encore (ADR 0061), ou ce qu'y tient un PC
+// FAR qui se retire (ADR 0063), rangé pour être lu
 //
 // Le serveur rend une ligne par chose ; l'écran en fait une phrase par nature :
 // « 3 unités relevées », et leurs noms. Les blessés et les personnes prêtées se
@@ -14,6 +15,8 @@ import { HREF, needHref, type NavKey } from "@/lib/nav";
 
 export type StandingItem = components["schemas"]["StandingItem"];
 export type StandingFate = StandingItem["fate"];
+/** Ce qui se termine : l'opération, ou son PC FAR. */
+export type StandingScope = "operation" | "far";
 export const STANDING_FATES = ["blocks", "ends", "stays"] as const satisfies readonly StandingFate[];
 
 type Kind = StandingItem["kind"];
@@ -58,10 +61,8 @@ export function standingLines(items: readonly StandingItem[], fate: StandingFate
   });
 }
 
-/** Un blessé attend encore, ou fait route : la clôture serait refusée. */
-export const blocksClosure = (items: readonly StandingItem[]): boolean => items.some((e) => e.fate === "blocks");
-/** Un tracé militaire est encore en place : le PC FAR se retirerait en le laissant à personne. */
-export const holdsFar = (items: readonly StandingItem[]): boolean => items.some((e) => e.beforeFarEnds);
+/** Un blessé attend encore, ou un tracé militaire est en place : la clôture, ou la fin du PC FAR, serait refusée. */
+export const blocked = (items: readonly StandingItem[]): boolean => items.some((e) => e.fate === "blocks");
 
 /** L'écran où la chose se règle ; aucun pour un tracé, que la fiche de l'incident montre déjà. */
 export function standingHref(e: StandingItem, incidentId: string): { href: string; nav: NavKey } | null {

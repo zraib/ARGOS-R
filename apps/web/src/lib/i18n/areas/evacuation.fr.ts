@@ -37,6 +37,7 @@ export const EVACUATION_FR = {
   who: "La victime est",
   who_civil: "Un civil",
   who_military: "Un militaire",
+  who_private: "Seuls les militaires lisent cette mention.",
   military: "Militaire",
   check_tag: "Une étiquette pas encore enregistrée",
   check_color: "Une catégorie",

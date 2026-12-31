@@ -170,8 +170,8 @@ export class TracingsService {
   }
 
   /** L'opération est close : ce qui n'était que prévu ne sera pas mis en place ; ce qui est sur le terrain y reste jusqu'à ce qu'on le lève (ADR 0061). */
-  closeIncident(incidentId: string): number {
-    const planned = this.pending(incidentId).filter((t) => t.state === "planned");
+  closeIncident(incidentId: string, only: (t: Tracing) => boolean = () => true): number {
+    const planned = this.pending(incidentId).filter((t) => t.state === "planned" && only(t));
     if (planned.length > 0) this.commit(planned.reduce((state, t) => eraseTracing(state, t.id), this.state));
     return planned.length;
   }

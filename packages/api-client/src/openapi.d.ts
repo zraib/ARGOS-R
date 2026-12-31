@@ -801,7 +801,7 @@ export interface paths {
         };
         /**
          * Ce que l'opération tient encore, et ce qu'il en advient à la clôture
-         * @description `blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; `stays` : reste après elle (abris, hôpitaux de campagne, barrages). Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.
+         * @description `blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; `stays` : reste après elle (abris, hôpitaux de campagne, barrages). Avec `of=far`, la même question pour le PC FAR qui se retire : `blocks`, un tracé militaire encore en place ; `ends`, les unités et convois militaires ; `stays`, ce que reprennent le PC opérationnel et le COIA ; les autres opérations qu'il conduit y sont, nommées. Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.
          */
         get: operations["CommandController_standing"];
         put?: never;
@@ -8558,7 +8558,7 @@ export interface components {
             /** @enum {string} */
             kind: "command";
             /** @enum {string} */
-            step: "activated" | "closed" | "closure_proposed" | "closure_refused" | "end_proposed" | "ended" | "reopened" | "requested" | "tactical_installed";
+            step: "activated" | "closed" | "closure_proposed" | "closure_refused" | "end_proposed" | "ended" | "handed_over" | "reopened" | "requested" | "tactical_installed";
             incidentId: string;
             titre: string;
             byName: string;
@@ -14543,7 +14543,10 @@ export interface operations {
     };
     CommandController_standing: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `operation` par défaut */
+                of?: "operation" | "far";
+            };
             header?: never;
             path: {
                 id: string;

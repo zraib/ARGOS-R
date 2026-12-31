@@ -456,6 +456,27 @@ export class DispatchService {
     return over.length;
   }
 
+  /** Les demandes que les militaires ont à régler, et ce qu'elles deviennent sans PC FAR (ADR 0063). */
+  waitingOnFar(incidentId: string): { need: DispatchNeed; stays: boolean }[] {
+    return this.state.needs
+      .filter((n) => n.incidentId === incidentId && n.status === "open" && sideOfLevel(n.level, "civil") === "military")
+      .map((need) => ({ need, stays: need.from === "civil" || outlastsIncident(need) }));
+  }
+
+  /** Le PC FAR se retire : ce que ses PC et ses unités demandaient est retiré ; ce qu'un civil ou un site attend passe au COIA. */
+  farLeaves(incidentId: string, note: string, by: string): number {
+    const waiting = this.waitingOnFar(incidentId);
+    const over = waiting.filter((w) => !w.stays).map((w) => w.need);
+    const passed = waiting.filter((w) => w.stays && w.need.level !== "coia").map((w) => w.need);
+    if (over.length + passed.length === 0) return 0;
+    const [actor, at] = [this.actor(by), this.at()];
+    const cancelled = over.reduce((state, need) => cancelNeed(state, need.id, note, actor, at), this.state);
+    this.commit(passed.reduce((state, need) => forwardNeed(state, need.id, { level: "coia", side: "military" }, note, actor, at), cancelled));
+    for (const need of over) this.tellAnswer(need, { outcome: "refused", note }, by);
+    for (const { id } of passed) this.notices.requested(this.state.needs.find((n) => n.id === id)!, by);
+    return over.length + passed.length;
+  }
+
   /** Un incident est supprimé : ses besoins partent avec lui. Rend le nombre retiré. */
   dropIncident(incidentId: string): number {
     const { state, removed } = removeIncidentNeeds(this.state, incidentId);

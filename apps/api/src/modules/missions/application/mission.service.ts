@@ -233,8 +233,8 @@ export class MissionService {
   }
 
   /** L'opération est close : chaque ordre prend fin, les tâches avec lui (ADR 0061). Rend les unités relevées. */
-  async closeIncident(incidentId: string, reason: string, actor: string): Promise<string[]> {
-    const open = await this.repo.findAll({ incidentId, openOnly: true });
+  async closeIncident(incidentId: string, reason: string, actor: string, only: (unitId: string) => boolean = () => true): Promise<string[]> {
+    const open = (await this.repo.findAll({ incidentId, openOnly: true })).filter((m) => (m.payload.kind !== "order" && m.payload.kind !== "task") || only(m.payload.unitId));
     const relieved: string[] = [];
     // Les tâches d'abord : celle d'une unité relevée n'est pas « annulée avec son affectation », elle finit avec l'opération.
     for (const s of [...open].sort((a, b) => Number(a.kind === "order") - Number(b.kind === "order"))) {

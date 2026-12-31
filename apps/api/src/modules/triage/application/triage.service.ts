@@ -122,6 +122,8 @@ export interface TriageReader {
   site?: { kind: BedSiteKind; id: string };
   reaches(incidentId: string): boolean;
   sees(kind: BedSiteKind, id: string): boolean;
+  /** Son côté conduit cette opération : un civil trie tant qu'aucun PC FAR ne le fait (ADR 0063). */
+  leads(incidentId: string): boolean;
 }
 
 /** Ce qu'un civil lit à la place d'un établissement militaire qui ne lui est pas partagé. */
@@ -179,6 +181,7 @@ export class TriageService implements OnApplicationBootstrap {
       canUpdate: false,
       canDelete: false,
       reaches: (id) => id === incidentId,
+      leads: () => false,
     });
     return { points: points.filter((p) => p.incidentId === incidentId), victims: victims.filter((v) => v.incidentId === incidentId) };
   }
@@ -382,16 +385,19 @@ export class TriageService implements OnApplicationBootstrap {
     return !p.incidentId && reader.sees("field_hospital", p.fieldHospitalId);
   }
 
-  /** Un hôpital de campagne qui a son responsable est tenu par lui seul (réponse 67). */
+  /** Un hôpital de campagne qui a son responsable est tenu par lui seul (réponse 67) ; un civil ne tient jamais celui des militaires. */
   private keepsField(id: string, reader: TriageReader): boolean {
-    return reader.site ? isSite(reader.site, { kind: "field_hospital", id }) : !this.field(id)?.answers;
+    if (reader.site) return isSite(reader.site, { kind: "field_hospital", id });
+    const field = this.field(id);
+    if (field?.answers) return false;
+    return !reader.civil || (reader.sees("field_hospital", id) && (!field?.incidentId || reader.leads(field.incidentId)));
   }
 
   private keeps(p: TriagePoint, reader: TriageReader): boolean {
     if (!reader.canUpdate) return false;
     if (reader.canDelete) return true;
     if (p.fieldHospitalId) return this.keepsField(p.fieldHospitalId, reader);
-    return !reader.site && this.readsPoint(p, reader);
+    return !reader.site && this.readsPoint(p, reader) && (!p.incidentId || reader.leads(p.incidentId));
   }
 
   private keepsVictim(v: TriageVictim, reader: TriageReader): boolean {
@@ -427,14 +433,16 @@ export class TriageService implements OnApplicationBootstrap {
     }
     return this.incidents
       .open()
-      .filter((i) => reader.canDelete || reader.reaches(i.id))
+      .filter((i) => reader.canDelete || (reader.reaches(i.id) && reader.leads(i.id)))
       .map((i) => ({ kind: "incident" as const, id: i.id, nom: i.titre }));
   }
 
   private assertKeeps(p: TriagePoint, reader: TriageReader): void {
     if (this.keeps(p, reader)) return;
     if (!this.readsPoint(p, reader)) throw new TriageNotFoundError(`Point de tri ${p.id} introuvable.`);
-    throw new TriageAccessError(p.fieldHospitalId ? "Le tri de cet hôpital de campagne est tenu par son responsable." : "Ce point de tri n'est pas celui de votre opération.");
+    if (p.fieldHospitalId) throw new TriageAccessError("Le tri de cet hôpital de campagne est tenu par son responsable.");
+    if (p.incidentId && !reader.leads(p.incidentId)) throw new TriageAccessError("Le PC FAR tient le tri de cette opération.");
+    throw new TriageAccessError("Ce point de tri n'est pas celui de votre opération.");
   }
 
   private assertKeepsVictim(v: TriageVictim, reader: TriageReader): void {

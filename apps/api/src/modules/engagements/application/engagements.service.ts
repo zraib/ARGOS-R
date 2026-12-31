@@ -326,8 +326,8 @@ export class EngagementsService {
    * matériel attend son responsable, qui seul sait ce qui est rentré et ce qui
    * est consommé (ADR 0061).
    */
-  closeIncident(incidentId: string, note: string, by: string): number {
-    const targets = this.openOn(incidentId).filter((e) => e.kind !== "stock");
+  closeIncident(incidentId: string, note: string, by: string, only: (e: Engagement) => boolean = () => true): number {
+    const targets = this.openOn(incidentId).filter((e) => e.kind !== "stock" && only(e));
     if (targets.length > 0) this.close(targets, new Map(targets.map((e) => [e.id, { back: "available", returned: null }])), note, by);
     return targets.length;
   }

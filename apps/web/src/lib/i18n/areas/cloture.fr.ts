@@ -8,7 +8,9 @@ export const CLOTURE_FR = {
   failed: "La liste n'a pas pu être lue.",
   retry: "Réessayer",
   nothing: "Plus rien ni personne n'est engagé pour cette opération.",
+  nothing_far: "Aucun moyen militaire n'est engagé pour cette opération.",
   fates: { blocks: "Empêche de clore", ends: "Prend fin avec la clôture", stays: "Reste après la clôture" },
+  fates_far: { blocks: "À lever avant la fin du PC FAR", ends: "Se retire avec le PC FAR", stays: "Reste sans le PC FAR" },
   still: "Encore ouvert ou en place",
   /** Une chose, puis plusieurs. {p} : les personnes qu'elle tient. */
   one: {
@@ -55,8 +57,9 @@ export const CLOTURE_FR = {
   open: "Ouvrir {name}",
   /** Dans les fenêtres. */
   step: "Ce que la clôture entraîne",
-  step_far: "Ce qui reste sur le terrain",
+  step_far: "Ce que le retrait entraîne",
   wait: "La clôture ne pourra pas être validée tant qu'un blessé attend ou fait route.",
+  wait_far: "Le COIA ne pourra pas mettre fin au PC FAR tant qu'un tracé militaire est en place.",
   check_blocks: "Plus aucun blessé en attente",
   check_far: "Tracés militaires levés",
 };

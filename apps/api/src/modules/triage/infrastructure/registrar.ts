@@ -21,6 +21,8 @@ export class TriageRegistrar implements OnModuleInit {
     this.closing.register("le tri", {
       standing: (incidentId) => this.standing(incidentId),
       settle: (incidentId) => this.triage.closeIncident(incidentId),
+      // Sans PC FAR, le PC opérationnel reprend le tri là où il en est (ADR 0063).
+      retreat: { standing: (incidentId) => this.standing(incidentId).filter((e) => e.fate === "blocks").map((e) => ({ ...e, fate: "stays" })) },
     });
   }
 
