@@ -60,7 +60,8 @@ describe("Les sous-incidents via HTTP", () => {
     const id = last(app.get(DomainService).findIncident(FUITE)!).id;
     const coia = await as("coia", "a.berrami");
     await base().patch(`${path}/${id}`).set(coia).send({ responders: { units: ["U3"], hospitals: [] } }).expect(200);
-    expect(app.get(DomainService).findUnit("U3")?.dispo).toBe("deployed");
+    const ordres = (await base().get("/api/missions?kind=order&openOnly=true").set(coia).expect(200)).body.missions as { incidentId: string; payload: { unitId: string } }[];
+    expect(ordres.filter((m) => m.payload.unitId === "U3").map((m) => m.incidentId)).toEqual([FUITE]);
     const pco = await as("pco_operations", "o.kadiri");
     await base().patch(`${path}/${id}`).set(pco).send({ responders: { units: ["U4"], hospitals: [] } }).expect(403);
     const res = await base().patch(`${path}/${id}`).set(pco).send({ responders: { units: ["U7"], hospitals: [] } }).expect(200);

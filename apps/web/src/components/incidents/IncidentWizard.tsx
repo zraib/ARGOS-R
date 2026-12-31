@@ -5,6 +5,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { sideOfRole } from "@/lib/sides";
 import { useAssigner } from "@/lib/useAssigner";
+import { useUnitPosts } from "@/lib/useUnitPosts";
 import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary } from "@/components/console";
 import { UI_ICONS } from "@/lib/icons";
 import type { Incident, Severity } from "@/lib/types";
@@ -14,8 +15,8 @@ import type { DescriptionProposalInput } from "@/lib/ai/draft";
 import { SEVERITIES, sevBadge, typeLabel } from "@/lib/helpers";
 import { Badge } from "@/components/ui/Badge";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { buildIncidentBody, casualtySecondary, coordsText, formFromIncident, parseCount, rankByDistance, resolvePlace, type GeoRef } from "@/lib/incidents/wizard";
-import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
+import { buildIncidentBody, casualtySecondary, coordsText, correctedResponders, formFromIncident, needsMorgue, parseCount, rankByDistance, resolvePlace, type GeoRef } from "@/lib/incidents/wizard";
+import { apiAttempt, failureMessage } from "@/components/incidents/apiResult";
 import { DraftFields } from "@/components/incidents/wizard/DraftFields";
 import { MeansFields, TollFields } from "@/components/incidents/wizard/StepMeans";
 import { NrbcSection } from "@/components/incidents/wizard/NrbcSection";
@@ -58,6 +59,7 @@ export function IncidentWizard() {
 
   const role = useArgos((s) => s.role);
   const assigner = useAssigner();
+  const postOf = useUnitPosts(wizEdit?.id);
   const { n } = useFormat();
   const f = m.fenetres;
   const [busy, setBusy] = useState(false);
@@ -168,9 +170,12 @@ export function IncidentWizard() {
       // Édition : PATCH (conserve le statut et le volet NRBC). Sinon création (auditée).
       let created: Incident | undefined;
       const { nrbc, ...fiche } = body;
-      const outcome = await apiOutcome(
+      // La fiche a pu bouger pendant la saisie : un ordre donné ou fini y a inscrit ou retiré une unité.
+      const live = wizEdit && useArgos.getState().incidents.find((i) => i.id === wizEdit.id);
+      const chosen = { units: form.units, hospitals: form.hospitals, morgues: needsMorgue(form) ? form.morgues : [] };
+      const { outcome, said } = await apiAttempt(
         wizEdit
-          ? api.updateIncident(wizEdit.id, fiche)
+          ? api.updateIncident(wizEdit.id, { ...fiche, responders: correctedResponders(wizEdit.responders, chosen, (live ?? wizEdit).responders) })
           : api.createIncident({ ...fiche, ...(nrbc ? { nrbc } : {}), st: "open", ...(nature === "mission" ? { nature } : {}) }).then((r) => {
               created = r.data;
               return r;
@@ -179,7 +184,7 @@ export function IncidentWizard() {
       if (outcome !== "ok") {
         // Refus ou panne : la fenêtre reste ouverte avec la saisie intacte, et
         // le message dit ce qui s'est passé et quoi faire. Rien n'a été créé.
-        setError(`${failureMessage(op.failure, outcome, wizEdit ? t.edit_title : t.wiz_title)} ${op.failure.kept}`);
+        setError(`${failureMessage(op.failure, outcome, wizEdit ? t.edit_title : t.wiz_title, said)} ${op.failure.kept}`);
         return;
       }
       await loadDomain();
@@ -268,7 +273,7 @@ export function IncidentWizard() {
         <TollFields form={form} patch={actions.patch} />
       </ComposerStep>
       <ComposerStep index={4} title={f.step.means} hint={f.hint.means} optional={m.console.compose.optional} done={means.length > 0}>
-        <MeansFields form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} assigner={assigner} />
+        <MeansFields form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} assigner={assigner} postOf={postOf} />
         {civil && mayCommand && !wizEdit && (
           <SwitchRow on={askCommand} onToggle={() => setAskCommand((v) => !v)} label={dispositif.declare.ask_command} hint={dispositif.declare.ask_command_hint} />
         )}

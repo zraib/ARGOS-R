@@ -90,20 +90,45 @@ export class MissionService {
   /** Libère l'unité des incidents où elle sert déjà. Tout est vérifié avant le premier geste. */
   private async takeOver(unitId: string, input: IssueMissionInput, reaches: Reach, actor: string | undefined): Promise<void> {
     const name = this.units.nameOf(unitId);
-    const role = input.from.role;
-    const orders = (await this.repo.findAll({ kind: "order", openOnly: true })).filter((m) => m.payload.kind === "order" && m.payload.unitId === unitId);
+    const orders = await this.ordersOf(unitId);
     if (orders.some((m) => m.incidentId === input.incidentId)) throw new UnitHeldError(`${name} est déjà affectée à ${input.incidentId}.`);
-    const sheets = this.units.namedOn(unitId).filter((id) => id !== input.incidentId);
-    const held = [...orders.map((m) => ({ id: m.incidentId, by: m.from.role })), ...sheets.map((id) => ({ id, by: this.units.authorityOf(unitId, id) }))].find((h) => !reaches(h.id) || !commands(role, h.by));
-    if (held) {
-      throw new UnitHeldError(
-        reaches(held.id)
-          ? `${name} sert déjà ${held.id}, sur ordre d'un niveau au-dessus du vôtre : c'est à lui de la relever.`
-          : `${name} sert déjà un incident hors de votre portée : le COIA peut la faire changer d'incident.`,
-      );
-    }
+    const held = await this.heldElsewhere(unitId, input.incidentId, input.from.role, reaches);
+    if (held) throw new UnitHeldError(held);
     for (const order of orders) await this.reassign(order, input.incidentId, name, actor);
-    for (const id of sheets) this.units.withdraw(unitId, id);
+    for (const id of this.units.namedOn(unitId)) if (id !== input.incidentId) this.units.withdraw(unitId, id);
+  }
+
+  /** Ce qui empêche cette fonction de prendre l'unité à un autre incident que celui-ci ; rien si elle peut le suivre. */
+  async heldElsewhere(unitId: string, incidentId: string | undefined, role: string, reaches: Reach): Promise<string | undefined> {
+    const held = (await this.postsOf(unitId)).find((h) => h.id !== incidentId && (!reaches(h.id) || !commands(role, h.by)));
+    if (!held) return undefined;
+    const name = this.units.nameOf(unitId);
+    return reaches(held.id)
+      ? `${name} sert déjà ${held.id}, sur ordre d'un niveau au-dessus du vôtre : c'est à lui de la relever.`
+      : `${name} sert déjà un incident hors de votre portée : le COIA peut la faire changer d'incident.`;
+  }
+
+  /** Ce qui empêche cette fonction de retirer l'unité de cet incident. */
+  async keptOn(unitId: string, incidentId: string, role: string): Promise<string | undefined> {
+    const kept = (await this.postsOf(unitId)).some((h) => h.id === incidentId && !commands(role, h.by));
+    return kept ? `${this.units.nameOf(unitId)} sert ${incidentId} sur ordre d'un niveau au-dessus du vôtre : c'est à lui de la relever.` : undefined;
+  }
+
+  /** L'unité quitte l'incident : son ordre s'annule, et sa fiche cesse de la nommer. */
+  async withdraw(unitId: string, incidentId: string, actor: MissionActor, reason: string): Promise<void> {
+    for (const order of await this.ordersOf(unitId)) if (order.incidentId === incidentId) await this.cancel(order.id, actor, reason);
+    this.units.withdraw(unitId, incidentId);
+  }
+
+  private async ordersOf(unitId: string): Promise<MissionSnapshot[]> {
+    return (await this.repo.findAll({ kind: "order", openOnly: true })).filter((m) => m.payload.kind === "order" && m.payload.unitId === unitId);
+  }
+
+  /** Où sert l'unité, et la fonction qui en dispose là-bas : celle qui a donné l'ordre ; sans ordre, celle que dit la fiche. */
+  private async postsOf(unitId: string): Promise<{ id: string; by: string }[]> {
+    const orders = (await this.ordersOf(unitId)).map((m) => ({ id: m.incidentId, by: m.from.role }));
+    const sheets = this.units.namedOn(unitId).filter((id) => !orders.some((o) => o.id === id));
+    return [...orders, ...sheets.map((id) => ({ id, by: this.units.authorityOf(unitId, id) }))];
   }
 
   /** L'ordre qui tenait l'unité s'efface devant le nouveau, et celui qui l'avait donné le saura. */

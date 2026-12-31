@@ -101,11 +101,11 @@ export const SEED_UNITS: Unit[] = [
   // (`catalog.data.ts`). Les renuméroter aurait réaffecté, sans un mot, le parc
   // du Génie à une unité NRBC. Un identifiant est une RÉFÉRENCE : on l'étend,
   // on ne le réattribue pas.
-  { id: "U1", nom: "1er Groupement d'Intervention", ville: "Rabat", cmdt: "Col. Y. Benjelloun", eff: 420, dispo: "ready", readiness: 92, capabilities: ["sar", "medical", "transmissions"], corps: "pc", x: 196, y: 148, ll: [-6.84, 34.02], seeded: true },
+  { id: "U1", nom: "1er Groupement d'Intervention", ville: "Rabat", cmdt: "Col. Y. Benjelloun", eff: 420, dispo: "deployed", readiness: 92, capabilities: ["sar", "medical", "transmissions"], corps: "pc", x: 196, y: 148, ll: [-6.84, 34.02], seeded: true },
   { id: "U2", nom: "3e Bataillon du Génie", ville: "Marrakech", cmdt: "Lt-Col. A. Tazi", eff: 365, dispo: "deployed", readiness: 78, capabilities: ["genie", "hydraulique"], corps: "far", x: 180, y: 262, ll: [-8.01, 31.63], seeded: true },
   { id: "U3", nom: "7e Régiment Aéroporté", ville: "Agadir", cmdt: "Col. M. El Fassi", eff: 510, dispo: "deployed", readiness: 85, capabilities: ["sar", "medical", "aeroporte"], corps: "far", x: 112, y: 330, ll: [-9.6, 30.42], seeded: true },
   { id: "U4", nom: "2e Groupe Logistique", ville: "Fès", cmdt: "Lt-Col. S. Amrani", eff: 290, dispo: "deployed", readiness: 70, capabilities: ["logistique", "eau"], corps: "far", x: 268, y: 140, ll: [-5.0, 34.03], seeded: true },
-  { id: "U5", nom: "5e Bataillon de Soutien", ville: "Oujda", cmdt: "Cdt. H. Berrada", eff: 245, dispo: "ready", readiness: 88, capabilities: ["logistique", "eau"], corps: "far", x: 378, y: 120, ll: [-1.91, 34.68], seeded: true },
+  { id: "U5", nom: "5e Bataillon de Soutien", ville: "Oujda", cmdt: "Cdt. H. Berrada", eff: 245, dispo: "deployed", readiness: 88, capabilities: ["logistique", "eau"], corps: "far", x: 378, y: 120, ll: [-1.91, 34.68], seeded: true },
   { id: "U6", nom: "4e Unité NRBC", ville: "Kénitra", cmdt: "Cdt. N. Chraibi", eff: 180, dispo: "standby", readiness: 81, capabilities: ["nrbc"], corps: "far", x: 205, y: 132, ll: [-6.58, 34.26], seeded: true },
 
   // --- axe Casablanca : ce qu'une place d'armes de Casablanca commande ------
@@ -125,7 +125,7 @@ export const SEED_UNITS: Unit[] = [
   // --- Sûreté nationale (DGSN) : les forces de police engageables ----------
   // Sans elles, le réseau d'action ne montrait que trois des cinq corps.
   { id: "U13", nom: "Corps Mobile d'Intervention — Rabat", ville: "Salé", cmdt: "Comm. div. M. Alaoui", eff: 280, dispo: "ready", readiness: 90, capabilities: ["sar", "transmissions"], corps: "dgsn", x: 198, y: 146, ll: [-6.8, 34.05], seeded: true },
-  { id: "U14", nom: "Groupe d'Intervention Rapide — Marrakech", ville: "Marrakech", cmdt: "Comm. pr. H. Kettani", eff: 140, dispo: "standby", readiness: 84, capabilities: ["sar", "medical"], corps: "dgsn", x: 181, y: 260, ll: [-7.99, 31.65], seeded: true },
+  { id: "U14", nom: "Groupe d'Intervention Rapide — Marrakech", ville: "Marrakech", cmdt: "Comm. pr. H. Kettani", eff: 140, dispo: "deployed", readiness: 84, capabilities: ["sar", "medical"], corps: "dgsn", x: 181, y: 260, ll: [-7.99, 31.65], seeded: true },
   { id: "U15", nom: "Groupement des Forces auxiliaires — Al Haouz", ville: "Tahannaout", cmdt: "Insp. B. Oukacha", eff: 220, dispo: "ready", readiness: 86, capabilities: ["logistique", "sar"], corps: "fa", x: 182, y: 268, ll: [-7.95, 31.35], seeded: true },
 ];
 
@@ -204,7 +204,7 @@ export const SEED_INCIDENTS: Incident[] = [
     y: 168,
     ll: [-7.38, 33.69],
     casualties: { dead: 3, injured: 41, missing: 1 },
-    responders: { units: ["U8", "U9"], hospitals: ["H2", "H1"] },
+    responders: { units: ["U9"], hospitals: ["H2", "H1"] },
     subIncidents: [
       { id: "SUB-1", type: "structure_fire", sev: "high", note: "Bac de brut en feu — risque de propagation", time: "05:55" },
       { id: "SUB-2", type: "mass_casualty", sev: "high", note: "Afflux aux urgences de H2", time: "06:40" },
@@ -229,7 +229,7 @@ export const SEED_INCIDENTS: Incident[] = [
     y: 180,
     ll: [-7.59, 33.27],
     casualties: { dead: 2, injured: 18, missing: 0 },
-    responders: { units: ["U9"], hospitals: ["H2"] },
+    responders: { units: ["U1"], hospitals: ["H2"] },
     seeded: true,
   },
   // 44 km — HORS zone. Même région que les trois précédentes : c'est ce qui
@@ -306,7 +306,7 @@ export const SEED_INCIDENTS: Incident[] = [
     y: 276,
     ll: [-7.79, 31.32],
     casualties: { dead: 4, injured: 22, missing: 7 },
-    responders: { units: ["U2"], hospitals: ["H4"] },
+    responders: { units: ["U5", "U14"], hospitals: ["H4"] },
     command: {
       far: { activated: seedAct(...COIA_ACT, demoAt(0, "05:10"), 160, "Même région, mêmes axes que le séisme."), leadId: "INC-2616", seats: FAR_SEATS_DEMO },
     },
@@ -357,7 +357,7 @@ export const SEED_INCIDENTS: Incident[] = [
     y: 94,
     ll: [-3.93, 35.25],
     casualties: { dead: 1, injured: 3, missing: 2 },
-    responders: { units: ["U12"], hospitals: ["H1"] },
+    responders: { units: [], hospitals: ["H1"] },
     seeded: true,
   },
 
@@ -399,7 +399,7 @@ export const SEED_INCIDENTS: Incident[] = [
     y: 58,
     ll: [-5.5, 35.89],
     casualties: { dead: 0, injured: 4, missing: 1 },
-    responders: { units: ["U11"], hospitals: ["H1"] },
+    responders: { units: [], hospitals: ["H1"] },
     seeded: true,
   },
   {

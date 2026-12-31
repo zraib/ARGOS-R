@@ -492,7 +492,7 @@ export interface paths {
         put?: never;
         /**
          * Déclarer un incident, ou ouvrir une mission (audité) — type validé contre le catalogue
-         * @description Déclarent : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur. Les autres signalent (`POST /signals`). Celui qui déclare garde l'incident sous les yeux : un PC FAR déjà activé conduit aussi celui qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR, et lui qui ouvre une mission sans incident. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.
+         * @description Déclarent : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur. Les autres signalent (`POST /signals`). Celui qui déclare garde l'incident sous les yeux : un PC FAR déjà activé conduit aussi celui qu'il déclare. Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR, et lui qui ouvre une mission sans incident. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles. Chacune reçoit son ordre aussitôt, et quitte l'incident qu'elle servait.
          */
         post: operations["IncidentsController_createIncident"];
         delete?: never;
@@ -580,7 +580,10 @@ export interface paths {
         delete: operations["IncidentsController_deleteIncident"];
         options?: never;
         head?: never;
-        /** Modifier ou archiver un incident (audité) */
+        /**
+         * Modifier ou archiver un incident (audité)
+         * @description Une unité ajoutée à la fiche reçoit son ordre ; retirée, elle est relevée. Seul tranche celui qui l'a affectée, sa fonction ou un niveau au-dessus.
+         */
         patch: operations["IncidentsController_updateIncident"];
         trace?: never;
     };
@@ -14186,7 +14189,7 @@ export interface operations {
                     "application/json": components["schemas"]["Incident"];
                 };
             };
-            /** @description Type inconnu, ou incident déclaré déjà clos. */
+            /** @description Type inconnu, unité inconnue, ou incident déclaré déjà clos. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14195,6 +14198,13 @@ export interface operations {
             };
             /** @description Des unités sont nommées sans le droit d'affecter, ou une mission est ouverte par un autre que le COIA. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Une unité sert un autre incident sur ordre d'un niveau au-dessus, ou hors de portée : rien n'est déclaré. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14385,6 +14395,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Incident"];
                 };
+            };
+            /** @description Le pas demandé n'est pas ouvert, l'opération est close, ou une unité est tenue par un niveau au-dessus. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

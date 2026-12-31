@@ -9,11 +9,13 @@ import { SEVERITIES, sevBadge, subTypeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, Severity, SubIncident } from "@/lib/types";
-import { coordsText, rankByDistance } from "@/lib/incidents/wizard";
-import { sideOfHospital, sideOfUnit } from "@/lib/sides";
+import { coordsText, correctedResponders, rankByDistance } from "@/lib/incidents/wizard";
+import { sideOfHospital } from "@/lib/sides";
 import { useAssigner } from "@/lib/useAssigner";
-import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
+import { useUnitPosts } from "@/lib/useUnitPosts";
+import { apiAttempt, failureMessage } from "@/components/incidents/apiResult";
 import { ResponderRow } from "@/components/incidents/wizard/ResponderRow";
+import { UnitRow } from "@/components/incidents/wizard/UnitRow";
 import { COMPOSE_LABEL, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, SideMark, Stepper, TextField } from "@/components/console";
 
 /**
@@ -44,6 +46,7 @@ export function SubIncidentWizard({ incident, sub, onClose }: { incident: Incide
 
   // Chaque côté affecte ses unités : le COIA et le PC FAR les militaires, le PC opérationnel les civiles.
   const { sides, assigns } = useAssigner();
+  const postOf = useUnitPosts(incident.id);
   const [type, setType] = useState(sub?.type ?? "");
   const [sev, setSev] = useState<Severity>(sub?.sev ?? "medium");
   const [note, setNote] = useState(sub?.note ?? "");
@@ -73,25 +76,31 @@ export function SubIncidentWizard({ incident, sub, onClose }: { incident: Incide
     try {
       const hasResp = selUnits.length > 0 || selHosps.length > 0;
       const said = { type, sev, ll: located ? ([lngN, latN] as [number, number]) : undefined };
-      const outcome = await apiOutcome(
+      const chosen = { units: selUnits, hospitals: selHosps };
+      const live = sub && useArgos.getState().incidents.find((i) => i.id === incident.id)?.subIncidents?.find((s) => s.id === sub.id);
+      const corrected = () => {
+        const { units: u, hospitals: h } = correctedResponders(sub?.responders, chosen, (live ?? sub)?.responders);
+        return { units: u, hospitals: h };
+      };
+      const { outcome, said: why } = await apiAttempt(
         sub
           ? // Corriger remplace : un bilan ramené à zéro ou une précision effacée partent aussi.
             api.updateSubIncident(incident.id, sub.id, {
               ...said,
               note: note.trim(),
               casualties: hurt > 0 || sub.casualties ? { ...sub.casualties, dead, injured, missing } : undefined,
-              responders: hasResp || sub.responders ? { units: selUnits, hospitals: selHosps } : undefined,
+              responders: hasResp || sub.responders ? corrected() : undefined,
             })
           : api.addSubIncident(incident.id, {
               ...said,
               note: note.trim() || undefined,
               casualties: hurt > 0 ? { dead, injured, missing } : undefined,
-              responders: hasResp ? { units: selUnits, hospitals: selHosps } : undefined,
+              responders: hasResp ? chosen : undefined,
             }),
       );
       if (outcome !== "ok") {
         // Refus ou panne : la fenêtre reste ouverte avec la saisie intacte. Rien n'a été rattaché.
-        setError(`${failureMessage(op.failure, outcome, title)} ${op.failure.kept}`);
+        setError(`${failureMessage(op.failure, outcome, title, why)} ${op.failure.kept}`);
         return;
       }
       await loadDomain();
@@ -105,6 +114,7 @@ export function SubIncidentWizard({ incident, sub, onClose }: { incident: Incide
   const title = sub ? op.detail.edit : t.si_add;
   // On montre celles qu'on peut affecter, et celles qui y sont déjà.
   const nearUnits = rankByDistance(units.filter((u) => assigns(u) || selUnits.includes(u.id)), located ? [lngN, latN] : null);
+  const free = nearUnits.find((u) => assigns(u) && postOf(u).free)?.id;
   const nearHosps = rankByDistance(hospitals, located ? [lngN, latN] : null);
   const list = "flex max-h-[30dvh] flex-col gap-2 overflow-y-auto p-0.5 pe-1";
   const picked = (count: number) => (count > 0 ? <span className="ms-1 tabular-nums text-sec">({n(count)})</span> : null);
@@ -165,10 +175,11 @@ export function SubIncidentWizard({ incident, sub, onClose }: { incident: Incide
             <fieldset className="min-w-0">
               <legend className={COMPOSE_LABEL}>{t.wz_units_near}{picked(selUnits.length)}</legend>
               <div className={list}>
-                {nearUnits.map((u, i) => (
-                  <ResponderRow key={u.id} item={u} disabled={!assigns(u)} selected={selUnits.includes(u.id)} suggested={located && i === 0} marks={sides.length > 1 ? <SideMark side={sideOfUnit(u)} size="xs" /> : undefined} onToggle={(id) => toggle(setSelUnits, id)} />
+                {nearUnits.map((u) => (
+                  <UnitRow key={u.id} unit={u} post={postOf(u)} disabled={!assigns(u)} selected={selUnits.includes(u.id)} suggested={located && u.id === free} marked={sides.length > 1} onToggle={(id) => toggle(setSelUnits, id)} />
                 ))}
               </div>
+              <p className="mt-2 text-xs text-fg-3">{op.wizard.units_ordered}</p>
             </fieldset>
           )}
           <fieldset className="min-w-0">

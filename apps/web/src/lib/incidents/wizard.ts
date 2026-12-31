@@ -346,6 +346,24 @@ export interface IncidentWizardBody {
   nrbc?: NrbcDetails;
 }
 
+type Responders = NonNullable<IncidentWizardBody["responders"]>;
+
+/** Ce que l'opérateur a changé depuis l'ouverture, porté sur la liste telle qu'elle est maintenant. */
+function correctedList(opened: readonly string[] = [], chosen: readonly string[], current: readonly string[] = []): string[] {
+  const kept = current.filter((id) => chosen.includes(id) || !opened.includes(id));
+  return [...kept, ...chosen.filter((id) => !opened.includes(id) && !kept.includes(id))];
+}
+
+/**
+ * Corriger une fiche remplace ses listes (ADR 0071) : vidées, elles partent
+ * vides, sinon la dernière unité ne se retirerait jamais ; et celle qu'un ordre
+ * y a inscrite ou retirée pendant la saisie n'est pas défaite.
+ */
+export function correctedResponders(opened: Partial<Responders> | undefined, chosen: Responders, current: Partial<Responders> | undefined): Responders {
+  const list = (key: keyof Responders) => correctedList(opened?.[key], chosen[key] ?? [], current?.[key]);
+  return { units: list("units"), hospitals: list("hospitals"), morgues: list("morgues") };
+}
+
 /** Au moins un décédé déclaré : la déclaration propose alors les sites mortuaires. */
 export function needsMorgue(form: Pick<WizardForm, "dead">): boolean {
   return parseCount(form.dead) >= 1;

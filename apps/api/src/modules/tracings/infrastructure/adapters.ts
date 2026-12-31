@@ -2,7 +2,7 @@
 // IRIS — adaptateurs des tracés vers le reste de l'API
 // ============================================================================
 
-import type { DomainService } from "@/modules/domain/domain.service";
+import { unitsNamedOn, type DomainService } from "@/modules/domain/domain.service";
 import { hiddenNameIn } from "@/modules/domain/means-names";
 import { everyoneOn, tacticalOn } from "@/modules/domain/on-operation";
 import { accountName } from "@/modules/iam/account-name";
@@ -41,7 +41,8 @@ export class DomainTracingIncidents implements TracingIncidents {
   }
 
   hasUnit(incidentId: string, unitId: string): boolean {
-    return !!this.domain.findIncident(incidentId)?.responders?.units?.includes(unitId);
+    const inc = this.domain.findIncident(incidentId);
+    return !!inc && unitsNamedOn(inc).includes(unitId);
   }
 
   unitName(unitId: string): string | undefined {

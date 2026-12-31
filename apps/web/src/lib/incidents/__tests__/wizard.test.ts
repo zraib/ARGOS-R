@@ -3,6 +3,7 @@ import {
   EMPTY_FORM,
   buildCasualties,
   buildIncidentBody,
+  correctedResponders,
   buildNrbc,
   casualtySecondary,
   choosePlace,
@@ -229,6 +230,17 @@ describe("la charge envoyée à l'API", () => {
 });
 
 describe("rouvrir une fiche", () => {
+  it("la liste vidée part vide, et ce qu'un ordre a changé pendant la saisie n'est pas défait", () => {
+    const vide = { units: [], hospitals: [] };
+    expect(correctedResponders({ units: ["u1"], hospitals: ["h1"] }, vide, { units: ["u1"], hospitals: ["h1"] })).toEqual({ units: [], hospitals: [], morgues: [] });
+    // u1 et u2 à l'ouverture ; depuis, un ordre a inscrit u9 et la mission d'u2 a fini. L'opérateur ajoute u3.
+    const live = { units: ["u1", "u9"], hospitals: [] };
+    expect(correctedResponders({ units: ["u1", "u2"], hospitals: [] }, { ...vide, units: ["u1", "u2", "u3"] }, live).units).toEqual(["u1", "u9", "u3"]);
+    // Il retire u1 : u9 reste.
+    expect(correctedResponders({ units: ["u1", "u2"], hospitals: [] }, { ...vide, units: ["u2"] }, live).units).toEqual(["u9"]);
+    expect(correctedResponders(undefined, { ...vide, units: ["u1"] }, undefined).units).toEqual(["u1"]);
+  });
+
   it("recharge tout, la description comprise, et laisse vides les compteurs absents", () => {
     const inc = {
       id: "INC-1",

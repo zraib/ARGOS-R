@@ -13,6 +13,7 @@ export function ResponderRow({
   selected,
   suggested,
   marks,
+  note,
   disabled = false,
   onToggle,
 }: {
@@ -21,6 +22,8 @@ export function ResponderRow({
   suggested: boolean;
   /** Une marque avant la mention « suggéré » (militaire ou civil). */
   marks?: ReactNode;
+  /** Ce que la cocher entraîne, ou pourquoi elle ne se coche pas. */
+  note?: string;
   /** Déjà là, et ce compte n'a pas à l'affecter ni à la retirer. */
   disabled?: boolean;
   onToggle: (id: string) => void;
@@ -47,6 +50,7 @@ export function ResponderRow({
         <span className={`block truncate text-xs ${selected ? "text-fg-2" : "text-fg-3"}`}>
           {item.km != null ? tpl(wz.place_km, { place: item.ville, km: item.km }) : item.ville}
         </span>
+        {note && <span className="mt-0.5 block text-xs text-amber-800 dark:text-amber-400">{note}</span>}
       </span>
       {marks}
       {suggested && <Pill tone="green" size="sm" label={t.wz_suggested} />}

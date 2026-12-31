@@ -7,6 +7,7 @@ import { TracingSymbol } from "@/components/tracings/TracingSymbol";
 import { useTracingWords } from "@/components/tracings/useTracingWords";
 import { Icon } from "@/components/ui/Icon";
 import { api } from "@/lib/api";
+import { unitsNamedOn } from "@/lib/engagements";
 import { tpl } from "@/lib/i18n/format";
 import { UI_ICONS } from "@/lib/icons";
 import { nearestIncident } from "@/lib/posts";
@@ -45,7 +46,7 @@ export function TracingComposer({ draft, tracing, onClose, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const incident = incidents.find((i) => i.id === incidentId);
-  const engaged = units.filter((u) => incident?.responders?.units?.includes(u.id));
+  const engaged = units.filter((u) => incident && unitsNamedOn(incident).includes(u.id));
   const unit = engaged.find((u) => u.id === unitId);
   const said = name.trim().replace(/\s+/g, " ");
   const words = note.trim();

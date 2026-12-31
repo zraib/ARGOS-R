@@ -14,6 +14,7 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
+import { AssignmentsService, unitChange, type UnitChange } from "@/modules/domain/assignments.service";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import type { Incident, IncidentVictim, Sitrep, SitrepKind, SitrepView } from "@/modules/domain/domain.types";
 import { MeansViewService } from "@/modules/domain/means-view.service";
@@ -60,6 +61,7 @@ export class IncidentsController {
     private readonly meansNotices: MeansNotices,
     private readonly bodies: BodyNotices,
     private readonly closing: ClosingService,
+    private readonly assignments: AssignmentsService,
     private readonly command: CommandService,
   ) {}
 
@@ -233,11 +235,12 @@ export class IncidentsController {
       "Déclarent : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur. Les autres " +
       "signalent (`POST /signals`). Celui qui déclare garde l'incident sous les yeux : un PC FAR déjà activé conduit aussi celui qu'il déclare. " +
       "Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR, et lui qui ouvre une mission sans incident. Nommer des unités sur la fiche, " +
-      "c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.",
+      "c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles. Chacune reçoit son ordre aussitôt, et quitte l'incident qu'elle servait.",
   })
-  @ApiResponse({ status: 400, description: "Type inconnu, ou incident déclaré déjà clos." })
+  @ApiResponse({ status: 400, description: "Type inconnu, unité inconnue, ou incident déclaré déjà clos." })
+  @ApiResponse({ status: 409, description: "Une unité sert un autre incident sur ordre d'un niveau au-dessus, ou hors de portée : rien n'est déclaré." })
   @ApiResponse({ status: 403, description: "Des unités sont nommées sans le droit d'affecter, ou une mission est ouverte par un autre que le COIA." })
-  createIncident(@Body() dto: CreateIncidentDto, @CurrentUser() user: AuthUser) {
+  async createIncident(@Body() dto: CreateIncidentDto, @CurrentUser() user: AuthUser) {
     if (!this.incidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Type d'incident inconnu : ${dto.type}`);
     }
@@ -246,14 +249,20 @@ export class IncidentsController {
       throw new ForbiddenException("Ouvrir une mission revient au COIA.");
     }
     this.assertInRegion(user, dto.region);
-    this.assertMayAssign(user, [], dto.responders?.units);
-    return this.forReader(this.declaration.open(dto, user), user);
+    const { joining } = await this.unitsMoved(undefined, dto.responders?.units, user);
+    const inc = this.declaration.open(dto, user);
+    await this.assignments.assign(inc.id, joining, user);
+    return this.forReader(this.domain.findIncident(inc.id) ?? inc, user);
   }
 
   @Patch("incidents/:id")
   @ApiReturns("Incident")
   @RequirePermission("incidents:update")
-  @ApiOperation({ summary: "Modifier ou archiver un incident (audité)" })
+  @ApiOperation({
+    summary: "Modifier ou archiver un incident (audité)",
+    description: "Une unité ajoutée à la fiche reçoit son ordre ; retirée, elle est relevée. Seul tranche celui qui l'a affectée, sa fonction ou un niveau au-dessus.",
+  })
+  @ApiResponse({ status: 409, description: "Le pas demandé n'est pas ouvert, l'opération est close, ou une unité est tenue par un niveau au-dessus." })
   async updateIncident(@Param("id") id: string, @Body() dto: UpdateIncidentDto, @CurrentUser() user: AuthUser) {
     // Archiver ou désarchiver est un droit à part (`incidents:archive`) : le
     // droit de modifier la fiche ne le donne pas.
@@ -273,10 +282,12 @@ export class IncidentsController {
     const before = known?.responders;
     const was = known?.sev;
     const patch = dto.responders ? { ...dto, responders: this.means.complete(dto.responders, before, this.means.readerOf(user)) } : dto;
-    this.assertMayAssign(user, before?.units ?? [], patch.responders?.units);
     if (dto.militaryLosses) this.assertCountsSoldiers(user);
+    const { joining, leaving } = await this.unitsMoved(known, patch.responders && unitsNamedOn({ ...known, responders: patch.responders }), user);
+    await this.assignments.release(id, leaving, user);
     const inc = this.domain.updateIncident(id, patch);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    await this.assignments.assign(id, joining, user);
     if (dto.sev && inc.sev !== was) this.command.regraded(inc, user);
     return this.forReader(inc, user);
   }
@@ -367,16 +378,17 @@ export class IncidentsController {
   @ApiReturns("Incident", { status: 201 })
   @RequirePermission("subincidents:create")
   @ApiOperation({ summary: "Rattacher un sous-incident (aléa secondaire) à un incident (audité)" })
-  addSubIncident(@Param("id") id: string, @Body() dto: CreateSubIncidentDto, @CurrentUser() user: AuthUser) {
+  async addSubIncident(@Param("id") id: string, @Body() dto: CreateSubIncidentDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     if (!this.subIncidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Sous-type inconnu : ${dto.type}`);
     }
     this.assertUnderWay(id);
     const current = this.domain.findIncident(id);
-    this.assertMayAssign(user, current ? unitsNamedOn(current) : [], dto.responders?.units, false);
+    const { joining } = await this.unitsMoved(current, current && dto.responders && [...unitsNamedOn(current), ...dto.responders.units], user);
     const inc = this.domain.addSubIncident(id, dto);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    await this.assignments.assign(id, joining, user);
     return this.forReader(inc, user);
   }
 
@@ -389,15 +401,20 @@ export class IncidentsController {
   })
   @ApiResponse({ status: 404, description: "Incident ou sous-incident inconnu, ou hors périmètre." })
   @ApiResponse({ status: 409, description: "L'opération est close." })
-  updateSubIncident(@Param("id") id: string, @Param("subId") subId: string, @Body() dto: UpdateSubIncidentDto, @CurrentUser() user: AuthUser) {
+  async updateSubIncident(@Param("id") id: string, @Param("subId") subId: string, @Body() dto: UpdateSubIncidentDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     if (dto.type && !this.subIncidentTypes.isValid(dto.type)) throw new BadRequestException(`Sous-type inconnu : ${dto.type}`);
     this.assertUnderWay(id);
-    const before = this.domain.findIncident(id)?.subIncidents?.find((s) => s.id === subId)?.responders;
-    const patch = dto.responders ? { ...dto, responders: this.means.complete(dto.responders, before, this.means.readerOf(user)) } : dto;
-    this.assertMayAssign(user, before?.units ?? [], patch.responders?.units);
+    const current = this.domain.findIncident(id);
+    const sub = current?.subIncidents?.find((s) => s.id === subId);
+    if (!current || !sub) throw new NotFoundException(`Sous-incident inconnu : ${subId}`);
+    const patch = dto.responders ? { ...dto, responders: this.means.complete(dto.responders, sub.responders, this.means.readerOf(user)) } : dto;
+    const after = patch.responders && unitsNamedOn({ ...current, subIncidents: current.subIncidents?.map((s) => (s === sub ? { ...s, responders: patch.responders } : s)) });
+    const { joining, leaving } = await this.unitsMoved(current, after, user);
+    await this.assignments.release(id, leaving, user);
     const inc = this.domain.updateSubIncident(id, subId, patch);
     if (!inc) throw new NotFoundException(`Sous-incident inconnu : ${subId}`);
+    await this.assignments.assign(id, joining, user);
     return this.forReader(inc, user);
   }
 
@@ -588,17 +605,22 @@ export class IncidentsController {
 
   /**
    * Nommer une unité sur la fiche d'un incident, c'est l'y AFFECTER : la même
-   * règle que pour un ordre (`unit-assignment.ts`). Un autre compte peut déclarer
-   * et corriger la fiche, pas changer ses unités (`replaces` : la liste envoyée
-   * remplace celle de la fiche).
+   * règle que pour un ordre (`unit-assignment.ts`), et la même suite
+   * (ADR 0071). Un autre compte peut déclarer et corriger la fiche, pas changer
+   * les unités de l'opération. Tout est vérifié avant le premier geste.
    */
-  private assertMayAssign(user: AuthUser, before: readonly string[], after: readonly string[] | undefined, replaces = true): void {
-    if (!after || user.permissions === "*") return;
-    const changed = [...after.filter((u) => !before.includes(u)), ...(replaces ? before.filter((u) => !after.includes(u)) : [])];
-    for (const unit of changed) {
+  private async unitsMoved(inc: Incident | undefined, after: readonly string[] | undefined, user: AuthUser): Promise<UnitChange> {
+    const before = inc ? unitsNamedOn(inc) : [];
+    const change = unitChange(before, after ?? before);
+    const moved = [...change.joining, ...change.leaving];
+    if (moved.length === 0) return change;
+    for (const unit of user.permissions === "*" ? [] : moved) {
       const refusal = unitAssignmentRefusal(user, unit, this.domain);
       if (refusal) throw new ForbiddenException(refusal);
     }
+    if (inc) this.assertUnderWay(inc.id);
+    await this.assignments.check(change, inc?.id, user);
+    return change;
   }
 
   /** On ne corrige ni ne retire une fiche dont on ne lit pas le nom : on l'effacerait sans le savoir. */

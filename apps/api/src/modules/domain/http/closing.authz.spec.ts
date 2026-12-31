@@ -109,8 +109,8 @@ describe("La clôture d'une opération via HTTP", () => {
   it("un collaborateur civil y lit les blessés et l'abri, pas les unités militaires ; hors de sa région, on ne la lit pas", async () => {
     const mi = await standing(MI);
     expect(mi.map((e) => e.kind)).toEqual(expect.arrayContaining(["wounded", "tracing", "shelter"]));
-    // Le groupement de la Protection civile, lui, est à eux.
-    expect(mi.filter((e) => e.kind === "unit" || e.kind === "convoy").map((e) => e.id)).toEqual(["U7"]);
+    // Les deux unités de la Protection civile, elles, sont à eux.
+    expect(mi.filter((e) => e.kind === "unit" || e.kind === "convoy").map((e) => e.id)).toEqual(["U7", "U8"]);
     expect(mi.map((e) => e.id)).not.toContain(need);
     await read(["wali", "w.marrakech"], `/incidents/${FUITE}/standing`, 404);
   });
