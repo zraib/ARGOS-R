@@ -83,6 +83,7 @@ export const SHELL_FR = {
     map: "Carte, couches, relief, météo, convois",
     dispatch: "Engagement des unités, recommandations",
     triage: "START, zones de triage, flux des victimes",
+    relatives: "Familles qui appellent, abris, hôpitaux, disparus, morgues",
     workorders: "Bons de travail, avancement",
     damage: "EMS-98, habitabilité",
     ics: "Formulaires ICS 201 à 214",

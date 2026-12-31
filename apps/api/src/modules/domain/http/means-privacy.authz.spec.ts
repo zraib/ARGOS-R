@@ -56,6 +56,7 @@ const PARAMS: Record<string, string[]> = {
   "/api/hospitals/{holderId}/vehicles": ["H1", "H20"],
   "/api/shelters/{holderId}/members": ["AB-01", "AB-06"],
   "/api/shelters/{holderId}/vehicles": ["AB-01", "AB-06"],
+  "/api/shelters/{id}/families": ["AB-01", "AB-06"],
   "/api/morgues/{holderId}/members": ["M1", "M3"],
   "/api/morgues/{holderId}/vehicles": ["M1", "M3"],
   "/api/field-hospitals/{fid}/record": ["FH-1"],

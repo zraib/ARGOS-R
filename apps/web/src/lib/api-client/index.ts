@@ -91,6 +91,13 @@ export type NewTriageVictimBody = Json<NonNullable<paths["/api/triage/victims"][
 export type RetriageBody = Json<NonNullable<paths["/api/triage/victims/{id}/retriage"]["post"]["requestBody"]>>;
 export type BedRequestBody = Json<NonNullable<paths["/api/triage/victims/{id}/bed"]["post"]["requestBody"]>>;
 export type BedAnswerBody = Json<NonNullable<paths["/api/triage/victims/{id}/bed/answer"]["post"]["requestBody"]>>;
+export type NewHouseholdBody = Json<NonNullable<paths["/api/shelters/{id}/families"]["post"]["requestBody"]>>;
+export type ChangeHouseholdBody = Json<NonNullable<paths["/api/shelters/{id}/families/{fid}"]["patch"]["requestBody"]>>;
+export type DepartureBody = Json<NonNullable<paths["/api/shelters/{id}/families/{fid}/departure"]["post"]["requestBody"]>>;
+export type NewRelativeBody = Json<NonNullable<paths["/api/relatives"]["post"]["requestBody"]>>;
+export type ReviseRelativeBody = Json<NonNullable<paths["/api/relatives/{id}"]["patch"]["requestBody"]>>;
+export type FamilyCallBody = Json<NonNullable<paths["/api/relatives/{id}/call"]["post"]["requestBody"]>>;
+export type CloseRelativeBody = Json<NonNullable<paths["/api/relatives/{id}/close"]["post"]["requestBody"]>>;
 export type TriageMoveBody = Json<NonNullable<paths["/api/triage/victims/{id}/move"]["post"]["requestBody"]>>;
 /** Formulaires ICS : ouverture et rédaction (contrat OpenAPI). */
 export type NewIcsFormBody = Json<NonNullable<paths["/api/ics"]["post"]["requestBody"]>>;
@@ -557,6 +564,28 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/triage/victims/{id}/move", { params: { path: { id } }, body }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`triage:delete`). */
     deleteTriageVictim: (id: string) => client.DELETE("/api/triage/victims/{id}", { params: { path: { id } } }),
+
+    // --- familles des abris et recherche d'un proche (ADR 0051) ---
+    /** Le registre des familles d'un abri ; les noms ne viennent qu'à ceux qui les lisent (`shelters:view`). */
+    getHouseholds: (shelterId: string) => client.GET("/api/shelters/{id}/families", { params: { path: { id: shelterId } } }),
+    /** Inscrit une famille ; chaque geste rend le registre entier (`shelters:update`). */
+    addHousehold: (shelterId: string, body: NewHouseholdBody) => client.POST("/api/shelters/{id}/families", { params: { path: { id: shelterId } }, body }),
+    updateHousehold: (shelterId: string, fid: string, body: ChangeHouseholdBody) =>
+      client.PATCH("/api/shelters/{id}/families/{fid}", { params: { path: { id: shelterId, fid } }, body }),
+    /** Le départ d'une famille, et où elle va. */
+    departHousehold: (shelterId: string, fid: string, body: DepartureBody) =>
+      client.POST("/api/shelters/{id}/families/{fid}/departure", { params: { path: { id: shelterId, fid } }, body }),
+    /** Les demandes des familles, avec ce que les registres proposent (`relatives:view`). */
+    getRelatives: () => client.GET("/api/relatives"),
+    /** Cherche sans rien inscrire. */
+    searchRelatives: (sought: NewRelativeBody["sought"]) => client.POST("/api/relatives/search", { body: sought }),
+    askRelative: (body: NewRelativeBody) => client.POST("/api/relatives", { body }),
+    reviseRelative: (id: string, body: ReviseRelativeBody) => client.PATCH("/api/relatives/{id}", { params: { path: { id } }, body }),
+    /** « C'est elle » ou « ce n'est pas elle ». */
+    judgeTrace: (id: string, key: string, same: boolean) => client.POST("/api/relatives/{id}/verdict", { params: { path: { id } }, body: { key, same } }),
+    callFamily: (id: string, body: FamilyCallBody) => client.POST("/api/relatives/{id}/call", { params: { path: { id } }, body }),
+    closeRelative: (id: string, body: CloseRelativeBody) => client.POST("/api/relatives/{id}/close", { params: { path: { id } }, body }),
+    reopenRelative: (id: string) => client.POST("/api/relatives/{id}/reopen", { params: { path: { id } } }),
 
     // --- formulaires ICS (ADR 0022) ---
     /** Les formulaires des incidents que le compte voit (permission `ics:view`). */

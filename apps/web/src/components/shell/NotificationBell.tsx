@@ -10,7 +10,7 @@ import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
 import { isResponsibleRole } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, incidentHref, needHref, reportHref, victimHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, incidentHref, needHref, relativeHref, reportHref, victimHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -49,6 +49,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   sitrep: { icon: NAV_ICONS.reports, urgent: false },
   point: { icon: NAV_ICONS.reports, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
+  relative: { icon: UI_ICONS.search, urgent: false },
 };
 
 export function NotificationBell() {
@@ -151,6 +152,10 @@ export function NotificationBell() {
       router.push(n.kind === "sitrep" ? reportHref(n.sitrepId, "cr") : reportHref(n.pointId, "point"));
       return;
     }
+    if (n.kind === "relative") {
+      router.push(relativeHref(n.requestId));
+      return;
+    }
     if (n.kind === "signal") {
       // L'incident qui en est sorti, sinon le registre des signalements.
       router.push(n.incidentId ? incidentHref(n.incidentId) : SIGNALS_HREF);
@@ -186,6 +191,7 @@ export function NotificationBell() {
     command: dispositif.open_incident,
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,
+    relative: avis.open,
   };
   // Ligne du panneau, dans le style des menus de la barre du haut.
   const ligne =

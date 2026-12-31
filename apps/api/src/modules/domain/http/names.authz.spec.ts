@@ -100,8 +100,8 @@ describe("Noms des blessés et des morts, morgue mobile — droits via HTTP", ()
     await base().patch("/api/hospitals/HC072").set(far).send({ amb: 9 }).expect(403);
     await base().patch("/api/hospitals/HC072").set(pco).send({ amb: 9 }).expect(200);
     await base().patch("/api/hospitals/H4").set(pco).send({ amb: 9 }).expect((r) => expect([403, 404]).toContain(r.status));
-    await base().patch("/api/shelters/AB-01").set(far).send({ occupants: 1 }).expect(403);
-    await base().patch("/api/shelters/AB-06").set(far).send({ occupants: 1 }).expect(200);
+    await base().patch("/api/shelters/AB-01").set(far).send({ occupants: 320 }).expect(403);
+    await base().patch("/api/shelters/AB-06").set(far).send({ occupants: 320 }).expect(200);
     // Les listes nominatives et les parcs suivent la même règle, et l'écran le sait avant d'essayer.
     const liste = async (hid: string) => (await base().get(`/api/hospitals/${hid}/members`).set(far).expect(200)).body as { canAdd: boolean; canEdit: boolean };
     expect(await liste("H4")).toMatchObject({ canEdit: true });

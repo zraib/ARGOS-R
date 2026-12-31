@@ -89,6 +89,9 @@ import type { PointView, PointsBoardView } from "@/modules/points/application/po
 import type { SignalView, SignalsBoardView } from "@/modules/signals/application/signals.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
+import type { HouseholdsView } from "@/modules/families/application/households.service";
+import type { RelativesBoardView } from "@/modules/families/application/relatives.service";
+import type { Hit as TraceHit } from "@/modules/families/domain/relatives";
 import type { TriageBoardView } from "@/modules/triage/application/triage.service";
 import type { BedOption } from "@/modules/triage/domain/beds";
 import type { IcsBoardView } from "@/modules/ics/application/ics.service";
@@ -221,6 +224,9 @@ export interface ContractTypes {
   VoiceBoardView: VoiceBoardView;
   VoiceJoined: VoiceJoined;
   VoiceRoomView: VoiceRoomView;
+  HouseholdsView: HouseholdsView;
+  RelativesBoardView: RelativesBoardView;
+  TraceHit: TraceHit;
   TriageBoardView: TriageBoardView;
   BedOption: BedOption;
   Unit: Unit;

@@ -25,7 +25,7 @@ export type TodoKey =
   | "sitrep_never" | "sitrep_late" | "request_refused" | "request_received"
   | "figures_never" | "figures_old" | "beds_full" | "icu_full" | "wards_full" | "transfers_waiting"
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
-  | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap"
+  | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap" | "families_receive"
   | "bodies_receive" | "bodies_identify" | "bodies_sample" | "bodies_transfer" | "bodies_release" | "morgue_full" | "morgue_tight"
   | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "relief_due" | "orders_open";
 
@@ -143,8 +143,9 @@ export function fieldTodos(f: { statut: string; cap: number; occ: number; report
 export function shelterTodos(s: {
   capacity: number; occupants: number; supplies: string; needItems?: readonly string[]; needs?: string;
   adults: number; children: number; elderly: number;
-}): Todo[] {
+}, announced = 0): Todo[] {
   const out: Todo[] = [];
+  if (announced > 0) out.push({ key: "families_receive", signal: "warn", vars: { n: announced }, tab: "fam" });
   if (s.supplies === "critical") out.push({ key: "supplies_critical", signal: "crit", act: "request" });
   else if (s.supplies === "low") out.push({ key: "supplies_low", signal: "warn", act: "request" });
   const pct = s.capacity > 0 ? Math.round((s.occupants / s.capacity) * 100) : 0;

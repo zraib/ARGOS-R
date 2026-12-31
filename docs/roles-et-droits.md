@@ -127,6 +127,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Déploiement d'un hôpital de campagne | L A | L A | · | · |
 | Déploiement d'une morgue mobile | L A | · | · | · |
 | Noms des blessés et des morts | L | L | L | L |
+| Recherche d'un proche | L | · | · | · |
 | Triage de masse | L | L | · | · |
 | Formulaires ICS | L | L | · | · |
 | Évaluation des dommages | L | L | · | · |
@@ -222,6 +223,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Engagement de personnel, de véhicules et de matériel | L | L | L | L |
 | Affectation des unités aux incidents | L | L | L | L |
 | Noms des blessés et des morts | L | · | L | · |
+| Recherche d'un proche | L | · | L A M | · |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L A M | L | L A M | L |
 | Évaluation des dommages | L | L | L A M | L |

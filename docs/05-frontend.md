@@ -180,7 +180,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/hospinet` | hôpitaux : tableau de bord (pression lits et réanimation, régions, vers qui orienter), réseau (`?vue=reseau`), engagements ; fiche `?hopital=…` (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
 | `/capacite/morgue` | service morgue : tableau de bord (parcours d'identification, prélèvements, sites), réseau (`?vue=reseau`), registre des corps (`?vue=corps`) |
 | `/capacite/moyens` | véhicules et matériel : tableau de bord (stock face au seuil, parc, mouvements de la semaine), recherche (`?vue=search`), engagements, catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
-| `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…` et maquette 3D du site (`&volet=3d`) |
+| `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…`, registre des familles (`&volet=fam`, ADR 0051) et maquette 3D du site (`&volet=3d`) |
 | `/capacite/ma-responsabilite` | poste d'un responsable, nommé d'après son entité (« Mon hôpital », « Mon abri »…) : la fiche de Capacité, précédée de « Aujourd'hui » (ordres reçus, ce qui presse) et complétée de « Demandes » et « Comptes rendus » (`?volet=…`, ADR 0043) |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |
@@ -195,6 +195,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/dommages` | relevé des dommages (EMS-98) tenu par le serveur : fiches ouvertes et réévaluées par les agents sur le terrain, historique de chaque bâtiment (ADR 0019) |
 | `/operations/ics` | formulaires ICS 201–214 tenus par le serveur : liste filtrée par état, type et incident, ouverture d'un formulaire sur une opération visible, rédaction par rubrique, circuit brouillon → révision → approuvé, réouverture pour correction, historique de chaque formulaire (ADR 0022) |
 | `/operations/rapports` | points d'opération du PC FAR (synthèse au COIA, point aux autorités civiles), comptes rendus de situation, entités en retard ; la cloche ouvre `?point=` ou `?cr=` (ADR 0047) |
+| `/operations/proches` | recherche d'un proche : demandes des familles, pistes trouvées dans les abris, les hôpitaux, les disparus et les morgues, appels ; la cloche ouvre `?demande=` (ADR 0051) |
 | `/operations/communication` | centre de communication (catégories, canaux, messages) ; salles vocales raccordées : qui est dans la salle, entrer, couper son micro, quitter, qui parle ; l'administration crée une salle vocale comme un canal (ADR 0029) |
 | **Simulation** | |
 | `/simulation` | les simulateurs |

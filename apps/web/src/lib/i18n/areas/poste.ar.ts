@@ -51,6 +51,7 @@ export const POSTE_AR: PosteDict = {
     shelter_full: "{pct} من الأماكن مشغولة، بقي {n}.",
     shelter_needs: "حاجات مدونة في البطاقة يجب طلبها: {n}.",
     census_gap: "يحصي التعداد {a} شخصا والإشغال {b}.",
+    families_receive: "عائلات غادرت ملجأ آخر نحو ملجئكم، للاستقبال: {n}.",
     bodies_receive: "جثامين يجب استلامها: {n}.",
     bodies_identify: "جثامين يجب تحديد هويتها: {n}.",
     bodies_sample: "جثامين بلا عينات: {n}.",

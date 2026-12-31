@@ -8,7 +8,7 @@
 // les faits qui comptent : capacité, places libres, ravitaillement,
 // encadrement, type), puis le responsable ; à droite les volets. Le premier,
 // « Situation », dit ce qu'il faut livrer et tenir aujourd'hui et qui est
-// hébergé ; « Maquette 3D » montre le site bâti d'après la fiche (ADR 0038,
+// hébergé ; « Familles », qui est là famille par famille (ADR 0051) ; « Maquette 3D » montre le site bâti d'après la fiche (ADR 0038,
 // `&volet=3d` l'ouvre directement) ; viennent ensuite le personnel nommé, les
 // véhicules et ce qui est parti sur un incident (mêmes panneaux et mêmes droits
 // que partout). Sur le poste du responsable (ADR 0043), « Aujourd'hui » passe
@@ -27,6 +27,8 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { hasPermission, mayRead } from "@/lib/permissions";
+import { useReading } from "@/lib/useReading";
+import { api } from "@/lib/api";
 import { useResponsibility } from "@/lib/responsibility";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
@@ -37,6 +39,7 @@ import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia, ServedOperation
 import { FAMILY_ICON, NIVEAU_SIGNAL, SUPPLY_SIGNAL } from "@/components/abris/signals";
 import { ShelterModel } from "@/components/abris/maquette/ShelterModel";
 import { EditShelterModal } from "@/components/entites/EditShelterModal";
+import { FamiliesPanel } from "@/components/families/FamiliesPanel";
 import { ShelterReading } from "@/components/entites/ShelterReading";
 import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roster/RosterPanels";
 import { EngagementsPanel, useHolderEngagements } from "@/components/entites/EngagementsPanel";
@@ -76,6 +79,7 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
   // le volet Situation en a besoin (encadrement en poste), pas seulement le volet Personnel.
   useHolderRoster("shelter", shelter.id);
   const engagements = useHolderEngagements("shelter", shelter.id);
+  const familles = useReading(shelter.id, (id) => api.getHouseholds(id), useArgos((s) => s.familiesTurn));
   const mien = <T extends { holderKind: HolderKind; holderId: string }>(v: T | null) =>
     v && v.holderKind === "shelter" && v.holderId === shelter.id ? v : null;
   const liste = mien(membres)?.members ?? null;
@@ -162,9 +166,10 @@ export function ShelterRecord({ shelter, onBack }: { shelter: Shelter; onBack?: 
           first="sit"
           onEdit={() => setEdition(true)}
           served={shelter.incidentId ? [shelter.incidentId] : []}
-          todos={shelterTodos(shelter)}
+          todos={shelterTodos(shelter, familles.data?.announced.length)}
           tabs={[
             { value: "sit", label: a.tab_situation, content: () => <ShelterReading shelter={shelter} named={liste} /> },
+            { value: "fam", label: mo.familles.tab, count: familles.data?.families.filter((h) => !h.left).length, content: () => <FamiliesPanel shelter={shelter} reading={familles} /> },
             { value: "3d", label: mo.maquette.tab, content: () => <ShelterModel shelter={shelter} staff={r.staff} vehicles={parc?.length} /> },
             { value: "pers", label: e.tab_staff, count: liste?.length, show: lit(ROSTER_READ.shelter.members), content: () => <MembersPanel /> },
             { value: "veh", label: e.tab_vehicles, count: parc?.length, show: lit(ROSTER_READ.shelter.vehicles), content: () => <VehiclesPanel /> },

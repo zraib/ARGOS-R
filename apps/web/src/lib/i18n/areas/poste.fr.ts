@@ -53,6 +53,7 @@ export const POSTE_FR = {
     shelter_full: "{pct} des places sont occupées, il en reste {n}.",
     shelter_needs: "Besoins inscrits sur la fiche, à demander : {n}.",
     census_gap: "Le recensement compte {a} personnes, l'occupation {b}.",
+    families_receive: "Familles parties d'un autre abri pour le vôtre, à recevoir : {n}.",
     bodies_receive: "Corps à réceptionner : {n}.",
     bodies_identify: "Corps à identifier : {n}.",
     bodies_sample: "Corps sans prélèvement : {n}.",
