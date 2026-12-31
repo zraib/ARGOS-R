@@ -11,6 +11,7 @@
 // ============================================================================
 
 import type { ShelterNeed } from "@/lib/shelter-needs";
+import type { ShelterLayout } from "./parts";
 
 export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 
@@ -18,10 +19,12 @@ export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 export interface ShelterConfig {
   id: string;
   nom: string;
-  kind?: "tentes" | "dur" | null;
+  kind?: "tentes" | "dur" | "hybride" | null;
   building?: ShelterBuilding | null;
   tents?: number | null;
   perTent?: number | null;
+  /** Hybride : places du bâtiment. */
+  hardCapacity?: number | null;
   capacity: number;
   occupants: number;
   adults: number;
@@ -32,6 +35,8 @@ export interface ShelterConfig {
   needItems: readonly ShelterNeed[];
   /** Véhicules du parc de l'abri, quand le compte lit cette liste. */
   vehicles?: number;
+  /** Le plan composé par le responsable (ADR 0054) ; absent, l'implantation est calculée. */
+  layout?: ShelterLayout | null;
 }
 
 /** Un rectangle posé au sol : centre, dimensions dans son repère, rotation. */
@@ -43,7 +48,8 @@ export interface Rect {
   rot?: number;
 }
 
-export type SiteForm = "camp" | "school" | "residence" | "hall" | "unknown";
+/** `hybrid` : des bâtiments et des tentes sur le même site. */
+export type SiteForm = "camp" | "school" | "residence" | "hall" | "hybrid" | "unknown";
 
 /** Une cellule où l'on dort : une tente, une salle, un box d'une grande salle. */
 export interface Place extends Rect {
@@ -58,10 +64,19 @@ export interface Place extends Rect {
   beds: number;
   /** Places prises dans la répartition CALCULÉE (la fiche ne dit pas qui dort où). */
   used: number;
+  /** Une tente : le rang de son gabarit dans `tentModels`. */
+  model?: number;
 }
+
+export type GroupKind = "tents" | "wing" | "dorm" | "hall";
 
 export interface PlaceGroup extends Rect {
   code: string;
+  kind: GroupKind;
+  /** Hauteur du faîte ou du toit, en mètres. */
+  top: number;
+  /** Îlot de tentes : largeur de l'allée entre les deux rangs, 0 sans allée. */
+  lane: number;
   beds: number;
   used: number;
   cells: number;
@@ -127,6 +142,8 @@ export interface Figure {
   kind: PersonKind;
   /** Sous un toit : visible seulement quand on l'ouvre. */
   inside: boolean;
+  /** Ce toit est une toile, pas un plafond. */
+  tent: boolean;
 }
 
 /** Ce que le plan dimensionne au repère, à pleine capacité et pour les hébergés du moment. */
@@ -145,12 +162,15 @@ export interface SitePlan {
   building: ShelterBuilding | null;
   name: string;
   code: string;
+  /** Les composants ont été posés à la main (ADR 0054) : rien n'est une implantation type. */
+  composed: boolean;
   /** L'enceinte, centrée sur l'origine. */
   site: { w: number; d: number };
   /** Le portail, au sud. */
   gateX: number;
   levels: number;
-  tent: TentModel | null;
+  /** Les gabarits de tentes du site : un seul pour un camp calculé, plusieurs dans un plan composé. */
+  tentModels: TentModel[];
   /** Camp : tentes de l'abri, toutes, même celles qu'on ne dessine pas ; `recorded` : la fiche en donne le nombre. */
   tents: { count: number; recorded: boolean } | null;
   places: Place[];
@@ -161,6 +181,8 @@ export interface SitePlan {
   /** Mâts d'éclairage. */
   masts: { x: number; z: number }[];
   roads: Rect[];
+  /** Les sols en dur : tout le terrain d'un bâtiment, le tour des bâtiments ailleurs. */
+  paved: Rect[];
   /** Terrain de sport d'un complexe sportif ou d'un stade. */
   pitch: Rect | null;
   trees: { x: number; z: number; size: number; tall: boolean }[];

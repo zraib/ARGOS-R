@@ -94,7 +94,7 @@ export function useSelection(): SelInfo | null {
       badgeType: niveau === "critique" ? "high" : niveau === "tendu" ? "on_hold" : "active",
       badgeLabel: m.entites.ab.saturation[niveau],
       lines: [
-        { k: c.sel_shelter_kind, v: a.kind === "tentes" ? m.shelters.kind_tent : a.kind === "dur" ? m.shelters.kind_hard : "—" },
+        { k: c.sel_shelter_kind, v: a.kind === "tentes" ? m.shelters.kind_tent : a.kind === "dur" ? m.shelters.kind_hard : a.kind === "hybride" ? m.shelters.kind_hybrid : "—" },
         { k: c.sel_shelter_occupants, v: sur(Math.max(0, a.occupants), a.capacity) },
         { k: c.sel_shelter_free, v: f.n(Math.max(0, a.capacity - a.occupants)) },
         { k: c.sel_shelter_supplies, v: m.shelters[`sup_${a.supplies}` as const] },

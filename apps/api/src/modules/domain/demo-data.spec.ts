@@ -356,12 +356,12 @@ describe("SEED_DEMO_DATA", () => {
   it("un abri de départ modifié avant la typologie la reçoit, sauf si sa capacité a changé", async () => {
     const avant = demarrer("on");
     const a = new avant.domain.DomainService();
-    a.updateShelter("AB-02", { occupants: 400 });
-    a.updateShelter("AB-06", { capacity: 520 });
     for (const id of ["AB-02", "AB-06"]) {
       const s = a.findShelter(id)!;
       for (const k of ["kind", "building", "tents", "perTent", "province", "region"] as const) delete s[k];
     }
+    a.updateShelter("AB-02", { occupants: 400 });
+    a.updateShelter("AB-06", { capacity: 520 });
     await avant.store.flushDevState();
     const b = new (demarrer("on", avant.dir).domain.DomainService)();
     expect(b.listShelters().find((s) => s.id === "AB-02")).toMatchObject({ occupants: 400, kind: "dur", building: "ecole", province: "Al Haouz" });

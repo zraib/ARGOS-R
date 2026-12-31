@@ -13,7 +13,6 @@ import { HOSPITAL_KINDS, kindDef } from "@/lib/hospitals";
 import { WardsEditor, autosumServices, type WardsEditorValue } from "@/components/health/WardsEditor";
 import { ARGOS_WARD_REFERENCE } from "@/lib/types";
 import type { HospitalKind, UnitReadiness } from "@/lib/types";
-import type { ShelterBuilding, ShelterKind } from "@/lib/data/modules";
 import { EMPTY_LOCATION, LocationCascade, locationLL, locationProvince, type LocationValue } from "@/components/org/LocationCascade";
 import { CapabilityPicker } from "@/components/units/CapabilityPicker";
 import type { Capability } from "@/lib/reco";
@@ -38,8 +37,12 @@ import {
 } from "@/components/console";
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { loadOfOccupancy } from "@/lib/soins";
-import { FAMILY_ICON, SUPPLY_SIGNAL } from "@/components/abris/signals";
+import { SUPPLY_SIGNAL } from "@/components/abris/signals";
+import { BuildingTiles, ComposedPlan, KindTiles, PlanButton, TypologyNumbers, useKindName } from "@/components/abris/TypologyFields";
+import { SiteComposer } from "@/components/abris/composeur/SiteComposer";
 import { ShelterPreview } from "@/components/abris/maquette/ShelterPreview";
+import { blankConfig, layoutTotals, withLayout, type LayoutDraft } from "@/lib/maquette";
+import { NEW_TYPOLOGY, placesOf, typologyFields, type Typology } from "@/lib/shelter-typology";
 import { distKmExact, proposeNear, resolvePoint, type ResolvedPlace } from "@/lib/geo";
 import { SHELTER_NEAR, SHELTER_RINGS_KM, incidentChoices } from "@/lib/shelter-incident";
 import { ChipPicker, LeadPicker } from "@/components/console";
@@ -551,18 +554,20 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
     onPick(proposal.ll, resolvePoint(proposal.ll, { provinces, cities }));
   }, [incident, proposal, proposedFor, provinces, cities, onPick]);
   // Typologie : un camp de tentes DÉDUIT sa capacité (tentes × personnes par
-  // tente) ; un bâtiment en dur la saisit et dit sa nature. Deux chiffres pour
-  // la même chose se contrediraient au premier ravitaillement.
-  const [kind, setKind] = useState<ShelterKind>("dur");
+  // tente) ; un bâtiment en dur la saisit et dit sa nature ; un hybride ajoute
+  // l'un à l'autre. Un plan composé (ADR 0054) prend le pas : le type et les
+  // places viennent alors de ses composants.
+  const [typo, setTypo] = useState<Typology>(NEW_TYPOLOGY);
+  const [layout, setLayout] = useState<LayoutDraft | null>(null);
+  const [composing, setComposing] = useState(false);
+  const composed = useMemo(() => (layout ? layoutTotals(layout.parts) : null), [layout]);
+  const kind = composed?.kind ?? typo.kind ?? "dur";
+  const places = composed ? composed.beds : placesOf(typo);
+  const kindName = useKindName();
   // Le côté de qui l'ouvre ; l'Administration choisit, civil sauf mention contraire.
   const held = useHeldSides();
   const [chosenSide, setChosenSide] = useState<Side>("civil");
   const side = held.includes(chosenSide) ? chosenSide : held[0];
-  const [building, setBuilding] = useState<ShelterBuilding>("dedie");
-  const [tents, setTents] = useState(20);
-  const [perTent, setPerTent] = useState(6);
-  const [capacity, setCapacity] = useState(300);
-  const places = kind === "tentes" ? tents * perTent : capacity;
   const [staff, setStaff] = useState(0);
   const [supplies, setSupplies] = useState<"ok" | "low" | "critical">("ok");
   const [needItems, setNeedItems] = useState<ShelterNeed[]>([]);
@@ -599,7 +604,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
         ville: ville.trim(),
         kind,
         side,
-        ...(kind === "tentes" ? { tents, perTent } : { building, capacity }),
+        ...(layout ? { layout, ...(kind === "tentes" ? {} : { building: typo.building }) } : typologyFields(typo)),
         ...(loc.region ? { region: loc.region as never } : {}),
         ...(loc.province ? { province: loc.province } : {}),
         ...(ll ? { ll } : {}),
@@ -617,7 +622,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
-      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); setIncidentId(""); setProposedFor(null); setChosenSide("civil"); lieuState.reset();
+      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); setIncidentId(""); setProposedFor(null); setChosenSide("civil"); setTypo(NEW_TYPOLOGY); setLayout(null); lieuState.reset();
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -645,9 +650,12 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       : incidentLL && ll
         ? tpl(kc.point_from_context, { km: n(Math.round(distKmExact(incidentLL, ll) * 10) / 10), label: incident?.id ?? "" })
         : undefined;
-  const buildings: ShelterBuilding[] = ["dedie", "ecole", "college", "lycee", "autre"];
+  // Ce que la maquette et le configurateur lisent de la saisie en cours.
+  const typed = blankConfig({ nom: nom.trim(), kind: typo.kind, ...typologyFields(typo), capacity: placesOf(typo), staff, supplies, needItems });
+  const shown = layout ? withLayout(typed, layout) : typed;
 
   return (
+    <>
     <Modal open={open} title={t.ops_add_shelter} onClose={onClose} size="2xl">
       <Composer
         eyebrow={kc.eyebrow_shelter}
@@ -686,13 +694,15 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
           <Field label={t.ops_shelter_name}>
             <input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} />
           </Field>
-          <ChoiceTiles
-            label={m.shelters.kind}
-            columns="grid-cols-2"
-            tiles={(["dur", "tentes"] as const).map((v) => ({ value: v, code: a.family[v].code, icon: FAMILY_ICON[v], title: v === "dur" ? m.shelters.kind_hard : m.shelters.kind_tent }))}
-            value={kind}
-            onChange={setKind}
-          />
+          {layout ? (
+            <div>
+              <p className={labelCls}>{m.shelters.kind}</p>
+              <p className="text-sm font-semibold text-fg">{kindName(kind)}</p>
+              <p className={aideCls}>{m.composeur.capacity_from_plan}</p>
+            </div>
+          ) : (
+            <KindTiles value={typo} onChange={setTypo} />
+          )}
           <SidePicker value={side} onChange={setChosenSide} />
         </ComposerStep>
         <ComposerStep index={2} title={kc.s_place} hint={kc.s_place_hint} done={!!ville.trim()}>
@@ -743,35 +753,36 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
             note={pointNote}
           />
         </ComposerStep>
-        <ComposerStep index={3} title={kc.s_capacity} hint={kind === "tentes" ? kc.s_capacity_tents_hint : kc.s_capacity_hard_hint} done={places > 0}>
-          {kind === "dur" ? (
+        <ComposerStep index={3} title={kc.s_capacity} hint={layout ? kc.s_capacity_plan_hint : { tentes: kc.s_capacity_tents_hint, dur: kc.s_capacity_hard_hint, hybride: kc.s_capacity_hybrid_hint }[kind]} done={places > 0}>
+          {layout ? (
             <>
-              <ChoiceTiles
-                label={m.shelters.building}
-                compact
-                columns="grid-cols-2 sm:grid-cols-5"
-                tiles={buildings.map((b) => ({ value: b, title: m.shelters[`b_${b}` as const] }))}
-                value={building}
-                onChange={setBuilding}
+              {kind !== "tentes" && <BuildingTiles value={typo.building} onChange={(building) => setTypo((v) => ({ ...v, building }))} />}
+              <ComposedPlan
+                layout={layout}
+                actions={
+                  <>
+                    <PlanButton composed onClick={() => setComposing(true)} />
+                    <button type="button" className="btn-discret px-3 py-1.5 text-[13px] max-lg:min-h-[44px]" onClick={() => setLayout(null)}>
+                      <Icon path={UI_ICONS.refresh} size={14} />
+                      {m.composeur.back_auto}
+                    </button>
+                  </>
+                }
               />
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <Stepper label={t.ops_capacity} value={capacity} onChange={setCapacity} min={1} step={10} presets={[100, 300, 500, 1000]} />
-              </div>
             </>
           ) : (
-            <div className="grid grid-cols-1 items-end gap-5 sm:grid-cols-3">
-              <Stepper label={m.shelters.tents} value={tents} onChange={setTents} min={1} presets={[10, 20, 50, 100]} />
-              <Stepper label={m.shelters.per_tent} value={perTent} onChange={setPerTent} min={1} presets={[4, 5, 6, 8]} />
-              <div className="flex h-11 items-center justify-between gap-2 rounded-lg border border-dashed border-line-strong px-3 sm:mb-7">
-                <span className="text-xs text-fg-2">{m.shelters.derived}</span>
-                <span className="font-mono text-lg font-semibold tabular-nums text-sec">{n(places)}</span>
+            <>
+              <TypologyNumbers value={typo} onChange={setTypo} />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <PlanButton composed={false} onClick={() => setComposing(true)} />
+                <p className="min-w-0 flex-1 basis-52 text-xs leading-snug text-fg-3">{m.composeur.compose_hint}</p>
               </div>
-            </div>
+            </>
           )}
           {/* La maquette n'existe que fenêtre ouverte : un contexte graphique ne reste pas pris derrière elle. */}
           {open && places > 0 && (
             <ShelterPreview
-              config={{ nom: nom.trim(), kind, ...(kind === "tentes" ? { tents, perTent } : { building }), capacity: places, staff, supplies, needItems }}
+              config={shown}
               ll={ll}
             />
           )}
@@ -803,5 +814,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
         </ComposerStep>
       </Composer>
     </Modal>
+    {open && composing && <SiteComposer name={nom.trim()} config={typed} saved={layout} ll={ll} onClose={() => setComposing(false)} onUse={setLayout} />}
+    </>
   );
 }

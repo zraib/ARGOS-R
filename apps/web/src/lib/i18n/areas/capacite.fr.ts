@@ -252,6 +252,8 @@ export const CAPACITE_FR = {
     views: "Vues d'OPSnet",
     census_missing: "Recensement par âge non saisi",
     tents: "Tentes : {n} × {p}",
+    hybrid: "{b} et tentes : {n} × {p}",
+    hybrid_mixed: "{b} et {n} tentes",
     need: "Besoin à couvrir",
     result: "Classement",
     units_ranking: "Classement des unités",

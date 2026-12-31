@@ -128,6 +128,22 @@ describe("ABAC — cantonnement des responsables à leur entité", () => {
       .expect(200);
     expect(ok.body.occupants).toBe(430);
     await base().patch("/api/shelters/AB-01").set("Authorization", `Bearer ${shTok}`).send({ occupants: 1 }).expect(403);
+
+    // Le plan composé suit le même cantonnement (ADR 0054).
+    const parts = [
+      { id: "p1", type: "wing", x: 0, z: -20, rot: 0, rooms: 10, levels: 2, beds: 350 },
+      { id: "p2", type: "tents", x: 0, z: 15, rot: 0, count: 16, perTent: 6, rows: 2 },
+    ];
+    const plan = { w: 110, d: 80, gateX: 0, parts, basedOn: "" };
+    const composed = await base().put("/api/shelters/AB-02/layout").set("Authorization", `Bearer ${shTok}`).send(plan).expect(200);
+    expect(composed.body).toMatchObject({ kind: "hybride", building: "ecole", hardCapacity: 350, tents: 16, capacity: 446, layout: { by: "Ouazzani" } });
+    await base().put("/api/shelters/AB-02/layout").set("Authorization", `Bearer ${shTok}`).send(plan).expect(409);
+    await base().put("/api/shelters/AB-02/layout").set("Authorization", `Bearer ${shTok}`).send({ ...plan, parts: [{ ...parts[0], type: "chapiteau" }] }).expect(400);
+    await base().put("/api/shelters/AB-01/layout").set("Authorization", `Bearer ${shTok}`).send(plan).expect(403);
+    await base().delete("/api/shelters/AB-01/layout").set("Authorization", `Bearer ${shTok}`).expect(403);
+    const back = await base().delete("/api/shelters/AB-02/layout").set("Authorization", `Bearer ${shTok}`).expect(200);
+    expect(back.body).toMatchObject({ kind: "hybride", capacity: 446 });
+    expect(back.body.layout).toBeUndefined();
   });
 
   it("le responsable de morgue tient SON registre, et pas celui d'un autre site — chaque geste sur un dossier signé par son mot de passe", async () => {

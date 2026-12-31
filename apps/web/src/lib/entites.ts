@@ -182,16 +182,16 @@ export function shelterCensus(s: { occupants: number; children: number; adults: 
 
 // --- abris : le réseau ----------------------------------------------------------------
 
-/** Famille d'un abri : camp de tentes, bâtiment en dur, ou type pas encore renseigné sur la fiche. */
-export type ShelterFamily = "tentes" | "dur" | "unknown";
-export const SHELTER_FAMILY_ORDER: readonly ShelterFamily[] = ["tentes", "dur", "unknown"];
+/** Famille d'un abri : camp de tentes, bâtiment en dur, hybride (les deux, ADR 0054), ou type pas encore renseigné sur la fiche. */
+export type ShelterFamily = "tentes" | "dur" | "hybride" | "unknown";
+export const SHELTER_FAMILY_ORDER: readonly ShelterFamily[] = ["tentes", "dur", "hybride", "unknown"];
 
 /**
  * Un abri enregistré avant la typologie n'a pas de type : le serveur le lit
  * « en dur, nature inconnue ». L'écran ne l'invente pas : il le range à part,
  * là où un opérateur voit qu'il reste à le renseigner.
  */
-export const shelterFamily = (s: { kind?: "tentes" | "dur" | null }): ShelterFamily => s.kind ?? "unknown";
+export const shelterFamily = (s: { kind?: "tentes" | "dur" | "hybride" | null }): ShelterFamily => s.kind ?? "unknown";
 
 /** Le rang d'un état d'approvisionnement : la rupture d'abord. */
 export const SUPPLY_RANK: Record<"critical" | "low" | "ok", number> = { critical: 0, low: 1, ok: 2 };

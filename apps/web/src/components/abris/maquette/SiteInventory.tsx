@@ -43,7 +43,8 @@ export function SiteInventory({
   const note = (r: InventoryRow): string | null => {
     switch (r.key) {
       case "tents":
-        return plan.tent && plan.places[0] ? tpl(q.n_tent, { form: q[`tent_${plan.tent.form}`], n: n(plan.places[0].beds) }) : null;
+        // Un plan composé peut mêler plusieurs gabarits : une ligne chacun serait de trop, on ne dit alors que le nombre.
+        return plan.tentModels.length === 1 ? tpl(q.n_tent, { form: q[`tent_${plan.tentModels[0].form}`], n: n(plan.places.find((p) => p.kind === "tent")?.beds ?? 0) }) : null;
       case "rooms":
         return plan.levels > 1 ? tpl(q.n_levels, { n: n(plan.levels) }) : q.n_levels_one;
       case "toilets":
@@ -67,11 +68,14 @@ export function SiteInventory({
     return (
       <>
         <span className="font-mono text-[13px] font-semibold tabular-nums text-fg">{show(r.key, r[side])}</span>
+        {side === "full" && r.placed !== undefined && (
+          <span className={`block text-[11px] tabular-nums ${r.placed < (r.full ?? 0) ? SIGNAL_TEXT.warn : "text-fg-3"}`}>{tpl(q.inv_placed, { n: show(r.key, r.placed) })}</span>
+        )}
         {changed && <span className="block text-[11px] tabular-nums text-fg-3">{tpl(q.inv_was, { n: show(r.key, was ?? null) })}</span>}
       </>
     );
   };
-  const source = { record: q.src_record, norm: q.src_norm, layout: q.src_layout };
+  const source = { record: q.src_record, norm: q.src_norm, layout: q.src_layout, plan: q.src_plan };
 
   return (
     <section aria-labelledby="maquette-inventaire" className="carte overflow-hidden">
@@ -150,7 +154,7 @@ export function SiteInventory({
           })}
         </tbody>
       </table>
-      <p className="border-t border-line px-4 py-3 text-xs leading-relaxed text-fg-2 sm:px-5">{q.honesty}</p>
+      <p className="border-t border-line px-4 py-3 text-xs leading-relaxed text-fg-2 sm:px-5">{plan.composed ? q.honesty_composed : q.honesty}</p>
     </section>
   );
 }

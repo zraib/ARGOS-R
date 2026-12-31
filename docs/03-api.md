@@ -169,6 +169,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/shelters` | `shelters:create` | Ouvrir un abri (audité). |
 | `DELETE` | `/api/shelters/{id}` | `shelters:archive` | Fermer et retirer un abri (audité) — seulement vide |
 | `PATCH` | `/api/shelters/{id}` | `shelters:update` | Mettre à jour un abri — un responsable ne peut agir que sur le sien |
+| `DELETE` | `/api/shelters/{id}/layout` | `shelters:update` | Retirer le plan composé d'un abri (audité) — la maquette revient à l'implantation type |
+| `PUT` | `/api/shelters/{id}/layout` | `shelters:update` | Enregistrer le plan composé d'un abri (audité) — un responsable ne peut agir que sur le sien |
 | `GET` | `/api/sitreps` | `missions:view` | Comptes rendus de situation, du plus récent au plus ancien — ceux de son entité pour un responsable. |
 | `POST` | `/api/sitreps` | `missions:create` | Publier un compte rendu — IMMUABLE et numéroté une fois publié. |
 | `GET` | `/api/sitreps/missing` | `missions:view` | Entités EN RETARD de compte rendu. |
@@ -519,7 +521,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-245 chemins · 323 opérations · 32 groupes.
+246 chemins · 325 opérations · 32 groupes.
 
 ## Modifier le contrat
 

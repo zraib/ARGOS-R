@@ -9,8 +9,7 @@
 // (INC-2616 séisme d'Al Haouz, INC-2617 crues de l'Ourika).
 // ============================================================================
 
-import type { ShelterNeed } from "@/shared/shelter-needs";
-import type { Side } from "@/shared/sides";
+import type { Shelter } from "@/modules/domain/domain.types";
 
 export type EquipCondition = "ok" | "repair" | "oos";
 /** Article du parc d'équipement d'une unité. */
@@ -80,38 +79,11 @@ export const WORK_ORDERS: WorkOrder[] = [
 
 // --- Abris ----------------------------------------------------------------
 export type SupplyStatus = "ok" | "low" | "critical";
-export interface Shelter {
-  id: string;
-  nom: string;
-  ville: string;
-  region?: string;
-  province?: string;
-  /** Tenu par les militaires ou les civils ; absent : civil. */
-  side?: Side;
-  /** Typologie (camp de tentes : capacité = tentes × personnes par tente). */
-  kind?: "tentes" | "dur";
-  building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
-  tents?: number;
-  perTent?: number;
-  capacity: number;
-  occupants: number;
-  staff: number;
-  supplies: SupplyStatus;
-  /** Besoins choisis dans la liste (ADR 0035). */
-  needItems?: ShelterNeed[];
-  needs: string;
-  /** L'incident dont l'abri accueille les sinistrés (ADR 0036). */
-  incidentId?: string;
-  adults: number;
-  children: number;
-  elderly: number;
-}
-
 export const SHELTERS: Shelter[] = [
   { id: "AB-01", nom: "Complexe sportif Amizmiz", ville: "Amizmiz", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 800, occupants: 742, staff: 24, supplies: "low", needItems: ["eau", "couvertures"], needs: "—", incidentId: "INC-2616", adults: 410, children: 245, elderly: 87 },
   { id: "AB-02", nom: "École Talat N'Yaaqoub", ville: "Talat N'Yaaqoub", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "ecole", capacity: 450, occupants: 421, staff: 15, supplies: "critical", needItems: ["vivres", "tentes", "medical"], needs: "—", incidentId: "INC-2616", adults: 210, children: 168, elderly: 43 },
   { id: "AB-03", nom: "Centre communal Ouirgane", ville: "Ouirgane", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 300, occupants: 188, staff: 11, supplies: "ok", needItems: [], needs: "—", incidentId: "INC-2616", adults: 96, children: 71, elderly: 21 },
-  { id: "AB-04", nom: "Stade municipal Tahannaout", ville: "Tahannaout", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "autre", capacity: 600, occupants: 356, staff: 18, supplies: "ok", needItems: ["eclairage"], needs: "—", adults: 190, children: 128, elderly: 38 },
+  { id: "AB-04", nom: "Stade municipal Tahannaout", ville: "Tahannaout", region: "Marrakech-Safi", province: "Al Haouz", kind: "hybride", building: "autre", hardCapacity: 360, tents: 40, perTent: 6, capacity: 600, occupants: 356, staff: 18, supplies: "ok", needItems: ["eclairage"], needs: "—", adults: 190, children: 128, elderly: 38 },
   { id: "AB-05", nom: "Foyer Asni", ville: "Asni", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "dedie", capacity: 250, occupants: 244, staff: 9, supplies: "low", needItems: ["eau", "chauffage"], needs: "—", incidentId: "INC-2616", adults: 121, children: 96, elderly: 27 },
   { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", region: "Marrakech-Safi", province: "Al Haouz", side: "military", kind: "tentes", tents: 100, perTent: 5, capacity: 500, occupants: 312, staff: 14, supplies: "ok", needItems: ["sanitaires"], needs: "—", incidentId: "INC-2616", adults: 168, children: 112, elderly: 32 },
 ];

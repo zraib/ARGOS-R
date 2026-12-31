@@ -36,7 +36,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { atHour, boundsOf, DEFAULT_LL, placeBeds, sunPosition, toSite, type PersonKind, type Place, type Rect, type SitePlan } from "@/lib/maquette";
 import { Batch } from "./batch";
-import { buildings, floorOf, ghostShell, LEVEL_H, pitch } from "./buildings";
+import { buildings, floorOf, ghostShell, heightOf, LEVEL_H, pitch } from "./buildings";
 import { direction, frameSite } from "./framing";
 import { paths, terrain, type Terrain } from "./ground";
 import { BOTH, matter, Shared, type Uniform } from "./materials";
@@ -164,8 +164,10 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
     parent.add(mesh);
     return mesh;
   };
-  const camp = plan.form === "camp";
   const ghost = plan.form === "unknown";
+  /** Un site hybride a les deux : des tentes, et des bâtiments. */
+  const tents = plan.places.filter((p) => p.kind === "tent");
+  const built = plan.wings.length > 0 || plan.halls.length > 0;
 
   // --- matières ---
   const world = own(matter(shared, { clay: u.clayWorld }));
@@ -190,7 +192,7 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
   const contactMap = own(contactTexture());
   const contact = own(new MeshBasicMaterial({ map: contactMap, transparent: true, depthWrite: false, opacity: 0.38, color: 0x000000 }));
   const plane = own(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
-  const solids = [...(camp ? plan.places : []), ...plan.wings, ...plan.halls, ...plan.services.filter((s) => s.kind !== "parking" && s.kind !== "children")];
+  const solids = [...tents, ...plan.wings, ...plan.halls, ...plan.services.filter((s) => s.kind !== "parking" && s.kind !== "children")];
   const pose = new Matrix4();
   const quat = new Quaternion();
   const at = (x: number, y: number, z: number, rot: number, sx = 1, sy = 1, sz = 1) => pose.compose(new Vector3(x, y, z), quat.setFromAxisAngle(UP, rot), new Vector3(sx, sy, sz)).clone();
@@ -267,33 +269,35 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
     const free = CLAY[p.dark ? "dark" : "light"].clone();
     return used <= 0 ? free : free.lerp(p.section, 0.35 + 0.65 * (used / Math.max(1, beds)));
   };
-  if (camp && plan.tent) {
-    const poses = plan.places.map((p) => at(p.x, 0, p.z, p.rot));
-    instances(own(tentFrame(plan.tent)), world, poses);
-    const toile = own(matter(shared, { clay: u.clayCanvas, open: u.open, glow: 1.15, lit: plan.tent.ridge, side: BOTH }));
+  plan.tentModels.forEach((model, rank) => {
+    const mine = tents.filter((p) => (p.model ?? 0) === rank);
+    if (mine.length === 0) return;
+    const poses = mine.map((p) => at(p.x, 0, p.z, p.rot));
+    instances(own(tentFrame(model)), world, poses);
+    const toile = own(matter(shared, { clay: u.clayCanvas, open: u.open, glow: 1.15, lit: model.ridge, side: BOTH }));
     toile.userData.roof = true;
-    const geometry = own(tentCanvas(plan.tent));
+    const geometry = own(tentCanvas(model));
     // Une toile n'est éclairée la nuit que si la tente est habitée.
-    geometry.setAttribute("aLit", new InstancedBufferAttribute(new Float32Array(plan.places.map((p) => (p.used > 0 && !dark ? 0.55 + 0.45 * (p.used / p.beds) : 0))), 1));
+    geometry.setAttribute("aLit", new InstancedBufferAttribute(new Float32Array(mine.map((p) => (p.used > 0 && !dark ? 0.55 + 0.45 * (p.used / p.beds) : 0))), 1));
     const mesh = instances(geometry, toile, poses);
     tints.push({
       mesh,
       paint: (view, p) => {
         const c = new Color();
-        plan.places.forEach((t, i) => {
+        mine.forEach((t, i) => {
           if (view.reading === "occupancy") c.copy(occupancyColor(t.used, t.beds, p));
           else c.setScalar(0.95 + ((i * 7919) % 13) / 170);
           mesh.setColorAt(i, c);
         });
       },
     });
-  }
+  });
 
   // --- bâtiments, niveau par niveau ---
   const shells: { mesh: Mesh; solid: Material; ghosted: Material }[] = [];
   const levelGroups: Group[] = [];
   const roofGroup = new Group();
-  if (!camp) {
+  if (built) {
     const { levels, roof } = buildings(plan);
     levels.forEach((l) => {
       const g = new Group();
@@ -314,17 +318,18 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
     }
   }
 
-  // --- lits, par niveau ---
+  // --- lits : ceux des tentes, puis ceux des salles, par niveau ---
   const beds = bedGeometry();
   own(beds.base);
   own(beds.cover);
-  const bedLevels: { base: InstancedMesh; cover: InstancedMesh; level: number }[] = [];
-  for (let lv = 0; lv < plan.levels; lv++) {
+  const bedLevels: { base: InstancedMesh; cover: InstancedMesh; level: number | "tents" }[] = [];
+  const floors: (number | "tents")[] = [...(tents.length > 0 ? ["tents" as const] : []), ...(built ? Array.from({ length: plan.levels }, (_, lv) => lv) : [])];
+  const on = (floor: number | "tents") => (floor === "tents" ? tents : plan.places.filter((p) => p.kind !== "tent" && p.level === floor));
+  for (const lv of floors) {
     const bases: Matrix4[] = [];
     const covers: Matrix4[] = [];
-    const y = floorOf(plan, lv) + 0.01;
-    for (const p of plan.places) {
-      if (p.level !== lv) continue;
+    for (const p of on(lv)) {
+      const y = floorOf(p) + 0.01;
       placeBeds(p).forEach((b, i) => {
         const s = toSite(p, b.x, b.z);
         const m = at(s.x, y, s.z, p.rot + b.turn, b.length / 1.95, 1, 1);
@@ -351,18 +356,18 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
   // --- lecture Occupation d'un bâtiment : chaque salle est une jauge pleine de ses hébergés ---
   const cube = own(new BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
   const gauges: { fill: InstancedMesh; frame: InstancedMesh; level: number }[] = [];
-  if (!camp) {
+  if (built) {
     const fillMatter = own(matter(shared, { vertexColors: false }));
     const freeMatter = own(matter(shared, { vertexColors: false, opacity: 0.34 }));
-    const H = plan.form === "hall" || ghost ? 2.6 : LEVEL_H - 0.55;
+    const full = (p: Place) => (p.kind === "bay" ? 2.6 : LEVEL_H - 0.55);
+    const ground = (p: Place) => floorOf(p) + 0.05;
     for (let lv = 0; lv < plan.levels; lv++) {
-      const cells = plan.places.filter((p) => p.level === lv);
-      const y = floorOf(plan, lv) + 0.05;
-      const fill = instances(cube, fillMatter, cells.map((p) => at(p.x, y, p.z, p.rot, p.w - 0.5, Math.max(0.02, (H * p.used) / Math.max(1, p.beds)), p.d - 0.5)), true, true);
+      const cells = on(lv);
+      const fill = instances(cube, fillMatter, cells.map((p) => at(p.x, ground(p), p.z, p.rot, p.w - 0.5, Math.max(0.02, (full(p) * p.used) / Math.max(1, p.beds)), p.d - 0.5)), true, true);
       // Ce qui reste libre : un volume clair posé SUR le plein, jamais au même endroit (deux faces confondues scintillent).
       const rest = cells.filter((p) => p.used < p.beds);
-      const taken = (p: Place) => (H * p.used) / Math.max(1, p.beds);
-      const frame = instances(cube, freeMatter, rest.map((p) => at(p.x, y + taken(p) + 0.05, p.z, p.rot, p.w - 0.5, H - taken(p) - 0.05, p.d - 0.5)), false, false);
+      const taken = (p: Place) => (full(p) * p.used) / Math.max(1, p.beds);
+      const frame = instances(cube, freeMatter, rest.map((p) => at(p.x, ground(p) + taken(p) + 0.05, p.z, p.rot, p.w - 0.5, full(p) - taken(p) - 0.05, p.d - 0.5)), false, false);
       frame.renderOrder = 2;
       gauges.push({ fill, frame, level: lv });
       tints.push({ mesh: fill, paint: (_v, p) => cells.forEach((c, i) => fill.setColorAt(i, occupancyColor(c.used, c.beds, p))) });
@@ -374,27 +379,27 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
   const figure = figureGeometry();
   own(figure.body);
   own(figure.head);
-  const people: { mesh: Group; inside: boolean; level: number }[] = [];
+  const people: { mesh: Group; where: "outside" | "tents" | number }[] = [];
   const peopleMatter = own(matter(shared, {}));
-  const crowd = (inside: boolean, lv: number) => {
-    const list = plan.figures.filter((f) => f.inside === inside && f.level === lv);
+  const crowd = (where: "outside" | "tents" | number) => {
+    const list = plan.figures.filter((f) => (where === "outside" ? !f.inside : f.inside && (where === "tents" ? f.tent : !f.tent && f.level === where)));
     const size: Record<PersonKind, number> = { children: 0.7, adults: 1, elderly: 0.96, unknown: 0.95, staff: 1.04 };
-    const y = inside ? floorOf(plan, lv) + (camp ? 0 : 0.02) : 0.05;
+    const y = typeof where === "number" ? floorOf({ kind: "room", level: where }) + 0.02 : 0.05;
     const poses = list.map((f, i) => at(f.x, y, f.z, f.rot, size[f.kind] * 1.12, size[f.kind] * (1.08 + (i % 5) * 0.015), size[f.kind] * 1.12));
     const both = new Group();
     group.add(both);
     const mesh = instances(figure.body, peopleMatter, poses, true, true, both);
     instances(figure.head, peopleMatter, poses, true, true, both);
-    people.push({ mesh: both, inside, level: lv });
+    people.push({ mesh: both, where });
     tints.push({ mesh, paint: (_v, p) => list.forEach((f, i) => mesh.setColorAt(i, p.ages[f.kind])) });
   };
-  crowd(false, 0);
-  for (let lv = 0; lv < plan.levels; lv++) crowd(true, lv);
+  crowd("outside");
+  floors.forEach(crowd);
 
   // --- désignation : une boîte par cellule, invisible, que l'on vise du pointeur ---
-  const tall = camp ? (plan.tent?.ridge ?? 2.5) : plan.form === "school" || plan.form === "residence" ? LEVEL_H - 0.2 : 2.4;
-  const pick = new InstancedMesh(cube, own(new MeshBasicMaterial()), plan.places.length);
-  plan.places.forEach((p, i) => pick.setMatrixAt(i, at(p.x, floorOf(plan, p.level), p.z, p.rot, p.w, tall, p.d)));
+  const pick = new InstancedMesh(cube, own(new MeshBasicMaterial()), Math.max(1, plan.places.length));
+  pick.count = plan.places.length;
+  plan.places.forEach((p, i) => pick.setMatrixAt(i, at(p.x, floorOf(p), p.z, p.rot, p.w, heightOf(plan, p), p.d)));
   pick.visible = false;
   pick.computeBoundingSphere();
   own(pick);
@@ -423,20 +428,19 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
       const cut = view.cut;
       const shown = (lv: number) => cut === null || lv <= cut;
       levelGroups.forEach((g, lv) => (g.visible = shown(lv)));
-      const jauges = occupancy && !camp;
       // Lectures Occupation et Services : le bâti devient de verre, on voit les jauges au-dedans et les latrines derrière.
-      const glass = !camp && view.reading !== "model";
+      const glass = view.reading !== "model";
       for (const s of shells) {
         s.mesh.material = glass ? s.ghosted : s.solid;
         s.mesh.castShadow = !glass && s.solid !== window_;
       }
-      gauges.forEach((g) => (g.fill.visible = g.frame.visible = jauges && shown(g.level)));
+      gauges.forEach((g) => (g.fill.visible = g.frame.visible = occupancy && shown(g.level)));
       // Les intérieurs ne se dessinent que si on peut les voir.
       const openTop = cut !== null;
-      bedLevels.forEach((b) => (b.base.visible = b.cover.visible = !jauges && (openTop || ghost) && (camp || shown(b.level))));
-      people.forEach((c) => (c.mesh.visible = view.people && !jauges && (c.inside ? (openTop || ghost) && (camp || c.level === cut || ghost) : true)));
-      const outside = people[0];
-      if (view.people && jauges) outside.mesh.visible = true;
+      // Une salle en lecture Occupation est une jauge : ni lits ni silhouettes au-dedans.
+      const inside = (floor: number | "tents") => (floor === "tents" ? openTop : !occupancy && (ghost || (openTop && shown(floor))));
+      bedLevels.forEach((b) => (b.base.visible = b.cover.visible = inside(b.level)));
+      people.forEach((c) => (c.mesh.visible = view.people && (c.where === "outside" || (inside(c.where) && (typeof c.where !== "number" || c.where === cut || ghost)))));
       for (const t of tints) {
         t.paint(view, p);
         if (t.mesh.instanceColor) t.mesh.instanceColor.needsUpdate = true;
@@ -448,8 +452,8 @@ function buildModel(plan: SitePlan, shared: Shared, palette: ReadPalette, u: { c
     setSelected(place, p) {
       mark.visible = !!place;
       if (!place) return;
-      const [w, h, d] = [place.w + 0.35, tall + 0.15, place.d + 0.35];
-      mark.position.set(place.x, floorOf(plan, place.level) + 0.03, place.z);
+      const [w, h, d] = [place.w + 0.35, heightOf(plan, place) + 0.15, place.d + 0.35];
+      mark.position.set(place.x, floorOf(place) + 0.03, place.z);
       mark.rotation.y = place.rot;
       veil.scale.set(w, h, d);
       markMatter.color.copy(p.accent);
@@ -841,7 +845,7 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
     } else invalidate();
   };
   const measure = () => {
-    height = plan.form === "camp" ? 6 : Math.max(8, plan.levels * LEVEL_H + 2, ...plan.halls.map((h) => h.crown));
+    height = plan.wings.length + plan.halls.length === 0 ? 6 : Math.max(8, plan.levels * LEVEL_H + 2, ...plan.halls.map((h) => h.crown));
     const r = reach();
     controls.minDistance = 7;
     controls.maxDistance = r * 6;
@@ -892,7 +896,7 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
     ray.setFromCamera(ndc, camera);
     for (const hit of ray.intersectObject(model.pick, false)) {
       const p = hit.instanceId === undefined ? undefined : plan.places[hit.instanceId];
-      if (p && (plan.form === "camp" || view.cut === null || p.level <= view.cut)) return p.code;
+      if (p && (view.cut === null || p.level <= view.cut)) return p.code;
     }
     return null;
   };
@@ -998,7 +1002,7 @@ export function mountShelterScene(o: SceneMount): SceneHandle {
         const now = poseNow();
         touched = true;
         lastShot = null;
-        fly({ target: new Vector3(p.x, floorOf(plan, p.level) + 1, p.z), azimuth: now.azimuth, elevation: Math.max(30 * RAD, Math.min(62 * RAD, now.elevation)), distance: Math.max(24, Math.max(p.w, p.d) * 4.2) });
+        fly({ target: new Vector3(p.x, floorOf(p) + 1, p.z), azimuth: now.azimuth, elevation: Math.max(30 * RAD, Math.min(62 * RAD, now.elevation)), distance: Math.max(24, Math.max(p.w, p.d) * 4.2) });
       }
       invalidate();
     },

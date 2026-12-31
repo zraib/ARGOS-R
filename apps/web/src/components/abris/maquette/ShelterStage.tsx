@@ -24,6 +24,8 @@ export interface StageLabel {
   x: number;
   y: number;
   z: number;
+  /** Le bord sud de ce qui est nommé, pour le plan. */
+  foot?: number;
   weight: number;
   text: string;
   /** Un chiffre, en chasse fixe, après le nom. */

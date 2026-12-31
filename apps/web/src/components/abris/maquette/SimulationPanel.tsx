@@ -9,17 +9,21 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { ChoiceTiles, Stepper } from "@/components/console";
 import { FAMILY_ICON } from "@/components/abris/signals";
+import type { ShelterKind } from "@/lib/data/modules";
 import type { ShelterBuilding, SiteDraft } from "@/lib/maquette";
 
 const BUILDINGS: readonly ShelterBuilding[] = ["dedie", "ecole", "college", "lycee", "autre"];
 
-export function SimulationPanel({ draft, onChange, onReset, changed }: { draft: SiteDraft; onChange: (patch: Partial<SiteDraft>) => void; onReset: () => void; changed: boolean }) {
+export function SimulationPanel({ draft, onChange, onKind, onReset, changed }: { draft: SiteDraft; onChange: (patch: Partial<SiteDraft>) => void; onKind: (kind: ShelterKind) => void; onReset: () => void; changed: boolean }) {
   const mo = useModules();
   const q = mo.maquette;
   const { n } = useFormat();
   const fam = mo.entites.ab.family;
   const camp = draft.kind === "tentes";
-  const places = camp ? (draft.tents ?? 0) * (draft.perTent ?? 0) : draft.capacity;
+  const hybrid = draft.kind === "hybride";
+  const tented = (draft.tents ?? 0) * (draft.perTent ?? 0);
+  const places = camp ? tented : hybrid ? tented + (draft.hardCapacity ?? 0) : draft.capacity;
+  const names = { dur: mo.shelters.kind_hard, tentes: mo.shelters.kind_tent, hybride: mo.shelters.kind_hybrid };
   return (
     <section aria-labelledby="maquette-essai" className="flex flex-col gap-4 border-b border-line bg-surface-2/50 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -37,12 +41,12 @@ export function SimulationPanel({ draft, onChange, onReset, changed }: { draft: 
       <ChoiceTiles
         label={mo.shelters.kind}
         compact
-        columns="grid-cols-2"
-        tiles={(["dur", "tentes"] as const).map((v) => ({ value: v, code: fam[v].code, icon: FAMILY_ICON[v], title: v === "dur" ? mo.shelters.kind_hard : mo.shelters.kind_tent }))}
+        columns="grid-cols-1 sm:grid-cols-3"
+        tiles={(["dur", "tentes", "hybride"] as const).map((v) => ({ value: v, code: fam[v].code, icon: FAMILY_ICON[v], title: names[v] }))}
         value={draft.kind ?? ""}
-        onChange={(kind) => onChange({ kind })}
+        onChange={onKind}
       />
-      {draft.kind === "dur" && (
+      {(draft.kind === "dur" || hybrid) && (
         <ChoiceTiles
           label={mo.shelters.building}
           compact
@@ -52,8 +56,9 @@ export function SimulationPanel({ draft, onChange, onReset, changed }: { draft: 
           onChange={(building) => onChange({ building })}
         />
       )}
-      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {camp ? (
+      <div className={`grid grid-cols-1 items-start gap-4 sm:grid-cols-2 ${hybrid ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
+        {hybrid && <Stepper label={mo.shelters.hard_places} value={draft.hardCapacity ?? 1} onChange={(hardCapacity) => onChange({ hardCapacity })} min={1} max={20000} step={10} presets={[100, 200, 300]} />}
+        {camp || hybrid ? (
           <>
             <Stepper label={mo.shelters.tents} value={draft.tents ?? 1} onChange={(tents) => onChange({ tents })} min={1} max={5000} presets={[20, 50, 100, 200]} />
             <Stepper label={mo.shelters.per_tent} value={draft.perTent ?? 6} onChange={(perTent) => onChange({ perTent })} min={1} max={100} presets={[5, 6, 10, 50]} />
