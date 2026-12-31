@@ -11,9 +11,13 @@
 // ============================================================================
 
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
-import { CLOSED_REASON, ClosingService } from "@/modules/domain/closing.service";
+import { CLOSED_REASON, ClosingService, RETREAT_REASON, type StandingEntry } from "@/modules/domain/closing.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { TransportService } from "@/modules/transport/application/transport.service";
+
+type Movement = ReturnType<TransportService["pending"]>[number]["movement"];
+/** Inscrit par les militaires : il part avec le PC FAR (ADR 0063). */
+const military = (m: Movement): boolean => m.side !== "civil";
 
 @Injectable()
 export class TransportRegistrar implements OnModuleInit {
@@ -31,20 +35,30 @@ export class TransportRegistrar implements OnModuleInit {
       if (removed > 0) this.logger.log(`${incidentId} : ${removed} mouvement(s) de transport retiré(s).`);
     });
     this.closing.register("les convois", {
-      standing: (incidentId) =>
-        this.transport.pending(incidentId).map(({ movement, holders }) => ({
-          kind: "convoy",
-          fate: movement.status === "en_route" ? "stays" : "ends",
-          id: movement.id,
-          label: movement.label,
-          means: holders,
-          militaryOnly: movement.side !== "civil" && holders.length === 0,
-        })),
+      standing: (incidentId) => this.standing(incidentId),
       settle: (incidentId, by) => {
         const n = this.transport.closeIncident(incidentId, CLOSED_REASON, by.username);
         if (n > 0) this.logger.log(`${incidentId} clos : ${n} mouvement(s) de transport annulé(s) avant leur départ.`);
       },
+      retreat: {
+        standing: (incidentId) => this.standing(incidentId, military),
+        settle: (incidentId, by) => void this.transport.closeIncident(incidentId, RETREAT_REASON, by.username, military),
+      },
     });
     this.domain.registerDemoUsage((kind, id) => kind === "incident" && this.transport.documents(id));
+  }
+
+  private standing(incidentId: string, only: (m: Movement) => boolean = () => true): StandingEntry[] {
+    return this.transport
+      .pending(incidentId)
+      .filter(({ movement }) => only(movement))
+      .map(({ movement, holders }) => ({
+        kind: "convoy",
+        fate: movement.status === "en_route" ? "stays" : "ends",
+        id: movement.id,
+        label: movement.label,
+        means: holders,
+        militaryOnly: movement.side !== "civil" && holders.length === 0,
+      }));
   }
 }

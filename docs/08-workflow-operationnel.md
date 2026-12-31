@@ -1650,12 +1650,30 @@ rendre, tracés en place).
 | --- | --- |
 | Chaque responsable qui servait l'opération est averti une fois, avec le mot de celui qui a clos | tous |
 | Lever les périmètres, barrages et itinéraires encore en place | le PC qui les a tracés |
-| Proposer la fin du PC FAR, puis la prononcer | le chef du PC FAR, puis le COIA |
+| Proposer la fin du PC FAR, puis la prononcer (ci-dessous) | le chef du PC FAR, puis le COIA |
 | Fermer l'abri ou le rattacher à une autre opération, replier l'hôpital de campagne et la morgue mobile une fois vides | leurs responsables |
 | Archiver, quand la fiche ne montre plus rien d'ouvert | une autorité |
 
 Rouvrir l'opération ne rappelle personne : on réaffecte
 ([ADR 0061](adr/0061-une-operation-se-referme-sans-rien-oublier.md)).
+
+### Avant et après le PC FAR
+
+Un seul côté conduit une opération à la fois : les militaires quand un PC FAR est actif, le PC
+opérationnel sinon ([ADR 0063](adr/0063-avant-et-apres-le-pc-far.md)).
+
+| | Sans PC FAR | PC FAR actif |
+| --- | --- | --- |
+| Tenir les points de tri et les fiches | Cellule opérations du PC opérationnel | Équipe opérations du PC tactique, Cellule opérations du PC FAR |
+| Répondre à une demande faite aux militaires | COIA | PC tactique, PC FAR, puis COIA |
+| Commander les unités militaires | il n'y en a plus | PC tactique |
+
+Quand le COIA met fin au PC FAR, l'opération peut continuer. La fenêtre montre d'abord ce qui
+doit être levé (les tracés militaires en place), ce qui se retire avec lui (ses unités, leurs
+demandes, ses convois et tracés prévus) et ce qui reste (les blessés, les demandes des civils,
+les sites ouverts). La Place d'Armes, le Wali, le PC opérationnel et le Ministère de
+l'Intérieur sont avertis que le PC opérationnel reprend ; chaque responsable d'unité, que la
+sienne est relevée.
 
 ## 23. Ce qui reste à construire
 

@@ -288,7 +288,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Communiqués de presse | L | L M | L | L | · | · | L A |
 | Exercices | L | L | L | L | L | L | L |
 | Périmètres, barrages et itinéraires | L | L | L | L A M | L | L | L |
-| Triage de masse | · | · | · | L | · | · | · |
+| Triage de masse | · | · | · | L A M | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |
 | Tableau ORSEC | L A M | L A M | L A | L A | L A | L A | L A |

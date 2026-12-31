@@ -27,6 +27,7 @@ export const EVACUATION_AR: EvacuationDict = {
   who: "الضحية",
   who_civil: "مدني",
   who_military: "عسكري",
+  who_private: "لا يطلع على هذه الإشارة إلا العسكريون.",
   military: "عسكري",
   check_tag: "بطاقة غير مسجّلة من قبل",
   check_color: "فئة",

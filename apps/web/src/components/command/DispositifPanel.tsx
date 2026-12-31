@@ -175,6 +175,7 @@ export function DispositifPanel({ incident, className = "" }: { incident: Incide
         {state === "requested" && incident.command?.requested && by(p.requested, incident.command.requested)}
         {state === "end_proposed" && far?.endProposed && by(p.end_proposed, far.endProposed)}
         {state === "ended" && far?.ended && by(p.ended, far.ended)}
+        {state === "ended" && open && <p className="text-sm leading-relaxed text-fg-2">{p.none}</p>}
         {active && far && !far.endProposed && by(p.activated, far.activated)}
         {active && lead && (
           <Link href={incidentHref(lead)} className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-sec underline-offset-2 hover:underline">

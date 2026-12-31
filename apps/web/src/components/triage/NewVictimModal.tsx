@@ -11,6 +11,7 @@
 import { useId, useState } from "react";
 import { COMPOSE_INPUT, COMPOSE_LABEL, ComposerModal, ComposerStep, ComposerSummary, ChoiceTiles, SIDE_ICONS } from "@/components/console";
 import { useArgos, useModules } from "@/lib/store";
+import { useAccountSide } from "@/lib/useAccountSide";
 import { tpl } from "@/lib/i18n/format";
 import { COLOR_ORDER, TRIAGE_LIMITS, placeOf, tagTaken, type TriageColor, type TriagePoint } from "@/lib/triage";
 import type { CareSpecialty } from "@/lib/field-hospitals";
@@ -29,6 +30,7 @@ export function NewVictimModal({ points, onClose }: { points: readonly TriagePoi
   const e = m.evacuation;
   const uid = useId();
   const specialtyLabel = useSpecialtyLabel();
+  const civil = useAccountSide() === "civil";
   const board = useArgos((s) => s.triageBoard);
   const record = useArgos((s) => s.recordTriageVictim);
   const { busy, error, play } = useTriageGesture();
@@ -125,6 +127,7 @@ export function NewVictimModal({ points, onClose }: { points: readonly TriagePoi
             { value: "military", title: e.who_military, icon: SIDE_ICONS.military },
           ]}
         />
+        {civil && side === "military" && <p className="text-xs text-fg-3">{e.who_private}</p>}
         <SpecialtyField value={specialty} onChange={setSpecialty} />
         <NoteField value={note} onChange={setNote} />
       </ComposerStep>

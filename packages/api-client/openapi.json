@@ -2109,7 +2109,7 @@
     },
     "/api/incidents/{id}/standing": {
       "get": {
-        "description": "`blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; `stays` : reste après elle (abris, hôpitaux de campagne, barrages). Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.",
+        "description": "`blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; `stays` : reste après elle (abris, hôpitaux de campagne, barrages). Avec `of=far`, la même question pour le PC FAR qui se retire : `blocks`, un tracé militaire encore en place ; `ends`, les unités et convois militaires ; `stays`, ce que reprennent le PC opérationnel et le COIA ; les autres opérations qu'il conduit y sont, nommées. Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.",
         "operationId": "CommandController_standing",
         "parameters": [
           {
@@ -2117,6 +2117,19 @@
             "required": true,
             "in": "path",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "of",
+            "required": false,
+            "in": "query",
+            "description": "`operation` par défaut",
+            "schema": {
+              "enum": [
+                "operation",
+                "far"
+              ],
               "type": "string"
             }
           }
@@ -23936,6 +23949,7 @@
               "closure_refused",
               "end_proposed",
               "ended",
+              "handed_over",
               "reopened",
               "requested",
               "tactical_installed"

@@ -3187,6 +3187,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "closure_refused",
           "end_proposed",
           "ended",
+          "handed_over",
           "reopened",
           "requested",
           "tactical_installed"

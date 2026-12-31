@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AR_MODULES } from "@/lib/i18n/modules.ar";
 import { EN_MODULES } from "@/lib/i18n/modules.en";
 import { FR_MODULES } from "@/lib/i18n/modules.fr";
-import { blocksClosure, holdsFar, standingHref, standingLines, type StandingItem } from "@/lib/standing";
+import { blocked, standingHref, standingLines, type StandingItem } from "@/lib/standing";
 
 const item = (kind: StandingItem["kind"], fate: StandingItem["fate"], id: string, over: Partial<StandingItem> = {}): StandingItem => ({ kind, fate, id, label: id, ...over });
 
@@ -28,9 +28,8 @@ describe("ce qu'une opération tient encore", () => {
     expect(tracing.beforeFarEnds).toBe(true);
   });
 
-  it("dit ce qui empêche de clore, et ce qui retient le PC FAR", () => {
-    expect([blocksClosure(items), holdsFar(items)]).toEqual([true, true]);
-    expect([blocksClosure([item("unit", "ends", "U5")]), holdsFar([item("tracing", "stays", "TRC-2")])]).toEqual([false, false]);
+  it("dit ce qui empêche de clore, ou retient le PC FAR", () => {
+    expect([blocked(items), blocked([item("unit", "ends", "U5"), item("tracing", "stays", "TRC-2")]), blocked([item("tracing", "blocks", "TRC-1")])]).toEqual([true, false, true]);
   });
 
   it("ouvre l'écran où la chose se règle, et aucun pour un tracé", () => {

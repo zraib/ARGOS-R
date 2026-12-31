@@ -18,7 +18,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { itemVisible, navItem } from "@/lib/nav";
-import { STANDING_FATES, standingHref, standingLines, type StandingFate, type StandingItem, type StandingLine } from "@/lib/standing";
+import { STANDING_FATES, standingHref, standingLines, type StandingFate, type StandingItem, type StandingLine, type StandingScope } from "@/lib/standing";
 import { useArgos, useModules } from "@/lib/store";
 import type { Incident } from "@/lib/types";
 import { useNavContext } from "@/lib/useNavContext";
@@ -49,20 +49,21 @@ const EDGE: Record<StandingFate, string> = {
 const NAMED = 4;
 
 /** Relue quand une unité, une demande, un convoi, un tracé ou un blessé change. */
-export function useStanding(incidentId: string): Reading<StandingItem[]> {
-  return useReading<StandingItem[]>(incidentId, (id) => api.getStanding(id), useArgos((s) => s.heldTurn));
+export function useStanding(incidentId: string, scope: StandingScope = "operation"): Reading<StandingItem[]> {
+  return useReading<StandingItem[]>(incidentId, (id) => api.getStanding(id, scope), useArgos((s) => s.heldTurn));
 }
 
-export function StandingList({ items, incident, fates = STANDING_FATES, links = false }: { items: readonly StandingItem[]; incident: Incident; fates?: readonly StandingFate[]; links?: boolean }) {
+export function StandingList({ items, incident, scope = "operation", links = false }: { items: readonly StandingItem[]; incident: Incident; scope?: StandingScope; links?: boolean }) {
   const c = useModules().cloture;
-  const closed = incident.st === "closed";
-  const blocks = fates.map((fate) => ({ fate, lines: standingLines(items, fate) })).filter((b) => b.lines.length > 0);
-  if (blocks.length === 0) return <p className="text-sm text-fg-2">{c.nothing}</p>;
+  const far = scope === "far";
+  const titleOf = (fate: StandingFate) => (far ? c.fates_far : incident.st === "closed" ? { blocks: c.still, ends: c.still, stays: c.still } : c.fates)[fate];
+  const blocks = STANDING_FATES.map((fate) => ({ fate, lines: standingLines(items, fate) })).filter((b) => b.lines.length > 0);
+  if (blocks.length === 0) return <p className="text-sm text-fg-2">{far ? c.nothing_far : c.nothing}</p>;
   return (
     <div className="flex flex-col gap-3">
       {blocks.map(({ fate, lines }) => (
         <section key={fate} className={`rounded-xl border p-3 ${EDGE[fate]}`}>
-          <h4 className={`mb-1.5 text-xs font-semibold ${fate === "blocks" ? "text-red-700 dark:text-danger-400" : "text-fg-3"}`}>{closed ? c.still : c.fates[fate]}</h4>
+          <h4 className={`mb-1.5 text-xs font-semibold ${fate === "blocks" ? "text-red-700 dark:text-danger-400" : "text-fg-3"}`}>{titleOf(fate)}</h4>
           <ul className="flex flex-col divide-y divide-line">
             {lines.map((line) => (
               <Line key={line.phrase} line={line} incidentId={incident.id} links={links} />

@@ -184,7 +184,7 @@ export interface OrderNotice extends NoticeBase {
 
 /** Un pas du dispositif militaire ou de la clôture d'un incident (ADR 0042). */
 export const COMMAND_STEPS = [
-  "requested", "activated", "tactical_installed", "end_proposed", "ended",
+  "requested", "activated", "tactical_installed", "end_proposed", "ended", "handed_over",
   "closure_proposed", "closure_refused", "closed", "reopened",
 ] as const;
 export type CommandStep = (typeof COMMAND_STEPS)[number];

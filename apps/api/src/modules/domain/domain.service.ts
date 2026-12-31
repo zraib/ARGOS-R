@@ -1316,8 +1316,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return this.incidents.filter((i) => i.st !== "closed" && !i.archived && unitsNamedOn(i).includes(unitId)).map((i) => i.id);
   }
 
-  /** L'unité change d'incident : la fiche de celui-ci ne la nomme plus, sous-incidents compris. */
+  /** L'unité quitte l'incident : sa fiche ne la nomme plus, sous-incidents compris, et elle n'y est plus partagée avec les civils. */
   withdrawUnit(incidentId: string, unitId: string): void {
+    this.unshareMeans(incidentId, "unit", unitId);
     const inc = this.incidents.find((i) => i.id === incidentId);
     if (!inc || !unitsNamedOn(inc).includes(unitId)) return;
     for (const sheet of [inc, ...(inc.subIncidents ?? [])]) {

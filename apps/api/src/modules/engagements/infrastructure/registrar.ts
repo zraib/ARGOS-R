@@ -14,7 +14,7 @@
 
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleInit } from "@nestjs/common";
 import { demoDataEnabled } from "@/common/demo-data";
-import { CLOSED_REASON, ClosingService, type StandingEntry } from "@/modules/domain/closing.service";
+import { CLOSED_REASON, ClosingService, RETREAT_REASON, type StandingEntry } from "@/modules/domain/closing.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { RosterService } from "@/modules/roster/application/roster.service";
 import { demoEngagedAt } from "@/modules/roster/infrastructure/demo-roster";
@@ -76,9 +76,16 @@ export class EngagementsRegistrar implements OnModuleInit, OnApplicationBootstra
         const n = this.engagements.closeIncident(incidentId, CLOSED_REASON, by.username);
         if (n) this.logger.log(`${incidentId} clos : ${n} personne(s) et véhicule(s) rendus.`);
       },
+      retreat: {
+        standing: (incidentId) => lentTo(this.engagements.openOn(incidentId).filter(this.leaves)),
+        settle: (incidentId, by) => void this.engagements.closeIncident(incidentId, RETREAT_REASON, by.username, this.leaves),
+      },
     });
     this.domain.registerDemoUsage((kind, id) => kind === "incident" && this.engagements.documents(id));
   }
+
+  /** Prêtés par une unité ou un hôpital militaire, ils partent avec le PC FAR ; un site qui reste ouvert garde les siens (ADR 0063). */
+  private readonly leaves = (e: Engagement): boolean => (e.holderKind === "unit" || e.holderKind === "hospital") && this.domain.sideOf(e.holderKind, e.holderId) === "military";
 
   onApplicationBootstrap(): void {
     if (!demoDataEnabled()) {

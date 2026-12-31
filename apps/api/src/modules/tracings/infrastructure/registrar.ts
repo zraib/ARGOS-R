@@ -9,6 +9,10 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { ClosingService } from "@/modules/domain/closing.service";
 import { TracingsService } from "@/modules/tracings/application/tracings.service";
+import type { Tracing } from "@/modules/tracings/domain/tracings";
+
+/** Un tracé d'un PC militaire : le PC opérationnel ne le lèverait pas à sa place. */
+const military = (t: Tracing): boolean => t.desk !== "pco";
 
 @Injectable()
 export class TracingsRegistrar implements OnModuleInit {
@@ -25,9 +29,17 @@ export class TracingsRegistrar implements OnModuleInit {
           fate: t.state === "active" ? "stays" : "ends",
           id: t.id,
           label: t.name,
-          ...(t.state === "active" && t.desk !== "pco" ? { beforeFarEnds: true } : {}),
+          ...(t.state === "active" && military(t) ? { beforeFarEnds: true } : {}),
         })),
       settle: (incidentId) => void this.tracings.closeIncident(incidentId),
+      retreat: {
+        standing: (incidentId) =>
+          this.tracings
+            .pending(incidentId)
+            .filter(military)
+            .map((t) => ({ kind: t.state === "active" ? "tracing" : "planned_tracing", fate: t.state === "active" ? "blocks" : "ends", id: t.id, label: t.name })),
+        settle: (incidentId) => void this.tracings.closeIncident(incidentId, military),
+      },
     });
   }
 }

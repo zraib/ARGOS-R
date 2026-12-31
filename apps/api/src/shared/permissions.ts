@@ -422,10 +422,11 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     ...a(AMV, ["far_chef", "far_planification", "far_operations", "pct_chef", "pct_securite", "pct_operations", "pco_operations"]),
   },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
-  // d'un hôpital de campagne.
+  // d'un hôpital de campagne. Tant qu'aucun PC FAR ne conduit l'opération, avant
+  // lui ou après lui, le PC opérationnel le tient (ADR 0063).
   triage: {
-    admin: V, ...a(V, ["coia", "far_chef", "far_logistique", "pct_chef", "pct_logistique", "pco_operations", "resp_hospital", "resp_morgue", "resp_mobile_morgue"]),
-    ...a(AMV, ["pct_operations", "far_operations", "resp_field_hospital"]),
+    admin: V, ...a(V, ["coia", "far_chef", "far_logistique", "pct_chef", "pct_logistique", "resp_hospital", "resp_morgue", "resp_mobile_morgue"]),
+    ...a(AMV, ["pct_operations", "far_operations", "pco_operations", "resp_field_hospital"]),
   },
   ics: {
     admin: V, ...a(V, ["coia", "far_chef", "far_operations", "pct_securite", "pct_logistique", "wali", "pco_secretariat", "pco_operations"]),

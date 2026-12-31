@@ -189,8 +189,8 @@ export class TransportService {
   }
 
   /** L'opération est close : ce qui n'est pas parti ne partira pas ; ce qui roule arrive (ADR 0061). Rend combien. */
-  closeIncident(incidentId: string, reason: string, by: string): number {
-    const planned = this.pending(incidentId).filter((p) => p.movement.status === "planned");
+  closeIncident(incidentId: string, reason: string, by: string, only: (m: TransportRecord) => boolean = () => true): number {
+    const planned = this.pending(incidentId).filter((p) => p.movement.status === "planned" && only(p.movement));
     if (planned.length === 0) return 0;
     const ctx = { at: this.clock.now().toISOString(), actor: { username: by, name: this.directory.nameOf(by) } };
     this.commit(planned.reduce((state, p) => cancelMovement(state, p.movement.id, reason, ctx).state, this.state));

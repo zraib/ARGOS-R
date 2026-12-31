@@ -12,6 +12,9 @@
 // Le domaine ne connaît ni les ordres, ni les demandes, ni les convois : chaque
 // module vient dire ce que l'opération tient chez lui et ce qu'il en fait à la
 // clôture (`register`), comme pour la suppression d'un incident.
+//
+// Le PC FAR qui se retire pose la même question, pour les seuls militaires, et
+// l'opération peut continuer sans lui (ADR 0063) : c'est la portée `far`.
 // ============================================================================
 
 import { Injectable, Logger } from "@nestjs/common";
@@ -61,20 +64,29 @@ export interface StandingEntry extends StandingItem {
   militaryOnly?: boolean;
 }
 
+/** Ce qui se termine : l'opération entière, ou la part qu'y tient le PC FAR. */
+export const STANDING_SCOPES = ["operation", "far"] as const;
+export type StandingScope = (typeof STANDING_SCOPES)[number];
+
 /** Celui qui clôt. */
 export interface ClosingActor {
   username: string;
 }
 
-/** La part d'un module dans une opération qui se ferme. */
-export interface ClosingPart {
+/** Ce qu'un module tient, et ce qu'il en rend une fois la décision prise. */
+export interface ClosingShare {
   standing(incidentId: string): StandingEntry[] | Promise<StandingEntry[]>;
-  /** L'incident vient d'être clos : rendre ce que la clôture termine. */
   settle?(incidentId: string, by: ClosingActor): void | Promise<void>;
+}
+
+/** La part d'un module dans une opération qui se ferme, et dans le retrait du PC FAR qui la conduisait. */
+export interface ClosingPart extends ClosingShare {
+  retreat?: ClosingShare;
 }
 
 /** Ce que lisent les unités, les demandeurs et les convois : pourquoi leur tâche s'arrête. */
 export const CLOSED_REASON = "Opération close.";
+export const RETREAT_REASON = "Le PC FAR s'est retiré.";
 
 const FATE_ORDER = new Map(STANDING_FATES.map((f, i) => [f, i]));
 const KIND_ORDER = new Map(STANDING_KINDS.map((k, i) => [k, i]));
@@ -88,26 +100,30 @@ export class ClosingService {
     this.parts.push({ name, part });
   }
 
-  async standing(incidentId: string): Promise<StandingEntry[]> {
-    const all = await Promise.all(this.parts.map(({ part }) => part.standing(incidentId)));
+  private shares(scope: StandingScope): { name: string; share: ClosingShare }[] {
+    return this.parts.flatMap(({ name, part }) => (scope === "operation" ? { name, share: part } : part.retreat ? { name, share: part.retreat } : []));
+  }
+
+  async standing(incidentId: string, scope: StandingScope = "operation"): Promise<StandingEntry[]> {
+    const all = await Promise.all(this.shares(scope).map(({ share }) => share.standing(incidentId)));
     return all
       .flat()
       .sort((a, b) => FATE_ORDER.get(a.fate)! - FATE_ORDER.get(b.fate)! || KIND_ORDER.get(a.kind)! - KIND_ORDER.get(b.kind)! || a.label.localeCompare(b.label, "fr"));
   }
 
-  /** La même liste, telle que ce lecteur a le droit de la connaître. */
-  async read(incidentId: string, reader: MeansReader): Promise<StandingItem[]> {
-    const seen = (await this.standing(incidentId)).filter((e) => !reader.civil || (!e.militaryOnly && (e.means ?? []).every((m) => reader.sees(m.kind, m.id))));
+  /** Une liste, telle que ce lecteur a le droit de la connaître. */
+  present(entries: readonly StandingEntry[], reader: MeansReader): StandingItem[] {
+    const seen = entries.filter((e) => !reader.civil || (!e.militaryOnly && (e.means ?? []).every((m) => reader.sees(m.kind, m.id))));
     return seen.map(({ means: _means, militaryOnly: _side, label, ...item }) => ({ ...item, label: reader.mask(label) }));
   }
 
-  /** La clôture est déjà enregistrée : la part d'un module qui échoue se signale, et n'empêche pas les autres. */
-  async settle(incidentId: string, by: ClosingActor): Promise<void> {
-    for (const { name, part } of this.parts) {
+  /** La décision est déjà enregistrée : la part d'un module qui échoue se signale, et n'empêche pas les autres. */
+  async settle(incidentId: string, by: ClosingActor, scope: StandingScope = "operation"): Promise<void> {
+    for (const { name, share } of this.shares(scope)) {
       try {
-        await part.settle?.(incidentId, by);
+        await share.settle?.(incidentId, by);
       } catch (e) {
-        this.logger.error(`${incidentId} clos, mais ${name} n'a pas tout rendu : ${(e as Error).message}`);
+        this.logger.error(`${incidentId} (${scope}) : la décision est prise, mais ${name} n'a pas tout rendu : ${(e as Error).message}`);
       }
     }
   }

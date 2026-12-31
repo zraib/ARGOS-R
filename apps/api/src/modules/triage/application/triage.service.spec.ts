@@ -27,6 +27,7 @@ const reader = (username: string, patch: Partial<TriageReader> = {}): TriageRead
   civil: false,
   reaches: (id) => id === "INC-1",
   sees: () => true,
+  leads: () => true,
   ...patch,
 });
 /** L'équipe opérations du PC tactique de l'incident INC-1. */

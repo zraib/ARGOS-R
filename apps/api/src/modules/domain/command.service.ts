@@ -28,6 +28,7 @@ import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import type { CommandStep } from "@/modules/realtime/realtime.service";
 import { FAR_ROLES, PCT_ROLES, REGIONAL_ROLES, type ResponsibilityKind } from "@/shared/responsibilities";
+import type { MeansKind } from "@/shared/sides";
 import type { Role } from "@/shared/permissions";
 
 // ============================================================================
@@ -87,6 +88,18 @@ function rule<T>(fn: () => T): T {
   }
 }
 
+type Entity = { kind: ResponsibilityKind; id: string };
+
+/** Ceux qui ont mis quelque chose dans l'opération : unités, sites, parcs qui ont prêté du matériel. */
+const lenders = (standing: readonly StandingEntry[]): Entity[] => standing.flatMap((e) => [...(e.kind === "equipment" ? [{ kind: "equipment" as const, id: e.id }] : []), ...(e.means ?? [])]);
+
+/** Ceux que la fiche de l'incident nomme, sous-incidents compris. */
+const namedOn = (inc: Incident): Entity[] => [
+  ...unitsNamedOn(inc).map((id) => ({ kind: "unit" as const, id })),
+  ...[inc, ...(inc.subIncidents ?? [])].flatMap((s) => s.responders?.hospitals ?? []).map((id) => ({ kind: "hospital" as const, id })),
+  ...(inc.responders?.morgues ?? []).map((id) => ({ kind: "morgue" as const, id })),
+];
+
 const blesses = (n: number) => `${n} blessé${n > 1 ? "s" : ""}`;
 
 /** Les blessés qui empêchent de clore, dits comme on les dirait au téléphone ; vide si plus personne n'attend. */
@@ -107,9 +120,11 @@ export class CommandService {
     private readonly closing: ClosingService,
   ) {
     // Un site ouvert pour l'opération reste ouvert après elle : c'est son responsable qui le ferme, une fois vide.
+    const sites = (id: string): StandingEntry[] =>
+      this.domain.sitesServing(id).map(({ kind, id, nom, people }) => ({ kind, fate: "stays", id, label: nom, count: people, means: [{ kind, id }] }));
     this.closing.register("les sites", {
-      standing: (id) =>
-        this.domain.sitesServing(id).map(({ kind, id, nom, people }) => ({ kind, fate: "stays", id, label: nom, count: people, means: [{ kind, id }] })),
+      standing: sites,
+      retreat: { standing: (id) => sites(id).filter((e) => this.domain.sideOf(e.kind as MeansKind, e.id) === "military") },
     });
     // Un officier déployé, redéployé ou retiré par un autre chemin (la fiche,
     // la carte, une suppression) : la composition des postes le suit.
@@ -189,18 +204,19 @@ export class CommandService {
   }
 
   /**
-   * Le COIA met fin au PC FAR : ses officiers et ceux du PC tactique quittent
-   * l'opération. Une fois celle-ci close, plus aucun PC FAR ne viendra : ce que
-   * lui seul peut régler (lever un barrage) l'est donc avant.
+   * Le COIA met fin au PC FAR : ses officiers, ceux du PC tactique et les unités
+   * militaires quittent l'opération. Elle continue sous le PC opérationnel, qui
+   * reprend le tri ; ce que lui ne peut pas faire (lever un barrage militaire)
+   * l'est donc avant (ADR 0063).
    */
   async end(id: string, actor: CommandActor, note?: string): Promise<Incident> {
     const inc = this.incident(id);
     const a = this.act(actor, note);
     rule(() => endFar(inc, a));
-    // Activé pour cet incident, il quitte aussi ceux qu'il conduisait en plus.
-    const led = inc.command?.far?.leadId ? [] : this.ledBy(id);
-    for (const over of [inc, ...led].filter((i) => i.st === "closed")) {
-      const left = (await this.closing.standing(over.id)).filter((e) => e.beforeFarEnds);
+    const held = await this.leaving(inc);
+    const led = held.map((h) => h.over).filter((i) => i !== inc);
+    for (const { over, standing } of held) {
+      const left = standing.filter((e) => e.fate === "blocks");
       if (left.length > 0) throw new ConflictException(`${over.id} : avant de se retirer, le PC FAR ou le PC tactique lève ${left.map((e) => `« ${e.label} »`).join(", ")}. Personne ne pourrait le faire après eux.`);
     }
     const command = rule(() => endFar(inc, a));
@@ -216,8 +232,27 @@ export class CommandService {
         }
       }
     }
-    this.tell(leaving, inc, "ended", a);
+    for (const { over, standing } of held) {
+      // Close, l'opération n'a plus rien à reprendre ; en cours, elle revient aux civils de la région.
+      const heirs = over.st === "closed" ? [] : this.partners(over);
+      this.tell(heirs, over, "handed_over", a);
+      if (over === inc) this.tell(leaving.filter((m) => !heirs.includes(m)), over, "ended", a);
+      this.tellResponsables(lenders(standing.filter((e) => e.fate === "ends")), over, "ended", a, [...leaving, ...heirs]);
+      await this.closing.settle(over.id, actor, "far");
+    }
     return this.incident(id);
+  }
+
+  /** Ce que tient encore un PC FAR qui se retirerait : ici, et dans les opérations qu'il conduit en plus, nommées. */
+  async heldByFar(id: string): Promise<StandingEntry[]> {
+    const held = await this.leaving(this.incident(id));
+    return held.flatMap(({ over, standing }) => (over.id === id ? standing : standing.map((e) => ({ ...e, label: [e.label, over.id].filter(Boolean).join(" · ") }))));
+  }
+
+  /** Activé pour cet incident, un PC FAR quitte aussi ceux qu'il conduit en plus. */
+  private leaving(inc: Incident): Promise<{ over: Incident; standing: StandingEntry[] }[]> {
+    const led = inc.command?.far?.leadId ? [] : this.ledBy(inc.id);
+    return Promise.all([inc, ...led].map(async (over) => ({ over, standing: await this.closing.standing(over.id, "far") })));
   }
 
   /** Le terrain est dit terminé : par le PC tactique, le PC FAR, le PC opérationnel ou le Ministère de l'Intérieur. */
@@ -257,7 +292,7 @@ export class CommandService {
     this.record(inc, { closure, st: "closed" }, `Incident clos — validé par ${a.byName}`, "bg-rdia-500");
     const command = [...this.farOf(inc), ...this.tacticalOf(inc), ...this.partners(inc), ...this.byRole(["coia"])];
     this.tell(command, inc, "closed", a);
-    this.tellResponsables(standing, inc, "closed", a, command);
+    this.tellResponsables([...lenders(standing), ...namedOn(inc)], inc, "closed", a, command);
     await this.closing.settle(id, actor);
     return this.incident(id);
   }
@@ -360,18 +395,10 @@ export class CommandService {
   }
 
   /**
-   * Les responsables de tout ce qui sert l'opération : unités, établissements,
-   * abris, morgues, parcs qui ont prêté du matériel. Un compte prévenu à un
-   * autre titre (`except`) ne l'est pas deux fois.
+   * Les responsables de ces entités. Un compte prévenu à un autre titre
+   * (`except`) ne l'est pas deux fois.
    */
-  private tellResponsables(standing: readonly StandingEntry[], inc: Incident, step: CommandStep, a: CommandAct, except: readonly string[]): void {
-    const entities: { kind: ResponsibilityKind; id: string }[] = [
-      ...standing.flatMap((e) => (e.kind === "equipment" ? [{ kind: "equipment" as const, id: e.id }] : [])),
-      ...standing.flatMap((e) => e.means ?? []),
-      ...unitsNamedOn(inc).map((id) => ({ kind: "unit" as const, id })),
-      ...[inc, ...(inc.subIncidents ?? [])].flatMap((s) => s.responders?.hospitals ?? []).map((id) => ({ kind: "hospital" as const, id })),
-      ...(inc.responders?.morgues ?? []).map((id) => ({ kind: "morgue" as const, id })),
-    ];
+  private tellResponsables(entities: readonly Entity[], inc: Incident, step: CommandStep, a: CommandAct, except: readonly string[]): void {
     const known = new Set(except.map((m) => m.toLowerCase()));
     const holds = new Map<string, Set<string>>();
     for (const { kind, id } of entities) {
