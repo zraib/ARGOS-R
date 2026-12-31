@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Modal } from "@/components/ui/Modal";
+import { ComposerModal, ComposerStep, ComposerSummary, SelectField, TextField } from "@/components/console";
+import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { nearestIncident } from "@/lib/posts";
 import { tpl } from "@/lib/i18n/format";
@@ -13,9 +14,6 @@ import { postKindLabel } from "@/components/map/PostToolbox";
 // la plus proche est proposée. Poser un PC ou une cellule déploie son compte
 // sur l'opération : la modale le dit avant que l'opérateur ne confirme.
 // ============================================================================
-
-const labelCls = "mb-1 block text-xs font-medium text-fg-2";
-const fieldCls = "input-champ text-sm";
 
 export function PlacePostModal() {
   const t = useDict();
@@ -30,84 +28,73 @@ export function PlacePostModal() {
   const [incidentId, setIncidentId] = useState("");
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
 
   // À chaque nouveau point lâché : l'opération la plus proche, rien d'autre.
   useEffect(() => {
     if (!pending) return;
     setIncidentId(nearestIncident(pending.ll, incidents)?.id ?? "");
     setLabel("");
+    setErreur(null);
   }, [pending, incidents]);
 
   if (!pending) return null;
 
   const actives = incidents.filter((i) => !i.archived);
-  const canPlace = !!incidentId && !busy;
   // Un compte déjà déployé ailleurs quittera cette opération-là : dit noir sur blanc.
   const from = pending.matricule ? deployable.find((a) => a.matricule === pending.matricule)?.currentIncidentId : null;
   const note = pending.matricule ? (from && from !== incidentId ? tpl(t.post_redeploy_note, { from }) : t.post_deploy_note) : null;
 
   const submit = async () => {
-    if (!canPlace) return;
     setBusy(true);
+    setErreur(null);
     try {
       await createPost(incidentId, { kind: pending.kind, ll: pending.ll, label: label.trim() || undefined, entityId: pending.entityId, matricule: pending.matricule });
       showToast(t.post_placed);
       setPending(null);
     } catch (err: unknown) {
-      showToast(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) }));
+      setErreur(tpl(t.toast_fail_why, { v: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy(false);
     }
   };
 
+  const chosen = actives.find((i) => i.id === incidentId);
   return (
-    <Modal open title={tpl(m.carte.post_place_named, { titre: t.post_place_title, poste: postKindLabel(pending.kind, t, m) })} onClose={() => setPending(null)} size="md">
-      <div className="flex flex-col gap-4">
-        <div>
-          <div className={labelCls}>{t.post_picked}</div>
-          <div dir="auto" className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-left text-sm font-medium text-fg rtl:text-right">{pending.title}</div>
-        </div>
-
-        <div>
-          <label className={labelCls} htmlFor="poste-operation">{t.post_incident}</label>
-          {actives.length === 0 ? (
-            <p role="alert" className="text-xs text-red-700 dark:text-danger-400">{t.post_no_incident}</p>
-          ) : (
-            <select id="poste-operation" className={fieldCls} value={incidentId} onChange={(e) => setIncidentId(e.target.value)}>
-              <option value="">—</option>
-              {actives.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.id} · {i.titre}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-
+    <ComposerModal
+      title={tpl(m.carte.post_place_named, { titre: t.post_place_title, poste: postKindLabel(pending.kind, t, m) })}
+      eyebrow={m.fenetres.eb.post}
+      size="xl"
+      onClose={() => setPending(null)}
+      onSubmit={() => void submit()}
+      submitLabel={t.post_place}
+      submitIcon={UI_ICONS.target}
+      busy={busy}
+      error={erreur}
+      checks={[{ key: "incident", label: m.fenetres.ck.incident, ok: !!chosen }]}
+      preview={
+        <ComposerSummary
+          title={label.trim() || pending.title}
+          facts={[
+            { label: t.post_picked, value: <span dir="auto">{pending.title}</span> },
+            { label: t.post_incident, value: chosen ? <span dir="auto">{chosen.titre}</span> : "—" },
+            // Latitude puis longitude, en chiffres : l'ordre ne se retourne pas en arabe.
+            { label: t.post_coords, value: <span dir="ltr" className="font-mono text-xs">{`${pending.ll[1].toFixed(5)}, ${pending.ll[0].toFixed(5)}`}</span> },
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} title={t.post_incident} hint={m.fenetres.hint.post} done={!!chosen}>
+        {actives.length === 0 ? (
+          <p role="alert" className="text-xs text-red-700 dark:text-danger-400">{t.post_no_incident}</p>
+        ) : (
+          <SelectField hideLabel label={t.post_incident} value={incidentId} onChange={setIncidentId} options={actives.map((i) => ({ value: i.id, label: `${i.id} · ${i.titre}` }))} />
+        )}
         {note && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-400">{note}</p>}
-
-        <div>
-          <label className={labelCls} htmlFor="poste-libelle">{t.post_label}</label>
-          <input id="poste-libelle" className={fieldCls} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} />
-        </div>
-
-        <div>
-          <div className={labelCls}>{t.post_coords}</div>
-          {/* Latitude puis longitude, en chiffres : l'ordre ne se retourne pas en arabe. */}
-          <div dir="ltr" className="rounded-lg border border-line bg-surface-2 px-4 py-2.5 font-mono text-sm tabular-nums text-fg-2 rtl:text-right">
-            {pending.ll[1].toFixed(5)}, {pending.ll[0].toFixed(5)}
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 border-t border-line pt-3">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-11" onClick={() => setPending(null)}>
-            {t.cancel}
-          </button>
-          <button type="button" className="btn-primaire text-sm max-lg:min-h-11" onClick={() => void submit()} disabled={!canPlace}>
-            {busy ? "…" : t.post_place}
-          </button>
-        </div>
-      </div>
-    </Modal>
+      </ComposerStep>
+      <ComposerStep index={2} last title={m.fenetres.step.label} optional={m.console.compose.optional} done={!!label.trim()}>
+        <TextField label={t.post_label} value={label} maxLength={60} onChange={setLabel} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

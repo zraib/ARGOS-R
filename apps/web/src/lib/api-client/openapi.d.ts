@@ -6381,9 +6381,10 @@ export interface components {
         UpdateTrackerDto: {
             /** @description Nom d'usage affiché sur la carte. */
             label?: string;
-            target?: components["schemas"]["TrackerTargetDto"];
-            /** @description Opération d'engagement. */
-            incidentId?: string;
+            /** @description Moyen équipé ; null le détache. */
+            target?: components["schemas"]["TrackerTargetDto"] | null;
+            /** @description Opération d'engagement ; null l'en retire. */
+            incidentId?: string | null;
             /** @description Retirer du service sans effacer l'historique. */
             archived?: boolean;
         };

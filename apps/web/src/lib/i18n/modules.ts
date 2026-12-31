@@ -33,6 +33,7 @@ import type { PointsDict } from "@/lib/i18n/areas/points.fr";
 import type { StockDict } from "@/lib/i18n/areas/stock.fr";
 import type { CommuniquesDict } from "@/lib/i18n/areas/communiques.fr";
 import type { TracesDict } from "@/lib/i18n/areas/traces.fr";
+import type { FenetresDict } from "@/lib/i18n/areas/fenetres.fr";
 import type { EvacuationDict } from "@/lib/i18n/areas/evacuation.fr";
 import type { ChaineDict } from "@/lib/i18n/areas/chaine.fr";
 import type { CommsDict } from "@/lib/i18n/areas/comms.fr";
@@ -536,7 +537,6 @@ export interface ModulesDict {
     activate: string;
     deactivate: string;
     delete: string;
-    confirm_delete: string;
     activate_hint: string;
     admin_activated: string;
     you: string;
@@ -547,8 +547,6 @@ export interface ModulesDict {
     created_toast: string;
     deleted_toast: string;
     activated_toast: string;
-    need_role: string;
-    need_assignment: string;
     assignment: string;
     assignment_hint: string;
     assignment_none: string;
@@ -559,7 +557,6 @@ export interface ModulesDict {
     civil_no_grade: string;
     entity_missing: string;
     responsibility: Record<ResponsibilityKind, string>;
-    need_fields: string;
     dup_matricule: string;
     role_features_title: string;
     role_features_hint: string;
@@ -879,6 +876,7 @@ export interface ModulesDict {
   points: PointsDict;
   communiques: CommuniquesDict;
   traces: TracesDict;
+  fenetres: FenetresDict;
   stock: StockDict;
   evacuation: EvacuationDict;
   chaine: ChaineDict;

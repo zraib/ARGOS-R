@@ -98,7 +98,7 @@ export function AdmitBodyModal({ site, onClose, onDone }: { site: MorgueSite; on
           <input id={`${uid}-found`} dir="auto" className={COMPOSE_INPUT} placeholder={m.resp.g_found_at_ph} value={foundAt} onChange={(e) => setFoundAt(e.target.value)} />
         </div>
       </ComposerStep>
-      <ComposerStep index={2} last title={b.step_seen} hint={b.step_seen_hint} done={sex !== "unknown" || ageRange.trim() !== ""}>
+      <ComposerStep index={2} last title={b.step_seen} hint={b.step_seen_hint} optional={m.console.compose.optional} done={sex !== "unknown" || ageRange.trim() !== ""}>
         <ChoiceTiles<Sex>
           label={m.resp.g_sex}
           compact

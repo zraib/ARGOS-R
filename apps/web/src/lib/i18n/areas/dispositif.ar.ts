@@ -127,7 +127,7 @@ export const DISPOSITIF_AR: DispositifDict = {
       done: "أُعيد فتح الحادث.",
     },
   },
-  about: { incident: "الحادث", region: "الجهة", last: "الاقتراح", check_note: "كتابة السبب", step_effect: "ما الذي سيحدث", optional: "اختياري" },
+  about: { incident: "الحادث", region: "الجهة", last: "الاقتراح", check_note: "كتابة السبب", step_effect: "ما الذي سيحدث", },
 
   activate: {
     title: "تفعيل مركز قيادة للقوات المسلحة الملكية",

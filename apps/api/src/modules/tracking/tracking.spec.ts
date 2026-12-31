@@ -284,6 +284,18 @@ describe("N-2 — traceurs FMC920", () => {
       await base().patch(`/api/tracking/trackers/trk-${IMEI}`).set(auth()).send({ archived: false }).expect(200);
     });
 
+    it("un moyen et une opération se détachent du traceur, sans toucher au reste", async () => {
+      const url = `/api/tracking/trackers/trk-${IMEI}`;
+      const target = { kind: "unit", id: "U3" };
+      await base().patch(url).set(auth()).send({ target, incidentId: "INC-2612" }).expect(200);
+      // Une clé absente garde la valeur ; `null` la retire.
+      const garde = (await base().patch(url).set(auth()).send({ label: "Ambulance 04" }).expect(200)).body;
+      expect(garde).toMatchObject({ target, incidentId: "INC-2612" });
+      const libre = (await base().patch(url).set(auth()).send({ target: null, incidentId: null }).expect(200)).body;
+      expect(libre).toMatchObject({ label: "Ambulance 04", target: null, incidentId: null });
+      await base().patch(url).set(auth()).send({ target }).expect(200);
+    });
+
     it("une trame au CRC faux est refusée, sans accusé — le boîtier retransmettra", async () => {
       const s = await ouvrir(port);
       await echange(s, imeiFrame(IMEI));

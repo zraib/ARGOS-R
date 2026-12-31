@@ -215,7 +215,7 @@ export const ANTICIPATION_EN: AnticipationDict = {
     zone_ph: "Region, province or \"National\"",
     version_label: "Version",
     version_ph: "v1.0",
-    note_label: "Note (optional)",
+    note_label: "Note",
     note_ph: "Purpose, document reference, lead service",
     status_label: "Status when registered",
     status_hint: "A plan that is already approved is registered as in force.",

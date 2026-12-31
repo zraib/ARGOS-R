@@ -34,7 +34,8 @@ export const COMPOSE_INPUT = "input-champ text-base md:text-sm";
 // Mise en page
 // ---------------------------------------------------------------------------
 
-export function Composer({ eyebrow, children, aside }: { eyebrow: string; children: ReactNode; aside: ReactNode }) {
+/** `steps={false}` : une fiche qui se lit, en sections, sans rail ni numéros. */
+export function Composer({ eyebrow, children, aside, steps = true }: { eyebrow: string; children: ReactNode; aside: ReactNode; steps?: boolean }) {
   return (
     <div className="flex flex-col gap-5">
       <p className="surtitre flex items-center gap-2">
@@ -42,7 +43,7 @@ export function Composer({ eyebrow, children, aside }: { eyebrow: string; childr
         {eyebrow}
       </p>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
-        <ol className="flex min-w-0 flex-col">{children}</ol>
+        {steps ? <ol className="flex min-w-0 flex-col">{children}</ol> : <div className="flex min-w-0 flex-col gap-6">{children}</div>}
         <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-0 lg:self-start">{aside}</aside>
       </div>
     </div>
@@ -221,8 +222,11 @@ export function Stepper({
   max = 100000,
   step = 1,
   presets,
+  hideLabel = false,
 }: {
   label: string;
+  /** Le titre de l'étape dit déjà le libellé. */
+  hideLabel?: boolean;
   value: number;
   onChange: (v: number) => void;
   min?: number;
@@ -238,7 +242,7 @@ export function Stepper({
     "flex w-11 shrink-0 items-center justify-center text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent";
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className={COMPOSE_LABEL}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : COMPOSE_LABEL}>
         {label}
       </label>
       <div className="flex h-11 items-stretch overflow-hidden rounded-lg border border-line-strong bg-surface-2 focus-within:border-sec">

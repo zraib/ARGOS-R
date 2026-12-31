@@ -8,13 +8,10 @@
 // ============================================================================
 
 import { useId, useMemo, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
-import { UI_ICONS } from "@/lib/icons";
+import { useArgos, useModules } from "@/lib/store";
+import { ComposerModal, ComposerStep, ComposerSummary, TextField } from "@/components/console";
 import type { DamageAssessment } from "@/lib/damage";
-import { FIELD, FieldError, LABEL } from "@/app/administration/_parts/AdminUI";
-import { EvaluationFields, draftReady, type EvaluationDraft } from "./EvaluationFields";
+import { EvaluationFields, EvaluationNote, draftReady, evaluated, useEvaluationFacts, type EvaluationDraft } from "./EvaluationFields";
 import { failureText } from "./failure";
 
 /** Bornes du serveur (`DAMAGE_LIMITS`). */
@@ -31,8 +28,8 @@ function distinct(values: string[]): string[] {
 export function NewAssessmentModal({ open, onClose, known }: { open: boolean; onClose: () => void; known: DamageAssessment[] }) {
   const m = useModules();
   const c = m.conduite.damage;
-  const t = useDict();
   const id = useId();
+  const facts = useEvaluationFacts();
   const recordDamage = useArgos((s) => s.recordDamage);
   const showToast = useArgos((s) => s.showToast);
   const [building, setBuilding] = useState("");
@@ -44,14 +41,7 @@ export function NewAssessmentModal({ open, onClose, known }: { open: boolean; on
   const zones = useMemo(() => distinct(known.map((d) => d.zone)), [known]);
   const ok = !!(building.trim() && zone.trim()) && draftReady(draft);
 
-  const fermer = () => {
-    if (busy) return;
-    setErreur(null);
-    onClose();
-  };
-
-  const enregistrer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const enregistrer = async () => {
     if (!ok || busy || !draftReady(draft)) return;
     setBusy(true);
     setErreur(null);
@@ -74,58 +64,43 @@ export function NewAssessmentModal({ open, onClose, known }: { open: boolean; on
     onClose();
   };
 
+  const placed = !!(building.trim() && zone.trim());
   return (
-    <Modal open={open} title={c.new_assessment} onClose={fermer} size="sm">
-      <form className="flex flex-col gap-3" onSubmit={(e) => void enregistrer(e)} noValidate>
-        <div>
-          <label htmlFor={`${id}-batiment`} className={LABEL}>{c.building_label}</label>
-          <input
-            id={`${id}-batiment`}
-            dir="auto"
-            className={FIELD}
-            list={`${id}-batiments`}
-            value={building}
-            maxLength={BUILDING_MAX}
-            placeholder={c.building_ph}
-            onChange={(e) => setBuilding(e.target.value)}
-            autoFocus
-          />
-          <datalist id={`${id}-batiments`}>
-            {buildings.map((b) => (
-              <option key={b} value={b} />
-            ))}
-          </datalist>
-        </div>
-        <div>
-          <label htmlFor={`${id}-lieu`} className={LABEL}>{c.zone_label}</label>
-          <input
-            id={`${id}-lieu`}
-            dir="auto"
-            className={FIELD}
-            list={`${id}-lieux`}
-            value={zone}
-            maxLength={ZONE_MAX}
-            placeholder={c.zone_ph}
-            onChange={(e) => setZone(e.target.value)}
-          />
-          <datalist id={`${id}-lieux`}>
-            {zones.map((z) => (
-              <option key={z} value={z} />
-            ))}
-          </datalist>
-        </div>
-        <EvaluationFields id={id} value={draft} onChange={setDraft} />
-        {erreur && <FieldError>{erreur}</FieldError>}
-        <div className="mt-1 flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-            {t.cancel}
-          </button>
-          <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={!ok || busy} aria-busy={busy}>
-            <Icon path={UI_ICONS.check} size={14} />
-            {c.submit_new}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <ComposerModal
+      open={open}
+      title={c.new_assessment}
+      eyebrow={m.fenetres.eb.damage}
+      onClose={() => { setErreur(null); onClose(); }}
+      onSubmit={() => void enregistrer()}
+      submitLabel={c.submit_new}
+      busy={busy}
+      error={erreur}
+      checks={[
+        { key: "place", label: m.fenetres.ck.building, ok: placed },
+        { key: "grade", label: m.fenetres.ck.evaluated, ok: evaluated(draft) },
+      ]}
+      preview={<ComposerSummary title={building.trim() || c.building_label} facts={[{ label: c.zone_label, value: <span dir="auto">{zone.trim() || "—"}</span> }, ...facts(draft)]} />}
+    >
+      <ComposerStep index={1} title={m.fenetres.step.building} hint={m.fenetres.hint.building} done={placed}>
+        <TextField label={c.building_label} list={`${id}-batiments`} value={building} maxLength={BUILDING_MAX} placeholder={c.building_ph} onChange={setBuilding} />
+        <datalist id={`${id}-batiments`}>
+          {buildings.map((b) => (
+            <option key={b} value={b} />
+          ))}
+        </datalist>
+        <TextField label={c.zone_label} list={`${id}-lieux`} value={zone} maxLength={ZONE_MAX} placeholder={c.zone_ph} onChange={setZone} />
+        <datalist id={`${id}-lieux`}>
+          {zones.map((z) => (
+            <option key={z} value={z} />
+          ))}
+        </datalist>
+      </ComposerStep>
+      <ComposerStep index={2} title={m.fenetres.step.evaluation} done={evaluated(draft)}>
+        <EvaluationFields value={draft} onChange={setDraft} />
+      </ComposerStep>
+      <ComposerStep index={3} last title={m.fenetres.step.observation} optional={m.console.compose.optional} done={!!draft.note.trim()}>
+        <EvaluationNote value={draft} onChange={setDraft} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

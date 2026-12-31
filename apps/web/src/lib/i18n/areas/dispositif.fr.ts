@@ -133,7 +133,7 @@ export const DISPOSITIF_FR = {
     },
   },
   /** Ce que la fenêtre d'un geste dit de l'incident. */
-  about: { incident: "Incident", region: "Région", last: "Proposition", check_note: "Écrire le motif", step_effect: "Ce qui va se passer", optional: "Facultatif" },
+  about: { incident: "Incident", region: "Région", last: "Proposition", check_note: "Écrire le motif", step_effect: "Ce qui va se passer", },
 
   activate: {
     title: "Activer un PC FAR",

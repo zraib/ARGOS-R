@@ -275,7 +275,7 @@ export function WhatIfPageShell() {
           q={qPicker}
           setQ={setQPicker}
           lang={lang}
-          selectedId={selectedId}
+          selected={incident}
         />
       )}
     </div>

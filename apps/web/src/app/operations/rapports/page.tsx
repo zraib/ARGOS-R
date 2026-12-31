@@ -11,7 +11,7 @@ import { StatTile } from "@/components/ui/StatTile";
 import { Pill, type Tone } from "@/components/ui/Pill";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
+import { ComposerSummary, RecordModal, RecordSection } from "@/components/console";
 import { SearchBox } from "@/components/ui/SearchBox";
 import { Segmented } from "@/components/ui/Segmented";
 import { Table, TR, TD, TD_MUTED, TD_STRONG } from "@/components/ui/Table";
@@ -381,48 +381,52 @@ function Rapports() {
       )}
 
       {opened && (
-        <Modal open title={`${sitrepRef(opened)} — ${opened.nom}`} onClose={() => setOpenId(null)} size="md">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Pill tone={STATE[opened.state].tone} label={m.reports[STATE[opened.state].key]} />
-              <Pill tone="gray" label={kindLabel(opened.entityKind)} />
-            </div>
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-[13px]">
-              <Champ label={m.reports.col_published} value={sitrepPublished(opened)} />
-              <Champ label={m.common.author} value={opened.byName} />
-              <Champ label={m.reports.col_needs} value={opened.needs || "—"} wide donnee />
-              <Champ label={m.reports.col_next} value={opened.nextPoint || "—"} wide donnee />
-            </dl>
-            {opened.snapshot && Object.keys(opened.snapshot).length > 0 && (
-              <section aria-labelledby={`${id}-chiffres`} className="border-t border-line pt-4">
-                <h3 id={`${id}-chiffres`} className="surtitre mb-2">{c.figures}</h3>
-                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {Object.entries(opened.snapshot).map(([key, value]) => (
-                    // Le chiffre se lit au-dessus de son libellé, mais le libellé le précède dans le document.
-                    <div key={key} className="flex flex-col-reverse justify-end gap-0.5 rounded-xl border border-line bg-surface-2 px-3 py-2">
-                      <dt className="text-xs leading-tight text-fg-2">{(c.snap as Record<string, string>)[key] ?? key}</dt>
-                      <dd className="text-xl font-semibold leading-tight tabular-nums text-fg">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
-            <div className="flex justify-end">
-              <button className="btn-secondaire text-sm" onClick={() => setOpenId(null)}>{t.cp_close}</button>
-            </div>
-          </div>
-        </Modal>
+        <RecordModal
+          title={`${sitrepRef(opened)} — ${opened.nom}`}
+          eyebrow={m.fenetres.eb.sitrep}
+          onClose={() => setOpenId(null)}
+          summary={
+            <ComposerSummary
+              code={sitrepRef(opened)}
+              title={opened.nom}
+              marks={
+                <>
+                  <Pill tone={STATE[opened.state].tone} label={m.reports[STATE[opened.state].key]} size="sm" />
+                  <Pill tone="gray" label={kindLabel(opened.entityKind)} size="sm" />
+                </>
+              }
+              facts={[
+                { label: m.reports.col_published, value: sitrepPublished(opened) },
+                { label: m.common.author, value: <span dir="auto">{opened.byName}</span> },
+              ]}
+            />
+          }
+        >
+          {(
+            [
+              [m.reports.col_needs, opened.needs],
+              [m.reports.col_next, opened.nextPoint],
+            ] as const
+          ).map(([title, text]) => (
+            <RecordSection key={title} title={title}>
+              <p dir="auto" className={`whitespace-pre-line break-words text-sm leading-relaxed [text-align:match-parent] ${text ? "text-fg" : "text-fg-3"}`}>{text || "—"}</p>
+            </RecordSection>
+          ))}
+          {opened.snapshot && Object.keys(opened.snapshot).length > 0 && (
+            <RecordSection title={c.figures}>
+              <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {Object.entries(opened.snapshot).map(([key, value]) => (
+                  // Le chiffre se lit au-dessus de son libellé, mais le libellé le précède dans le document.
+                  <div key={key} className="flex flex-col-reverse justify-end gap-0.5 rounded-xl border border-line bg-surface-2 px-3 py-2">
+                    <dt className="text-xs leading-tight text-fg-2">{(c.snap as Record<string, string>)[key] ?? key}</dt>
+                    <dd className="text-xl font-semibold leading-tight tabular-nums text-fg">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </RecordSection>
+          )}
+        </RecordModal>
       )}
-    </div>
-  );
-}
-
-/** Couple libellé/valeur d'une fiche. `donnee` marque un texte saisi, qui garde son sens d'écriture. */
-function Champ({ label, value, mono, wide, donnee }: { label: string; value: string; mono?: boolean; wide?: boolean; donnee?: boolean }) {
-  return (
-    <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
-      <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd dir={donnee ? "auto" : undefined} className={`whitespace-pre-wrap break-words text-fg [text-align:match-parent] ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }

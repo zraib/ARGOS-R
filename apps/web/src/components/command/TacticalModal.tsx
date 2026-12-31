@@ -12,7 +12,8 @@ import type { Incident } from "@/lib/types";
 
 /** Installer un PC tactique : son chef, ses équipes, et la zone qu'il tient dès qu'il y en a un second. */
 export function TacticalModal({ incident, onClose }: { incident: Incident; onClose: () => void }) {
-  const d = useModules().dispositif;
+  const m = useModules();
+  const d = m.dispositif;
   const c = d.tactical;
   const failure = useCommandFailure();
   const officers = useOfficers();
@@ -64,7 +65,7 @@ export function TacticalModal({ incident, onClose }: { incident: Incident; onClo
       <ComposerStep index={1} title={c.team} hint={c.team_hint} done={!!team.chef}>
         <OfficerPicker seats={PCT_SEATS} team={team} onChange={setTeam} officers={officers} incidentId={incident.id} />
       </ComposerStep>
-      <ComposerStep index={2} last title={c.where} hint={c.where_hint} done={name !== "" || !second} optional={second ? undefined : d.about.optional}>
+      <ComposerStep index={2} last title={c.where} hint={c.where_hint} done={name !== "" || !second} optional={second ? undefined : m.console.compose.optional}>
         {second && <p className="text-xs leading-snug text-fg-2">{tpl(c.held, { zones: others.map((p) => p.zone || d.panel.whole).join(", ") })}</p>}
         <label className="block">
           <span className={COMPOSE_LABEL}>{d.activate.zone}</span>

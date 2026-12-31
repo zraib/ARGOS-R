@@ -10,32 +10,21 @@
 // vigueur.
 // ============================================================================
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { Modal } from "@/components/ui/Modal";
-import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
-import {
-  bodyOf,
-  contentEditable,
-  draftChanged,
-  draftOf,
-  draftReady,
-  nextStatuses,
-  type Plan,
-  type PlanDraft,
-  type PlanEvent,
-  type PlanStatus,
-} from "@/lib/plans";
-import { FieldError, HINT } from "@/app/administration/_parts/AdminUI";
-import { PlanFields } from "./PlanFields";
+import { ComposerModal, ComposerStep, RecordAction, RecordModal, RecordNote, RecordSection } from "@/components/console";
+import { bodyOf, contentEditable, draftChanged, draftOf, draftReady, nextStatuses, type PlanDraft, type PlanEvent, type PlanStatus } from "@/lib/plans";
+import { PlanFields, PlanSheet, usePlanChecks } from "./PlanFields";
 import { failureText } from "./failure";
 import { STATUS, transitionKey } from "./tones";
 
 type Mode = "view" | "edit" | "trigger" | "remove";
+
+const BLANK: PlanDraft = { name: "", type: "", zone: "", version: "", note: "" };
 
 export function PlanModal({
   id,
@@ -51,7 +40,6 @@ export function PlanModal({
   const m = useModules();
   const a = m.anticipation.plans;
   const fmt = useFormat();
-  const uid = useId();
   const register = useArgos((s) => s.plansRegister);
   const editPlan = useArgos((s) => s.editPlan);
   const setPlanStatus = useArgos((s) => s.setPlanStatus);
@@ -60,9 +48,10 @@ export function PlanModal({
   const showToast = useArgos((s) => s.showToast);
   const p = register?.plans.find((x) => x.id === id) ?? null;
   const [mode, setMode] = useState<Mode>("view");
-  const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const [draft, setDraft] = useState<PlanDraft>(BLANK);
   const [busy, setBusy] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const checks = usePlanChecks(draft);
 
   // Retiré sur un autre poste : plus rien à montrer.
   useEffect(() => {
@@ -76,7 +65,7 @@ export function PlanModal({
   // avancer (`canEdit`) et les mettre en vigueur (`canEnforce`), au commandement.
   // Déclencher revient à ceux qui tiennent ORSEC.
   const passages = register.canEdit || register.canEnforce ? nextStatuses(p).filter((to) => (to === "active" || p.status === "active" ? register.canEnforce : register.canEdit)) : [];
-  const evenements = [...p.history].reverse();
+  const verrou = p.triggered ? a.locked_triggered : editable ? null : p.status === "active" ? a.locked_active : a.locked_expired;
 
   /** Joue un geste ; en cas d'échec, la raison s'affiche dans la fenêtre. */
   const jouer = async (geste: () => Promise<{ ok: true } | { ok: false; reason: Parameters<typeof failureText>[0] }>, toast: string) => {
@@ -93,20 +82,15 @@ export function PlanModal({
     return true;
   };
 
-  const modifier = () => {
-    setDraft(draftOf(p));
+  const ouvrir = (next: Mode) => {
     setErreur(null);
-    setMode("edit");
+    if (next === "edit") setDraft(draftOf(p));
+    setMode(next);
   };
+  const annuler = () => ouvrir("view");
 
-  const enregistrer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
-    if (!draft || !draftReady(draft)) return;
-    if (!draftChanged(draft, p)) {
-      showToast(a.unchanged);
-      setMode("view");
-      return;
-    }
+  const enregistrer = async () => {
+    if (!draftReady(draft)) return;
     if (await jouer(() => editPlan(p.id, bodyOf(draft)), a.saved)) setMode("view");
   };
 
@@ -122,163 +106,125 @@ export function PlanModal({
     if (await jouer(() => deletePlan(p.id), a.removed)) onClose();
   };
 
-  const annuler = () => {
-    setErreur(null);
-    setMode("view");
-  };
-
-  return (
-    <Modal open title={`${p.id} · ${p.name}`} onClose={busy ? () => {} : onClose} size="md">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {p.triggered && <Pill tone="red" label={a.triggered} />}
-          <Pill tone={st.tone} label={m.plans[st.key]} />
-        </div>
-
-        {p.triggered && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-danger-500/40 p-3">
-            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-danger-500" />
-            <p dir="auto" className="min-w-0 flex-1 basis-48 text-sm text-fg">
-              {tpl(a.triggered_since, { date: fmt.dayTime(p.triggered.since), qui: p.triggered.byName || p.triggered.by || "—" })}
-            </p>
-            {register.canCommand && mode === "view" && (
-              <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={() => { setErreur(null); setMode("trigger"); }}>
-                <Icon path={UI_ICONS.power} size={14} />
-                {a.stand_down}
-              </button>
-            )}
-          </div>
-        )}
-
-        {mode === "edit" && draft ? (
-          <form className="flex flex-col gap-3" onSubmit={(e) => void enregistrer(e)} noValidate>
-            <PlanFields id={uid} value={draft} onChange={setDraft} types={types} zones={zones} />
-            {erreur && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={annuler} disabled={busy}>
-                {a.cancel}
-              </button>
-              <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={busy || !draftReady(draft)} aria-busy={busy}>
-                <Icon path={UI_ICONS.check} size={14} />
-                {a.save}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <Details plan={p} />
-        )}
-
-        {mode === "trigger" && (
-          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-line p-3">
-            <p className="text-sm leading-relaxed text-fg-2">{p.triggered ? a.stand_down_body : a.trigger_body}</p>
-            {erreur && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={annuler} disabled={busy}>
-                {a.cancel}
-              </button>
-              <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" onClick={() => void basculer()} disabled={busy} aria-busy={busy}>
-                <Icon path={p.triggered ? UI_ICONS.power : UI_ICONS.alert} size={14} />
-                {p.triggered ? a.stand_down : a.trigger}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {mode === "remove" && (
-          <div role="alert" className="flex flex-col gap-3 rounded-lg border border-danger-500/40 p-3">
-            <p className="text-sm leading-relaxed text-fg">{tpl(a.remove_confirm, { id: p.id })}</p>
-            {erreur && <FieldError>{erreur}</FieldError>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={annuler} disabled={busy}>
-                {a.cancel}
-              </button>
-              <button type="button" className="btn-danger text-sm max-lg:min-h-[44px]" onClick={() => void retirer()} disabled={busy} aria-busy={busy}>
-                <Icon path={UI_ICONS.trash} size={14} />
-                {a.remove_yes}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {mode === "view" && (register.canEdit || register.canEnforce || register.canCommand || register.canDelete) && (
-          <div className="flex flex-col gap-3 border-t border-line pt-4">
-            {(register.canEdit || register.canEnforce || register.canCommand) && (
-              <>
-                {p.triggered ? (
-                  <p className={`${HINT} mt-0`}>{a.locked_triggered}</p>
-                ) : (
-                  !editable && <p className={`${HINT} mt-0`}>{p.status === "active" ? a.locked_active : a.locked_expired}</p>
-                )}
-                <div className="flex flex-wrap items-center gap-2">
-                  {passages.map((to) => (
-                    <button key={to} type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={() => passer(to)} disabled={busy}>
-                      {a[transitionKey(p.status, to)]}
-                    </button>
-                  ))}
-                  {editable && register.canCreate && (
-                    <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={modifier} disabled={busy}>
-                      <Icon path={UI_ICONS.edit} size={14} />
-                      {a.edit}
-                    </button>
-                  )}
-                  {register.canCommand && p.status === "active" && !p.triggered && (
-                    <button type="button" className="btn-primaire ms-auto text-sm max-lg:min-h-[44px]" onClick={() => { setErreur(null); setMode("trigger"); }} disabled={busy}>
-                      <Icon path={UI_ICONS.alert} size={14} />
-                      {a.trigger}
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-            {erreur && <FieldError>{erreur}</FieldError>}
-            {register.canDelete && !p.triggered && (
-              <div>
-                <button type="button" className="btn-discret text-sm text-red-700 dark:text-danger-400 max-lg:min-h-[44px]" onClick={() => { setErreur(null); setMode("remove"); }} disabled={busy}>
-                  <Icon path={UI_ICONS.trash} size={14} />
-                  {a.remove}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <section aria-labelledby={`${uid}-history`} className="flex flex-col gap-2">
-          <h3 id={`${uid}-history`} className="surtitre">{a.history}</h3>
-          <ol className="flex flex-col">
-            {evenements.map((e, i) => (
-              <li key={`${e.at}-${e.kind}-${i}`} className="border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
-                <Event e={e} />
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
-    </Modal>
+  const title = `${p.id} · ${p.name}`;
+  const eyebrow = m.fenetres.eb.plan;
+  const marks = (
+    <>
+      {p.triggered && <Pill tone="red" label={a.triggered} size="sm" />}
+      <Pill tone={st.tone} label={m.plans[st.key]} size="sm" />
+    </>
   );
-}
+  const sheet = <PlanSheet code={p.id} value={draftOf(p)} marks={marks} />;
 
-/** Le contenu du plan : type, zone, version, note. */
-function Details({ plan }: { plan: Plan }) {
-  const m = useModules();
-  const a = m.anticipation.plans;
-  return (
-    <div className="flex flex-col gap-3">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        <Champ label={a.type_label} value={plan.type} />
-        <Champ label={a.zone_label} value={plan.zone} />
-        <Champ label={a.version_label} value={plan.version} mono />
-      </dl>
-      {plan.note && <p dir="auto" className="whitespace-pre-line break-words text-sm leading-relaxed text-fg [text-align:match-parent]">{plan.note}</p>}
-    </div>
-  );
-}
+  if (mode === "edit")
+    return (
+      <ComposerModal
+        title={tpl(m.fenetres.edit_title, { what: a.edit, name: p.name })}
+        eyebrow={eyebrow}
+        onClose={annuler}
+        onSubmit={() => void enregistrer()}
+        submitLabel={a.save}
+        cancelLabel={a.cancel}
+        busy={busy}
+        error={erreur}
+        checks={[...checks, { key: "changed", label: m.fenetres.ck.changed, ok: draftChanged(draft, p) }]}
+        preview={<PlanSheet code={p.id} value={draft} from={p} marks={marks} />}
+      >
+        <PlanFields value={draft} onChange={setDraft} types={types} zones={zones} />
+      </ComposerModal>
+    );
 
-function Champ({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  if (mode === "trigger")
+    return (
+      <ComposerModal
+        size="lg"
+        title={`${p.triggered ? a.stand_down : a.trigger} — ${p.id}`}
+        eyebrow={eyebrow}
+        onClose={annuler}
+        onSubmit={() => void basculer()}
+        submitLabel={p.triggered ? a.stand_down : a.trigger}
+        submitIcon={p.triggered ? UI_ICONS.power : UI_ICONS.alert}
+        cancelLabel={a.cancel}
+        busy={busy}
+        error={erreur}
+        preview={sheet}
+      >
+        <ComposerStep index={1} last title={m.fenetres.step.effect} done>
+          <p className="text-[13px] leading-relaxed text-fg-2">{p.triggered ? a.stand_down_body : a.trigger_body}</p>
+        </ComposerStep>
+      </ComposerModal>
+    );
+
+  if (mode === "remove")
+    return (
+      <ComposerModal
+        danger
+        size="lg"
+        title={`${a.remove} — ${p.id}`}
+        eyebrow={eyebrow}
+        onClose={annuler}
+        onSubmit={() => void retirer()}
+        submitLabel={a.remove_yes}
+        submitIcon={UI_ICONS.trash}
+        cancelLabel={a.cancel}
+        busy={busy}
+        error={erreur}
+        preview={sheet}
+      >
+        <ComposerStep index={1} last title={m.fenetres.step.effect} done>
+          <p className="text-[13px] leading-relaxed text-fg-2">{tpl(a.remove_confirm, { id: p.id })}</p>
+        </ComposerStep>
+      </ComposerModal>
+    );
+
   return (
-    <div className="min-w-0">
-      <dt className="surtitre">{label}</dt>
-      <dd className={`mt-0.5 break-words text-sm text-fg ${mono ? "font-mono tabular-nums" : ""}`}><bdi>{value}</bdi></dd>
-    </div>
+    <RecordModal
+      title={title}
+      eyebrow={eyebrow}
+      onClose={onClose}
+      error={erreur}
+      summary={sheet}
+      actions={
+        <>
+          {register.canCommand && (p.triggered || p.status === "active") && (
+            <RecordAction
+              tone={p.triggered ? "other" : "main"}
+              icon={p.triggered ? UI_ICONS.power : UI_ICONS.alert}
+              label={p.triggered ? a.stand_down : a.trigger}
+              disabled={busy}
+              onClick={() => ouvrir("trigger")}
+            />
+          )}
+          {passages.map((to) => (
+            <RecordAction key={to} label={a[transitionKey(p.status, to)]} disabled={busy} onClick={() => passer(to)} />
+          ))}
+          {editable && register.canCreate && <RecordAction icon={UI_ICONS.edit} label={a.edit} disabled={busy} onClick={() => ouvrir("edit")} />}
+          {register.canDelete && !p.triggered && <RecordAction tone="danger" icon={UI_ICONS.trash} label={a.remove} disabled={busy} onClick={() => ouvrir("remove")} />}
+        </>
+      }
+    >
+      {p.triggered && (
+        <RecordNote warn>
+          <span className="block font-semibold">{a.ev_triggered}</span>
+          {tpl(a.triggered_since, { date: fmt.dayTime(p.triggered.since), qui: p.triggered.byName || p.triggered.by || "—" })}
+        </RecordNote>
+      )}
+      {verrou && (register.canEdit || register.canEnforce || register.canCommand) && <RecordNote>{verrou}</RecordNote>}
+      {p.note && (
+        <RecordSection title={a.note_label}>
+          <p dir="auto" className="whitespace-pre-line break-words text-sm leading-relaxed text-fg [text-align:match-parent]">{p.note}</p>
+        </RecordSection>
+      )}
+      <RecordSection title={a.history}>
+        <ol className="flex flex-col">
+          {[...p.history].reverse().map((e, i) => (
+            <li key={`${e.at}-${e.kind}-${i}`} className="border-b border-line/60 py-2 first:pt-0 last:border-b-0 last:pb-0">
+              <Event e={e} />
+            </li>
+          ))}
+        </ol>
+      </RecordSection>
+    </RecordModal>
   );
 }
 

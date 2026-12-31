@@ -66,13 +66,11 @@ export function LeadOfPicker({
   value,
   onChange,
   matricule,
-  inputId,
 }: {
   value: LeadTarget | null;
   onChange: (next: LeadTarget | null) => void;
   /** Le compte édité : une fiche qu'il tient déjà n'est pas « tenue par un autre ». */
   matricule?: string;
-  inputId?: string;
 }) {
   const m = useModules();
   const l = m.console.lead;
@@ -175,7 +173,6 @@ export function LeadOfPicker({
       <div className="relative">
         <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
         <input
-          id={inputId}
           type="text"
           role="combobox"
           aria-label={`${l.of_title} : ${l.of_kinds[kind]}`}

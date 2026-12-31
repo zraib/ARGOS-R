@@ -237,7 +237,7 @@ export const ANTICIPATION_FR = {
     zone_ph: "Région, province ou « National »",
     version_label: "Version",
     version_ph: "v1.0",
-    note_label: "Note (facultative)",
+    note_label: "Note",
     note_ph: "Objet, référence du document, service pilote",
     status_label: "État à l'inscription",
     status_hint: "Un plan déjà approuvé s'inscrit en vigueur.",

@@ -12,6 +12,8 @@ export { SidePicker } from "@/components/console/SidePicker";
 export { SIGNAL_TEXT, SIGNAL_FILL, SIGNAL_EDGE, SIGNAL_HALO, DISPO_SIGNAL, loadSignal, readinessSignal, type Signal } from "@/components/console/signal";
 export { Composer, ComposerStep, ComposerPreview, ComposeLauncher, ChoiceTiles, Stepper, RangeMeter, Preflight, COMPOSE_INPUT, COMPOSE_LABEL, type Tile, type PreflightItem } from "@/components/console/Composer";
 export { ComposerModal, ComposerSummary } from "@/components/console/ComposerModal";
+export { RecordModal, RecordAction, RecordSection, RecordNote, recordActionClass } from "@/components/console/RecordModal";
+export { TextField, AreaField, SelectField, FieldNote, Delta, type Option } from "@/components/console/Fields";
 export { PointPicker, coordsLabel } from "@/components/console/PointPicker";
 export { LeadPicker, invalidateLeadCandidates } from "@/components/console/LeadPicker";
 export { ChipPicker, ChipList } from "@/components/console/ChipPicker";

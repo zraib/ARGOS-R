@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { StatTile } from "@/components/ui/StatTile";
-import { Pill, type Tone } from "@/components/ui/Pill";
-import { Modal } from "@/components/ui/Modal";
+import { Pill } from "@/components/ui/Pill";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchBox } from "@/components/ui/SearchBox";
@@ -16,45 +15,17 @@ import { tpl } from "@/lib/i18n/format";
 import { hasPermission } from "@/lib/permissions";
 import { useMyPermissions } from "@/lib/usePermissions";
 import {
-  canCancelOrder,
-  isOrderClosed,
-  nextOrderSteps,
-  ORDER_PRIORITIES,
-  stepNeedsAssignee,
-  type OrderPriority,
   type OrderSnapshot,
   type OrderStatus,
   type OrderSummary,
 } from "@/lib/workorders";
+import { CreateOrderModal } from "./_parts/CreateOrderModal";
+import { OrderModal } from "./_parts/OrderModal";
+import { PRIORITY, STATUS } from "./_parts/tones";
 
 type View = "board" | "list";
 
-type PriorityKey = "pr_low" | "pr_medium" | "pr_high" | "pr_urgent";
-const PRIORITY: Record<OrderPriority, { tone: Tone; key: PriorityKey }> = {
-  urgent: { tone: "red", key: "pr_urgent" },
-  high: { tone: "amber", key: "pr_high" },
-  medium: { tone: "blue", key: "pr_medium" },
-  low: { tone: "gray", key: "pr_low" },
-};
-
-type StatusKey = "st_requested" | "st_approved" | "st_assigned" | "st_inprogress" | "st_done" | "st_verified" | "st_cancelled";
-// Une teinte par TEMPS du cycle, pas par étape : ambre tant qu'une décision
-// est attendue, bleu quand le bon est en main, vert une fois le travail fait,
-// neutre s'il est annulé. Le libellé de l'étape est toujours écrit à côté.
-const STATUS: Record<OrderStatus, { tone: Tone; key: StatusKey; dot: string }> = {
-  requested: { tone: "amber", key: "st_requested", dot: "bg-amber-500" },
-  approved: { tone: "blue", key: "st_approved", dot: "bg-blue-500" },
-  assigned: { tone: "blue", key: "st_assigned", dot: "bg-blue-500" },
-  inprogress: { tone: "blue", key: "st_inprogress", dot: "bg-blue-500" },
-  done: { tone: "green", key: "st_done", dot: "bg-emerald-500" },
-  verified: { tone: "green", key: "st_verified", dot: "bg-emerald-500" },
-  cancelled: { tone: "gray", key: "st_cancelled", dot: "bg-fg-3" },
-};
 const COLUMNS: Exclude<OrderStatus, "cancelled">[] = ["requested", "approved", "assigned", "inprogress", "done", "verified"];
-
-const labelCls = "mb-1 block text-xs font-medium text-fg-2";
-// 16 px sous `md` : en dessous, iOS zoome à la mise au point du champ.
-const inputCls = "input-champ w-full text-base md:text-sm";
 
 /**
  * Bons de travail — lus et pilotés par l'API `/orders` (module orders) : la
@@ -274,15 +245,16 @@ export default function WorkOrdersPage() {
         </>
       )}
 
-      <CreateOrderModal
-        open={creating}
-        onClose={() => setCreating(false)}
-        onCreated={() => {
-          setCreating(false);
-          showToast(c.created);
-          void load();
-        }}
-      />
+      {creating && (
+        <CreateOrderModal
+          onClose={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false);
+            showToast(c.created);
+            void load();
+          }}
+        />
+      )}
       {sel && (
         <OrderModal
           order={sel}
@@ -294,245 +266,6 @@ export default function WorkOrdersPage() {
           }}
         />
       )}
-    </div>
-  );
-}
-
-/** Création d'un bon : le serveur l'enregistre à l'état « demandé ». Le titre de la fenêtre reprend le libellé du bouton qui l'ouvre. */
-function CreateOrderModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
-  const m = useModules();
-  const c = m.conduite.orders;
-  const t = useDict();
-  const id = useId();
-  const units = useArgos((s) => s.units);
-  const incidents = useArgos((s) => s.incidents);
-  const showToast = useArgos((s) => s.showToast);
-  const [subject, setSubject] = useState("");
-  const [unit, setUnit] = useState("");
-  const [priority, setPriority] = useState<OrderPriority>("medium");
-  const [sla, setSla] = useState("");
-  const [assignee, setAssignee] = useState("");
-  const [incidentId, setIncidentId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const actifs = incidents.filter((i) => i.st !== "closed" && !i.archived);
-  const ok = !!(subject.trim() && unit.trim() && sla.trim());
-
-  const submit = async () => {
-    if (!ok || busy) return;
-    setBusy(true);
-    try {
-      const res = await api.createOrder({
-        subject: subject.trim(),
-        unit: unit.trim(),
-        priority,
-        sla: sla.trim(),
-        ...(assignee.trim() ? { assignee: assignee.trim() } : {}),
-        ...(incidentId ? { incidentId } : {}),
-      });
-      if (res.error) {
-        showToast(m.workorders.refused);
-        return;
-      }
-      setSubject("");
-      setUnit("");
-      setPriority("medium");
-      setSla("");
-      setAssignee("");
-      setIncidentId("");
-      onCreated();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal open={open} title={c.open_order} onClose={onClose} size="sm">
-      <div className="flex flex-col gap-3">
-        <div>
-          <label htmlFor={`${id}-objet`} className={labelCls}>{m.workorders.col_subject}</label>
-          <input id={`${id}-objet`} dir="auto" className={inputCls} value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} autoFocus />
-        </div>
-        <div>
-          <label htmlFor={`${id}-unite`} className={labelCls}>{m.common.unit}</label>
-          <input id={`${id}-unite`} className={inputCls} list={`${id}-unites`} value={unit} placeholder={m.workorders.unit_ph} onChange={(e) => setUnit(e.target.value)} />
-          <datalist id={`${id}-unites`}>
-            {units.map((u) => (
-              <option key={u.id} value={u.nom} />
-            ))}
-          </datalist>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor={`${id}-priorite`} className={labelCls}>{m.common.priority}</label>
-            <select id={`${id}-priorite`} className={inputCls} value={priority} onChange={(e) => setPriority(e.target.value as OrderPriority)}>
-              {ORDER_PRIORITIES.map((p) => (
-                <option key={p} value={p}>{m.workorders[PRIORITY[p].key]}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor={`${id}-echeance`} className={labelCls}>{m.workorders.col_sla}</label>
-            <input id={`${id}-echeance`} className={inputCls} value={sla} placeholder={m.workorders.sla_ph} onChange={(e) => setSla(e.target.value)} />
-          </div>
-        </div>
-        <div>
-          <label htmlFor={`${id}-executant`} className={labelCls}>{m.workorders.col_assignee}</label>
-          <input id={`${id}-executant`} className={inputCls} value={assignee} placeholder={m.workorders.assignee_ph} onChange={(e) => setAssignee(e.target.value)} />
-        </div>
-        {actifs.length > 0 && (
-          <div>
-            <label htmlFor={`${id}-incident`} className={labelCls}>{t.post_incident}</label>
-            <select id={`${id}-incident`} className={inputCls} value={incidentId} onChange={(e) => setIncidentId(e.target.value)}>
-              <option value="">—</option>
-              {actifs.map((i) => (
-                <option key={i.id} value={i.id}>{i.id} — {i.titre}</option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="mt-1 flex flex-wrap justify-end gap-2">
-          <button className="btn-discret text-sm max-lg:min-h-[44px]" onClick={onClose}>{t.cancel}</button>
-          <button className="btn-primaire text-sm" disabled={!ok || busy} onClick={() => void submit()}>{c.create_submit}</button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-/** Détail d'un bon et gestes du cycle de vie — chacun validé par le serveur. */
-function OrderModal({
-  order,
-  canUpdate,
-  onClose,
-  onChanged,
-}: {
-  order: OrderSnapshot;
-  canUpdate: boolean;
-  onClose: () => void;
-  onChanged: () => void;
-}) {
-  const m = useModules();
-  const c = m.conduite.orders;
-  const t = useDict();
-  const id = useId();
-  const showToast = useArgos((s) => s.showToast);
-  const [assignee, setAssignee] = useState(order.assignee);
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const closed = isOrderClosed(order.status);
-  const p = PRIORITY[order.priority];
-  const st = STATUS[order.status];
-
-  /** Exécute un geste ; un refus du serveur est dit, jamais masqué. */
-  const act = async (fn: () => Promise<{ error?: unknown }>) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await fn();
-      if (res.error) {
-        showToast(m.workorders.refused);
-        return;
-      }
-      onChanged();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const statusLabel = (s: OrderStatus) => m.workorders[STATUS[s].key];
-  const steps = nextOrderSteps(order.status);
-  const group = "flex flex-col gap-2 border-t border-line pt-4";
-
-  return (
-    <Modal open title={order.id} onClose={onClose} size="sm">
-      <div className="flex flex-col gap-4">
-        {/* Le titre de la fenêtre tient sur une ligne et couperait un objet long : la référence va au titre, l'objet ici, en entier. */}
-        <p dir="auto" className="break-words text-[15px] font-semibold leading-snug text-fg [text-align:match-parent]">{order.subject}</p>
-        <div className="-mt-2 flex flex-wrap items-center gap-2">
-          <Pill tone={st.tone} label={statusLabel(order.status)} />
-          <Pill tone={p.tone} label={`${m.common.priority} · ${m.workorders[p.key]}`} />
-        </div>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-xl border border-line bg-surface-2 p-3 text-[13px]">
-          <Champ label={m.common.unit} value={order.unit} donnee />
-          <Champ label={m.workorders.col_sla} value={order.sla} donnee />
-          <Champ label={m.workorders.col_assignee} value={order.assignee || c.unassigned} donnee />
-          <Champ label={m.workorders.col_created} value={order.created} mono />
-          {order.incidentId && <Champ label={t.post_incident} value={order.incidentId} mono />}
-          {order.cancelReason && <Champ label={m.workorders.cancel_reason} value={order.cancelReason} donnee />}
-        </dl>
-
-        {closed && <p className="text-xs text-fg-3">{m.workorders.closed}</p>}
-
-        {canUpdate && !closed && (
-          <>
-            <div className={group}>
-              <label htmlFor={`${id}-executant`} className="surtitre">{m.workorders.col_assignee}</label>
-              <div className="flex flex-wrap gap-2">
-                <input id={`${id}-executant`} className={`${inputCls} min-w-0 flex-1 basis-40`} value={assignee} placeholder={m.workorders.assignee_ph} onChange={(e) => setAssignee(e.target.value)} />
-                <button
-                  className="btn-secondaire shrink-0 text-xs"
-                  disabled={busy || !assignee.trim() || assignee.trim() === order.assignee}
-                  onClick={() => void act(() => api.assignOrder(order.id, assignee.trim()))}
-                >
-                  {m.workorders.assign}
-                </button>
-              </div>
-            </div>
-
-            {steps.length > 0 && (
-              <div className={group}>
-                <h3 className="surtitre">{c.next_step}</h3>
-                <div className="flex flex-wrap items-center gap-2">
-                  {steps.map((next, i) => {
-                    const blocked = stepNeedsAssignee(order, next);
-                    return (
-                      <button
-                        key={next}
-                        className={`${i === 0 ? "btn-primaire" : "btn-secondaire"} text-xs`}
-                        disabled={busy || blocked}
-                        title={blocked ? m.workorders.assign_first : undefined}
-                        onClick={() => void act(() => api.changeOrderStatus(order.id, next))}
-                      >
-                        {tpl(c.move_to, { step: statusLabel(next) })}
-                      </button>
-                    );
-                  })}
-                </div>
-                {steps.some((n) => stepNeedsAssignee(order, n)) && <p className="text-xs text-fg-3">{m.workorders.assign_first}</p>}
-              </div>
-            )}
-
-            {canCancelOrder(order.status) && (
-              <div className={group}>
-                <label htmlFor={`${id}-motif`} className="surtitre">{m.workorders.cancel_reason}</label>
-                <div className="flex flex-wrap gap-2">
-                  <input id={`${id}-motif`} className={`${inputCls} min-w-0 flex-1 basis-40`} value={reason} onChange={(e) => setReason(e.target.value)} />
-                  <button
-                    className="btn-danger shrink-0 text-xs max-lg:min-h-[44px]"
-                    disabled={busy || !reason.trim()}
-                    onClick={() => void act(() => api.cancelOrder(order.id, reason.trim()))}
-                  >
-                    {m.workorders.cancel_order}
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-/**
- * Couple libellé/valeur de la fiche. `mono` sert une référence ou une date
- * chiffrée ; `donnee` marque un texte saisi, qui garde son sens d'écriture.
- */
-function Champ({ label, value, mono, donnee }: { label: string; value: string; mono?: boolean; donnee?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd dir={donnee ? "auto" : undefined} className={`break-words text-fg [text-align:match-parent] ${mono ? "font-mono tabular-nums" : ""}`}>{value}</dd>
     </div>
   );
 }

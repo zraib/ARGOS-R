@@ -271,7 +271,7 @@ export const CONSOLE_FR = {
     legacy: "Inscrit jusqu'ici, en texte : {text}",
     refused: "La désignation a été refusée.",
     of_title: "Responsable de",
-    of_hint: "Facultatif. L'entité que ce compte commande ou dirige : il en devient le responsable désigné, sans droit de plus que ceux de son profil.",
+    of_hint: "L'entité que ce compte commande ou dirige : il en devient le responsable désigné, sans droit de plus que ceux de son profil.",
     of_search: "Rechercher une entité par nom, ville ou code…",
     of_empty: "Aucune entité ne correspond.",
     of_held: "Tenu aujourd'hui par {name} : ce compte le remplacera.",

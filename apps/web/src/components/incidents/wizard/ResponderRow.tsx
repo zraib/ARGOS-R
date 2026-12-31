@@ -31,10 +31,10 @@ export function ResponderRow({
       aria-checked={selected}
       onClick={() => onToggle(item.id)}
       className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-start transition-colors max-lg:min-h-[44px] ${
-        selected ? "border-accent bg-accent-fill/15" : "border-line-strong hover:border-accent/60 hover:bg-surface-2"
+        selected ? "border-sec bg-sec/[0.07]" : "border-line-strong hover:bg-surface-2"
       }`}
     >
-      <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${selected ? "bg-accent-fill text-accent-on" : "border border-line-strong"}`}>
+      <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded ${selected ? "bg-sec text-surface" : "border border-line-strong"}`}>
         {selected && <Icon path={UI_ICONS.check} size={11} strokeWidth={3} />}
       </span>
       <span className="min-w-0 flex-1">

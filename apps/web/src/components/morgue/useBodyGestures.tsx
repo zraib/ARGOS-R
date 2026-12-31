@@ -73,7 +73,7 @@ export function useBodyGestures({ keeps, records, onChanged }: { keeps: (mid: st
 }
 
 /** Les boutons des gestes : le premier est celui qu'on attend, les autres restent discrets. */
-export function GestureButtons({ gestures, record, only, onRun }: { gestures: BodyGestures; record: MortuaryRecord; /** Combien en montrer (la fiche porte les autres). */ only?: number; /** Avant le geste (fermer la fiche qui le propose). */ onRun?: () => void }) {
+export function GestureButtons({ gestures, record, only }: { gestures: BodyGestures; record: MortuaryRecord; /** Combien en montrer (la fiche porte les autres). */ only?: number}) {
   const list = gestures.of(record);
   return (
     <>
@@ -82,10 +82,7 @@ export function GestureButtons({ gestures, record, only, onRun }: { gestures: Bo
           key={g}
           type="button"
           className={`${i === 0 ? "btn-secondaire" : "btn-discret"} cible-tactile px-2.5 py-1 text-xs`}
-          onClick={() => {
-            onRun?.();
-            gestures.run(g, record);
-          }}
+          onClick={() => gestures.run(g, record)}
         >
           {g === "receive" && <Icon path={UI_ICONS.check} size={13} />}
           {gestures.label(g, record)}

@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api, loadMyPermissions } from "@/lib/api";
 import { mayRead } from "@/lib/permissions";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
+import { ComposerSummary, RecordAction, RecordModal, recordActionClass } from "@/components/console";
 import { Pill } from "@/components/ui/Pill";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { sevBadge, stBadge, typeLabel, hazardLabel } from "@/lib/helpers";
@@ -107,153 +106,159 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
   const famille = incident.nrbc
     ? incident.nrbc.family === "N" ? t.nrbc_fam_n : incident.nrbc.family === "R" ? t.nrbc_fam_r : incident.nrbc.family === "B" ? t.nrbc_fam_b : t.nrbc_fam_c
     : "";
-  // Une seule action principale dans la boîte : ouvrir le tableau de bord.
   const second = "btn-secondaire cible-tactile text-xs";
   const chip = "rounded-md bg-surface-3 px-2 py-1 text-xs font-medium text-fg";
 
   return (
-    <Modal open title={`${incident.id} — ${incident.titre}`} onClose={onClose} size="xl">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-2 border-b border-line pb-3">
-          <Badge type={sev.type} label={sev.label} />
-          <Badge type={st.type} label={st.label} />
-          <div className="ms-auto flex flex-wrap items-center gap-2">
-            <button type="button" className={second} onClick={() => onMap(incident.id)}><Icon path={UI_ICONS.map} size={14} /> {t.to_map}</button>
-            {onVictims && (
-              <TollButton className={second} onClick={() => onVictims(incident)} />
-            )}
-            {onEdit && (
-              <button type="button" className={second} onClick={() => onEdit(incident)}><Icon path={UI_ICONS.edit} size={14} /> {t.act_edit}</button>
-            )}
-            <Link href={incidentHref(incident.id)} className="btn-primaire cible-tactile text-xs"><Icon path={NAV_ICONS.dashboard} size={14} /> {t.idash_open}</Link>
-          </div>
-        </div>
-
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <Detail label={t.h_typev} value={typeLabel(incident.type, incidentTypes, lang)} />
-          <Detail label={t.col_region} value={incident.region} />
-          <Detail label={t.col_time} value={formatIncidentTime(incident)} />
-          {incident.adresse && <Detail label={m.operations.blocks.address} value={incident.adresse} />}
-          <Detail label={t.f_coords} value={<bdi dir="ltr" className="font-mono text-xs">{llTxt(incident.ll)}</bdi>} />
-        </dl>
-
-        {(incident.casualties || incident.militaryLosses) && (
-          <section>
-            <h3 className={`mb-1.5 ${MICRO}`}>{t.wz_casualties}</h3>
-            <TollFigures incident={incident} />
-            <MilitaryLosses losses={incident.militaryLosses} className="mt-1.5" />
-          </section>
-        )}
-
-        {hasResp && (
-          <section>
-            <h3 className={`mb-1.5 ${MICRO}`}>{t.det_responders}</h3>
-            <dl className="mb-2.5 grid grid-cols-3 gap-x-6 gap-y-3 text-sm">
-              <Detail label={t.det_personnel} value={<span className="tabular-nums">{n(personnel)}</span>} />
-              <Detail label={t.lbl_amb} value={<span className="tabular-nums">{n(amb)}</span>} />
-              <Detail label={t.lbl_heli} value={<span className="tabular-nums">{n(heli)}</span>} />
-            </dl>
-            <ul className="flex flex-wrap gap-1.5">
-              {engUnits.map((u) => (
-                <li key={u.id} className={chip}>
-                  <Icon path={NAV_ICONS.units} size={12} className="me-1 inline-block align-[-2px] text-fg-3" />
-                  {u.nom} <span className="tabular-nums text-fg-2" title={t.det_personnel}>· {n(u.eff)}</span>
-                </li>
-              ))}
-              {engHosps.map((h) => (
-                <li key={h.id} className={chip}>
-                  <Icon path={UI_ICONS.hospitals} size={12} className="me-1 inline-block align-[-2px] text-fg-3" />
-                  {h.nom}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* === VOLET NRBC : substance, distances ERG, accès au panache === */}
-        {incident.nrbc && (
-          <section className="rounded-xl border border-line bg-surface-2 p-3">
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
-                {/* Le pictogramme RÉGLEMENTAIRE plutôt qu'un glyphe maison :
-                    c'est le symbole que porte le fût sur le terrain. */}
-                <HazardIcon kind={FAMILY_PICTOGRAM[incident.nrbc.family]} size={20} label={hazardLabel(FAMILY_PICTOGRAM[incident.nrbc.family], t)} />
-                {t.nrbc_title}
-                <Pill tone="gray" label={tpl(dt.nrbc_family, { code: incident.nrbc.family, name: famille })} />
-              </h3>
-              {incident.nrbc.family === "C" && (
-                <button
-                  type="button"
-                  className={second}
-                  onClick={() => {
-                    showPlume(incident.id);
-                    onMap(incident.id);
-                  }}
-                >
-                  <Icon path={UI_ICONS.nrbc} size={14} /> {t.nrbc_see_plume}
-                </button>
-              )}
-            </div>
-            {nrbcSub && nrbcDist ? (
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                <Detail
-                  label={t.nrbc_substance}
-                  value={
-                    <span>
-                      {nrbcSub.labels[lang]}{" "}
-                      <span className="text-xs tabular-nums text-fg-2">
-                        {tpl(dt.nrbc_codes, { un: nrbcSub.un ?? "—", guide: nrbcSub.ergGuide ?? "—" })}
-                      </span>
-                    </span>
-                  }
-                />
-                <Detail
-                  label={t.nrbc_spill}
-                  value={incident.nrbc.spill === "small" ? t.nrbc_spill_small : t.nrbc_spill_large}
-                />
-                <Detail label={t.nrbc_iso} value={<span className="tabular-nums">{tpl(dt.meters, { n: nrbcDist.isolationM })}</span>} />
-                <Detail label={t.nrbc_protect_day} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectDayKm })}</span>} />
-                <Detail label={t.nrbc_protect_night} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectNightKm })}</span>} />
-                {!nrbcSub.ergVerified && (
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-400 sm:col-span-2">
-                    <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
-                    {t.nrbc_unverified}
-                  </p>
-                )}
-              </dl>
-            ) : (
-              incident.nrbc.family === "C" && (
-                <p className="text-xs text-fg-2">{t.nrbc_substance_none}</p>
-              )
-            )}
-          </section>
-        )}
-
-        {/* === SECTION IA · PRÉDICTION D'ÉVOLUTION === */}
+    <RecordModal
+      size="2xl"
+      title={`${incident.id} — ${incident.titre}`}
+      eyebrow={m.fenetres.eb.incident_record}
+      onClose={onClose}
+      summary={
+        <ComposerSummary
+          code={incident.id}
+          title={incident.titre}
+          marks={
+            <>
+              <Badge type={sev.type} label={sev.label} />
+              <Badge type={st.type} label={st.label} />
+            </>
+          }
+          facts={[
+            { label: t.h_typev, value: typeLabel(incident.type, incidentTypes, lang) },
+            { label: t.col_region, value: <span dir="auto">{incident.region}</span> },
+            { label: t.col_time, value: formatIncidentTime(incident) },
+            ...(incident.adresse ? [{ label: m.operations.blocks.address, value: <span dir="auto">{incident.adresse}</span> }] : []),
+            { label: t.f_coords, value: <bdi dir="ltr" className="font-mono text-xs">{llTxt(incident.ll)}</bdi> },
+          ]}
+        />
+      }
+      actions={
+        <>
+          <RecordAction tone="main" icon={NAV_ICONS.dashboard} label={t.idash_open} href={incidentHref(incident.id)} />
+          <RecordAction icon={UI_ICONS.map} label={t.to_map} onClick={() => onMap(incident.id)} />
+          {onVictims && <TollButton className={recordActionClass()} onClick={() => onVictims(incident)} />}
+          {onEdit && <RecordAction icon={UI_ICONS.edit} label={t.act_edit} onClick={() => onEdit(incident)} />}
+        </>
+      }
+    >
+      {(incident.casualties || incident.militaryLosses) && (
         <section>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h3 className={`flex items-center gap-1.5 ${MICRO}`}>
-              <Icon path={UI_ICONS.activity} size={13} className="text-fg-3" />
-              {dt.ai_title}
+          <h3 className={`mb-1.5 ${MICRO}`}>{t.wz_casualties}</h3>
+          <TollFigures incident={incident} />
+          <MilitaryLosses losses={incident.militaryLosses} className="mt-1.5" />
+        </section>
+      )}
+
+      {hasResp && (
+        <section>
+          <h3 className={`mb-1.5 ${MICRO}`}>{t.det_responders}</h3>
+          <dl className="mb-2.5 grid grid-cols-3 gap-x-6 gap-y-3 text-sm">
+            <Detail label={t.det_personnel} value={<span className="tabular-nums">{n(personnel)}</span>} />
+            <Detail label={t.lbl_amb} value={<span className="tabular-nums">{n(amb)}</span>} />
+            <Detail label={t.lbl_heli} value={<span className="tabular-nums">{n(heli)}</span>} />
+          </dl>
+          <ul className="flex flex-wrap gap-1.5">
+            {engUnits.map((u) => (
+              <li key={u.id} className={chip}>
+                <Icon path={NAV_ICONS.units} size={12} className="me-1 inline-block align-[-2px] text-fg-3" />
+                {u.nom} <span className="tabular-nums text-fg-2" title={t.det_personnel}>· {n(u.eff)}</span>
+              </li>
+            ))}
+            {engHosps.map((h) => (
+              <li key={h.id} className={chip}>
+                <Icon path={UI_ICONS.hospitals} size={12} className="me-1 inline-block align-[-2px] text-fg-3" />
+                {h.nom}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* === VOLET NRBC : substance, distances ERG, accès au panache === */}
+      {incident.nrbc && (
+        <section className="rounded-xl border border-line bg-surface-2 p-3">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
+              {/* Le pictogramme RÉGLEMENTAIRE plutôt qu'un glyphe maison :
+                  c'est le symbole que porte le fût sur le terrain. */}
+              <HazardIcon kind={FAMILY_PICTOGRAM[incident.nrbc.family]} size={20} label={hazardLabel(FAMILY_PICTOGRAM[incident.nrbc.family], t)} />
+              {t.nrbc_title}
+              <Pill tone="gray" label={tpl(dt.nrbc_family, { code: incident.nrbc.family, name: famille })} />
             </h3>
-            <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-fg-3" aria-live="polite">
-              {wxLoading ? <span>{dt.wx_loading}</span> : weather ? <span>{tpl(dt.wx_loaded, { code: weather.current.code })}</span> : <span>{dt.wx_none}</span>}
-              <span aria-hidden>·</span>
-              <span className="tabular-nums">{tpl(dt.quakes, { n: quakes.length })}</span>
-            </p>
+            {incident.nrbc.family === "C" && (
+              <button
+                type="button"
+                className={second}
+                onClick={() => {
+                  showPlume(incident.id);
+                  onMap(incident.id);
+                }}
+              >
+                <Icon path={UI_ICONS.nrbc} size={14} /> {t.nrbc_see_plume}
+              </button>
+            )}
           </div>
-          {evolution ? (
-            <IncidentEvolutionCard ev={evolution} />
+          {nrbcSub && nrbcDist ? (
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+              <Detail
+                label={t.nrbc_substance}
+                value={
+                  <span>
+                    {nrbcSub.labels[lang]}{" "}
+                    <span className="text-xs tabular-nums text-fg-2">
+                      {tpl(dt.nrbc_codes, { un: nrbcSub.un ?? "—", guide: nrbcSub.ergGuide ?? "—" })}
+                    </span>
+                  </span>
+                }
+              />
+              <Detail
+                label={t.nrbc_spill}
+                value={incident.nrbc.spill === "small" ? t.nrbc_spill_small : t.nrbc_spill_large}
+              />
+              <Detail label={t.nrbc_iso} value={<span className="tabular-nums">{tpl(dt.meters, { n: nrbcDist.isolationM })}</span>} />
+              <Detail label={t.nrbc_protect_day} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectDayKm })}</span>} />
+              <Detail label={t.nrbc_protect_night} value={<span className="tabular-nums">{tpl(dt.km, { n: nrbcDist.protectNightKm })}</span>} />
+              {!nrbcSub.ergVerified && (
+                <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-400 sm:col-span-2">
+                  <Icon path={UI_ICONS.alert} size={13} className="shrink-0" />
+                  {t.nrbc_unverified}
+                </p>
+              )}
+            </dl>
           ) : (
-            <p className="rounded-xl border border-dashed border-line-strong p-3 text-xs text-fg-2">{dt.ai_unavailable}</p>
+            incident.nrbc.family === "C" && (
+              <p className="text-xs text-fg-2">{t.nrbc_substance_none}</p>
+            )
           )}
         </section>
+      )}
 
-        {/* Qui conduit cette opération ; la composer se fait sur la fiche entière. */}
-        <DispositifSummary incident={incident} />
+      {/* === SECTION IA · PRÉDICTION D'ÉVOLUTION === */}
+      <section>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h3 className={`flex items-center gap-1.5 ${MICRO}`}>
+            <Icon path={UI_ICONS.activity} size={13} className="text-fg-3" />
+            {dt.ai_title}
+          </h3>
+          <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-fg-3" aria-live="polite">
+            {wxLoading ? <span>{dt.wx_loading}</span> : weather ? <span>{tpl(dt.wx_loaded, { code: weather.current.code })}</span> : <span>{dt.wx_none}</span>}
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">{tpl(dt.quakes, { n: quakes.length })}</span>
+          </p>
+        </div>
+        {evolution ? (
+          <IncidentEvolutionCard ev={evolution} />
+        ) : (
+          <p className="rounded-xl border border-dashed border-line-strong p-3 text-xs text-fg-2">{dt.ai_unavailable}</p>
+        )}
+      </section>
 
-        <SubIncidentSection incident={incident} onAdd={() => onAddSub(incident)} />
-      </div>
-    </Modal>
+      {/* Qui conduit cette opération ; la composer se fait sur la fiche entière. */}
+      <DispositifSummary incident={incident} />
+
+      <SubIncidentSection incident={incident} onAdd={() => onAddSub(incident)} />
+    </RecordModal>
   );
 }

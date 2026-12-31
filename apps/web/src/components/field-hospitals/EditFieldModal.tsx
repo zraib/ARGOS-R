@@ -146,7 +146,7 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
     >
       <ComposerStep index={1} last={replie} title={f.f_status} hint={replie ? f.closed_note : keeps ? f.hint_status : m.evacuation.field_kept} done={draft.statut !== h.statut || !replie}>
         <ChoiceTiles<FieldStatus>
-          label={f.f_status}
+          hideLabel label={f.f_status}
           value={draft.statut}
           onChange={(statut) => edit({ statut })}
           columns="grid-cols-1 sm:grid-cols-3"

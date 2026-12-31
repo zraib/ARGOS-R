@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useId, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
+import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
 import { regionsOf } from "@/lib/geo";
 import {
@@ -34,12 +35,12 @@ import { AddHospitalModal, AddShelterModal, AddUnitModal } from "@/components/or
 import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import { DeployMobileModal } from "@/components/morgue/DeployMobileModal";
 import { SecondEntityField } from "@/app/administration/utilisateurs/_parts/SecondEntityField";
+import { RoleChips } from "@/app/administration/utilisateurs/_parts/RoleChips";
 import type { ApiUser } from "@/app/administration/utilisateurs/_parts/shared";
-import { FIELD, FIELD_CODE, FieldError, HINT, LABEL, Notice } from "@/app/administration/_parts/AdminUI";
 import { messageEchec } from "@/app/administration/_parts/appels";
 import { LeadOfPicker, leadTargetOf, useLeadEntities, type LeadTarget } from "@/components/responsibility/LeadOfPicker";
 import { sendLead } from "@/components/responsibility/DesignateLeadModal";
-import { invalidateLeadCandidates } from "@/components/console";
+import { COMPOSE_LABEL, ComposerModal, ComposerStep, ComposerSummary, RecordNote, SelectField, TextField, invalidateLeadCandidates, type PreflightItem } from "@/components/console";
 import { LEAD_KINDS, type LeadKind } from "@/lib/leads";
 import { tpl } from "@/lib/i18n/format";
 
@@ -73,11 +74,6 @@ function apiMessage(err: unknown, fallback: string): string {
  * du même référentiel ; le passage par ce type dit que c'est l'API qui tranche.
  */
 type AssignmentsBody = NonNullable<Parameters<typeof api.createUser>[0]["assignments"]>;
-
-/** Champs dont l'erreur s'affiche sous le champ lui-même. */
-type Champ = "matricule" | "nom" | "roles" | "region" | "assignments" | "second";
-
-const LEGEND = "surtitre mb-2.5";
 
 export function UserForm({
   creatorRole,
@@ -193,28 +189,15 @@ export function UserForm({
     const kind = RESPONSIBILITY_OF_ROLE[r];
     return kind && neededKinds.includes(kind) ? assignments[kind] : undefined;
   };
-  // Deux niveaux d'erreur : ce qui manque dans un champ se dit SOUS ce champ ;
-  // ce que l'API refuse (doublon, portée) se dit au pied du formulaire.
-  const [errors, setErrors] = useState<Partial<Record<Champ, string>>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const corrige = (champ: Champ) => {
-    setError(null);
-    setErrors((e) => {
-      if (!e[champ]) return e;
-      const n = { ...e };
-      delete n[champ];
-      return n;
-    });
-  };
 
   // Le nom d'utilisateur (identifiant de connexion) n'est modifiable que par le
   // Super Administrateur ; l'API applique la même règle (frontière de sécurité).
   const usernameLocked = editing && !superAdmin;
 
   const toggleRole = (r: Role) => {
-    corrige("roles");
-    corrige("second");
+    setError(null);
     const next = !multiple ? [r] : roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r];
     setRoles(next);
     // La deuxième entité dépend du rôle : elle ne survit pas à un rôle qui ne l'admet plus.
@@ -223,7 +206,7 @@ export function UserForm({
   };
   const setAssignment = (kind: ResponsibilityKind, v: string) => {
     setAssignments((cur) => ({ ...cur, [kind]: v }));
-    corrige("assignments");
+    setError(null);
     // Un nouveau Responsable Unité affecté à une unité en est, d'ordinaire, le
     // commandant : on le propose (il se retire d'un geste).
     if (!editing && (LEAD_KINDS as readonly string[]).includes(kind) && (leadAuto || !leadOf)) {
@@ -260,28 +243,27 @@ export function UserForm({
    */
   const refus = (status: number | undefined) => (status === 409 ? m.users.dup_matricule : messageEchec(a, status ?? 0));
 
+  // Un rôle « responsable » sans entité, un Wali sans région : l'API les
+  // refuse ; la liste le dit avant l'envoi, sans que ce soit le contrôle.
+  const kc = m.console.compose;
+  const ck = m.fenetres.ck;
+  const secondOk = forced ? !!second?.id && firstOf(second.role) !== second.id : !second || (!!second.id && firstOf(second.role) !== second.id);
+  const needsScope = regionNeeded || neededKinds.length > 0;
+  const scopeOk = (!regionNeeded || !!region) && neededKinds.every((k) => !!assignments[k]?.trim());
+  /** Ce que le compte porte : rien n'est à enregistrer tant que rien n'a bougé. */
+  const trace = JSON.stringify([matricule.trim(), nom.trim(), prenom.trim(), phone.trim(), civil ? "" : grade, [...roles].sort(), neededKinds.map((k) => assignments[k]), regionNeeded && region, secondOffered && second, leadOf]);
+  const [atOpening] = useState(trace);
+  const checks: PreflightItem[] = [
+    { key: "username", label: ck.username, ok: !!matricule.trim() },
+    { key: "name", label: kc.check_name, ok: !!nom.trim() },
+    { key: "role", label: ck.role, ok: roles.length > 0 || untouched },
+    ...(regionNeeded ? [{ key: "region", label: ck.region, ok: !!region }] : []),
+    ...(neededKinds.length > 0 ? [{ key: "entity", label: ck.entity, ok: neededKinds.every((k) => !!assignments[k]?.trim()) }] : []),
+    ...(forced || second ? [{ key: "second", label: ck.second, ok: secondOk }] : []),
+    ...(editing ? [{ key: "changed", label: ck.changed, ok: trace !== atOpening }] : []),
+  ];
+
   const submit = async () => {
-    // Un rôle « responsable » sans entité, un wali sans région : refusés par
-    // l'API ; on le signale ici pour éviter un aller-retour, sans que ce soit
-    // le contrôle. Tout ce qui manque est montré d'un coup, champ par champ.
-    const manque: Partial<Record<Champ, string>> = {};
-    if (!matricule.trim()) manque.matricule = a.uf_need_username;
-    if (!nom.trim()) manque.nom = a.uf_need_name;
-    if (roles.length === 0 && !untouched) manque.roles = m.users.need_role;
-    if (neededKinds.some((k) => !assignments[k]?.trim())) manque.assignments = m.users.need_assignment;
-    if (regionNeeded && !region) manque.region = a.uf_need_region;
-    if (secondOffered && (forced ? !second?.id : second && !second.id)) manque.second = a.uf_need_second;
-    else if (secondOffered && second?.id && firstOf(second.role) === second.id) manque.second = a.uf_second_same;
-    const premier = (["matricule", "nom", "roles", "region", "assignments", "second"] as const).find((c) => manque[c]);
-    if (premier) {
-      setErrors(manque);
-      setError(null);
-      // Le focus va au premier champ en défaut : sur téléphone il peut être
-      // hors de l'écran, au-dessus du bouton qu'on vient de presser.
-      document.getElementById(`${uid}-${premier}`)?.focus();
-      return;
-    }
-    setErrors({});
     setError(null);
     // N'envoyer que ce que les rôles retenus exigent : une clé de trop est
     // refusée comme portée orpheline.
@@ -340,258 +322,137 @@ export function UserForm({
     }
   };
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    void submit();
-  };
-
-  /** Identifiant d'un champ, et de son message d'erreur. */
-  const fid = (nom: string) => `${uid}-${nom}`;
-  const eid = (champ: Champ) => `${uid}-${champ}-erreur`;
-  /** Encadré d'une portée (région, entité) : ce que l'API exige pour ce rôle. */
-  const PORTEE = "rounded-lg border border-line bg-surface-2 p-3 sm:p-4";
+  const nameOfEntity = (kind: ResponsibilityKind, id: string | undefined, held: readonly Role[]) => entityOptions(kind, held).find((o) => o.id === id)?.label ?? id;
+  const kept = untouched ? user!.roles : roles;
+  /** Ce dont le compte répond : sa région, ses entités, puis la deuxième. */
+  const scope = [
+    ...(regionNeeded ? [{ label: m.users.region, value: <span dir="auto">{region || "—"}</span> }] : []),
+    ...neededKinds.map((k) => ({ label: m.users.responsibility[k], value: <span dir="auto">{nameOfEntity(k, assignments[k], roles) || "—"}</span> })),
+    ...(secondOffered && second ? [{ label: a.uf_second, value: <span dir="auto">{nameOfEntity(RESPONSIBILITY_OF_ROLE[second.role]!, second.id, [second.role]) || "—"}</span> }] : []),
+    ...(leadOf ? [{ label: lead.of_title, value: <span dir="auto">{leadEntities.find((e) => e.kind === leadOf.kind && e.id === leadOf.id)?.nom ?? leadOf.id}</span> }] : []),
+  ];
+  let step = 0;
 
   return (
     <>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
-        {/* Identité : nom d'utilisateur, nom, prénom, téléphone, grade */}
-        <fieldset className="min-w-0">
-          <legend className={LEGEND}>{m.users.identity}</legend>
+      <ComposerModal
+        size="2xl"
+        title={editing ? m.users.edit_user : m.users.new_user}
+        eyebrow={m.fenetres.eb.account}
+        onClose={onClose}
+        onSubmit={() => void submit()}
+        submitLabel={busy ? a.saving : editing ? m.users.save : m.users.create}
+        cancelLabel={m.users.cancel}
+        busy={busy}
+        error={error}
+        checks={checks}
+        preview={
+          <ComposerSummary
+            code={matricule.trim() || undefined}
+            title={[prenom.trim(), nom.trim()].filter(Boolean).join(" ") || m.fenetres.unnamed_person}
+            marks={!civil && grade ? <Pill tone="gray" label={grade} size="sm" /> : undefined}
+            facts={[{ label: m.users.col_roles, value: kept.length > 0 ? <RoleChips roles={kept} /> : "—" }, ...scope]}
+          />
+        }
+      >
+        <ComposerStep index={++step} title={m.fenetres.step.account} done={!!matricule.trim() && !!nom.trim()}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className={LABEL} htmlFor={fid("matricule")}>
-                {m.users.matricule}
-              </label>
-              <input
-                id={fid("matricule")}
-                className={FIELD_CODE}
-                placeholder={m.users.matricule_ph}
-                value={matricule}
-                disabled={usernameLocked}
-                onChange={(e) => { setMatricule(e.target.value); corrige("matricule"); }}
-                spellCheck={false}
-                autoCapitalize="none"
-                autoComplete="off"
-                dir="ltr"
-                required
-                aria-invalid={!!errors.matricule}
-                aria-describedby={errors.matricule ? eid("matricule") : usernameLocked ? fid("matricule-aide") : undefined}
+            <TextField label={m.users.name} value={nom} placeholder={m.users.name_ph} onChange={setNom} />
+            <TextField label={m.users.firstname} value={prenom} placeholder={m.users.firstname_ph} onChange={setPrenom} />
+            <TextField
+              code
+              label={m.users.matricule}
+              value={matricule}
+              placeholder={m.users.matricule_ph}
+              disabled={usernameLocked}
+              spellCheck={false}
+              autoCapitalize="none"
+              onChange={setMatricule}
+              hint={usernameLocked ? m.users.matricule_locked : undefined}
+            />
+            <TextField code label={m.users.phone} value={phone} placeholder={m.users.phone_ph} inputMode="tel" onChange={setPhone} />
+            {civil ? (
+              // Le champ ne disparaît pas sans un mot : l'administrateur doit
+              // savoir pourquoi il n'a pas de grade à saisir.
+              <div className="min-w-0">
+                <span className={COMPOSE_LABEL}>{m.users.grade}</span>
+                <p className="flex min-h-[44px] items-center rounded-lg border border-dashed border-line-strong px-3 text-[13px] text-fg-2">{m.users.civil_no_grade}</p>
+              </div>
+            ) : (
+              <SelectField
+                label={m.users.grade}
+                value={grade}
+                none={m.users.grade_none}
+                // Un grade propre à un service (« Médecin-Colonel ») n'est pas dans la liste : il se garde.
+                options={(grade && !(GRADES as readonly string[]).includes(grade) ? [grade, ...GRADES] : GRADES).map((g) => ({ value: g, label: g }))}
+                onChange={setGrade}
               />
-              {errors.matricule && <FieldError id={eid("matricule")}>{errors.matricule}</FieldError>}
-              {usernameLocked && (
-                <p id={fid("matricule-aide")} className={HINT}>
-                  {m.users.matricule_locked}
-                </p>
-              )}
-            </div>
-            <div>
-              <label className={LABEL} htmlFor={civil ? undefined : fid("grade")}>
-                {m.users.grade}
-              </label>
-              {civil ? (
-                // Le champ ne disparaît pas sans un mot : l'administrateur doit
-                // savoir POURQUOI il n'a pas de grade à saisir. Même hauteur
-                // que le champ qu'il remplace.
-                <p className="flex min-h-10 items-center rounded-lg border border-dashed border-line-strong px-4 text-sm text-fg-2 max-lg:min-h-11">
-                  {m.users.civil_no_grade}
-                </p>
-              ) : (
-                <select id={fid("grade")} className={FIELD} value={grade} onChange={(e) => setGrade(e.target.value)}>
-                  <option value="">{m.users.grade_none}</option>
-                  {/* Un grade propre à un service (« Médecin-Colonel ») n'est pas dans la liste : il se garde. */}
-                  {(grade && !(GRADES as readonly string[]).includes(grade) ? [grade, ...GRADES] : GRADES).map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <div>
-              <label className={LABEL} htmlFor={fid("nom")}>
-                {m.users.name}
-              </label>
-              <input
-                id={fid("nom")}
-                className={FIELD}
-                placeholder={m.users.name_ph}
-                value={nom}
-                onChange={(e) => { setNom(e.target.value); corrige("nom"); }}
-                autoComplete="off"
-                required
-                aria-invalid={!!errors.nom}
-                aria-describedby={errors.nom ? eid("nom") : undefined}
-              />
-              {errors.nom && <FieldError id={eid("nom")}>{errors.nom}</FieldError>}
-            </div>
-            <div>
-              <label className={LABEL} htmlFor={fid("prenom")}>
-                {m.users.firstname}
-              </label>
-              <input id={fid("prenom")} className={FIELD} placeholder={m.users.firstname_ph} value={prenom} onChange={(e) => setPrenom(e.target.value)} autoComplete="off" />
-            </div>
-            <div className="sm:col-span-2">
-              <label className={LABEL} htmlFor={fid("tel")}>
-                {m.users.phone}
-              </label>
-              <input
-                id={fid("tel")}
-                className={FIELD_CODE}
-                placeholder={m.users.phone_ph}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                dir="ltr"
-                inputMode="tel"
-                autoComplete="off"
-              />
-            </div>
+            )}
           </div>
-        </fieldset>
+        </ComposerStep>
 
-        {/* Rôles : cases à cocher pour le Super Administrateur (plusieurs
-            rôles), boutons radio sinon — des champs natifs, donc les flèches
-            et la barre d'espace font ce qu'on en attend. */}
-        <fieldset className="min-w-0" aria-describedby={errors.roles ? eid("roles") : fid("roles-aide")}>
-          <legend className={LEGEND}>{multiple ? m.users.roles_multi : m.users.roles_single}</legend>
-          <RolePicker options={options} value={roles} onToggle={toggleRole} multiple={multiple} name={fid("roles")} firstId={fid("roles")} />
-          {errors.roles ? (
-            <FieldError id={eid("roles")}>{errors.roles}</FieldError>
-          ) : (
-            <p id={fid("roles-aide")} className={HINT}>
-              {untouched ? tpl(a.uf_roles_kept, { roles: user!.roles.map((r) => m.roles[r]).join(", ") }) : multiple ? m.users.multi_hint : m.users.single_hint}
-            </p>
-          )}
-        </fieldset>
+        {/* Des champs natifs sous les tuiles : cases à cocher pour le Super
+            Administrateur (plusieurs rôles), boutons radio sinon. */}
+        <ComposerStep
+          index={++step}
+          title={multiple ? m.users.roles_multi : m.users.roles_single}
+          hint={untouched ? tpl(a.uf_roles_kept, { roles: user!.roles.map((r) => m.roles[r]).join(", ") }) : multiple ? m.users.multi_hint : m.users.single_hint}
+          done={kept.length > 0}
+        >
+          <div className="flex flex-col gap-3">
+            <RolePicker options={options} value={roles} onToggle={toggleRole} multiple={multiple} name={`${uid}-roles`} />
+            {deployable && <RecordNote>{m.organisation.deployed_hint}</RecordNote>}
+          </div>
+        </ComposerStep>
 
-        {deployable && <Notice icon={UI_ICONS.flag}>{m.organisation.deployed_hint}</Notice>}
-
-        {/* Territoire : le Wali, la place d'armes et le PC opérationnel répondent
-            d'une région. L'API refuse le compte sans, et un second Wali. */}
-        {regionNeeded && (
-          <fieldset className={PORTEE}>
-            <legend className="sr-only">{m.users.region}</legend>
-            <label htmlFor={fid("region")} className="flex items-center gap-2 text-sm font-medium text-fg">
-              <Icon path={UI_ICONS.shield} size={14} className="shrink-0 text-fg-3" />
-              {m.users.region}
-            </label>
-            <p id={fid("region-aide")} className="mb-3 mt-1 text-[13px] leading-snug text-fg-2">
-              {m.users.region_hint}
-            </p>
-            <select
-              id={fid("region")}
-              className={FIELD}
-              value={region}
-              onChange={(e) => { setRegion(e.target.value); corrige("region"); }}
-              required
-              aria-invalid={!!errors.region}
-              aria-describedby={errors.region ? eid("region") : fid("region-aide")}
-            >
-              <option value="">{m.users.region_none}</option>
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-            {errors.region && <FieldError id={eid("region")}>{errors.region}</FieldError>}
-          </fieldset>
-        )}
-
-        {/* Rattachement : chaque rôle « responsable » exige l'entité dont il répond.
-            L'API refuse la création sans, et cantonne ensuite toutes ses actions. */}
-        {neededKinds.length > 0 && (
-          <fieldset className={PORTEE} aria-describedby={errors.assignments ? eid("assignments") : fid("assignments-aide")}>
-            <legend className="sr-only">{m.users.assignment}</legend>
-            <div aria-hidden className="flex items-center gap-2 text-sm font-medium text-fg">
-              <Icon path={UI_ICONS.shield} size={14} className="shrink-0 text-fg-3" />
-              {m.users.assignment}
-            </div>
-            <p id={fid("assignments-aide")} className="mb-3 mt-1 text-[13px] leading-snug text-fg-2">
-              {m.users.assignment_hint}
-            </p>
+        {/* Chaque rôle « responsable » exige l'entité dont il répond ; le Wali, la
+            place d'armes et le PC opérationnel, une région. L'API refuse le compte
+            sans, et cantonne ensuite toutes ses actions. */}
+        {needsScope && (
+          <ComposerStep index={++step} title={neededKinds.length > 0 ? m.users.assignment : m.users.region} hint={neededKinds.length > 0 ? m.users.assignment_hint : m.users.region_hint} done={scopeOk}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {neededKinds.map((kind, i) => {
+              {regionNeeded && (
+                <SelectField label={m.users.region} value={region} choose={m.users.region_none} options={regions.map((r) => ({ value: r, label: r }))} onChange={(r) => { setRegion(r); setError(null); }} />
+              )}
+              {neededKinds.map((kind) => {
                 const opts = entityOptions(kind, roles.filter((r) => r !== forced));
-                const value = assignments[kind] ?? "";
                 const creation = kind === "morgue" && morgueMobile ? m.console.morgues.deploy_mobile : creations[kind];
-                // Le premier champ porte l'identifiant visé par le renvoi d'erreur.
-                const id = i === 0 ? fid("assignments") : fid(`affectation-${kind}`);
-                const vide = !!errors.assignments && !value.trim();
                 return (
-                  <div key={kind} className="min-w-0">
-                    <label className={LABEL} htmlFor={id}>
-                      {m.users.responsibility[kind]}
-                    </label>
-                    {/* Le bouton passe sous le champ quand la colonne est trop
-                        étroite pour les deux. */}
-                    <div className="flex flex-wrap gap-2">
-                      {opts.length > 0 ? (
-                        <select id={id} className={`${FIELD} min-w-[12rem] flex-1`} value={value} onChange={(e) => setAssignment(kind, e.target.value)} aria-invalid={vide}>
-                          <option value="">{m.users.assignment_none}</option>
-                          {opts.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        // Aucune entité de cette nature : elle se crée à côté, puis
-                        // se choisit ici. Saisir un identifiant n'ouvrait rien, le
-                        // serveur refuse une entité qui n'existe pas.
-                        <select id={id} className={`${FIELD} min-w-[12rem] flex-1`} disabled aria-invalid={vide}>
-                          <option>{m.users.assignment_empty}</option>
-                        </select>
-                      )}
-                      {creation && (
-                        // L'entité n'existe pas encore : sa modale s'ouvre ICI, et
-                        // l'identifiant créé est affecté au retour.
-                        <button
-                          type="button"
-                          className="btn-secondaire cible-tactile shrink-0 gap-1 px-2.5 text-xs"
-                          aria-describedby={fid(`creer-${kind}`)}
-                          onClick={() => setCreating(kind)}
-                        >
-                          <Icon path={UI_ICONS.plus} size={13} />
-                          {creation}
-                        </button>
-                      )}
-                    </div>
+                  <div key={kind} className="flex min-w-0 flex-col items-start gap-2">
+                    <SelectField
+                      className="w-full"
+                      label={m.users.responsibility[kind]}
+                      value={assignments[kind] ?? ""}
+                      choose={opts.length > 0 ? m.users.assignment_none : m.users.assignment_empty}
+                      disabled={opts.length === 0}
+                      options={opts.map((o) => ({ value: o.id, label: o.label }))}
+                      onChange={(v) => setAssignment(kind, v)}
+                      hint={creation ? m.users.entity_missing : undefined}
+                    />
+                    {/* L'entité n'existe pas encore : sa fenêtre s'ouvre d'ici, et
+                        l'identifiant créé est affecté au retour. */}
                     {creation && (
-                      <p id={fid(`creer-${kind}`)} className={HINT}>
-                        {m.users.entity_missing}
-                      </p>
+                      <button type="button" className="btn-secondaire cible-tactile gap-1 px-2.5 text-xs" onClick={() => setCreating(kind)}>
+                        <Icon path={UI_ICONS.plus} size={13} />
+                        {creation}
+                      </button>
                     )}
                   </div>
                 );
               })}
             </div>
-            {errors.assignments && <FieldError id={eid("assignments")}>{errors.assignments}</FieldError>}
-          </fieldset>
+          </ComposerStep>
         )}
 
         {secondOffered && (
-          <SecondEntityField
-            id={fid("second")}
-            value={second}
-            forced={forced}
-            taken={firstOf}
-            options={(r) => entityOptions(RESPONSIBILITY_OF_ROLE[r]!, [r])}
-            onChange={(next) => { setSecond(next); corrige("second"); }}
-            error={errors.second}
-          />
+          <ComposerStep index={++step} title={a.uf_second} hint={forced ? a.uf_second_forced : a.uf_second_hint} optional={forced ? undefined : kc.optional} done={!!second && secondOk}>
+            <SecondEntityField value={second} forced={forced} taken={firstOf} options={(r) => entityOptions(RESPONSIBILITY_OF_ROLE[r]!, [r])} onChange={(next) => { setSecond(next); setError(null); }} />
+          </ComposerStep>
         )}
 
-        {/* Responsable de : facultatif, une capacité que ce compte commande ou dirige (ADR 0035). */}
-        <fieldset className={PORTEE}>
-          <legend className="sr-only">{lead.of_title}</legend>
-          <label htmlFor={fid("lead-of")} className="flex items-center gap-2 text-sm font-medium text-fg">
-            <Icon path={UI_ICONS.users} size={14} className="shrink-0 text-fg-3" />
-            {lead.of_title}
-            <span className="text-[11px] font-normal text-fg-3">{m.console.compose.optional}</span>
-          </label>
-          <p className="mb-3 mt-1 text-[13px] leading-snug text-fg-2">{lead.of_hint}</p>
+        {/* Une capacité que ce compte commande ou dirige : une désignation, pas un droit (ADR 0035). */}
+        <ComposerStep index={++step} last title={lead.of_title} hint={lead.of_hint} optional={kc.optional} done={!!leadOf}>
           <LeadOfPicker
-            inputId={fid("lead-of")}
             value={leadOf}
             matricule={user?.matricule}
             onChange={(next) => {
@@ -599,31 +460,12 @@ export function UserForm({
               setLeadAuto(false);
             }}
           />
-        </fieldset>
-
-        {error && (
-          <Notice tone="danger" icon={UI_ICONS.alert} role="alert">
-            {/* Le refus peut venir du serveur, dans sa langue : il garde son
-                sens d'écriture. */}
-            <p dir="auto">{error}</p>
-          </Notice>
-        )}
-
-        {/* Empilés sous `sm` : deux boutons côte à côte y tiennent mal. */}
-        <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
-          <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={onClose}>
-            {m.users.cancel}
-          </button>
-          <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={busy} aria-busy={busy}>
-            {busy && <Icon path={UI_ICONS.loading} size={15} className="animate-spin motion-reduce:animate-none" />}
-            {busy ? a.saving : editing ? m.users.save : m.users.create}
-          </button>
-        </div>
-      </form>
+        </ComposerStep>
+      </ComposerModal>
 
       {/* Création d'entité depuis l'affectation : la même modale qu'ailleurs,
-          l'identifiant revient dans le champ. HORS du <form> : l'envoi d'un
-          formulaire de ces modales remonterait sinon jusqu'à celui du compte. */}
+          l'identifiant revient dans le champ. À côté de la fenêtre du compte,
+          jamais dedans : l'envoi remonterait sinon jusqu'à son formulaire. */}
       <AddUnitModal open={creating === "unit"} onClose={() => setCreating(null)} onCreated={(id) => setAssignment("unit", id)} />
       <AddHospitalModal open={creating === "hospital"} onClose={() => setCreating(null)} onCreated={(id) => setAssignment("hospital", id)} />
       <DeployFieldHospitalModal open={creating === "field_hospital"} onClose={() => setCreating(null)} onDeployed={({ id }) => id && setAssignment("field_hospital", id)} />

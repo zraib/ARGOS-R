@@ -271,7 +271,7 @@ export const CONSOLE_EN: ConsoleDict = {
     legacy: "Recorded so far, as text: {text}",
     refused: "The designation was refused.",
     of_title: "In charge of",
-    of_hint: "Optional. The entity this account commands or manages: it becomes its designated person in charge, with no rights beyond its profile.",
+    of_hint: "The entity this account commands or manages: it becomes its designated person in charge, with no rights beyond its profile.",
     of_search: "Search an entity by name, city or code…",
     of_empty: "No entity matches.",
     of_held: "Currently held by {name}: this account will replace them.",

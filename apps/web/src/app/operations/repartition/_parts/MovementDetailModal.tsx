@@ -10,13 +10,12 @@
 // (`canEdit`, dit par le serveur).
 // ============================================================================
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { Modal } from "@/components/ui/Modal";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { FieldError } from "@/app/administration/_parts/AdminUI";
+import { ComposerSummary, FactList, RecordAction, RecordModal, RecordSection } from "@/components/console";
 import type { TransportEvent, TransportMovement } from "@/lib/transport";
 import { MovementStatusPill, Punctuality, Route, meansText, transportFailureText, useDuration, type TransportDict } from "./MovementParts";
 
@@ -51,7 +50,8 @@ export function MovementDetailModal({
   /** Ouvre la saisie d'un geste (la fiche se ferme). */
   onGesture: (g: MovementGesture, m: TransportMovement) => void;
 }) {
-  const tr = useModules().conduite.transport;
+  const mod = useModules();
+  const tr = mod.conduite.transport;
   const f = useFormat();
   const arrival = useArrivalText();
   const duree = useDuration();
@@ -78,122 +78,101 @@ export function MovementDetailModal({
   };
 
   const m = movement;
+  if (!m) return null;
+  const live = canEdit && (m.status === "planned" || m.status === "en_route");
   return (
-    <Modal open={m !== null} title={m ? `${m.id} · ${m.label}` : ""} onClose={fermer} size="lg">
-      {m && (
-        <div className="flex flex-col gap-5">
+    <RecordModal
+      title={`${m.id} · ${m.label}`}
+      eyebrow={mod.fenetres.eb.transport}
+      onClose={fermer}
+      error={erreur}
+      summary={
+        <ComposerSummary
+          code={m.id}
+          title={m.label}
+          marks={
+            <>
+              <MovementStatusPill status={m.status} />
+              <Punctuality m={m} />
+            </>
+          }
+          facts={[
+            { label: tr.f_kind, value: tr.kinds[m.kind] },
+            { label: tr.f_incident, value: <span dir="ltr">{m.incidentId}</span> },
+            { label: tr.col_arrival, value: arrival(m) },
+          ]}
+        />
+      }
+      actions={
+        live && (
+          <>
+            {m.status === "planned" ? (
+              <RecordAction tone="main" label={tr.depart} disabled={busy} onClick={() => void geste("depart", m)} />
+            ) : (
+              <>
+                <RecordAction tone="main" label={tr.report} disabled={busy} onClick={() => onGesture("report", m)} />
+                <RecordAction label={tr.arrive} disabled={busy} onClick={() => void geste("arrive", m)} />
+              </>
+            )}
+            <RecordAction label={tr.edit} disabled={busy} onClick={() => onGesture("edit", m)} />
+            <RecordAction tone="danger" label={tr.cancel} disabled={busy} onClick={() => onGesture("cancel", m)} />
+          </>
+        )
+      }
+    >
+      <RecordSection title={tr.col_route} side={<span dir="auto">{m.incidentTitle}</span>}>
+        <p className="text-sm text-fg"><Route from={m.origin.label} to={m.destination.label} /></p>
+        {(m.status === "en_route" || m.status === "arrived") && (
           <div className="flex flex-wrap items-center gap-2">
-            <MovementStatusPill status={m.status} />
-            <Punctuality m={m} />
-            <span className="text-xs text-fg-2">{tr.kinds[m.kind]}</span>
-            <span className="text-xs text-fg-3">·</span>
-            <span className="font-mono text-xs text-fg-2">{m.incidentId}</span>
-            <span dir="auto" className="min-w-0 truncate text-xs text-fg-3">{m.incidentTitle}</span>
+            <div className="w-40"><ProgressBar value={m.progress} fill="bg-sec" /></div>
+            <span className="font-mono text-xs tabular-nums text-fg-2">{f.pct(m.progress)}</span>
+            {m.status === "en_route" && m.progressBasis !== "none" && <span className="text-xs text-fg-3">{m.progressBasis === "position" ? tr.basis_position : tr.basis_time}</span>}
           </div>
-
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-[13px] sm:grid-cols-2">
-            <Line label={tr.col_route} wide>
-              <Route from={m.origin.label} to={m.destination.label} />
-            </Line>
-            <Line label={tr.col_means} wide>
-              <span dir="auto">{meansText(m, tr)}</span>
-            </Line>
-            {m.cargo && (
-              <Line label={tr.f_cargo}>
-                <span dir="auto">{m.cargo}</span>
-              </Line>
-            )}
-            <Line label={tr.col_arrival}>{arrival(m)}</Line>
-            {m.departAt && <Line label={tr.depart}>{f.dayTime(m.departAt)}</Line>}
-            {m.status === "en_route" && m.plannedEtaAt && <Line label={tr.planned_arrival}>{f.dayTime(m.plannedEtaAt)}</Line>}
-            {(m.status === "en_route" || m.status === "arrived") && (
-              <Line label={tr.col_progress} wide>
-                <div className="flex items-center gap-2">
-                  <div className="w-32"><ProgressBar value={m.progress} fill="bg-accent-fill" /></div>
-                  <span className="font-mono text-xs tabular-nums text-fg-2">{f.pct(m.progress)}</span>
-                  {m.status === "en_route" && m.progressBasis !== "none" && (
-                    <span className="text-xs text-fg-3">{m.progressBasis === "position" ? tr.basis_position : tr.basis_time}</span>
-                  )}
-                </div>
-              </Line>
-            )}
-            {m.position && (
-              <Line label={tr.position} wide>
-                {tr.sources[m.position.source]} · {f.dayTime(m.position.at)}
-                <span dir="ltr" className="block font-mono text-xs text-fg-3 [text-align:match-parent]">{`${m.position.ll[1]}, ${m.position.ll[0]}`}</span>
-              </Line>
-            )}
-            {m.lastReport && (
-              <Line label={tr.last_report} wide>
-                <bdi>{m.lastReport.byName}</bdi> · {f.dayTime(m.lastReport.at)}
-              </Line>
-            )}
-            {m.note && (
-              <Line label={tr.f_note} wide>
-                <span dir="auto">{m.note}</span>
-              </Line>
-            )}
-            {m.cancelNote && (
-              <Line label={tr.cancel_note} wide>
-                <span dir="auto">{m.cancelNote}</span>
-              </Line>
-            )}
-          </dl>
-
-          {canEdit && (m.status === "planned" || m.status === "en_route") && (
-            <div className="flex flex-wrap gap-2">
-              {m.status === "planned" ? (
-                <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={busy} aria-busy={busy} onClick={() => void geste("depart", m)}>
-                  {tr.depart}
-                </button>
-              ) : (
-                <>
-                  <button type="button" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={busy} onClick={() => onGesture("report", m)}>
-                    {tr.report}
-                  </button>
-                  <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" disabled={busy} aria-busy={busy} onClick={() => void geste("arrive", m)}>
-                    {tr.arrive}
-                  </button>
-                </>
-              )}
-              <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" disabled={busy} onClick={() => onGesture("edit", m)}>
-                {tr.edit}
-              </button>
-              <button type="button" className="btn-danger text-sm max-lg:min-h-[44px] sm:ms-auto" disabled={busy} onClick={() => onGesture("cancel", m)}>
-                {tr.cancel}
-              </button>
-            </div>
-          )}
-          {erreur && <FieldError>{erreur}</FieldError>}
-
-          <section aria-labelledby={`hist-${m.id}`}>
-            <h3 id={`hist-${m.id}`} className="surtitre mb-2">{tr.history}</h3>
-            <ol className="flex flex-col gap-2 border-s border-line ps-3">
-              {[...m.history].reverse().map((e, i) => (
-                <li key={`${e.at}-${i}`} className="text-[13px]">
-                  <div className="text-fg">{eventText(e, tr, duree)}</div>
-                  <div className="text-xs text-fg-3">
-                    <span dir="auto">{e.byName}</span>
-                    {" · "}
-                    {f.dayTime(e.at)}
-                  </div>
-                  {e.note && <p dir="auto" className="text-xs text-fg-2 [text-align:match-parent]">{e.note}</p>}
-                </li>
-              ))}
-            </ol>
-          </section>
-        </div>
+        )}
+        <FactList
+          facts={[
+            { label: tr.col_means, value: <span dir="auto">{meansText(m, tr)}</span> },
+            ...(m.cargo ? [{ label: tr.f_cargo, value: <span dir="auto">{m.cargo}</span> }] : []),
+            ...(m.departAt ? [{ label: tr.depart, value: f.dayTime(m.departAt) }] : []),
+            ...(m.status === "en_route" && m.plannedEtaAt ? [{ label: tr.planned_arrival, value: f.dayTime(m.plannedEtaAt) }] : []),
+            ...(m.position
+              ? [{
+                  label: tr.position,
+                  value: (
+                    <>
+                      {tr.sources[m.position.source]} · {f.dayTime(m.position.at)}
+                      <span dir="ltr" className="block font-mono text-xs text-fg-3">{`${m.position.ll[1]}, ${m.position.ll[0]}`}</span>
+                    </>
+                  ),
+                }]
+              : []),
+            ...(m.lastReport ? [{ label: tr.last_report, value: <><bdi>{m.lastReport.byName}</bdi> · {f.dayTime(m.lastReport.at)}</> }] : []),
+          ]}
+        />
+      </RecordSection>
+      {(m.note || m.cancelNote) && (
+        <RecordSection title={m.cancelNote ? tr.cancel_note : tr.f_note}>
+          {[m.cancelNote, m.note].filter(Boolean).map((text) => (
+            <p key={text} dir="auto" className="whitespace-pre-line break-words text-[13px] leading-relaxed text-fg [text-align:match-parent]">{text}</p>
+          ))}
+        </RecordSection>
       )}
-    </Modal>
-  );
-}
-
-function Line({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
-  return (
-    <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
-      <dt className="text-[11px] text-fg-3">{label}</dt>
-      <dd className="break-words text-fg [text-align:match-parent]">{children}</dd>
-    </div>
+      <RecordSection title={tr.history}>
+        <ol className="flex flex-col gap-2 border-s border-line ps-3">
+          {[...m.history].reverse().map((e, i) => (
+            <li key={`${e.at}-${i}`} className="text-[13px]">
+              <div className="text-fg">{eventText(e, tr, duree)}</div>
+              <div className="text-xs text-fg-3">
+                <span dir="auto">{e.byName}</span>
+                {" · "}
+                {f.dayTime(e.at)}
+              </div>
+              {e.note && <p dir="auto" className="text-xs text-fg-2 [text-align:match-parent]">{e.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </RecordSection>
+    </RecordModal>
   );
 }
 

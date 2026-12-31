@@ -30,6 +30,7 @@ import { POINTS_EN } from "@/lib/i18n/areas/points.en";
 import { STOCK_EN } from "@/lib/i18n/areas/stock.en";
 import { COMMUNIQUES_EN } from "@/lib/i18n/areas/communiques.en";
 import { TRACES_EN } from "@/lib/i18n/areas/traces.en";
+import { FENETRES_EN } from "@/lib/i18n/areas/fenetres.en";
 import { EVACUATION_EN } from "@/lib/i18n/areas/evacuation.en";
 import { CHAINE_EN } from "@/lib/i18n/areas/chaine.en";
 import { COMMS_EN } from "@/lib/i18n/areas/comms.en";
@@ -155,13 +156,11 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
     reveal: "Reveal", hide: "Hide", no_code: "—",
     code_active_note: "The temporary code stays visible until the user changes it.",
     activate: "Activate", deactivate: "Deactivate", delete: "Delete",
-    confirm_delete: "Permanently delete this user?",
     activate_hint: "Activate the account despite the temporary password (Super Admin).",
     admin_activated: "Activated by Super Admin",
     you: "you", builtin: "system account", created_by: "Created by", last_login: "Last login", never: "never",
     created_toast: "Account created. Temporary code: ", deleted_toast: "User deleted", activated_toast: "Status updated",
-    need_role: "Select at least one role.", need_fields: "Enter the service ID and name.", dup_matricule: "This username already exists.",
-    need_assignment: "Assign an entity to each responsibility.",
+    dup_matricule: "This username already exists.",
     assignment: "Assignment",
     assignment_hint: "A person in charge only manages the entity chosen here: any action on another one is refused.",
     assignment_none: "— Select —",
@@ -485,6 +484,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   points: POINTS_EN,
   communiques: COMMUNIQUES_EN,
   traces: TRACES_EN,
+  fenetres: FENETRES_EN,
   stock: STOCK_EN,
   evacuation: EVACUATION_EN,
   chaine: CHAINE_EN,

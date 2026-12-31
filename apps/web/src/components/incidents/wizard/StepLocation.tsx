@@ -1,14 +1,14 @@
 "use client";
 
 import { useId } from "react";
+import { COMPOSE_INPUT, COMPOSE_LABEL, FieldNote, TextField } from "@/components/console";
 import dynamic from "next/dynamic";
 import { Icon } from "@/components/ui/Icon";
 import { LocationCascade } from "@/components/org/LocationCascade";
 import { UI_ICONS } from "@/lib/icons";
 import { useDict } from "@/lib/store";
-import { coordsText, locationLocks, type WizardForm } from "@/lib/incidents/wizard";
+import { locationLocks, type WizardForm } from "@/lib/incidents/wizard";
 import type { City } from "@/lib/types";
-import { fieldCls, hintCls, labelCls } from "./styles";
 import type { useLocationFields } from "./useLocationFields";
 
 // Aperçu carte réel chargé côté client uniquement (MapLibre accède à window).
@@ -25,7 +25,7 @@ const LocationPreviewMap = dynamic(
 );
 
 /**
- * Étape 2 — localisation : tout en une vue, pilotée par l'aperçu carte réel.
+ * La localisation : tout en une vue, pilotée par l'aperçu carte réel.
  *
  * Trois façons de dire où : la cascade région → province → ville, les
  * coordonnées, ou un point sur la carte. Une seule tient à la fois — l'autre
@@ -43,8 +43,8 @@ export function StepLocation({ form, cities, loc }: { form: WizardForm; cities: 
     <div className="grid gap-4 md:grid-cols-[minmax(240px,300px)_1fr]">
       <div className="flex flex-col gap-3">
         <div>
-          <label htmlFor={`${uid}-addr`} className={labelCls}>{t.f_addr}</label>
-          <input id={`${uid}-addr`} list={`${uid}-places`} className={fieldCls} value={form.adresse} onChange={(e) => loc.onAddress(e.target.value)} />
+          <label htmlFor={`${uid}-addr`} className={COMPOSE_LABEL}>{t.f_addr}</label>
+          <input id={`${uid}-addr`} list={`${uid}-places`} className={COMPOSE_INPUT} value={form.adresse} onChange={(e) => loc.onAddress(e.target.value)} />
           <datalist id={`${uid}-places`}>
             {cities.map((c) => (
               <option key={c.v} value={c.v} />
@@ -60,36 +60,14 @@ export function StepLocation({ form, cities, loc }: { form: WizardForm; cities: 
         />
 
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor={`${uid}-lat`} className={labelCls}>{t.wz_lat}</label>
-            <input
-              id={`${uid}-lat`}
-              className={`${fieldCls} font-mono`}
-              inputMode="decimal"
-              placeholder="31.630"
-              value={form.lat}
-              disabled={locks.coords}
-              onChange={(e) => loc.onLat(e.target.value)}
-            />
-          </div>
-          <div>
-            <label htmlFor={`${uid}-lng`} className={labelCls}>{t.wz_lng}</label>
-            <input
-              id={`${uid}-lng`}
-              className={`${fieldCls} font-mono`}
-              inputMode="decimal"
-              placeholder="-8.010"
-              value={form.lng}
-              disabled={locks.coords}
-              onChange={(e) => loc.onLng(e.target.value)}
-            />
-          </div>
+          <TextField code inputMode="decimal" label={t.wz_lat} placeholder="31.630" value={form.lat} disabled={locks.coords} onChange={loc.onLat} />
+          <TextField code inputMode="decimal" label={t.wz_lng} placeholder="-8.010" value={form.lng} disabled={locks.coords} onChange={loc.onLng} />
         </div>
 
         {hint && (
           <div className="flex items-start justify-between gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2 text-xs text-fg-2">
             <span>{hint}</span>
-            <button type="button" className="shrink-0 font-semibold text-accent underline-offset-2 hover:underline max-lg:min-h-[44px]" onClick={loc.clear}>
+            <button type="button" className="shrink-0 font-semibold text-sec underline-offset-2 hover:underline max-lg:min-h-[44px]" onClick={loc.clear}>
               {t.wz_loc_clear}
             </button>
           </div>
@@ -100,20 +78,14 @@ export function StepLocation({ form, cities, loc }: { form: WizardForm; cities: 
             <Icon path={UI_ICONS.target} size={14} />
             {t.wz_geo_btn}
           </button>
-          {loc.geoErr && <span role="alert" className="text-xs font-semibold text-red-700 dark:text-danger-400">{t.wz_geo_err}</span>}
+          {loc.geoErr && <FieldNote error>{t.wz_geo_err}</FieldNote>}
         </div>
-
-        {/* Le point retenu : c'est lui qui sera enregistré, quelle que soit la façon de le dire. */}
-        <dl className={`rounded-lg border px-3 py-2 ${form.pt ? "border-line bg-surface-2" : "border-dashed border-line-strong"}`}>
-          <dt className={hintCls}>{t.f_coords}</dt>
-          <dd className={`font-mono text-sm ${form.pt ? "text-fg" : "text-fg-3"}`}><bdi dir="ltr">{coordsText(form.pt)}</bdi></dd>
-        </dl>
       </div>
 
       {/* Colonne carte : haut aligné sur le champ adresse (étiquette fantôme),
-          bas sur la case coordonnées (la carte remplit la hauteur restante). */}
+          bas sur le bouton de position (la carte remplit la hauteur restante). */}
       <div className="flex flex-col">
-        <span className={`${labelCls} invisible max-md:hidden`} aria-hidden="true">
+        <span className={`${COMPOSE_LABEL} invisible max-md:hidden`} aria-hidden="true">
           {t.f_addr}
         </span>
         <div className="min-h-[300px] flex-1">

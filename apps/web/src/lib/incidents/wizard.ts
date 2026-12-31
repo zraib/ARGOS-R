@@ -35,11 +35,8 @@ export type LocMode = "none" | "admin" | "coords" | "point";
 /** Ce que l'opérateur saisit, tel quel : des chaînes, jamais déjà interprétées. */
 export interface WizardForm {
   type: string | null;
-  keywords: string[];
-  keywordDraft: string;
   title: string;
   desc: string;
-  files: string[];
   adresse: string;
   region: string;
   prov: string;
@@ -66,11 +63,8 @@ export interface WizardForm {
 
 export const EMPTY_FORM: WizardForm = {
   type: null,
-  keywords: [],
-  keywordDraft: "",
   title: "",
   desc: "",
-  files: [],
   adresse: "",
   region: "",
   prov: "",
@@ -92,8 +86,6 @@ export const EMPTY_FORM: WizardForm = {
   nrbcSpill: "large",
   nrbcRelease: "instant",
 };
-
-export const LAST_STEP = 4;
 
 /** Le référentiel géographique dont la localisation a besoin. */
 export type GeoRef = { provinces: readonly Province[]; cities: readonly City[] };
@@ -211,18 +203,6 @@ export function formFromIncident(inc: Incident, geo?: GeoRef): WizardForm {
     nrbcRelease: inc.nrbc?.release ?? "instant",
   };
   return geo ? placePoint(base, inc.ll, geo) : withPoint(base, inc.ll);
-}
-
-// --- validation ---------------------------------------------------------------
-
-/** Peut-on passer à l'étape suivante ?
- *  Ordre : 1 Type → 2 Localisation → 3 Victimes/Moyens → 4 Détails (Titre+Description, IA auto)
- */
-export function canNext(step: number, form: Pick<WizardForm, "type" | "title" | "pt">): boolean {
-  if (step === 1) return !!form.type;
-  if (step === 2) return form.pt !== null;
-  if (step === 3) return true;
-  return true;
 }
 
 /** Récapitulatif des coordonnées, dérivé du point (cohérent avec les champs). */

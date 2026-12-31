@@ -18,7 +18,7 @@ const ICON: Record<TracingGesture, string> = { place: UI_ICONS.check, lift: UI_I
 /** Mettre en place, lever, effacer : ce que le geste entraîne, avant de le faire. */
 export function TracingActModal({ tracing: t, kind, onClose }: { tracing: TracingView; kind: TracingGesture; onClose: () => void }) {
   const c = useModules().traces;
-  const optional = useModules().dispositif.about.optional;
+  const optional = useModules().console.compose.optional;
   const g = c[kind];
   const w = useTracingWords();
   const cancel = useDict().cancel;

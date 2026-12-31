@@ -6,7 +6,7 @@ import { useDict, useModules } from "@/lib/store";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
+import { ComposerSummary, RecordModal } from "@/components/console";
 import { UI_ICONS } from "@/lib/icons";
 import type { Incident, IncidentTypeDef, Lang } from "@/lib/types";
 import { sevBadge, typeLabel } from "@/lib/helpers";
@@ -24,7 +24,7 @@ export function PickerModal({
   q,
   setQ,
   lang,
-  selectedId,
+  selected,
 }: {
   onClose: () => void;
   onPick: (id: string) => void;
@@ -36,7 +36,8 @@ export function PickerModal({
   q: string;
   setQ: (v: string) => void;
   lang: Lang;
-  selectedId: string;
+  /** L'incident de référence en cours, même si le filtre ne le montre plus. */
+  selected?: Incident;
 }) {
   const t = useDict();
   const md = useModules();
@@ -45,9 +46,25 @@ export function PickerModal({
   const f = useFormat();
 
   return (
-    <Modal open title={w.picker_title} onClose={onClose} size="lg">
-      {/* La modale s'ouvre hors du cadre de l'application : le sens de lecture se redonne ici. */}
-      <div dir={lang === "ar" ? "rtl" : "ltr"} className="flex flex-col gap-3 max-sm:pt-3.5">
+    <RecordModal
+      title={w.picker_title}
+      eyebrow={md.fenetres.eb.reference}
+      onClose={onClose}
+      summary={
+        selected && (
+          <ComposerSummary
+            code={selected.id}
+            title={selected.titre}
+            marks={<Badge {...sevBadge(selected.sev, t)} />}
+            facts={[
+              { label: m.picker_type, value: typeLabel(selected.type, incidentTypes, lang) },
+              { label: t.col_region, value: <bdi>{selected.region}</bdi> },
+            ]}
+          />
+        )
+      }
+    >
+      <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <Icon path={UI_ICONS.search} size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-fg-3" />
@@ -87,16 +104,16 @@ export function PickerModal({
         ) : (
           <ul className="flex flex-col gap-1.5">
             {incidents.map((i) => {
-              const selected = i.id === selectedId;
+              const on = i.id === selected?.id;
               const sev = sevBadge(i.sev, t);
               return (
                 <li key={i.id}>
                   <button
                     type="button"
                     onClick={() => onPick(i.id)}
-                    aria-current={selected ? "true" : undefined}
+                    aria-current={on ? "true" : undefined}
                     className={`flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors ${
-                      selected ? "border-accent bg-accent-fill/10" : "border-line hover:border-line-strong hover:bg-surface-2"
+                      on ? "border-sec bg-sec/10" : "border-line hover:border-line-strong hover:bg-surface-2"
                     }`}
                   >
                     <span className="min-w-0 flex-1">
@@ -112,8 +129,8 @@ export function PickerModal({
                         <span className="font-mono">{i.id}</span> · {formatIncidentTime(i)}
                       </span>
                     </span>
-                    {selected && (
-                      <span className="mt-0.5 flex shrink-0 items-center gap-1 text-xs font-semibold text-accent">
+                    {on && (
+                      <span className="mt-0.5 flex shrink-0 items-center gap-1 text-xs font-semibold text-sec">
                         <Icon path={UI_ICONS.check} size={14} strokeWidth={2.4} />
                         <span className="max-sm:sr-only">{m.picker_current}</span>
                       </span>
@@ -125,6 +142,6 @@ export function PickerModal({
           </ul>
         )}
       </div>
-    </Modal>
+    </RecordModal>
   );
 }

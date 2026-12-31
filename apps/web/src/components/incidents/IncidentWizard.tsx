@@ -5,45 +5,39 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { sideOfRole } from "@/lib/sides";
 import { useAssigner } from "@/lib/useAssigner";
-import { ChoiceTiles } from "@/components/console";
+import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary } from "@/components/console";
 import { UI_ICONS } from "@/lib/icons";
 import type { Incident } from "@/lib/types";
 import { useCan } from "@/lib/usePermissions";
 import { SwitchRow } from "@/components/map/parts/Switch";
-import { Modal } from "@/components/ui/Modal";
 import type { DescriptionProposalInput } from "@/lib/ai/draft";
-import { tpl } from "@/lib/i18n/format";
-import { LAST_STEP, buildIncidentBody, canNext, formFromIncident, rankByDistance, type GeoRef } from "@/lib/incidents/wizard";
+import { typeLabel } from "@/lib/helpers";
+import { useFormat } from "@/lib/i18n/useFormat";
+import { buildIncidentBody, casualtySecondary, coordsText, formFromIncident, parseCount, rankByDistance, resolvePlace, type GeoRef } from "@/lib/incidents/wizard";
 import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";
-import { StepCasualties } from "@/components/incidents/wizard/StepCasualties";
-import { StepDetails } from "@/components/incidents/wizard/StepDetails";
+import { DraftFields } from "@/components/incidents/wizard/DraftFields";
+import { MeansFields, TollFields } from "@/components/incidents/wizard/StepMeans";
+import { NrbcSection } from "@/components/incidents/wizard/NrbcSection";
 import { StepLocation } from "@/components/incidents/wizard/StepLocation";
-import { StepType } from "@/components/incidents/wizard/StepType";
-import { StepRegion } from "@/components/incidents/wizard/StepRegion";
-import { Stepper } from "@/components/incidents/wizard/Stepper";
-import { footerCls } from "@/components/incidents/wizard/styles";
-import { useDraftGeneration } from "@/components/incidents/wizard/useDraftGeneration";
+import { useDraft } from "@/components/incidents/wizard/useDraft";
 import { useLocationFields } from "@/components/incidents/wizard/useLocationFields";
 import { useWizardForm } from "@/components/incidents/wizard/useWizardForm";
 
 /**
- * Assistant « Déclarer un incident » en 4 étapes :
- *   1. Type d'incident
- *   2. Localisation (région/province/ville + carte) → point géo obligatoire
- *   3. Victimes (bilan humain) + Moyens (unités, hôpitaux)
- *   4. Détails → IA GÉNÈRE AUTOMATIQUEMENT : titre = {type} à {localisation} + description
- *                puis l'utilisateur PEUT MODIFIER les deux champs.
+ * Déclarer un incident, ou modifier le sien : une fenêtre du même modèle que
+ * l'ajout d'une unité ou d'un abri. Toutes les étapes se voient d'un coup ; il
+ * n'en faut que deux, le type et le lieu. Le titre et la description se
+ * proposent à mesure (`wizard/useDraft`).
  *
- * Aussi utilisé en ÉDITION d'une fiche existante.
- *
- * Ce fichier est la coquille : il relie le magasin, tient l'étape courante et
- * envoie la charge. Le formulaire vit dans `wizard/useWizardForm`, chaque étape
- * dans `wizard/Step*.tsx`, et tout ce qui se décide (validation, rattachement,
- * charge envoyée, pré-remplissage) dans `lib/incidents/wizard.ts`, testé seul.
+ * Ce fichier est la coquille : il relie le magasin et envoie la charge. Le
+ * formulaire vit dans `wizard/useWizardForm`, les étapes dans `wizard/`, et
+ * tout ce qui se décide (rattachement, charge envoyée, pré-remplissage) dans
+ * `lib/incidents/wizard.ts`, testé seul.
  */
 export function IncidentWizard() {
   const t = useDict();
-  const op = useModules().operations;
+  const m = useModules();
+  const op = m.operations;
   const wz = op.wizard;
   const lang = useArgos((s) => s.lang);
   const open = useArgos((s) => s.wizOpen);
@@ -63,11 +57,13 @@ export function IncidentWizard() {
 
   const role = useArgos((s) => s.role);
   const assigner = useAssigner();
-  const [step, setStep] = useState(1);
+  const { n } = useFormat();
+  const f = m.fenetres;
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // Le COIA ouvre aussi une mission sans incident ; le Ministère de l'Intérieur
   // demande le dispositif militaire du même geste (ADR 0042).
-  const dispositif = useModules().dispositif;
+  const dispositif = m.dispositif;
   const openCommand = useArgos((s) => s.openCommand);
   const commandAct = useArgos((s) => s.commandAct);
   const mayCommand = useCan("command:create");
@@ -91,14 +87,14 @@ export function IncidentWizard() {
   const nearHosps = useMemo(() => rankByDistance(hospitals, form.pt), [hospitals, form.pt]);
   // Les sites mortuaires ouverts (mobiles repliées exclues), proposés dès qu'un décès est déclaré.
   const nearMorgues = useMemo(
-    () => rankByDistance(morgues.filter((m): m is typeof m & { ll: [number, number] } => !!m.ll && m.statut !== "closed" && !(m.kind === "mobile" && !m.deployment)), form.pt),
+    () => rankByDistance(morgues.filter((s): s is typeof s & { ll: [number, number] } => !!s.ll && s.statut !== "closed" && !(s.kind === "mobile" && !s.deployment)), form.pt),
     [morgues, form.pt],
   );
 
   const draftInput = useMemo<DescriptionProposalInput>(
     () => ({
       type: form.type,
-      titre: form.title,
+      titre: "",
       adresse: form.adresse,
       province: form.prov,
       ville: form.city,
@@ -119,71 +115,53 @@ export function IncidentWizard() {
       hospitalsCount: form.hospitals.length,
     }),
     [
-      form.type, form.title, form.adresse, form.prov, form.city, form.pt,
+      form.type, form.adresse, form.prov, form.city, form.pt,
       lang, incidentTypes,
       form.dead, form.injured, form.missing, form.infected, form.contaminated,
       form.nrbcFamily, form.nrbcSubstance, form.nrbcSpill, form.nrbcRelease,
       form.units.length, form.hospitals.length,
     ],
   );
-  const ai = useDraftGeneration(draftInput, form, actions.patch);
+  const draft = useDraft(draftInput, form, actions.patch);
 
   // Ouverture depuis la carte (Shift+clic droit) : point pré-rempli.
   useEffect(() => {
-    if (open && initLL) {
-      setStep(1);
-      actions.setPoint(initLL);
-    }
+    if (open && initLL) actions.setPoint(initLL);
   }, [open, initLL, actions]);
 
   // Ouverture en mode édition : pré-remplissage depuis l'incident existant ;
-  // titre et description existent déjà, on montre donc les champs. Le
+  // son titre et sa description sont déjà ceux de quelqu'un. Le
   // référentiel se lit par référence : un rechargement du magasin pendant
   // l'édition ne doit pas rejouer ce pré-remplissage.
   useEffect(() => {
     if (open && wizEdit) {
-      setStep(1);
       actions.load(formFromIncident(wizEdit, geoRef.current));
-      ai.markGenerated(true);
+      draft.keepAll();
     }
-    // `ai` change à chaque rendu (fonctions recréées) : on ne dépend que de l'ouverture.
+    // `draft` change à chaque rendu (fonctions recréées) : on ne dépend que de l'ouverture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, wizEdit, actions]);
 
-  // ===== DÉCLENCHEMENT AUTOMATIQUE DE L'IA À LA DERNIÈRE ÉTAPE (step 4) =====
-  // Quand l'utilisateur arrive à l'étape finale (Détails), l'IA génère le titre
-  // « {type} à {ville/province} » + la description SANS attendre de clic.
-  // Si l'IA a déjà tourné (aiGenerated true), on ne relance pas.
-  useEffect(() => {
-    if (open && step === 4 && !ai.aiGenerated && !ai.aiBusy && !wizEdit) {
-      void ai.runAiGenerate();
-    }
-  }, [open, step, ai.aiGenerated, ai.aiBusy, ai.runAiGenerate, wizEdit]);
-
   const onClose = () => {
-    setStep(1);
     setNature("incident");
     setAskCommand(true);
     actions.reset();
-    ai.reset();
+    draft.reset();
+    setError(null);
     loc.resetGeoErr();
     close();
   };
 
-  const suivant = canNext(step, form);
-  const canSubmit = form.pt !== null;
-  // Ce qui manque pour avancer, dit en clair plutôt que laissé à deviner.
-  const blocked = step === 1 && !form.type ? wz.need_type : (step === 2 || step === LAST_STEP) && form.pt === null ? wz.need_point : "";
-
   const submit = async () => {
-    if (!canSubmit || busy) return;
+    if (busy) return;
     setBusy(true);
+    setError(null);
     try {
       const body = buildIncidentBody(form, { cities, provinces, incidentTypes, lang });
       if (!body) {
         // Région non résolvable : le référentiel géographique n'est pas chargé,
         // la création échouerait de toute façon — on le dit au lieu d'envoyer.
-        showToast(`${wz.geo_missing} ${op.failure.kept}`);
+        setError(`${wz.geo_missing} ${op.failure.kept}`);
         return;
       }
       // Édition : PATCH (conserve gravité/statut). Sinon création (auditée).
@@ -199,7 +177,7 @@ export function IncidentWizard() {
       if (outcome !== "ok") {
         // Refus ou panne : la fenêtre reste ouverte avec la saisie intacte, et
         // le message dit ce qui s'est passé et quoi faire. Rien n'a été créé.
-        showToast(`${failureMessage(op.failure, outcome, wizEdit ? t.edit_title : t.wiz_title)} ${op.failure.kept}`);
+        setError(`${failureMessage(op.failure, outcome, wizEdit ? t.edit_title : t.wiz_title)} ${op.failure.kept}`);
         return;
       }
       await loadDomain();
@@ -214,80 +192,86 @@ export function IncidentWizard() {
     }
   };
 
-  const stepLabels = [t.wz1, t.wz2, t.wz3, t.wz4];
-
+  const title = wizEdit ? t.edit_title : t.wiz_title;
+  const secondary = casualtySecondary(form.type).field;
+  const toll = (["dead", secondary, "missing"] as const).map((k) => ({ label: m.wizard[k], count: parseCount(form[k]) })).filter((x) => x.count > 0);
+  const means = [
+    { label: t.lg_units, count: form.units.length },
+    { label: t.lg_hosp, count: form.hospitals.length },
+    { label: m.fenetres.morgues, count: form.morgues.length },
+  ].filter((x) => x.count > 0);
+  const { place, region } = resolvePlace(form, { cities, provinces });
   return (
-    <Modal open={open} title={wizEdit ? t.edit_title : t.wiz_title} onClose={onClose} size="xl">
-      <div className="flex flex-col gap-5">
-        <Stepper steps={stepLabels} step={step} />
-
-        <StepRegion step={step} label={tpl(wz.step_named, { n: step, total: stepLabels.length, label: stepLabels[step - 1] })}>
-          {step === 1 && (
-            <div className="flex flex-col gap-4">
-              {mayCommand && !civil && !wizEdit && (
-                <ChoiceTiles
-                  label={dispositif.declare.nature}
-                  columns="grid-cols-1 sm:grid-cols-2"
-                  tiles={[
-                    { value: "incident", icon: UI_ICONS.alert, title: dispositif.declare.incident, sub: dispositif.declare.incident_sub },
-                    { value: "mission", icon: UI_ICONS.flag, title: dispositif.declare.mission, sub: dispositif.declare.mission_sub },
-                  ]}
-                  value={nature}
-                  onChange={setNature}
-                />
-              )}
-              <StepType types={incidentTypes} lang={lang} value={form.type} onSelect={(id) => actions.patch({ type: id })} />
-            </div>
-          )}
-          {step === 2 && <StepLocation form={form} cities={cities} loc={loc} />}
-          {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} assigner={assigner} />}
-          {step === 4 && (
-            <div className="flex flex-col gap-4">
-              <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />
-              {civil && mayCommand && !wizEdit && (
-                <SwitchRow
-                  on={askCommand}
-                  onToggle={() => setAskCommand((v) => !v)}
-                  label={dispositif.declare.ask_command}
-                  hint={dispositif.declare.ask_command_hint}
-                />
-              )}
-            </div>
-          )}
-        </StepRegion>
-
-        {/* Navigation. Un « Suivant » éteint dit pourquoi : le motif est écrit à
-            côté, et lu par les lecteurs d'écran quand il change. La barre reste
-            collée au bas de la modale : sur une étape longue, avancer ne demande
-            pas de faire défiler jusqu'au bout. */}
-        <div className={footerCls}>
-          <button type="button" className="btn-discret cible-tactile -ms-3 text-sm" onClick={onClose}>
-            {t.cancel}
-          </button>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-3 gap-y-2">
-            <p role="status" className="min-w-0 text-end text-xs text-fg-2">
-              {blocked}
-            </p>
-            <div className="flex gap-2">
-              {step > 1 && (
-                <button type="button" className="btn-secondaire cible-tactile whitespace-nowrap text-sm" onClick={() => setStep((s) => Math.max(1, s - 1))}>
-                  {t.prev}
-                </button>
-              )}
-              {step < LAST_STEP && (
-                <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => suivant && setStep((s) => Math.min(LAST_STEP, s + 1))} disabled={!suivant}>
-                  {t.next}
-                </button>
-              )}
-              {step === LAST_STEP && (
-                <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => void submit()} disabled={!canSubmit || busy} aria-busy={busy}>
-                  {busy ? "…" : wizEdit ? t.save : wz.submit}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </Modal>
+    <ComposerModal
+      open={open}
+      title={title}
+      eyebrow={nature === "mission" ? f.eb.mission : f.eb.incident}
+      size="2xl"
+      onClose={onClose}
+      onSubmit={() => void submit()}
+      submitLabel={wizEdit ? t.save : nature === "mission" ? wz.submit_mission : wz.submit}
+      submitIcon={wizEdit ? UI_ICONS.check : UI_ICONS.alert}
+      busy={busy}
+      error={error}
+      checks={[
+        { key: "type", label: f.ck.incident_type, ok: form.type !== null },
+        { key: "place", label: f.ck.point, ok: form.pt !== null },
+        ...(form.type === "nrbc" ? [{ key: "nrbc", label: f.ck.nrbc, ok: form.nrbcFamily !== null, optional: true }] : []),
+        { key: "toll", label: f.ck.toll, ok: toll.length > 0, optional: true },
+        { key: "means", label: f.ck.means, ok: means.length > 0, optional: true },
+      ]}
+      preview={
+        <ComposerSummary
+          code={wizEdit?.id}
+          title={form.title.trim() || f.no_title}
+          facts={[
+            { label: t.wz1, value: form.type ? typeLabel(form.type, incidentTypes, lang) : "—" },
+            { label: t.wz2, value: form.pt ? <span dir="auto">{[place, region].filter(Boolean).join(" · ") || "—"}</span> : "—" },
+            { label: t.f_coords, value: <bdi dir="ltr" className="font-mono">{coordsText(form.pt)}</bdi> },
+            ...toll.map((x) => ({ label: x.label, value: n(x.count), signal: "crit" as const })),
+            ...means.map((x) => ({ label: x.label, value: n(x.count) })),
+          ]}
+        />
+      }
+    >
+      <ComposerStep index={1} title={t.wz1} hint={f.hint.incident_type} done={form.type !== null}>
+        {mayCommand && !civil && !wizEdit && (
+          <ChoiceTiles
+            label={dispositif.declare.nature}
+            columns="grid-cols-1 sm:grid-cols-2"
+            tiles={[
+              { value: "incident", icon: UI_ICONS.alert, title: dispositif.declare.incident, sub: dispositif.declare.incident_sub },
+              { value: "mission", icon: UI_ICONS.flag, title: dispositif.declare.mission, sub: dispositif.declare.mission_sub },
+            ]}
+            value={nature}
+            onChange={setNature}
+          />
+        )}
+        <ChoiceTiles
+          label={t.wz1}
+          hideLabel
+          columns="grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
+          tiles={incidentTypes.map((def) => ({ value: def.id, icon: def.icon, title: def.labels[lang] }))}
+          value={form.type ?? ""}
+          onChange={(type) => actions.patch({ type })}
+        />
+        {form.type === "nrbc" && <NrbcSection form={form} lang={lang} substances={nrbcSubstances} onChange={actions.patch} />}
+      </ComposerStep>
+      <ComposerStep index={2} title={t.wz2} hint={f.hint.point} done={form.pt !== null}>
+        <StepLocation form={form} cities={cities} loc={loc} />
+      </ComposerStep>
+      <ComposerStep index={3} title={t.wz_casualties} hint={f.hint.toll} optional={m.console.compose.optional} done={toll.length > 0}>
+        <TollFields form={form} patch={actions.patch} />
+      </ComposerStep>
+      <ComposerStep index={4} title={f.step.means} hint={f.hint.means} optional={m.console.compose.optional} done={means.length > 0}>
+        <MeansFields form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} assigner={assigner} />
+        {civil && mayCommand && !wizEdit && (
+          <SwitchRow on={askCommand} onToggle={() => setAskCommand((v) => !v)} label={dispositif.declare.ask_command} hint={dispositif.declare.ask_command_hint} />
+        )}
+      </ComposerStep>
+      <ComposerStep index={5} last title={f.step.draft} hint={f.hint.draft} done={form.title.trim() !== ""}>
+        <DraftFields form={form} draft={draft} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }

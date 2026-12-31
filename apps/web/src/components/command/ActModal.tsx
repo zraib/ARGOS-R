@@ -106,7 +106,7 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
           </blockquote>
         )}
       </ComposerStep>
-      <ComposerStep index={2} last title={c.note} done={text !== ""} optional={required ? undefined : d.about.optional}>
+      <ComposerStep index={2} last title={c.note} done={text !== ""} optional={required ? undefined : m.console.compose.optional}>
         <textarea aria-label={c.note} dir="auto" rows={4} className={COMPOSE_INPUT} value={note} maxLength={NOTE_MAX} placeholder={c.placeholder} onChange={(e) => setNote(e.target.value)} />
       </ComposerStep>
     </ComposerModal>

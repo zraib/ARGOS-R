@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   EMPTY_FORM,
   choosePlace,
@@ -40,9 +40,6 @@ export interface WizardActions {
   toggleUnit: (id: string) => void;
   toggleHosp: (id: string) => void;
   toggleMorgue: (id: string) => void;
-  addKeyword: () => void;
-  removeKeyword: (index: number) => void;
-  onKeywordKey: (e: KeyboardEvent<HTMLInputElement>) => void;
 }
 
 export function useWizardForm(geo: GeoRef): { form: WizardForm; actions: WizardActions } {
@@ -67,34 +64,9 @@ export function useWizardForm(geo: GeoRef): { form: WizardForm; actions: WizardA
   const toggleHosp = useCallback((id: string) => toggleIn("hospitals", id), [update]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleMorgue = useCallback((id: string) => toggleIn("morgues", id), [update]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Ajoute le mot-clé en cours de saisie (Entrée, virgule ou bouton). Un doublon est simplement effacé. */
-  const addKeyword = useCallback(
-    () =>
-      update((f) => {
-        const mot = f.keywordDraft.trim();
-        if (!mot) return {};
-        if (f.keywords.includes(mot)) return { keywordDraft: "" };
-        return { keywords: [...f.keywords, mot], keywordDraft: "" };
-      }),
-    [update],
-  );
-  const removeKeyword = useCallback((index: number) => update((f) => ({ keywords: f.keywords.filter((_, i) => i !== index) })), [update]);
-  const onKeywordKey = useCallback(
-    (e: KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter" || e.key === "," || e.key === ";") {
-        e.preventDefault();
-        addKeyword();
-      } else if (e.key === "Backspace") {
-        // Retour arrière sur un champ vide : on reprend le dernier mot-clé.
-        update((f) => (!f.keywordDraft && f.keywords.length > 0 ? { keywords: f.keywords.slice(0, -1) } : {}));
-      }
-    },
-    [addKeyword, update],
-  );
-
   // Un objet STABLE : les effets de la coquille en dépendent, et un objet
-  // recréé à chaque rendu les relancerait — l'étape retomberait à 1 à chaque
-  // frappe. Toutes les fonctions ci-dessus sont mémorisées ; l'objet aussi.
+  // recréé à chaque rendu les relancerait — le pré-remplissage effacerait la
+  // saisie à chaque frappe. Toutes les fonctions ci-dessus sont mémorisées ; l'objet aussi.
   const actions = useMemo<WizardActions>(
     () => ({
       patch,
@@ -109,11 +81,8 @@ export function useWizardForm(geo: GeoRef): { form: WizardForm; actions: WizardA
       toggleUnit,
       toggleHosp,
       toggleMorgue,
-      addKeyword,
-      removeKeyword,
-      onKeywordKey,
     }),
-    [patch, update, setPoint, setAddress, choose, coords, clearLoc, load, reset, toggleUnit, toggleHosp, toggleMorgue, addKeyword, removeKeyword, onKeywordKey],
+    [patch, update, setPoint, setAddress, choose, coords, clearLoc, load, reset, toggleUnit, toggleHosp, toggleMorgue],
   );
   return { form, actions };
 }

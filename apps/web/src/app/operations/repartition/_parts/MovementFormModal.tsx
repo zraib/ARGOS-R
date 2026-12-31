@@ -12,9 +12,11 @@
 // ============================================================================
 
 import { useId, useMemo, useState } from "react";
-import { useArgos, useDict, useModules } from "@/lib/store";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
-import { Modal } from "@/components/ui/Modal";
+import { Pill } from "@/components/ui/Pill";
+import { SwitchRow } from "@/components/map/parts/Switch";
+import { AreaField, COMPOSE_LABEL, ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, FieldNote, SelectField, Stepper, TextField } from "@/components/console";
 import {
   TRANSPORT_KINDS,
   TRANSPORT_LIMITS,
@@ -24,14 +26,15 @@ import {
   movementDraftOf,
   movementProblem,
   newMovementBody,
+  readDuration,
+  readPlace,
   type FleetVehicle,
   type KnownPlace,
   type MovementDraft,
   type PlaceDraft,
   type TransportMovement,
 } from "@/lib/transport";
-import { FIELD, FieldError, HINT, LABEL } from "@/app/administration/_parts/AdminUI";
-import { transportFailureText, type TransportDict } from "./MovementParts";
+import { transportFailureText, useDuration, type TransportDict } from "./MovementParts";
 
 export function MovementFormModal({
   open,
@@ -64,8 +67,10 @@ function Form({
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
-  const tr = useModules().conduite.transport;
-  const t = useDict();
+  const m = useModules();
+  const tr = m.conduite.transport;
+  const f = m.fenetres;
+  const duree = useDuration();
   const uid = useId();
   const incidents = useArgos((s) => s.incidents);
   const hospitals = useArgos((s) => s.hospitals);
@@ -96,15 +101,8 @@ function Form({
   const problem = movementProblem(draft);
   const changes = movement ? movementChanges(draft, movement) : null;
   const unchanged = changes !== null && Object.keys(changes).length === 0;
-  const indice = problem ? PROBLEM_TEXT[problem](tr) : unchanged ? tr.nothing_changed : null;
 
-  const fermer = () => {
-    if (busy) return;
-    onClose();
-  };
-
-  const enregistrer = async (ev: { preventDefault: () => void }) => {
-    ev.preventDefault();
+  const enregistrer = async () => {
     if (problem || busy || unchanged) return;
     setBusy(true);
     setErreur(null);
@@ -127,181 +125,124 @@ function Form({
   const toggleVehicle = (id: string, on: boolean) =>
     edit({ vehicleIds: on ? [...draft.vehicleIds, id] : draft.vehicleIds.filter((x) => x !== id) });
 
+  const placed = (p: PlaceDraft) => !!p.label.trim() && readPlace(p) !== null;
+  const minutes = readDuration(draft.hours, draft.minutes);
+  const lasting = minutes !== null && minutes >= 1 && minutes <= TRANSPORT_LIMITS.maxMinutes;
+  const loaded = draft.vehicleIds.length > 0 || !!draft.means.trim() || !!draft.cargo.trim();
+  const named = fleet.filter((v) => draft.vehicleIds.includes(v.id)).map((v) => v.plate);
+  const sheet = (
+    <ComposerSummary
+      code={movement?.id}
+      title={draft.label.trim() || tr.f_label}
+      marks={<Pill tone="gray" size="sm" label={tr.kinds[draft.kind]} />}
+      facts={[
+        { label: tr.f_incident, value: <span dir="ltr">{draft.incidentId || "—"}</span> },
+        { label: tr.f_origin, value: <span dir="auto">{draft.origin.label.trim() || "—"}</span> },
+        { label: tr.f_destination, value: <span dir="auto">{draft.destination.label.trim() || "—"}</span> },
+        { label: tr.f_duration, value: lasting ? duree(minutes) : "—" },
+        ...(loaded ? [{ label: tr.col_means, value: <span dir="auto">{[...named, draft.means.trim()].filter(Boolean).join(" · ") || "—"}</span> }] : []),
+        ...(draft.cargo.trim() ? [{ label: tr.f_cargo, value: <span dir="auto">{draft.cargo.trim()}</span> }] : []),
+      ]}
+    />
+  );
+
   return (
-    <Modal open title={nouveau ? tr.form_new : tpl(tr.form_edit, { id: movement.id })} onClose={fermer} size="lg">
-      {nouveau && enCours.length === 0 ? (
-        <p className="text-sm text-fg-2">{tr.no_incident}</p>
-      ) : (
-        <form className="flex flex-col gap-4" onSubmit={(e) => void enregistrer(e)} noValidate>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {nouveau ? (
-              <div className="sm:col-span-2">
-                <label htmlFor={`${uid}-inc`} className={LABEL}>{tr.f_incident}</label>
-                <select id={`${uid}-inc`} className={FIELD} value={draft.incidentId} onChange={(e) => edit({ incidentId: e.target.value })} required>
-                  <option value="" disabled>—</option>
-                  {enCours.map((i) => (
-                    <option key={i.id} value={i.id}>{`${i.id} · ${i.titre}`}</option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <div className="sm:col-span-2">
-                <p className={LABEL}>{tr.f_incident}</p>
-                <p className="text-sm text-fg">
-                  <span className="font-mono text-xs text-fg-2">{movement.incidentId}</span>{" "}
-                  <span dir="auto">{movement.incidentTitle}</span>
-                </p>
-              </div>
-            )}
-            <div>
-              <label htmlFor={`${uid}-kind`} className={LABEL}>{tr.f_kind}</label>
-              <select id={`${uid}-kind`} className={FIELD} value={draft.kind} onChange={(e) => edit({ kind: e.target.value as MovementDraft["kind"] })}>
-                {TRANSPORT_KINDS.map((k) => (
-                  <option key={k} value={k}>{tr.kinds[k]}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor={`${uid}-label`} className={LABEL}>{tr.f_label}</label>
-              <input
-                id={`${uid}-label`}
-                dir="auto"
-                className={FIELD}
-                value={draft.label}
-                maxLength={TRANSPORT_LIMITS.label}
-                placeholder={tr.f_label_ph}
-                autoComplete="off"
-                required
-                onChange={(e) => edit({ label: e.target.value })}
-              />
-            </div>
+    <ComposerModal
+      title={nouveau ? tr.form_new : tpl(tr.form_edit, { id: movement.id })}
+      eyebrow={f.eb.transport}
+      size="2xl"
+      onClose={onClose}
+      onSubmit={() => void enregistrer()}
+      submitLabel={nouveau ? tr.submit_new : tr.submit_edit}
+      busy={busy}
+      error={erreur ?? (problem === "too_long" ? tr.p_too_long : null)}
+      blocked={problem !== null || unchanged}
+      checks={[
+        ...(nouveau ? [{ key: "incident", label: f.ck.incident, ok: draft.incidentId !== "" }] : []),
+        { key: "label", label: f.ck.label, ok: !!draft.label.trim() },
+        { key: "route", label: f.ck.route, ok: placed(draft.origin) && placed(draft.destination) },
+        { key: "duration", label: tr.p_duration, ok: lasting },
+        ...(nouveau ? [] : [{ key: "changed", label: f.ck.changed, ok: !unchanged }]),
+      ]}
+      preview={sheet}
+    >
+      <ComposerStep index={1} title={f.step.movement} done={draft.incidentId !== "" && !!draft.label.trim()}>
+        {nouveau ? (
+          enCours.length === 0 ? (
+            <p className="rounded-lg border border-line p-3 text-sm text-fg-2">{tr.no_incident}</p>
+          ) : (
+            <SelectField label={tr.f_incident} value={draft.incidentId} onChange={(incidentId) => edit({ incidentId })} options={enCours.map((i) => ({ value: i.id, label: `${i.id} · ${i.titre}` }))} />
+          )
+        ) : (
+          <p className="text-[13px] text-fg-2">
+            <span className="font-mono text-xs">{movement.incidentId}</span> <span dir="auto">{movement.incidentTitle}</span>
+          </p>
+        )}
+        <ChoiceTiles compact columns="grid-cols-2 sm:grid-cols-3" label={tr.f_kind} tiles={TRANSPORT_KINDS.map((k) => ({ value: k, title: tr.kinds[k] }))} value={draft.kind} onChange={(kind) => edit({ kind })} />
+        <TextField label={tr.f_label} value={draft.label} maxLength={TRANSPORT_LIMITS.label} placeholder={tr.f_label_ph} onChange={(label) => edit({ label })} />
+      </ComposerStep>
+      <ComposerStep index={2} title={f.step.route} hint={tr.f_place_hint} done={placed(draft.origin) && placed(draft.destination)}>
+        <datalist id={`${uid}-places`}>
+          {places.map((p) => (
+            <option key={p.label} value={p.label} />
+          ))}
+        </datalist>
+        <PlaceFields legend={tr.f_origin} list={`${uid}-places`} value={draft.origin} places={places} tr={tr} onChange={(origin) => edit({ origin })} />
+        <PlaceFields legend={tr.f_destination} list={`${uid}-places`} value={draft.destination} places={places} tr={tr} onChange={(destination) => edit({ destination })} />
+      </ComposerStep>
+      <ComposerStep index={3} title={tr.f_duration} hint={enRoute ? tr.f_duration_locked : undefined} done={lasting}>
+        {!enRoute && (
+          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+            <Stepper label={tr.f_hours} value={Number(draft.hours) || 0} max={168} onChange={(v) => edit({ hours: String(v) })} />
+            <Stepper label={tr.f_minutes} value={Number(draft.minutes) || 0} max={59} step={5} onChange={(v) => edit({ minutes: String(v) })} />
           </div>
-
-          <datalist id={`${uid}-places`}>
-            {places.map((p) => (
-              <option key={p.label} value={p.label} />
-            ))}
-          </datalist>
-          <PlaceFields uid={`${uid}-from`} legend={tr.f_origin} list={`${uid}-places`} value={draft.origin} places={places} tr={tr} onChange={(origin) => edit({ origin })} />
-          <PlaceFields uid={`${uid}-to`} legend={tr.f_destination} list={`${uid}-places`} value={draft.destination} places={places} tr={tr} onChange={(destination) => edit({ destination })} />
-          <p className={`${HINT} -mt-2`}>{tr.f_place_hint}</p>
-
-          <fieldset className="min-w-0">
-            <legend className={LABEL}>{tr.f_duration}</legend>
-            <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
-              <div>
-                <label htmlFor={`${uid}-h`} className="mb-1 block text-xs text-fg-3">{tr.f_hours}</label>
-                <input id={`${uid}-h`} dir="ltr" inputMode="numeric" className={`${FIELD} tabular-nums`} value={draft.hours} disabled={enRoute} autoComplete="off" onChange={(e) => edit({ hours: e.target.value })} />
-              </div>
-              <div>
-                <label htmlFor={`${uid}-m`} className="mb-1 block text-xs text-fg-3">{tr.f_minutes}</label>
-                <input id={`${uid}-m`} dir="ltr" inputMode="numeric" className={`${FIELD} tabular-nums`} value={draft.minutes} disabled={enRoute} autoComplete="off" onChange={(e) => edit({ minutes: e.target.value })} />
-              </div>
-            </div>
-            {enRoute && <p className={HINT}>{tr.f_duration_locked}</p>}
-          </fieldset>
-
-          <fieldset className="min-w-0">
-            <legend className={LABEL}>{tr.f_vehicles}</legend>
-            {fleet.length === 0 ? (
-              <p className="text-xs text-fg-3">{tr.f_vehicles_none}</p>
-            ) : (
+        )}
+        {nouveau && <SwitchRow on={departNow} onToggle={() => setDepartNow((v) => !v)} label={tr.f_depart_now} />}
+      </ComposerStep>
+      <ComposerStep index={4} title={f.step.load} optional={m.console.compose.optional} done={loaded}>
+        <fieldset className="min-w-0">
+          <legend className={COMPOSE_LABEL}>{tr.f_vehicles}</legend>
+          {fleet.length === 0 ? (
+            <FieldNote>{tr.f_vehicles_none}</FieldNote>
+          ) : (
+            <>
               <ul className="max-h-48 overflow-y-auto overscroll-contain rounded-xl border border-line">
                 {fleet.map((v) => (
                   <VehicleOption key={v.id} v={v} checked={draft.vehicleIds.includes(v.id)} onChange={(on) => toggleVehicle(v.id, on)} />
                 ))}
               </ul>
-            )}
-            <p className={HINT}>{tr.f_vehicles_hint}</p>
-          </fieldset>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor={`${uid}-means`} className={LABEL}>{tr.f_means}</label>
-              <input id={`${uid}-means`} dir="auto" className={FIELD} value={draft.means} maxLength={TRANSPORT_LIMITS.means} placeholder={tr.f_means_ph} autoComplete="off" onChange={(e) => edit({ means: e.target.value })} />
-            </div>
-            <div>
-              <label htmlFor={`${uid}-cargo`} className={LABEL}>{tr.f_cargo}</label>
-              <input id={`${uid}-cargo`} dir="auto" className={FIELD} value={draft.cargo} maxLength={TRANSPORT_LIMITS.cargo} placeholder={tr.f_cargo_ph} autoComplete="off" onChange={(e) => edit({ cargo: e.target.value })} />
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor={`${uid}-note`} className={LABEL}>{tr.f_note}</label>
-              <textarea id={`${uid}-note`} dir="auto" className={FIELD} rows={2} value={draft.note} maxLength={TRANSPORT_LIMITS.note} onChange={(e) => edit({ note: e.target.value })} />
-            </div>
-          </div>
-
-          {nouveau && (
-            <label className="flex items-center gap-2 text-sm text-fg max-lg:min-h-[44px]">
-              <input type="checkbox" className="h-4 w-4 accent-accent-fill" checked={departNow} onChange={(e) => setDepartNow(e.target.checked)} />
-              {tr.f_depart_now}
-            </label>
+              <FieldNote>{tr.f_vehicles_hint}</FieldNote>
+            </>
           )}
-
-          {indice && <p className="text-xs text-fg-3">{indice}</p>}
-          {erreur && <FieldError>{erreur}</FieldError>}
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn-discret text-sm max-lg:min-h-[44px]" onClick={fermer} disabled={busy}>
-              {t.cancel}
-            </button>
-            <button type="submit" className="btn-primaire text-sm max-lg:min-h-[44px]" disabled={problem !== null || unchanged || busy} aria-busy={busy}>
-              {nouveau ? tr.submit_new : tr.submit_edit}
-            </button>
-          </div>
-        </form>
-      )}
-    </Modal>
+        </fieldset>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField label={tr.f_means} value={draft.means} maxLength={TRANSPORT_LIMITS.means} placeholder={tr.f_means_ph} onChange={(means) => edit({ means })} />
+          <TextField label={tr.f_cargo} value={draft.cargo} maxLength={TRANSPORT_LIMITS.cargo} placeholder={tr.f_cargo_ph} onChange={(cargo) => edit({ cargo })} />
+        </div>
+      </ComposerStep>
+      <ComposerStep index={5} last title={tr.f_note} optional={m.console.compose.optional} done={!!draft.note.trim()}>
+        <AreaField hideLabel label={tr.f_note} value={draft.note} rows={2} maxLength={TRANSPORT_LIMITS.note} onChange={(note) => edit({ note })} />
+      </ComposerStep>
+    </ComposerModal>
   );
 }
 
 const EMPTY_FLEET: FleetVehicle[] = [];
 
-const PROBLEM_TEXT: Record<NonNullable<ReturnType<typeof movementProblem>>, (tr: TransportDict) => string> = {
-  required: (tr) => tr.p_required,
-  position: (tr) => tr.p_position,
-  duration: (tr) => tr.p_duration,
-  too_long: (tr) => tr.p_too_long,
-};
-
 /** Un lieu : son nom (un lieu connu remplit sa position) et sa position. */
-function PlaceFields({
-  uid,
-  legend,
-  list,
-  value,
-  places,
-  tr,
-  onChange,
-}: {
-  uid: string;
-  legend: string;
-  list: string;
-  value: PlaceDraft;
-  places: readonly KnownPlace[];
-  tr: TransportDict;
-  onChange: (p: PlaceDraft) => void;
-}) {
+function PlaceFields({ legend, list, value, places, tr, onChange }: { legend: string; list: string; value: PlaceDraft; places: readonly KnownPlace[]; tr: TransportDict; onChange: (p: PlaceDraft) => void }) {
   const setLabel = (label: string) => {
     const known = matchPlace(places, label);
     onChange(known ? { label, lat: String(known.ll[1]), lon: String(known.ll[0]) } : { ...value, label });
   };
+  const unread = !!(value.lat.trim() && value.lon.trim()) && readPlace(value) === null;
   return (
-    <fieldset className="min-w-0">
-      <legend className={LABEL}>{legend}</legend>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor={`${uid}-name`} className="mb-1 block text-xs text-fg-3">{tr.f_place}</label>
-          <input id={`${uid}-name`} dir="auto" list={list} className={FIELD} value={value.label} maxLength={TRANSPORT_LIMITS.place} placeholder={tr.f_place_ph} autoComplete="off" onChange={(e) => setLabel(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-lat`} className="mb-1 block text-xs text-fg-3">{tr.f_lat}</label>
-          <input id={`${uid}-lat`} dir="ltr" inputMode="decimal" className={`${FIELD} tabular-nums`} value={value.lat} autoComplete="off" onChange={(e) => onChange({ ...value, lat: e.target.value })} />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-lon`} className="mb-1 block text-xs text-fg-3">{tr.f_lon}</label>
-          <input id={`${uid}-lon`} dir="ltr" inputMode="decimal" className={`${FIELD} tabular-nums`} value={value.lon} autoComplete="off" onChange={(e) => onChange({ ...value, lon: e.target.value })} />
-        </div>
-      </div>
-    </fieldset>
+    <div role="group" aria-label={legend} className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <TextField className="col-span-2 sm:col-span-1" label={legend} list={list} value={value.label} maxLength={TRANSPORT_LIMITS.place} placeholder={tr.f_place_ph} onChange={setLabel} />
+      <TextField code inputMode="decimal" label={tr.f_lat} value={value.lat} onChange={(lat) => onChange({ ...value, lat })} />
+      <TextField code inputMode="decimal" label={tr.f_lon} value={value.lon} onChange={(lon) => onChange({ ...value, lon })} />
+      {unread && <div className="col-span-full -mt-2"><FieldNote error>{tr.p_position}</FieldNote></div>}
+    </div>
   );
 }
 
@@ -310,7 +251,7 @@ function VehicleOption({ v, checked, onChange }: { v: FleetVehicle; checked: boo
   return (
     <li className="border-b border-line/60 last:border-b-0">
       <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-surface-2 max-lg:min-h-[44px]">
-        <input type="checkbox" className="h-4 w-4 shrink-0 accent-accent-fill" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" className="h-4 w-4 shrink-0 accent-[rgb(var(--sec))]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
         <span className="font-mono text-xs text-fg" dir="ltr">{v.plate}</span>
         <span dir="auto" className="min-w-0 flex-1 truncate text-fg-2">{v.model}</span>
         <span dir="auto" className="min-w-0 max-w-[40%] truncate text-xs text-fg-3">{v.unitName}</span>

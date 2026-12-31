@@ -214,7 +214,7 @@ export const ANTICIPATION_AR: AnticipationDict = {
     zone_ph: "جهة أو إقليم أو «وطني»",
     version_label: "الإصدار",
     version_ph: "v1.0",
-    note_label: "ملاحظة (اختيارية)",
+    note_label: "ملاحظة",
     note_ph: "الموضوع، مرجع الوثيقة، المصلحة المسؤولة",
     status_label: "الحالة عند التسجيل",
     status_hint: "يُسجَّل المخطط المصادق عليه سلفًا بصفته ساري المفعول.",

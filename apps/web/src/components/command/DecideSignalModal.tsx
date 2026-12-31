@@ -137,7 +137,7 @@ export function DecideSignalModal({ signal, onDone, onClose }: { signal: SignalV
           )}
         </ComposerStep>
       )}
-      <ComposerStep index={steps.note} last title={choice === "reject" ? c.note_required : c.note} done={text !== ""} optional={choice === "reject" ? undefined : m.dispositif.about.optional}>
+      <ComposerStep index={steps.note} last title={choice === "reject" ? c.note_required : c.note} done={text !== ""} optional={choice === "reject" ? undefined : m.console.compose.optional}>
         <textarea aria-label={choice === "reject" ? c.note_required : c.note} dir="auto" rows={3} className={COMPOSE_INPUT} value={note} maxLength={SIGNAL_LIMITS.note} placeholder={choice === "reject" ? c.note_ph : undefined} onChange={(e) => setNote(e.target.value)} />
       </ComposerStep>
     </ComposerModal>

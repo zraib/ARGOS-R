@@ -148,7 +148,7 @@ export function movementDraftOf(m?: TransportMovement, incidentId = ""): Movemen
 
 export type MovementProblem = "required" | "position" | "duration" | "too_long";
 
-function readPlace(p: PlaceDraft): { label: string; ll: [number, number] } | null {
+export function readPlace(p: PlaceDraft): { label: string; ll: [number, number] } | null {
   const lat = readCoord(p.lat);
   const lon = readCoord(p.lon);
   if (lat === null || lon === null || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;

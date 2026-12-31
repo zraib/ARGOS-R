@@ -127,7 +127,7 @@ export const DISPOSITIF_EN: DispositifDict = {
       done: "Incident reopened.",
     },
   },
-  about: { incident: "Incident", region: "Region", last: "Proposal", check_note: "Write the reason", step_effect: "What will happen", optional: "Optional" },
+  about: { incident: "Incident", region: "Region", last: "Proposal", check_note: "Write the reason", step_effect: "What will happen", },
 
   activate: {
     title: "Activate a FAR CP",
