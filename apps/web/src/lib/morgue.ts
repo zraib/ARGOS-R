@@ -124,6 +124,11 @@ export function lastCustody(rec: MortuaryRecord): CustodyEvent | null {
   return rec.custody && rec.custody.length > 0 ? rec.custody[rec.custody.length - 1] : null;
 }
 
+/** D'où vient le corps, tel qu'on l'écrit ; un dossier d'avant la chaîne de garde dit où il a été trouvé. */
+export function originOf(r: Pick<MortuaryRecord, "origin" | "foundAt">, words: Record<NonNullable<MortuaryRecord["origin"]>["kind"], string>): string | undefined {
+  return r.origin ? [words[r.origin.kind], r.origin.label].filter(Boolean).join(" · ") : r.foundAt;
+}
+
 /** Ce que le registre montre en premier : les réceptions en attente, puis les non identifiés, puis le plus récent. */
 export function sortRegistry(records: readonly MortuaryRecord[]): MortuaryRecord[] {
   const rang = (r: MortuaryRecord) => (r.pendingReceipt ? 0 : r.status === "unidentified" ? 1 : r.status === "released" ? 3 : 2);

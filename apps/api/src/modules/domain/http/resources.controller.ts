@@ -17,6 +17,7 @@ import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
+import { BodyNotices } from "@/modules/domain/body-notices";
 import { MeansNotices } from "@/modules/domain/means-notices";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
@@ -24,7 +25,7 @@ import { UsersService } from "@/modules/iam/users.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { LeadsService } from "@/modules/domain/leads.service";
 import type { MorgueSite, MortuaryRecord, Shelter, Unit } from "@/modules/domain/domain.types";
-import { readsRecord, recordFor } from "@/modules/domain/names";
+import { leftFrom, readsRecord, recordFor } from "@/modules/domain/names";
 import { incidentReach, servingForReader } from "@/modules/domain/incident-reach";
 import { responsibilityOfRole } from "@/shared/responsibilities";
 import { assignableSides } from "@/shared/sides";
@@ -40,6 +41,7 @@ export class ResourcesController {
     private readonly leads: LeadsService,
     private readonly means: MeansViewService,
     private readonly meansNotices: MeansNotices,
+    private readonly bodies: BodyNotices,
   ) {}
 
   /** Le responsable saisi, lu dans le registre des comptes (ADR 0035) ; `undefined` s'il n'est pas saisi. */
@@ -438,6 +440,7 @@ export class ResourcesController {
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     if (res.error) throw new ConflictException(res.error);
     if (!res.record) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
+    this.bodies.received(res.record, user.username);
     return res.record;
   }
 
@@ -452,6 +455,7 @@ export class ResourcesController {
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
     if (res.error) throw new ConflictException(res.error);
     if (!res.record) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
+    this.bodies.announced(res.record, user.username);
     return res.record;
   }
 
@@ -461,11 +465,11 @@ export class ResourcesController {
   /**
    * Les dossiers tels que ce compte les lit. Un civil ne compte pas les pertes
    * militaires : le corps d'un militaire ne lui paraît que dans SA morgue, parce
-   * qu'il y est.
+   * qu'il y est, ou parti de SON hôpital, parce qu'il y était.
    */
   private recordsFor(rows: MortuaryRecord[], user: AuthUser): MortuaryRecord[] {
     const hidden = this.means.readerOf(user).civil ? this.domain.militaryRecordIds() : new Set<string>();
-    return rows.filter((r) => !hidden.has(r.id) || r.mid === user.scope?.morgue).map((r) => recordFor(r, user, this.hospitalOf));
+    return rows.filter((r) => !hidden.has(r.id) || r.mid === user.scope?.morgue || leftFrom(r, user.scope)).map((r) => recordFor(r, user, this.hospitalOf));
   }
 
   private assertMayRecall(id: string, user: AuthUser): void {

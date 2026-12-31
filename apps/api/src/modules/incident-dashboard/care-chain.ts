@@ -189,8 +189,8 @@ export interface BodyFacts {
   /** Annoncé, pas encore reçu. */
   expected: boolean;
   identified: boolean;
-  /** L'hôpital d'où vient le corps, s'il vient d'un hôpital. */
-  hospitalId?: string;
+  /** La pièce que le corps a quittée : « hospital:H4 », « field_hospital:FH-1 », « point:TP-1 ». */
+  from?: string;
 }
 
 export interface CareChainFacts {
@@ -259,7 +259,7 @@ function pointsOf(points: readonly TriagePointView[], victims: readonly TriageVi
   });
 }
 
-/** Les établissements qui servent l'opération : nommés sur la fiche, ou visés par une victime. */
+/** Les établissements qui servent l'opération : nommés sur la fiche, visés par une victime, ou d'où un corps est parti. */
 function sitesOf(facts: CareChainFacts, legs: readonly (Leg & { from: string })[]): CareSite[] {
   const known = new Map(facts.sites.map((s) => [siteKey(s.kind, s.id, s.nom), s]));
   const named = new Set(facts.namedSites.map((id) => `hospital:${id}`));
@@ -267,7 +267,7 @@ function sitesOf(facts: CareChainFacts, legs: readonly (Leg & { from: string })[
   for (const s of facts.sites) if (s.serves) named.add(siteKey(s.kind, s.id, s.nom));
   // Un hôpital de campagne dont l'entrée trie pour l'opération la sert déjà.
   const entries = facts.points.flatMap((p) => (p.fieldHospitalId ? [`field_hospital:${p.fieldHospitalId}`] : []));
-  const keys = new Set([...named, ...entries, ...legs.map((l) => siteKey(l.to.kind, l.to.id, l.to.nom))]);
+  const keys = new Set([...named, ...entries, ...legs.map((l) => siteKey(l.to.kind, l.to.id, l.to.nom)), ...facts.bodies.flatMap((b) => b.from ?? [])]);
   return [...keys]
     .flatMap((key): CareSite[] => {
       const s = known.get(key);
@@ -332,7 +332,7 @@ function flowsOf(legs: readonly (Leg & { from: string })[], bodies: readonly Bod
     flows.set(id, f);
   };
   for (const l of legs) add(l.from, siteKey(l.to.kind, l.to.id, l.to.nom), l.state);
-  for (const b of bodies) if (b.hospitalId) add(`hospital:${b.hospitalId}`, morgueKey(b.mid), b.expected ? "coming" : "arrived");
+  for (const b of bodies) if (b.from) add(b.from, morgueKey(b.mid), b.expected ? "coming" : "arrived");
   return [...flows.values()];
 }
 

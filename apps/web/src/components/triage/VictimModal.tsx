@@ -12,6 +12,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { FactList, SideMark } from "@/components/console";
+import { DeathModal } from "@/components/morgue/DeathModal";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
@@ -32,14 +33,15 @@ import { useSpecialtyLabel } from "./VictimFields";
 import { VictimPath } from "./VictimPath";
 
 /** Du geste attendu au moins courant. */
-const ORDER: readonly TriageGesture[] = ["answer_bed", "arrive", "depart", "admit", "ask_bed", "retriage", "return", "cancel_bed", "release"];
+const ORDER: readonly TriageGesture[] = ["answer_bed", "arrive", "depart", "admit", "ask_bed", "retriage", "return", "cancel_bed", "release", "entrust"];
 
-type Dialog = "retriage" | "bed" | "refuse" | "release" | "remove";
+type Dialog = "retriage" | "entrust" | "bed" | "refuse" | "release" | "remove";
 
 export function VictimModal({ id, onClose }: { id: string; onClose: () => void }) {
   const m = useModules();
   const c = m.conduite.triage;
   const e = m.evacuation;
+  const d = m.deces;
   const f = useFormat();
   const uid = useId();
   const board = useArgos((s) => s.triageBoard);
@@ -59,6 +61,7 @@ export function VictimModal({ id, onClose }: { id: string; onClose: () => void }
   const words = { tag: v.tag };
   const go = (step: Exclude<TriageMove, "release">) => void play(() => move(v.id, step), tpl(e.moved[step], words));
 
+  const dead = v.color === "black";
   const buttons: Record<TriageGesture, { label: string; onClick: () => void }[]> = {
     answer_bed: [
       { label: e.reserve, onClick: () => void play(() => answer(v.id, { accept: true }), tpl(e.accepted_done, words)) },
@@ -72,11 +75,14 @@ export function VictimModal({ id, onClose }: { id: string; onClose: () => void }
     return: [{ label: e.go.return, onClick: () => go("return") }],
     cancel_bed: [{ label: v.bed?.state === "reserved" ? e.cancel_reserved : e.cancel_asked, onClick: () => void play(() => cancelBed(v.id), tpl(e.cancelled, words)) }],
     release: [{ label: e.go.release, onClick: () => setDialog("release") }],
+    entrust: [{ label: dead ? d.entrust : d.declare_patient, onClick: () => setDialog("entrust") }],
   };
-  const gestures = ORDER.filter((g) => v.gestures.includes(g)).flatMap((g) => buttons[g].map((b, i) => ({ ...b, key: `${g}-${i}` })));
+  // D'un mort, on attend d'abord qu'il aille à la morgue ; d'un blessé soigné, c'est le dernier geste.
+  const order = dead ? (["entrust", ...ORDER.filter((g) => g !== "entrust")] as const) : ORDER;
+  const gestures = order.filter((g) => v.gestures.includes(g)).flatMap((g) => buttons[g].map((b, i) => ({ ...b, key: `${g}-${i}` })));
   // La main est à l'établissement : aucun geste d'ici n'est celui qu'on attend.
   const waiting = v.bed?.state === "asked" && !v.gestures.includes("answer_bed");
-  const final = v.color === "black" ? c.black_hint : v.stage === "released" ? c.final_released : v.stage === "hospital" && gestures.length === 0 ? c.final_hospital : null;
+  const final = v.stage === "morgue" ? tpl(d.final, { name: v.destination }) : dead ? d.waits : v.stage === "released" ? c.final_released : v.stage === "hospital" && gestures.length === 0 ? c.final_hospital : null;
 
   return (
     <>
@@ -124,7 +130,7 @@ export function VictimModal({ id, onClose }: { id: string; onClose: () => void }
                 { label: c.point_label, value: <bdi>{v.pointName}</bdi> },
                 ...(v.incidentId ? [{ label: e.serves.incident, value: <span dir="ltr">{v.incidentId}</span> }] : []),
                 { label: c.col_triaged, value: f.dayTime(v.triagedAt) },
-                { label: e.need, value: specialtyLabel(v.specialty) || e.specialty_none },
+                ...(dead ? [] : [{ label: e.need, value: specialtyLabel(v.specialty) || e.specialty_none }]),
               ]}
             />
             <section aria-labelledby={`${uid}-history`} className="flex flex-col gap-2">
@@ -141,6 +147,7 @@ export function VictimModal({ id, onClose }: { id: string; onClose: () => void }
         </div>
       </Modal>
       {dialog === "retriage" && <RetriageModal victim={v} onClose={() => setDialog(null)} />}
+      {dialog === "entrust" && <DeathModal victim={v} onClose={() => setDialog(null)} onDone={() => setDialog(null)} />}
       {dialog === "bed" && <BedModal victim={v} onClose={() => setDialog(null)} />}
       {dialog === "refuse" && <RefuseBedModal victim={v} onClose={() => setDialog(null)} />}
       {(dialog === "release" || dialog === "remove") && (
@@ -155,7 +162,7 @@ function BedCard({ victim: v }: { victim: TriageVictim }) {
   const e = useModules().evacuation;
   const f = useFormat();
   const now = useNow(30_000);
-  if (v.color === "black" || v.stage === "released" || (v.stage === "hospital" && !v.bed)) return null;
+  if (v.color === "black" || v.stage === "released" || v.stage === "morgue" || (v.stage === "hospital" && !v.bed)) return null;
   const { bed } = v;
   const wait = bedWaitMin(v, now);
   const said = !bed
@@ -200,6 +207,7 @@ function Event({ e: ev, confirmed, point }: { e: TriageEvent; confirmed: boolean
       case "retriaged":
         return tpl(confirmed ? c.ev_confirmed : c.ev_retriaged, { color: named(ev.color) });
       case "moved":
+        if (ev.stage === "morgue") return tpl(m.deces.event, { destination });
         return ev.stage === "evacuating" ? tpl(c.ev_evacuating, { destination }) : ev.stage === "hospital" ? tpl(c.ev_hospital, { destination }) : ev.stage === "released" ? c.ev_released : c.ev_site;
       default:
         return tpl(words[ev.kind], { destination, reason: ev.reason ?? "" });

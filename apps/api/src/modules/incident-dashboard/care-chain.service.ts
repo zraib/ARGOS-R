@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { composeCareChain, type CareChainView, type CareUnit, type CareUnitState, type SiteFacts } from "@/modules/incident-dashboard/care-chain";
+import { composeCareChain, pointKey, type CareChainView, type CareUnit, type CareUnitState, type SiteFacts } from "@/modules/incident-dashboard/care-chain";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import { MeansViewService, type MeansReader, type MeansViewer } from "@/modules/domain/means-view.service";
 import { FieldHospitalsService } from "@/modules/field-hospitals/application/field-hospitals.service";
@@ -32,6 +32,9 @@ export class CareChainService {
     const toll = tollOf(incident.type, incident.casualties);
     const open = (await this.missions.list({ incidentId, openOnly: true })).filter((m) => !reader.civil || civilReads(m, reader.sees));
     const soldiers = this.domain.militaryRecordIds();
+    const triage = this.triage.ofIncident(incidentId, reader);
+    // Un corps parti d'un point de tri : sa fiche garde le numéro du dossier.
+    const tagged = new Map(triage.victims.flatMap((v) => (v.body?.recordId ? [[v.body.recordId, pointKey(v.pointId)] as const] : [])));
     const deployed = this.domain.listMorgues().filter((m) => m.deployment?.incidentId === incidentId).map((m) => m.id);
 
     return reader.mask(
@@ -41,7 +44,7 @@ export class CareChainService {
         declaredDead: toll.dead,
         now,
         units: this.units(unitsNamedOn(incident), open),
-        ...this.triage.ofIncident(incidentId, reader),
+        ...triage,
         sites: this.sites(incidentId, reader),
         namedSites: incident.responders?.hospitals ?? [],
         namedMorgues: [...(incident.responders?.morgues ?? []), ...deployed.filter((id) => reader.sees("morgue", id))],
@@ -62,7 +65,7 @@ export class CareChainService {
           mid: r.mid,
           expected: r.pendingReceipt === true,
           identified: r.status === "identified" || r.status === "released",
-          ...(r.origin?.kind === "hospital" && r.origin.id ? { hospitalId: r.origin.id } : {}),
+          ...leaves(r.origin?.id ? `${r.origin.kind}:${r.origin.id}` : tagged.get(r.id)),
         })),
         shelters: this.domain
           .listShelters()
@@ -123,6 +126,8 @@ export class CareChainService {
     return [...hospitals, ...fields];
   }
 }
+
+const leaves = (from: string | undefined): { from?: string } => (from ? { from } : {});
 
 /** L'étape la plus avancée de ses ordres ouverts ; un empêchement sans réponse l'emporte. */
 function unitState(missions: readonly MissionSnapshot[]): CareUnitState {

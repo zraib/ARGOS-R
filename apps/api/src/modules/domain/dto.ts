@@ -981,7 +981,7 @@ export class DeployMobileMorgueDto {
   lead?: string;
 }
 
-/** Décès en établissement : le corps part vers un site mortuaire, réception à confirmer là-bas. */
+/** Décès en établissement, ou à un point de tri : le corps part vers un site mortuaire, réception à confirmer là-bas. */
 export class HospitalDeathDto extends IdentityDto {
   @ApiProperty({ example: "M2", description: "Site mortuaire de destination" })
   @IsString() @MinLength(1)
@@ -989,9 +989,15 @@ export class HospitalDeathDto extends IdentityDto {
   @ApiPropertyOptional({ description: "Référence ; absente, le site de destination l'attribue" })
   @IsOptional() @IsString() @MinLength(1) @MaxLength(40)
   reference?: string;
-  @ApiPropertyOptional({ example: "INC-2607" })
+  @ApiPropertyOptional({ example: "INC-2607", description: "L'opération où la personne a été blessée : elle compte dans son bilan" })
   @IsOptional() @IsString()
   incidentId?: string;
+  @ApiPropertyOptional({ example: "VIC-12", description: "La personne déjà nommée au bilan de cette opération ; absente, IRIS la reconnaît à sa CNI, ou l'ajoute" })
+  @IsOptional() @IsString()
+  victimId?: string;
+  @ApiPropertyOptional({ description: "Un militaire : compté avec les pertes militaires, à part du bilan (refusé à un compte civil)" })
+  @IsOptional() @IsBoolean()
+  military?: boolean;
   @ApiPropertyOptional({ description: "Identité du patient décédé, si connue" })
   @IsOptional() @IsString() @MaxLength(160)
   identifiedAs?: string;

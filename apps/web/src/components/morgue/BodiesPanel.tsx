@@ -15,7 +15,7 @@ import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pill } from "@/components/ui/Pill";
 import { UI_ICONS } from "@/lib/icons";
-import { levelOf } from "@/lib/morgue";
+import { levelOf, originOf } from "@/lib/morgue";
 import { namedAs, personName, whenShort } from "@/lib/victims";
 import { DVI_TONES, IconButton } from "@/components/responsibility/Shared";
 import { AdmitBodyModal } from "@/components/morgue/AdmitBodyModal";
@@ -86,7 +86,7 @@ export function BodiesPanel({
                     <div className="col-span-2 min-w-0">
                       <dt className="text-fg-3">{m.morgue.col_origin}</dt>
                       <dd className="break-words text-fg">
-                        {r.origin ? (r.origin.kind === "hospital" ? `${m.morgue.origin_hospital} · ${r.origin.label}` : `${m.morgue.origin_field}${r.origin.label ? ` · ${r.origin.label}` : ""}`) : (r.foundAt ?? "—")}
+                        {originOf(r, m.deces.origin) ?? "—"}
                         {r.incidentId ? ` · ${r.incidentId}` : ""}
                       </dd>
                     </div>

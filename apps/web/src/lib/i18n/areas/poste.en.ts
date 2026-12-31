@@ -49,6 +49,7 @@ export const POSTE_EN: PosteDict = {
     beds_full: "{pct} of beds are occupied: plan evacuations or reinforcements.",
     icu_full: "Intensive care is full ({n} beds).",
     wards_full: "Saturated wards: {n}.",
+    bodies_entrust: "Deceased with no morgue, bodies to send: {n}.",
     transfers_waiting: "Bodies announced to a morgue, receipt not confirmed: {n}.",
     field_old: "Occupancy was last declared {h} h ago.",
     field_full: "The field hospital is full.",

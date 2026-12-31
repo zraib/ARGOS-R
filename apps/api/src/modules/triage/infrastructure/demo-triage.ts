@@ -106,7 +106,7 @@ function stageOf(color: TriageColor, i: number, point: DemoPoint): TriageStage {
 }
 
 /** Rang de départ : les victimes déjà parties ont été triées les premières. */
-const AGE_RANK: Record<TriageStage, number> = { hospital: 0, released: 1, evacuating: 2, site: 3 };
+const AGE_RANK: Record<TriageStage, number> = { hospital: 0, released: 1, evacuating: 2, site: 3, morgue: 4 };
 
 export function demoTriageState(now: Date): TriageState {
   const t = now.getTime();

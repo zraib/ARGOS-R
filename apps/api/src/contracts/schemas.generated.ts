@@ -2102,6 +2102,98 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom"
     ]
   },
+  "BodyNotice": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "body"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "announced",
+          "received"
+        ]
+      },
+      "recordId": {
+        "type": "string"
+      },
+      "reference": {
+        "type": "string",
+        "description": "La référence provisoire du dossier."
+      },
+      "morgueId": {
+        "type": "string"
+      },
+      "morgue": {
+        "type": "string"
+      },
+      "from": {
+        "type": "string",
+        "description": "Le lieu que le corps a quitté."
+      },
+      "byName": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "recordId",
+      "reference",
+      "morgueId",
+      "morgue",
+      "from",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "BodyOrigin": {
+    "description": "Le lieu qu'un corps quitte pour une morgue.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "field",
+          "field_hospital",
+          "hospital"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "description": "L'établissement ; absent quand le corps vient du terrain."
+      },
+      "label": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "label"
+    ]
+  },
   "Caller": {
     "type": "object",
     "properties": {
@@ -4418,6 +4510,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "to",
       "requests",
       "received"
+    ]
+  },
+  "EntrustedBody": {
+    "description": "La morgue à qui le corps est confié, et le dossier ouvert là-bas (ADR 0070).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "recordId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "nom",
+      "recordId"
     ]
   },
   "EquipCondition": {
@@ -7462,7 +7574,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "hospitalId": {
         "type": "string",
-        "description": "Blessé : établissement d'évacuation."
+        "description": "Blessé : établissement d'évacuation ; il reste écrit s'il y meurt."
       },
       "lastSeen": {
         "type": "string",
@@ -9212,27 +9324,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "description": "La victime de l'incident dont ce dossier est issu, s'il vient du terrain."
       },
       "origin": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "field",
-              "hospital"
-            ]
-          },
-          "id": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "label"
-        ],
-        "description": "D'où vient le corps : un hôpital (décès en établissement) ou le terrain."
+        "$ref": "#/components/schemas/BodyOrigin"
       },
       "custody": {
         "type": "array",
@@ -10105,6 +10197,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/MeansNotice"
+      },
+      {
+        "$ref": "#/components/schemas/BodyNotice"
       },
       {
         "$ref": "#/components/schemas/ExerciseNotice"
@@ -14500,6 +14595,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind": {
         "type": "string",
         "enum": [
+          "body",
           "convoy",
           "equipment",
           "evacuating",
@@ -16451,7 +16547,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "items": {
           "$ref": "#/components/schemas/TriageVictimView"
         },
-        "description": "Les fiches, dans l'ordre où elles demandent l'attention : sur site, en\névacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;\npuis la plus anciennement triée d'abord."
+        "description": "Les fiches, dans l'ordre où elles demandent l'attention : sur site, en\névacuation, admises, laissées libres, confiées à une morgue ; puis rouge, jaune, vert, noir ;\npuis la plus anciennement triée d'abord."
       },
       "opensFor": {
         "type": "array",
@@ -16523,6 +16619,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "enum": [
           "evacuating",
           "hospital",
+          "morgue",
           "released",
           "site"
         ],
@@ -16554,6 +16651,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ask_bed",
       "cancel_bed",
       "depart",
+      "entrust",
       "release",
       "retriage",
       "return"
@@ -16641,11 +16739,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "TriageStage": {
-    "description": "Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre.",
+    "description": "Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre ; morte, confiée à une morgue.",
     "type": "string",
     "enum": [
       "evacuating",
       "hospital",
+      "morgue",
       "released",
       "site"
     ]
@@ -16689,6 +16788,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt": {
         "type": "string",
         "description": "Dernier geste (ISO 8601)."
+      },
+      "body": {
+        "$ref": "#/components/schemas/EntrustedBody"
       },
       "bed": {
         "$ref": "#/components/schemas/BedRequest"

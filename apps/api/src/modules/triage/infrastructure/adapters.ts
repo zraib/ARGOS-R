@@ -2,6 +2,7 @@
 // IRIS — adaptateurs du triage de masse : comptes, incidents, lits, alertes
 // ============================================================================
 
+import type { DeathsService } from "@/modules/domain/deaths.service";
 import type { DomainService } from "@/modules/domain/domain.service";
 import type { FieldHospitalsService } from "@/modules/field-hospitals/application/field-hospitals.service";
 import { specialtyOfWard } from "@/modules/field-hospitals/domain/care-specialties";
@@ -10,8 +11,8 @@ import type { UsersService } from "@/modules/iam/users.service";
 import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { BedSite } from "@/modules/triage/domain/beds";
-import type { BedSiteKind } from "@/modules/triage/domain/triage";
-import type { BedStep, FieldSite, TriageBeds, TriageClock, TriageDirectory, TriageEvents, TriageIncidents } from "@/modules/triage/ports/triage.ports";
+import type { BedSiteKind, EntrustedBody } from "@/modules/triage/domain/triage";
+import type { BedStep, FieldSite, TriageBeds, TriageBodies, TriageClock, TriageDirectory, TriageEvents, TriageIncidents } from "@/modules/triage/ports/triage.ports";
 import { sideOfHospitalKind } from "@/shared/sides";
 
 export class UsersDirectory implements TriageDirectory {
@@ -114,6 +115,24 @@ export class StationBeds implements TriageBeds {
       specialties: f.specialties,
       answers: this.answers("field_hospital", f.id),
     }));
+  }
+}
+
+/** Le corps d'une victime triée, confié à une morgue : la même règle qu'un décès à l'hôpital (ADR 0070). */
+export class DomainBodies implements TriageBodies {
+  constructor(
+    private readonly deaths: Pick<DeathsService, "record">,
+    private readonly domain: Pick<DomainService, "findMorgue">,
+  ) {}
+
+  entrust(...[{ tag, note, ...body }, from, teller]: Parameters<TriageBodies["entrust"]>): EntrustedBody {
+    const record = this.deaths.record(
+      { kind: from.site?.kind ?? "field", ...(from.site ? { id: from.site.id } : {}), label: from.label },
+      { ...body, note: [`Étiquette ${tag}`, note?.trim()].filter(Boolean).join(" · ") },
+      // L'opération vient de la fiche, non d'une saisie : il n'y a rien à deviner.
+      { ...teller, reaches: () => true },
+    );
+    return { id: record.mid, nom: this.domain.findMorgue(record.mid)?.nom ?? record.mid, recordId: record.id };
   }
 }
 

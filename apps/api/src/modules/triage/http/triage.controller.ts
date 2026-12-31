@@ -4,8 +4,8 @@
 // Lire : `triage:view`. Ouvrir un point de tri, enregistrer une victime :
 // `triage:create`. Retrier, demander un lit, faire avancer une victime,
 // renommer, fermer ou rouvrir un point : `triage:update`. Répondre à une
-// demande de lit et confirmer une arrivée : `triage:view`, et répondre de
-// l'établissement — le service le vérifie. Retirer une fiche ou un point vide :
+// demande de lit, confirmer une arrivée, annoncer un décès : `triage:view`, et
+// répondre de l'établissement — le service le vérifie. Retirer une fiche ou un point vide :
 // `triage:delete` (le seul Super Administrateur). L'auteur est le compte de
 // la session, l'heure celle du serveur. Les écritures sont journalisées par
 // l'intercepteur d'audit global.
@@ -39,7 +39,7 @@ import { VisibilityService } from "@/modules/domain/visibility.service";
 import { TriageService, type TriageBoardView, type TriageReader } from "@/modules/triage/application/triage.service";
 import type { BedOption } from "@/modules/triage/domain/beds";
 import { TriageAccessError, TriageNotFoundError, TriageStateError, TriageValidationError } from "@/modules/triage/domain/triage";
-import { AskBedDto, BedAnswerDto, MoveDto, NewPointDto, NewVictimDto, PointChangeDto, RetriageDto } from "@/modules/triage/http/dto";
+import { AskBedDto, BedAnswerDto, EntrustBodyDto, MoveDto, NewPointDto, NewVictimDto, PointChangeDto, RetriageDto } from "@/modules/triage/http/dto";
 import { responsibilityOfRole } from "@/shared/responsibilities";
 
 function holds(user: AuthUser, permission: Permission): boolean {
@@ -205,6 +205,19 @@ export class TriageController {
   })
   move(@Param("id") id: string, @Body() dto: MoveDto, @CurrentUser() user: AuthUser): TriageBoardView {
     return this.play(user, (r) => this.triage.move(id, dto.move, r));
+  }
+
+  @Post("victims/:id/morgue")
+  @HttpCode(200)
+  @ApiReturns("TriageBoardView")
+  @RequirePermission("triage:view")
+  @ApiOperation({
+    summary: "Confier un mort à une morgue : décès constaté à un point de tri, ou survenu dans l'établissement qui soigne la victime",
+    description:
+      "Ceux qui tiennent la victime, et le responsable de l'établissement où elle est admise. Le dossier s'ouvre à la morgue, réception à confirmer, et son responsable est prévenu ; le décès compte dans le bilan de l'opération, avec les pertes militaires si la fiche le dit ; le lit se libère. 409 en route, ou sans décès constaté sur le terrain.",
+  })
+  entrust(@Param("id") id: string, @Body() dto: EntrustBodyDto, @CurrentUser() user: AuthUser): TriageBoardView {
+    return this.play(user, (r) => this.triage.entrust(id, dto, r));
   }
 
   @Delete("victims/:id")

@@ -27,9 +27,9 @@
 export type TriageColor = "red" | "yellow" | "green" | "black";
 export const TRIAGE_COLORS: readonly TriageColor[] = ["red", "yellow", "green", "black"];
 
-/** Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre. */
-export type TriageStage = "site" | "evacuating" | "hospital" | "released";
-export const TRIAGE_STAGES: readonly TriageStage[] = ["site", "evacuating", "hospital", "released"];
+/** Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre ; morte, confiée à une morgue. */
+export type TriageStage = "site" | "evacuating" | "hospital" | "released" | "morgue";
+export const TRIAGE_STAGES: readonly TriageStage[] = ["site", "evacuating", "hospital", "released", "morgue"];
 
 /**
  * Les déplacements : partir vers le lit réservé, arriver, revenir d'où l'on est
@@ -58,6 +58,13 @@ export interface BedRequest extends SiteRef {
   answeredAt?: string;
   /** Qui a réservé ; absent quand personne n'y répond dans IRIS et que le lit est pris sur sa dernière déclaration. */
   answeredByName?: string;
+}
+
+/** La morgue à qui le corps est confié, et le dossier ouvert là-bas (ADR 0070). */
+export interface EntrustedBody {
+  id: string;
+  nom: string;
+  recordId: string;
 }
 
 /** Un établissement qui n'a pas pu recevoir la victime. */
@@ -137,6 +144,8 @@ export interface TriageVictim {
   refusals?: BedRefusal[];
   /** L'établissement où elle est admise, ou d'où elle repart. */
   admitted?: SiteRef;
+  /** Morte : la morgue qui reçoit le corps. */
+  body?: EntrustedBody;
   /** Observation libre (lésions, gestes faits) ; peut être vide. */
   note: string;
   /** Premier tri (ISO 8601, heure du serveur). */
@@ -414,6 +423,7 @@ export function retriageVictim(state: TriageState, id: string, input: RetriageIn
   const note = input.note === undefined ? victim.note : noteOf(input.note);
   const { specialty: before, ...rest } = victim;
   const specialty = input.specialty === undefined ? before : clean(input.specialty);
+  if (victim.stage === "morgue") throw new TriageStateError("Le corps est confié à une morgue.");
   if (victim.stage === "released" || (victim.stage === "hospital" && !inFieldHospital(victim))) {
     throw new TriageStateError(victim.stage === "hospital" ? "La victime est admise : l'hôpital la prend en charge." : "La victime a été laissée libre.");
   }
@@ -509,7 +519,7 @@ export function moveVictim(state: TriageState, id: string, asked: unknown, entry
   if (!TRIAGE_MOVES.includes(asked as TriageMove)) throw new TriageValidationError(`Geste attendu : ${TRIAGE_MOVES.join(", ")}.`);
   const move = asked as TriageMove;
   if (!movesOf(victim, entry !== undefined).includes(move)) {
-    if (victim.color === "black") throw new TriageStateError("Un décès constaté ne quitte pas le point de tri par ce registre.");
+    if (victim.color === "black") throw new TriageStateError("Un mort ne s'évacue pas : confiez le corps à une morgue.");
     if (move === "depart" && mayLeave(victim)) {
       throw new TriageStateError(victim.bed ? `${victim.bed.nom} n'a pas encore réservé le lit.` : "Personne ne part sans lit : demandez-en un d'abord.");
     }
@@ -536,6 +546,32 @@ export function moveVictim(state: TriageState, id: string, asked: unknown, entry
   // Retour : au point de tri, ou à l'hôpital de campagne d'où elle était partie.
   return admitted ? put("hospital", admitted.nom, { admitted }) : put("site", "", {});
 }
+
+/**
+ * Le corps peut partir vers une morgue : décès constaté à un point de tri, ou
+ * survenu dans l'établissement qui soigne la victime. En route, on ne sait pas
+ * encore où elle est morte : elle arrive, ou elle revient, d'abord.
+ */
+export const mayEntrust = (v: Pick<TriageVictim, "color" | "stage">) => v.stage === "hospital" || (v.stage === "site" && v.color === "black");
+
+/** La victime est morte et son corps est confié à une morgue : son lit se libère, sa fiche se ferme. */
+export function entrustVictim(state: TriageState, id: string, body: EntrustedBody, actor: TriageActor, at: string): TriageState {
+  const index = victimIndex(state, id);
+  const victim = state.victims[index];
+  if (!mayEntrust(victim)) throw new TriageStateError(NOT_ENTRUSTED[victim.stage] ?? "Constatez d'abord le décès : passez la fiche en catégorie noire.");
+  const { bed, ...rest } = victim;
+  let history = victim.history;
+  if (victim.color !== "black") history = withEvent(history, signed("retriaged", actor, at, { color: "black" }));
+  if (bed) history = withEvent(history, signed("bed_cancelled", actor, at, { destination: bed.nom }));
+  history = withEvent(history, signed("moved", actor, at, { stage: "morgue", destination: body.nom }));
+  return replaceVictim(state, index, { ...rest, color: "black", stage: "morgue", destination: body.nom, body, updatedAt: at, history });
+}
+
+const NOT_ENTRUSTED: Partial<Record<TriageStage, string>> = {
+  evacuating: "La victime est en route : confirmez son arrivée, ou ramenez-la d'abord.",
+  released: "La victime a été laissée libre.",
+  morgue: "Le corps est déjà confié à une morgue.",
+};
 
 const siteKey = (s: Pick<SiteRef, "kind" | "id">) => `${s.kind}:${s.id}`;
 
@@ -654,8 +690,9 @@ export function restoreTriageState(raw: unknown): TriageState {
       .map(event)
       .filter((e): e is TriageEvent => e !== null)
       .slice(-TRIAGE_LIMITS.history);
-    const lit = x.stage === "released" || (x.stage === "hospital" && x.admitted?.kind !== "field_hospital") ? null : bed(x.bed);
-    const admise = x.stage === "hospital" || x.stage === "evacuating" ? site(x.admitted) : null;
+    const lit = x.stage === "released" || x.stage === "morgue" || (x.stage === "hospital" && x.admitted?.kind !== "field_hospital") ? null : bed(x.bed);
+    const admise = x.stage === "hospital" || x.stage === "evacuating" || x.stage === "morgue" ? site(x.admitted) : null;
+    const corps = x.stage === "morgue" && str(x.body?.id) && str(x.body?.nom) ? { id: str(x.body?.id), nom: str(x.body?.nom), recordId: str(x.body?.recordId) } : null;
     const refus = (Array.isArray(x.refusals) ? x.refusals : []).map(refusal).filter((r): r is BedRefusal => r !== null);
     victims.push({
       id: x.id,
@@ -670,6 +707,7 @@ export function restoreTriageState(raw: unknown): TriageState {
       ...(lit ? { bed: lit } : {}),
       ...(refus.length > 0 ? { refusals: refus } : {}),
       ...(admise ? { admitted: admise } : {}),
+      ...(corps ? { body: corps } : {}),
       triagedAt: x.triagedAt,
       updatedAt: typeof x.updatedAt === "string" ? x.updatedAt : x.triagedAt,
       history,

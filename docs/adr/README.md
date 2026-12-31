@@ -75,6 +75,7 @@ dépendance runtime.
 | [0067](0067-un-moyen-suivi-se-voit-sur-la-carte.md) | Un moyen suivi se voit sur la carte : la flèche d'un boîtier ou d'un téléphone à sa dernière position, le moyen choisi dans son registre, chaque côté règle les siens et un civil ne voit aucune position militaire ; partager sa position tient en un geste |
 | [0068](0068-le-coia-coordonne-la-place-d-armes-offre.md) | Le COIA voit ses PC FAR ensemble, région par région, avec ce qui l'attend ; la fiche d'une opération montre les unités, le matériel et les hôpitaux que la Place d'Armes met à la disposition du PC FAR ; une unité nommée sans ordre appartient à qui conduit |
 | [0069](0069-aucun-chemin-vers-un-ecran-ferme.md) | Aucun chemin vers un écran fermé : un lien, un bouton ou une alerte demande d'abord si l'écran s'ouvre à ce compte ; une unité n'a qu'un commandant |
+| [0070](0070-un-mort-a-un-chemin.md) | Un mort a un chemin, d'où qu'il parte : hôpital, hôpital de campagne ou point de tri le confient à une morgue, qui est prévenue ; il compte une fois au bilan, et un corps qui attend empêche de clore |
 
 ## Écrire un ADR
 

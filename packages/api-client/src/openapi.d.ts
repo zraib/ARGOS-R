@@ -1428,7 +1428,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Décès en établissement : annoncer le transfert du corps vers un site mortuaire — depuis SON établissement uniquement */
+        /**
+         * Décès en établissement : annoncer le transfert du corps vers un site mortuaire — depuis SON établissement uniquement
+         * @description Avec `incidentId`, la personne compte dans le bilan de l'opération. Le responsable de la morgue est prévenu ; il confirme la réception. Un blessé suivi au tri se confie par `/triage/victims/:id/morgue`.
+         */
         post: operations["HospitalsController_declareDeath"];
         delete?: never;
         options?: never;
@@ -3365,6 +3368,26 @@ export interface paths {
         patch: operations["FieldHospitalsController_updateRecord"];
         trace?: never;
     };
+    "/api/field-hospitals/{fid}/deceased": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Décès dans un hôpital de campagne : annoncer le transfert du corps vers un site mortuaire
+         * @description Celui qui le tient. Avec `incidentId`, la personne compte dans le bilan de l'opération. Un blessé suivi au tri se confie par `/triage/victims/:id/morgue`.
+         */
+        post: operations["FieldHospitalsController_declareDeath"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/field-hospitals/{fid}": {
         parameters: {
             query?: never;
@@ -3592,6 +3615,26 @@ export interface paths {
          * @description Le départ demande un lit réservé (409 sinon). L'arrivée se confirme aussi par l'établissement qui l'attend ; les autres gestes reviennent à ceux qui tiennent la victime.
          */
         post: operations["TriageController_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/triage/victims/{id}/morgue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confier un mort à une morgue : décès constaté à un point de tri, ou survenu dans l'établissement qui soigne la victime
+         * @description Ceux qui tiennent la victime, et le responsable de l'établissement où elle est admise. Le dossier s'ouvre à la morgue, réception à confirmer, et son responsable est prévenu ; le décès compte dans le bilan de l'opération, avec les pertes militaires si la fiche le dit ; le lit se libère. 409 en route, ou sans décès constaté sur le terrain.
+         */
+        post: operations["TriageController_entrust"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6333,8 +6376,18 @@ export interface components {
             mid: string;
             /** @description Référence ; absente, le site de destination l'attribue */
             reference?: string;
-            /** @example INC-2607 */
+            /**
+             * @description L'opération où la personne a été blessée : elle compte dans son bilan
+             * @example INC-2607
+             */
             incidentId?: string;
+            /**
+             * @description La personne déjà nommée au bilan de cette opération ; absente, IRIS la reconnaît à sa CNI, ou l'ajoute
+             * @example VIC-12
+             */
+            victimId?: string;
+            /** @description Un militaire : compté avec les pertes militaires, à part du bilan (refusé à un compte civil) */
+            military?: boolean;
             /** @description Identité du patient décédé, si connue */
             identifiedAs?: string;
             /** @example 40-55 */
@@ -6875,6 +6928,32 @@ export interface components {
              * @enum {string}
              */
             move: "depart" | "arrive" | "return" | "admit" | "release";
+        };
+        EntrustBodyDto: {
+            lastName?: string;
+            firstName?: string;
+            /** @description Carte nationale d'identité, si elle existe */
+            cni?: string;
+            /** @enum {string} */
+            sex?: "m" | "f" | "unknown";
+            /** @description Âge en années, si connu */
+            age?: number;
+            /** @description Heure du décès (ISO 8601), si connue */
+            deathAt?: string;
+            /**
+             * @description Site mortuaire de destination
+             * @example M2
+             */
+            mid: string;
+            /**
+             * @description La personne déjà nommée au bilan de cette opération ; absente, IRIS la reconnaît à sa CNI, ou l'ajoute
+             * @example VIC-12
+             */
+            victimId?: string;
+            /** @example 40-55 */
+            ageRange?: string;
+            /** @description Circonstances, service, remarques pour la chaîne de garde */
+            note?: string;
         };
         CopilotTurnDto: {
             /** @enum {string} */
@@ -8324,6 +8403,37 @@ export interface components {
             id: string;
             nom: string;
         };
+        BodyNotice: {
+            /** @enum {string} */
+            kind: "body";
+            /** @enum {string} */
+            step: "announced" | "received";
+            recordId: string;
+            /** @description La référence provisoire du dossier. */
+            reference: string;
+            morgueId: string;
+            morgue: string;
+            /** @description Le lieu que le corps a quitté. */
+            from: string;
+            byName: string;
+            incidentId?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
+        /** @description Le lieu qu'un corps quitte pour une morgue. */
+        BodyOrigin: {
+            /** @enum {string} */
+            kind: "field" | "field_hospital" | "hospital";
+            /** @description L'établissement ; absent quand le corps vient du terrain. */
+            id?: string;
+            label: string;
+        };
         Caller: {
             name: string;
             phone: string;
@@ -8998,6 +9108,12 @@ export interface components {
             requests: components["schemas"]["NeedView"][];
             /** @description Pour un hôpital : les demandes reçues de ses hôpitaux de campagne, dans le même ordre. */
             received: components["schemas"]["NeedView"][];
+        };
+        /** @description La morgue à qui le corps est confié, et le dossier ouvert là-bas (ADR 0070). */
+        EntrustedBody: {
+            id: string;
+            nom: string;
+            recordId: string;
         };
         /** @enum {string} */
         EquipCondition: "ok" | "oos" | "repair";
@@ -10020,7 +10136,7 @@ export interface components {
             /** @description Décédé : morgue d'affectation et dossier ouvert là-bas. */
             morgueId?: string;
             recordId?: string;
-            /** @description Blessé : établissement d'évacuation. */
+            /** @description Blessé : établissement d'évacuation ; il reste écrit s'il y meurt. */
             hospitalId?: string;
             /** @description Disparu : dernier lieu où la personne a été vue. */
             lastSeen?: string;
@@ -10563,13 +10679,7 @@ export interface components {
             note?: string;
             /** @description La victime de l'incident dont ce dossier est issu, s'il vient du terrain. */
             victimId?: string;
-            /** @description D'où vient le corps : un hôpital (décès en établissement) ou le terrain. */
-            origin?: {
-                /** @enum {string} */
-                kind: "field" | "hospital";
-                id?: string;
-                label: string;
-            };
+            origin?: components["schemas"]["BodyOrigin"];
             /** @description La chaîne de garde, dans l'ordre ; absente sur les dossiers antérieurs. */
             custody?: components["schemas"]["CustodyEvent"][];
             /** @description Transfert annoncé par l'expéditeur, réception à confirmer par le site : le corps n'est pas encore « chez lui ». */
@@ -10861,7 +10971,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -12202,7 +12312,7 @@ export interface components {
         /** @description Une chose que l'opération tient encore, telle que l'écran la reçoit. */
         StandingItem: {
             /** @enum {string} */
-            kind: "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "tracker" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
+            kind: "body" | "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "tracker" | "triage_point" | "unit" | "vehicles" | "work_order" | "work_to_check" | "wounded";
             /** @enum {string} */
             fate: "blocks" | "ends" | "stays";
             /** @description L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête. */
@@ -12881,7 +12991,7 @@ export interface components {
             points: components["schemas"]["TriagePointView"][];
             /**
              * @description Les fiches, dans l'ordre où elles demandent l'attention : sur site, en
-             *     évacuation, admises, laissées libres ; puis rouge, jaune, vert, noir ;
+             *     évacuation, admises, laissées libres, confiées à une morgue ; puis rouge, jaune, vert, noir ;
              *     puis la plus anciennement triée d'abord.
              */
             victims: components["schemas"]["TriageVictimView"][];
@@ -12912,7 +13022,7 @@ export interface components {
              * @description Étape prise (déplacement).
              * @enum {string}
              */
-            stage?: "evacuating" | "hospital" | "released" | "site";
+            stage?: "evacuating" | "hospital" | "morgue" | "released" | "site";
             /** @description L'établissement visé, demandé ou rejoint. */
             destination?: string;
             /** @description Pourquoi un établissement ne peut pas recevoir. */
@@ -12922,7 +13032,7 @@ export interface components {
          * @description Ce qu'un compte peut faire d'une fiche.
          * @enum {string}
          */
-        TriageGesture: "admit" | "answer_bed" | "arrive" | "ask_bed" | "cancel_bed" | "depart" | "release" | "retriage" | "return";
+        TriageGesture: "admit" | "answer_bed" | "arrive" | "ask_bed" | "cancel_bed" | "depart" | "entrust" | "release" | "retriage" | "return";
         /** @description Un incident ouvert, ou l'hôpital de campagne du compte. */
         TriagePlace: {
             /** @enum {string} */
@@ -12953,10 +13063,10 @@ export interface components {
             fieldHospitalId?: string;
         };
         /**
-         * @description Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre.
+         * @description Où en est la victime : sur site, en évacuation, admise à l'hôpital, laissée libre ; morte, confiée à une morgue.
          * @enum {string}
          */
-        TriageStage: "evacuating" | "hospital" | "released" | "site";
+        TriageStage: "evacuating" | "hospital" | "morgue" | "released" | "site";
         /** @description Une fiche telle que l'écran la reçoit. */
         TriageVictimView: {
             /** @description Où elle a été triée : le point lui-même peut être hors de la portée du lecteur. */
@@ -12973,6 +13083,7 @@ export interface components {
             note: string;
             /** @description Dernier geste (ISO 8601). */
             updatedAt: string;
+            body?: components["schemas"]["EntrustedBody"];
             bed?: components["schemas"]["BedRequest"];
             stage: components["schemas"]["TriageStage"];
             /** @description Où elle est évacuée ou admise ; vide tant qu'elle est sur site. */
@@ -19456,6 +19567,39 @@ export interface operations {
             };
         };
     };
+    FieldHospitalsController_declareDeath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalDeathDto"];
+            };
+        };
+        responses: {
+            /** @description MortuaryRecord */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MortuaryRecord"];
+                };
+            };
+            /** @description Hôpital replié, morgue pleine ou fermée, référence déjà prise. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     FieldHospitalsController_removeStandalone: {
         parameters: {
             query?: never;
@@ -19859,6 +20003,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MoveDto"];
+            };
+        };
+        responses: {
+            /** @description TriageBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageBoardView"];
+                };
+            };
+        };
+    };
+    TriageController_entrust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntrustBodyDto"];
             };
         };
         responses: {

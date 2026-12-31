@@ -24,6 +24,7 @@ import { ADMIN_EN } from "@/lib/i18n/areas/admin.en";
 import { SANTE_EN } from "@/lib/i18n/areas/sante.en";
 import { CONDUITE_EN } from "@/lib/i18n/areas/conduite.en";
 import { MOYENS_EN } from "@/lib/i18n/areas/moyens.en";
+import { DECES_EN } from "@/lib/i18n/areas/deces.en";
 import { CLOTURE_EN } from "@/lib/i18n/areas/cloture.en";
 import { DISPOSITIF_EN } from "@/lib/i18n/areas/dispositif.en";
 import { DEMANDES_EN } from "@/lib/i18n/areas/demandes.en";
@@ -117,12 +118,12 @@ export const EN_MODULES: ModulesDict = {
     recall: "Recall", recalled: "Unit recalled.", recall_confirm: "Recall this mobile morgue? It must hold no body.",
     registry: "Register of the dead", filter_site: "All sites", filter_incident: "All incidents", filter_pending: "Receipts pending", search_ph: "Reference, identity, origin…", no_record: "No record.",
     col_ref: "Reference", col_site: "Site", col_status: "Status", col_identity: "Identity", col_origin: "Origin", col_last: "Last step", col_actions: "Actions",
-    origin_field: "Field", origin_hospital: "Hospital", unknown: "Identity unknown",
+    unknown: "Identity unknown",
     receive: "Receive", received: "Receipt confirmed.", transfer: "Transfer", transferred: "Transfer announced. The destination site will confirm receipt.", transfer_title: "Transfer the body", t_note: "Reason / remark", t_note_ph: "e.g. Bringing families closer",
-    detail: "Chain of custody", custody_none: "Record predates the custody register, admitted on", by: "by", pending_badge: "Receipt to confirm", map: "Show on the map",     h_death: "Declare a death", h_death_title: "Death in hospital: transfer to a mortuary site", h_incident: "Related incident", h_note: "Circumstances, ward", h_declared: "Death declared, transfer announced to", h_pending: "Awaiting receipt by", h_none: "No transfer pending from this facility.",
+    detail: "Chain of custody", custody_none: "Record predates the custody register, admitted on", by: "by", pending_badge: "Receipt to confirm", map: "Show on the map",     h_note: "Circumstances, ward",
     err_denied: "Action refused: outside your scope.", err_conflict: "Refused by the register:",
     level_regional: "Regional morgue", level_city: "City morgue", level_mobile: "Mobile morgue", region_none: "No region",
-    attached: "Attached to", not_attached: "Temporary site, no attached facility", hosp_block: "Facility morgue", hosp_none: "No morgue attached to this facility", hosp_nearest: "suggested site:", open_service: "Open the morgue service",
+    attached: "Attached to", not_attached: "Temporary site, no attached facility", open_service: "Open the morgue service",
     add: "Add a mortuary site", add_btn: "Create the site", add_title: "New mortuary site", a_name: "Site designation", a_name_ph: "e.g. Mortuary — Moulay Ismaïl Military Hospital", a_level: "Level", a_hospital: "Attached facility", a_hospital_none: "— None (temporary site) —", a_hospital_hint: "The morgue follows its hospital: its position, its region, its manager.", added: "Mortuary site created.",
     custody: { recovered: "Recovered in the field", hospital: "Death in hospital", transferred: "Transfer", received: "Receipt confirmed", released: "Release" },
     types: { field: "Field mortuary", temporary: "Temporary morgue", hospital: "Hospital morgue", truck: "Refrigerated truck" },
@@ -483,6 +484,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   moyens: MOYENS_EN,
   dispositif: DISPOSITIF_EN,
   cloture: CLOTURE_EN,
+  deces: DECES_EN,
   demandes: DEMANDES_EN,
   ordres: ORDRES_EN,
   points: POINTS_EN,

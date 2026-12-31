@@ -7,4 +7,5 @@ export const STAGE_TONE: Record<TriageStage, Tone> = {
   evacuating: "blue",
   hospital: "green",
   released: "gray",
+  morgue: "gray",
 };

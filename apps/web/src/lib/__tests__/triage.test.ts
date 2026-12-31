@@ -3,6 +3,7 @@ import {
   NO_FILTER,
   arrivalsOf,
   bedWaitMin,
+  bodiesWaiting,
   boardOf,
   countByColor,
   countByStage,
@@ -10,6 +11,7 @@ import {
   filtering,
   historyRows,
   pathOf,
+  patientsOf,
   placesServed,
   pointNameTaken,
   pointSummary,
@@ -64,7 +66,7 @@ const liste: TriageVictim[] = [
 describe("triage — comptes", () => {
   it("compte par catégorie et par étape, zéro compris", () => {
     expect(countByColor(liste)).toEqual({ red: 1, yellow: 2, green: 2, black: 1 });
-    expect(countByStage(liste)).toEqual({ site: 2, evacuating: 1, hospital: 2, released: 1 });
+    expect(countByStage(liste)).toEqual({ site: 2, evacuating: 1, hospital: 2, released: 1, morgue: 0 });
     expect(countByColor([])).toEqual({ red: 0, yellow: 0, green: 0, black: 0 });
   });
 
@@ -164,6 +166,24 @@ describe("triage — le lit et le parcours", () => {
     });
   });
 
+  it("un hôpital de campagne voit ses morts sans morgue, à son entrée comme dans ses lits, et les patients dont il peut dire le décès", () => {
+    const fh = { kind: "field_hospital" as const, id: "FH-1", nom: "HMC Amizmiz" };
+    const dead = { color: "black" as const, gestures: ["entrust" as const] };
+    const victims = [
+      fiche("TV-1", { ...dead, pointId: "TP-9" }),
+      fiche("TV-2", { ...dead, stage: "hospital", admitted: fh }),
+      // Morts ailleurs, ou déjà partis.
+      fiche("TV-3", dead),
+      fiche("TV-4", { color: "black", stage: "morgue", admitted: fh }),
+      fiche("TV-5", { stage: "hospital", admitted: fh, gestures: ["entrust"] }),
+      fiche("TV-6", { stage: "hospital", admitted: fh }),
+    ];
+    const points = [point("TP-1", "PMA Amizmiz"), point("TP-9", "Entrée", true, { fieldHospitalId: "FH-1" })];
+    expect(bodiesWaiting({ points, victims }, "field_hospital", "FH-1").map((v) => v.id)).toEqual(["TV-1", "TV-2"]);
+    expect(bodiesWaiting({ points, victims }, "hospital", "FH-1")).toEqual([]);
+    expect(patientsOf(victims, "field_hospital", "FH-1").map((v) => v.id)).toEqual(["TV-5"]);
+  });
+
   it("le parcours dit ce qui est fait, ce qu'on attend, et recommence au lit pour un second départ", () => {
     const etats = (v: TriageVictim) => pathOf(v).map((k) => k.state).join(" ");
     expect(etats(fiche("TV-1"))).toBe("done now todo todo");
@@ -174,6 +194,7 @@ describe("triage — le lit et le parcours", () => {
     expect(etats(fiche("TV-1", { stage: "hospital", bed: bed("asked", 5) }))).toBe("done now todo todo");
     expect(pathOf(fiche("TV-1", { color: "black" }))).toEqual([]);
     expect(pathOf(fiche("TV-1", { stage: "released" }))).toEqual([]);
+    expect(pathOf(fiche("TV-1", { color: "black", stage: "morgue" }))).toEqual([]);
   });
 
   it("en route, un décès ne se pose pas : la victime revient d'abord", () => {

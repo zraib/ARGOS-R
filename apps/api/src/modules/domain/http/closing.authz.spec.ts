@@ -58,6 +58,7 @@ describe("La clôture d'une opération via HTTP", () => {
   let need = "";
   let besoinAbri = "";
   let porte = "";
+  let point = "";
   let blesse = "";
   let roulant = "";
 
@@ -86,7 +87,7 @@ describe("La clôture d'une opération via HTTP", () => {
     porte = (await send(PCT, "/tracings", { ...barrage, active: true }, 201)).id;
     await send(PCT, "/tracings", { ...barrage, name: "Porte 5 du port" }, 201);
     const triage = await send(OPS, "/triage/points", { name: "Quai 12", incidentId: FUITE }, 201);
-    const point = triage.points.find((p: { name: string }) => p.name === "Quai 12").id;
+    point = triage.points.find((p: { name: string }) => p.name === "Quai 12").id;
     blesse = (await send(OPS, "/triage/victims", { tag: "CL-1", color: "yellow", pointId: point }, 201)).victims.find((v: { tag: string }) => v.tag === "CL-1").id;
     roulant = (await send(COIA, "/transport/movements", { ...convoi, label: "Relève du quai", depart: true }, 201)).movements.find((m: { label: string }) => m.label === "Relève du quai").id;
     await send(COIA, "/transport/movements", { ...convoi, label: "Second convoi" }, 201);
@@ -114,12 +115,15 @@ describe("La clôture d'une opération via HTTP", () => {
     await read(["wali", "w.marrakech"], `/incidents/${FUITE}/standing`, 404);
   });
 
-  it("on ne clôt pas tant qu'un blessé attend", async () => {
+  it("on ne clôt pas tant qu'un blessé attend, ni tant qu'un corps n'a pas de morgue", async () => {
     await send(PCT, `/incidents/${FUITE}/closure/proposal`, { note: "Nuage dissipé" }, 200);
+    const triage = await send(OPS, "/triage/victims", { tag: "CL-2", color: "black", pointId: point }, 201);
+    const mort = triage.victims.find((v: { tag: string }) => v.tag === "CL-2").id;
     const refused = await base().post(`/api/incidents/${FUITE}/closure`).set(await as(COIA)).send({}).expect(409);
-    expect(refused.body.message).toContain("1 blessé en attente au point « Quai 12 »");
+    expect(refused.body.message).toContain("1 blessé en attente au point « Quai 12 », 1 corps sans morgue au point « Quai 12 »");
     expect(domain.findIncident(FUITE)?.st).not.toBe("closed");
     await send(OPS, `/triage/victims/${blesse}/move`, { move: "release" }, 200);
+    await send(OPS, `/triage/victims/${mort}/morgue`, { mid: "M1" }, 200);
   });
 
   it("close, elle relève ses unités, retire ce qui n'avait pas commencé, et laisse le reste", async () => {

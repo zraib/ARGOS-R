@@ -16,6 +16,7 @@ export const CLOTURE_EN: ClotureDict = {
   still: "Still open or in place",
   one: {
     wounded: "1 injured person is waiting on site",
+    body: "1 body is waiting for a morgue",
     evacuating: "1 injured person is on the way",
     unit: "1 unit released",
     people: "1 person returned to their entity",
@@ -37,6 +38,7 @@ export const CLOTURE_EN: ClotureDict = {
   },
   many: {
     wounded: "{n} injured people are waiting on site",
+    body: "{n} bodies are waiting for a morgue",
     evacuating: "{n} injured people are on the way",
     unit: "{n} units released",
     people: "{n} people returned to their entity",
@@ -64,8 +66,8 @@ export const CLOTURE_EN: ClotureDict = {
   open: "Open {name}",
   step: "What the closure brings",
   step_far: "What the withdrawal brings about",
-  wait: "The closure cannot be approved while an injured person is waiting or on the way.",
+  wait: "The closure cannot be approved while an injured person is waiting or on the way, or a body is waiting for a morgue.",
   wait_far: "The COIA cannot end the FAR CP while a military drawing is in place.",
-  check_blocks: "No injured person waiting",
+  check_blocks: "No injured person or body waiting",
   check_far: "Military drawings lifted",
 };

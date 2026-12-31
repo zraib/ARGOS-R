@@ -7,13 +7,14 @@
 // et `authz-coverage.spec.ts` en font foi.
 // ============================================================================
 
-import { Body, ConflictException, Delete, Get, NotFoundException, Param, Patch, Post, Controller } from "@nestjs/common";
+import { Body, Delete, Get, NotFoundException, Param, Patch, Post, Controller } from "@nestjs/common";
 import { ApiOperation, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { CreateHospitalDto, CreateWardDto, HospitalDeathDto, UpdateHospitalDto, UpdateWardDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
+import { DeathsService } from "@/modules/domain/deaths.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
@@ -30,6 +31,7 @@ export class HospitalsController {
     private readonly domain: DomainService,
     private readonly leads: LeadsService,
     private readonly means: MeansViewService,
+    private readonly deaths: DeathsService,
   ) {}
 
   @Get("hospitals")
@@ -94,15 +96,18 @@ export class HospitalsController {
   @ApiReturns("MortuaryRecord", { status: 201 })
   @RequirePermission("hospinet:update")
   @RequireScope("hospital")
-  @ApiOperation({ summary: "Décès en établissement : annoncer le transfert du corps vers un site mortuaire — depuis SON établissement uniquement" })
+  @ApiOperation({
+    summary: "Décès en établissement : annoncer le transfert du corps vers un site mortuaire — depuis SON établissement uniquement",
+    description: "Avec `incidentId`, la personne compte dans le bilan de l'opération. Le responsable de la morgue est prévenu ; il confirme la réception. Un blessé suivi au tri se confie par `/triage/victims/:id/morgue`.",
+  })
   declareDeath(@Param("id") id: string, @Body() dto: HospitalDeathDto, @CurrentUser() user: AuthUser) {
     this.means.assertMaintains(user, "hospital", id);
-    const res = this.domain.declareHospitalDeath(id, dto, user.username);
-    if (res.missing === "hospital") throw new NotFoundException(`Établissement introuvable : ${id}`);
-    if (res.missing === "morgue") throw new NotFoundException(`Site mortuaire introuvable : ${dto.mid}`);
-    if (res.error) throw new ConflictException(res.error);
-    if (!res.record) throw new NotFoundException(`Établissement introuvable : ${id}`);
-    return res.record;
+    const hospital = this.domain.findHospital(id);
+    if (!hospital) throw new NotFoundException(`Établissement introuvable : ${id}`);
+    const record = this.deaths.declare({ kind: "hospital", id, label: hospital.nom }, dto, user);
+    // Le patient ne tient plus de lit ; la prochaine déclaration de l'établissement fait foi.
+    this.domain.shiftOccupancy(id, -1);
+    return record;
   }
 
   @Post("hospitals/:id/wards")

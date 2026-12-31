@@ -24,6 +24,7 @@ import { ADMIN_FR } from "@/lib/i18n/areas/admin.fr";
 import { SANTE_FR } from "@/lib/i18n/areas/sante.fr";
 import { CONDUITE_FR } from "@/lib/i18n/areas/conduite.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
+import { DECES_FR } from "@/lib/i18n/areas/deces.fr";
 import { CLOTURE_FR } from "@/lib/i18n/areas/cloture.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { DEMANDES_FR } from "@/lib/i18n/areas/demandes.fr";
@@ -117,12 +118,12 @@ export const FR_MODULES: ModulesDict = {
     recall: "Replier", recalled: "Unité repliée.", recall_confirm: "Replier cette morgue mobile ? Elle doit être vide de tout corps.",
     registry: "Registre des corps", filter_site: "Tous les sites", filter_incident: "Tous les incidents", filter_pending: "Réceptions en attente", search_ph: "Référence, identité, origine…", no_record: "Aucun dossier.",
     col_ref: "Référence", col_site: "Site", col_status: "Statut", col_identity: "Identité", col_origin: "Origine", col_last: "Dernière étape", col_actions: "Actions",
-    origin_field: "Terrain", origin_hospital: "Hôpital", unknown: "Identité inconnue",
+    unknown: "Identité inconnue",
     receive: "Réceptionner", received: "Réception confirmée.", transfer: "Transférer", transferred: "Transfert annoncé. Le site de destination confirmera la réception.", transfer_title: "Transférer le corps", t_note: "Motif / remarque", t_note_ph: "ex. Rapprochement des familles",
-    detail: "Chaîne de garde", custody_none: "Dossier antérieur au registre de garde, admission le", by: "par", pending_badge: "Réception à confirmer", map: "Voir sur la carte",     h_death: "Déclarer un décès", h_death_title: "Décès en établissement : transfert vers un site mortuaire", h_incident: "Incident lié", h_note: "Circonstances, service", h_declared: "Décès déclaré, transfert annoncé vers", h_pending: "En attente de réception par", h_none: "Aucun transfert en attente depuis cet établissement.",
+    detail: "Chaîne de garde", custody_none: "Dossier antérieur au registre de garde, admission le", by: "par", pending_badge: "Réception à confirmer", map: "Voir sur la carte",     h_note: "Circonstances, service",
     err_denied: "Action refusée : hors de votre périmètre.", err_conflict: "Refusé par le registre :",
     level_regional: "Morgue régionale", level_city: "Morgue de ville", level_mobile: "Morgue mobile", region_none: "Sans région",
-    attached: "Rattachée à", not_attached: "Site de circonstance, sans établissement de rattachement", hosp_block: "Morgue de l'établissement", hosp_none: "Aucune morgue rattachée à cet établissement", hosp_nearest: "site indiqué :", open_service: "Ouvrir le service morgue",
+    attached: "Rattachée à", not_attached: "Site de circonstance, sans établissement de rattachement", open_service: "Ouvrir le service morgue",
     add: "Ajouter un site mortuaire", add_btn: "Créer le site", add_title: "Nouveau site mortuaire", a_name: "Désignation du site", a_name_ph: "ex. Chambre mortuaire — Hôpital Militaire Moulay Ismaïl", a_level: "Échelon", a_hospital: "Établissement de rattachement", a_hospital_none: "— Aucun (site de circonstance) —", a_hospital_hint: "La morgue suit la logique de son hôpital : sa position, sa région, son responsable.", added: "Site mortuaire créé.",
     custody: { recovered: "Relevé sur le terrain", hospital: "Décès en établissement", transferred: "Transfert", received: "Réception confirmée", released: "Restitution" },
     types: { field: "Champ mortuaire", temporary: "Morgue temporaire", hospital: "Morgue hospitalière", truck: "Camion réfrigéré" },
@@ -483,6 +484,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   moyens: MOYENS_FR,
   dispositif: DISPOSITIF_FR,
   cloture: CLOTURE_FR,
+  deces: DECES_FR,
   demandes: DEMANDES_FR,
   ordres: ORDRES_FR,
   points: POINTS_FR,

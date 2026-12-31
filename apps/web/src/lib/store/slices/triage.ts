@@ -12,7 +12,7 @@
 import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import { api } from "@/lib/api";
-import type { BedAnswerBody, BedRequestBody, NewTriagePointBody, NewTriageVictimBody, RetriageBody, TriageMoveBody, TriagePointChangeBody } from "@/lib/api-client";
+import type { BedAnswerBody, BedRequestBody, EntrustBodyBody, NewTriagePointBody, NewTriageVictimBody, RetriageBody, TriageMoveBody, TriagePointChangeBody } from "@/lib/api-client";
 import { mayRead } from "@/lib/permissions";
 import { run, type Answer, type CommandResult } from "@/lib/store/slices/command";
 import type { TriageBoardView } from "@/lib/triage";
@@ -38,6 +38,8 @@ export interface TriageSlice {
   retriageVictim: (id: string, body: RetriageBody) => Promise<TriageResult>;
   /** Demande un lit à un établissement. */
   askBed: (id: string, body: BedRequestBody) => Promise<TriageResult>;
+  /** Le corps part vers une morgue : la fiche se ferme (ADR 0070). */
+  entrustBody: (id: string, body: EntrustBodyBody) => Promise<TriageResult>;
   /** Répond pour l'établissement sollicité : lit réservé, ou refus motivé. */
   answerBed: (id: string, body: BedAnswerBody) => Promise<TriageResult>;
   /** Rend le lit demandé ou réservé. */
@@ -120,6 +122,7 @@ export const createTriageSlice: StateCreator<ArgosState, [], [], TriageSlice> = 
     answerBed: (id, body) => apply(() => api.answerTriageBed(id, body)),
     cancelBed: (id) => apply(() => api.cancelTriageBed(id)),
     moveTriageVictim: (id, move) => apply(() => api.moveTriageVictim(id, { move })),
+    entrustBody: (id, body) => apply(() => api.entrustTriageBody(id, body)),
     deleteTriageVictim: (id) => apply(() => api.deleteTriageVictim(id)),
   };
 };

@@ -10,6 +10,7 @@ describe("ce qu'une opération tient encore", () => {
   const items = [
     item("wounded", "blocks", "TP-1", { count: 3 }),
     item("wounded", "blocks", "TP-2", { count: 2 }),
+    item("body", "blocks", "TP-2", { count: 4 }),
     item("unit", "ends", "U5"),
     item("people", "ends", "U5", { count: 14 }),
     item("tracker", "ends", "trk-1"),
@@ -21,7 +22,7 @@ describe("ce qu'une opération tient encore", () => {
   ];
 
   it("compte les blessés et les personnes en personnes, les abris en abris", () => {
-    expect(standingLines(items, "blocks").map((l) => [l.phrase, l.n, l.items.length])).toEqual([["wounded", 5, 2]]);
+    expect(standingLines(items, "blocks").map((l) => [l.phrase, l.n, l.items.length])).toEqual([["wounded", 5, 2], ["body", 4, 1]]);
     expect(standingLines(items, "ends").map((l) => [l.phrase, l.n])).toEqual([["unit", 1], ["people", 14], ["tracker", 1], ["request_ends", 1]]);
     const [request, shelter, tracing] = standingLines(items, "stays");
     expect(request.phrase).toBe("request_stays");
@@ -35,6 +36,7 @@ describe("ce qu'une opération tient encore", () => {
 
   it("ouvre l'écran où la chose se règle, et aucun pour un tracé", () => {
     expect(standingHref(item("wounded", "blocks", "TP-1"), "INC-2616")).toMatchObject({ nav: "triage", href: expect.stringContaining("INC-2616") });
+    expect(standingHref(item("body", "blocks", "TP-1"), "INC-2616")).toMatchObject({ nav: "triage" });
     expect(standingHref(item("shelter", "stays", "AB-01"), "INC-2616")).toMatchObject({ nav: "shelters", href: expect.stringContaining("AB-01") });
     expect(standingHref(item("tracker", "ends", "trk-1"), "INC-2616")).toMatchObject({ nav: "trackers", href: expect.stringContaining("traceur=trk-1") });
     expect(standingHref(item("tracing", "stays", "TRC-1"), "INC-2616")).toBeNull();

@@ -23,11 +23,8 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { hospKind, hospitalTypeLabel, icuOccupancyPct } from "@/lib/hospitals";
 import { HOSP_SATURATED, HOSP_TIGHT, assignableBeds, freeIcu, holderEngagements, hospitalLoad, hospitalOccupancy } from "@/lib/soins";
-import { freePlaces, nearestSites, sitesOfHospital } from "@/lib/morgue";
-import { api } from "@/lib/api";
-import { HREF } from "@/lib/nav";
-import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import type { Hospital, MortuaryRecord } from "@/lib/types";
+import { UI_ICONS } from "@/lib/icons";
+import type { Hospital } from "@/lib/types";
 import { Icon } from "@/components/ui/Icon";
 import { ArcGauge, Dossier, DossierIdentity, FactList, Insignia, loadSignal, type Signal } from "@/components/console";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
@@ -35,7 +32,7 @@ import { EraseEntityButton, useCanErase } from "@/components/registres/EraseEnti
 import { MembersPanel, VehiclesPanel } from "@/components/roster/RosterPanels";
 import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
 import { DeployMobileModal } from "@/components/morgue/DeployMobileModal";
-import { HospitalDeathModal } from "@/components/morgue/HospitalDeathModal";
+import { PlaceBodies, usePlaceDeaths } from "@/components/morgue/PlaceBodies";
 import { HolderRosterScope } from "@/components/soins/HolderRosterScope";
 import { StaffingSummary } from "@/components/soins/StaffingSummary";
 import { FleetSummary } from "@/components/soins/FleetSummary";
@@ -50,7 +47,6 @@ import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetCon
 import { sideOfHospital } from "@/lib/sides";
 import { useResponsibility } from "@/lib/responsibility";
 import { useCan } from "@/lib/usePermissions";
-import { ScreenLink } from "@/components/ui/ScreenLink";
 
 export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital; onBack?: () => void }) {
   const t = useDict();
@@ -88,8 +84,8 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
   const [deploying, setDeploying] = useState(false);
 
   const [editing, setEditing] = useState(false);
-  const [deathOpen, setDeathOpen] = useState(false);
-  const [registry, setRegistry] = useState<MortuaryRecord[]>([]);
+  // Les corps partis d'ici, jusqu'à leur réception par la morgue.
+  const deaths = usePlaceDeaths({ kind: "hospital", id: hosp.id });
 
   // Le registre des engagements, lu à l'ouverture : l'onglet dit combien de personnes et de véhicules sont partis.
   useEffect(() => {
@@ -99,20 +95,6 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
   useEffect(() => {
     if (canReadTriage) void loadTriage();
   }, [hosp.id, canReadTriage, loadTriage]);
-
-  // Décès en établissement → site mortuaire : les transferts annoncés par cet
-  // établissement s'affichent jusqu'à leur réception (registre du service morgue).
-  const nbSites = morgues.length;
-  useEffect(() => {
-    if (nbSites === 0) return;
-    let vivant = true;
-    void api.getMortuaryRegistry().then((res) => {
-      if (vivant && Array.isArray(res.data)) setRegistry(res.data);
-    });
-    return () => {
-      vivant = false;
-    };
-  }, [hosp.id, nbSites, deathOpen]);
 
   const kind = hospKind(hosp);
   const k = net.kinds[kind];
@@ -134,11 +116,6 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
   const nbEngages = engagesIci?.length;
   const nbReleves = engagesIci?.filter((x) => x.relief).length ?? 0;
 
-  const transfertsEnCours = registry.filter((r) => r.origin?.kind === "hospital" && r.origin.id === hosp.id && r.pendingReceipt);
-  // La morgue suit la logique de l'hôpital : celle(s) rattachée(s) à l'établissement, sinon la plus indiquée de sa région.
-  const morguesRattachees = sitesOfHospital(hosp.id, morgues);
-  const morgueIndiquee = morguesRattachees.length === 0 ? nearestSites(hosp.ll, morgues, registry, { region: hosp.region })[0]?.site : undefined;
-
   const lieu = (
     <>
       <bdi>{hosp.ville}</bdi>
@@ -151,59 +128,7 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
     </>
   );
 
-  const deces = (
-    <section className="carte flex flex-col gap-3 p-4" aria-labelledby="hn-morgue">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="hn-morgue" className="flex items-center gap-2 text-[13px] font-semibold text-fg">
-          <Icon path={NAV_ICONS.morgue} size={15} className="text-fg-3" />
-          {m.morgue.hosp_block}
-        </h3>
-        <ScreenLink href={HREF.morgue} className="cible-tactile inline-flex items-center text-xs font-medium text-accent hover:underline">
-          {m.morgue.open_service}
-        </ScreenLink>
-      </div>
-      <ul className="flex flex-col gap-1 text-[13px] text-fg-2">
-        {morguesRattachees.length > 0 ? (
-          morguesRattachees.map((site) => (
-            <li key={site.id}>
-              <span dir="auto" className="text-fg">
-                {site.nom}
-              </span>{" "}
-              · {site.kind === "mobile" ? m.morgue.level_mobile : site.level === "regional" ? m.morgue.level_regional : m.morgue.level_city} ·{" "}
-              <span className="tabular-nums">{tpl(s.hn_svc_free, { f: n(Math.max(0, freePlaces(site, registry))), t: n(site.capacity) })}</span>
-            </li>
-          ))
-        ) : morgueIndiquee ? (
-          <li>
-            {m.morgue.hosp_none} — {m.morgue.hosp_nearest}{" "}
-            <span dir="auto" className="text-fg">
-              {morgueIndiquee.nom}
-            </span>{" "}
-            (<span dir="auto">{morgueIndiquee.ville}</span>)
-          </li>
-        ) : (
-          <li>{m.morgue.hosp_none}</li>
-        )}
-      </ul>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
-        {canDeclare && (
-          <button type="button" onClick={() => setDeathOpen(true)} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
-            {m.morgue.h_death}
-          </button>
-        )}
-        {canDeployMorgue && (
-          <button type="button" onClick={() => setDeploying(true)} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
-            {m.console.morgues.deploy_mobile}
-          </button>
-        )}
-        <p className="min-w-0 flex-1 basis-48 text-xs text-fg-2">
-          {transfertsEnCours.length === 0
-            ? m.morgue.h_none
-            : transfertsEnCours.map((r) => `${r.reference} — ${m.morgue.h_pending} ${morgues.find((x) => x.id === r.mid)?.nom ?? r.mid}`).join(" · ")}
-        </p>
-      </div>
-    </section>
-  );
+  const depart = { kind: "hospital", id: hosp.id, nom: hosp.nom } as const;
 
   return (
     <>
@@ -278,7 +203,7 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
           first="staff"
           onEdit={() => setEditing(true)}
           served={incidents.filter((i) => !i.archived && i.responders?.hospitals?.includes(hosp.id)).map((i) => i.id)}
-          todos={[...arrivalTodos(arrivals), ...hospitalTodos(hosp, wards ?? [], transfertsEnCours.length, Date.now())]}
+          todos={[...arrivalTodos(arrivals), ...hospitalTodos(hosp, wards ?? [], deaths, Date.now())]}
           tabs={[
             // Blessés annoncés : demandes de lit à traiter, en route, arrivés.
             {
@@ -324,7 +249,15 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
             // Qui, de l'établissement, est parti sur un incident ; libérer.
             { value: "eng", label: so.tab_engagements, count: nbEngages, show: canReadEngagements, content: () => <HolderEngagements kind="hospital" id={hosp.id} name={hosp.nom} /> },
             // Décès en établissement : le corps part vers un site mortuaire, réception à confirmer là-bas — la traçabilité commence ici.
-            { value: "morgue", label: net.tab_morgue, count: transfertsEnCours.length || undefined, show: morgues.length > 0, content: () => deces },
+            { value: "morgue", label: net.tab_morgue, count: deaths.leaving.length || undefined, show: morgues.length > 0, content: () => (
+              <PlaceBodies place={depart} deaths={deaths} canDeclare={canDeclare} ll={hosp.ll} region={hosp.region} hospitalId={hosp.id}>
+                {canDeployMorgue && (
+                  <button type="button" onClick={() => setDeploying(true)} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
+                    {m.console.morgues.deploy_mobile}
+                  </button>
+                )}
+              </PlaceBodies>
+            ) },
           ]}
         />
       </Dossier>
@@ -333,7 +266,6 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
       {canReadRoster && <HolderRosterScope kind="hospital" id={hosp.id} />}
       {editing && <EditHospitalModal hospital={hosp} onClose={() => setEditing(false)} />}
       {deploying && <DeployMobileModal onClose={() => setDeploying(false)} onDone={() => { setDeploying(false); void reloadMorgues(); }} />}
-      {deathOpen && <HospitalDeathModal hospital={hosp} sites={morgues} records={registry} onClose={() => setDeathOpen(false)} onDone={() => setDeathOpen(false)} />}
     </>
   );
 }

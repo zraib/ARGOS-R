@@ -13,7 +13,7 @@ import { UnreadBadge, channelIcon } from "@/components/comms/marks";
 import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, morgueHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
 import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
@@ -51,6 +51,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   order: { icon: NAV_ICONS.res, urgent: true },
   work_order: { icon: NAV_ICONS.dis, urgent: false },
   bed: { icon: UI_ICONS.ambulance, urgent: true },
+  body: { icon: NAV_ICONS.morgue, urgent: false },
   sitrep: { icon: NAV_ICONS.reports, urgent: false },
   point: { icon: NAV_ICONS.reports, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
@@ -152,6 +153,12 @@ export function NotificationBell() {
       router.push(received && isResponsibleRole(role) ? `${HREF.myresp}?volet=${POSTE_TABS.arrivals}` : victimHref(n.victimId));
       return;
     }
+    if (n.kind === "body") {
+      // Une morgue lit ses corps ; un établissement, les siens et leur morgue ; les PC, le site au registre.
+      const mine = n.step === "announced" || active?.kind === "morgue" ? "bodies" : "morgue";
+      router.push(isResponsibleRole(role) ? `${HREF.myresp}?volet=${mine}` : morgueHref(n.morgueId));
+      return;
+    }
     if (n.kind === "alert_level") {
       openCommand({ kind: "alert" });
       return;
@@ -224,6 +231,7 @@ export function NotificationBell() {
     order: ordres.notice.open,
     work_order: m.bons.notice.open,
     bed: m.evacuation.notice.open,
+    body: m.deces.notice.open,
     sitrep: m.points.notice.open,
     point: m.points.notice.open,
     command: dispositif.open_incident,

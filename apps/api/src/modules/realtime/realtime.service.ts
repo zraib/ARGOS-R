@@ -353,6 +353,24 @@ export interface MeansNotice extends NoticeBase {
   byName: string;
 }
 
+/** Un corps est annoncé à une morgue, qui prépare une place ; puis reçu, et celui qui l'a confié le sait (ADR 0070). Sans nom. */
+export const BODY_STEPS = ["announced", "received"] as const;
+export type BodyStep = (typeof BODY_STEPS)[number];
+
+export interface BodyNotice extends NoticeBase {
+  kind: "body";
+  step: BodyStep;
+  recordId: string;
+  /** La référence provisoire du dossier. */
+  reference: string;
+  morgueId: string;
+  morgue: string;
+  /** Le lieu que le corps a quitté. */
+  from: string;
+  byName: string;
+  incidentId?: string;
+}
+
 /** Un exercice s'ouvre, et chacun peut y entrer ; ou il se ferme, avec ce qu'on en retient (ADR 0060). */
 export interface ExerciseNotice extends NoticeBase {
   kind: "exercise";
@@ -373,7 +391,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | HazardNotice | MeansNotice | ExerciseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | WorkOrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | HazardNotice | MeansNotice | BodyNotice | ExerciseNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

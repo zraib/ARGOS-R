@@ -1,0 +1,31 @@
+import type { DecesDict } from "@/lib/i18n/areas/deces.fr";
+
+/** المتوفى يُنقل إلى مشرحة، من مستشفى أو مستشفى ميداني أو نقطة فرز (ADR 0070). */
+export const DECES_AR: DecesDict = {
+  declare: "التصريح بوفاة",
+  declare_patient: "التصريح بالوفاة",
+  entrust: "تسليم الجثمان إلى مشرحة",
+  who_hint: "الاسم المعروف هنا. تصادق عليه المشرحة بعد ذلك.",
+  patient: "المريض",
+  patient_other: "مريض وصل بطريقة أخرى",
+  patient_hint: "الجريح المتابَع في الفرز يحتفظ بعمليته: تُغلق بطاقته ويُحرَّر سريره.",
+  known: "مذكور من قبل في الحصيلة",
+  known_new: "لم يُذكر بعد",
+  known_hint: "اختره إن كان مذكورا: ينتقل من الجرحى إلى الوفيات دون أن يُحسب مرتين.",
+  operation: "العملية التي أصيب فيها",
+  operation_hint: "تُحسب الوفاة في حصيلة العملية.",
+  done: "أُعلن الجثمان لـ {name}، التي تؤكد الاستلام.",
+  stage: "في المشرحة",
+  event: "سُلّم الجثمان إلى {destination}",
+  final: "سُلّم الجثمان إلى {name}. لم تعد البطاقة تتغيّر.",
+  waits: "وفاة مثبتة: الجثمان ينتظر مشرحة.",
+  place: { hospital: "مشرحة المؤسسة", field_hospital: "الجثامين ومشرحتها" },
+  place_none: { hospital: "لا مشرحة تابعة لهذه المؤسسة", field_hospital: "لا مشرحة في المستشفى الميداني" },
+  nearest: "الأنسب:",
+  pending: "{ref}: في انتظار الاستلام من {name}",
+  pending_none: "لا جثمان من هنا في انتظار الاستلام.",
+  waiting: "جثامين يجب تسليمها",
+  tab: "المشرحة",
+  origin: { hospital: "مستشفى", field_hospital: "مستشفى ميداني", field: "الميدان" },
+  notice: { announced: "جثمان معلن لـ {morgue}، من {from} · {name}", received: "استلمت {morgue} الجثمان · {name}", open: "فتح المشرحة" },
+};

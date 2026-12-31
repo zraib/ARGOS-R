@@ -5,9 +5,10 @@
 // d'étape permis) sont celles du domaine ; ici, la forme et les bornes.
 // ============================================================================
 
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, OmitType } from "@nestjs/swagger";
 import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
 import { CARE_SPECIALTIES } from "@/modules/field-hospitals/domain/care-specialties";
+import { HospitalDeathDto } from "@/modules/domain/dto";
 import { BED_SITE_KINDS, TRIAGE_COLORS, TRIAGE_LIMITS, TRIAGE_MOVES, type BedSiteKind, type TriageColor, type TriageMove } from "@/modules/triage/domain/triage";
 
 export class NewPointDto {
@@ -123,3 +124,6 @@ export class MoveDto {
   @IsIn(TRIAGE_MOVES)
   move!: TriageMove;
 }
+
+/** Le mort et la morgue qui le reçoit ; l'opération et le côté viennent de sa fiche. */
+export class EntrustBodyDto extends OmitType(HospitalDeathDto, ["incidentId", "military", "reference", "identifiedAs"] as const) {}

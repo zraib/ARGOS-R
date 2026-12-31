@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { Module } from "@nestjs/common";
+import { DeathsService } from "@/modules/domain/deaths.service";
 import { DomainModule } from "@/modules/domain/domain.module";
 import { DomainService } from "@/modules/domain/domain.service";
 import { FieldHospitalsService } from "@/modules/field-hospitals/application/field-hospitals.service";
@@ -13,10 +14,10 @@ import { NoticesService } from "@/modules/realtime/notices.service";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { TriageService } from "@/modules/triage/application/triage.service";
 import { TriageController } from "@/modules/triage/http/triage.controller";
-import { AccountTriageEvents, DomainTriageIncidents, StationBeds, SystemClock, UsersDirectory } from "@/modules/triage/infrastructure/adapters";
+import { AccountTriageEvents, DomainBodies, DomainTriageIncidents, StationBeds, SystemClock, UsersDirectory } from "@/modules/triage/infrastructure/adapters";
 import { TriageRegistrar } from "@/modules/triage/infrastructure/registrar";
 import { SnapshotTriageStore } from "@/modules/triage/infrastructure/snapshot-triage.store";
-import { TRIAGE_BEDS, TRIAGE_CLOCK, TRIAGE_DIRECTORY, TRIAGE_EVENTS, TRIAGE_INCIDENTS, TRIAGE_STORE } from "@/modules/triage/ports/triage.ports";
+import { TRIAGE_BEDS, TRIAGE_BODIES, TRIAGE_CLOCK, TRIAGE_DIRECTORY, TRIAGE_EVENTS, TRIAGE_INCIDENTS, TRIAGE_STORE } from "@/modules/triage/ports/triage.ports";
 
 @Module({
   imports: [IamModule, DomainModule, FieldHospitalsModule],
@@ -30,6 +31,7 @@ import { TRIAGE_BEDS, TRIAGE_CLOCK, TRIAGE_DIRECTORY, TRIAGE_EVENTS, TRIAGE_INCI
       useFactory: (domain: DomainService, fields: FieldHospitalsService, users: UsersService) => new StationBeds(domain, fields, users),
       inject: [DomainService, FieldHospitalsService, UsersService],
     },
+    { provide: TRIAGE_BODIES, useFactory: (deaths: DeathsService, domain: DomainService) => new DomainBodies(deaths, domain), inject: [DeathsService, DomainService] },
     {
       provide: TRIAGE_EVENTS,
       useFactory: (users: UsersService, notices: NoticesService, rt?: RealtimeService) => new AccountTriageEvents(users, notices, rt),

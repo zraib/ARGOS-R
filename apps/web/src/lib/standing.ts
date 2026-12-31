@@ -11,7 +11,7 @@ import type { components } from "@/lib/api-client/openapi";
 import { triageHref } from "@/lib/care-chain";
 import { SHELTER_PARAM, UNIT_PARAM } from "@/lib/entites";
 import { hospitalHref } from "@/lib/hospitals";
-import { HREF, needHref, orderHref, trackerHref, type NavKey } from "@/lib/nav";
+import { HREF, morgueHref, needHref, orderHref, trackerHref, type NavKey } from "@/lib/nav";
 
 export type StandingItem = components["schemas"]["StandingItem"];
 export type StandingFate = StandingItem["fate"];
@@ -36,7 +36,7 @@ export interface StandingLine {
 }
 
 /** Leur `count` est la chose même : des blessés, des personnes, des véhicules, des articles. */
-const COUNTED: ReadonlySet<Kind> = new Set(["wounded", "evacuating", "people", "vehicles", "equipment"]);
+const COUNTED: ReadonlySet<Kind> = new Set(["wounded", "body", "evacuating", "people", "vehicles", "equipment"]);
 /** Des sites ouverts, qui tiennent du monde. */
 const SITES: ReadonlySet<Kind> = new Set(["shelter", "field_hospital", "morgue"]);
 
@@ -61,7 +61,7 @@ export function standingLines(items: readonly StandingItem[], fate: StandingFate
   });
 }
 
-/** Un blessé attend encore, ou un tracé militaire est en place : la clôture, ou la fin du PC FAR, serait refusée. */
+/** Un blessé ou un corps attend encore, ou un tracé militaire est en place : la clôture, ou la fin du PC FAR, serait refusée. */
 export const blocked = (items: readonly StandingItem[]): boolean => items.some((e) => e.fate === "blocks");
 
 /** L'écran où la chose se règle ; aucun pour un tracé, que la fiche de l'incident montre déjà. */
@@ -69,6 +69,7 @@ export function standingHref(e: StandingItem, incidentId: string): { href: strin
   const id = encodeURIComponent(e.id);
   switch (e.kind) {
     case "wounded":
+    case "body":
     case "evacuating":
     case "triage_point":
       return { href: triageHref(incidentId), nav: "triage" };
@@ -93,7 +94,7 @@ export function standingHref(e: StandingItem, incidentId: string): { href: strin
     case "field_hospital":
       return { href: hospitalHref(e.id), nav: "hospitals" };
     case "morgue":
-      return { href: `${HREF.morgue}?site=${id}`, nav: "morgue" };
+      return { href: morgueHref(e.id), nav: "morgue" };
     default:
       return null;
   }

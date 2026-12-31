@@ -3,7 +3,7 @@
 // ============================================================================
 
 import type { BedSite } from "@/modules/triage/domain/beds";
-import type { BedRequest, BedSiteKind, TriageState, TriageVictim } from "@/modules/triage/domain/triage";
+import type { BedRequest, BedSiteKind, EntrustedBody, SiteRef, TriageState, TriageVictim } from "@/modules/triage/domain/triage";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
 export interface TriageStore {
@@ -73,6 +73,32 @@ export interface TriageEvents {
   bed(step: BedStep): void;
 }
 export const TRIAGE_EVENTS = Symbol("TRIAGE_EVENTS");
+
+/** Ce qu'on dit d'un mort en confiant son corps ; l'opération et le côté viennent de sa fiche. */
+export interface BodyInput {
+  /** La morgue qui le reçoit. */
+  mid: string;
+  /** La personne du bilan de l'opération, quand elle y est déjà nommée. */
+  victimId?: string;
+  lastName?: string;
+  firstName?: string;
+  cni?: string;
+  sex?: "m" | "f" | "unknown";
+  age?: number;
+  ageRange?: string;
+  note?: string;
+  deathAt?: string;
+}
+
+/** Le service morgue : le dossier s'ouvre, le bilan compte le décès, la morgue est prévenue. */
+export interface TriageBodies {
+  entrust(
+    body: BodyInput & { tag: string; incidentId?: string; military?: boolean },
+    from: { site?: SiteRef; label: string },
+    teller: { username: string; civil: boolean; sees(kind: "morgue", id: string): boolean },
+  ): EntrustedBody;
+}
+export const TRIAGE_BODIES = Symbol("TRIAGE_BODIES");
 
 /** L'heure du serveur. */
 export interface TriageClock {

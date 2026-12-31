@@ -40,7 +40,7 @@ import { Table, TD, TD_MUTED, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { lastCustody, levelOf, presentBodies, sortRegistry, toIdentify, type SiteLevel } from "@/lib/morgue";
+import { lastCustody, levelOf, originOf, presentBodies, sortRegistry, toIdentify, type SiteLevel } from "@/lib/morgue";
 import { BlockTitle, DVI_TONES, FIELD, IconButton, choiceCls } from "@/components/responsibility/Shared";
 import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import { MorgueRecord } from "@/components/morgue/MorgueRecord";
@@ -208,8 +208,7 @@ function MorgueConsole({
   const parStatut = (st: DviStatus) => records.filter((r) => r.status === st).length;
 
   const siteOf = (mid: string) => morgues.find((s) => s.id === mid);
-  const origine = (r: MortuaryRecord) =>
-    r.origin ? (r.origin.kind === "hospital" ? `${m.morgue.origin_hospital} · ${r.origin.label}` : `${m.morgue.origin_field}${r.origin.label ? ` · ${r.origin.label}` : ""}`) : (r.foundAt ?? "—");
+  const origine = (r: MortuaryRecord) => originOf(r, m.deces.origin) ?? "—";
   const derniere = (r: MortuaryRecord) => {
     const c = lastCustody(r);
     return c ? `${m.morgue.custody[c.step]} · ${quand(c.at)}` : `${m.resp.g_admit} · ${quand(r.admittedAt)}`;
