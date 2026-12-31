@@ -16,6 +16,7 @@ import {
   seatIn,
   seatOut,
   seatRole,
+  type SeatWanted,
   validateClosure,
 } from "@/modules/domain/command.rules";
 import { DeploymentService, type DeploymentMove } from "@/modules/domain/deployment.service";
@@ -97,9 +98,9 @@ export class CommandService {
     // la carte, une suppression) : la composition des postes le suit.
     this.deployment.follow(
       (move, actor) => this.reseat(move, actor),
-      (id, roles) => {
+      (id, roles, wanted) => {
         const inc = this.domain.findIncident(id);
-        if (inc) rule(() => seatRole(inc, roles));
+        if (inc) rule(() => seatRole(inc, roles, wanted));
       },
     );
   }
@@ -135,7 +136,8 @@ export class CommandService {
     this.deployAll(id, [...farSeats, ...pctSeats], actor);
     this.record(
       inc,
-      { command },
+      // Un incident qu'un PC FAR prend en main n'est plus seulement ouvert : il est en cours.
+      { command, ...(inc.st === "open" ? { st: "prog" as const } : {}) },
       input.leadId ? `PC FAR de ${input.leadId} chargé aussi de ${id} — par ${a.byName}` : `PC FAR activé, chef ${chef} — par ${a.byName}`,
       "bg-or-500",
     );
@@ -256,9 +258,9 @@ export class CommandService {
     if (left && without) this.domain.recordCommand(left.id, { command: without });
     if (move.withdrawn || move.composed) return;
     const inc = this.domain.findIncident(move.incidentId);
-    const seat = inc && this.seatOf(inc, move.matricule);
+    const seat = inc && this.seatOf(inc, move.matricule, move.seat);
     if (!inc || !seat) return;
-    const command = rule(() => seatIn(inc, seat, act(actor, this.nameOf(actor), new Date().toISOString())));
+    const command = rule(() => seatIn(inc, seat, act(actor, this.nameOf(actor), new Date().toISOString()), move.seat?.postId));
     if (command) this.domain.recordCommand(inc.id, { command });
   }
 
@@ -274,9 +276,9 @@ export class CommandService {
     return accountName(this.users, username);
   }
 
-  private seatOf(inc: Incident, matricule: string): CommandSeat | undefined {
+  private seatOf(inc: Incident, matricule: string, wanted?: SeatWanted): CommandSeat | undefined {
     const u = this.users.listDeployable().find((x) => x.matricule === matricule);
-    const role = u && rule(() => seatRole(inc, u.roles));
+    const role = u && rule(() => seatRole(inc, u.roles, wanted));
     return u && role ? { matricule: u.matricule, name: this.nameOf(u.matricule), role } : undefined;
   }
 

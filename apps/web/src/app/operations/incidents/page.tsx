@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { Modal } from "@/components/ui/Modal";
 import { SearchBox } from "@/components/ui/SearchBox";
 import { Segmented } from "@/components/ui/Segmented";
 import { StatTile } from "@/components/ui/StatTile";
@@ -31,14 +30,29 @@ import { ColumnFilter } from "@/app/operations/incidents/_parts/ColumnFilter";
 import { DetailsModal } from "@/app/operations/incidents/_parts/DetailsModal";
 import { SubIncidentTree } from "@/app/operations/incidents/_parts/SubIncidentTree";
 import { SubIncidentWizard } from "@/app/operations/incidents/_parts/SubIncidentWizard";
-import { StatusConfirm } from "@/app/operations/incidents/_parts/StatusConfirm";
+import { DecisionsStrip } from "@/components/command/DecisionsStrip";
+import { SignalButton } from "@/components/command/SignalButton";
+import { SignalsRegister } from "@/components/command/SignalsRegister";
+import { useView } from "@/components/dashboards/useView";
+import { awaitingFar } from "@/lib/command";
+import { toDecide } from "@/lib/signals";
+import { Pill } from "@/components/ui/Pill";
 import { HREF, incidentHref } from "@/lib/nav";
 import { EventTime } from "@/components/ui/EventTime";
 
-type Tab = "active" | "archived";
+const TABS = ["active", "signalements", "archived"] as const;
+type Tab = (typeof TABS)[number];
 type SortKey = "time" | "sev" | "type";
 
 export default function IncidentsPage() {
+  return (
+    <Suspense fallback={null}>
+      <IncidentsRegister />
+    </Suspense>
+  );
+}
+
+function IncidentsRegister() {
   const t = useDict();
   const m = useModules();
   const rg = m.operations.register;
@@ -59,7 +73,11 @@ export default function IncidentsPage() {
   const loadDomain = useArgos((s) => s.loadDomain);
   const showToast = useArgos((s) => s.showToast);
 
-  const [tab, setTab] = useState<Tab>("active");
+  const [asked, setTab] = useView<Tab>(TABS, "active");
+  const readsSignals = useCan("signals:view");
+  const tab: Tab = asked === "signalements" && !readsSignals ? "active" : asked;
+  const board = useArgos((s) => s.signalsBoard);
+  const aTrancher = toDecide(board, sessionUser?.matricule ?? "").length;
   const [q, setQ] = useState("");
   const [fType, setFType] = useState<string[]>([]);
   const [fSev, setFSev] = useState<string[]>([]);
@@ -75,9 +93,6 @@ export default function IncidentsPage() {
   // Ajout d'un sous-incident : modale SÉPARÉE (pas imbriquée dans la modale de détails).
   const [addSubFor, setAddSubFor] = useState<Incident | null>(null);
   const [busy, setBusy] = useState(false);
-  // Changement de statut (confirmé par mot de passe) + proposition d'archivage.
-  const [stChange, setStChange] = useState<{ inc: Incident; newSt: IncidentStatus } | null>(null);
-  const [archivePrompt, setArchivePrompt] = useState<Incident | null>(null);
   // Suppression définitive : la modale porte le code de confirmation (N-5).
   const [deletePrompt, setDeletePrompt] = useState<Incident | null>(null);
 
@@ -86,7 +101,7 @@ export default function IncidentsPage() {
   // elle, que les incidents non clos.
   const activeList = useMemo(() => incidents.filter((i) => !i.archived), [incidents]);
   const archivedList = useMemo(() => incidents.filter((i) => i.archived), [incidents]);
-  const base = tab === "active" ? activeList : archivedList;
+  const base = tab === "archived" ? archivedList : activeList;
   const regions = useMemo(() => [...new Set(base.map((i) => i.region))].sort(), [base]);
   // Types RÉELLEMENT présents dans la liste (pas tout le catalogue).
   const presentTypes = useMemo(() => [...new Set(base.map((i) => i.type))], [base]);
@@ -143,6 +158,18 @@ export default function IncidentsPage() {
       }
       await loadDomain();
       showToast(archived ? rg.archived : rg.unarchived);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** À traiter ou en cours : l'avancement se dit d'un clic. Clore et rouvrir ont leur fenêtre, sur la fiche. */
+  const setStatus = async (id: string, st: IncidentStatus) => {
+    setBusy(true);
+    try {
+      const outcome = await apiOutcome(api.updateIncident(id, { st }));
+      if (outcome !== "ok") showToast(failureMessage(m.operations.failure, outcome, rg.status_action));
+      await loadDomain();
     } finally {
       setBusy(false);
     }
@@ -230,7 +257,7 @@ export default function IncidentsPage() {
       <button className={iconBtn} title={t.act_view} aria-label={`${t.act_view} — ${i.id}`} onClick={() => setViewInc(i)}><Icon path={UI_ICONS.eye} size={16} /></button>
       {canEdit && <button className={iconBtn} title={t.act_edit} aria-label={`${t.act_edit} — ${i.id}`} onClick={() => openWizardEdit(i)}><Icon path={UI_ICONS.edit} size={15} /></button>}
       <button className={iconBtn} title={t.to_map} aria-label={`${t.to_map} — ${i.id}`} onClick={() => toMap(i.id)}><Icon path={UI_ICONS.map} size={16} /></button>
-      {canArchive && (
+      {canArchive && (i.archived || i.st === "closed") && (
         i.archived
           ? <button className={iconBtn} title={t.act_unarchive} aria-label={`${t.act_unarchive} — ${i.id}`} disabled={busy} onClick={() => void setArchived(i.id, false)}><Icon path={UI_ICONS.archive} size={15} /></button>
           : <button className={iconBtn} title={t.act_archive} aria-label={`${t.act_archive} — ${i.id}`} disabled={busy} onClick={() => void setArchived(i.id, true)}><Icon path={UI_ICONS.archive} size={15} /></button>
@@ -256,18 +283,27 @@ export default function IncidentsPage() {
   );
   const statusControl = (i: Incident): ReactNode => {
     const st = stBadge(i.st, t);
-    if (!canEdit || i.archived) return <Badge type={st.type} label={st.label} />;
+    if (!canEdit || i.archived || i.st === "closed") return <Badge type={st.type} label={st.label} />;
     return (
       <select
         value={i.st}
         aria-label={`${t.col_status} — ${i.id}`}
-        onChange={(e) => { const ns = e.target.value as IncidentStatus; if (ns !== i.st) setStChange({ inc: i, newSt: ns }); }}
+        disabled={busy}
+        onChange={(e) => void setStatus(i.id, e.target.value as IncidentStatus)}
         className="input-champ cible-tactile w-auto py-1.5 ps-2.5 text-base font-medium lg:py-1 lg:text-xs"
       >
-        {STATUSES.map((s) => <option key={s} value={s}>{stBadge(s, t).label}</option>)}
+        {STATUSES.filter((s) => s !== "closed").map((s) => <option key={s} value={s}>{stBadge(s, t).label}</option>)}
       </select>
     );
   };
+  /** Ce que l'incident attend du commandement, ou ce qu'il est : une mission, un PC FAR demandé, une clôture proposée. */
+  const marks = (i: Incident): ReactNode => (
+    <>
+      {i.nature === "mission" && <Pill size="sm" tone="blue" label={m.dispositif.panel.mission} />}
+      {awaitingFar(i) && <Pill size="sm" tone="amber" label={m.dispositif.panel.state.requested} />}
+      {i.closure?.proposed && i.st !== "closed" && <Pill size="sm" tone="amber" label={rg.closure_proposed} />}
+    </>
+  );
   // Référence : le lien vers le tableau de bord de l'opération.
   // Dans la carte (téléphone), le lien garde sa taille mais sa zone de toucher
   // déborde de 15 px au-dessus et au-dessous : 44 px sans agrandir la carte.
@@ -322,6 +358,7 @@ export default function IncidentsPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-16">
+      <DecisionsStrip />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={t.kpi_inc} value={n(actifs.length)} icon={KPI_ICONS.incidents} tint="gray" />
         <StatTile label={m.operations.mosaic.kpi_critical} value={n(actifs.filter((i) => i.sev === "high").length)} icon={UI_ICONS.alert} tint="danger" />
@@ -336,13 +373,14 @@ export default function IncidentsPage() {
           onChange={setTab}
           options={[
             { value: "active", label: rg.tab_current, count: activeList.length },
+            ...(readsSignals ? [{ value: "signalements" as const, label: m.dispositif.signals.tab, ...(aTrancher > 0 ? { count: aTrancher } : {}) }] : []),
             { value: "archived", label: t.tab_archived, count: archivedList.length },
           ]}
         />
         {/* Sur téléphone, les outils passent sous les onglets, sur toute la largeur :
             à côté d'eux, il ne leur resterait qu'une demi-colonne. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 max-sm:basis-full">
-          <SearchBox
+          {tab !== "signalements" && <SearchBox
             className="min-w-[9rem] flex-1 sm:min-w-[12rem] sm:max-w-xs"
             value={q}
             onChange={setQ}
@@ -351,8 +389,8 @@ export default function IncidentsPage() {
             placeholder={t.search}
             hint={rg.search_hint}
             emptyLabel={rg.no_match}
-          />
-          <select
+          />}
+          {tab !== "signalements" && <select
             className="input-champ cible-tactile w-auto max-w-full flex-1 text-base sm:flex-none md:text-sm"
             aria-label={t.sort_by}
             value={sortBy}
@@ -361,7 +399,8 @@ export default function IncidentsPage() {
             {sortOptions.map(([v, label]) => (
               <option key={v} value={v}>{tpl(rg.sort_option, { by: label })}</option>
             ))}
-          </select>
+          </select>}
+          <SignalButton className="max-sm:w-full" />
           {canDeclare && (
             <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm max-sm:w-full" onClick={() => openWizard()}>
               <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />
@@ -371,6 +410,8 @@ export default function IncidentsPage() {
         </div>
       </div>
 
+      {tab === "signalements" ? <SignalsRegister /> : (
+      <>
       {/* Sous md, les filtres de colonne n'ont plus d'en-tête où vivre : ils
           deviennent des puces, deux par ligne. */}
       <div className="grid grid-cols-2 gap-2 md:hidden">
@@ -437,7 +478,7 @@ export default function IncidentsPage() {
                           tableau tient sans défilement horizontal sur un écran de bureau. */}
                       <td className={`${TD} min-w-[13rem]`}>
                         {nameButton(i, subCount, isOpen)}
-                        <div className="ps-5">{refLink(i)}</div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 ps-5">{refLink(i)}{marks(i)}</div>
                       </td>
                       <td className={TD_MUTED}>{typeCell(i)}</td>
                       <td className={TD_MUTED}>{i.region}</td>
@@ -480,7 +521,7 @@ export default function IncidentsPage() {
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
                     <div className="min-w-0">
                       <dt className={MICRO}>{t.col_id}</dt>
-                      <dd>{refLink(i, true)}</dd>
+                      <dd className="flex flex-wrap items-center gap-x-2">{refLink(i, true)}{marks(i)}</dd>
                     </div>
                     <div className="min-w-0">
                       <dt className={MICRO}>{t.col_time}</dt>
@@ -510,43 +551,19 @@ export default function IncidentsPage() {
           </ul>
         </>
       )}
+      </>
+      )}
 
       {/* Détails masqués tant que la modale d'ajout de sous-incident est ouverte : une seule modale à la fois (pas d'imbrication). */}
       {victimsFor && <VictimsModal incident={victimsFor} onClose={() => setVictimsFor(null)} />}
       {viewInc && !addSubFor && !victimsFor && <DetailsModal incident={viewInc} onClose={() => setViewInc(null)} onMap={toMap} onVictims={(inc) => setVictimsFor(inc)} onEdit={canEdit ? (inc) => { openWizardEdit(inc); setViewInc(null); } : undefined} onAddSub={(inc) => setAddSubFor(inc)} />}
       {addSubFor && <SubIncidentWizard incident={addSubFor} onClose={() => setAddSubFor(null)} />}
-      {stChange && (
-        <StatusConfirm
-          inc={stChange.inc}
-          newSt={stChange.newSt}
-          matricule={sessionUser?.matricule ?? ""}
-          onClose={() => setStChange(null)}
-          onDone={async (inc, newSt) => {
-            await loadDomain();
-            setStChange(null);
-            // L'archivage n'est proposé qu'à qui peut archiver.
-            if (newSt === "closed" && canArchive) setArchivePrompt(inc);
-          }}
-        />
-      )}
       {deletePrompt && (
         <DeleteIncidentModal
           incident={deletePrompt}
           onCancel={() => setDeletePrompt(null)}
           onConfirm={supprimerIncident}
         />
-      )}
-
-      {archivePrompt && (
-        <Modal open title={t.arch_title} onClose={() => setArchivePrompt(null)} size="sm">
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-fg-2">{t.arch_body}</p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <button className="btn-discret cible-tactile text-sm" onClick={() => setArchivePrompt(null)}>{t.no}</button>
-              <button className="btn-primaire cible-tactile text-sm" disabled={busy} onClick={async () => { const inc = archivePrompt; setArchivePrompt(null); await setArchived(inc.id, true); }}>{t.yes}</button>
-            </div>
-          </div>
-        </Modal>
       )}
     </div>
   );

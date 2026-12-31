@@ -12444,6 +12444,16 @@
             "type": "string",
             "example": "o.ziani",
             "description": "Matricule du compte à déployer. Il doit occuper un poste déployable (PC tactique, PC FAR, responsable abri ou équipement). Le déploiement REMPLACE l'opération qu'il servait."
+          },
+          "role": {
+            "type": "string",
+            "example": "pct_logistique",
+            "description": "Le poste à tenir, si le compte en tient plusieurs."
+          },
+          "postId": {
+            "type": "string",
+            "example": "PCT-2",
+            "description": "Le PC tactique à compléter, quand il y en a plusieurs."
           }
         },
         "required": [

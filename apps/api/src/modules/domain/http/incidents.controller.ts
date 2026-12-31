@@ -227,7 +227,7 @@ export class IncidentsController {
     }
     this.assertCanSee(id, user);
     if (dto.region) this.assertInRegion(user, dto.region);
-    this.assertStatusStep(id, dto.st);
+    this.assertStatusStep(id, dto.st, dto.archived);
     // Ce que la fiche a tu à un civil n'est pas ce qu'il a retiré : on le remet
     // avant de comparer et d'écrire.
     const before = this.domain.findIncident(id)?.responders;
@@ -434,7 +434,9 @@ export class IncidentsController {
     @AuditMeta() audit: AuditMetaSetter,
   ) {
     this.assertCanSee(id, user);
-    const res = this.deployment.deploy(id, dto.matricule, user.username, user.role);
+    const res = this.deployment.deploy(id, dto.matricule, user.username, user.role, {
+      seat: { ...(dto.role ? { role: dto.role } : {}), ...(dto.postId ? { postId: dto.postId } : {}) },
+    });
     audit({ deployed: res.matricule, onto: res.incidentId, withdrawnFrom: res.previousIncidentId, changed: res.changed });
     return res;
   }
@@ -482,8 +484,10 @@ export class IncidentsController {
   }
 
   /** La clôture se propose et se valide (`/closure`), la réouverture se motive : ni l'une ni l'autre n'est une correction de fiche. */
-  private assertStatusStep(id: string, next: Incident["st"] | undefined): void {
-    const now = this.domain.findIncident(id)?.st;
+  private assertStatusStep(id: string, next: Incident["st"] | undefined, archived: boolean | undefined): void {
+    const inc = this.domain.findIncident(id);
+    const now = inc?.st;
+    if (archived && now && now !== "closed") throw new ConflictException("Un incident s'archive une fois clos.");
     if (!next || !now || next === now) return;
     if (next === "closed") throw new ConflictException("Un incident ne se clôt pas en modifiant sa fiche : le PC tactique propose la clôture, l'autorité la valide.");
     if (now === "closed") throw new ConflictException("Un incident clos se rouvre avec un motif, par ceux qui valident la clôture.");

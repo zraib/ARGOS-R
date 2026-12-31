@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
@@ -17,7 +17,12 @@ import { StatTile } from "@/components/ui/StatTile";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { SideMark } from "@/components/console";
 import { CivilSharing } from "@/components/incidents/CivilSharing";
-import { DeployedPosts } from "@/components/incidents/DeployedPosts";
+import { ClosureBanner } from "@/components/command/ClosureBanner";
+import { CommandButtons } from "@/components/command/CommandButtons";
+import { DispositifPanel } from "@/components/command/DispositifPanel";
+import { UnitChainLine } from "@/components/command/UnitChainLine";
+import { useGestures } from "@/components/command/useGestures";
+import { mayEmploy, pressingGesture, unitChains } from "@/lib/command";
 import { ageLabel } from "@/components/incidents/incidentView";
 import { useNow } from "@/components/incidents/useNow";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
@@ -33,6 +38,7 @@ import { useAccountSide } from "@/lib/useAccountSide";
 import { mayRead } from "@/lib/permissions";
 import { failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
+import type { Incident, Mission } from "@/lib/types";
 
 // ============================================================================
 // Tableau de bord d'UNE opération (lot V-3)
@@ -73,6 +79,9 @@ const STATE_TONE: Record<string, Tone> = {
   cancelled: "gray",
 };
 
+/** Un incident sans gestes : le crochet qui les lit s'appelle avant que la fiche soit là. */
+const VIDE = { st: "closed", archived: true } as Incident;
+
 /** Rangée d'une liste de panneau : même gabarit pour unités, hôpitaux, boucles, sous-incidents. */
 const ROW = "rounded-lg bg-surface-2 px-3 py-2";
 const SUBHEAD = "mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg-3";
@@ -106,6 +115,7 @@ export default function IncidentDashboardPage() {
   const select = useArgos((s) => s.select);
   const showPlume = useArgos((s) => s.showPlume);
   const now = useNow(60_000);
+  const attendu = pressingGesture(stored ?? VIDE, useGestures(stored ?? VIDE));
 
   const [dash, setDash] = useState<Dash | null>(null);
   const [issue, setIssue] = useState<Issue | null>(null);
@@ -123,6 +133,33 @@ export default function IncidentDashboardPage() {
       setRelecture((n) => n + 1);
     }
   }, [wizOpen]);
+
+  // La chaîne de chaque unité : l'ordre d'affectation, puis la tâche du PC tactique.
+  // Relue avec les missions du poste, que le temps réel tient à jour.
+  const engagements = useArgos((s) => s.engagements);
+  const openCommand = useArgos((s) => s.openCommand);
+  const commandOpen = useArgos((s) => s.commandWindow !== null);
+  const [missions, setMissions] = useState<Mission[]>([]);
+  useEffect(() => {
+    if (commandOpen) return;
+    let alive = true;
+    void api
+      .getMissions(id)
+      .then((r) => alive && setMissions(r.data?.missions ?? []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [id, engagements, commandOpen]);
+  const chains = useMemo(() => unitChains(missions), [missions]);
+  // Un geste de commandement change la fiche du magasin : l'agrégat suit.
+  const stamp = JSON.stringify([stored?.st, stored?.command, stored?.closure]);
+  const stampVu = useRef(stamp);
+  useEffect(() => {
+    if (stampVu.current === stamp) return;
+    stampVu.current = stamp;
+    setRelecture((n) => n + 1);
+  }, [stamp]);
 
   const lu = useRef<string | null>(null);
   useEffect(() => {
@@ -216,6 +253,7 @@ export default function IncidentDashboardPage() {
   // Les abris rattachés (ADR 0036) : où vont les sinistrés de l'opération.
   const abris = dash.engagement.shelters ?? [];
   const lireAbris = mayRead(permissions, "shelters:view");
+  const repartir = mayRead(permissions, "dispatch:view");
   // L'agrégat ne dit pas le côté d'un moyen : il se lit sur sa fiche, quand ce compte la lit.
   const mark = (side: Side | undefined) => (side ? <SideMark side={side} size="xs" /> : null);
   const unitSide = (uid: string) => { const u = units.find((x) => x.id === uid); return u && sideOfUnit(u); };
@@ -254,6 +292,7 @@ export default function IncidentDashboardPage() {
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <Badge type={sev.type} label={sev.label} />
                 <Badge type={st.type} label={st.label} />
+                {i.nature === "mission" && <Pill tone="blue" label={m.dispositif.panel.mission} />}
                 {/* Date et durée passent à la ligne ENTIÈRES : coupées au milieu, elles se lisent mal. */}
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -268,14 +307,18 @@ export default function IncidentDashboardPage() {
 
           {/* Téléphone : le geste principal sur toute la largeur, les autres deux par ligne. */}
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:max-w-[26rem] xl:justify-end">
-            <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm max-sm:col-span-2" onClick={toMap}>
+            {stored && attendu && <CommandButtons incident={stored} />}
+            <button type="button" className={`${stored && attendu ? "btn-secondaire" : "btn-primaire max-sm:col-span-2"} cible-tactile whitespace-nowrap text-sm`} onClick={toMap}>
               <Icon path={NAV_ICONS.map} size={15} />
               {d.open_map}
             </button>
-            <Link href={HREF.dispatch} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
-              <Icon path={NAV_ICONS.dispatch} size={15} />
-              {t.nav_dispatch}
-            </Link>
+            {stored && !attendu && <CommandButtons incident={stored} />}
+            {repartir && (
+              <Link href={HREF.dispatch} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
+                <Icon path={NAV_ICONS.dispatch} size={15} />
+                {t.nav_dispatch}
+              </Link>
+            )}
             {i.nrbc?.family === "C" && (
               <button
                 type="button"
@@ -298,6 +341,11 @@ export default function IncidentDashboardPage() {
           </div>
         </div>
       </header>
+
+      {stored && <ClosureBanner incident={stored} />}
+
+      {/* --- qui conduit, qui tient le terrain (ADR 0042) --- */}
+      {stored && <DispositifPanel incident={stored} />}
 
       {/* --- les chiffres qui décident : deux de front sur téléphone, trois ensuite, cinq sur grand écran --- */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
@@ -339,7 +387,7 @@ export default function IncidentDashboardPage() {
         >
           {civil && <p className="mb-3 text-xs leading-snug text-fg-2">{m.moyens.civil_view}</p>}
           {noMeans ? (
-            <EmptyState label={tpl(d.means_none, { screen: t.nav_dispatch })} />
+            <EmptyState label={repartir ? tpl(d.means_none, { screen: t.nav_dispatch }) : d.means_none_read} />
           ) : (
             <div className="flex flex-col gap-4">
               {dash.engagement.units.length > 0 && (
@@ -355,6 +403,7 @@ export default function IncidentDashboardPage() {
                         <span className="shrink-0 text-xs tabular-nums text-fg-2">
                           {tpl(d.unit_line, { eff: n(u.eff), pct: f.pct(u.readiness) })}
                         </span>
+                        <UnitChainLine chain={chains.get(u.id)} unitName={u.nom} onEmploy={i.st !== "closed" && mayEmploy(role) ? () => openCommand({ kind: "employ", incidentId: i.id, unitId: u.id }) : undefined} />
                       </li>
                     ))}
                   </ul>
@@ -455,9 +504,6 @@ export default function IncidentDashboardPage() {
             </ul>
           )}
         </Panel>
-
-        {/* --- qui conduit (V-2) ---------------------------------------- */}
-        <DeployedPosts incidentId={i.id} variant="panel" />
 
         {/* --- le fil de CETTE opération -------------------------------- */}
         <Panel title={t.idash_timeline}>

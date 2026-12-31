@@ -1137,6 +1137,18 @@ export class DeployPostDto {
   @IsString()
   @MinLength(1)
   matricule!: string;
+
+  @ApiPropertyOptional({ example: "pct_logistique", description: "Le poste à tenir, si le compte en tient plusieurs." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  role?: string;
+
+  @ApiPropertyOptional({ example: "PCT-2", description: "Le PC tactique à compléter, quand il y en a plusieurs." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  postId?: string;
 }
 
 // --- postes d'opération sur la carte (lot #12) ---------------------------------

@@ -252,6 +252,9 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       triageStatus: "idle",
       icsBoard: null,
       icsStatus: "idle",
+      signalsBoard: null,
+      commandWindow: null,
+      alertChange: null,
     });
     get().resetDomain();
   },
@@ -272,7 +275,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       token, role, mustChooseRole: false, permissions: null,
       orsecBoard: null, orsecStatus: "idle", damageBoard: null, damageStatus: "idle",
       plansRegister: null, plansStatus: "idle", triageBoard: null, triageStatus: "idle",
-      icsBoard: null, icsStatus: "idle",
+      icsBoard: null, icsStatus: "idle", signalsBoard: null, commandWindow: null,
     });
     void get().refreshAccess();
   },

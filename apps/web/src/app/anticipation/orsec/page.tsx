@@ -214,7 +214,7 @@ export default function OrsecPage() {
               title={m.orsec.org}
               list="organisation"
               posts={board.organisation}
-              canManage={board.canManage && board.canRecord}
+              canManage={board.canOrganise && board.canRecord}
               empty={m.orsec.org_empty}
               layout="list"
             />
@@ -224,7 +224,7 @@ export default function OrsecPage() {
             title={m.orsec.roster}
             list="duty"
             posts={board.duty}
-            canManage={board.canManage && board.canRecord}
+            canManage={board.canOrganise && board.canRecord}
             empty={m.orsec.duty_empty}
             layout="grid"
           />

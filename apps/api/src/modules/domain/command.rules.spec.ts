@@ -92,6 +92,11 @@ describe("Dispositif militaire — qui commande, depuis quand", () => {
     expect(seatRole(ground, ["pct_chef", "pct_operations"])).toBe("pct_operations");
     expect(seatRole(far, ["pct_operations", "pct_chef"])).toBe("pct_chef");
     expect(seatRole(far, ["resp_shelter"])).toBeUndefined();
+    // Celui qui désigne peut nommer le poste et le PC tactique.
+    expect(() => seatRole(far, ["pct_operations"], { role: "pct_securite" })).toThrow(CommandInputError);
+    expect(() => seatRole(ground, ["pct_operations"], { postId: "PCT-9" })).toThrow(/PC tactique inconnu/);
+    const two = { ...ground, command: installTactical(ground, ground.command, by("chef"), "Amizmiz", [seat("p2", "pct_chef")]) };
+    expect(seatIn(two, seat("ops", "pct_operations"), by("chef"), "PCT-2")?.tactical?.map((t) => t.seats.length)).toEqual([1, 2]);
     const full = { ...ground, command: seatIn(ground, seat("ops", "pct_operations"), by("pct")) };
     expect(full.command?.tactical?.[0].seats).toHaveLength(2);
     expect(seatOut(full, "ops")?.tactical?.[0].seats).toEqual([PCT]);

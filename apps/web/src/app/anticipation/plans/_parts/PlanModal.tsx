@@ -72,9 +72,9 @@ export function PlanModal({
   if (!p || !register) return null;
   const st = STATUS[p.status];
   const editable = contentEditable(p);
-  // La planification rédige et soumet ; le Secrétariat Général met en vigueur et
-  // en retire (`orsec:update` en plus). Déclencher revient à qui tient ORSEC.
-  const passages = register.canEdit ? nextStatuses(p).filter((to) => register.canCommand || (to !== "active" && p.status !== "active")) : [];
+  // La planification rédige et soumet ; le COIA et le chef du PC FAR mettent en
+  // vigueur et en retirent. Déclencher revient à ceux qui tiennent ORSEC.
+  const passages = register.canEdit || register.canEnforce ? nextStatuses(p).filter((to) => (to === "active" || p.status === "active" ? register.canEnforce : register.canEdit)) : [];
   const evenements = [...p.history].reverse();
 
   /** Joue un geste ; en cas d'échec, la raison s'affiche dans la fenêtre. */
@@ -199,9 +199,9 @@ export function PlanModal({
           </div>
         )}
 
-        {mode === "view" && (register.canEdit || register.canCommand || register.canDelete) && (
+        {mode === "view" && (register.canEdit || register.canEnforce || register.canCommand || register.canDelete) && (
           <div className="flex flex-col gap-3 border-t border-line pt-4">
-            {(register.canEdit || register.canCommand) && (
+            {(register.canEdit || register.canEnforce || register.canCommand) && (
               <>
                 {p.triggered ? (
                   <p className={`${HINT} mt-0`}>{a.locked_triggered}</p>

@@ -18,6 +18,8 @@ import { HREF, incidentHref } from "@/lib/nav";
 import { useCan } from "@/lib/usePermissions";
 import type { Severity } from "@/lib/types";
 import { fold, mosaicOrder } from "@/components/incidents/incidentView";
+import { DecisionsStrip } from "@/components/command/DecisionsStrip";
+import { SignalButton } from "@/components/command/SignalButton";
 import { IncidentTile } from "@/components/incidents/mosaic/IncidentTile";
 import { useNow } from "@/components/incidents/useNow";
 
@@ -104,6 +106,7 @@ export function IncidentMosaic() {
 
   return (
     <section aria-label={mo.label} className="flex flex-col gap-4">
+      <DecisionsStrip />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={t.kpi_inc} value={n(active.length)} icon={KPI_ICONS.incidents} tint="gray" />
         <StatTile label={mo.kpi_critical} value={n(figures.critical)} icon={UI_ICONS.alert} tint="danger" />
@@ -143,6 +146,7 @@ export function IncidentMosaic() {
               </option>
             ))}
           </select>
+          <SignalButton className="max-sm:w-full" />
           {canDeclare && (
             <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm max-sm:w-full" onClick={() => openWizard()}>
               <Icon path={UI_ICONS.plus} size={15} strokeWidth={2.4} />

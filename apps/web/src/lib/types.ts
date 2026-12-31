@@ -58,6 +58,7 @@ export type UploadedAttachment = Schemas["Attachment"];
 export type CommMessage = Schemas["CommMessage"] & { mine?: boolean };
 /** Qui tient quoi : titulaire d'une entité affectée ou d'un poste déployé. */
 export type Responsible = Schemas["Responsible"];
+export type AlertLevelChange = Schemas["AlertLevelChange"];
 export type IncidentNotice = Schemas["IncidentNotice"];
 export type PasswordResetNotice = Schemas["PasswordResetNotice"];
 /** Alerte adressée au compte (incident déclaré dans sa région…). */

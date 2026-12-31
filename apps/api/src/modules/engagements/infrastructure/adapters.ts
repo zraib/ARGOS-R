@@ -21,6 +21,7 @@ import type {
   IncidentFacts,
   StockItem,
 } from "@/modules/engagements/ports/engagements.ports";
+import { leadLabel } from "@/shared/leads";
 
 /** Nom affiché d'un compte : « grade nom » tel que le registre le tient. */
 export class UsersDirectory implements EngagementsDirectory {
@@ -29,7 +30,7 @@ export class UsersDirectory implements EngagementsDirectory {
   nameOf(username: string): string {
     try {
       const p = this.users.ownProfile(username);
-      return [p.grade, p.nom].filter(Boolean).join(" ");
+      return leadLabel(p);
     } catch {
       // Compte absent du registre (jeton de développement, « système ») : le matricule.
       return username;

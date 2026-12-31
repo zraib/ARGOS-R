@@ -4435,6 +4435,16 @@ export interface components {
              * @example o.ziani
              */
             matricule: string;
+            /**
+             * @description Le poste à tenir, si le compte en tient plusieurs.
+             * @example pct_logistique
+             */
+            role?: string;
+            /**
+             * @description Le PC tactique à compléter, quand il y en a plusieurs.
+             * @example PCT-2
+             */
+            postId?: string;
         };
         CommandNoteDto: {
             note?: string;

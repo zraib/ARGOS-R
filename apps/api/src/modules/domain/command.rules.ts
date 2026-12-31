@@ -123,6 +123,12 @@ export function endFar(inc: WithCommand, a: CommandAct): IncidentCommand {
   return { ...inc.command, far: { ...far, ended: a } };
 }
 
+/** Ce que demande celui qui désigne : le poste à tenir, et le PC tactique où le tenir. */
+export interface SeatWanted {
+  role?: string;
+  postId?: string;
+}
+
 const led = (post: TacticalPost) => post.seats.some((s) => s.role === "pct_chef");
 
 /**
@@ -130,11 +136,17 @@ const led = (post: TacticalPost) => post.seats.some((s) => s.role === "pct_chef"
  * chef : celui qui en a aussi les moyens y tient une équipe ; un chef, et rien
  * d'autre, passe par l'installation d'une seconde zone.
  */
-export function seatRole(inc: WithCommand, roles: readonly string[]): string | undefined {
+export function seatRole(inc: WithCommand, roles: readonly string[], wanted: SeatWanted = {}): string | undefined {
+  if (wanted.role) {
+    if (!roles.includes(wanted.role)) throw new CommandInputError("Ce compte ne tient pas ce poste.");
+    roles = [wanted.role];
+  }
   const far = roles.find((r) => r.startsWith("far_"));
   if (far) return far;
   const ground = roles.filter((r) => r.startsWith("pct_"));
-  const posts = farActive(inc) ? (inc.command?.tactical ?? []) : [];
+  const all = farActive(inc) ? (inc.command?.tactical ?? []) : [];
+  const posts = wanted.postId ? all.filter((t) => t.id === wanted.postId) : all;
+  if (wanted.postId && posts.length === 0) throw new CommandInputError(`PC tactique inconnu : ${wanted.postId}`);
   if (posts.length === 0 || posts.some((t) => !led(t))) return ground.find((r) => r === "pct_chef") ?? ground[0];
   const team = ground.find((r) => r !== "pct_chef");
   if (!team && ground.length > 0) throw new CommandStateError("Un PC tactique est déjà installé : nommez la zone du second en l'installant.");
@@ -146,7 +158,7 @@ export function seatRole(inc: WithCommand, roles: readonly string[]): string | u
  * PC FAR envoyé là où aucun ne conduit l'active ; un chef de PC tactique envoyé
  * là où il n'y en a pas l'installe. `undefined` : rien à inscrire.
  */
-export function seatIn(inc: WithCommand, seat: CommandSeat, a: CommandAct): IncidentCommand | undefined {
+export function seatIn(inc: WithCommand, seat: CommandSeat, a: CommandAct, postId?: string): IncidentCommand | undefined {
   if (!isOpen(inc)) return undefined;
   if (!farActive(inc)) return seat.role === "far_chef" ? activateFar(inc, a, [seat]) : undefined;
   const command = inc.command!;
@@ -161,7 +173,8 @@ export function seatIn(inc: WithCommand, seat: CommandSeat, a: CommandAct): Inci
   if (posts.length === 0) return seat.role === "pct_chef" ? installTactical(inc, command, a, "", [seat]) : undefined;
   // Un chef reprend le PC tactique qui n'en a plus ; une équipe complète le
   // premier. Un chef de trop passe par l'installation d'une zone (`seatRole`).
-  const at = seat.role === "pct_chef" ? posts.findIndex((t) => !led(t)) : 0;
+  const asked = posts.findIndex((t) => t.id === postId);
+  const at = asked >= 0 ? asked : seat.role === "pct_chef" ? posts.findIndex((t) => !led(t)) : 0;
   if (at < 0) return undefined;
   return { ...command, tactical: posts.map((t, k) => (k === at ? { ...t, seats: [...t.seats, seat] } : t)) };
 }

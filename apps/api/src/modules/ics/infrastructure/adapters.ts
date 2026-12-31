@@ -6,6 +6,7 @@ import type { DomainService } from "@/modules/domain/domain.service";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { IcsClock, IcsDirectory, IcsEvents, IcsIncidents } from "@/modules/ics/ports/ics.ports";
+import { leadLabel } from "@/shared/leads";
 
 /** Nom affiché d'un compte : « grade nom » tel que le registre le tient. */
 export class UsersDirectory implements IcsDirectory {
@@ -14,7 +15,7 @@ export class UsersDirectory implements IcsDirectory {
   nameOf(username: string): string {
     try {
       const p = this.users.ownProfile(username);
-      return [p.grade, p.nom].filter(Boolean).join(" ");
+      return leadLabel(p);
     } catch {
       // Compte absent du registre (jeton de développement) : le matricule.
       return username;

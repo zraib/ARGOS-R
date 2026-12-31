@@ -44,6 +44,7 @@ function tableau(over: Partial<OrsecBoardView> = {}): OrsecBoardView {
     journalTotal: 0,
     canRecord: true,
     canManage: true,
+    canOrganise: true,
     ...over,
   };
 }

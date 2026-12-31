@@ -78,8 +78,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
-| `GET` | `/api/alert-level` | `missions:view` | Niveau d'alerte national courant (1 à 4). |
-| `PATCH` | `/api/alert-level` | `orsec:update` | Changer le niveau d'alerte national — décision de commandement. |
+| `GET` | `/api/alert-level` | `alert_level:view` | Niveau d'alerte national courant (1 à 4), et la décision qui l'a fixé. |
+| `PATCH` | `/api/alert-level` | `alert_level:update` | Changer le niveau d'alerte national — décision de commandement. |
 | `GET` | `/api/catalog` | authentifié (soi-même) | Catalogue des modules opérationnels (inventaire, triage, ORSEC, …) — chaque section selon les droits du compte ; une section fermée est rendue vide |
 | `GET` | `/api/comms` | `comms:view` | Centre de communication : canaux, messages, présence |
 | `POST` | `/api/comms/categories` | `comms_admin:create` | Créer un groupe de canaux — ADMINISTRATION (audité) |
@@ -119,15 +119,24 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/incident-types` | `incidents:view` | Catalogue paramétrable des types d'incident (libellés FR/AR/EN + icônes) |
 | `POST` | `/api/incident-types` | `settings:update` | Enregistrer un nouveau type d'incident (Super Admin, audité) |
 | `GET` | `/api/incidents` | `incidents:view` | Liste des incidents VISIBLES par le compte. |
-| `POST` | `/api/incidents` | `incidents:create` | Déclarer un incident (audité) — type validé contre le catalogue |
+| `POST` | `/api/incidents` | `incidents:create` | Déclarer un incident, ou ouvrir une mission (audité) — type validé contre le catalogue |
 | `DELETE` | `/api/incidents/{id}` | `incidents:delete` | Supprimer définitivement un incident — SUPERADMIN uniquement. |
 | `PATCH` | `/api/incidents/{id}` | `incidents:update` | Modifier ou archiver un incident (audité) |
+| `POST` | `/api/incidents/{id}/closure` | `closure:update` | Valider la clôture (COIA, état-major général, Ministère de l'Intérieur) |
+| `POST` | `/api/incidents/{id}/closure/proposal` | `closure:create` | Proposer la clôture de l'incident (chef et opérations du PC tactique), avec l'état du terrain |
+| `POST` | `/api/incidents/{id}/closure/refusal` | `closure:update` | Renvoyer une clôture proposée, avec ce qui reste à faire |
+| `POST` | `/api/incidents/{id}/command` | `command:create` | Activer un PC FAR pour cet incident (COIA) |
+| `POST` | `/api/incidents/{id}/command/end` | `command:create` | Mettre fin au PC FAR (COIA) |
+| `POST` | `/api/incidents/{id}/command/end-proposal` | `command:update` | Proposer la fin du PC FAR (son chef) : le COIA décide |
+| `POST` | `/api/incidents/{id}/command/request` | `command:create` | Demander le dispositif militaire (Ministère de l'Intérieur) |
+| `POST` | `/api/incidents/{id}/command/tactical` | `command:update` | Installer un PC tactique, avec son chef et sa zone (COIA, chef du PC FAR) |
 | `GET` | `/api/incidents/{id}/deployments` | `incidents:view` | Postes déployés sur cette opération. |
 | `POST` | `/api/incidents/{id}/deployments` | `incidents:update` | Déployer un poste sur l'opération. |
 | `DELETE` | `/api/incidents/{id}/deployments/{matricule}` | `incidents:update` | Retirer un poste de l'opération. |
 | `POST` | `/api/incidents/{id}/posts` | `map_edit:create` | Poser un poste sur la carte d'une opération — Super Administrateur (audité) |
 | `DELETE` | `/api/incidents/{id}/posts/{postId}` | `map_edit:delete` | Retirer un poste de la carte — Super Administrateur (audité) |
 | `PATCH` | `/api/incidents/{id}/posts/{postId}` | `map_edit:update` | Déplacer ou renommer un poste — Super Administrateur (audité) |
+| `POST` | `/api/incidents/{id}/reopening` | `closure:update` | Rouvrir un incident clos, avec un motif |
 | `POST` | `/api/incidents/{id}/shares` | `assignments:create` | Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
 | `DELETE` | `/api/incidents/{id}/shares/{kind}/{means}` | `assignments:update` | Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
 | `POST` | `/api/incidents/{id}/sub-incidents` | `subincidents:create` | Rattacher un sous-incident (aléa secondaire) à un incident (audité) |
@@ -327,8 +336,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/orsec` | `orsec:view` | Tableau ORSEC : activation du plan, organisation, permanence, main courante |
 | `POST` | `/api/orsec/activation` | `orsec:update` | Déclencher ou lever le plan ORSEC (inscrit dans la main courante) — 409 si l'état est déjà celui demandé |
 | `POST` | `/api/orsec/decisions` | `orsec:create` | Consigner une décision dans la main courante (ajout seul : ni modification ni suppression) |
-| `PUT` | `/api/orsec/duty` | `orsec:update` | Remplacer la liste des officiers de permanence (liste complète) |
-| `PUT` | `/api/orsec/organisation` | `orsec:update` | Remplacer l'organigramme du commandement (liste complète) |
+| `PUT` | `/api/orsec/duty` | `orsec_roster:update` | Remplacer la liste des officiers de permanence (liste complète) |
+| `PUT` | `/api/orsec/organisation` | `orsec_roster:update` | Remplacer l'organigramme du commandement (liste complète) |
 
 ## analytics
 
@@ -357,6 +366,16 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/damage` | `damage:create` | Ouvrir une fiche d'évaluation (l'évaluateur est le compte de la session) |
 | `DELETE` | `/api/damage/{id}` | `damage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
 | `PATCH` | `/api/damage/{id}` | `damage:update` | Réévaluer une fiche : l'évaluation en vigueur passe dans l'historique — 404 si la fiche n'existe pas |
+
+## signals
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/signals` | `signals:view` | Signalements du compte et de son territoire : ceux à trancher d'abord |
+| `POST` | `/api/signals` | `signals:create` | Signaler un événement à confirmer |
+| `POST` | `/api/signals/{id}/attachment` | `signals:update` | Rattacher à un incident déjà ouvert : c'est le même événement |
+| `POST` | `/api/signals/{id}/confirmation` | `signals:update` | Confirmer : le signalement devient un incident, avec son canal et ses alertes |
+| `POST` | `/api/signals/{id}/rejection` | `signals:update` | Écarter, avec la raison que lira celui qui a signalé |
 
 ## plans
 
@@ -447,7 +466,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-203 chemins · 271 opérations · 28 groupes.
+216 chemins · 285 opérations · 29 groupes.
 
 ## Modifier le contrat
 

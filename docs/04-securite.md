@@ -192,6 +192,14 @@ seul ; une nouvelle lecture qui nomme un moyen passe par lui, et se déclare dan
 l'affectation : le COIA et le PC FAR affectent les unités militaires, le Wali et
 la Cellule opérations du PC opérationnel les unités civiles.
 
+### Gestes à deux
+
+Deux décisions demandent deux personnes, et le serveur compare les comptes : la
+**clôture** d'un incident (le PC tactique propose, une autorité valide) et un
+**signalement** (son auteur ne le tranche pas). Un incident ne passe jamais à
+« clos » par une modification ordinaire, et ne s'archive qu'une fois clos
+([ADR 0042](adr/0042-qui-fait-quoi-dispositif-signalements-cloture.md)).
+
 ### Visibilité du registre des comptes
 
 Un compte **Super Administrateur est invisible** à tout autre rôle. Le filtrage

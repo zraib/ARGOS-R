@@ -108,7 +108,10 @@ describe("Gouvernance — suppressions réservées au Super Administrateur", () 
     await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${pct_chef}`).send({ archived: true }).expect(403);
     const pco_operations = await devToken("o.chraibi", "pco_operations");
     await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${pco_operations}`).send({ archived: true }).expect(403);
+    // Un incident s'archive une fois clos.
     const etatMajor = await devToken("r.idrissi", "strategic");
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${etatMajor}`).send({ archived: true }).expect(409);
+    await base().post(`/api/incidents/${id}/closure`).set("Authorization", `Bearer ${etatMajor}`).send({ note: "Exercice terminé" }).expect(200);
     const res = await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${etatMajor}`).send({ archived: true }).expect(200);
     expect((res.body as { archived?: boolean }).archived).toBe(true);
   });

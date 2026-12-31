@@ -28,8 +28,8 @@ const API_FEATURES = [
   "dashboard", "dash_incident", "dash_hospital", "dash_shelter", "dash_morgue", "dash_unit",
   "map", "incidents", "subincidents", "victims", "hospinet", "shelters", "morgue", "units",
   "equipment", "teams", "comms", "reports", "analytics", "assistant", "users", "settings",
-  "dispatch", "assignments", "triage", "ics", "damage", "orsec", "plans", "personnel", "workorders",
-  "seismic", "audit", "aviation", "nrbc", "missions", "tracking", "comms_admin", "map_edit",
+  "dispatch", "assignments", "triage", "ics", "damage", "orsec", "orsec_roster", "plans", "personnel", "workorders",
+  "seismic", "audit", "aviation", "nrbc", "signals", "command", "closure", "alert_level", "missions", "tracking", "comms_admin", "map_edit",
 ] as const satisfies readonly ModuleFeature[];
 
 // La vérification des types refuse cette ligne dès que le contrat connaît une
@@ -41,6 +41,7 @@ const SANS_MODULE: ModuleFeature[] = [
   "dash_incident", "dash_hospital", "dash_shelter", "dash_morgue", "dash_unit",
   "subincidents", "victims", "morgue", "teams", "users", "settings", "assignments",
   "seismic", "audit", "aviation", "nrbc", "missions", "tracking", "comms_admin", "map_edit",
+  "signals", "command", "closure", "alert_level", "orsec_roster",
 ];
 
 /**

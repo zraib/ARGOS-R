@@ -155,9 +155,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           const n = (e.data as { notice?: Notice }).notice;
           if (!n?.id) return;
           set({ rtNotices: mergeNotice(s.rtNotices, n) });
-          const dit = noticeText(n, s.dict, s.modulesDict.moyens.notice);
+          const dit = noticeText(n, s.dict, s.modulesDict);
           s.showToast(`${dit.what} — ${dit.title}${n.kind === "password_reset_requested" ? ` (${n.matricule})` : ""}`);
-          if (n.kind === "incident_declared") void get().loadDomain({ ai: false });
+          if (n.kind === "incident_declared" || n.kind === "command") void get().loadDomain({ ai: false });
+          if (n.kind === "alert_level") void get().loadPosture();
+          if (n.kind === "signal") void get().loadSignals();
           if (s.sounds.alerts) playNotificationTone();
           return;
         }
@@ -178,6 +180,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           // Le plan, l'organisation ou la main courante a changé : on relit le
           // tableau, si on l'a déjà sous les yeux (sinon l'écran le lira).
           if (get().orsecBoard) void get().loadOrsec();
+          return;
+        }
+        if (e.kind === "signals") {
+          // Un signalement a été envoyé ou tranché : même règle.
+          if (get().signalsBoard) void get().loadSignals();
           return;
         }
         if (e.kind === "damage") {

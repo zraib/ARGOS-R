@@ -106,6 +106,7 @@ import qui traverserait ces couches dans le mauvais sens.
 | `audit` | journal append-only chaîné + vérification d'intégrité | port + adaptateurs | mémoire / Drizzle |
 | `domain` | incidents et sous-incidents, unités, hôpitaux et services (les hôpitaux de campagne ont leur module), abris, morgue/DVI, équipement (chaque changement de stock signalé au journal des mouvements), fil d'événements, comptes rendus, niveau d'alerte, déploiements, visibilité, référence, statistiques ; six contrôleurs (`http/`) et des services par sujet (`domain.service.ts` = état, `domain.types.ts` = contrat, `domain.analytics.ts` = calculs purs) | services + contrôleurs | in-memory + instantané dev |
 | `incident-dashboard` | tableau de bord d'UNE opération (lot V-3) | service + contrôleur | lecture du domaine |
+| `signals` | les signalements : ce que voit un responsable ou une cellule, avant qu'une autorité n'en fasse un incident (ADR 0042) |
 | `missions` | la boucle fermée ordre → accusé → compte rendu (ADR 0007) ; d'autres modules suivent ses transitions par `observe` (la file du répartiteur, ADR 0024) | hexagonal | port + mémoire |
 | `orders` | bons de travail (ADR 0003) | hexagonal | port + mémoire / Drizzle |
 | `nrbc` | bibliothèque de substances (lot N-3), moteur de panache ATP-45 (ADR 0005) | hexagonal | fichiers de données + mémoire |

@@ -298,6 +298,14 @@ const DEMO_CELLULES: readonly (readonly [string, string, string, string, string 
   ["u-pco-com-demo", "i.ouazzani", "Imane", "Ouazzani", "Attachée de presse", "pco_communication", "COM"],
 ];
 
+/** Une équipe en réserve, sur aucune opération : de quoi activer un second PC FAR sans dégarnir le premier. */
+const DEMO_RESERVE: readonly (readonly [string, string, string, string, string, Role, string])[] = [
+  ["u-far-chef-res", "r.benjelloun", "Reda", "Benjelloun", "Colonel", "far_chef", "FAR"],
+  ["u-far-ops-res", "s.lamrani", "Siham", "Lamrani", "Commandant", "far_operations", "SYNTH"],
+  ["u-pct-chef-res", "a.ziani", "Anas", "Ziani", "Commandant", "pct_chef", "PCT"],
+  ["u-pct-ops-res", "h.mernissi", "Hajar", "Mernissi", "Capitaine", "pct_operations", "OPS"],
+];
+
 /** Un responsable de démonstration par nature d'entité que le jeu ne tenait pas encore. */
 const DEMO_RESPONSABLES: readonly (readonly [string, string, string, string, string, Role, Assignments, string])[] = [
   ["u-resp-fh1", "n.zerouali", "Nadia", "Zerouali", "Médecin-Cdt", "resp_field_hospital", { field_hospital: "FH-1" }, "HMC"],
@@ -335,6 +343,11 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     ...DEMO_CELLULES.map(([id, matricule, prenom, nom, grade, role, code]): ManagedUser => ({
       id, matricule, nom, prenom, grade, roles: [role],
       ...(REGIONAL_ROLES.includes(role) ? { assignments: { region: DEMO_REGION } } : isDeployableRole(role) ? { assignments: { incident: DEMO_INCIDENT } } : {}),
+      passwordChanged: false, tempPassword: `${code}-2026`, activatedByAdmin: true, disabled: false, online: false,
+      createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
+    })),
+    ...DEMO_RESERVE.map(([id, matricule, prenom, nom, grade, role, code]): ManagedUser => ({
+      id, matricule, nom, prenom, grade, roles: [role],
       passwordChanged: false, tempPassword: `${code}-2026`, activatedByAdmin: true, disabled: false, online: false,
       createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
     })),

@@ -22,6 +22,7 @@ import type { Dict } from "@/lib/i18n/translations";
 import { NAV_ICONS, UI_ICONS, TYPE_ICONS, KPI_ICONS } from "@/lib/icons";
 import { AI_ENABLED } from "@/lib/ai/config";
 import { RESPONSIBILITY_OF_ROLE, ROLES, type Role } from "@/lib/roles";
+import { API_FEATURE_OF } from "@/lib/data/users";
 import { mayRead, type Permissions } from "@/lib/permissions";
 
 export type SectionKey = "anticipation" | "capacite" | "operations" | "simulation";
@@ -178,6 +179,9 @@ export const HOME_HREF = "/";
 export function incidentHref(id: string): string {
   return `${HREF.incidents}/${encodeURIComponent(id)}`;
 }
+
+/** Les signalements à confirmer : un volet du registre des incidents. */
+export const SIGNALS_HREF = `${HREF.incidents}?vue=signalements`;
 
 /** Une demande de la file de répartition, ouverte sur le bureau. */
 export function needHref(id: string): string {
@@ -385,16 +389,24 @@ export function moduleEnabled(key: NavKey, ctx: NavContext): boolean {
   return ctx.flags[key] !== false && ctx.roleFeatures[ctx.role]?.[key] !== false;
 }
 
+/** Le droit de lecture qu'un écran demande : le sien s'il en nomme un, sinon celui de son module. */
+function readOf(it: NavItem): string | null {
+  if (it.needs) return it.needs;
+  const feature = (API_FEATURE_OF as Partial<Record<NavKey, string>>)[it.gate ?? it.key];
+  return feature ? `${feature}:view` : null;
+}
+
 /**
  * Un écran est visible s'il n'est pas réservé à d'autres rôles, si le rôle
- * détient la permission de lecture qu'il exige (`needs`) et si son module (ou
+ * détient la permission de lecture qu'il exige (`readOf`) et si son module (ou
  * celui dont il dépend) est ouvert. Le masquage n'est pas une sécurité —
  * l'API refuse de toute façon — mais un menu qui montre un cul-de-sac est un
  * défaut d'ergonomie.
  */
 export function itemVisible(it: NavItem, ctx: NavContext): boolean {
   if (it.roles && !it.roles.includes(ctx.role)) return false;
-  if (it.needs && !mayRead(ctx.permissions ?? null, it.needs)) return false;
+  const read = readOf(it);
+  if (read && !mayRead(ctx.permissions ?? null, read)) return false;
   return moduleEnabled(it.gate ?? it.key, ctx);
 }
 

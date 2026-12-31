@@ -1,9 +1,11 @@
+import type { SeatWanted } from "@/modules/domain/command.rules";
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
 import { UsersService } from "@/modules/iam/users.service";
 import { isDeployableRole, isFarRole, mayDeploy } from "@/shared/responsibilities";
 import { ROLE_LABELS, type Role } from "@/shared/permissions";
 import type { ManagedUserPublic } from "@/modules/iam/users.service";
+import { leadLabel } from "@/shared/leads";
 
 // ============================================================================
 // ARGOS — DÉPLOIEMENT D'UN POSTE SUR UNE OPÉRATION (lot V-2)
@@ -63,17 +65,20 @@ export interface DeploymentMove extends DeploymentChange {
   withdrawn: boolean;
   /** La composition de l'opération d'arrivée est inscrite par celui qui déploie : seul le départ est à suivre. */
   composed: boolean;
+  seat?: SeatWanted;
 }
 
 /** `silent` : pas de ligne au fil, celui qui déploie écrit la sienne. */
 export interface DeployOptions {
   silent?: boolean;
+  /** Le poste à tenir, et dans quel PC tactique, quand celui qui désigne le précise. */
+  seat?: SeatWanted;
 }
 
 function toPost(u: ManagedUserPublic): DeployedPost {
   return {
     matricule: u.matricule,
-    nom: [u.grade, u.nom].filter(Boolean).join(" ") || u.matricule,
+    nom: leadLabel(u) || u.matricule,
     grade: u.grade,
     roles: [...u.roles],
     online: u.online,
@@ -85,7 +90,7 @@ export class DeploymentService implements OnApplicationBootstrap {
   /** Le dispositif militaire s'inscrit ici : même inversion que les cascades du domaine. */
   private follower: (move: DeploymentMove, actor: string) => void = () => undefined;
   /** Refuse, AVANT tout changement, un compte que le dispositif ne peut pas recevoir. */
-  private admission: (incidentId: string, roles: readonly string[]) => void = () => undefined;
+  private admission: (incidentId: string, roles: readonly string[], seat?: SeatWanted) => void = () => undefined;
 
   constructor(
     private readonly domain: DomainService,
@@ -124,7 +129,7 @@ export class DeploymentService implements OnApplicationBootstrap {
     this.users.registerEntityCheck((kind, id, morgueKind) => this.domain.missingEntity(kind, id, morgueKind));
   }
 
-  follow(fn: (move: DeploymentMove, actor: string) => void, admission: (incidentId: string, roles: readonly string[]) => void): void {
+  follow(fn: (move: DeploymentMove, actor: string) => void, admission: (incidentId: string, roles: readonly string[], seat?: SeatWanted) => void): void {
     this.follower = fn;
     this.admission = admission;
   }
@@ -184,7 +189,7 @@ export class DeploymentService implements OnApplicationBootstrap {
       return { matricule, incidentId, previousIncidentId: incidentId, changed: false };
     }
 
-    if (!options.silent) this.admission(incidentId, target.roles);
+    if (!options.silent) this.admission(incidentId, target.roles, options.seat);
     const { previous } = this.users.setDeployment(matricule, incidentId);
     const who = toPost(target).nom;
     const roles = target.roles.map((r) => ROLE_LABELS[r as Role] ?? r).join(", ");
@@ -198,7 +203,7 @@ export class DeploymentService implements OnApplicationBootstrap {
       );
     }
     const change: DeploymentChange = { matricule, incidentId, previousIncidentId: previous, changed: true };
-    this.follower({ ...change, withdrawn: false, composed: !!options.silent }, actor);
+    this.follower({ ...change, withdrawn: false, composed: !!options.silent, ...(options.seat ? { seat: options.seat } : {}) }, actor);
     return change;
   }
 

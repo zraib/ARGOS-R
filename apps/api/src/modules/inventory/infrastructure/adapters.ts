@@ -15,6 +15,7 @@ import type {
   ParkItem,
   ParkRef,
 } from "@/modules/inventory/ports/inventory.ports";
+import { leadLabel } from "@/shared/leads";
 
 /** Nom affiché d'un compte : « grade nom » tel que le registre le tient. */
 export class UsersDirectory implements InventoryDirectory {
@@ -23,7 +24,7 @@ export class UsersDirectory implements InventoryDirectory {
   nameOf(username: string): string {
     try {
       const p = this.users.ownProfile(username);
-      return [p.grade, p.nom].filter(Boolean).join(" ");
+      return leadLabel(p);
     } catch {
       // Compte absent du registre (jeton de développement) : le matricule.
       return username;
