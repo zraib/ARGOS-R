@@ -89,6 +89,7 @@ export const POSTE_AR: PosteDict = {
   pulse_late: "متأخر {h} س",
   pulse_never: "لم يرفع قط",
   pulse_last: "الأخير: {when}",
+  pulse_reminded: "ذكّرك {name} ({when})",
   pulse_ok: "محين",
   ask_title: "طلب وسيلة",
   ask_hint: { military: "يذهب طلبكم إلى مركز القيادة التكتيكي، ثم يتولاه مركز قيادة القوات المسلحة الملكية ثم COIA.", civil: "يذهب طلبكم إلى مركز القيادة العملياتي." },

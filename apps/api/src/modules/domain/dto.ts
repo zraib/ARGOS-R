@@ -2,7 +2,7 @@ import { UNIT_CAPABILITIES, type UnitCapability } from "@/shared/unit-capabiliti
 import { UNIT_CORPS, type UnitCorps } from "@/shared/unit-corps";
 import { MEANS_KINDS, SIDES, type MeansKind, type Side } from "@/shared/sides";
 import { POST_KINDS, SITREP_KINDS, type SitrepKind } from "@/modules/domain/domain.types";
-import { ApiProperty, ApiPropertyOptional, PartialType } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, PartialType, PickType } from "@nestjs/swagger";
 import { SHELTER_BUILDINGS, SHELTER_KINDS } from "@/modules/domain/shelter.rules";
 import { LAYOUT_LIMITS, SHELTER_PARTS, type ShelterPartType } from "@/modules/domain/shelter.layout";
 import { SHELTER_NEEDS, type ShelterNeed } from "@/shared/shelter-needs";
@@ -278,6 +278,9 @@ export class PublishSitrepDto {
   @IsOptional() @IsString() @MaxLength(400)
   nextPoint?: string;
 }
+
+/** L'entité dont on relance le responsable. */
+export class RemindSitrepDto extends PickType(PublishSitrepDto, ["entityKind", "entityId"] as const) {}
 
 /** Changement du niveau d'alerte national. */
 export class AlertLevelDto {

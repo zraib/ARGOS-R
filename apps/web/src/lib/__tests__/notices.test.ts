@@ -65,6 +65,7 @@ describe("alertes adressées", () => {
   it("un compte rendu dit l'état et les besoins ; un point, à qui le PC FAR s'adresse", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", incidentId: "INC-1", byName: "Cdt B. Haddad" };
     const dit = (x: Notice) => noticeText(x, FR_DICT, "fr", AREAS);
+    expect(dit({ ...base, kind: "sitrep_due", nom: "HMC d'Amizmiz" })).toEqual({ title: "HMC d'Amizmiz", what: "Cdt B. Haddad attend votre compte rendu" });
     expect(dit({ ...base, kind: "sitrep", sitrepId: "SIT-0007", nom: "HMC d'Amizmiz", state: "overwhelmed", note: "Six lits" })).toEqual({ title: "HMC d'Amizmiz", what: "Compte rendu : entité débordée · Cdt B. Haddad · Six lits", detail: "INC-1" });
     expect(dit({ ...base, kind: "point", pointId: "PS-0003", titre: "Séisme", audience: "civil", state: "strained" }).what).toBe("Point de situation du PC FAR · Tendue · Cdt B. Haddad");
     expect(dit({ ...base, kind: "point", pointId: "PS-0004", titre: "Séisme", audience: "coia", state: "strained", desk: "pco" }).what).toBe("Synthèse du PC opérationnel · Tendue · Cdt B. Haddad");

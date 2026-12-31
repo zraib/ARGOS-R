@@ -24,7 +24,6 @@ type Mods = {
   domain: typeof import("@/modules/domain/domain.service");
   comms: typeof import("@/modules/comms/infrastructure/snapshot-comms.store");
   orders: typeof import("@/modules/orders/infrastructure/in-memory-order.repository");
-  catalog: typeof import("@/modules/domain/catalog.service");
   demoData: typeof import("@/common/demo-data");
   store: typeof import("@/common/dev-store");
   journal: jest.SpyInstance;
@@ -53,7 +52,6 @@ describe("SEED_DEMO_DATA", () => {
         domain: require("@/modules/domain/domain.service"),
         comms: require("@/modules/comms/infrastructure/snapshot-comms.store"),
         orders: require("@/modules/orders/infrastructure/in-memory-order.repository"),
-        catalog: require("@/modules/domain/catalog.service"),
         demoData: require("@/common/demo-data"),
         store: require("@/common/dev-store"),
         journal,
@@ -96,6 +94,7 @@ describe("SEED_DEMO_DATA", () => {
     expect(svc.listMortuaryRegistry()).toEqual([]);
     expect(svc.listEquipment()).toEqual([]);
     expect(svc.listFeed()).toEqual([]);
+    expect(svc.listSitreps()).toEqual([]);
 
     const hospitals = svc.listHospitals();
     expect(hospitals).toHaveLength(HOSPITALS_MA.length);
@@ -105,9 +104,6 @@ describe("SEED_DEMO_DATA", () => {
     // Un compte rendu ne fige que la capacité de référence d'un établissement non déclaré.
     const rendu = svc.publishSitrep({ entityKind: "hospital", entityId: hospitals[0].id, state: "nominal", author: "essai" });
     expect(rendu.snapshot).toEqual({ lits: hospitals[0].lits, rea: hospitals[0].rea });
-
-    const catalog = new m.catalog.CatalogService(svc).all();
-    expect(catalog.reports).toEqual([]);
 
     // Aucun échange : les canaux de conduite se déduisent de l'organisation, ils sont là, et vides.
     expect(new m.comms.SnapshotCommsStore().load()).toMatchObject({ messages: {}, privates: [], directs: [] });
@@ -127,6 +123,24 @@ describe("SEED_DEMO_DATA", () => {
     expect(svc.listHospitals().every((h) => h.reportedAt)).toBe(true);
     expect(svc.listWards()).toHaveLength(WARD_SEEDS.length);
     expect(svc.getAlertLevel()).toBe(3);
+  });
+
+  it("les comptes rendus de démonstration disent les chiffres des fiches, et partent sans rendre leur numéro", async () => {
+    const m = demarrer("on");
+    const avant = new m.domain.DomainService();
+    const figures = (r: { entityKind: string; entityId: string }) =>
+      (avant as unknown as { sitrepFigures: (k: string, id: string) => unknown }).sitrepFigures(r.entityKind, r.entityId);
+    // L'hôpital de campagne vient d'un autre module : absent ici.
+    const relus = avant.listSitreps().filter((r) => r.entityKind !== "field_hospital");
+    expect(relus).toHaveLength(4);
+    for (const r of relus) expect(r.snapshot).toEqual(figures(r));
+
+    const reel = avant.publishSitrep({ entityKind: "unit", entityId: "U1", state: "nominal", author: "essai" });
+    expect(reel.id).toBe("SIT-0006");
+    await m.store.flushDevState();
+    const apres = new (demarrer("off", m.dir).domain.DomainService)();
+    expect(apres.listSitreps().map((r) => r.id)).toEqual(["SIT-0006"]);
+    expect(apres.publishSitrep({ entityKind: "unit", entityId: "U1", state: "nominal", author: "essai" }).id).toBe("SIT-0007");
   });
 
   // --- passage d'une station existante à off -----------------------------------

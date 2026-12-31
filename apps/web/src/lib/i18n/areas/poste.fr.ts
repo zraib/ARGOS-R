@@ -91,6 +91,7 @@ export const POSTE_FR = {
   pulse_late: "En retard de {h} h",
   pulse_never: "Jamais rendu",
   pulse_last: "Dernier : {when}",
+  pulse_reminded: "{name} vous a relancé ({when})",
   pulse_ok: "À jour",
   ask_title: "Demander un moyen",
   ask_hint: { military: "Votre demande part au PC tactique ; le PC FAR puis le COIA prennent le relais.", civil: "Votre demande part au PC opérationnel." },

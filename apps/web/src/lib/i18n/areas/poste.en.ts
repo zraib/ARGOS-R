@@ -89,6 +89,7 @@ export const POSTE_EN: PosteDict = {
   pulse_late: "{h} h late",
   pulse_never: "Never sent",
   pulse_last: "Last: {when}",
+  pulse_reminded: "{name} sent you a reminder ({when})",
   pulse_ok: "Up to date",
   ask_title: "Request a means",
   ask_hint: { military: "Your request goes to the tactical CP; the FAR CP then the COIA take over.", civil: "Your request goes to the operational CP." },

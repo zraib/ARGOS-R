@@ -21,6 +21,7 @@ import {
 } from "@/modules/domain/seed.data";
 import { adoptSeeded, pruneSeeds, refreshSeeds, sameContent, touched, type SeedSpec } from "@/modules/domain/seed.reconcile";
 import { demoDataEnabled, logDemoRemovals, noteDemoRemoval } from "@/common/demo-data";
+import { demoSitreps } from "@/modules/domain/demo-sitreps";
 import { checkRecordUpdate } from "@/modules/domain/dvi.rules";
 import { checkCapacity, checkReceive, checkTransfer, custodyEvent, defaultMorgueType, displayName, freePlaces, identityOf, nextReference, siteStatus } from "@/modules/domain/morgue.rules";
 import { loadDevState, saveDevState } from "@/common/dev-store";
@@ -1449,7 +1450,20 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   // qu'on peut réécrire après coup ne prouve rien.
   // ==========================================================================
 
-  private sitreps: Sitrep[] = loadDevState<Sitrep[]>("sitreps", []);
+  private sitreps: Sitrep[] = this.restoreSitreps();
+
+  /** Une station neuve de démonstration part avec ceux du séisme ; sans démonstration, ils sont retirés. */
+  private restoreSitreps(): Sitrep[] {
+    const kept = loadDevState<Sitrep[] | null>("sitreps", null);
+    if (demoDataEnabled()) return kept ?? demoSitreps();
+    const real = (kept ?? []).filter((r) => !r.seeded);
+    const removed = (kept ?? []).length - real.length;
+    if (removed > 0) {
+      noteDemoRemoval([compte(removed, "compte rendu", "comptes rendus")]);
+      saveDevState("sitreps", real);
+    }
+    return real;
+  }
 
   /** Cadence attendue, en minutes, selon le niveau d'alerte national. */
   private cadenceMinutes(): number {
@@ -1458,7 +1472,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
 
   /** Publie un compte rendu — immuable une fois écrit. */
   publishSitrep(input: Omit<Sitrep, "id" | "number" | "publishedAt" | "incidentIds">): Sitrep {
-    const number = this.sitreps.length + 1;
+    const number = Math.max(0, ...this.sitreps.map((r) => r.number)) + 1;
     const snapshot = this.sitrepFigures(input.entityKind, input.entityId);
     const rec: Sitrep = {
       ...input,

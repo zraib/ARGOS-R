@@ -7,9 +7,9 @@
 // et `authz-coverage.spec.ts` en font foi.
 // ============================================================================
 
-import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags, ApiBearerAuth } from "@nestjs/swagger";
-import { AlertLevelDto, AssignMorgueDto, CreateVictimDto, PublishSitrepDto, CreateIncidentDto, CreateSubIncidentDto, RegisterIncidentTypeDto, ShareMeansDto, UpdateIncidentDto, UpdateSubIncidentDto, UpdateVictimDto, DeployPostDto } from "@/modules/domain/dto";
+import { AlertLevelDto, AssignMorgueDto, CreateVictimDto, PublishSitrepDto, RemindSitrepDto, CreateIncidentDto, CreateSubIncidentDto, RegisterIncidentTypeDto, ShareMeansDto, UpdateIncidentDto, UpdateSubIncidentDto, UpdateVictimDto, DeployPostDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
@@ -34,6 +34,7 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { BodyNotices } from "@/modules/domain/body-notices";
 import { MeansNotices } from "@/modules/domain/means-notices";
 import { ReportNotices } from "@/modules/domain/report-notices";
+import { ReportReminders } from "@/modules/domain/report-reminders";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { ClosingService } from "@/modules/domain/closing.service";
 import { CommandService } from "@/modules/domain/command.service";
@@ -58,6 +59,7 @@ export class IncidentsController {
     private readonly declaration: DeclarationService,
     private readonly means: MeansViewService,
     private readonly reportNotices: ReportNotices,
+    private readonly reminders: ReportReminders,
     private readonly meansNotices: MeansNotices,
     private readonly bodies: BodyNotices,
     private readonly closing: ClosingService,
@@ -121,13 +123,33 @@ export class IncidentsController {
       "niveau d'alerte national — N1 quotidien, N2 8 h, N3 4 h, N4 horaire.",
   })
   missingSitreps(@CurrentUser() user: AuthUser) {
-    return { missing: this.domain.missingSitreps().filter(this.reportsRead(user)), cadenceMin: this.domain.sitrepCadence() };
+    return { missing: this.reminders.missing().filter(this.reportsRead(user)), cadenceMin: this.domain.sitrepCadence() };
+  }
+
+  @Post("sitreps/remind")
+  @HttpCode(200)
+  @RequirePermission("missions:create")
+  @ApiReturns("MissingSitrepView")
+  @ApiOperation({
+    summary: "Relancer le responsable d'une entité en retard de compte rendu.",
+    description: "Il reçoit une alerte qui ouvre son poste. La relance s'affiche pour tous ceux qui lisent les retards, et s'efface au compte rendu suivant.",
+  })
+  @ApiResponse({ status: 403, description: "Un responsable ne relance personne." })
+  @ApiResponse({ status: 404, description: "Entité inconnue, ou que ce compte ne voit pas." })
+  @ApiResponse({ status: 409, description: "Elle n'est pas en retard, ou vient d'être relancée." })
+  remindSitrep(@Body() dto: RemindSitrepDto, @CurrentUser() user: AuthUser) {
+    if (responsibilityOfRole(user.role)) throw new ForbiddenException("La relance revient à ceux qui conduisent.");
+    const unknown = this.domain.missingEntity(dto.entityKind, dto.entityId);
+    if (unknown || !this.reportsRead(user)(dto)) throw new NotFoundException(unknown ?? `Entité inconnue : ${dto.entityId}`);
+    const late = this.reminders.remind(dto.entityKind, dto.entityId, user.username);
+    if (!late) throw new ConflictException(`${this.domain.reporterName(dto)} n'est pas en retard de compte rendu.`);
+    return late;
   }
 
   /** Le compte rendu avec ses noms, sans les opérations que ce compte ne voit pas. */
   private reportShown(user: AuthUser): (r: Sitrep) => SitrepView {
     const reach = incidentReach(user, this.domain, this.visibility);
-    return (r) => ({
+    return ({ seeded: _seeded, ...r }) => ({
       ...r,
       ...(r.incidentIds ? { incidentIds: r.incidentIds.filter(reach) } : {}),
       nom: this.domain.reporterName(r),

@@ -59,6 +59,7 @@ export const POINTS_FR = {
   goes_to: { military: "Reçu aussitôt par le PC tactique et le PC FAR.", civil: "Reçu aussitôt par le PC opérationnel de la région." },
   notice: {
     sitrep: { nominal: "Compte rendu : tout tient", strained: "Compte rendu : entité tendue", overwhelmed: "Compte rendu : entité débordée" },
+    due: "{name} attend votre compte rendu",
     point: { coia: "Synthèse du PC FAR", civil: "Point de situation du PC FAR" },
     point_pco: { coia: "Synthèse du PC opérationnel", civil: "Point de situation du PC opérationnel" },
     open: "Lire",

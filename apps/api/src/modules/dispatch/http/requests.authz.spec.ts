@@ -152,15 +152,41 @@ describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
     await rendre(await pco(), "field_hospital", "FH-1", 404);
     // Il relit les siens ; l'abri n'en voit rien.
     const lus = async (who: Record<string, string>) => ((await base().get("/api/sitreps").set(who).expect(200)).body.sitreps as { entityId: string }[]).map((s) => s.entityId);
-    expect(await lus(await hmc())).toEqual(["FH-1"]);
-    expect(await lus(await abri())).toEqual([]);
+    expect(new Set(await lus(await hmc()))).toEqual(new Set(["FH-1"]));
+    expect(await lus(await abri())).not.toContain("FH-1");
   });
 
   it("retards : seules figurent les entités dont un compte répond ; un responsable n'y lit que la sienne", async () => {
     const retards = async (who: Record<string, string>) => ((await base().get("/api/sitreps/missing").set(who).expect(200)).body.missing as { entityId: string }[]).map((m) => m.entityId);
     const tous = await retards(await auth("coia", "a.berrami"));
-    expect(tous).toEqual(expect.arrayContaining(["AB-01", "M3", "MM1", "H2"]));
+    expect(tous).toEqual(expect.arrayContaining(["M3", "H2"]));
     expect(tous).not.toContain("H7");
-    expect(await retards(await abri())).toEqual(["AB-01"]);
+    expect(await retards(await auth("resp_hospital", "s.moutaouakil"))).toEqual(["H2"]);
+  });
+
+  it("relance : celui qui conduit alerte le responsable, une fois ; elle s'efface au compte rendu (ADR 0075)", async () => {
+    type Late = { entityId: string; holders: string[]; reminder?: { byName: string } };
+    const morgue = await auth("resp_morgue", "j.bouzid");
+    const retard = async () => ((await base().get("/api/sitreps/missing").set(await far()).expect(200)).body.missing as Late[]).find((m) => m.entityId === "M3");
+    const relancer = async (who: Record<string, string>, entityId: string, code: number, entityKind = "morgue") =>
+      (await base().post("/api/sitreps/remind").set(who).send({ entityKind, entityId }).expect(code)).body;
+
+    expect((await retard())?.reminder).toBeUndefined();
+    await relancer(morgue, "M3", 403);
+    await relancer(await far(), "M99", 404);
+    // Un moyen militaire que le PC opérationnel ne voit pas n'existe pas pour lui.
+    await relancer(await pco(), "FH-1", 404, "field_hospital");
+    // À jour : rien à relancer.
+    await relancer(await far(), "AB-01", 409, "shelter");
+
+    expect(await relancer(await far(), "M3", 200)).toMatchObject({ holders: ["Médecin-Cne Jamal Bouzid"], reminder: { byName: "Commandant Bilal Haddad" } });
+    expect((await retard())?.reminder?.byName).toBe("Commandant Bilal Haddad");
+    const avis = (await base().get("/api/comms/notices").set(morgue).expect(200)).body as { kind: string; about?: string[] }[];
+    expect(avis[0]).toMatchObject({ kind: "sitrep_due", about: ["M3"] });
+    // Un autre poste ne relance pas dans la foulée.
+    expect((await relancer(await auth("coia", "a.berrami"), "M3", 409)).message).toContain("Bilal Haddad");
+
+    await base().post("/api/sitreps").set(morgue).send({ entityKind: "morgue", entityId: "M3", state: "nominal" }).expect(201);
+    expect(await retard()).toBeUndefined();
   });
 });

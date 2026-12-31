@@ -53,6 +53,8 @@ export interface MissionsSlice {
     needs?: string;
     nextPoint?: string;
   }) => Promise<boolean>;
+  /** Relance le responsable d'une entité en retard ; le message est celui du serveur quand il refuse. */
+  remindSitrep: (late: Pick<MissingSitrep, "entityKind" | "entityId">) => Promise<{ ok: boolean; message?: string }>;
   /** Un geste sur une mission — recharge ensuite. Le message est celui du serveur quand il refuse. */
   actOnMission: (id: string, gesture: MissionAct) => Promise<{ ok: boolean; message?: string }>;
 }
@@ -129,6 +131,12 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
     if (res.error) return false;
     await get().loadPosture();
     return true;
+  },
+  remindSitrep: async ({ entityKind, entityId }) => {
+    const res = await api.remindSitrep({ entityKind, entityId }).catch(() => null);
+    // Refusée, elle l'est souvent parce que la liste a vieilli : on la relit dans les deux cas.
+    await get().loadPosture();
+    return res?.data ? { ok: true } : { ok: false, message: messageOf(res?.error) };
   },
   actOnMission: async (id, gesture) => {
     set({ missionBusy: true });

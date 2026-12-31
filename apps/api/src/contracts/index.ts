@@ -22,6 +22,7 @@ import type {
   IncidentPost,
   IncidentVictim,
   MissingSitreps,
+  MissingSitrepView,
   MorgueSite,
   MortuaryRecord,
   Shelter,
@@ -182,6 +183,7 @@ export interface ContractTypes {
   LoginSession: LoginSession;
   ManagedUserPublic: ManagedUserPublic;
   MissingSitreps: MissingSitreps;
+  MissingSitrepView: MissingSitrepView;
   MissionList: MissionList;
   MissionSnapshot: MissionSnapshot;
   MorgueSite: MorgueSite;

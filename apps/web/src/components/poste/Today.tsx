@@ -12,6 +12,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useArgos, useModules } from "@/lib/store";
+import type { MissingSitrep } from "@/lib/types";
 import { useCan } from "@/lib/usePermissions";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -124,9 +125,9 @@ function Tile({ title, children, action }: { title: string; children: React.Reac
   );
 }
 
-function Pulse({ late, last, onPublish }: { late?: { lastAt: string | null; overdueMin: number }; last?: Sitrep; onPublish: () => void }) {
+function Pulse({ late, last, onPublish }: { late?: MissingSitrep; last?: Sitrep; onPublish: () => void }) {
   const p = useModules().poste;
-  const { n, dayTime } = useFormat();
+  const { n, dayTime, when } = useFormat();
   const cadence = useArgos((s) => s.sitrepCadenceMin);
   const never = late && (late.lastAt === null || late.overdueMin < 0);
   const state = !late ? p.pulse_ok : never ? p.pulse_never : tpl(p.pulse_late, { h: n(Math.max(1, Math.round(late.overdueMin / 60))) });
@@ -141,6 +142,7 @@ function Pulse({ late, last, onPublish }: { late?: { lastAt: string | null; over
       }
     >
       <p className={`font-semibold ${SIGNAL_TEXT[!late ? "ok" : never ? "warn" : "crit"]}`}>{state}</p>
+      {late?.reminder && <p className="font-medium text-fg">{tpl(p.pulse_reminded, { name: late.reminder.byName, when: when(late.reminder.at) })}</p>}
       {last && <p>{tpl(p.pulse_last, { when: dayTime(last.publishedAt) })}</p>}
       <p className="text-fg-3">{tpl(p.pulse_due, { h: n(Math.max(1, Math.round(cadence / 60))) })}</p>
     </Tile>
