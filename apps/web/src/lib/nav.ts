@@ -43,6 +43,8 @@ export type NavKey =
   // Réseau opérationnel : unités + abris (lot OPSnet).
   | "opsnet"
   | "morgue"
+  // Recherche d'un proche (ADR 0051).
+  | "relatives"
   // --- écrans nés avec les quatre sections ---
   /** Accueil d'Anticipation : la veille (niveau d'alerte, séismes, fil). */
   | "watch"
@@ -148,6 +150,7 @@ export const HREF: Record<ScreenKey, string> = {
   map: "/operations/carte",
   dispatch: "/operations/repartition",
   triage: "/operations/triage",
+  relatives: "/operations/proches",
   workorders: "/operations/bons-de-travail",
   damage: "/operations/dommages",
   ics: "/operations/ics",
@@ -192,6 +195,11 @@ export function victimHref(id: string): string {
   return `${HREF.triage}?fiche=${encodeURIComponent(id)}`;
 }
 
+/** La demande d'une famille, sur l'écran de recherche d'un proche. */
+export function relativeHref(id: string): string {
+  return `${HREF.relatives}?demande=${encodeURIComponent(id)}`;
+}
+
 /** Une demande de la file de répartition, ouverte sur le bureau. */
 export function needHref(id: string): string {
   return `${HREF.dispatch}?besoin=${encodeURIComponent(id)}`;
@@ -221,6 +229,7 @@ const ICONS: Record<NavKey, string> = {
   map: NAV_ICONS.map,
   dispatch: NAV_ICONS.dispatch,
   triage: NAV_ICONS.triage,
+  relatives: UI_ICONS.search,
   workorders: NAV_ICONS.dis,
   damage: NAV_ICONS.damage,
   ics: NAV_ICONS.plans,
@@ -312,7 +321,7 @@ export const AREAS: NavArea[] = [
         key: "conduite",
         items: [item("dashboard"), item("map", { bleed: true }), item("dispatch"), item("triage")],
       },
-      { key: "suivi", items: [item("workorders"), item("damage"), item("ics"), item("reports")] },
+      { key: "suivi", items: [item("workorders"), item("damage"), item("ics"), item("reports"), item("relatives", { needs: "relatives:view" })] },
       { key: "liaison", items: [item("comms")] },
     ],
   },
@@ -495,7 +504,7 @@ const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   equip: "nav_equip", units: "nav_units", personnel: "nav_pers", workorders: "nav_wo",
   hospitals: "nav_hosp", ics: "nav_ics", damage: "nav_damage", shelters: "nav_shelters",
   orsec: "nav_orsec", plans: "nav_plans", comms: "nav_comms", reports: "nav_reports", analytics: "nav_analytics", assistant: "nav_assistant", simulation: "nav_simulation", users: "nav_users", settings: "nav_settings", myresp: "nav_myresp", supervision: "nav_supervision",
-  chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue",
+  chemlib: "nav_chemlib", trackers: "nav_trackers", opsnet: "nav_opsnet", morgue: "nav_morgue", relatives: "nav_relatives",
   watch: "nav_watch", prediction: "nav_prediction", capacity: "nav_capacity", mosaic: "nav_mosaic",
   simulators: "nav_simulators", simNrbc: "nav_sim_nrbc", simFire: "nav_sim_fire", simFlood: "nav_sim_flood", simAir: "nav_sim_air",
   admin: "nav_admin_home",

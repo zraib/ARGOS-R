@@ -35,6 +35,7 @@ import { FieldHospitalsModule } from "@/modules/field-hospitals/field-hospitals.
 import { TransportModule } from "@/modules/transport/transport.module";
 import { VoiceModule } from "@/modules/voice/voice.module";
 import { PlansModule } from "@/modules/plans/plans.module";
+import { FamiliesModule } from "@/modules/families/families.module";
 import { TriageModule } from "@/modules/triage/triage.module";
 import { EngagementsModule } from "@/modules/engagements/engagements.module";
 import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-history.module";
@@ -70,6 +71,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     PointsModule,
     PlansModule,
     TriageModule,
+    FamiliesModule,
     IcsModule,
     AnalyticsModule,
     DispatchModule,

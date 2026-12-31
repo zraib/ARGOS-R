@@ -44,6 +44,8 @@ export type RealtimeEvent =
   | { kind: "plans" }
   /** Le triage a changé (point de tri, fiche enregistrée, retriée, déplacée) : les écrans qui le montrent relisent. */
   | { kind: "triage" }
+  /** Le registre des familles d'un abri ou une recherche de proche a changé : les écrans qui les montrent relisent. */
+  | { kind: "families" }
   /** Les formulaires ICS ont changé (ouverts, modifiés, approuvés, retirés) : les écrans qui les montrent relisent ceux qu'ils voient. */
   | { kind: "ics" }
   /** Le registre des signalements a changé : chaque poste relit ceux qu'il voit. */
@@ -248,8 +250,21 @@ export interface PointNotice extends NoticeBase {
   byName: string;
 }
 
+/** La recherche d'un proche : une nouvelle piste, ou ce qu'est devenue la personne reconnue (ADR 0051). */
+export interface RelativeNotice extends NoticeBase {
+  kind: "relative";
+  step: "hit" | "outcome";
+  requestId: string;
+  incidentId: string;
+  /** La personne cherchée. */
+  sought: string;
+  /** Où la piste mène : un abri, un hôpital, une morgue, un lieu. */
+  place: string;
+  state: "sheltered" | "left" | "injured" | "missing" | "dead";
+}
+
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

@@ -3951,6 +3951,193 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelters/{id}/families": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri
+         * @description Sans `identities:view`, et hors de ceux qui tiennent l'abri, les noms ne sont pas servis (`namesHidden`).
+         */
+        get: operations["HouseholdsController_list"];
+        put?: never;
+        /**
+         * Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri
+         * @description Le nombre d'hébergés de l'abri suit, sauf pour une famille déjà comptée. 409 s'il ne reste pas assez de places.
+         */
+        post: operations["HouseholdsController_arrive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelters/{id}/families/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corriger la fiche d'une famille présente ; le nombre d'hébergés suit */
+        patch: operations["HouseholdsController_change"];
+        trace?: never;
+    };
+    "/api/shelters/{id}/families/{fid}/departure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enregistrer le départ d'une famille, et où elle va
+         * @description Vers un autre abri, elle y est annoncée et n'y compte qu'une fois reçue.
+         */
+        post: operations["HouseholdsController_depart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Les familles qui cherchent quelqu'un, et ce que les registres proposent
+         * @description Pour chaque demande ouverte, `hits` : les familles des abris, les blessés, les disparus et les corps dont le nom ressemble. `match.conclusive` dit si l'on sait ce que la personne est devenue.
+         */
+        get: operations["RelativesController_board"];
+        put?: never;
+        /** Inscrire la demande d'une famille : qui appelle, qui elle cherche */
+        post: operations["RelativesController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chercher sans rien inscrire (audité) : le nom part dans le corps de la requête, jamais dans l'adresse */
+        post: operations["RelativesController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Corriger qui rappeler ou qui l'on cherche ; la recherche repart */
+        patch: operations["RelativesController_revise"];
+        trace?: never;
+    };
+    "/api/relatives/{id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dire si une trace proposée est la personne cherchée */
+        post: operations["RelativesController_verdict"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Noter un appel à la famille
+         * @description Jointe, la famille est informée et la demande se ferme. Pour une disparue, ou un mort dont l'identité n'est pas signée, l'appel est noté et la demande reste ouverte.
+         */
+        post: operations["RelativesController_call"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fermer sans rappel : la famille l'a retrouvée, elle renonce, ou c'était une erreur */
+        post: operations["RelativesController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relatives/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rouvrir une demande fermée */
+        post: operations["RelativesController_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ics": {
         parameters: {
             query?: never;
@@ -4570,7 +4757,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "comms_admin" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "missions" | "tracking" | "comms_admin" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -6188,6 +6375,103 @@ export interface components {
             /** @description true : déclencher le plan (en vigueur seulement) ; false : le lever. */
             active: boolean;
         };
+        NewHouseholdDto: {
+            /** @description Nom du chef de famille */
+            head: string;
+            /** @description Nombre de personnes, chef de famille compris */
+            people: number;
+            /** @description Besoins particuliers */
+            needs?: ("infant" | "pregnancy" | "reduced_mobility" | "treatment" | "elderly" | "minor_alone" | "psychological")[];
+            note?: string;
+            /** @description true : la famille est déjà comptée parmi les hébergés, le nombre de l'abri ne bouge pas. */
+            alreadyCounted?: boolean;
+            /**
+             * @description Une famille annoncée par un autre abri (`announced`) : sa fiche de départ.
+             * @example FA-0014
+             */
+            fromId?: string;
+        };
+        ChangeHouseholdDto: {
+            /** @description Nom du chef de famille */
+            head?: string;
+            /** @description Nombre de personnes, chef de famille compris */
+            people?: number;
+            /** @description Besoins particuliers */
+            needs?: ("infant" | "pregnancy" | "reduced_mobility" | "treatment" | "elderly" | "minor_alone" | "psychological")[];
+            /** @description Remarque ; vide pour l'effacer */
+            note?: string;
+        };
+        DepartureDto: {
+            /**
+             * @description home : chez elle · relatives : chez des proches · shelter : un autre abri · hospital : un hôpital · other : ailleurs
+             * @enum {string}
+             */
+            to: "home" | "relatives" | "shelter" | "hospital" | "other";
+            /**
+             * @description L'abri qui la reçoit, pour `shelter`.
+             * @example AB-03
+             */
+            shelterId?: string;
+            /** @description Où, en clair ; exigé pour `hospital` et `other`. */
+            place?: string;
+        };
+        SoughtDto: {
+            lastName: string;
+            firstName?: string;
+            /** @enum {string} */
+            sex?: "m" | "f";
+            age?: number;
+            /** @description Où elle a été vue pour la dernière fois */
+            lastSeen?: string;
+            /** @description Ce qui aide à la reconnaître */
+            marks?: string;
+        };
+        CallerDto: {
+            name: string;
+            /** @description Le numéro où rappeler la famille */
+            phone: string;
+            /** @description Lien avec la personne cherchée */
+            link?: string;
+        };
+        NewRelativeRequestDto: {
+            /**
+             * @description L'opération, parmi `opensFor`
+             * @example INC-2616
+             */
+            incidentId: string;
+            caller: components["schemas"]["CallerDto"];
+            sought: components["schemas"]["SoughtDto"];
+        };
+        ReviseRelativeRequestDto: {
+            caller?: components["schemas"]["CallerDto"];
+            sought?: components["schemas"]["SoughtDto"];
+        };
+        TraceVerdictDto: {
+            /**
+             * @description La trace proposée (`hits[].key`)
+             * @example victim:VIC-12
+             */
+            key: string;
+            /** @description true : c'est elle ; false : ce n'est pas elle, la trace ne revient plus. */
+            same: boolean;
+        };
+        FamilyCallDto: {
+            /**
+             * @description reached : la famille a répondu · no_answer : sans réponse
+             * @enum {string}
+             */
+            result: "reached" | "no_answer";
+            /** @description Ce qui a été dit */
+            note?: string;
+        };
+        CloseRelativeRequestDto: {
+            /**
+             * @description found_by_family : la famille l'a retrouvée · withdrawn : elle renonce · mistake : inscrite par erreur
+             * @enum {string}
+             */
+            how: "found_by_family" | "withdrawn" | "mistake";
+            note?: string;
+        };
         NewIcsFormDto: {
             /** @description Période opérationnelle, en texte libre (« J0 07:00 → 19:00 »). */
             period?: string;
@@ -6712,6 +6996,40 @@ export interface components {
             /** @description Où en sont les victimes triées (toutes les fiches) ; `null` sans fiche. */
             triageOutcomes: components["schemas"]["AnalyticsBar"][] | null;
         };
+        AnnouncedView: {
+            /** @description L'abri qu'elle a quitté. */
+            from: string;
+            head?: string;
+            note?: string;
+            left?: {
+                at: string;
+                /** @enum {string} */
+                to: "home" | "hospital" | "other" | "relatives" | "shelter";
+                /** @description L'abri de destination, si c'en est un. */
+                shelterId?: string;
+                /** @description En clair : une adresse, un hôpital, un lieu. */
+                place?: string;
+                /** @description La fiche ouverte à l'arrivée dans l'abri de destination. */
+                receivedAs?: string;
+                by: string;
+                byName: string;
+            } & {
+                shelterName?: string;
+            };
+            namesHidden?: boolean;
+            people: number;
+            /** @description « FA-<n> », attribué par le serveur. */
+            id: string;
+            by: string;
+            byName: string;
+            updatedAt: string;
+            /** @description ISO 8601. */
+            arrivedAt: string;
+            shelterId: string;
+            needs: ("elderly" | "infant" | "minor_alone" | "pregnancy" | "psychological" | "reduced_mobility" | "treatment")[];
+            /** @description L'abri d'où elle vient, si elle y était inscrite. */
+            fromId?: string;
+        };
         /** @description L'arrivée d'une unité sur zone, confirmée par le PC tactique (réponse 58). */
         Arrival: {
             at: string;
@@ -7008,6 +7326,12 @@ export interface components {
             kind: "field_hospital" | "hospital";
             id: string;
             nom: string;
+        };
+        Caller: {
+            name: string;
+            phone: string;
+            /** @description Lien avec la personne cherchée, en clair. */
+            link?: string;
         };
         /** @description Les relevés d'une durée, tels qu'un compte peut les lire. */
         CapacityHistoryView: {
@@ -8018,6 +8342,45 @@ export interface components {
             uptime: number;
             persistence: components["schemas"]["PersistenceReport"];
         };
+        HitView: {
+            /** @description Apparue après l'inscription de la demande (ISO 8601). */
+            newSince?: string;
+            /** @enum {string} */
+            closeness: "exact" | "family" | "near";
+            /** @description Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`. */
+            key: string;
+            /** @enum {string} */
+            source: "field" | "hospital" | "morgue" | "shelter";
+            /** @enum {string} */
+            state: "dead" | "injured" | "left" | "missing" | "sheltered";
+            /** @description Le nom tel que le registre l'écrit. */
+            name: string;
+            /** @description L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair. */
+            place: {
+                id?: string;
+                name: string;
+            };
+            /** @description Une famille partie de l'abri : où elle allait. */
+            to?: {
+                /** @enum {string} */
+                kind: "home" | "hospital" | "other" | "relatives" | "shelter";
+                name?: string;
+            };
+            incidentId?: string;
+            /** @description Une famille : combien de personnes. */
+            people?: number;
+            age?: number;
+            /** @enum {string} */
+            sex?: "f" | "m" | "unknown";
+            /** @description Un mort : son identité est signée par une autorité. */
+            signed?: boolean;
+            /** @description Un militaire : son unité et le PC FAR suivent aussi sa famille. */
+            military?: boolean;
+            /** @description Le numéro du dossier, pour la morgue et l'hôpital. */
+            reference?: string;
+            /** @description Dernier changement (ISO 8601). */
+            at: string;
+        };
         /** @description Une entité de la station : de quoi la nommer et la situer. */
         HolderFacts: {
             /** @enum {string} */
@@ -8135,6 +8498,52 @@ export interface components {
             ];
             poids: number;
             nIncidents: number;
+        };
+        /** @description Une famille telle que l'écran la reçoit ; sans le nom ni la remarque pour qui ne les lit pas. */
+        HouseholdView: {
+            head?: string;
+            note?: string;
+            left?: {
+                at: string;
+                /** @enum {string} */
+                to: "home" | "hospital" | "other" | "relatives" | "shelter";
+                /** @description L'abri de destination, si c'en est un. */
+                shelterId?: string;
+                /** @description En clair : une adresse, un hôpital, un lieu. */
+                place?: string;
+                /** @description La fiche ouverte à l'arrivée dans l'abri de destination. */
+                receivedAs?: string;
+                by: string;
+                byName: string;
+            } & {
+                shelterName?: string;
+            };
+            namesHidden?: boolean;
+            people: number;
+            /** @description « FA-<n> », attribué par le serveur. */
+            id: string;
+            by: string;
+            byName: string;
+            updatedAt: string;
+            /** @description ISO 8601. */
+            arrivedAt: string;
+            shelterId: string;
+            needs: ("elderly" | "infant" | "minor_alone" | "pregnancy" | "psychological" | "reduced_mobility" | "treatment")[];
+            /** @description L'abri d'où elle vient, si elle y était inscrite. */
+            fromId?: string;
+        };
+        HouseholdsView: {
+            shelterId: string;
+            capacity: number;
+            /** @description Le nombre d'hébergés que porte la fiche de l'abri. */
+            occupants: number;
+            /** @description Les personnes inscrites par famille, présentes. */
+            registered: number;
+            /** @description Les familles présentes, puis celles qui sont parties. */
+            families: components["schemas"]["HouseholdView"][];
+            /** @description Parties d'un autre abri pour celui-ci, à recevoir. */
+            announced: components["schemas"]["AnnouncedView"][];
+            canKeep: boolean;
         };
         /** @description Un serveur d'aide à la traversée du réseau (STUN/TURN), tel que le navigateur l'attend. */
         IceServer: {
@@ -9209,7 +9618,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -9413,7 +9822,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "comms_admin:archive" | "comms_admin:create" | "comms_admin:delete" | "comms_admin:update" | "comms_admin:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -9727,6 +10136,68 @@ export interface components {
             provinces: components["schemas"]["Province"][];
             cities: components["schemas"]["CityDef"][];
         };
+        /** @description La recherche d'un proche : une nouvelle piste, ou ce qu'est devenue la personne reconnue (ADR 0051). */
+        RelativeNotice: {
+            /** @enum {string} */
+            kind: "relative";
+            /** @enum {string} */
+            step: "hit" | "outcome";
+            requestId: string;
+            incidentId: string;
+            /** @description La personne cherchée. */
+            sought: string;
+            /** @description Où la piste mène : un abri, un hôpital, une morgue, un lieu. */
+            place: string;
+            /** @enum {string} */
+            state: "dead" | "injured" | "left" | "missing" | "sheltered";
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        RelativeRequestView: {
+            /** @description Ce que les registres proposent aujourd'hui, le plus proche d'abord ; vide une fois la demande fermée. */
+            hits: components["schemas"]["HitView"][];
+            /** @description La personne reconnue, telle que les registres la connaissent maintenant. */
+            match?: components["schemas"]["Signature"] & {
+                trace: components["schemas"]["Trace"];
+                at: string;
+            } & {
+                /** @description Sait-on ce qu'elle est devenue ? Non pour une disparue, ni pour un mort dont l'identité n'est pas signée. */
+                conclusive: boolean;
+                /** @description Le registre ne la porte plus : ce qu'on lit est ce qui avait été reconnu. */
+                lost?: boolean;
+            };
+            /** @description « RP-<n> », attribué par le serveur. */
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            closed?: components["schemas"]["Signature"] & {
+                at: string;
+                /** @enum {string} */
+                how: "found_by_family" | "informed" | "mistake" | "withdrawn";
+                note?: string;
+            };
+            incidentId: string;
+            by: string;
+            byName: string;
+            updatedAt: string;
+            caller: components["schemas"]["Caller"];
+            sought: components["schemas"]["Sought"];
+            stage: components["schemas"]["RequestStage"];
+            calls: (components["schemas"]["Signature"] & {
+                at: string;
+                /** @enum {string} */
+                result: "no_answer" | "reached";
+                note?: string;
+            })[];
+        };
+        RelativesBoardView: {
+            /** @description Les demandes ouvertes d'abord, puis les fermées ; la plus récente en tête. */
+            requests: components["schemas"]["RelativeRequestView"][];
+            /** @description Les opérations pour lesquelles ce compte inscrit une demande. */
+            opensFor: string[];
+            canKeep: boolean;
+        };
         Report: {
             id: string;
             title: string;
@@ -9738,6 +10209,8 @@ export interface components {
         };
         /** @enum {string} */
         ReportStatus: "draft" | "published";
+        /** @enum {string} */
+        RequestStage: "closed" | "located" | "searching";
         /**
          * @description Qui tient quoi : le titulaire d'une entité — son responsable désigné
          *     (ADR 0035) ou, à défaut, le compte qui lui est rattaché (hôpital, unité,
@@ -10156,6 +10629,10 @@ export interface components {
             /** @description Le compte peut confirmer, rattacher ou écarter (`signals:update`). */
             canDecide: boolean;
         };
+        Signature: {
+            by: string;
+            byName: string;
+        };
         SiteRef: {
             /** @enum {string} */
             kind: "field_hospital" | "hospital";
@@ -10293,6 +10770,17 @@ export interface components {
                     nSousSeuil: number;
                 };
             };
+        };
+        Sought: {
+            lastName: string;
+            firstName?: string;
+            /** @enum {string} */
+            sex?: "f" | "m";
+            age?: number;
+            /** @description Où la personne a été vue pour la dernière fois, en clair. */
+            lastSeen?: string;
+            /** @description Ce qui aide à la reconnaître : vêtement, cicatrice, téléphone porté. */
+            marks?: string;
         };
         /** @description Un article de parc avec ce qui en est engagé. */
         StockEntry: {
@@ -10539,6 +11027,79 @@ export interface components {
             contaminated: number;
             missing: number;
             total: number;
+        };
+        /** @description Une trace d'une personne ou d'une famille dans les registres d'IRIS. */
+        Trace: {
+            /** @description Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`. */
+            key: string;
+            /** @enum {string} */
+            source: "field" | "hospital" | "morgue" | "shelter";
+            /** @enum {string} */
+            state: "dead" | "injured" | "left" | "missing" | "sheltered";
+            /** @description Le nom tel que le registre l'écrit. */
+            name: string;
+            /** @description L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair. */
+            place: {
+                id?: string;
+                name: string;
+            };
+            /** @description Une famille partie de l'abri : où elle allait. */
+            to?: {
+                /** @enum {string} */
+                kind: "home" | "hospital" | "other" | "relatives" | "shelter";
+                name?: string;
+            };
+            incidentId?: string;
+            /** @description Une famille : combien de personnes. */
+            people?: number;
+            age?: number;
+            /** @enum {string} */
+            sex?: "f" | "m" | "unknown";
+            /** @description Un mort : son identité est signée par une autorité. */
+            signed?: boolean;
+            /** @description Un militaire : son unité et le PC FAR suivent aussi sa famille. */
+            military?: boolean;
+            /** @description Le numéro du dossier, pour la morgue et l'hôpital. */
+            reference?: string;
+            /** @description Dernier changement (ISO 8601). */
+            at: string;
+        };
+        TraceHit: {
+            /** @enum {string} */
+            closeness: "exact" | "family" | "near";
+            /** @description Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`. */
+            key: string;
+            /** @enum {string} */
+            source: "field" | "hospital" | "morgue" | "shelter";
+            /** @enum {string} */
+            state: "dead" | "injured" | "left" | "missing" | "sheltered";
+            /** @description Le nom tel que le registre l'écrit. */
+            name: string;
+            /** @description L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair. */
+            place: {
+                id?: string;
+                name: string;
+            };
+            /** @description Une famille partie de l'abri : où elle allait. */
+            to?: {
+                /** @enum {string} */
+                kind: "home" | "hospital" | "other" | "relatives" | "shelter";
+                name?: string;
+            };
+            incidentId?: string;
+            /** @description Une famille : combien de personnes. */
+            people?: number;
+            age?: number;
+            /** @enum {string} */
+            sex?: "f" | "m" | "unknown";
+            /** @description Un mort : son identité est signée par une autorité. */
+            signed?: boolean;
+            /** @description Un militaire : son unité et le PC FAR suivent aussi sa famille. */
+            military?: boolean;
+            /** @description Le numéro du dossier, pour la morgue et l'hôpital. */
+            reference?: string;
+            /** @description Dernier changement (ISO 8601). */
+            at: string;
         };
         /** @description Un aéronef inscrit à la surveillance par un opérateur. */
         TrackedAircraft: {
@@ -10844,12 +11405,12 @@ export interface components {
             bed?: components["schemas"]["BedRequest"];
             /** @description Où elle est évacuée ou admise ; vide tant qu'elle est sur site. */
             destination: string;
+            stage: components["schemas"]["TriageStage"];
             /** @description Numéro de l'étiquette accrochée sur la victime (unique). */
             tag: string;
             color: components["schemas"]["TriageColor"];
             /** @description Le point de tri où la victime a été enregistrée. */
             pointId: string;
-            stage: components["schemas"]["TriageStage"];
             /** @description Le service dont elle a besoin (clé des spécialités de soins). */
             specialty?: string;
             /** @description Les établissements qui ont refusé, du plus ancien au plus récent. */
@@ -18272,6 +18833,302 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlansRegisterView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HouseholdsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_arrive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewHouseholdDto"];
+            };
+        };
+        responses: {
+            /** @description HouseholdsView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeHouseholdDto"];
+            };
+        };
+        responses: {
+            /** @description HouseholdsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    HouseholdsController_depart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartureDto"];
+            };
+        };
+        responses: {
+            /** @description HouseholdsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdsView"];
+                };
+            };
+        };
+    };
+    RelativesController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRelativeRequestDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SoughtDto"];
+            };
+        };
+        responses: {
+            /** @description Liste de TraceHit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceHit"][];
+                };
+            };
+        };
+    };
+    RelativesController_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseRelativeRequestDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_verdict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TraceVerdictDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_call: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyCallDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseRelativeRequestDto"];
+            };
+        };
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
+                };
+            };
+        };
+    };
+    RelativesController_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RelativesBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesBoardView"];
                 };
             };
         };

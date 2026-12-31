@@ -59,6 +59,7 @@ export const LEGACY_FEATURES = [
   "field_deployment", // Déployer un hôpital de campagne
   "morgue_deployment", // Déployer une morgue mobile
   "identities", // Lire les noms des blessés et des morts
+  "relatives",  // Recherche d'un proche
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -117,6 +118,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   field_deployment: "Déploiement d'un hôpital de campagne",
   morgue_deployment: "Déploiement d'une morgue mobile",
   identities: "Noms des blessés et des morts",
+  relatives: "Recherche d'un proche",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
@@ -393,6 +395,9 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V,
     ...a(V, HAUT, ["far_chef", "far_operations", "pct_chef", "pct_operations", "interieur", "wali", "pco_secretariat", "pco_operations"]),
   },
+  // Une famille cherche quelqu'un : l'équipe chargée des Actions sociales inscrit
+  // sa demande, cherche et la rappelle (réponse 74, ADR 0051).
+  relatives: { admin: V, pct_chef: V, pct_operations: AMV },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
   // d'un hôpital de campagne.
   triage: {
@@ -652,6 +657,10 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-pco_logistique-assignments", role: "pco_logistique", feature: "assignments" },
   { id: "2026-12-31-pco_logistique-equipment", role: "pco_logistique", feature: "equipment" },
   { id: "2026-12-31-pco_secretariat-assignments", role: "pco_secretariat", feature: "assignments" },
+  // Recherche d'un proche (ADR 0051).
+  { id: "2026-12-31-admin-relatives", role: "admin", feature: "relatives" },
+  { id: "2026-12-31-pct_chef-relatives", role: "pct_chef", feature: "relatives" },
+  { id: "2026-12-31-pct_operations-relatives", role: "pct_operations", feature: "relatives" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

@@ -60,6 +60,8 @@ export interface RealtimeSlice {
   rtTyping: Record<string, TypingSignal>;
   /** Monte à chaque changement qui touche la chaîne de prise en charge : une vue ouverte se relit. */
   careTurn: number;
+  /** Avance quand une famille d'un abri ou une recherche de proche change : les écrans qui les montrent relisent. */
+  familiesTurn: number;
   // --- temps réel (lot COMMS) ---
   /** Ouvre le flux. Idempotent : appelée à chaque montage de la coquille. */
   rtConnect: () => void;
@@ -89,6 +91,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
   rtTyping: {},
   rtActiveChannel: null,
   careTurn: 0,
+  familiesTurn: 0,
   // --- temps réel (lot COMMS) ------------------------------------------------
   rtConnect: () => {
     // Un seul flux par onglet : rappeler `rtConnect` ne doit pas en ouvrir un
@@ -226,6 +229,10 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           // (délais d'évacuation, issues du triage) se relit aussi.
           if (get().triageBoard) void get().loadTriage();
           if (get().analytics) get().reloadAnalytics();
+          return;
+        }
+        if (e.kind === "families") {
+          set((x) => ({ familiesTurn: x.familiesTurn + 1 }));
           return;
         }
         if (e.kind === "ics") {

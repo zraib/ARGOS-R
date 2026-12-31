@@ -427,6 +427,28 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/plans/{id}/activation` | `orsec:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
 | `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché |
 
+## shelters
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/shelters/{id}/families` | `shelters:view` | Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri |
+| `POST` | `/api/shelters/{id}/families` | `shelters:update` | Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri |
+| `PATCH` | `/api/shelters/{id}/families/{fid}` | `shelters:update` | Corriger la fiche d'une famille présente ; le nombre d'hébergés suit |
+| `POST` | `/api/shelters/{id}/families/{fid}/departure` | `shelters:update` | Enregistrer le départ d'une famille, et où elle va |
+
+## relatives
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/relatives` | `relatives:view` | Les familles qui cherchent quelqu'un, et ce que les registres proposent |
+| `POST` | `/api/relatives` | `relatives:create` | Inscrire la demande d'une famille : qui appelle, qui elle cherche |
+| `PATCH` | `/api/relatives/{id}` | `relatives:update` | Corriger qui rappeler ou qui l'on cherche ; la recherche repart |
+| `POST` | `/api/relatives/{id}/call` | `relatives:update` | Noter un appel à la famille |
+| `POST` | `/api/relatives/{id}/close` | `relatives:update` | Fermer sans rappel : la famille l'a retrouvée, elle renonce, ou c'était une erreur |
+| `POST` | `/api/relatives/{id}/reopen` | `relatives:update` | Rouvrir une demande fermée |
+| `POST` | `/api/relatives/{id}/verdict` | `relatives:update` | Dire si une trace proposée est la personne cherchée |
+| `POST` | `/api/relatives/search` | `relatives:create` | Chercher sans rien inscrire (audité) : le nom part dans le corps de la requête, jamais dans l'adresse |
+
 ## ics
 
 | Méthode | Route | Accès | Rôle |
@@ -497,7 +519,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-235 chemins · 311 opérations · 30 groupes.
+245 chemins · 323 opérations · 32 groupes.
 
 ## Modifier le contrat
 

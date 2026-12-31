@@ -11215,6 +11215,521 @@
         ]
       }
     },
+    "/api/shelters/{id}/families": {
+      "get": {
+        "description": "Sans `identities:view`, et hors de ceux qui tiennent l'abri, les noms ne sont pas servis (`namesHidden`).",
+        "operationId": "HouseholdsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HouseholdsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Le registre des familles d'un abri : présentes, parties, annoncées par un autre abri",
+        "tags": [
+          "shelters"
+        ]
+      },
+      "post": {
+        "description": "Le nombre d'hébergés de l'abri suit, sauf pour une famille déjà comptée. 409 s'il ne reste pas assez de places.",
+        "operationId": "HouseholdsController_arrive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewHouseholdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "HouseholdsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire une famille qui arrive, déjà hébergée, ou annoncée par un autre abri",
+        "tags": [
+          "shelters"
+        ]
+      }
+    },
+    "/api/shelters/{id}/families/{fid}": {
+      "patch": {
+        "operationId": "HouseholdsController_change",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeHouseholdDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HouseholdsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Corriger la fiche d'une famille présente ; le nombre d'hébergés suit",
+        "tags": [
+          "shelters"
+        ]
+      }
+    },
+    "/api/shelters/{id}/families/{fid}/departure": {
+      "post": {
+        "description": "Vers un autre abri, elle y est annoncée et n'y compte qu'une fois reçue.",
+        "operationId": "HouseholdsController_depart",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HouseholdsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer le départ d'une famille, et où elle va",
+        "tags": [
+          "shelters"
+        ]
+      }
+    },
+    "/api/relatives": {
+      "get": {
+        "description": "Pour chaque demande ouverte, `hits` : les familles des abris, les blessés, les disparus et les corps dont le nom ressemble. `match.conclusive` dit si l'on sait ce que la personne est devenue.",
+        "operationId": "RelativesController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "RelativesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelativesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les familles qui cherchent quelqu'un, et ce que les registres proposent",
+        "tags": [
+          "relatives"
+        ]
+      },
+      "post": {
+        "operationId": "RelativesController_ask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRelativeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "RelativesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelativesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inscrire la demande d'une famille : qui appelle, qui elle cherche",
+        "tags": [
+          "relatives"
+        ]
+      }
+    },
+    "/api/relatives/search": {
+      "post": {
+        "operationId": "RelativesController_search",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoughtDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Liste de TraceHit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TraceHit"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chercher sans rien inscrire (audité) : le nom part dans le corps de la requête, jamais dans l'adresse",
+        "tags": [
+          "relatives"
+        ]
+      }
+    },
+    "/api/relatives/{id}": {
+      "patch": {
+        "operationId": "RelativesController_revise",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseRelativeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "RelativesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelativesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Corriger qui rappeler ou qui l'on cherche ; la recherche repart",
+        "tags": [
+          "relatives"
+        ]
+      }
+    },
+    "/api/relatives/{id}/verdict": {
+      "post": {
+        "operationId": "RelativesController_verdict",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TraceVerdictDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "RelativesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelativesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dire si une trace proposée est la personne cherchée",
+        "tags": [
+          "relatives"
+        ]
+      }
+    },
+    "/api/relatives/{id}/call": {
+      "post": {
+        "description": "Jointe, la famille est informée et la demande se ferme. Pour une disparue, ou un mort dont l'identité n'est pas signée, l'appel est noté et la demande reste ouverte.",
+        "operationId": "RelativesController_call",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilyCallDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "RelativesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelativesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Noter un appel à la famille",
+        "tags": [
+          "relatives"
+        ]
+      }
+    },
+    "/api/relatives/{id}/close": {
+      "post": {
+        "operationId": "RelativesController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseRelativeRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "RelativesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelativesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fermer sans rappel : la famille l'a retrouvée, elle renonce, ou c'était une erreur",
+        "tags": [
+          "relatives"
+        ]
+      }
+    },
+    "/api/relatives/{id}/reopen": {
+      "post": {
+        "operationId": "RelativesController_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RelativesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelativesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rouvrir une demande fermée",
+        "tags": [
+          "relatives"
+        ]
+      }
+    },
     "/api/ics": {
       "get": {
         "operationId": "IcsController_board",
@@ -12919,6 +13434,7 @@
               "field_deployment",
               "morgue_deployment",
               "identities",
+              "relatives",
               "triage",
               "ics",
               "damage",
@@ -17003,6 +17519,274 @@
           "active"
         ]
       },
+      "NewHouseholdDto": {
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom du chef de famille"
+          },
+          "people": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 40,
+            "description": "Nombre de personnes, chef de famille compris"
+          },
+          "needs": {
+            "type": "array",
+            "description": "Besoins particuliers",
+            "items": {
+              "type": "string",
+              "enum": [
+                "infant",
+                "pregnancy",
+                "reduced_mobility",
+                "treatment",
+                "elderly",
+                "minor_alone",
+                "psychological"
+              ]
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "alreadyCounted": {
+            "type": "boolean",
+            "description": "true : la famille est déjà comptée parmi les hébergés, le nombre de l'abri ne bouge pas."
+          },
+          "fromId": {
+            "type": "string",
+            "example": "FA-0014",
+            "description": "Une famille annoncée par un autre abri (`announced`) : sa fiche de départ."
+          }
+        },
+        "required": [
+          "head",
+          "people"
+        ]
+      },
+      "ChangeHouseholdDto": {
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Nom du chef de famille"
+          },
+          "people": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 40,
+            "description": "Nombre de personnes, chef de famille compris"
+          },
+          "needs": {
+            "type": "array",
+            "description": "Besoins particuliers",
+            "items": {
+              "type": "string",
+              "enum": [
+                "infant",
+                "pregnancy",
+                "reduced_mobility",
+                "treatment",
+                "elderly",
+                "minor_alone",
+                "psychological"
+              ]
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Remarque ; vide pour l'effacer"
+          }
+        }
+      },
+      "DepartureDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "enum": [
+              "home",
+              "relatives",
+              "shelter",
+              "hospital",
+              "other"
+            ],
+            "description": "home : chez elle · relatives : chez des proches · shelter : un autre abri · hospital : un hôpital · other : ailleurs"
+          },
+          "shelterId": {
+            "type": "string",
+            "example": "AB-03",
+            "description": "L'abri qui la reçoit, pour `shelter`."
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Où, en clair ; exigé pour `hospital` et `other`."
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "SoughtDto": {
+        "type": "object",
+        "properties": {
+          "lastName": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "m",
+              "f"
+            ]
+          },
+          "age": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "lastSeen": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Où elle a été vue pour la dernière fois"
+          },
+          "marks": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Ce qui aide à la reconnaître"
+          }
+        },
+        "required": [
+          "lastName"
+        ]
+      },
+      "CallerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "Le numéro où rappeler la famille"
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Lien avec la personne cherchée"
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "NewRelativeRequestDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "example": "INC-2616",
+            "description": "L'opération, parmi `opensFor`"
+          },
+          "caller": {
+            "$ref": "#/components/schemas/CallerDto"
+          },
+          "sought": {
+            "$ref": "#/components/schemas/SoughtDto"
+          }
+        },
+        "required": [
+          "incidentId",
+          "caller",
+          "sought"
+        ]
+      },
+      "ReviseRelativeRequestDto": {
+        "type": "object",
+        "properties": {
+          "caller": {
+            "$ref": "#/components/schemas/CallerDto"
+          },
+          "sought": {
+            "$ref": "#/components/schemas/SoughtDto"
+          }
+        }
+      },
+      "TraceVerdictDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "victim:VIC-12",
+            "description": "La trace proposée (`hits[].key`)"
+          },
+          "same": {
+            "type": "boolean",
+            "description": "true : c'est elle ; false : ce n'est pas elle, la trace ne revient plus."
+          }
+        },
+        "required": [
+          "key",
+          "same"
+        ]
+      },
+      "FamilyCallDto": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "reached",
+              "no_answer"
+            ],
+            "description": "reached : la famille a répondu · no_answer : sans réponse"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Ce qui a été dit"
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "CloseRelativeRequestDto": {
+        "type": "object",
+        "properties": {
+          "how": {
+            "type": "string",
+            "enum": [
+              "found_by_family",
+              "withdrawn",
+              "mistake"
+            ],
+            "description": "found_by_family : la famille l'a retrouvée · withdrawn : elle renonce · mistake : inscrite par erreur"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "how"
+        ]
+      },
       "NewIcsFormDto": {
         "type": "object",
         "properties": {
@@ -18668,6 +19452,131 @@
           "triageOutcomes"
         ]
       },
+      "AnnouncedView": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "L'abri qu'elle a quitté."
+          },
+          "head": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "left": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "home",
+                      "hospital",
+                      "other",
+                      "relatives",
+                      "shelter"
+                    ]
+                  },
+                  "shelterId": {
+                    "type": "string",
+                    "description": "L'abri de destination, si c'en est un."
+                  },
+                  "place": {
+                    "type": "string",
+                    "description": "En clair : une adresse, un hôpital, un lieu."
+                  },
+                  "receivedAs": {
+                    "type": "string",
+                    "description": "La fiche ouverte à l'arrivée dans l'abri de destination."
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "byName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at",
+                  "to",
+                  "by",
+                  "byName"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "shelterName": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "namesHidden": {
+            "type": "boolean"
+          },
+          "people": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string",
+            "description": "« FA-<n> », attribué par le serveur."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "arrivedAt": {
+            "type": "string",
+            "description": "ISO 8601."
+          },
+          "shelterId": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "elderly",
+                "infant",
+                "minor_alone",
+                "pregnancy",
+                "psychological",
+                "reduced_mobility",
+                "treatment"
+              ]
+            }
+          },
+          "fromId": {
+            "type": "string",
+            "description": "L'abri d'où elle vient, si elle y était inscrite."
+          }
+        },
+        "required": [
+          "from",
+          "people",
+          "id",
+          "by",
+          "byName",
+          "updatedAt",
+          "arrivedAt",
+          "shelterId",
+          "needs"
+        ]
+      },
       "Arrival": {
         "description": "L'arrivée d'une unité sur zone, confirmée par le PC tactique (réponse 58).",
         "type": "object",
@@ -19501,6 +20410,25 @@
           "kind",
           "id",
           "nom"
+        ]
+      },
+      "Caller": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "description": "Lien avec la personne cherchée, en clair."
+          }
+        },
+        "required": [
+          "name",
+          "phone"
         ]
       },
       "CapacityHistoryView": {
@@ -22734,6 +23662,130 @@
           "persistence"
         ]
       },
+      "HitView": {
+        "type": "object",
+        "properties": {
+          "newSince": {
+            "type": "string",
+            "description": "Apparue après l'inscription de la demande (ISO 8601)."
+          },
+          "closeness": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "family",
+              "near"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "field",
+              "hospital",
+              "morgue",
+              "shelter"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "dead",
+              "injured",
+              "left",
+              "missing",
+              "sheltered"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Le nom tel que le registre l'écrit."
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "description": "L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair."
+          },
+          "to": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "hospital",
+                  "other",
+                  "relatives",
+                  "shelter"
+                ]
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "description": "Une famille partie de l'abri : où elle allait."
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "people": {
+            "type": "number",
+            "description": "Une famille : combien de personnes."
+          },
+          "age": {
+            "type": "number"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "f",
+              "m",
+              "unknown"
+            ]
+          },
+          "signed": {
+            "type": "boolean",
+            "description": "Un mort : son identité est signée par une autorité."
+          },
+          "military": {
+            "type": "boolean",
+            "description": "Un militaire : son unité et le PC FAR suivent aussi sa famille."
+          },
+          "reference": {
+            "type": "string",
+            "description": "Le numéro du dossier, pour la morgue et l'hôpital."
+          },
+          "at": {
+            "type": "string",
+            "description": "Dernier changement (ISO 8601)."
+          }
+        },
+        "required": [
+          "closeness",
+          "key",
+          "source",
+          "state",
+          "name",
+          "place",
+          "at"
+        ]
+      },
       "HolderFacts": {
         "description": "Une entité de la station : de quoi la nommer et la situer.",
         "type": "object",
@@ -23006,6 +24058,172 @@
           "ll",
           "poids",
           "nIncidents"
+        ]
+      },
+      "HouseholdView": {
+        "description": "Une famille telle que l'écran la reçoit ; sans le nom ni la remarque pour qui ne les lit pas.",
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "left": {
+            "allOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "home",
+                      "hospital",
+                      "other",
+                      "relatives",
+                      "shelter"
+                    ]
+                  },
+                  "shelterId": {
+                    "type": "string",
+                    "description": "L'abri de destination, si c'en est un."
+                  },
+                  "place": {
+                    "type": "string",
+                    "description": "En clair : une adresse, un hôpital, un lieu."
+                  },
+                  "receivedAs": {
+                    "type": "string",
+                    "description": "La fiche ouverte à l'arrivée dans l'abri de destination."
+                  },
+                  "by": {
+                    "type": "string"
+                  },
+                  "byName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at",
+                  "to",
+                  "by",
+                  "byName"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "shelterName": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "namesHidden": {
+            "type": "boolean"
+          },
+          "people": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string",
+            "description": "« FA-<n> », attribué par le serveur."
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "arrivedAt": {
+            "type": "string",
+            "description": "ISO 8601."
+          },
+          "shelterId": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "elderly",
+                "infant",
+                "minor_alone",
+                "pregnancy",
+                "psychological",
+                "reduced_mobility",
+                "treatment"
+              ]
+            }
+          },
+          "fromId": {
+            "type": "string",
+            "description": "L'abri d'où elle vient, si elle y était inscrite."
+          }
+        },
+        "required": [
+          "people",
+          "id",
+          "by",
+          "byName",
+          "updatedAt",
+          "arrivedAt",
+          "shelterId",
+          "needs"
+        ]
+      },
+      "HouseholdsView": {
+        "type": "object",
+        "properties": {
+          "shelterId": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "occupants": {
+            "type": "number",
+            "description": "Le nombre d'hébergés que porte la fiche de l'abri."
+          },
+          "registered": {
+            "type": "number",
+            "description": "Les personnes inscrites par famille, présentes."
+          },
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HouseholdView"
+            },
+            "description": "Les familles présentes, puis celles qui sont parties."
+          },
+          "announced": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncedView"
+            },
+            "description": "Parties d'un autre abri pour celui-ci, à recevoir."
+          },
+          "canKeep": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "shelterId",
+          "capacity",
+          "occupants",
+          "registered",
+          "families",
+          "announced",
+          "canKeep"
         ]
       },
       "IceServer": {
@@ -26244,6 +27462,9 @@
           },
           {
             "$ref": "#/components/schemas/AlertLevelNotice"
+          },
+          {
+            "$ref": "#/components/schemas/RelativeNotice"
           }
         ]
       },
@@ -27025,6 +28246,11 @@
           "plans:delete",
           "plans:update",
           "plans:view",
+          "relatives:archive",
+          "relatives:create",
+          "relatives:delete",
+          "relatives:update",
+          "relatives:view",
           "reports:archive",
           "reports:create",
           "reports:delete",
@@ -28091,6 +29317,250 @@
           "cities"
         ]
       },
+      "RelativeNotice": {
+        "description": "La recherche d'un proche : une nouvelle piste, ou ce qu'est devenue la personne reconnue (ADR 0051).",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "relative"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "hit",
+              "outcome"
+            ]
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "sought": {
+            "type": "string",
+            "description": "La personne cherchée."
+          },
+          "place": {
+            "type": "string",
+            "description": "Où la piste mène : un abri, un hôpital, une morgue, un lieu."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "dead",
+              "injured",
+              "left",
+              "missing",
+              "sheltered"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          }
+        },
+        "required": [
+          "kind",
+          "step",
+          "requestId",
+          "incidentId",
+          "sought",
+          "place",
+          "state",
+          "id",
+          "at"
+        ]
+      },
+      "RelativeRequestView": {
+        "type": "object",
+        "properties": {
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HitView"
+            },
+            "description": "Ce que les registres proposent aujourd'hui, le plus proche d'abord ; vide une fois la demande fermée."
+          },
+          "match": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "trace": {
+                    "$ref": "#/components/schemas/Trace"
+                  },
+                  "at": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "trace",
+                  "at"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "conclusive": {
+                    "type": "boolean",
+                    "description": "Sait-on ce qu'elle est devenue ? Non pour une disparue, ni pour un mort dont l'identité n'est pas signée."
+                  },
+                  "lost": {
+                    "type": "boolean",
+                    "description": "Le registre ne la porte plus : ce qu'on lit est ce qui avait été reconnu."
+                  }
+                },
+                "required": [
+                  "conclusive"
+                ]
+              }
+            ],
+            "description": "La personne reconnue, telle que les registres la connaissent maintenant."
+          },
+          "id": {
+            "type": "string",
+            "description": "« RP-<n> », attribué par le serveur."
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          },
+          "closed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "how": {
+                    "type": "string",
+                    "enum": [
+                      "found_by_family",
+                      "informed",
+                      "mistake",
+                      "withdrawn"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at",
+                  "how"
+                ]
+              }
+            ]
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "caller": {
+            "$ref": "#/components/schemas/Caller"
+          },
+          "sought": {
+            "$ref": "#/components/schemas/Sought"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/RequestStage"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Signature"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "string",
+                      "enum": [
+                        "no_answer",
+                        "reached"
+                      ]
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "result"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "hits",
+          "id",
+          "at",
+          "incidentId",
+          "by",
+          "byName",
+          "updatedAt",
+          "caller",
+          "sought",
+          "stage",
+          "calls"
+        ]
+      },
+      "RelativesBoardView": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelativeRequestView"
+            },
+            "description": "Les demandes ouvertes d'abord, puis les fermées ; la plus récente en tête."
+          },
+          "opensFor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Les opérations pour lesquelles ce compte inscrit une demande."
+          },
+          "canKeep": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "requests",
+          "opensFor",
+          "canKeep"
+        ]
+      },
       "Report": {
         "type": "object",
         "properties": {
@@ -28131,6 +29601,14 @@
         "enum": [
           "draft",
           "published"
+        ]
+      },
+      "RequestStage": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "located",
+          "searching"
         ]
       },
       "Responsible": {
@@ -29352,6 +30830,21 @@
           "canDecide"
         ]
       },
+      "Signature": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "byName"
+        ]
+      },
       "SiteRef": {
         "type": "object",
         "properties": {
@@ -29795,6 +31288,38 @@
           "redirection",
           "flux6h",
           "stockCritique"
+        ]
+      },
+      "Sought": {
+        "type": "object",
+        "properties": {
+          "lastName": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "f",
+              "m"
+            ]
+          },
+          "age": {
+            "type": "number"
+          },
+          "lastSeen": {
+            "type": "string",
+            "description": "Où la personne a été vue pour la dernière fois, en clair."
+          },
+          "marks": {
+            "type": "string",
+            "description": "Ce qui aide à la reconnaître : vêtement, cicatrice, téléphone porté."
+          }
+        },
+        "required": [
+          "lastName"
         ]
       },
       "StockEntry": {
@@ -30407,6 +31932,238 @@
           "contaminated",
           "missing",
           "total"
+        ]
+      },
+      "Trace": {
+        "description": "Une trace d'une personne ou d'une famille dans les registres d'IRIS.",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "field",
+              "hospital",
+              "morgue",
+              "shelter"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "dead",
+              "injured",
+              "left",
+              "missing",
+              "sheltered"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Le nom tel que le registre l'écrit."
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "description": "L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair."
+          },
+          "to": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "hospital",
+                  "other",
+                  "relatives",
+                  "shelter"
+                ]
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "description": "Une famille partie de l'abri : où elle allait."
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "people": {
+            "type": "number",
+            "description": "Une famille : combien de personnes."
+          },
+          "age": {
+            "type": "number"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "f",
+              "m",
+              "unknown"
+            ]
+          },
+          "signed": {
+            "type": "boolean",
+            "description": "Un mort : son identité est signée par une autorité."
+          },
+          "military": {
+            "type": "boolean",
+            "description": "Un militaire : son unité et le PC FAR suivent aussi sa famille."
+          },
+          "reference": {
+            "type": "string",
+            "description": "Le numéro du dossier, pour la morgue et l'hôpital."
+          },
+          "at": {
+            "type": "string",
+            "description": "Dernier changement (ISO 8601)."
+          }
+        },
+        "required": [
+          "key",
+          "source",
+          "state",
+          "name",
+          "place",
+          "at"
+        ]
+      },
+      "TraceHit": {
+        "type": "object",
+        "properties": {
+          "closeness": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "family",
+              "near"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "field",
+              "hospital",
+              "morgue",
+              "shelter"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "dead",
+              "injured",
+              "left",
+              "missing",
+              "sheltered"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Le nom tel que le registre l'écrit."
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "description": "L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair."
+          },
+          "to": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "hospital",
+                  "other",
+                  "relatives",
+                  "shelter"
+                ]
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "description": "Une famille partie de l'abri : où elle allait."
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "people": {
+            "type": "number",
+            "description": "Une famille : combien de personnes."
+          },
+          "age": {
+            "type": "number"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "f",
+              "m",
+              "unknown"
+            ]
+          },
+          "signed": {
+            "type": "boolean",
+            "description": "Un mort : son identité est signée par une autorité."
+          },
+          "military": {
+            "type": "boolean",
+            "description": "Un militaire : son unité et le PC FAR suivent aussi sa famille."
+          },
+          "reference": {
+            "type": "string",
+            "description": "Le numéro du dossier, pour la morgue et l'hôpital."
+          },
+          "at": {
+            "type": "string",
+            "description": "Dernier changement (ISO 8601)."
+          }
+        },
+        "required": [
+          "closeness",
+          "key",
+          "source",
+          "state",
+          "name",
+          "place",
+          "at"
         ]
       },
       "TrackedAircraft": {
@@ -31221,6 +32978,9 @@
             "type": "string",
             "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
           },
+          "stage": {
+            "$ref": "#/components/schemas/TriageStage"
+          },
           "tag": {
             "type": "string",
             "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
@@ -31231,9 +32991,6 @@
           "pointId": {
             "type": "string",
             "description": "Le point de tri où la victime a été enregistrée."
-          },
-          "stage": {
-            "$ref": "#/components/schemas/TriageStage"
           },
           "specialty": {
             "type": "string",
@@ -31262,10 +33019,10 @@
           "note",
           "updatedAt",
           "destination",
+          "stage",
           "tag",
           "color",
           "pointId",
-          "stage",
           "triagedAt"
         ]
       },

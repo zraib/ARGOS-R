@@ -1827,10 +1827,22 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return this.shelters.find((s) => s.id === id);
   }
 
+  /** Les personnes inscrites par famille dans un abri (module des familles, ADR 0051). */
+  private shelterCensus: (shelterId: string) => number = () => 0;
+
+  registerShelterCensus(fn: (shelterId: string) => number): void {
+    this.shelterCensus = fn;
+  }
+
   /** Mise à jour d'un abri par son responsable (cantonnement : ScopeGuard). */
   updateShelter(id: string, patch: Partial<Omit<Shelter, "id">>): Shelter | undefined {
     const sh = this.shelters.find((x) => x.id === id);
     if (!sh) return undefined;
+    // On ne déclare pas moins d'hébergés, ni moins de places, qu'il n'y a de personnes inscrites.
+    const inscrits = this.shelterCensus(id);
+    if ((patch.occupants ?? inscrits) < inscrits) throw new ConflictException(`${inscrits} personnes sont inscrites par famille dans cet abri. Enregistrez d'abord le départ de celles qui sont parties.`);
+    const places = sh.kind === "tentes" && (patch.tents !== undefined || patch.perTent !== undefined) ? (patch.tents ?? sh.tents ?? 0) * (patch.perTent ?? sh.perTent ?? 0) : patch.capacity;
+    if ((places ?? inscrits) < inscrits) throw new ConflictException(`${inscrits} personnes sont inscrites par famille dans cet abri : sa capacité ne peut pas être plus basse.`);
     // Le rattachement à un incident se lit à part : vide le détache, un
     // identifiant doit exister (ADR 0036). Vérifié AVANT toute écriture.
     const { incidentId: rattache, incidentElsewhere: _tu, ...rest } = patch;

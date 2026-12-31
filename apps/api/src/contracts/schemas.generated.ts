@@ -1138,6 +1138,131 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "triageOutcomes"
     ]
   },
+  "AnnouncedView": {
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string",
+        "description": "L'abri qu'elle a quitté."
+      },
+      "head": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "left": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "hospital",
+                  "other",
+                  "relatives",
+                  "shelter"
+                ]
+              },
+              "shelterId": {
+                "type": "string",
+                "description": "L'abri de destination, si c'en est un."
+              },
+              "place": {
+                "type": "string",
+                "description": "En clair : une adresse, un hôpital, un lieu."
+              },
+              "receivedAs": {
+                "type": "string",
+                "description": "La fiche ouverte à l'arrivée dans l'abri de destination."
+              },
+              "by": {
+                "type": "string"
+              },
+              "byName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "to",
+              "by",
+              "byName"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shelterName": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "namesHidden": {
+        "type": "boolean"
+      },
+      "people": {
+        "type": "number"
+      },
+      "id": {
+        "type": "string",
+        "description": "« FA-<n> », attribué par le serveur."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "arrivedAt": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "shelterId": {
+        "type": "string"
+      },
+      "needs": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "elderly",
+            "infant",
+            "minor_alone",
+            "pregnancy",
+            "psychological",
+            "reduced_mobility",
+            "treatment"
+          ]
+        }
+      },
+      "fromId": {
+        "type": "string",
+        "description": "L'abri d'où elle vient, si elle y était inscrite."
+      }
+    },
+    "required": [
+      "from",
+      "people",
+      "id",
+      "by",
+      "byName",
+      "updatedAt",
+      "arrivedAt",
+      "shelterId",
+      "needs"
+    ]
+  },
   "Arrival": {
     "description": "L'arrivée d'une unité sur zone, confirmée par le PC tactique (réponse 58).",
     "type": "object",
@@ -1971,6 +2096,25 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "kind",
       "id",
       "nom"
+    ]
+  },
+  "Caller": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "phone": {
+        "type": "string"
+      },
+      "link": {
+        "type": "string",
+        "description": "Lien avec la personne cherchée, en clair."
+      }
+    },
+    "required": [
+      "name",
+      "phone"
     ]
   },
   "CapacityHistoryView": {
@@ -5204,6 +5348,130 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "persistence"
     ]
   },
+  "HitView": {
+    "type": "object",
+    "properties": {
+      "newSince": {
+        "type": "string",
+        "description": "Apparue après l'inscription de la demande (ISO 8601)."
+      },
+      "closeness": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "family",
+          "near"
+        ]
+      },
+      "key": {
+        "type": "string",
+        "description": "Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`."
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "field",
+          "hospital",
+          "morgue",
+          "shelter"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "dead",
+          "injured",
+          "left",
+          "missing",
+          "sheltered"
+        ]
+      },
+      "name": {
+        "type": "string",
+        "description": "Le nom tel que le registre l'écrit."
+      },
+      "place": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "description": "L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair."
+      },
+      "to": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "home",
+              "hospital",
+              "other",
+              "relatives",
+              "shelter"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "description": "Une famille partie de l'abri : où elle allait."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "people": {
+        "type": "number",
+        "description": "Une famille : combien de personnes."
+      },
+      "age": {
+        "type": "number"
+      },
+      "sex": {
+        "type": "string",
+        "enum": [
+          "f",
+          "m",
+          "unknown"
+        ]
+      },
+      "signed": {
+        "type": "boolean",
+        "description": "Un mort : son identité est signée par une autorité."
+      },
+      "military": {
+        "type": "boolean",
+        "description": "Un militaire : son unité et le PC FAR suivent aussi sa famille."
+      },
+      "reference": {
+        "type": "string",
+        "description": "Le numéro du dossier, pour la morgue et l'hôpital."
+      },
+      "at": {
+        "type": "string",
+        "description": "Dernier changement (ISO 8601)."
+      }
+    },
+    "required": [
+      "closeness",
+      "key",
+      "source",
+      "state",
+      "name",
+      "place",
+      "at"
+    ]
+  },
   "HolderFacts": {
     "description": "Une entité de la station : de quoi la nommer et la situer.",
     "type": "object",
@@ -5476,6 +5744,172 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ll",
       "poids",
       "nIncidents"
+    ]
+  },
+  "HouseholdView": {
+    "description": "Une famille telle que l'écran la reçoit ; sans le nom ni la remarque pour qui ne les lit pas.",
+    "type": "object",
+    "properties": {
+      "head": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "left": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "hospital",
+                  "other",
+                  "relatives",
+                  "shelter"
+                ]
+              },
+              "shelterId": {
+                "type": "string",
+                "description": "L'abri de destination, si c'en est un."
+              },
+              "place": {
+                "type": "string",
+                "description": "En clair : une adresse, un hôpital, un lieu."
+              },
+              "receivedAs": {
+                "type": "string",
+                "description": "La fiche ouverte à l'arrivée dans l'abri de destination."
+              },
+              "by": {
+                "type": "string"
+              },
+              "byName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "to",
+              "by",
+              "byName"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shelterName": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "namesHidden": {
+        "type": "boolean"
+      },
+      "people": {
+        "type": "number"
+      },
+      "id": {
+        "type": "string",
+        "description": "« FA-<n> », attribué par le serveur."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "arrivedAt": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "shelterId": {
+        "type": "string"
+      },
+      "needs": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "elderly",
+            "infant",
+            "minor_alone",
+            "pregnancy",
+            "psychological",
+            "reduced_mobility",
+            "treatment"
+          ]
+        }
+      },
+      "fromId": {
+        "type": "string",
+        "description": "L'abri d'où elle vient, si elle y était inscrite."
+      }
+    },
+    "required": [
+      "people",
+      "id",
+      "by",
+      "byName",
+      "updatedAt",
+      "arrivedAt",
+      "shelterId",
+      "needs"
+    ]
+  },
+  "HouseholdsView": {
+    "type": "object",
+    "properties": {
+      "shelterId": {
+        "type": "string"
+      },
+      "capacity": {
+        "type": "number"
+      },
+      "occupants": {
+        "type": "number",
+        "description": "Le nombre d'hébergés que porte la fiche de l'abri."
+      },
+      "registered": {
+        "type": "number",
+        "description": "Les personnes inscrites par famille, présentes."
+      },
+      "families": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HouseholdView"
+        },
+        "description": "Les familles présentes, puis celles qui sont parties."
+      },
+      "announced": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AnnouncedView"
+        },
+        "description": "Parties d'un autre abri pour celui-ci, à recevoir."
+      },
+      "canKeep": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "shelterId",
+      "capacity",
+      "occupants",
+      "registered",
+      "families",
+      "announced",
+      "canKeep"
     ]
   },
   "IceServer": {
@@ -8714,6 +9148,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/AlertLevelNotice"
+      },
+      {
+        "$ref": "#/components/schemas/RelativeNotice"
       }
     ]
   },
@@ -9495,6 +9932,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "plans:delete",
       "plans:update",
       "plans:view",
+      "relatives:archive",
+      "relatives:create",
+      "relatives:delete",
+      "relatives:update",
+      "relatives:view",
       "reports:archive",
       "reports:create",
       "reports:delete",
@@ -10561,6 +11003,250 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "cities"
     ]
   },
+  "RelativeNotice": {
+    "description": "La recherche d'un proche : une nouvelle piste, ou ce qu'est devenue la personne reconnue (ADR 0051).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "relative"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "hit",
+          "outcome"
+        ]
+      },
+      "requestId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "sought": {
+        "type": "string",
+        "description": "La personne cherchée."
+      },
+      "place": {
+        "type": "string",
+        "description": "Où la piste mène : un abri, un hôpital, une morgue, un lieu."
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "dead",
+          "injured",
+          "left",
+          "missing",
+          "sheltered"
+        ]
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "requestId",
+      "incidentId",
+      "sought",
+      "place",
+      "state",
+      "id",
+      "at"
+    ]
+  },
+  "RelativeRequestView": {
+    "type": "object",
+    "properties": {
+      "hits": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/HitView"
+        },
+        "description": "Ce que les registres proposent aujourd'hui, le plus proche d'abord ; vide une fois la demande fermée."
+      },
+      "match": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Signature"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "trace": {
+                "$ref": "#/components/schemas/Trace"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "trace",
+              "at"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "conclusive": {
+                "type": "boolean",
+                "description": "Sait-on ce qu'elle est devenue ? Non pour une disparue, ni pour un mort dont l'identité n'est pas signée."
+              },
+              "lost": {
+                "type": "boolean",
+                "description": "Le registre ne la porte plus : ce qu'on lit est ce qui avait été reconnu."
+              }
+            },
+            "required": [
+              "conclusive"
+            ]
+          }
+        ],
+        "description": "La personne reconnue, telle que les registres la connaissent maintenant."
+      },
+      "id": {
+        "type": "string",
+        "description": "« RP-<n> », attribué par le serveur."
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "closed": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Signature"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "how": {
+                "type": "string",
+                "enum": [
+                  "found_by_family",
+                  "informed",
+                  "mistake",
+                  "withdrawn"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "how"
+            ]
+          }
+        ]
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "caller": {
+        "$ref": "#/components/schemas/Caller"
+      },
+      "sought": {
+        "$ref": "#/components/schemas/Sought"
+      },
+      "stage": {
+        "$ref": "#/components/schemas/RequestStage"
+      },
+      "calls": {
+        "type": "array",
+        "items": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Signature"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "no_answer",
+                    "reached"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "result"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "hits",
+      "id",
+      "at",
+      "incidentId",
+      "by",
+      "byName",
+      "updatedAt",
+      "caller",
+      "sought",
+      "stage",
+      "calls"
+    ]
+  },
+  "RelativesBoardView": {
+    "type": "object",
+    "properties": {
+      "requests": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RelativeRequestView"
+        },
+        "description": "Les demandes ouvertes d'abord, puis les fermées ; la plus récente en tête."
+      },
+      "opensFor": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les opérations pour lesquelles ce compte inscrit une demande."
+      },
+      "canKeep": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "requests",
+      "opensFor",
+      "canKeep"
+    ]
+  },
   "Report": {
     "type": "object",
     "properties": {
@@ -10601,6 +11287,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "enum": [
       "draft",
       "published"
+    ]
+  },
+  "RequestStage": {
+    "type": "string",
+    "enum": [
+      "closed",
+      "located",
+      "searching"
     ]
   },
   "Responsible": {
@@ -11822,6 +12516,21 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canDecide"
     ]
   },
+  "Signature": {
+    "type": "object",
+    "properties": {
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "by",
+      "byName"
+    ]
+  },
   "SiteRef": {
     "type": "object",
     "properties": {
@@ -12265,6 +12974,38 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "redirection",
       "flux6h",
       "stockCritique"
+    ]
+  },
+  "Sought": {
+    "type": "object",
+    "properties": {
+      "lastName": {
+        "type": "string"
+      },
+      "firstName": {
+        "type": "string"
+      },
+      "sex": {
+        "type": "string",
+        "enum": [
+          "f",
+          "m"
+        ]
+      },
+      "age": {
+        "type": "number"
+      },
+      "lastSeen": {
+        "type": "string",
+        "description": "Où la personne a été vue pour la dernière fois, en clair."
+      },
+      "marks": {
+        "type": "string",
+        "description": "Ce qui aide à la reconnaître : vêtement, cicatrice, téléphone porté."
+      }
+    },
+    "required": [
+      "lastName"
     ]
   },
   "StockEntry": {
@@ -12877,6 +13618,238 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "contaminated",
       "missing",
       "total"
+    ]
+  },
+  "Trace": {
+    "description": "Une trace d'une personne ou d'une famille dans les registres d'IRIS.",
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`."
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "field",
+          "hospital",
+          "morgue",
+          "shelter"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "dead",
+          "injured",
+          "left",
+          "missing",
+          "sheltered"
+        ]
+      },
+      "name": {
+        "type": "string",
+        "description": "Le nom tel que le registre l'écrit."
+      },
+      "place": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "description": "L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair."
+      },
+      "to": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "home",
+              "hospital",
+              "other",
+              "relatives",
+              "shelter"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "description": "Une famille partie de l'abri : où elle allait."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "people": {
+        "type": "number",
+        "description": "Une famille : combien de personnes."
+      },
+      "age": {
+        "type": "number"
+      },
+      "sex": {
+        "type": "string",
+        "enum": [
+          "f",
+          "m",
+          "unknown"
+        ]
+      },
+      "signed": {
+        "type": "boolean",
+        "description": "Un mort : son identité est signée par une autorité."
+      },
+      "military": {
+        "type": "boolean",
+        "description": "Un militaire : son unité et le PC FAR suivent aussi sa famille."
+      },
+      "reference": {
+        "type": "string",
+        "description": "Le numéro du dossier, pour la morgue et l'hôpital."
+      },
+      "at": {
+        "type": "string",
+        "description": "Dernier changement (ISO 8601)."
+      }
+    },
+    "required": [
+      "key",
+      "source",
+      "state",
+      "name",
+      "place",
+      "at"
+    ]
+  },
+  "TraceHit": {
+    "type": "object",
+    "properties": {
+      "closeness": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "family",
+          "near"
+        ]
+      },
+      "key": {
+        "type": "string",
+        "description": "Stable d'une lecture à l'autre : `family:FA-12`, `victim:VIC-3`, `record:MR-4`."
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "field",
+          "hospital",
+          "morgue",
+          "shelter"
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "dead",
+          "injured",
+          "left",
+          "missing",
+          "sheltered"
+        ]
+      },
+      "name": {
+        "type": "string",
+        "description": "Le nom tel que le registre l'écrit."
+      },
+      "place": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "description": "L'abri, l'hôpital ou la morgue ; à défaut le lieu, en clair."
+      },
+      "to": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "home",
+              "hospital",
+              "other",
+              "relatives",
+              "shelter"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "description": "Une famille partie de l'abri : où elle allait."
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "people": {
+        "type": "number",
+        "description": "Une famille : combien de personnes."
+      },
+      "age": {
+        "type": "number"
+      },
+      "sex": {
+        "type": "string",
+        "enum": [
+          "f",
+          "m",
+          "unknown"
+        ]
+      },
+      "signed": {
+        "type": "boolean",
+        "description": "Un mort : son identité est signée par une autorité."
+      },
+      "military": {
+        "type": "boolean",
+        "description": "Un militaire : son unité et le PC FAR suivent aussi sa famille."
+      },
+      "reference": {
+        "type": "string",
+        "description": "Le numéro du dossier, pour la morgue et l'hôpital."
+      },
+      "at": {
+        "type": "string",
+        "description": "Dernier changement (ISO 8601)."
+      }
+    },
+    "required": [
+      "closeness",
+      "key",
+      "source",
+      "state",
+      "name",
+      "place",
+      "at"
     ]
   },
   "TrackedAircraft": {
@@ -13691,6 +14664,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
       },
+      "stage": {
+        "$ref": "#/components/schemas/TriageStage"
+      },
       "tag": {
         "type": "string",
         "description": "Numéro de l'étiquette accrochée sur la victime (unique)."
@@ -13701,9 +14677,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "pointId": {
         "type": "string",
         "description": "Le point de tri où la victime a été enregistrée."
-      },
-      "stage": {
-        "$ref": "#/components/schemas/TriageStage"
       },
       "specialty": {
         "type": "string",
@@ -13732,10 +14705,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "note",
       "updatedAt",
       "destination",
+      "stage",
       "tag",
       "color",
       "pointId",
-      "stage",
       "triagedAt"
     ]
   },

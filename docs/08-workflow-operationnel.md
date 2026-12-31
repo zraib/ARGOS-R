@@ -367,6 +367,19 @@ Le bilan s'affine depuis la page de l'incident : les nombres, puis les personnes
 Un militaire porte sa marque et compte dans les pertes militaires, jamais dans le bilan.
 Les comptes civils ne voient ni ce chiffre ni ces personnes. La synthèse au COIA le porte.
 
+### Les familles d'un abri, et la recherche d'un proche
+
+Le responsable d'un abri inscrit chaque famille : nom du chef de famille, nombre de personnes,
+besoins particuliers. Le nombre d'hébergés suit. Au départ, il dit où elle va ; vers un autre
+abri, elle y est annoncée et le responsable de cet abri la reçoit.
+
+Quand une famille appelle, l'équipe opérations du PC tactique, chargée des Actions sociales,
+inscrit la demande : qui est cherché, qui rappeler. IRIS propose les fiches qui ressemblent dans
+les abris, les hôpitaux, les disparus et les morgues. L'opérateur reconnaît la personne, rappelle
+la famille et note l'appel, ce qui ferme la demande. Sans piste, elle reste ouverte et l'équipe
+est alertée dès qu'une fiche ressemble. Un décès ne s'annonce qu'une fois l'identité signée
+([ADR 0051](adr/0051-les-familles-d-un-abri-et-la-recherche-d-un-proche.md)).
+
 ### Données de santé — le périmètre, arrêté
 
 Une fiche de tri porte l'étiquette, la catégorie, le service nécessaire et une

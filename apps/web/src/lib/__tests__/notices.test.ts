@@ -4,13 +4,14 @@ import { ORDRES_FR } from "@/lib/i18n/areas/ordres.fr";
 import { CONDUITE_FR } from "@/lib/i18n/areas/conduite.fr";
 import { EVACUATION_FR } from "@/lib/i18n/areas/evacuation.fr";
 import { POINTS_FR } from "@/lib/i18n/areas/points.fr";
+import { FAMILLES_FR } from "@/lib/i18n/areas/familles.fr";
 import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
 
-const AREAS = { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR };
+const AREAS = { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR, demandes: DEMANDES_FR, ordres: ORDRES_FR, points: POINTS_FR, evacuation: EVACUATION_FR, conduite: CONDUITE_FR, familles: FAMILLES_FR };
 const n = (id: string): Notice => ({ id, at: "2026-09-10T08:05:00Z", kind: "incident_declared", incidentId: "INC-1", titre: "Crue", region: "Casablanca-Settat", ll: [-7.6, 33.58], sev: "medium", type: "flood" });
 
 describe("alertes adressées", () => {
@@ -52,6 +53,12 @@ describe("alertes adressées", () => {
     const dit = (x: Notice) => noticeText(x, FR_DICT, AREAS);
     expect(dit({ ...base, step: "asked" })).toEqual({ title: "T-1003 · Rouge", what: "Lit demandé à HMI Marrakech par Cdt Z. Lahlou" });
     expect(dit({ ...base, step: "refused", note: "Bloc saturé", next: "CHU Mohammed VI" }).what).toBe("HMI Marrakech ne peut pas la recevoir\u00a0: Bloc saturé · ensuite, CHU Mohammed VI");
+  });
+  it("une piste pour un proche dit où elle mène ; ce qu'on apprend ensuite rappelle la famille", () => {
+    const base = { id: "x", at: "2026-12-31T08:00:00Z", kind: "relative" as const, requestId: "RP-0001", incidentId: "INC-1", sought: "Hassan Aït Lahcen", place: "Camp d'Amizmiz", state: "sheltered" as const };
+    const dit = (x: Notice) => noticeText(x, FR_DICT, AREAS);
+    expect(dit({ ...base, step: "hit" })).toEqual({ title: "Hassan Aït Lahcen", what: "Nouvelle piste\u00a0: Hébergée, Camp d'Amizmiz", detail: "INC-1" });
+    expect(dit({ ...base, step: "outcome", state: "injured", place: "CHU Mohammed VI" }).what).toContain("La famille est à rappeler");
   });
   it("le dispositif, un signalement et le niveau d'alerte disent qui a fait quoi", () => {
     const dit = (n: Notice) => noticeText(n, FR_DICT, AREAS);

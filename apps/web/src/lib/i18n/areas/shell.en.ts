@@ -72,6 +72,7 @@ export const SHELL_EN: ShellDict = {
     map: "Map, layers, terrain, weather, convoys",
     dispatch: "Unit commitment, recommendations",
     triage: "START, triage zones, casualty flow",
+    relatives: "Families calling, shelters, hospitals, missing, mortuaries",
     workorders: "Work orders, progress",
     damage: "EMS-98, habitability",
     ics: "ICS forms 201 to 214",

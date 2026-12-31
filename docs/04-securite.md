@@ -229,6 +229,16 @@ retire le compteur, `victimsRead` et `recordsFor` retirent les fiches : toute le
 d'un incident ou d'une victime passe par eux. Gardé par `domain/http/losses.authz.spec.ts` et par
 le balayage de `means-privacy.authz.spec.ts`.
 
+### Les familles et les demandes de proches
+
+Le registre d'un abri (`GET shelters/:id/families`) suit la même règle : sans `identities:view`,
+et hors de ceux qui tiennent l'abri, ni le nom ni la remarque ne partent (`namesHidden`). Écrire
+demande `shelters:update` sur son abri ou sur un abri de son côté, et une destination hors de vue
+répond 404. Les demandes de proches portent des noms et des numéros de téléphone : le droit
+`relatives` est à part, chaque demande suit son opération, et l'alerte ne va qu'à l'équipe et à
+celui qui a pris l'appel ([ADR 0051](adr/0051-les-familles-d-un-abri-et-la-recherche-d-un-proche.md)).
+Gardé par `families/http/families.authz.spec.ts`.
+
 ### Visibilité du registre des comptes
 
 Un compte **Super Administrateur est invisible** à tout autre rôle. Le filtrage
