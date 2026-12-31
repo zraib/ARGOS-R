@@ -305,7 +305,8 @@ la dit dans `Accept-Language` (`screenLang()`, `lib/api.ts`). L'interface montre
 `components/map/MapCanvas.tsx` — le composant le plus dense du frontend.
 
 - **Fond** : styles MapLibre (plan / satellite), bascule 2D/3D.
-- **Marqueurs** : unités, hôpitaux (symboles différenciés par nature
+- **Marqueurs** : unités (à leur garnison, ou autour de l'opération une fois sur
+  zone, ADR 0082), hôpitaux (symboles différenciés par nature
   d'établissement), incidents, hôpitaux de campagne, convois en route posés à
   leur position du moment servie par l'API (ambre en retard, en contour si la
   position n'est qu'estimée), avec un trait départ → position → destination

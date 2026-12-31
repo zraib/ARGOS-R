@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { formatIncidentTime, isActiveIncident } from "@/lib/derive";
-import { unitsNamedOn } from "@/lib/engagements";
+import { onSiteOf, unitsNamedOn } from "@/lib/engagements";
 import { dispoBadge, sevBadge, stBadge, typeLabel } from "@/lib/helpers";
 import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
@@ -42,6 +42,7 @@ export function useSelection(): SelInfo | null {
   const permissions = useArgos((s) => s.permissions);
   const clearSelection = useArgos((s) => s.clearSelection);
   const units = useArgos((s) => s.units);
+  const engagements = useArgos((s) => s.engagements);
   const hospitals = useArgos((s) => s.hospitals);
   const morgues = useArgos((s) => s.morgues);
   const incidents = useArgos((s) => s.incidents);
@@ -70,10 +71,11 @@ export function useSelection(): SelInfo | null {
     const u = units.find((x) => x.id === id);
     if (!u) return null;
     const etat = dispoBadge(u.dispo, t);
+    const zone = onSiteOf(u.id, engagements);
     return {
       titre: u.nom, sub: u.ville, side: sideOfUnit(u), badgeType: etat.type, badgeLabel: etat.label,
       // Tenue par un compte, son commandant est la carte qui suit : il ne s'écrit pas deux fois.
-      lines: [...(responsibleOf(responsables, "unit", u.id) ? [] : [{ k: t.commander, v: u.cmdt }]), { k: t.effectif, v: f.n(u.eff) }, { k: t.readiness, v: f.pct(u.readiness) }],
+      lines: [...(responsibleOf(responsables, "unit", u.id) ? [] : [{ k: t.commander, v: u.cmdt }]), { k: t.effectif, v: f.n(u.eff) }, { k: t.readiness, v: f.pct(u.readiness) }, ...(zone ? [{ k: t.ms_on_site, v: zone }] : [])],
       responsible: { kind: "unit", entityId: u.id, incidentId: incidents.find((i) => isActiveIncident(i) && unitsNamedOn(i).includes(u.id))?.id },
       // La fiche d'une unité vit dans OPSnet, ouverte par son adresse (ADR 0032).
       action: to(`${HREF.opsnet}?unite=${encodeURIComponent(u.id)}`),

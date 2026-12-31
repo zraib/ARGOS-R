@@ -61,6 +61,14 @@ export function onSiteOf(unitId: string, engagements: readonly Engagement[]): st
   return engagements.find((e) => e.unitId === unitId && e.mission?.milestones.some((x) => x.key === "on_site"))?.incidentId;
 }
 
+/** Les unités là où elles sont : sur le lieu de leur opération une fois arrivées, sinon à leur garnison. */
+export function unitsInPlace<U extends { id: string; ll: [number, number] }>(units: readonly U[], incidents: readonly Pick<Incident, "id" | "ll">[], engagements: readonly Engagement[]): U[] {
+  return units.map((u) => {
+    const at = incidents.find((i) => i.id === onSiteOf(u.id, engagements));
+    return at?.ll ? { ...u, ll: at.ll } : u;
+  });
+}
+
 type Sheet = Pick<Incident, "id" | "responders" | "subIncidents">;
 
 /** Les unités que la fiche nomme, sous-incidents compris. */

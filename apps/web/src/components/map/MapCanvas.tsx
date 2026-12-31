@@ -16,6 +16,7 @@ import { TILES_MODE } from "@/lib/map/tiles";
 import { installPlanStyle, loadPlanStyle } from "@/lib/map/plan";
 import { routeThrough, type RouteResult } from "@/lib/map/routing";
 import { MAP_BTN_ON, MAP_SURFACE } from "@/lib/map/overlay";
+import { unitsInPlace } from "@/lib/engagements";
 import { fieldLL } from "@/lib/map/markers";
 import { publishMapCenter } from "@/lib/map/vue";
 import { tpl } from "@/lib/i18n/format";
@@ -638,7 +639,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   // lecteurs d'écran, écrit dans la langue de l'écran.
   useEffect(() => {
     if (readyRef.current) syncMarkers(markersRt.current, mapRef.current);
-  }, [layers, selMarker, incidents, fieldHosps, posts, mapEdit, movements, t, c]);
+  }, [layers, selMarker, incidents, engagements, fieldHosps, posts, mapEdit, movements, t, c]);
 
   // Chip armé, point de départ d'une inondation attendu, dessin d'un tracé : le curseur le dit avant le clic.
   useEffect(() => {
@@ -739,7 +740,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     const fieldAt = field && fieldLL(field);
     const ll =
       selMarker.kind === "inc" ? st.incidents.find((i) => i.id === selMarker.id)?.ll
-      : selMarker.kind === "unit" ? st.units.find((u) => u.id === selMarker.id)?.ll
+      : selMarker.kind === "unit" ? unitsInPlace(st.units.filter((u) => u.id === selMarker.id), st.incidents, st.engagements)[0]?.ll
       : selMarker.kind === "hosp" ? st.hospitals.find((h) => h.id === selMarker.id)?.ll
       : selMarker.kind === "morgue" ? st.morgues.find((x) => x.id === selMarker.id)?.ll
       : selMarker.kind === "shelter" ? st.shelters.find((x) => x.id === selMarker.id)?.ll

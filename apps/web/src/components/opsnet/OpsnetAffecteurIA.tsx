@@ -10,6 +10,7 @@ import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Champ, ETAT_TEXTE, useNombre } from "@/components/opsnet/OpsnetParts";
 import { rankShelters, rankUnits, type ShelterRow, type UnitRow } from "@/lib/ai/opsnetAffecteur";
+import { useUnitsInPlace } from "@/lib/useUnitsInPlace";
 
 // ============================================================================
 // OPSnet — affecteur
@@ -48,7 +49,7 @@ function Fin({ children }: { children: ReactNode }) {
 export function OpsnetAffecteurIA() {
   const t = useDict();
   const c = useModules().capacite;
-  const units = useArgos((s) => s.units);
+  const units = useUnitsInPlace();
   const cities = useArgos((s) => s.cities);
   const shelters = useArgos((s) => s.catalog.shelters);
   const incidents = useArgos((s) => s.incidents);

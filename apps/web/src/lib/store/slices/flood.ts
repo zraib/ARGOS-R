@@ -16,6 +16,7 @@ import type { StateCreator } from "zustand";
 import type { ArgosState } from "@/lib/store";
 import type { FloodFeedStatus, FloodForecast, FloodGauge, FloodInundationMap, FloodPolygon } from "@/lib/types";
 import { api, loadMyPermissions } from "@/lib/api";
+import { unitsInPlace } from "@/lib/engagements";
 import { mayRead } from "@/lib/permissions";
 import { loadDemGrid } from "@/lib/flood/dem";
 import { cellSizeMeters, gridPixel } from "@/lib/flood/grid";
@@ -204,7 +205,7 @@ export const createFloodSlice: StateCreator<ArgosState, [], [], FloodSlice> = (s
       const st = get();
       const pois: FloodPoi[] = [
         ...avecPosition(st.hospitals).map((h): FloodPoi => ({ id: `h:${h.nom}`, kind: "hospital", nom: h.nom, ll: h.ll })),
-        ...avecPosition(st.units).map((u): FloodPoi => ({ id: `u:${u.nom}`, kind: "unit", nom: u.nom, ll: u.ll })),
+        ...unitsInPlace(avecPosition(st.units), st.incidents, st.engagements).map((u): FloodPoi => ({ id: `u:${u.nom}`, kind: "unit", nom: u.nom, ll: u.ll })),
         ...st.shelters
           .map((a) => ({ nom: a.nom, ll: shelterPosition(a, st.cities) }))
           .filter((a): a is { nom: string; ll: [number, number] } => a.ll !== null)
