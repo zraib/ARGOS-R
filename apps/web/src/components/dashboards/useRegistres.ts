@@ -17,7 +17,7 @@
 import { fieldFree } from "@/lib/field-hospitals";
 import { useMemo } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { isReported } from "@/lib/hospitals";
+import { freeBeds, isReported } from "@/lib/hospitals";
 import type { NavKey } from "@/lib/nav";
 import { KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { DISPO_FILL, dispoLabel } from "@/lib/helpers";
@@ -111,7 +111,7 @@ export function useRegistres(records: readonly MortuaryRecord[] | null): Registr
     const litsOcc = declares.reduce((s, h) => s + h.occ, 0);
     // Libres = armés − occupés − RÉSERVÉS : un lit tenu pour une évacuation en
     // route n'est plus engageable.
-    const litsLibres = declares.reduce((s, h) => s + Math.max(0, h.lits - h.occ - (h.reserved ?? 0)), 0);
+    const litsLibres = declares.reduce((s, h) => s + (freeBeds(h) ?? 0), 0);
     const reaTot = declares.reduce((s, h) => s + h.rea, 0);
     const reaOcc = declares.reduce((s, h) => s + Math.min(h.rea, h.reaOcc), 0);
     const reaLibres = declares.reduce((s, h) => s + Math.max(0, h.rea - h.reaOcc), 0);

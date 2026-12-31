@@ -22,6 +22,7 @@ import { unitCounts } from "@/lib/units";
 import { isActiveIncident } from "@/lib/derive";
 import { commitmentsOf, pendingImpediment, saidOf, unitsOn, type Commitment } from "@/lib/engagements";
 import { incidentHref } from "@/lib/nav";
+import { mayTakeFrom } from "@/lib/command";
 import { isRequested, sideOfRole, sideOfUnit } from "@/lib/sides";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -149,7 +150,7 @@ function RepartitionDesk() {
   const engageUnit = useArgos((s) => s.engageUnit);
   const showToast = useArgos((s) => s.showToast);
 
-  const [view, setView] = useState<View>("desk");
+  const [view, setView] = useState<View>(useSearchParams().get("vue") === "mouvements" ? "moves" : "desk");
   const [newOpen, setNewOpen] = useState(false);
   const activeIncidents = useMemo(() => incidents.filter(isActiveIncident), [incidents]);
 
@@ -157,8 +158,16 @@ function RepartitionDesk() {
   // n'est choisi (ou que le besoin choisi a disparu — demande soldée, incident
   // clos), le bureau retombe sur un besoin vivant au lieu de rester vide.
   // `?besoin=REQ-…` : une alerte mène droit à la demande.
-  const asked = useSearchParams().get("besoin");
+  // `?incident=INC-…` : la fiche d'une opération mène droit à ses renforts.
+  const params = useSearchParams();
+  const asked = params.get("besoin");
+  const about = params.get("incident");
   const [picked, setPicked] = useState<Sel | null>(null);
+  useEffect(() => {
+    if (!about || asked) return;
+    setPicked({ kind: "incident", id: about });
+    setView("desk");
+  }, [about, asked]);
   useEffect(() => {
     if (!asked) return;
     setPicked({ kind: "queue", id: asked, incidentId: "" });
@@ -284,6 +293,8 @@ function RepartitionDesk() {
     const eng = engagementFor(s.unit.id);
     return !!eng && eng.incidentId !== selectedIncidentId && !!eng.mission?.gestures.includes("take") && !s.excluded && mayEngage(s.unit);
   };
+  // Nommée ailleurs par une fiche, sans ordre : le serveur demande qui dispose d'elle là-bas.
+  const movable = (unitId: string) => elsewhere(unitId).every((id) => mayTakeFrom(role, incidents.find((i) => i.id === id)));
   const requiredCaps = need ? capsFor(need.type) : [];
   const movingCount = movements.filter((x) => x.status === "en_route").length;
   const openMoves = movements.filter((x) => x.status === "en_route" || x.status === "planned").length;
@@ -568,7 +579,7 @@ function RepartitionDesk() {
 
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
                     <p className="min-w-0 flex-1 basis-56 text-xs text-fg-3">{!mayAssign ? m.moyens.assign.both : selNeed && !selNeed.canServe ? tpl(c.elsewhere, { at: d.at[selNeed.level] }) : (notMine(best.unit) ?? (isRequested(best.unit) ? m.moyens.request.ask_note : m.dispatch.reco_hint))}</p>
-                    {!bestEngagement && mayEngage(best.unit) && (
+                    {!bestEngagement && mayEngage(best.unit) && movable(best.unit.id) && (
                       <button className="btn-primaire w-full text-sm sm:w-auto" onClick={() => openConfirm(best, "reco")}>
                         <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} />
                         {isRequested(best.unit) ? tpl(m.moyens.request.ask_named, { nom: best.unit.nom }) : c.apply_reco}
@@ -662,7 +673,7 @@ function RepartitionDesk() {
                       ) : eng.mission ? (
                         <OrderGestures mission={eng.mission} only={["decide", "cancel"]} className="sm:justify-end" />
                       ) : null
-                    ) : !s.excluded && mayEngage(s.unit) ? (
+                    ) : !s.excluded && mayEngage(s.unit) && movable(s.unit.id) ? (
                       <button
                         className="btn-secondaire w-full px-3 py-1.5 text-xs sm:w-auto"
                         aria-label={tpl(isRequested(s.unit) ? m.moyens.request.ask_named : c.engage_named, { nom: s.unit.nom })}

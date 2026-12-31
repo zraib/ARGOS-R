@@ -27,6 +27,7 @@ import SituationalAwarenessPanel from "@/components/dashboard/SituationalAwarene
 import { IncidentsPanel } from "@/components/dashboard/DashboardIncidentBlocks";
 import { IncidentDetailModal } from "@/components/dashboard/IncidentDetailModal";
 import { MilitaryLosses } from "@/components/incidents/MilitaryLosses";
+import { CommandBoard } from "@/components/command/CommandBoard";
 import { tollFigures } from "@/components/incidents/incidentView";
 import { EventTime } from "@/components/ui/EventTime";
 
@@ -534,6 +535,9 @@ export default function DashboardPage() {
              R2 évolution, hôpitaux, gravité ; R3 fil (1) + incidents (2).
            Aucune tuile ne défile : les listes longues s'arrêtent à leurs
            premières lignes et mènent à la tuile agrandie. */
+        <>
+        {/* Qui conduit, région par région : ce que le COIA coordonne (ADR 0068). */}
+        <CommandBoard />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {tile("casualties", "md:col-span-2")}
           {tile("moyens", "md:col-span-2 lg:col-span-1")}
@@ -543,6 +547,7 @@ export default function DashboardPage() {
           {tile("feed")}
           {tile("incidents", "md:col-span-2")}
         </div>
+        </>
       )}
 
       {/* Tuile agrandie : même donnée, PLUS de détail (graphique à l'aise +
