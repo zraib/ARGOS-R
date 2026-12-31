@@ -76,6 +76,14 @@ export const ADMIN_FR = {
   uf_need_username: "Renseignez le nom d'utilisateur.",
   uf_need_name: "Renseignez le nom.",
   uf_need_region: "Choisissez la région dont ce compte répond.",
+  uf_second: "Une deuxième entité",
+  uf_second_hint: "Un même compte peut tenir deux entités, par exemple un hôpital et son hôpital de campagne. Il passe de l'une à l'autre dans son espace.",
+  uf_second_forced: "Les deux rôles cochés tiennent chacun leur propre site : choisissez aussi le second.",
+  uf_second_role: "Rôle pour cette entité",
+  uf_second_none: "Pas de deuxième entité",
+  uf_need_second: "Choisissez la deuxième entité, ou retirez-la.",
+  uf_second_same: "La deuxième entité doit être différente de la première.",
+  uf_roles_kept: "Ce compte porte plusieurs rôles donnés par un Super Administrateur : {roles}. Ils restent tels quels, sauf si vous choisissez un autre rôle.",
 
   // --- Matrice rôles → modules ---
   mx_yes: "Oui",

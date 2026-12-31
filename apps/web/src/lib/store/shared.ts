@@ -9,7 +9,7 @@
 import { type StreamHandle } from "@/lib/realtime/stream";
 import type { AiAnswerStats, AiCrossBlock, AiHospitalRow, AiIncidentRow, AiIntent, AiSuggestion, AiTopEquip, AiUnitResult } from "@/lib/ai/copilot/answer";
 import type { Assignments, Role } from "@/lib/roles";
-import type { Mission } from "@/lib/types";
+import type { Mission, MyEntity } from "@/lib/types";
 
 
 export const THEME_KEY = "kanban_rdia_theme";
@@ -112,6 +112,8 @@ export interface SessionUser {
    * cantonnement réel est appliqué par l'API (ScopeGuard).
    */
   assignments?: Assignments;
+  /** Toutes les entités du compte, nommées ; celle du moment est dans `assignments` (ADR 0058). */
+  held?: MyEntity[];
   /** Photo de profil (data URL) ; initiales en repli */
   photo?: string;
 }

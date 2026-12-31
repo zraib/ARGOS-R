@@ -80,12 +80,12 @@ export class AuthController {
   ) {}
 
   /** Signe un jeton HS256 local (mode dev). Interdit hors mode développement. */
-  private async signDevToken(username: string, role: Role): Promise<string> {
+  private async signDevToken(username: string, role: Role, entity?: string): Promise<string> {
     if (this.config.get("authMode", { infer: true }) !== "dev") {
       throw new ForbiddenException("Émission de jeton dev désactivée hors mode développement");
     }
     const secret = new TextEncoder().encode(this.config.get("devSecret", { infer: true }));
-    return new SignJWT({ preferred_username: username, role })
+    return new SignJWT({ preferred_username: username, role, ...(entity ? { entity } : {}) })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(username)
       .setIssuedAt()
@@ -147,7 +147,7 @@ export class AuthController {
       roles: res.user.roles,
       // Entités affectées : permettent au frontend d'orienter le responsable
       // vers SA page de gestion. Le cantonnement réel reste appliqué par l'API.
-      assignments: res.user.assignments,
+      assignments: this.users.resolveScope(res.user.matricule, { role: activeRole }),
       nom: displayName(res.user),
       matricule: res.user.matricule,
       photo: res.user.photo,
@@ -206,17 +206,20 @@ export class AuthController {
     return this.users.updateOwnProfile(user.username, dto);
   }
 
-  /** Sélection du rôle actif d'un compte multi-rôles → nouveau jeton. */
+  /** Le rôle actif, et l'entité tenue en ce moment pour un compte qui en tient deux → nouveau jeton. */
   @Post("select-role")
   @ApiReturns("AccessToken", { status: 201 })
   @SelfService()
   @ApiBearerAuth()
-  @ApiOperation({ summary: "Choisir le rôle actif (compte multi-rôles) — nouveau jeton" })
+  @ApiOperation({ summary: "Choisir le rôle actif, ou passer à l'autre entité que le compte tient — nouveau jeton" })
   async selectRole(@CurrentUser() user: AuthUser, @Body() dto: SelectRoleDto): Promise<AccessToken> {
     if (!this.users.hasRole(user.username, dto.role)) {
       throw new ForbiddenException("Rôle non attribué à ce compte.");
     }
-    const token = await this.signDevToken(user.username, dto.role);
+    if (dto.entity && !this.users.chargesOf(user.username).some((c) => c.role === dto.role && c.id === dto.entity)) {
+      throw new ForbiddenException("Cette entité n'est pas de celles que ce compte tient.");
+    }
+    const token = await this.signDevToken(user.username, dto.role, dto.entity);
     return { access_token: token, token_type: "Bearer", expires_in: 28800, role: dto.role };
   }
 

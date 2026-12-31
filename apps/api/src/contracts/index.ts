@@ -60,7 +60,7 @@ import type {
 } from "@/modules/iam/users.service";
 import type { AccessToken, LoginSession } from "@/modules/iam/auth.controller";
 import type { RoleDef } from "@/modules/iam/iam.service";
-import type { AuthUser } from "@/common/types/auth-user";
+import type { MyAccess } from "@/modules/iam/iam.controller";
 import type { PermissionName } from "@/shared/permissions";
 import type { FeatureFlags } from "@/modules/flags/flags.repository";
 import type { AuditEntry } from "@/modules/audit/audit.repository";
@@ -132,7 +132,7 @@ export interface ContractTypes {
   Attachment: Attachment;
   AuditEntry: AuditEntry;
   AuditVerification: AuditVerification;
-  AuthUser: AuthUser;
+  MyAccess: MyAccess;
   CapacityHistoryView: CapacityHistoryView;
   Catalog: Catalog;
   ChannelThread: ChannelThread;

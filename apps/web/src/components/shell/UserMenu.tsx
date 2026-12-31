@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
@@ -9,8 +10,10 @@ import { useAccountSide } from "@/lib/useAccountSide";
 import { Avatar } from "@/components/ui/Avatar";
 import { UI_ICONS } from "@/lib/icons";
 import { ROLE_ICONS, type Role } from "@/lib/roles";
-import { AREA_ICONS, PROFILE_HREF, areaDef, areaLabel, areaVisible } from "@/lib/nav";
+import { AREA_ICONS, HREF, PROFILE_HREF, areaDef, areaLabel, areaVisible } from "@/lib/nav";
 import { useNavContext } from "@/lib/useNavContext";
+import { useMyEntities } from "@/lib/responsibility";
+import type { MyEntity } from "@/lib/types";
 import { usePopover } from "@/components/shell/usePopover";
 
 const ITEM =
@@ -18,7 +21,7 @@ const ITEM =
 
 /**
  * Bloc compte de la barre du haut : avatar, nom et rôle, puis un menu —
- * bascule de rôle (comptes multi-rôles), administration, profil, thème (sur
+ * changement de poste (plusieurs rôles, ou deux entités), administration, profil, thème (sur
  * téléphone), déconnexion.
  * Fermé au clic extérieur et à Échap.
  */
@@ -35,6 +38,7 @@ export function UserMenu() {
   const showToast = useArgos((s) => s.showToast);
   const dark = useArgos((s) => s.dark);
   const toggleTheme = useArgos((s) => s.toggleTheme);
+  const router = useRouter();
   const [switching, setSwitching] = useState(false);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -43,21 +47,26 @@ export function UserMenu() {
   usePopover({ open, close: () => setOpen(false), root: ref, trigger: buttonRef, menu: true });
 
   const nom = sessionUser?.nom ?? "—";
-  const roles = sessionUser?.roles ?? [];
+  const { held, active, pass } = useMyEntities();
+  // Un poste, c'est un rôle, et l'entité tenue quand le rôle en a une (deux lignes si le compte en a deux).
+  const postes: { role: Role; entity?: MyEntity }[] = (sessionUser?.roles ?? []).flatMap((r) => {
+    const mine = held.filter((h) => h.role === r);
+    return mine.length > 0 ? mine.map((entity) => ({ role: r, entity })) : [{ role: r }];
+  });
   const admin = areaDef("admin");
   const adminVisible = areaVisible(admin, ctx);
 
-  // Bascule de rôle À CHAUD (comptes multi-rôles) : nouveau jeton via l'API,
-  // contexte rechargé — sans déconnexion.
-  const doSwitch = async (r: Role) => {
-    if (switching || r === role) return;
+  // Changement de poste À CHAUD : nouveau jeton via l'API, contexte rechargé —
+  // sans déconnexion. Une entité s'ouvre sur sa fiche.
+  const doSwitch = async (to: { role: Role; entity?: MyEntity }) => {
+    if (switching) return;
     setSwitching(true);
     try {
-      const ok = await switchRole(r);
-      if (ok) {
-        showToast(m.users.role_switched + m.roles[r]);
-        setOpen(false);
-      }
+      const ok = to.entity ? await pass(to.entity) : await switchRole(to.role);
+      if (!ok) return;
+      if (to.entity) router.push(HREF.myresp);
+      else showToast(m.users.role_switched + m.roles[to.role]);
+      setOpen(false);
     } finally {
       setSwitching(false);
     }
@@ -91,12 +100,12 @@ export function UserMenu() {
         <div
           role="menu"
           aria-label={sh.top_account}
-          className="absolute end-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-overlay"
+          className="absolute end-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-overlay"
         >
           <div className="border-b border-line px-4 pb-2.5 pt-1.5">
             <div className="truncate text-[13px] font-semibold text-fg">{nom}</div>
             <div className="flex items-center gap-2 text-[11px] text-fg-3">
-              <span className="truncate font-mono">{sessionUser?.matricule}</span>
+              <span className="shrink-0 font-mono">{sessionUser?.matricule}</span>
               <span aria-hidden>·</span>
               <span className="truncate">{m.roles[role]}</span>
             </div>
@@ -107,26 +116,32 @@ export function UserMenu() {
               </p>
             )}
           </div>
-          {/* Bascule de rôle (uniquement pour les comptes multi-rôles) */}
-          {roles.length > 1 && (
+          {/* Les postes du compte : ses rôles, et ses entités s'il en tient deux. */}
+          {postes.length > 1 && (
             <div className="border-b border-line py-1">
               <div className="surtitre px-4 pb-1 pt-1.5">{m.users.switch_role}</div>
-              {roles.map((r) => (
-                <button
-                  key={r}
-                  role="menuitemradio"
-                  aria-checked={r === role}
-                  disabled={switching || r === role}
-                  onClick={() => void doSwitch(r)}
-                  className={`flex w-full items-center gap-2.5 px-4 py-1.5 text-[13px] font-medium transition-colors ${
-                    r === role ? "cursor-default text-accent" : "text-fg-2 hover:bg-surface-3 hover:text-fg disabled:opacity-50"
-                  }`}
-                >
-                  <Icon path={ROLE_ICONS[r]} size={15} className={r === role ? "text-accent" : "text-fg-3"} />
-                  <span className="flex-1 truncate text-start">{m.roles[r]}</span>
-                  {r === role && <Icon path={UI_ICONS.check} size={13} strokeWidth={3} />}
-                </button>
-              ))}
+              {postes.map((poste) => {
+                const on = poste.role === role && (!poste.entity || poste.entity === active);
+                return (
+                  <button
+                    key={`${poste.role}:${poste.entity?.id ?? ""}`}
+                    role="menuitemradio"
+                    aria-checked={on}
+                    disabled={switching || on}
+                    onClick={() => void doSwitch(poste)}
+                    className={`flex w-full items-center gap-2.5 px-4 py-1.5 text-[13px] font-medium transition-colors max-lg:min-h-[44px] ${
+                      on ? "cursor-default text-accent" : "text-fg-2 hover:bg-surface-3 hover:text-fg disabled:opacity-50"
+                    }`}
+                  >
+                    <Icon path={ROLE_ICONS[poste.role]} size={15} className={on ? "text-accent" : "text-fg-3"} />
+                    <span className="min-w-0 flex-1 text-start">
+                      <span className="block truncate">{m.roles[poste.role]}</span>
+                      {poste.entity && <span dir="auto" className="block truncate text-[11px] font-normal text-fg-3 [text-align:match-parent]">{poste.entity.name}</span>}
+                    </span>
+                    {on && <Icon path={UI_ICONS.check} size={13} strokeWidth={3} />}
+                  </button>
+                );
+              })}
             </div>
           )}
           {adminVisible && (

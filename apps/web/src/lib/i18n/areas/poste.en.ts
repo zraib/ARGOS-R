@@ -15,6 +15,15 @@ export const POSTE_EN: PosteDict = {
     mobile_morgue: "My mobile morgue",
     equipment: "My equipment park",
   },
+  // --- two entities (ADR 0058) ---
+  sw_title: "My entities",
+  sw_now: "Open now",
+  sw_go: "Switch to this one",
+  sw_alerts_one: "1 alert to read",
+  sw_alerts_many: "{n} alerts to read",
+  sw_done: "You are now in charge of: {name}",
+  sw_failed: "Could not switch to the other entity. Check the connection, then try again.",
+
   missing: "This entity no longer exists, or this account cannot read it.",
   tabs: "Tabs of my workspace",
   tab_today: "Today",

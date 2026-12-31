@@ -9,6 +9,17 @@ import { MODULE_FEATURES, ROLES, type Role } from "@/shared/permissions";
  * responsabilité. Une propriété nommée par nature (plutôt qu'un objet libre)
  * pour que le contrat OpenAPI — et donc le client généré — soit typé.
  */
+/** Une deuxième entité de la même nature, et le rôle qui la tient. */
+export class SecondEntityDto {
+  @ApiProperty({ enum: ROLES, example: "resp_shelter" })
+  @IsIn(ROLES as unknown as string[])
+  role!: Role;
+
+  @ApiProperty({ example: "AB-02" })
+  @IsString() @MaxLength(40)
+  id!: string;
+}
+
 export class AssignmentsDto {
   // --- Rattachements NON-ENTITÉ (lot V-1) -----------------------------------
   // Tous les rôles ne répondent pas d'un établissement : le wali, la place
@@ -53,6 +64,13 @@ export class AssignmentsDto {
   @ApiPropertyOptional({ example: "U2", description: "Parc d'équipement (Responsable Équipement)" })
   @IsOptional() @IsString()
   equipment?: string;
+
+  @ApiPropertyOptional({
+    type: SecondEntityDto,
+    description: "Une deuxième entité de la même nature : un second abri, ou une morgue mobile en plus d'une morgue fixe. Deux natures différentes ont chacune leur clé ci-dessus.",
+  })
+  @IsOptional() @ValidateNested() @Type(() => SecondEntityDto)
+  second?: SecondEntityDto;
 }
 
 /** Corps de la demande de jeton de développement (mode dev uniquement). */
@@ -125,6 +143,10 @@ export class SelectRoleDto {
   @ApiProperty({ enum: ROLES })
   @IsIn(ROLES as unknown as string[])
   role!: Role;
+
+  @ApiPropertyOptional({ example: "AB-02", description: "L'entité à tenir, pour un compte qui en tient deux" })
+  @IsOptional() @IsString() @MaxLength(40)
+  entity?: string;
 }
 
 /** Création d'un utilisateur. Les règles d'attribution sont appliquées côté serveur. */

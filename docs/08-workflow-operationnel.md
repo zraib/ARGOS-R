@@ -546,6 +546,11 @@ reçus »** passent *avant* tout le reste : ce qui attend un geste doit se voir 
 ce qui informe. Ils ne s'affichent que s'il y en a — un panneau vide en permanence
 apprend à l'opérateur à ne plus le regarder.
 
+Un responsable qui tient deux entités, un hôpital et son hôpital de campagne par exemple, passe
+de l'une à l'autre en tête de page. Il agit pour celle qui est ouverte ; l'autre dit combien
+d'alertes l'attendent, et ouvrir une alerte passe d'abord à la bonne entité
+([ADR 0058](adr/0058-un-responsable-deux-entites.md)).
+
 Chaque ordre porte sa référence, son incident, son âge (`depuis 4 min` — un
 ordre émis qui vieillit est un signal), ses jalons franchis, et les seuls
 gestes légitimes dans son état.

@@ -24,19 +24,24 @@ import {
 } from "@/shared/permissions";
 import {
   type Assignments,
+  type Charge,
   CIVIL_ROLES,
   MORGUE_TYPE_OF_ROLE,
   REGIONAL_ROLES,
-  RESPONSIBILITY_KINDS,
   RESPONSIBILITY_LABELS,
   ROLE_RESPONSIBILITY,
   type ResponsibilityKind,
   type Responsible,
   SCOPE_LABELS,
   UNIQUE_PER_REGION_ROLES,
+  assignmentsAt,
+  chargesOf,
+  holdsEntity,
+  holdsTwoEntities,
   isDeployableRole,
   isResponsibilityKind,
   isScopeKey,
+  keptBy,
   mandatoryScopeKeysOf,
   requiredAssignments,
   scopeKeysOf,
@@ -100,6 +105,11 @@ export interface ManagedUser {
    * reconnecte de lui-même — la demande n'a alors plus d'objet.
    */
   resetRequestedAt?: string | null;
+}
+
+/** Une entité tenue par un compte, avec son nom : de quoi passer de l'une à l'autre (ADR 0058). */
+export interface HeldEntity extends Charge {
+  name: string;
 }
 
 /** Projection publique : jamais de mot de passe ; code temporaire masqué. */
@@ -307,11 +317,13 @@ const DEMO_RESERVE: readonly (readonly [string, string, string, string, string, 
 ];
 
 /** Un responsable de démonstration par nature d'entité que le jeu ne tenait pas encore. */
-const DEMO_RESPONSABLES: readonly (readonly [string, string, string, string, string, Role, Assignments, string])[] = [
+const DEMO_RESPONSABLES: readonly (readonly [string, string, string, string, string, Role | readonly Role[], Assignments, string])[] = [
   ["u-resp-fh1", "n.zerouali", "Nadia", "Zerouali", "Médecin-Cdt", "resp_field_hospital", { field_hospital: "FH-1" }, "HMC"],
   ["u-resp-ab1", "r.tahiri", "Rachida", "Tahiri", "Capitaine", "resp_shelter", { shelter: "AB-01" }, "ABRI"],
   ["u-resp-m3", "j.bouzid", "Jamal", "Bouzid", "Médecin-Cne", "resp_morgue", { morgue: "M3" }, "MORGUE"],
   ["u-resp-mm1", "a.sefrioui", "Adil", "Sefrioui", "Capitaine", "resp_mobile_morgue", { morgue: "MM1" }, "MORTUAIRE"],
+  // Un hôpital et son hôpital de campagne : elle passe de l'un à l'autre (ADR 0058).
+  ["u-resp-h4", "l.bennis", "Loubna", "Bennis", "Médecin-Colonel", ["resp_hospital", "resp_field_hospital"], { hospital: "H4", field_hospital: "FH-2" }, "DUO"],
   ["u-resp-parc2", "e.saidi", "Elias", "Saidi", "Adjudant-chef", "resp_equipment", { equipment: "U2" }, "PARC"],
 ];
 
@@ -353,7 +365,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
     })),
     ...DEMO_RESPONSABLES.map(([id, matricule, prenom, nom, grade, role, assignments, code]): ManagedUser => ({
-      id, matricule, nom, prenom, grade, roles: [role], assignments,
+      id, matricule, nom, prenom, grade, roles: typeof role === "string" ? [role] : [...role], assignments,
       passwordChanged: false, tempPassword: `${code}-2026`, activatedByAdmin: true, disabled: false, online: false,
       createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
     })),
@@ -639,8 +651,9 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     if (illegal.length > 0) {
       throw new ForbiddenException(`Rôle(s) non attribuable(s) par ${creator} : ${illegal.join(", ")}`);
     }
-    if (!canAssignMultipleRoles(creator) && roles.length > 1) {
-      throw new BadRequestException("Un seul rôle peut être attribué par un Administrateur.");
+    // Tenir deux entités, un hôpital et son hôpital de campagne, n'est pas cumuler deux fonctions (ADR 0058).
+    if (!canAssignMultipleRoles(creator) && roles.length > 1 && !holdsTwoEntities(roles)) {
+      throw new BadRequestException("Un Administrateur attribue un seul rôle, ou deux rôles de responsable d'entité.");
     }
   }
 
@@ -679,6 +692,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       // le DTO, l'objet porte toutes les natures, la plupart à `undefined`.
       for (const [key, value] of Object.entries(provided)) {
         if (value === undefined || value === null || String(value).trim() === "") continue;
+        if (key === "second") continue; // vérifiée plus bas, avec la première
         // Périmètre (région / ville / incident) : autorisé si un rôle du compte
         // le porte. Un chef de PC tactique n'a pas de région, un wali n'a pas d'incident.
         if (isScopeKey(key)) {
@@ -710,6 +724,8 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       }
       out[kind] = id;
     }
+    const second = this.normalizeSecond(roles, provided.second, out, explicit);
+    if (second) out.second = second;
 
     // Les périmètres sont reportés au même titre que les entités : les omettre
     // ici les effacerait silencieusement à chaque modification du compte.
@@ -725,6 +741,27 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       }
     }
     return Object.keys(out).length > 0 ? out : undefined;
+  }
+
+  /**
+   * La deuxième entité d'une même nature. Elle est exigée quand deux rôles se
+   * partagent la nature (morgue fixe et morgue mobile), facultative sinon.
+   */
+  private normalizeSecond(roles: readonly Role[], input: Assignments["second"], first: Assignments, explicit: boolean): Assignments["second"] {
+    const id = input?.id?.trim();
+    const shared = requiredAssignments(roles).find((kind) => roles.filter((r) => ROLE_RESPONSIBILITY[r] === kind).length > 1);
+    if (!input || !id) {
+      if (shared) throw new BadRequestException(`Deux rôles tiennent une entité « ${RESPONSIBILITY_LABELS[shared]} » : affectez-en une à chacun.`);
+      return undefined;
+    }
+    const kind = ROLE_RESPONSIBILITY[input.role];
+    if (!kind || !roles.includes(input.role)) {
+      if (explicit) throw new BadRequestException("Deuxième entité impossible : aucun rôle du compte n'en est responsable.");
+      return undefined;
+    }
+    if (first[kind] === id) throw new BadRequestException("La deuxième entité doit être différente de la première.");
+    if (requiredAssignments(roles).length > 1) throw new BadRequestException("Un responsable tient deux entités au plus.");
+    return { role: input.role, id };
   }
 
   /**
@@ -772,10 +809,8 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
 
   private assertEntitiesExist(roles: readonly Role[], assignments: Assignments | undefined): void {
     if (!this.entityCheck || !assignments) return;
-    for (const role of roles) {
-      const kind = ROLE_RESPONSIBILITY[role];
-      const id = kind && assignments[kind];
-      const missing = id ? this.entityCheck(kind, id, MORGUE_TYPE_OF_ROLE[role]) : undefined;
+    for (const { role, kind, id } of chargesOf(roles, assignments)) {
+      const missing = this.entityCheck(kind, id, MORGUE_TYPE_OF_ROLE[role]);
       if (missing) throw new BadRequestException(missing);
     }
   }
@@ -827,21 +862,22 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   ): ManagedUserPublic {
     const u = this.findVisible(actorRole, id);
     this.assertManageable(actorRole, u);
-    if (patch.roles !== undefined) {
-      this.validateRoles(actorRole, patch.roles);
-      u.roles = patch.roles;
-    }
+    if (patch.roles !== undefined) this.validateRoles(actorRole, patch.roles);
+    const roles = patch.roles ?? u.roles;
     // Le rattachement est revalidé dès que les rôles OU les affectations
     // changent : passer un compte à « Responsable Hôpital » sans lui affecter
     // d'établissement doit échouer, et retirer le rôle doit purger la portée.
     if (patch.roles !== undefined || patch.assignments !== undefined) {
-      u.assignments = this.normalizeAssignments(
-        u.roles,
-        patch.assignments ?? u.assignments,
+      const assignments = this.normalizeAssignments(
+        roles,
+        patch.assignments ?? keptBy(roles, u.roles, u.assignments),
         patch.assignments !== undefined,
       );
-      if (patch.assignments !== undefined) this.assertEntitiesExist(u.roles, u.assignments);
-      this.assertUniqueOnRegion(u.roles, u.assignments, u.id);
+      if (patch.assignments !== undefined) this.assertEntitiesExist(roles, assignments);
+      this.assertUniqueOnRegion(roles, assignments, u.id);
+      // Tout est vérifié : le compte ne change qu'à partir d'ici, en entier.
+      u.roles = [...roles];
+      u.assignments = assignments;
     }
     this.assertCivilHasNoGrade(u.roles, patch.grade !== undefined ? patch.grade : u.grade);
     // Le nom d'utilisateur (identifiant de connexion) n'est modifiable que par
@@ -1037,12 +1073,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       const a = u.assignments;
       if (!a) continue;
       const base = { matricule: u.matricule, nom: displayName(u), grade: u.grade };
-      for (const kind of RESPONSIBILITY_KINDS) {
-        const entityId = a[kind];
-        if (!entityId) continue;
-        const role = u.roles.find((r) => ROLE_RESPONSIBILITY[r] === kind);
-        if (role) out.push({ kind, entityId, role, ...base });
-      }
+      for (const { kind, id, role } of chargesOf(u.roles, a)) out.push({ kind, entityId: id, role, ...base });
       if (a.incident) {
         for (const role of u.roles.filter(isDeployableRole)) out.push({ kind: "incident", entityId: a.incident, role, ...base });
       }
@@ -1057,7 +1088,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
 
   /** Matricules des comptes actifs qui répondent de cette entité. */
   holdersOf(kind: ResponsibilityKind, id: string): string[] {
-    return this.users.filter((u) => !u.disabled && u.assignments?.[kind] === id && u.roles.some((r) => ROLE_RESPONSIBILITY[r] === kind)).map((u) => u.matricule);
+    return this.users.filter((u) => !u.disabled && holdsEntity(u.roles, u.assignments, kind, id)).map((u) => u.matricule);
   }
 
   /** Comptes actifs tenant l'un de ces rôles SUR cette région — les autorités à prévenir. */
@@ -1116,7 +1147,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     // Le compte s'est reconnecté de lui-même : sa demande d'aide est sans objet.
     u.resetRequestedAt = null;
     this.persist();
-    return { user: u, mustChangePassword: !u.passwordChanged, mustChooseRole: u.roles.length > 1 };
+    return { user: u, mustChangePassword: !u.passwordChanged, mustChooseRole: u.roles.length > 1 && !holdsTwoEntities(u.roles) };
   }
 
   /**
@@ -1209,9 +1240,27 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
    * Portée ABAC d'un compte (implémente `ScopeResolver`). Appelée par la garde
    * JWT à chaque requête : une réaffectation prend effet sans reconnexion.
    */
-  resolveScope(username: string): Assignments | undefined {
-    const u = this.users.find((x) => x.matricule.toLowerCase() === username.toLowerCase());
-    return u?.assignments;
+  resolveScope(username: string, at?: { role: Role; entity?: string }): Assignments | undefined {
+    const u = this.byMatricule(username);
+    return u && at ? assignmentsAt(u.roles, u.assignments, at.role, at.entity) : u?.assignments;
+  }
+
+  /** Le nom d'une entité, inscrit par le domaine comme `entityCheck`. */
+  private entityName: (kind: ResponsibilityKind, id: string) => string = (_, id) => id;
+
+  registerEntityNames(fn: UsersService["entityName"]): void {
+    this.entityName = fn;
+  }
+
+  /** Les mêmes, nommées : de quoi passer de l'une à l'autre à l'écran. */
+  heldBy(username: string): HeldEntity[] {
+    return this.chargesOf(username).map((c) => ({ ...c, name: this.entityName(c.kind, c.id) }));
+  }
+
+  /** Ce que ce compte tient, dans l'ordre où son espace le propose (ADR 0058). */
+  chargesOf(username: string): Charge[] {
+    const u = this.byMatricule(username);
+    return u ? chargesOf(u.roles, u.assignments) : [];
   }
 
   /**

@@ -99,7 +99,8 @@ apps/web/src/
 │   ├── whatif/               WhatIfPageShell + parts/ (simulation)
 │   ├── poste/                poste d'un responsable : la fiche de son entité
 │   │                         (EntityRecord) et ses onglets Aujourd'hui,
-│   │                         Demandes, Comptes rendus (ADR 0043)
+│   │                         Demandes, Comptes rendus (ADR 0043) ; passage
+│   │                         d'une entité à l'autre (EntitySwitch, ADR 0058)
 │   ├── soins/ · entites/ · morgue/ · materiel/
 │   │                         fiches et fenêtres par nature d'entité
 │   ├── missions/ · org/ · responsibility/ · substances/
@@ -184,7 +185,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/morgue` | service morgue : tableau de bord (parcours d'identification, prélèvements, sites), réseau (`?vue=reseau`), registre des corps (`?vue=corps`) |
 | `/capacite/moyens` | véhicules et matériel : tableau de bord (stock face au seuil, parc, mouvements de la semaine), recherche (`?vue=search`), engagements, catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
 | `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…`, registre des familles (`&volet=fam`, ADR 0051) et plan 2D et 3D du site, avec son configurateur (`&volet=3d`, ADR 0038 et 0054) |
-| `/capacite/ma-responsabilite` | poste d'un responsable, nommé d'après son entité (« Mon hôpital », « Mon abri »…) : la fiche de Capacité, précédée de « Aujourd'hui » (ordres reçus, ce qui presse) et complétée de « Demandes » et « Comptes rendus » (`?volet=…`, ADR 0043) |
+| `/capacite/ma-responsabilite` | poste d'un responsable, nommé d'après son entité (« Mon hôpital », « Mon abri »…) : la fiche de Capacité, précédée de « Aujourd'hui » (ordres reçus, ce qui presse) et complétée de « Demandes » et « Comptes rendus » (`?volet=…`, ADR 0043). Un compte qui tient deux entités passe de l'une à l'autre en tête de page (`EntitySwitch`, ADR 0058) |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |
 | `/operations` | mosaïque des incidents en cours |

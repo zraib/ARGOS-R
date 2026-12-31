@@ -150,7 +150,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Choisir le rôle actif (compte multi-rôles) — nouveau jeton */
+        /** Choisir le rôle actif, ou passer à l'autre entité que le compte tient — nouveau jeton */
         post: operations["AuthController_selectRole"];
         delete?: never;
         options?: never;
@@ -5155,12 +5155,26 @@ export interface components {
         SelectRoleDto: {
             /** @enum {string} */
             role: "superadmin" | "admin" | "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment";
+            /**
+             * @description L'entité à tenir, pour un compte qui en tient deux
+             * @example AB-02
+             */
+            entity?: string;
         };
         ChangePasswordDto: {
             /** @description Nouveau mot de passe — différent du code provisoire ou du mot de passe actuel */
             newPassword: string;
             /** @description Mot de passe actuel — exigé dès que le compte a déjà posé le sien ; inutile au 1er login, fait avec le code provisoire */
             currentPassword?: string;
+        };
+        SecondEntityDto: {
+            /**
+             * @example resp_shelter
+             * @enum {string}
+             */
+            role: "superadmin" | "admin" | "coia" | "strategic" | "place_arme" | "far_chef" | "far_planification" | "far_operations" | "far_logistique" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "interieur" | "wali" | "pco_secretariat" | "pco_operations" | "pco_logistique" | "pco_technique" | "pco_communication" | "resp_hospital" | "resp_field_hospital" | "resp_shelter" | "resp_morgue" | "resp_mobile_morgue" | "resp_unit" | "resp_equipment";
+            /** @example AB-02 */
+            id: string;
         };
         AssignmentsDto: {
             /**
@@ -5204,6 +5218,8 @@ export interface components {
              * @example U2
              */
             equipment?: string;
+            /** @description Une deuxième entité de la même nature : un second abri, ou une morgue mobile en plus d'une morgue fixe. Deux natures différentes ont chacune leur clé ci-dessus. */
+            second?: components["schemas"]["SecondEntityDto"];
         };
         CreateUserDto: {
             /** @example a.saidi */
@@ -7710,6 +7726,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Une barre de graphique : clé stable (traduite à l'écran), libellé, valeur, couleur. */
         AnalyticsBar: {
@@ -7790,7 +7811,7 @@ export interface components {
             by: string;
         };
         /**
-         * @description Entités affectées à un compte, une par nature au plus.
+         * @description Entités affectées à un compte, une par nature, et `second` s'il en tient deux de la même.
          *     Exemple : `{ hospital: "H4", unit: "U2" }` pour un compte cumulant deux
          *     responsabilités.
          *
@@ -7814,16 +7835,26 @@ export interface components {
          */
         Assignments: {
             equipment?: string;
-            morgue?: string;
             hospital?: string;
             field_hospital?: string;
             unit?: string;
             shelter?: string;
+            morgue?: string;
         } & {
             /** @description Région administrative (wali, place d'armes, PC opérationnel) — valeur canonique de `REGIONS_MA`. */
             region?: string;
             /** @description Incident sur lequel le compte est déployé (PC tactique, PC FAR). Un seul. */
             incident?: string;
+            /**
+             * @description Une deuxième entité de la MÊME nature : un second abri, ou la morgue mobile
+             *     d'un responsable de morgue fixe (ADR 0058). De natures différentes, chacune
+             *     a déjà sa clé ci-dessus.
+             */
+            second?: {
+                /** @enum {string} */
+                role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+                id: string;
+            };
         };
         /** @description Réponse complète à une tâche (brouillon, synthèse, justification). */
         AssistantAnswer: {
@@ -7988,21 +8019,6 @@ export interface components {
             /** @description Rang (`seq`) de la première entrée dont le chaînage est rompu. */
             brokenAt?: number;
         };
-        /** @description Identité authentifiée résolue depuis le jeton (claims Keycloak ou dev). */
-        AuthUser: {
-            /** @description Sujet du jeton. */
-            sub: string;
-            /** @description Identifiant de connexion (matricule). */
-            username: string;
-            /**
-             * @description Rôle actif porté par le jeton.
-             * @enum {string}
-             */
-            role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
-            /** @description Permissions effectives, résolues côté serveur depuis le rôle (RBAC). */
-            permissions: components["schemas"]["PermissionName"][] | "*";
-            scope?: components["schemas"]["Assignments"];
-        };
         /** @description Autorité notifiée (SMS + e-mail) lors d'un séisme national au-delà du seuil. */
         AuthorityContact: {
             name: string;
@@ -8041,6 +8057,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Une proposition, avec ce qui aide à choisir. */
         BedOption: {
@@ -8309,6 +8330,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @enum {string} */
         ChannelKind: "common" | "direct" | "liaison" | "military" | "network" | "post" | "private";
@@ -8410,6 +8436,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Un officier désigné à un poste de commandement, tel qu'il l'était à sa désignation. */
         CommandSeat: {
@@ -9141,6 +9172,15 @@ export interface components {
             uptime: number;
             persistence: components["schemas"]["PersistenceReport"];
         };
+        /** @description Une entité tenue par un compte, avec son nom : de quoi passer de l'une à l'autre (ADR 0058). */
+        HeldEntity: {
+            name: string;
+            /** @enum {string} */
+            role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            /** @enum {string} */
+            kind: "equipment" | "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
+            id: string;
+        };
         HitView: {
             /** @description Apparue après l'inscription de la demande (ISO 8601). */
             newSince?: string;
@@ -9630,6 +9670,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /**
          * @description Un poste posé sur la carte d'une opération : un PC (opérationnel, tactique,
@@ -9820,6 +9865,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description La recherche des moyens. */
         MeansDirectoryView: {
@@ -9851,6 +9901,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /**
          * @description Une demande arrive à ce compte : au chef du PC où elle attend et à la cellule
@@ -9873,6 +9928,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Un moyen militaire que le PC FAR laisse voir aux civils d'un incident. */
         MeansShare: {
@@ -10302,6 +10362,23 @@ export interface components {
             /** @description Transfert : l'article qui a reçu (créé s'il n'existait pas). */
             toItemId: string | null;
         };
+        /** @description Le compte de la session : son rôle, ses droits, et tout ce qu'il tient. */
+        MyAccess: {
+            /** @description Les entités du compte, nommées ; celle de la session est dans `scope`. Vide pour qui n'en tient pas. */
+            held: components["schemas"]["HeldEntity"][];
+            /** @description Sujet du jeton. */
+            sub: string;
+            /** @description Identifiant de connexion (matricule). */
+            username: string;
+            /**
+             * @description Rôle actif porté par le jeton.
+             * @enum {string}
+             */
+            role: "admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali";
+            /** @description Permissions effectives, résolues côté serveur depuis le rôle (RBAC). */
+            permissions: components["schemas"]["PermissionName"][] | "*";
+            scope?: components["schemas"]["Assignments"];
+        };
         /** @description Le partage de position du compte connecté — `null` s'il n'en a déclaré aucun. */
         MyTracker: {
             tracker: components["schemas"]["Tracker"] | null;
@@ -10504,6 +10581,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /**
          * @description Représentation sérialisable d'un bon de travail — le seul format qui
@@ -10648,6 +10730,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Les personnes des listes nominatives, selon leur disponibilité. */
         PeopleCount: {
@@ -10910,6 +10997,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Un point tel que l'écran le reçoit (sans le marqueur de démonstration). */
         PointView: {
@@ -11018,6 +11110,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         RelativeRequestView: {
             /** @description Ce que les registres proposent aujourd'hui, le plus proche d'abord ; vide une fois la demande fermée. */
@@ -11084,6 +11181,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         ReleaseStep: {
             /** @enum {string} */
@@ -11573,6 +11675,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Un signalement tel que l'écran le reçoit (sans le marqueur de démonstration). */
         SignalView: {
@@ -11643,6 +11750,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         /** @description Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom. */
         SitrepView: {
@@ -12153,6 +12265,11 @@ export interface components {
             id: string;
             /** @description ISO 8601. */
             at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
         };
         TracingStep: {
             /** @enum {string} */
@@ -13068,13 +13185,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description AuthUser */
+            /** @description MyAccess */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthUser"];
+                    "application/json": components["schemas"]["MyAccess"];
                 };
             };
         };

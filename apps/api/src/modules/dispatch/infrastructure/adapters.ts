@@ -104,6 +104,12 @@ export class MissionOrders implements DispatchOrders {
   }
 }
 
+/** Les entités qu'une alerte regarde ; rien à écrire quand elle n'en regarde aucune. */
+function about(...ids: (string | undefined)[]): { about?: string[] } {
+  const known = ids.filter((id): id is string => !!id);
+  return known.length > 0 ? { about: known } : {};
+}
+
 /**
  * Un événement temps réel : les postes ouverts relisent la file. Le flux ne
  * porte rien d'autre : chaque poste relit ce que sa portée lui donne.
@@ -145,6 +151,7 @@ export class AccountDispatchNotices implements DispatchNotices {
       urgency: need.urgency,
       from: need.from,
       byName: need.entity?.name || need.byName || need.by,
+      ...about(need.level === "hospital" ? need.hospital?.id : undefined),
     });
   }
 
@@ -156,6 +163,7 @@ export class AccountDispatchNotices implements DispatchNotices {
       label: need.label,
       outcome: answer.outcome,
       detail: answer.outcome === "served" ? answer.unitName : answer.outcome === "forwarded" ? answer.level : answer.note,
+      ...about(need.entity?.id, need.hospital?.id),
     });
   }
 

@@ -145,6 +145,7 @@ export class AccountTriageEvents implements TriageEvents {
       color: victim.color,
       site: bed.nom,
       byName: actor.name,
+      ...(answered ? {} : { about: [bed.id] }),
       ...(step === "asked" && victim.specialty ? { specialty: victim.specialty } : {}),
       ...(reason ? { note: reason } : {}),
       ...(next ? { next } : {}),

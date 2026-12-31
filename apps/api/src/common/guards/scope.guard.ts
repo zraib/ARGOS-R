@@ -4,6 +4,9 @@ import { REQUIRE_SCOPE_KEY, type ScopeRequirement } from "@/common/decorators/re
 import { responsibilityOfRole } from "@/shared/responsibilities";
 import type { AuthUser } from "@/common/types/auth-user";
 
+/** Un compte qui tient deux entités n'agit que sur celle où il est passé (ADR 0058). */
+const ELSEWHERE = "Cette entité est à vous, mais ce n'est pas celle que vous tenez en ce moment : passez à elle dans votre espace.";
+
 /**
  * Garde ABAC : cantonne un responsable à l'entité qui lui est AFFECTÉE.
  *
@@ -41,7 +44,9 @@ export class ScopeGuard implements CanActivate {
     // Responsable d'une AUTRE nature : le droit du module lui sert à tenir la
     // sienne, pas celle-ci — celui d'un hôpital de campagne détient
     // `hospinet:update` sans pouvoir écrire sur un hôpital.
+    const target = req.params?.[required.param];
     if (kind !== required.kind) {
+      if (target && user.scope?.[required.kind] === target) throw new ForbiddenException(ELSEWHERE);
       throw new ForbiddenException("Hors périmètre : cette entité n'est pas de celles dont vous avez la responsabilité.");
     }
 
@@ -52,10 +57,11 @@ export class ScopeGuard implements CanActivate {
       );
     }
 
-    const target = req.params?.[required.param];
     if (!target) throw new ForbiddenException("Entité cible absente de la requête");
     if (target !== owned) {
-      throw new ForbiddenException("Hors périmètre : cette entité n'est pas celle dont vous avez la responsabilité.");
+      throw new ForbiddenException(
+        user.scope?.second?.id === target ? ELSEWHERE : "Hors périmètre : cette entité n'est pas celle dont vous avez la responsabilité.",
+      );
     }
     return true;
   }

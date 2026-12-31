@@ -63,6 +63,7 @@ dépendance runtime.
 | [0055](0055-le-circuit-d-un-communique.md) | Un communiqué est rédigé par la Cellule communication, vérifié par le PC FAR (le COIA à défaut) si IRIS y trouve quelque chose de militaire, approuvé par le Wali, puis noté comme diffusé ; un texte envoyé ne se modifie plus sans être repris |
 | [0056](0056-le-stock-d-un-hopital-de-campagne.md) | Un hôpital de campagne tient ses articles et leur seuil ; la quantité ne bouge que par un bon signé (reçu, utilisé, cédé, compté), et une demande faite d'un article se referme quand son arrivée est notée — complète les ADR 0027 et 0045 | **accepté** | `apps/api` : `modules/field-stock` ; `apps/web` : `components/field-hospitals/Stock*`, `lib/stock.ts` |
 | [0057](0057-perimetres-barrages-et-itineraires.md) | Les périmètres, barrages et itinéraires se tracent sur la carte, prévus, en place ou levés, chacun tenu par son PC ; un itinéraire coupé est signalé, et un barrage tenu par une unité militaire ne la nomme pas aux civils à qui elle n'est pas partagée — complète les ADR 0001 et 0042 | **accepté** | `apps/api` : `modules/tracings` ; `apps/web` : `components/tracings`, `lib/tracings.ts`, `components/map/layers/tracings.ts` |
+| [0058](0058-un-responsable-deux-entites.md) | Un responsable peut tenir deux entités, une à la fois : il passe de l'une à l'autre en tête de son espace, ses alertes arrivent pour les deux et l'ouvrent au bon endroit |
 
 ## Écrire un ADR
 

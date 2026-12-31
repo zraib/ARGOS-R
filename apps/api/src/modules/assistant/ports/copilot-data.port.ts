@@ -18,7 +18,7 @@ export interface CopilotViewer {
   username: string;
   role: string;
   /** Entités affectées (portée ABAC), résolues par le serveur à chaque requête. */
-  scope?: Readonly<Record<string, string | undefined>>;
+  scope?: object;
   /** Permissions effectives : `*` ou la liste nommée. */
   permissions: readonly string[] | "*";
 }

@@ -3,22 +3,32 @@ import { SelfService } from "@/common/decorators/self-service.decorator";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { IamService } from "@/modules/iam/iam.service";
+import { UsersService, type HeldEntity } from "@/modules/iam/users.service";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
+
+/** Le compte de la session : son rôle, ses droits, et tout ce qu'il tient. */
+export interface MyAccess extends AuthUser {
+  /** Les entités du compte, nommées ; celle de la session est dans `scope`. Vide pour qui n'en tient pas. */
+  held: HeldEntity[];
+}
 
 @ApiTags("iam")
 @ApiBearerAuth()
 @Controller("iam")
 export class IamController {
-  constructor(private readonly iam: IamService) {}
+  constructor(
+    private readonly iam: IamService,
+    private readonly users: UsersService,
+  ) {}
 
   @Get("me")
-  @ApiReturns("AuthUser")
+  @ApiReturns("MyAccess")
   @SelfService()
   @ApiOperation({ summary: "Profil de l'utilisateur courant + permissions résolues" })
-  me(@CurrentUser() user: AuthUser) {
-    return user;
+  me(@CurrentUser() user: AuthUser): MyAccess {
+    return { ...user, held: this.users.heldBy(user.username) };
   }
 
   @Get("roles")

@@ -225,9 +225,8 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
 
   it("ADR 0048 : un hôpital de campagne qui a son responsable n'est tenu que par lui ; les autres le replient ou lui désignent un directeur", async () => {
     const users = app.get(UsersService);
-    const [tenu, libre] = (await network(await auth("admin"))).filter((f) => f.kind === "mil_field" && f.hid).sort((a, b) => users.holdersOf("field_hospital", b.id).length - users.holdersOf("field_hospital", a.id).length);
-    expect(users.holdersOf("field_hospital", tenu.id).length).toBeGreaterThan(0);
-    expect(users.holdersOf("field_hospital", libre.id)).toEqual([]);
+    const militaires = (await network(await auth("admin"))).filter((f) => f.kind === "mil_field" && f.hid);
+    const [tenu, libre] = [true, false].map((held) => militaires.find((f) => users.holdersOf("field_hospital", f.id).length > 0 === held)!);
     const logistique = await auth("far_logistique", "far.log");
     const lit = async (qui: Record<string, string>, fid: string) => (await base().get(`/api/field-hospitals/${fid}/record`).set(qui).expect(200)).body as { canEdit: boolean; field: Field & { canKeep: boolean; lead?: { matricule: string } } };
     expect(await lit(logistique, tenu.id)).toMatchObject({ canEdit: true, field: { canKeep: false } });

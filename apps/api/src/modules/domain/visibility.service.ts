@@ -97,7 +97,11 @@ export class VisibilityService {
     // déployé s'il l'est (abri, parc) — avant la règle générale des postes
     // déployables, qui l'aveuglerait sur le reste tant qu'il ne l'est pas.
     if (ENTITY_ROLES.includes(role)) {
-      const parKind = RESPONSIBILITY_KINDS.flatMap((kind) => (assignments?.[kind] ? [[kind, assignments[kind]] as const] : []));
+      const second = assignments?.second;
+      const parKind = [
+        ...RESPONSIBILITY_KINDS.flatMap((kind) => (assignments?.[kind] ? [[kind, assignments[kind]] as const] : [])),
+        ...(second ? [[ROLE_RESPONSIBILITY[second.role]!, second.id] as const] : []),
+      ];
       return {
         kind: "entity",
         entities: [...new Set(parKind.map(([, id]) => id))],

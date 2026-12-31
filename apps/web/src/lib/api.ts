@@ -5,11 +5,11 @@
 // Client généré depuis l'OpenAPI ; source canonique dans packages/api-client,
 // embarquée ici (copie) pour la compilation du bundle Next.
 import createClient from "openapi-fetch";
-import type { FeatureFlags } from "@/lib/types";
+import type { FeatureFlags, MyEntity } from "@/lib/types";
 import { createArgosClient, type ArgosRole, type ModuleFeature, type paths } from "@/lib/api-client";
 import { toApiFeature, toWebFeatureSet, toWebRoleFeatures, type WebFeature } from "@/lib/data/users";
 import type { Permissions } from "@/lib/permissions";
-import type { Role } from "@/lib/roles";
+import type { Assignments, Role } from "@/lib/roles";
 
 /**
  * Base de l'API. `NEXT_PUBLIC_API_URL` prime toujours ; sinon on vise le port
@@ -161,21 +161,38 @@ export function loadSessionContext(): Promise<SessionContext> {
   return read.result;
 }
 
-let permissionsRead: { token: string; result: Promise<Permissions> } | null = null;
+/** Ce que le compte peut faire, et ce qu'il tient. */
+export interface MyAccess {
+  permissions: Permissions;
+  /** La portée du moment : l'entité où la session est passée y prend la clé de sa nature. */
+  assignments?: Assignments;
+  held: MyEntity[];
+}
+
+let accessRead: { token: string; result: Promise<MyAccess | null> } | null = null;
 
 /**
- * Permissions du rôle actif (`/iam/me`), lues une fois par jeton : changer de
- * rôle émet un nouveau jeton, donc une nouvelle lecture. `null` sans session
- * ou quand le serveur n'a pas répondu — l'appel suivant relit.
+ * Le compte de la session (`/iam/me`), lu une fois par jeton : changer de rôle
+ * ou d'entité émet un nouveau jeton, donc une nouvelle lecture. `null` sans
+ * session ou quand le serveur n'a pas répondu — l'appel suivant relit.
  */
-export function loadMyPermissions(): Promise<Permissions> {
+export function loadMyAccess(): Promise<MyAccess | null> {
   const token = getStoredToken();
   if (!token) return Promise.resolve(null);
-  if (permissionsRead?.token === token) return permissionsRead.result;
-  const read = { token, result: api.me().then((r) => r.data?.permissions ?? null, () => null) };
-  permissionsRead = read;
-  void read.result.then((permissions) => {
-    if (permissions === null && permissionsRead === read) permissionsRead = null;
+  if (accessRead?.token === token) return accessRead.result;
+  const read = {
+    token,
+    result: api.me().then(
+      ({ data }): MyAccess | null => (data?.permissions ? { permissions: data.permissions, ...(data.scope ? { assignments: data.scope } : {}), held: data.held ?? [] } : null),
+      () => null,
+    ),
+  };
+  accessRead = read;
+  void read.result.then((access) => {
+    if (access === null && accessRead === read) accessRead = null;
   });
   return read.result;
 }
+
+/** Permissions du rôle actif, de la même lecture. */
+export const loadMyPermissions = (): Promise<Permissions> => loadMyAccess().then((a) => a?.permissions ?? null);

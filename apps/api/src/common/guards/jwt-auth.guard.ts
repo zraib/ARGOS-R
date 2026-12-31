@@ -15,6 +15,8 @@ interface KeycloakClaims extends JWTPayload {
   preferred_username?: string;
   realm_access?: { roles?: string[] };
   role?: string;
+  /** L'entité que la session tient en ce moment, pour un compte qui en tient deux. */
+  entity?: string;
 }
 
 /**
@@ -58,10 +60,11 @@ export class JwtAuthGuard implements CanActivate {
       username,
       role,
       permissions: permissionsForRole(role),
-      // Portée ABAC relue à chaque requête depuis le registre des comptes —
-      // jamais depuis le jeton : une réaffectation prend effet immédiatement et
-      // le client ne peut revendiquer aucun périmètre.
-      scope: this.scopes?.resolveScope(username),
+      // Portée ABAC relue à chaque requête depuis le registre des comptes : une
+      // réaffectation prend effet immédiatement et le client ne peut
+      // revendiquer aucun périmètre. Le jeton dit seulement LAQUELLE de ses
+      // entités le compte a choisie ; le registre dit si elle est à lui.
+      scope: this.scopes?.resolveScope(username, { role, entity: typeof claims.entity === "string" ? claims.entity : undefined }),
     };
     return true;
   }
