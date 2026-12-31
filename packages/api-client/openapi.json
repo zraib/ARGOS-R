@@ -9590,7 +9590,7 @@
     },
     "/api/field-hospitals/{fid}/record": {
       "get": {
-        "description": "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.",
+        "description": "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté. `field.canKeep` dit si le compte en écrit aussi les lits : celui qui déploie sans tenir de fiche n'a que l'état, l'opération servie et le directeur.",
         "operationId": "FieldHospitalsController_record",
         "parameters": [
           {
@@ -9668,6 +9668,56 @@
           }
         ],
         "summary": "Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)",
+        "tags": [
+          "field-hospitals"
+        ]
+      }
+    },
+    "/api/field-hospitals/{fid}/deployment": {
+      "patch": {
+        "description": "Pour ceux qui déploient, le COIA compris (ADR 0072). Les lits, l'occupation et la position reviennent à ceux qui le tiennent. 409 s'il reste des patients au repli.",
+        "operationId": "FieldHospitalsController_followDeployment",
+        "parameters": [
+          {
+            "name": "fid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldDeploymentChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "FieldRecordView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldRecordView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Responsable d'une entité : le sien a sa fiche, ceux de son établissement passent par l'établissement."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suivre un hôpital de campagne qu'on déploie : le replier, le rouvrir, le rattacher à une opération, désigner son directeur",
         "tags": [
           "field-hospitals"
         ]
@@ -18739,6 +18789,32 @@
                 "reeducation"
               ]
             }
+          },
+          "incidentId": {
+            "type": "string",
+            "example": "INC-2616",
+            "maxLength": 40,
+            "description": "Opération servie (ADR 0049) : un incident en cours que le compte voit ; chaîne vide pour la retirer."
+          }
+        }
+      },
+      "FieldDeploymentChangeDto": {
+        "type": "object",
+        "properties": {
+          "statut": {
+            "type": "string",
+            "enum": [
+              "op",
+              "partial",
+              "closed"
+            ],
+            "description": "`closed` replie l'hôpital (vide seulement) ; `op` ou `partial` le rouvre."
+          },
+          "lead": {
+            "type": "string",
+            "example": "s.moutaouakil",
+            "maxLength": 60,
+            "description": "Directeur désigné (ADR 0035) : matricule d'un compte de la plateforme ; chaîne vide pour le retirer. Ne donne aucun droit au compte."
           },
           "incidentId": {
             "type": "string",

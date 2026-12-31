@@ -12,7 +12,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { useResponsibility } from "@/lib/responsibility";
+import { useFieldWriter, type FieldReply } from "@/components/field-hospitals/useFieldRecord";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { ComposerModal, ComposerStep, ComposerSummary, LeadPicker } from "@/components/console";
@@ -20,11 +20,10 @@ import { leadPatch, leadText, type EntityLead, type LeadChoice, type LeadKind } 
 
 /**
  * Écrire la désignation sur la fiche, par sa route de modification : `lead`
- * est le matricule, `""` pour retirer. Le responsable d'un établissement tient
- * ses hôpitaux de campagne par le sien (`ofHospital`) ; les autres, par la
- * fiche de l'hôpital de campagne.
+ * est le matricule, `""` pour retirer. Un hôpital de campagne a plusieurs
+ * routes selon qui l'écrit : `writeField` choisit la bonne, la fiche sinon.
  */
-export function sendLead(kind: LeadKind, entityId: string, lead: string, ofHospital?: string) {
+export function sendLead(kind: LeadKind, entityId: string, lead: string, writeField: (fid: string, body: { lead: string }) => Promise<FieldReply> = api.updateFieldRecord) {
   switch (kind) {
     case "unit":
       return api.updateUnit(entityId, { lead });
@@ -35,7 +34,7 @@ export function sendLead(kind: LeadKind, entityId: string, lead: string, ofHospi
     case "morgue":
       return api.updateMorgue(entityId, { lead });
     case "field_hospital":
-      return ofHospital ? api.updateFieldHospital(ofHospital, entityId, { lead }) : api.updateFieldRecord(entityId, { lead });
+      return writeField(entityId, { lead });
   }
 }
 
@@ -65,7 +64,7 @@ export function DesignateLeadModal({ kind, entityId, entityName, onClose }: { ki
   const loadDomain = useArgos((s) => s.loadDomain);
   const reloadMorgues = useArgos((s) => s.reloadMorgues);
   const { lead: current } = useCurrentLead(kind, entityId);
-  const mine = useResponsibility();
+  const writeField = useFieldWriter();
   const [value, setValue] = useState<LeadChoice | null>(() => choiceOf(current));
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -76,7 +75,7 @@ export function DesignateLeadModal({ kind, entityId, entityName, onClose }: { ki
     setBusy(true);
     setRefused(false);
     try {
-      const res = await sendLead(kind, entityId, patch, mine.kind === "hospital" ? (mine.entityId ?? undefined) : undefined);
+      const res = await sendLead(kind, entityId, patch, writeField);
       if (res.error || !res.response.ok) {
         setRefused(true);
         return;

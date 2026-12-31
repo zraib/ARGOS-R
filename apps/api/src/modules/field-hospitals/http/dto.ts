@@ -5,7 +5,7 @@
 // capacité, repli d'un hôpital vide) sont celles du domaine ; ici, la forme
 // et les bornes.
 // ============================================================================
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional, PickType } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { CARE_SPECIALTIES, type CareSpecialty } from "@/modules/field-hospitals/domain/care-specialties";
 import { FIELD_KINDS, FIELD_LIMITS, FIELD_STATUSES, type FieldKind, type FieldStatus } from "@/modules/field-hospitals/domain/field-hospital";
@@ -142,3 +142,6 @@ export class FieldHospitalChangeDto {
   @MaxLength(40)
   incidentId?: string;
 }
+
+/** Ce que suit celui qui déploie sans tenir la fiche (ADR 0072). */
+export class FieldDeploymentChangeDto extends PickType(FieldHospitalChangeDto, ["statut", "lead", "incidentId"] as const) {}

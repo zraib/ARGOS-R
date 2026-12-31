@@ -58,7 +58,7 @@ import {
   type FieldRecordView,
 } from "@/modules/field-hospitals/application/field-hospitals.service";
 import { FieldConflictError, FieldNotFoundError, FieldValidationError } from "@/modules/field-hospitals/domain/field-hospital";
-import { FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
+import { FieldDeploymentChangeDto, FieldHospitalChangeDto, NewFieldHospitalDto } from "@/modules/field-hospitals/http/dto";
 import { LeadsService } from "@/modules/domain/leads.service";
 import { sideOfHospitalKind } from "@/shared/sides";
 import { HospitalDeathDto } from "@/modules/domain/dto";
@@ -118,7 +118,7 @@ export class FieldHospitalsController {
    * La saisie, son directeur lu dans le registre des comptes (ADR 0035) : un
    * matricule inconnu refuse le geste (400) avant toute écriture.
    */
-  private input(dto: NewFieldHospitalDto | FieldHospitalChangeDto, user: AuthUser): FieldInput {
+  private input(dto: NewFieldHospitalDto | FieldHospitalChangeDto | FieldDeploymentChangeDto, user: AuthUser): FieldInput {
     const { lead, ...rest } = dto;
     if (dto.incidentId) this.assertOperation(dto.incidentId, user);
     const designe = this.leads.read(lead);
@@ -132,9 +132,15 @@ export class FieldHospitalsController {
     if (inc?.st === "closed" || inc?.archived) throw new ConflictException(`${id} est clos : un hôpital de campagne sert une opération en cours.`);
   }
 
-  /** Ce qu'un compte écrit sur la fiche d'un autre : son état, son réseau, son directeur, l'opération qu'il sert. Le reste revient à qui la tient. */
+  /**
+   * Ce qu'un compte écrit sur la fiche d'un autre : son état, son directeur,
+   * l'opération qu'il sert. Le reste revient à qui la tient, et le réseau, qui
+   * décide du côté, à l'Administration.
+   */
   private assertWrites(user: AuthUser, fid: string, dto: FieldHospitalChangeDto): void {
     this.means.assertMaintains(user, "field_hospital", fid);
+    const side = this.means.sideOf("field_hospital", fid);
+    if (side && dto.kind !== undefined && sideOfHospitalKind(dto.kind) !== side) this.means.assertChangesSide(user);
     const above: readonly string[] = ["statut", "kind", "lead", "incidentId"];
     if (Object.entries(dto).some(([key, value]) => value !== undefined && !above.includes(key))) this.means.assertKeepsField(user, fid);
   }
@@ -201,18 +207,21 @@ export class FieldHospitalsController {
   /**
    * Le droit de la matrice ; pour un responsable, seulement sur l'hôpital de
    * campagne qui lui est affecté, ou sur ceux que son établissement a déployés
-   * (qu'il modifie par la route de cet établissement).
+   * (qu'il modifie par la route de cet établissement). Celui qui déploie sans
+   * tenir de fiche, le COIA, suit ce qu'il a déployé (ADR 0072) : il le replie,
+   * le rouvre, le rattache, sans rien écrire de ses lits.
    */
   private recordReader(user: AuthUser, fid: string): FieldReader {
     const kind = responsibilityOfRole(user.role);
     const parent = this.fields.parentIdOf(fid);
     const deployed = kind === "hospital" && parent !== "" && user.scope?.hospital === parent;
     const mine = kind ? deployed || (kind === "field_hospital" && user.scope?.field_hospital === fid) : this.means.maintains(user, this.means.sideOf("field_hospital", fid));
+    const writes = holds(user, "hospinet:update");
     return {
       username: user.username,
-      keeps: (fid) => this.means.keepsField(user, fid),
+      keeps: (fid) => writes && this.means.keepsField(user, fid),
       canDeploy: false,
-      canEdit: mine && holds(user, "hospinet:update"),
+      canEdit: mine && (writes || (!kind && holds(user, "field_deployment:create"))),
       canRemove: (!kind || deployed) && holds(user, "hospinet:archive"),
     };
   }
@@ -222,7 +231,8 @@ export class FieldHospitalsController {
   @RequirePermission("hospinet:view")
   @ApiOperation({
     summary: "Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable",
-    description: "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté.",
+    description:
+      "Pour ceux qui tiennent le réseau, `canEdit` vaut le droit de la matrice ; un responsable ne modifie que celui qui lui est affecté. `field.canKeep` dit si le compte en écrit aussi les lits : celui qui déploie sans tenir de fiche n'a que l'état, l'opération servie et le directeur.",
   })
   record(@Param("fid") fid: string, @CurrentUser() user: AuthUser): FieldRecordView {
     if (!this.means.readerOf(user).sees("field_hospital", fid)) throw new NotFoundException(`Hôpital de campagne introuvable : ${fid}`);
@@ -239,8 +249,21 @@ export class FieldHospitalsController {
   })
   @ApiResponse({ status: 403, description: "Responsable d'une autre entité, ou hôpital de campagne qui a son responsable : lui seul en déclare le contenu." })
   updateRecord(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldRecordView {
-    if (responsibilityOfRole(user.role) && dto.kind !== undefined) {
-      throw new ForbiddenException("Le réseau d'un hôpital de campagne se décide au-dessus de lui : PC FAR, cellules logistiques ou Administration.");
+    this.assertWrites(user, fid, dto);
+    return this.one(run(() => this.fields.updateRecord(fid, this.input(dto, user), this.recordReader(user, fid))), user);
+  }
+
+  @Patch("field-hospitals/:fid/deployment")
+  @ApiReturns("FieldRecordView")
+  @RequirePermission("field_deployment:create")
+  @ApiOperation({
+    summary: "Suivre un hôpital de campagne qu'on déploie : le replier, le rouvrir, le rattacher à une opération, désigner son directeur",
+    description: "Pour ceux qui déploient, le COIA compris (ADR 0072). Les lits, l'occupation et la position reviennent à ceux qui le tiennent. 409 s'il reste des patients au repli.",
+  })
+  @ApiResponse({ status: 403, description: "Responsable d'une entité : le sien a sa fiche, ceux de son établissement passent par l'établissement." })
+  followDeployment(@Param("fid") fid: string, @Body() dto: FieldDeploymentChangeDto, @CurrentUser() user: AuthUser): FieldRecordView {
+    if (responsibilityOfRole(user.role)) {
+      throw new ForbiddenException("Un responsable suit ses hôpitaux de campagne depuis sa fiche ou celle de son établissement.");
     }
     this.assertWrites(user, fid, dto);
     return this.one(run(() => this.fields.updateRecord(fid, this.input(dto, user), this.recordReader(user, fid))), user);

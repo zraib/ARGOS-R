@@ -309,6 +309,11 @@ téléphone.
 **Un hôpital de campagne qui a son responsable est tenu par lui seul** : lits,
 tri d'entrée, personnel, véhicules, stock. Les autres lisent.
 
+**Ceux qui en déploient le suivent** (COIA, PC FAR, cellules logistiques, Administration ;
+[ADR 0072](adr/0072-qui-deploie-un-hopital-de-campagne-le-suit.md)) : replier, rouvrir,
+rattacher à une autre opération, désigner le directeur. Le passer du réseau militaire au
+réseau civil revient à l'Administration.
+
 ### Le stock d'un hôpital de campagne
 
 Onglet **« Stock »** de la fiche : les articles, leur quantité, leur seuil, et les derniers bons
@@ -1686,7 +1691,7 @@ mobiles, convois en route, matériel à rendre, tracés en place, travaux rendus
 | Chaque responsable qui servait l'opération est averti une fois, avec le mot de celui qui a clos | tous |
 | Lever les périmètres, barrages et itinéraires encore en place | le PC qui les a tracés |
 | Proposer la fin du PC FAR, puis la prononcer (ci-dessous) | le chef du PC FAR, puis le COIA |
-| Fermer l'abri ou le rattacher à une autre opération, replier l'hôpital de campagne et la morgue mobile une fois vides | leurs responsables |
+| Fermer l'abri ou le rattacher à une autre opération, replier l'hôpital de campagne et la morgue mobile une fois vides | leurs responsables, ou ceux qui les ont déployés |
 | Archiver, quand la fiche ne montre plus rien d'ouvert | une autorité |
 
 Rouvrir l'opération ne rappelle personne : on réaffecte

@@ -336,6 +336,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne autonome saisie par erreur |
 | `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
 | `POST` | `/api/field-hospitals/{fid}/deceased` | `hospinet:update` | Décès dans un hôpital de campagne : annoncer le transfert du corps vers un site mortuaire |
+| `PATCH` | `/api/field-hospitals/{fid}/deployment` | `field_deployment:create` | Suivre un hôpital de campagne qu'on déploie : le replier, le rouvrir, le rattacher à une opération, désigner son directeur |
 | `GET` | `/api/field-hospitals/{fid}/record` | `hospinet:view` | Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable |
 | `PATCH` | `/api/field-hospitals/{fid}/record` | `hospinet:update` | Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir) |
 | `GET` | `/api/field-hospitals/{fid}/stock` | `hospinet:view` | Stock d'un hôpital de campagne : ses articles, ce qui manque d'abord, et ses derniers bons |
@@ -578,7 +579,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-281 chemins · 367 opérations · 35 groupes.
+282 chemins · 368 opérations · 35 groupes.
 
 ## Modifier le contrat
 

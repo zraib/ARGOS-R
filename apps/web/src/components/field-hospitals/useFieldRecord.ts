@@ -6,7 +6,8 @@
 // Une seule fiche, rattachée ou autonome : `/field-hospitals/:fid/record`. Le
 // flux temps réel relit le réseau ouvert (`fieldHosps`) à chaque changement :
 // la fiche se relit avec lui. Le responsable d'un établissement tient les
-// siens par la route de son établissement, les autres comptes par la fiche.
+// siens par la route de son établissement, les autres comptes par la fiche ;
+// celui qui déploie sans tenir de fiche, le COIA, suit par sa propre route.
 // ============================================================================
 
 import { useCallback, useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import { api } from "@/lib/api";
 import type { FieldHospitalChangeBody } from "@/lib/api-client";
 import type { components } from "@/lib/api-client/openapi";
 import { useResponsibility } from "@/lib/responsibility";
+import { useCan } from "@/lib/usePermissions";
 import { failureText } from "@/components/field-hospitals/FieldParts";
 import type { FieldFailure } from "@/lib/store/slices/field-hospitals";
 
@@ -42,18 +44,34 @@ export function useFieldRecord(fid: string): { record: FieldRecordView | null; a
 const reasonOf = (status: number): FieldFailure =>
   status === 409 ? "conflict" : status === 400 ? "invalid" : status === 404 ? "missing" : status === 401 || status === 403 ? "denied" : "network";
 
-type Reply = { data?: unknown; error?: unknown; response: { status: number; ok: boolean } };
+export type FieldReply = { data?: unknown; error?: unknown; response: { status: number; ok: boolean } };
+
+/** Écrire sur un hôpital de campagne par la route ouverte à ce compte. */
+export function useFieldWriter(): (fid: string, body: FieldHospitalChangeBody) => Promise<FieldReply> {
+  const writes = useCan("hospinet:update");
+  const mine = useResponsibility();
+  const ofHospital = mine.kind === "hospital" ? mine.entityId : null;
+  return useCallback(
+    (fid, body) => {
+      if (ofHospital) return api.updateFieldHospital(ofHospital, fid, body);
+      if (writes) return api.updateFieldRecord(fid, body);
+      const { statut, lead, incidentId } = body;
+      return api.followFieldDeployment(fid, { statut, lead, incidentId });
+    },
+    [writes, ofHospital],
+  );
+}
 
 /** Un geste sur la fiche, puis la relecture ; `error` porte la phrase du refus. */
 export function useFieldGesture(record: FieldRecordView, onDone: () => Promise<void> | void) {
   const f = useModules().capacite.fieldHosp;
-  const mine = useResponsibility();
+  const write = useFieldWriter();
   const reloadNetwork = useArgos((s) => s.reloadFieldNetwork);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { id, hid } = record.field;
 
-  const run = async (call: () => Promise<Reply>): Promise<boolean> => {
+  const run = async (call: () => Promise<FieldReply>): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
@@ -78,7 +96,7 @@ export function useFieldGesture(record: FieldRecordView, onDone: () => Promise<v
     busy,
     error,
     setError,
-    save: (body: FieldHospitalChangeBody) => run(() => (mine.kind === "hospital" ? api.updateFieldHospital(hid, id, body) : api.updateFieldRecord(id, body))),
+    save: (body: FieldHospitalChangeBody) => run(() => write(id, body)),
     remove: () => run(() => (hid ? api.removeFieldHospital(hid, id) : api.removeStandaloneField(id))),
   };
 }
