@@ -64,6 +64,7 @@ export type UpdateEquipBody = Json<NonNullable<paths["/api/equipment-parks/{id}/
 export type CreateWardBody = Json<NonNullable<paths["/api/hospitals/{id}/wards"]["post"]["requestBody"]>>;
 export type UpdateWardBody = Json<NonNullable<paths["/api/hospitals/{id}/wards/{wid}"]["patch"]["requestBody"]>>;
 export type AddAircraftBody = Json<NonNullable<paths["/api/aviation/aircraft"]["post"]["requestBody"]>>;
+export type RemindSitrepBody = Json<NonNullable<paths["/api/sitreps/remind"]["post"]["requestBody"]>>;
 export type PublishSitrepBody = Json<NonNullable<paths["/api/sitreps"]["post"]["requestBody"]>>;
 /** Une ligne de l'organigramme ou de la permanence ORSEC, telle qu'on l'envoie. */
 export type OrsecPostBody = Json<NonNullable<paths["/api/orsec/duty"]["put"]["requestBody"]>>["posts"][number];
@@ -532,6 +533,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getSitreps: (entityId?: string) =>
       client.GET("/api/sitreps", { params: { query: entityId ? { entityId } : {} } }),
     getMissingSitreps: () => client.GET("/api/sitreps/missing", {}),
+    /** Relance le responsable d'une entité en retard (permission `missions:create`). */
+    remindSitrep: (body: RemindSitrepBody) => client.POST("/api/sitreps/remind", { body }),
     publishSitrep: (body: PublishSitrepBody) => client.POST("/api/sitreps", { body }),
 
     // --- bons de travail (module orders) ---

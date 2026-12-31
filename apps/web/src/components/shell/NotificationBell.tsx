@@ -53,6 +53,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   bed: { icon: UI_ICONS.ambulance, urgent: true },
   body: { icon: NAV_ICONS.morgue, urgent: false },
   sitrep: { icon: NAV_ICONS.reports, urgent: false },
+  sitrep_due: { icon: UI_ICONS.clock, urgent: true },
   point: { icon: NAV_ICONS.reports, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
   relative: { icon: UI_ICONS.search, urgent: false },
@@ -169,6 +170,10 @@ export function NotificationBell() {
       router.push(n.about && isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
       return;
     }
+    if (n.kind === "sitrep_due") {
+      router.push(HREF.myresp);
+      return;
+    }
     if (n.kind === "sitrep" || n.kind === "point") {
       router.push(n.kind === "sitrep" ? reportHref(n.sitrepId, "cr") : reportHref(n.pointId, "point"));
       return;
@@ -241,6 +246,7 @@ export function NotificationBell() {
     bed: m.evacuation.notice.open,
     body: m.deces.notice.open,
     sitrep: m.points.notice.open,
+    sitrep_due: ordres.notice.open,
     point: m.points.notice.open,
     command: dispositif.open_incident,
     signal: dispositif.open_signals,

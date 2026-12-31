@@ -164,6 +164,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/sitreps` | `missions:view` | Comptes rendus de situation, du plus récent au plus ancien — ceux de son entité pour un responsable. |
 | `POST` | `/api/sitreps` | `missions:create` | Publier un compte rendu — IMMUABLE et numéroté une fois publié. |
 | `GET` | `/api/sitreps/missing` | `missions:view` | Entités EN RETARD de compte rendu. |
+| `POST` | `/api/sitreps/remind` | `missions:create` | Relancer le responsable d'une entité en retard de compte rendu. |
 | `GET` | `/api/sub-incident-types` | `subincidents:view` | Catalogue des sous-types + mapping par type d'incident principal |
 | `GET` | `/api/units` | `teams:view` | Liste des unités visibles. |
 | `POST` | `/api/units` | `teams:create` | Créer une unité (audité) |
@@ -579,7 +580,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-282 chemins · 368 opérations · 35 groupes.
+283 chemins · 369 opérations · 35 groupes.
 
 ## Modifier le contrat
 

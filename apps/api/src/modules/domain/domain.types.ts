@@ -253,10 +253,12 @@ export interface Sitrep {
   /** Les opérations que l'entité servait en rendant compte. */
   incidentIds?: string[];
   publishedAt: string;
+  /** Compte rendu de démonstration : retiré quand `SEED_DEMO_DATA` passe à `off`. */
+  seeded?: true;
 }
 
 /** Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom. */
-export interface SitrepView extends Sitrep {
+export interface SitrepView extends Omit<Sitrep, "seeded"> {
   nom: string;
   side: Side;
   byName: string;
@@ -280,9 +282,22 @@ export interface MissingSitrep {
   overdueMin: number;
 }
 
+/** Un retard tel que l'écran le reçoit : qui en répond, et la dernière relance (ADR 0075). */
+export interface MissingSitrepView extends MissingSitrep {
+  /** Les noms de ceux qui répondent de l'entité. */
+  holders: string[];
+  /** La dernière relance, depuis le dernier compte rendu. */
+  reminder?: SitrepReminder;
+}
+
+export interface SitrepReminder {
+  at: string;
+  byName: string;
+}
+
 /** Entités en retard de compte rendu, et la cadence attendue. */
 export interface MissingSitreps {
-  missing: MissingSitrep[];
+  missing: MissingSitrepView[];
   /** Cadence attendue en minutes, dérivée du niveau d'alerte national. */
   cadenceMin: number;
 }

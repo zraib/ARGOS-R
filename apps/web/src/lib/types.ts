@@ -98,7 +98,7 @@ export type IncidentStatus = "open" | "prog" | "closed";
 
 
 /** Entité en retard de compte rendu (contrat OpenAPI, `/sitreps/missing`). */
-export type MissingSitrep = Schemas["MissingSitrep"];
+export type MissingSitrep = Schemas["MissingSitrepView"];
 
 // --- Missions : la boucle fermée (ADR 0007, docs/08-workflow-operationnel.md) ---
 

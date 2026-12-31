@@ -57,6 +57,7 @@ export const POINTS_EN: PointsDict = {
   goes_to: { military: "Received at once by the tactical CP and the FAR CP.", civil: "Received at once by the operational CP of the region." },
   notice: {
     sitrep: { nominal: "Report: all holding", strained: "Report: entity strained", overwhelmed: "Report: entity overwhelmed" },
+    due: "{name} is waiting for your report",
     point: { coia: "Summary from the FAR CP", civil: "Situation update from the FAR CP" },
     point_pco: { coia: "Summary from the operational CP", civil: "Situation update from the operational CP" },
     open: "Read",

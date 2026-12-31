@@ -1,11 +1,6 @@
 import { servingForReader } from "@/modules/domain/incident-reach";
 import { Injectable } from "@nestjs/common";
-import {
-  REPORTS,
-  type EquipItem,
-  type Report,
-} from "@/modules/domain/catalog.data";
-import { demoDataEnabled } from "@/common/demo-data";
+import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { Shelter } from "@/modules/domain/domain.types";
 import type { Permission } from "@/shared/permissions";
 import type { MeansKind } from "@/shared/sides";
@@ -17,7 +12,6 @@ export interface Catalog {
   equipment: EquipItem[];
   /** Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
   shelters: Shelter[];
-  reports: Report[];
 }
 
 /**
@@ -27,12 +21,10 @@ export interface Catalog {
 export const CATALOG_SECTION_PERMISSION = {
   equipment: "equipment:view",
   shelters: "shelters:view",
-  reports: "reports:view",
 } as const satisfies Record<keyof Catalog, Permission>;
 
 /**
- * Catalogue des modules opérationnels (Phase 2) : inventaire, abris,
- * rapports. Les bons de travail (`modules/orders`), Le tableau ORSEC (`modules/orsec`), le relevé des
+ * Catalogue des modules opérationnels (Phase 2) : inventaire et abris. Les bons de travail (`modules/orders`), Le tableau ORSEC (`modules/orsec`), le relevé des
  * dommages (`modules/damage`), le registre des plans (`modules/plans`), le
  * triage (`modules/triage`), les formulaires ICS (`modules/ics`),
  * l'analytique (`modules/analytics`), la file du répartiteur
@@ -42,17 +34,10 @@ export const CATALOG_SECTION_PERMISSION = {
  * Servi en un seul appel (`GET /catalog`) pour limiter les allers-retours ;
  * en production, chaque domaine aura sa propre table/endpoint.
  *
- * La section figée (rapports) est de
- * la démonstration : vide sans SEED_DEMO_DATA. Le parc d'équipement et les
- * abris sont ceux du domaine, réels dans les deux cas.
+ * Le parc d'équipement et les abris sont ceux du domaine.
  */
 @Injectable()
 export class CatalogService {
-  /** Le jeu de démonstration est-il servi (`SEED_DEMO_DATA`, lu au démarrage) ? */
-  private readonly demo = demoDataEnabled();
-
-  // Les abris sont désormais MUTABLES (pilotés par leur responsable) : on sert
-  // la liste vivante de DomainService, plus le tableau figé du catalogue.
   constructor(private readonly domain: DomainService) {}
 
   /**
@@ -72,16 +57,13 @@ export class CatalogService {
     return {
       equipment: ouvert("equipment") ? plein.equipment.filter((e) => sees("unit", e.unitId)) : [],
       shelters: ouvert("shelters") ? abris : [],
-      reports: ouvert("reports") ? plein.reports : [],
     };
   }
 
   all(): Catalog {
-    const demo = this.demo;
     return {
       equipment: this.domain.listEquipment(),
       shelters: this.domain.listShelters(),
-      reports: demo ? REPORTS : [],
     };
   }
 }

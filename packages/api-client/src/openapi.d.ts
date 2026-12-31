@@ -542,6 +542,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sitreps/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relancer le responsable d'une entité en retard de compte rendu.
+         * @description Il reçoit une alerte qui ouvre son poste. La relance s'affiche pour tous ceux qui lisent les retards, et s'efface au compte rendu suivant.
+         */
+        post: operations["IncidentsController_remindSitrep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alert-level": {
         parameters: {
             query?: never;
@@ -5574,6 +5594,12 @@ export interface components {
             /** @description Tracé SVG 24×24 (icône en trait) */
             icon?: string;
         };
+        RemindSitrepDto: {
+            /** @enum {string} */
+            entityKind: "hospital" | "field_hospital" | "unit" | "shelter" | "morgue";
+            /** @example H1 */
+            entityId: string;
+        };
         PublishSitrepDto: {
             /** @enum {string} */
             entityKind: "hospital" | "field_hospital" | "unit" | "shelter" | "morgue";
@@ -8139,10 +8165,10 @@ export interface components {
             by: string;
             byName: string;
             updatedAt: string;
+            needs: ("elderly" | "infant" | "minor_alone" | "pregnancy" | "psychological" | "reduced_mobility" | "treatment")[];
             /** @description ISO 8601. */
             arrivedAt: string;
             shelterId: string;
-            needs: ("elderly" | "infant" | "minor_alone" | "pregnancy" | "psychological" | "reduced_mobility" | "treatment")[];
             /** @description L'abri d'où elle vient, si elle y était inscrite. */
             fromId?: string;
         };
@@ -8689,7 +8715,6 @@ export interface components {
             equipment: components["schemas"]["EquipItem"][];
             /** @description Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue. */
             shelters: components["schemas"]["Shelter"][];
-            reports: components["schemas"]["Report"][];
         };
         /** @description On est invité dans un canal privé : accepter, ou décliner (ADR 0052). */
         ChannelInviteNotice: {
@@ -9845,10 +9870,10 @@ export interface components {
             by: string;
             byName: string;
             updatedAt: string;
+            needs: ("elderly" | "infant" | "minor_alone" | "pregnancy" | "psychological" | "reduced_mobility" | "treatment")[];
             /** @description ISO 8601. */
             arrivedAt: string;
             shelterId: string;
-            needs: ("elderly" | "infant" | "minor_alone" | "pregnancy" | "psychological" | "reduced_mobility" | "treatment")[];
             /** @description L'abri d'où elle vient, si elle y était inscrite. */
             fromId?: string;
         };
@@ -10526,8 +10551,11 @@ export interface components {
             injured: number;
             missing: number;
         };
-        /** @description Entité en retard de compte rendu. */
-        MissingSitrep: {
+        /** @description Un retard tel que l'écran le reçoit : qui en répond, et la dernière relance (ADR 0075). */
+        MissingSitrepView: {
+            /** @description Les noms de ceux qui répondent de l'entité. */
+            holders: string[];
+            reminder?: components["schemas"]["SitrepReminder"];
             /** @enum {string} */
             entityKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
             entityId: string;
@@ -10539,7 +10567,7 @@ export interface components {
         };
         /** @description Entités en retard de compte rendu, et la cadence attendue. */
         MissingSitreps: {
-            missing: components["schemas"]["MissingSitrep"][];
+            missing: components["schemas"]["MissingSitrepView"][];
             /** @description Cadence attendue en minutes, dérivée du niveau d'alerte national. */
             cadenceMin: number;
         };
@@ -11045,7 +11073,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["WorkOrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["SitrepDueNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ConvoyNotice"] | components["schemas"]["HazardNotice"] | components["schemas"]["MeansNotice"] | components["schemas"]["BodyNotice"] | components["schemas"]["ExerciseNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -11746,17 +11774,6 @@ export interface components {
             /** @description Les opérations pour lesquelles ce compte rédige. */
             writesFor: string[];
         };
-        Report: {
-            id: string;
-            title: string;
-            incident: string;
-            period: string;
-            author: string;
-            status: components["schemas"]["ReportStatus"];
-            published: string;
-        };
-        /** @enum {string} */
-        ReportStatus: "draft" | "published";
         /** @enum {string} */
         RequestStage: "closed" | "located" | "searching";
         /**
@@ -12247,6 +12264,21 @@ export interface components {
             id: string;
             nom: string;
         };
+        /** @description Un compte rendu se fait attendre : celui qui conduit relance le responsable (ADR 0075). */
+        SitrepDueNotice: {
+            /** @enum {string} */
+            kind: "sitrep_due";
+            nom: string;
+            byName: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+            /**
+             * @description Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui
+             *     en tient deux passe à la bonne en l'ouvrant (ADR 0058).
+             */
+            about?: string[];
+        };
         /** @description Comptes rendus, du plus récent au plus ancien, et la cadence attendue. */
         SitrepList: {
             sitreps: components["schemas"]["SitrepView"][];
@@ -12275,23 +12307,27 @@ export interface components {
              */
             about?: string[];
         };
+        SitrepReminder: {
+            at: string;
+            byName: string;
+        };
         /** @description Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom. */
         SitrepView: {
             nom: string;
             /** @enum {string} */
             side: "civil" | "military";
             byName: string;
-            id: string;
             /** @description Numéro d'ordre — un compte rendu publié est immuable et numéroté. */
             number: number;
+            id: string;
             /** @enum {string} */
             entityKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
-            entityId: string;
             /**
              * @description État général en un mot : nominal, tendu, débordé.
              * @enum {string}
              */
             state: "nominal" | "overwhelmed" | "strained";
+            entityId: string;
             /** @description Besoins exprimés en clair. */
             needs?: string;
             /** @description Prochain point attendu / action en cours. */
@@ -14389,6 +14425,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MissingSitreps"];
                 };
+            };
+        };
+    };
+    IncidentsController_remindSitrep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemindSitrepDto"];
+            };
+        };
+        responses: {
+            /** @description MissingSitrepView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingSitrepView"];
+                };
+            };
+            /** @description Un responsable ne relance personne. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entité inconnue, ou que ce compte ne voit pas. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Elle n'est pas en retard, ou vient d'être relancée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

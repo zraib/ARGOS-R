@@ -469,7 +469,10 @@ de savoir si le silence d'un abri voulait dire « rien à signaler » ou
 « débordé ».
 
 Le responsable voit son propre retard sur le même écran où il rend compte : le
-signal est le même des deux côtés.
+signal est le même des deux côtés. Ceux qui conduisent lisent qui répond de
+l'entité et le relancent d'un geste (`POST /api/sitreps/remind`,
+[ADR 0075](adr/0075-relancer-celui-qui-se-tait.md)) ; chacun voit qui l'a déjà
+relancé, et la relance s'efface au compte rendu suivant.
 
 > **Rattachement des permissions.** Le SITREP suit la permission des
 > **missions**, pas celle des rapports d'incidents : la ligne `reports` de la

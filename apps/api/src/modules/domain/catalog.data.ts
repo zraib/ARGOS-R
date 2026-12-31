@@ -61,26 +61,3 @@ export const SHELTERS: Shelter[] = [
   { id: "AB-05", nom: "Foyer Asni", ville: "Asni", region: "Marrakech-Safi", province: "Al Haouz", kind: "dur", building: "dedie", capacity: 250, occupants: 244, staff: 9, supplies: "low", needItems: ["eau", "chauffage"], needs: "—", incidentId: "INC-2616", adults: 121, children: 96, elderly: 27 },
   { id: "AB-06", nom: "Camp de toile Moulay Brahim", ville: "Moulay Brahim", region: "Marrakech-Safi", province: "Al Haouz", side: "military", kind: "tentes", tents: 100, perTent: 5, capacity: 500, occupants: 312, staff: 14, supplies: "ok", needItems: ["sanitaires"], needs: "—", incidentId: "INC-2616", adults: 168, children: 112, elderly: 32 },
 ];
-
-// --- Rapports SITREP ------------------------------------------------------
-export type ReportStatus = "draft" | "published";
-export interface Report {
-  id: string;
-  title: string;
-  incident: string;
-  period: string;
-  author: string;
-  status: ReportStatus;
-  published: string;
-}
-
-export const REPORTS: Report[] = [
-  { id: "SITREP-072", title: "Situation Op. SALAMA — 07h00", incident: "INC-2616", period: "03:00 → 07:00", author: "Col. K. Benjelloun", status: "published", published: "07:05" },
-  { id: "SITREP-071", title: "Situation Op. SALAMA — 03h00", incident: "INC-2616", period: "23:00 → 03:00", author: "Col. K. Benjelloun", status: "published", published: "03:10" },
-  { id: "SITREP-070", title: "Bilan EVASAN nuit J-1", incident: "INC-2616", period: "J-1 20:00 → 00:00", author: "Méd. Col. A. Fassi", status: "published", published: "J-1 23:55" },
-  { id: "SITREP-069", title: "Point logistique convois", incident: "INC-2616", period: "J-1 12:00 → 18:00", author: "Lt-Col. S. Amrani", status: "published", published: "J-1 18:20" },
-  { id: "SITREP-073", title: "Situation Op. SALAMA — 11h00 (préparation)", incident: "INC-2616", period: "07:00 → 11:00", author: "Col. K. Benjelloun", status: "draft", published: "—" },
-  { id: "SITREP-068", title: "Évaluation dommages — secteur Amizmiz", incident: "INC-2616", period: "J-1 08:00 → 20:00", author: "Cne. Y. El Amrani", status: "published", published: "J-1 20:40" },
-  { id: "SITREP-067", title: "Crues Ourika — point de situation", incident: "INC-2617", period: "J-1 06:00 → 12:00", author: "Lt-Col. A. Tazi", status: "published", published: "J-1 12:30" },
-  { id: "SITREP-074", title: "Synthèse abris & personnes hébergées", incident: "INC-2616", period: "07:00 →", author: "Cdt. H. Berrada", status: "draft", published: "—" },
-];

@@ -23,7 +23,7 @@ export function unseenNotices(notices: readonly Notice[], seen: readonly string[
 export function noticeEntity(n: Notice, held: readonly MyEntity[], active: MyEntity | null): MyEntity | null {
   if (!active || !n.about) return null;
   // Un parc d'équipement porte l'identifiant de son unité : un ordre va à l'unité.
-  const mine = held.filter((h) => n.about!.includes(h.id) && (n.kind !== "order" || h.kind === "unit"));
+  const mine = held.filter((h) => n.about!.includes(h.id) && (n.kind !== "order" || h.kind === "unit") && (n.kind !== "sitrep_due" || h.kind !== "equipment"));
   if (mine.includes(active)) return null;
   return mine.sort((a, b) => n.about!.indexOf(a.id) - n.about!.indexOf(b.id))[0] ?? null;
 }
@@ -83,6 +83,8 @@ export function noticeText(n: Notice, t: Dict, lang: Lang, m: Pick<ModulesDict, 
       return { title: n.reference, what: tpl(m.deces.notice[n.step], { morgue: n.morgue, from: n.from, name: n.byName }), detail: n.incidentId };
     case "sitrep":
       return { title: n.nom, what: [m.points.notice.sitrep[n.state], n.byName, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
+    case "sitrep_due":
+      return { title: n.nom, what: tpl(m.points.notice.due, { name: n.byName }) };
     case "point":
       return { title: n.titre, what: [(n.desk === "pco" ? m.points.notice.point_pco : m.points.notice.point)[n.audience], m.points.state[n.state], n.byName].join(" · "), detail: n.incidentId };
     case "relative":

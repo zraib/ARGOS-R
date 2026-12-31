@@ -14,7 +14,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { Icon } from "@/components/ui/Icon";
 import { Pill } from "@/components/ui/Pill";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { sitrepRef, type Sitrep } from "@/lib/sitreps";
+import type { Sitrep } from "@/lib/sitreps";
 import { STATE_TONE } from "@/components/poste/tones";
 
 export interface MyReports {
@@ -64,7 +64,7 @@ export function Reports({ reports, onPublish }: { reports: MyReports; onPublish:
           {reports.list.map((r) => (
             <li key={r.id} className="carte flex flex-col gap-3 p-4">
               <p className="flex flex-wrap items-center gap-2">
-                <span dir="ltr" className="font-mono text-[11px] text-fg-3">{sitrepRef(r)}</span>
+                <span dir="ltr" className="font-mono text-[11px] text-fg-3">{r.id}</span>
                 <Pill tone={STATE_TONE[r.state]} label={p.sr_states[r.state].t} size="sm" />
                 <span className="text-xs text-fg-2">{dayTime(r.publishedAt)}</span>
                 <span className="text-xs text-fg-3">{tpl(p.sr_by, { name: r.byName })}</span>

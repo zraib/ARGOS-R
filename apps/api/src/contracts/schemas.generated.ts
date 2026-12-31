@@ -1231,13 +1231,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt": {
         "type": "string"
       },
-      "arrivedAt": {
-        "type": "string",
-        "description": "ISO 8601."
-      },
-      "shelterId": {
-        "type": "string"
-      },
       "needs": {
         "type": "array",
         "items": {
@@ -1253,6 +1246,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           ]
         }
       },
+      "arrivedAt": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "shelterId": {
+        "type": "string"
+      },
       "fromId": {
         "type": "string",
         "description": "L'abri d'où elle vient, si elle y était inscrite."
@@ -1265,9 +1265,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "by",
       "byName",
       "updatedAt",
+      "needs",
       "arrivedAt",
-      "shelterId",
-      "needs"
+      "shelterId"
     ]
   },
   "Arrival": {
@@ -2904,18 +2904,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "$ref": "#/components/schemas/Shelter"
         },
         "description": "Les abris vivants (pilotés par leur responsable), pas le tableau figé du catalogue."
-      },
-      "reports": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Report"
-        }
       }
     },
     "required": [
       "equipment",
-      "shelters",
-      "reports"
+      "shelters"
     ]
   },
   "ChannelInviteNotice": {
@@ -6592,13 +6585,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt": {
         "type": "string"
       },
-      "arrivedAt": {
-        "type": "string",
-        "description": "ISO 8601."
-      },
-      "shelterId": {
-        "type": "string"
-      },
       "needs": {
         "type": "array",
         "items": {
@@ -6614,6 +6600,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           ]
         }
       },
+      "arrivedAt": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "shelterId": {
+        "type": "string"
+      },
       "fromId": {
         "type": "string",
         "description": "L'abri d'où elle vient, si elle y était inscrite."
@@ -6625,9 +6618,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "by",
       "byName",
       "updatedAt",
+      "needs",
       "arrivedAt",
-      "shelterId",
-      "needs"
+      "shelterId"
     ]
   },
   "HouseholdsView": {
@@ -8777,10 +8770,20 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "missing"
     ]
   },
-  "MissingSitrep": {
-    "description": "Entité en retard de compte rendu.",
+  "MissingSitrepView": {
+    "description": "Un retard tel que l'écran le reçoit : qui en répond, et la dernière relance (ADR 0075).",
     "type": "object",
     "properties": {
+      "holders": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les noms de ceux qui répondent de l'entité."
+      },
+      "reminder": {
+        "$ref": "#/components/schemas/SitrepReminder"
+      },
       "entityKind": {
         "type": "string",
         "enum": [
@@ -8808,6 +8811,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
+      "holders",
       "entityKind",
       "entityId",
       "nom",
@@ -8822,7 +8826,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "missing": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/MissingSitrep"
+          "$ref": "#/components/schemas/MissingSitrepView"
         }
       },
       "cadenceMin": {
@@ -10244,6 +10248,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/SitrepNotice"
+      },
+      {
+        "$ref": "#/components/schemas/SitrepDueNotice"
       },
       {
         "$ref": "#/components/schemas/PointNotice"
@@ -12752,48 +12759,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "writesFor"
     ]
   },
-  "Report": {
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "title": {
-        "type": "string"
-      },
-      "incident": {
-        "type": "string"
-      },
-      "period": {
-        "type": "string"
-      },
-      "author": {
-        "type": "string"
-      },
-      "status": {
-        "$ref": "#/components/schemas/ReportStatus"
-      },
-      "published": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "id",
-      "title",
-      "incident",
-      "period",
-      "author",
-      "status",
-      "published"
-    ]
-  },
-  "ReportStatus": {
-    "type": "string",
-    "enum": [
-      "draft",
-      "published"
-    ]
-  },
   "RequestStage": {
     "type": "string",
     "enum": [
@@ -14231,6 +14196,45 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom"
     ]
   },
+  "SitrepDueNotice": {
+    "description": "Un compte rendu se fait attendre : celui qui conduit relance le responsable (ADR 0075).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "sitrep_due"
+        ]
+      },
+      "nom": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "about": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les entités que l'alerte regarde, la plus concernée d'abord : un compte qui\nen tient deux passe à la bonne en l'ouvrant (ADR 0058)."
+      }
+    },
+    "required": [
+      "kind",
+      "nom",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
   "SitrepList": {
     "description": "Comptes rendus, du plus récent au plus ancien, et la cadence attendue.",
     "type": "object",
@@ -14311,6 +14315,21 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at"
     ]
   },
+  "SitrepReminder": {
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "byName"
+    ]
+  },
   "SitrepView": {
     "description": "Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom.",
     "type": "object",
@@ -14328,12 +14347,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName": {
         "type": "string"
       },
-      "id": {
-        "type": "string"
-      },
       "number": {
         "type": "number",
         "description": "Numéro d'ordre — un compte rendu publié est immuable et numéroté."
+      },
+      "id": {
+        "type": "string"
       },
       "entityKind": {
         "type": "string",
@@ -14345,9 +14364,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "unit"
         ]
       },
-      "entityId": {
-        "type": "string"
-      },
       "state": {
         "type": "string",
         "enum": [
@@ -14356,6 +14372,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "strained"
         ],
         "description": "État général en un mot : nominal, tendu, débordé."
+      },
+      "entityId": {
+        "type": "string"
       },
       "needs": {
         "type": "string",
@@ -14391,11 +14410,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom",
       "side",
       "byName",
-      "id",
       "number",
+      "id",
       "entityKind",
-      "entityId",
       "state",
+      "entityId",
       "author",
       "publishedAt"
     ]

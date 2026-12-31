@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PointComposer } from "@/components/points/PointComposer";
 import { PointsRegister } from "@/components/points/PointsRegister";
+import { LateReports } from "@/components/points/LateReports";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { StatTile } from "@/components/ui/StatTile";
@@ -20,8 +21,7 @@ import { tpl } from "@/lib/i18n/format";
 import { HREF } from "@/lib/nav";
 import { useCan } from "@/lib/usePermissions";
 import { isResponsibleRole } from "@/lib/responsibility";
-import { sitrepPublished, sitrepRef, type Sitrep } from "@/lib/sitreps";
-import type { MissingSitrep } from "@/lib/types";
+import { sitrepPublished, type Sitrep } from "@/lib/sitreps";
 
 type View = "points" | "published" | "late";
 type EntityKind = Sitrep["entityKind"];
@@ -73,7 +73,6 @@ function Rapports() {
   const turn = useArgos((s) => s.reportsTurn);
   const readsPoints = useCan("reports:view");
   const missing = useArgos((s) => s.sitrepMissing);
-  const cadence = useArgos((s) => s.sitrepCadenceMin);
   const [reports, setReports] = useState<Sitrep[] | null>(null);
   // Le serveur n'a pas répondu : à dire, plutôt qu'un « aucun compte rendu » trompeur.
   const [failed, setFailed] = useState(false);
@@ -144,7 +143,7 @@ function Rapports() {
         (r) =>
           (etat === "all" || r.state === etat) &&
           (kind === "all" || r.entityKind === kind) &&
-          (!q || `${sitrepRef(r)} ${r.nom} ${r.byName} ${r.needs ?? ""} ${r.nextPoint ?? ""}`.toLowerCase().includes(q)),
+          (!q || `${r.id} ${r.nom} ${r.byName} ${r.needs ?? ""} ${r.nextPoint ?? ""}`.toLowerCase().includes(q)),
       ),
     [rows, etat, kind, q],
   );
@@ -160,18 +159,6 @@ function Rapports() {
   };
   const opened = rows.find((r) => r.id === openId) ?? null;
 
-  /**
-   * Retard d'une entité. Un compte rendu attendu qui n'est jamais venu : ambre,
-   * comme tout ce qui attend — sur un poste neuf c'est l'état de toutes les
-   * entités, et un mur rouge n'y dirait plus rien. Un retard mesuré sur un
-   * compte rendu précédent : rouge, avec sa durée.
-   */
-  const overdue = (x: MissingSitrep) => {
-    if (x.overdueMin < 0 || x.lastAt === null) return <Pill tone="amber" label={c.never} />;
-    const label = x.overdueMin >= 60 ? tpl(c.overdue_h, { h: Math.floor(x.overdueMin / 60), m: x.overdueMin % 60 }) : tpl(c.overdue_min, { n: x.overdueMin });
-    return <Pill tone="red" label={label} />;
-  };
-  const lastAt = (x: MissingSitrep) => (x.lastAt === null ? "—" : sitrepPublished({ publishedAt: x.lastAt }));
   /**
    * « Libellé : valeur » d'une carte, avec la ponctuation de la langue : le
    * libellé s'efface devant la valeur, texte saisi qui garde son sens d'écriture.
@@ -195,7 +182,7 @@ function Rapports() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label={m.reports.kpi_published} value={reports === null ? "—" : rows.length} icon={NAV_ICONS.reports} tint="gray" />
+        <StatTile label={c.view_published} value={reports === null ? "—" : rows.length} icon={NAV_ICONS.reports} tint="gray" />
         <StatTile label={m.reports.kpi_overdue} value={missing.length} icon={FLUX_ICONS.clock} tint={missing.length > 0 ? "danger" : "gray"} />
         <StatTile label={c.kpi_overwhelmed} value={reports === null ? "—" : overwhelmed} icon={KPI_ICONS.incidents} tint={overwhelmed > 0 ? "danger" : "gray"} />
         <StatTile label={c.kpi_strained} value={reports === null ? "—" : strained} icon={FLUX_ICONS.activity} tint={strained > 0 ? "amber" : "gray"} />
@@ -250,7 +237,7 @@ function Rapports() {
             onPick={(s) => (view === "published" ? setOpenId(s.id) : setQuery(s.label))}
             suggestions={
               view === "published"
-                ? matched.slice(0, 6).map((r) => ({ id: r.id, label: r.nom, sub: `${sitrepRef(r)} · ${m.reports[STATE[r.state].key]}` }))
+                ? matched.slice(0, 6).map((r) => ({ id: r.id, label: r.nom, sub: `${r.id} · ${m.reports[STATE[r.state].key]}` }))
                 : late.slice(0, 6).map((x) => ({ id: `${x.entityKind}:${x.entityId}`, label: x.nom, sub: kindLabel(x.entityKind) }))
             }
             placeholder={c.search_ph}
@@ -301,8 +288,8 @@ function Rapports() {
                     // bouton de la référence, dont le clic remonte jusqu'à la ligne.
                     <tr key={r.id} className={`${TR} cursor-pointer`} onClick={() => setOpenId(r.id)}>
                       <td className={`${TD} whitespace-nowrap`}>
-                        <button type="button" className="rounded font-mono text-xs font-semibold text-accent hover:underline" aria-label={tpl(c.open_named, { ref: sitrepRef(r) })}>
-                          {sitrepRef(r)}
+                        <button type="button" className="rounded font-mono text-xs font-semibold text-accent hover:underline" aria-label={tpl(c.open_named, { ref: r.id })}>
+                          {r.id}
                         </button>
                       </td>
                       <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{entity(r)}</td>
@@ -330,7 +317,7 @@ function Rapports() {
                       <span className="shrink-0"><Pill tone={st.tone} label={m.reports[st.key]} /></span>
                     </span>
                     <span className="flex w-full flex-wrap items-center justify-between gap-x-3 text-xs text-fg-2">
-                      <span className="font-mono">{sitrepRef(r)}</span>
+                      <span className="font-mono">{r.id}</span>
                       <span className="tabular-nums">{sitrepPublished(r)}</span>
                     </span>
                     {r.needs && ligne(m.reports.col_needs, r.needs)}
@@ -344,50 +331,16 @@ function Rapports() {
         </>
       )}
 
-      {view === "late" && (
-        <>
-          <p className="text-xs text-fg-3">{tpl(c.cadence, { n: cadence })}</p>
-          {missing.length === 0 && <EmptyState carte label={c.late_none} />}
-          {missing.length > 0 && late.length === 0 && <EmptyState carte label={m.conduite.no_match}>{clearButton}</EmptyState>}
-
-          {late.length > 0 && (
-            <div className="hidden md:block">
-              <Table caption={c.caption_late} headers={[m.reports.col_entity, c.kind_label, c.col_last, c.col_overdue]}>
-                {late.map((x) => (
-                  <tr key={`${x.entityKind}:${x.entityId}`} className={TR}>
-                    <td dir="auto" className={`${TD_STRONG} [text-align:match-parent]`}>{x.nom}</td>
-                    <td className={TD_MUTED}>{kindLabel(x.entityKind)}</td>
-                    <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{lastAt(x)}</td>
-                    <td className={TD}>{overdue(x)}</td>
-                  </tr>
-                ))}
-              </Table>
-            </div>
-          )}
-
-          <ul className="flex flex-col gap-2 md:hidden">
-            {late.map((x) => (
-              <li key={`${x.entityKind}:${x.entityId}`} className="carte flex items-center justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <div dir="auto" className="break-words text-sm font-semibold text-fg [text-align:match-parent]">{x.nom}</div>
-                  <div className="text-xs text-fg-2">{kindLabel(x.entityKind)}</div>
-                  {x.lastAt !== null && <div className="mt-0.5 text-xs tabular-nums text-fg-3">{lastAt(x)}</div>}
-                </div>
-                <span className="shrink-0">{overdue(x)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {view === "late" && <LateReports rows={late} total={missing.length} kindLabel={kindLabel}>{clearButton}</LateReports>}
 
       {opened && (
         <RecordModal
-          title={`${sitrepRef(opened)} — ${opened.nom}`}
+          title={`${opened.id} — ${opened.nom}`}
           eyebrow={m.fenetres.eb.sitrep}
           onClose={() => setOpenId(null)}
           summary={
             <ComposerSummary
-              code={sitrepRef(opened)}
+              code={opened.id}
               title={opened.nom}
               marks={
                 <>
