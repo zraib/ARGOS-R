@@ -31,6 +31,10 @@ n'est pas réutilisé).
    la carte s'efface par `mayRead(permissions, …)`. Tant que les permissions
    ne sont pas connues, tout est tenté et le serveur tranche. Le parcours de
    chaque rôle ne doit montrer **aucun 403**.
+7. **Aucun chemin vers un écran fermé.** Un lien vers un écran passe par
+   `components/ui/ScreenLink` ; un bouton ou une alerte demande `useOpens()`
+   avant `router.push`. La règle est celle du menu (`opensHref`, ADR 0069) ;
+   `lib/__tests__/liens.test.ts` parcourt les sources.
 
 ## 2. Structure
 

@@ -11,7 +11,6 @@
 // ============================================================================
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { labelValue, tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -42,6 +41,7 @@ import { MovementModal } from "@/components/materiel/MovementModal";
 import { UnitOrders } from "@/components/bons/UnitOrders";
 import { useOrders, useReadsOrders } from "@/components/bons/useOrders";
 import { ItemModal, RemoveItemModal, type EquipItem } from "@/components/materiel/ItemModal";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 type Filter = "all" | "low" | "down";
 const low = (i: EquipItem) => i.stock < i.threshold;
@@ -274,10 +274,10 @@ function ParkOut({ rows, loading }: { rows: ReturnType<typeof openMeansEngagemen
           ))}
         </ul>
       )}
-      <Link href={`${HREF.equip}?vue=engagements`} className="btn-discret self-start text-sm max-lg:min-h-[44px]">
+      <ScreenLink href={`${HREF.equip}?vue=engagements`} className="btn-discret self-start text-sm max-lg:min-h-[44px]">
         <Icon path={UI_ICONS.target} size={14} />
         {d.park_open}
-      </Link>
+      </ScreenLink>
     </>
   );
 }

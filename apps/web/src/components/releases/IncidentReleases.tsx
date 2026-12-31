@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReleaseComposer } from "@/components/releases/ReleaseComposer";
@@ -11,6 +10,7 @@ import { Panel } from "@/components/ui/Panel";
 import { UI_ICONS } from "@/lib/icons";
 import { HREF, releaseHref } from "@/lib/nav";
 import { useArgos, useModules } from "@/lib/store";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 /** Sur la fiche d'un incident : ce qui en a été dit au public, ou s'apprête à l'être. */
 export function IncidentReleases({ incidentId }: { incidentId: string }) {
@@ -30,7 +30,7 @@ export function IncidentReleases({ incidentId }: { incidentId: string }) {
       title={c.panel}
       actions={
         <>
-          {rows.length > 0 && <Link href={HREF.releases} className="btn-discret cible-tactile text-xs">{c.panel_all}</Link>}
+          {rows.length > 0 && <ScreenLink href={HREF.releases} className="btn-discret cible-tactile text-xs">{c.panel_all}</ScreenLink>}
           {writes && (
             <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => setWriting(true)}>
               <Icon path={UI_ICONS.edit} size={14} />

@@ -11,7 +11,6 @@
 // ============================================================================
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -29,6 +28,7 @@ import { fieldFree, fieldOccupancy, readCount, splitBoard, type FieldHospitalVie
 import { FieldStatusPill, failureText } from "@/components/field-hospitals/FieldParts";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
 import { STANDALONE_BOARD, boardKeyOf } from "@/lib/store/slices/field-hospitals";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 /**
  * Tient la fiche des hôpitaux de campagne de `hospitalId` ouverte tant que
@@ -98,13 +98,14 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
             {closed.map((h) => (
               <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="min-w-0">
-                  <Link
+                  <ScreenLink
+                    text="text-sm font-semibold text-fg"
                     href={hospitalHref(h.id)}
                     className="text-start text-sm font-semibold text-fg underline-offset-2 hover:underline focus-visible:underline"
                     aria-label={tpl(f.open, { nom: h.nom })}
                   >
                     <bdi>{h.nom}</bdi>
-                  </Link>
+                  </ScreenLink>
                   {h.closedAt && <p className="text-xs text-fg-3">{tpl(f.closed_on, { when: fmt.dayTime(h.closedAt) })}</p>}
                 </div>
                 <FieldStatusPill status={h.statut} />
@@ -132,13 +133,14 @@ function FieldCard({ hospital: h }: { hospital: FieldHospitalView }) {
         <div className="flex min-w-0 items-start gap-2">
           <HealthGlyph kind={h.kind} size={20} />
           <div className="min-w-0">
-            <Link
+            <ScreenLink
+              text="text-sm font-semibold leading-snug text-fg"
               href={hospitalHref(h.id)}
               className="text-start text-sm font-semibold leading-snug text-fg underline-offset-2 hover:underline focus-visible:underline"
               aria-label={tpl(f.open, { nom: h.nom })}
             >
               <bdi>{h.nom}</bdi>
-            </Link>
+            </ScreenLink>
             <p className="text-xs text-fg-3">
               {f.kind[h.kind]} · {tpl(f.beds, { n: fmt.n(h.cap) })}
             </p>
@@ -160,10 +162,10 @@ function FieldCard({ hospital: h }: { hospital: FieldHospitalView }) {
         <p dir="auto" className="[text-align:match-parent]">{tpl(f.reported, { name: h.reportedByName || "—", when: fmt.dayTime(h.reportedAt) })}</p>
       </div>
       {h.short > 0 && (
-        <Link href={`${hospitalHref(h.id)}&volet=${POSTE_TABS.stock}`} className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-400 max-lg:min-h-[44px]">
+        <ScreenLink text="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-400" href={`${hospitalHref(h.id)}&volet=${POSTE_TABS.stock}`} className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-400 max-lg:min-h-[44px]">
           <Icon path={UI_ICONS.alert} size={13} />
           {h.short === 1 ? stock.short.one : tpl(stock.short.many, { n: fmt.n(h.short) })}
-        </Link>
+        </ScreenLink>
       )}
       {h.canKeep && <QuickReport hospital={h} />}
     </li>

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PointCard } from "@/components/points/PointCard";
 import { PointComposer } from "@/components/points/PointComposer";
@@ -11,6 +10,7 @@ import { HREF } from "@/lib/nav";
 import { UI_ICONS } from "@/lib/icons";
 import { latestPoints } from "@/lib/points";
 import { useArgos, useModules } from "@/lib/store";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 /** Sur la fiche d'un incident : le dernier point de chaque lecteur, et de quoi écrire le suivant. */
 export function IncidentPoints({ incidentId }: { incidentId: string }) {
@@ -29,7 +29,7 @@ export function IncidentPoints({ incidentId }: { incidentId: string }) {
       title={p.title}
       actions={
         <>
-          {last.length > 0 && <Link href={HREF.reports} className="btn-discret cible-tactile text-xs">{p.all}</Link>}
+          {last.length > 0 && <ScreenLink href={HREF.reports} className="btn-discret cible-tactile text-xs">{p.all}</ScreenLink>}
           {writes && (
             <button type="button" className="btn-primaire cible-tactile whitespace-nowrap text-sm" onClick={() => setWriting(true)}>
               <Icon path={UI_ICONS.edit} size={14} />

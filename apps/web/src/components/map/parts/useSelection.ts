@@ -19,6 +19,8 @@ import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
 import { useTracingWords, STATE_BADGE } from "@/components/tracings/useTracingWords";
 import { heldByUnit } from "@/lib/tracings";
 import { sideOfHospital, sideOfMorgue, sideOfShelter, sideOfUnit } from "@/lib/sides";
+import { useOpens } from "@/lib/useNavContext";
+import { responsibleOf } from "@/lib/responsibles";
 
 /**
  * La fiche de l'élément sélectionné sur la carte — unité, hôpital, site
@@ -31,6 +33,7 @@ export function useSelection(): SelInfo | null {
   const c = m.carte;
   const f = useFormat();
   const router = useRouter();
+  const opens = useOpens();
   const lang = useArgos((s) => s.lang);
   const role = useArgos((s) => s.role);
   const selMarker = useArgos((s) => s.selMarker);
@@ -56,6 +59,8 @@ export function useSelection(): SelInfo | null {
 
   if (!selMarker) return null;
   const { kind, id } = selMarker;
+  /** Le bouton « Détails » : il mène à l'écran de l'élément, s'il s'ouvre à ce compte. */
+  const to = (href: string, first?: () => void) => (opens(href) ? () => { first?.(); clearSelection(); router.push(href); } : undefined);
   /** « 12 sur 40 » — une part et son total, dans la langue de l'écran. */
   const sur = (n: number, total: number) => tpl(c.impacts_count, { n: f.n(n), total: f.n(total) });
 
@@ -65,10 +70,11 @@ export function useSelection(): SelInfo | null {
     const etat = dispoBadge(u.dispo, t);
     return {
       titre: u.nom, sub: u.ville, side: sideOfUnit(u), badgeType: etat.type, badgeLabel: etat.label,
-      lines: [{ k: t.commander, v: u.cmdt }, { k: t.effectif, v: f.n(u.eff) }, { k: t.readiness, v: f.pct(u.readiness) }],
+      // Tenue par un compte, son commandant est la carte qui suit : il ne s'écrit pas deux fois.
+      lines: [...(responsibleOf(responsables, "unit", u.id) ? [] : [{ k: t.commander, v: u.cmdt }]), { k: t.effectif, v: f.n(u.eff) }, { k: t.readiness, v: f.pct(u.readiness) }],
       responsible: { kind: "unit", entityId: u.id, incidentId: incidents.find((i) => i.responders?.units?.includes(u.id))?.id },
       // La fiche d'une unité vit dans OPSnet, ouverte par son adresse (ADR 0032).
-      action: () => { clearSelection(); router.push(`${HREF.opsnet}?unite=${encodeURIComponent(u.id)}`); },
+      action: to(`${HREF.opsnet}?unite=${encodeURIComponent(u.id)}`),
     };
   }
 
@@ -86,7 +92,7 @@ export function useSelection(): SelInfo | null {
       ],
       responsible: { kind: "morgue", entityId: site.id },
       // La fiche complète — type, statut, capacité, corps — s'ouvre dans le service.
-      action: () => { clearSelection(); router.push(`${HREF.morgue}?site=${encodeURIComponent(site.id)}`); },
+      action: to(`${HREF.morgue}?site=${encodeURIComponent(site.id)}`),
     };
   }
 
@@ -111,7 +117,7 @@ export function useSelection(): SelInfo | null {
       ],
       responsible: { kind: "shelter", entityId: a.id },
       // La fiche complète — situation, personnel, véhicules, engagements — s'ouvre dans Abris.
-      action: () => { clearSelection(); router.push(`${HREF.shelters}?abri=${encodeURIComponent(a.id)}`); },
+      action: to(`${HREF.shelters}?abri=${encodeURIComponent(a.id)}`),
     };
   }
 
@@ -130,7 +136,7 @@ export function useSelection(): SelInfo | null {
         { k: t.med_staff, v: h.reportedAt ? f.n(h.staff) : t.hosp_not_reported },
       ],
       responsible: { kind: "hospital", entityId: h.id },
-      action: () => { setSelHosp(h.id); clearSelection(); router.push(HREF.hospitals); },
+      action: to(HREF.hospitals, () => setSelHosp(h.id)),
     };
   }
 
@@ -162,7 +168,7 @@ export function useSelection(): SelInfo | null {
         ...(motion === "moving" ? [{ k: card.speed, v: tpl(m.capacite.trackers.speed, { v: f.n(Math.round(x.last.speedKmh)) }) }] : []),
         { k: card.tracker, v: x.source === "app" ? tpl(card.phone, { compte: x.account ?? "" }) : x.label },
       ],
-      action: () => { clearSelection(); router.push(toUnit ? `${HREF.opsnet}?${UNIT_PARAM}=${encodeURIComponent(x.means!.holderId)}` : trackerHref(x.id)); },
+      action: to(toUnit ? `${HREF.opsnet}?${UNIT_PARAM}=${encodeURIComponent(x.means!.holderId)}` : trackerHref(x.id)),
     };
   }
 
@@ -238,7 +244,7 @@ export function useSelection(): SelInfo | null {
       badgeType: enRetard ? "on_hold" : "active",
       badgeLabel: v.overdue ? tr.overdue : enRetard ? tpl(tr.late, { n: f.n(v.delayMin) }) : tr.statuses.en_route,
       lines,
-      action: () => { clearSelection(); router.push(MOVEMENTS_HREF); },
+      action: to(MOVEMENTS_HREF),
     };
   }
 

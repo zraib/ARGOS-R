@@ -26,6 +26,7 @@ import { dispoLabel } from "@/lib/helpers";
 import { unitCounts } from "@/lib/units";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { commanderOf } from "@/lib/responsibles";
 import type { Unit } from "@/lib/types";
 
 // ============================================================================
@@ -57,9 +58,9 @@ type Filtre = "all" | Unit["dispo"];
 const RANG_DISPO: Record<Unit["dispo"], number> = { ready: 0, standby: 1, deployed: 2 };
 
 /** Une unité répond à la recherche par son nom, sa ville, son commandant, son identifiant ou son corps. */
-const correspond = (u: Unit, motif: string, k: ConsoleDict): boolean => {
+const correspond = (u: Unit, commander: string, motif: string, k: ConsoleDict): boolean => {
   const c = k.corps[corpsOf(u)];
-  return `${u.nom} ${u.ville} ${u.cmdt} ${u.id} ${c.short} ${c.long}`.toLocaleLowerCase("fr").includes(motif);
+  return `${u.nom} ${u.ville} ${commander} ${u.id} ${c.short} ${c.long}`.toLocaleLowerCase("fr").includes(motif);
 };
 
 export default function OpsnetPage() {
@@ -151,12 +152,13 @@ function OpsnetListe({ onOpen }: { onOpen: (id: string) => void }) {
   const totalReleves = [...engages.values()].reduce((s, v) => s + v.relief, 0);
 
   const motif = q.trim().toLocaleLowerCase("fr");
+  const holders = useArgos((s) => s.responsables);
   const vues = useMemo(
     () =>
       units.filter(
-        (u) => (filtre === "all" || u.dispo === filtre) && (corps === "all" || corpsOf(u) === corps) && (!motif || correspond(u, motif, k)),
+        (u) => (filtre === "all" || u.dispo === filtre) && (corps === "all" || corpsOf(u) === corps) && (!motif || correspond(u, commanderOf(holders, u), motif, k)),
       ),
-    [units, filtre, corps, motif, k],
+    [units, holders, filtre, corps, motif, k],
   );
   const enCours = !loaded && units.length === 0;
 

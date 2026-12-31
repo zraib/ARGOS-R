@@ -25,6 +25,7 @@ import { useShareError, useShareToggle } from "@/components/shell/ShareMenuItem"
 import { DeleteTrackerModal } from "./_parts/DeleteTrackerModal";
 import { TrackerModal } from "./_parts/TrackerModal";
 import { Alerte, Compteur, ETAT_TEXTE, GRILLE_CARTES, Recherche, useNombre } from "@/components/opsnet/OpsnetParts";
+import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
 // Traceurs GPS FMC920 (lot N-2)
@@ -313,6 +314,7 @@ function CarteTraceur({
   const n = useNombre();
   const d = useModules().suivi;
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const select = useArgos((s) => s.select);
   const shown = useRef(false);
   /** Le numéro ne s'ouvre que pour qui lit cette opération. */
@@ -435,7 +437,7 @@ function CarteTraceur({
         <p className={`mt-0.5 ${muet ? `font-semibold ${ETAT_TEXTE.critique}` : "text-fg-3"}`}>
           {tracker.lastSeenAt ? `${t.trk_last_seen} ${age}` : arrete ? null : t.trk_never_seen}
         </p>
-        {onMap(tracker) && (
+        {mapOpen && onMap(tracker) && (
           <button
             className="btn-discret -ms-2 mt-1.5 text-xs max-lg:min-h-[44px]"
             aria-label={`${d.see} — ${trackedName(tracker)}`}

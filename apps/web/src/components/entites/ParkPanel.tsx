@@ -10,7 +10,6 @@
 // écrire, donc un seul journal à relire.
 // ============================================================================
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
@@ -23,6 +22,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { Champ, Chargement, useNombre } from "@/components/opsnet/OpsnetParts";
 import { parkReading } from "@/lib/entites";
 import type { components } from "@/lib/api-client/openapi";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 type EquipItem = components["schemas"]["EquipItem"];
 /** Parc lu sur l'API : `null` pendant la lecture, `"denied"` si la lecture est refusée. */
@@ -67,10 +67,10 @@ export function ParkPanel({ park }: { park: Park }) {
         <p className="text-sm text-fg-2">
           {tpl(e.park_summary, { n: n(lecture.total), low: n(lecture.low), repair: n(lecture.repair), oos: n(lecture.oos) })}
         </p>
-        <Link href="/capacite/moyens?vue=catalog" className="btn-discret text-sm max-lg:min-h-[44px] sm:ms-auto">
+        <ScreenLink href="/capacite/moyens?vue=catalog" className="btn-discret text-sm max-lg:min-h-[44px] sm:ms-auto">
           <Icon path={UI_ICONS.package} size={14} />
           {e.park_open}
-        </Link>
+        </ScreenLink>
       </div>
       <p className="text-xs leading-snug text-fg-3">{e.park_hint}</p>
 

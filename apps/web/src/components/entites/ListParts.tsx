@@ -9,7 +9,7 @@
 // cartes pour la situation, le tableau pour arbitrer entre vingt unités.
 // ============================================================================
 
-import { useModules } from "@/lib/store";
+import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { Segmented } from "@/components/ui/Segmented";
@@ -18,6 +18,7 @@ import { ETAT_TEXTE, EtatUnite, etatSaturation } from "@/components/opsnet/Opsne
 import { Insignia, SideMark } from "@/components/console";
 import { corpsOf } from "@/lib/corps";
 import { sideOfUnit } from "@/lib/sides";
+import { commanderOf } from "@/lib/responsibles";
 import type { Unit } from "@/lib/types";
 
 export type Presentation = "cards" | "table";
@@ -58,6 +59,7 @@ export function UnitsTable({ units, onOpen }: { units: readonly Unit[]; onOpen: 
   const m = useModules();
   const e = m.entites;
   const k = m.console;
+  const holders = useArgos((s) => s.responsables);
   const { n, pct } = useFormat();
   return (
     <Table caption={e.units_caption} headers={[e.col_unit, k.corps_label, e.col_city, e.col_cmdt, e.col_eff, e.col_readiness, e.col_posture]}>
@@ -79,7 +81,7 @@ export function UnitsTable({ units, onOpen }: { units: readonly Unit[]; onOpen: 
               )}
             </td>
             <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{u.ville}</td>
-            <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{u.cmdt || "—"}</td>
+            <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{commanderOf(holders, u) || "—"}</td>
             <td className={`${TD} tabular-nums text-fg`}>{n(u.eff)}</td>
             <td className={`${TD} font-semibold tabular-nums ${ETAT_TEXTE[etatSaturation(100 - u.readiness)]}`}>{pct(u.readiness)}</td>
             <td className={TD}><EtatUnite dispo={u.dispo} /></td>

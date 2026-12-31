@@ -29,6 +29,7 @@ import { useSave } from "@/components/console/useSave";
 import { MORGUE_LEVEL_ICONS, MORGUE_LOAD_SIGNAL, morgueLoad, morgueOccupancy } from "@/components/morgue/morgueConsole";
 import { coordsLabel } from "@/components/console/PointPicker";
 import { sideOfMorgue } from "@/lib/sides";
+import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
 // La fiche complète d'une morgue, en pleine page comme celle d'une unité,
@@ -62,6 +63,7 @@ export function MorgueRecord({
   const km = m.console.morgues;
   const { n, pct: pctLabel } = useFormat();
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const hospitals = useArgos((s) => s.hospitals);
   const setMapCenter = useArgos((s) => s.setMapCenter);
   const showToast = useArgos((s) => s.showToast);
@@ -114,7 +116,7 @@ export function MorgueRecord({
         trail={`${km.code[echelon]} · ${site.id}`}
         actions={
           <>
-            {site.ll && (
+            {site.ll && mapOpen && (
               <button type="button" onClick={() => { setMapCenter(site.ll!, 12, site.nom); router.push(HREF.map); }} className="btn-secondaire text-sm max-lg:min-h-[44px]">
                 <Icon path={NAV_ICONS.map} size={14} />
                 {m.morgue.map}

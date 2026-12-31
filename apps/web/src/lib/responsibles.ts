@@ -6,7 +6,8 @@
 // Ces deux listes se joignent ici, une fois, pour la fiche et pour la carte.
 // ============================================================================
 
-import type { PresenceUser, Responsible } from "@/lib/types";
+import { nomAvecGrade } from "@/lib/data/users";
+import type { PresenceUser, Responsible, Unit } from "@/lib/types";
 
 export type ResponsibleKind = Responsible["kind"];
 /** Les natures d'entité qui ont un titulaire (tout sauf le poste déployé). */
@@ -15,6 +16,15 @@ export type EntityKind = Exclude<ResponsibleKind, "incident">;
 /** Le titulaire d'une entité, s'il en est un. */
 export function responsibleOf(list: readonly Responsible[], kind: EntityKind, entityId: string): Responsible | undefined {
   return list.find((r) => r.kind === kind && r.entityId === entityId);
+}
+
+/**
+ * Qui commande une unité : le compte qui la tient, sinon le nom écrit sur sa
+ * fiche. Un seul nom partout : la fiche ne montre pas l'un sous l'autre.
+ */
+export function commanderOf(list: readonly Responsible[], unit: Pick<Unit, "id" | "cmdt">): string {
+  const holder = responsibleOf(list, "unit", unit.id);
+  return holder ? nomAvecGrade(holder) : unit.cmdt;
 }
 
 /** Les postes déployés sur un incident. */

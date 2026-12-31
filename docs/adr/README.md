@@ -74,6 +74,7 @@ dépendance runtime.
 | [0066](0066-un-bon-de-travail-va-a-l-unite-qui-l-execute.md) | Un bon de travail va à l'unité qui l'exécute : la logistique de chaque côté le donne et le contrôle, l'unité le commence et le rend ou en demande un ; une vraie échéance, un retard alerté, et le bon finit avec l'opération |
 | [0067](0067-un-moyen-suivi-se-voit-sur-la-carte.md) | Un moyen suivi se voit sur la carte : la flèche d'un boîtier ou d'un téléphone à sa dernière position, le moyen choisi dans son registre, chaque côté règle les siens et un civil ne voit aucune position militaire ; partager sa position tient en un geste |
 | [0068](0068-le-coia-coordonne-la-place-d-armes-offre.md) | Le COIA voit ses PC FAR ensemble, région par région, avec ce qui l'attend ; la fiche d'une opération montre les unités, le matériel et les hôpitaux que la Place d'Armes met à la disposition du PC FAR ; une unité nommée sans ordre appartient à qui conduit |
+| [0069](0069-aucun-chemin-vers-un-ecran-ferme.md) | Aucun chemin vers un écran fermé : un lien, un bouton ou une alerte demande d'abord si l'écran s'ouvre à ce compte ; une unité n'a qu'un commandant |
 
 ## Écrire un ADR
 

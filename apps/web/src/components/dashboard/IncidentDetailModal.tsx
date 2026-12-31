@@ -30,6 +30,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, Lang, SubIncident } from "@/lib/types";
 import { HREF, incidentHref } from "@/lib/nav";
 import { unitsOn } from "@/lib/engagements";
+import { useOpens } from "@/lib/useNavContext";
 
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
@@ -46,6 +47,7 @@ interface Props {
 
 export function IncidentDetailModal({ open, incident, onClose }: Props) {
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const t = useDict();
   const m = useModules();
   const bl = m.operations.blocks;
@@ -115,18 +117,20 @@ export function IncidentDetailModal({ open, incident, onClose }: Props) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setIncidentFocus({ ...incident });
-                onClose();
-                router.push(HREF.map);
-              }}
-              className="btn-secondaire cible-tactile text-xs"
-            >
-              <IcoUI path={UI_ICONS.map} size={14} />
-              {m.operations.incident.open_map}
-            </button>
+            {mapOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIncidentFocus({ ...incident });
+                  onClose();
+                  router.push(HREF.map);
+                }}
+                className="btn-secondaire cible-tactile text-xs"
+              >
+                <IcoUI path={UI_ICONS.map} size={14} />
+                {m.operations.incident.open_map}
+              </button>
+            )}
             <Link href={incidentHref(incident.id)} className="btn-primaire cible-tactile text-xs">
               <IcoUI path={NAV_ICONS.dashboard} size={14} />
               {t.idash_open}

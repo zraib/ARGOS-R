@@ -18,6 +18,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { newDraft } from "@/lib/tracings";
 import type { Incident } from "@/lib/types";
 import { useCan } from "@/lib/usePermissions";
+import { useOpens } from "@/lib/useNavContext";
 
 /**
  * Sur la fiche d'un incident NRBC : ce qu'est le danger, à quelle distance on
@@ -29,6 +30,7 @@ export function HazardPanel({ incident }: { incident: Incident }) {
   const h = useModules().operations.hazard;
   const f = useFormat();
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const lang = useArgos((s) => s.lang);
   const board = useArgos((s) => s.tracingsBoard);
   const loadTracings = useArgos((s) => s.loadTracings);
@@ -48,7 +50,7 @@ export function HazardPanel({ incident }: { incident: Incident }) {
   const isolationM = distances?.isolationM;
   // Déjà bouclé à cette distance : le tracé est sous ce panneau, le bouton n'a plus rien à offrir.
   const drawn = board?.tracings.some((x) => x.incidentId === incident.id && x.kind === "perimeter" && x.state !== "lifted" && (x.radiusM ?? 0) >= (isolationM ?? 0));
-  const draws = open && !!isolationM && !!board?.drawsFor.includes(incident.id) && !drawn;
+  const draws = open && mapOpen && !!isolationM && !!board?.drawsFor.includes(incident.id) && !drawn;
 
   /** Le cercle d'isolement, déjà posé sur l'incident : il reste à le vérifier et à l'enregistrer. */
   const trace = () => {
@@ -74,7 +76,7 @@ export function HazardPanel({ incident }: { incident: Incident }) {
               {tpl(h.draw, { n: f.n(isolationM!) })}
             </button>
           )}
-          {nrbc?.family === "C" && reads && (
+          {nrbc?.family === "C" && reads && mapOpen && (
             <button
               type="button"
               className={`btn-secondaire ${button}`}

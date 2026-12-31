@@ -10,7 +10,6 @@
 // ============================================================================
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -42,6 +41,7 @@ import { EditFieldModal, FIELD_SIGNAL, RemoveFieldModal } from "@/components/fie
 import { StockPanel } from "@/components/field-hospitals/StockPanel";
 import { useFieldStock } from "@/components/field-hospitals/useFieldStock";
 import { useFieldGesture, useFieldRecord, type FieldRecordView } from "@/components/field-hospitals/useFieldRecord";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 export function FieldHospitalRecord({ id, onBack }: { id: string; onBack?: () => void }) {
   const p = useModules().poste;
@@ -139,9 +139,9 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
                 {
                   label: p.parent,
                   value: h.hid ? (
-                    <Link href={hospitalHref(h.hid)} className="block truncate text-sec underline-offset-2 hover:underline">
+                    <ScreenLink text="block truncate" href={hospitalHref(h.hid)} className="block truncate text-sec underline-offset-2 hover:underline">
                       <bdi>{record.hospitalName || h.hid}</bdi>
-                    </Link>
+                    </ScreenLink>
                   ) : (
                     f.standalone
                   ),

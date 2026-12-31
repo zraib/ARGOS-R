@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deployedOn, isOnline, isOnlineAs, responsibleOf } from "@/lib/responsibles";
+import { commanderOf, deployedOn, isOnline, isOnlineAs, responsibleOf } from "@/lib/responsibles";
 import type { PresenceUser, Responsible } from "@/lib/types";
 
 const list: Responsible[] = [
@@ -14,6 +14,10 @@ describe("qui tient quoi", () => {
     expect(responsibleOf(list, "unit", "U2")?.matricule).toBe("s.bennani");
     expect(responsibleOf(list, "hospital", "U2")).toBeUndefined();
     expect(responsibleOf(list, "shelter", "A1")).toBeUndefined();
+  });
+  it("une unité a un seul commandant : le compte qui la tient, sinon le nom de sa fiche", () => {
+    expect(commanderOf(list, { id: "U2", cmdt: "Lt-Col. A. Tazi" })).toBe("Cdt. S. Bennani");
+    expect(commanderOf(list, { id: "U3", cmdt: "Col. M. El Fassi" })).toBe("Col. M. El Fassi");
   });
   it("liste les postes déployés sur un incident", () => {
     expect(deployedOn(list, "INC-2616").map((r) => r.role)).toEqual(["pct_chef"]);

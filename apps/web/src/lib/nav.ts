@@ -550,6 +550,16 @@ export function gateForPath(pathname: string): NavItem | null {
   return key ? navItem(key) : null;
 }
 
+/**
+ * Cette adresse s'ouvre-t-elle à la session ? La même règle que le menu et que
+ * la garde de route : un lien, un bouton ou une alerte qui mène à un écran le
+ * demande d'abord, sinon il finit sur « Écran non ouvert à votre rôle ».
+ */
+export function opensHref(href: string, ctx: NavContext): boolean {
+  const it = gateForPath(href.split(/[?#]/)[0]);
+  return it === null || itemVisible(it, ctx);
+}
+
 const LABEL_KEYS: Record<NavKey, keyof Dict> = {
   dashboard: "nav_dash", incidents: "nav_inc_list", map: "nav_map", seismic: "nav_seismic", dispatch: "nav_dispatch", triage: "nav_triage",
   equip: "nav_equip", units: "nav_units", personnel: "nav_pers", workorders: "nav_wo",

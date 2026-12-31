@@ -22,11 +22,11 @@
 // ============================================================================
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useArgos, useModules } from "@/lib/store";
-import { hasPermission } from "@/lib/permissions";
+import { HREF } from "@/lib/nav";
 import { Icon } from "@/components/ui/Icon";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { NAV_ICONS } from "@/lib/icons";
 import { NO_ENGAGEMENTS_FILTER, NO_MATERIEL_FILTER, meansKpis, openMeansEngagements, type MaterielFilter } from "@/lib/materiel";
@@ -90,8 +90,6 @@ function Moyens() {
     { value: "movements", label: m.equip.tab_movements, count: board?.movements.length },
     { value: "engagements", label: d.tab_engagements, count: engaged },
   ];
-  // Les traceurs GPS s'ouvrent aussi d'ici, si le compte les lit.
-  const traceurs = hasPermission(permissions, "tracking:view");
   // L'adresse garde l'onglet, et l'article cherché quand on y saute.
   const choisir = (v: Vue, article?: string) => setVue(v, { q: article ?? null });
   const chercher = (f: MaterielFilter) => {
@@ -108,12 +106,10 @@ function Moyens() {
       {meansDir && <Bandeau dir={meansDir} actif={vue === "search" ? filtre.status : "all"} onStatus={(status) => chercher({ ...NO_MATERIEL_FILTER, scope: status === "all" ? "all" : "vehicles", status })} />}
       <div className="flex flex-wrap items-center gap-2">
         <Segmented options={options} value={vue} onChange={(v) => choisir(v)} label={d.views} controls={PANEL} className="max-w-full" />
-        {traceurs && (
-          <Link href="/capacite/traceurs" className="btn-discret shrink-0 text-sm max-lg:min-h-[44px] sm:ms-auto" aria-label={d.trackers_label}>
-            <Icon path={NAV_ICONS.trackers} size={15} />
-            {d.trackers}
-          </Link>
-        )}
+        <ScreenLink href={HREF.trackers} className="btn-discret shrink-0 text-sm max-lg:min-h-[44px] sm:ms-auto" aria-label={d.trackers_label}>
+          <Icon path={NAV_ICONS.trackers} size={15} />
+          {d.trackers}
+        </ScreenLink>
       </div>
 
       <div id={PANEL} role="tabpanel" aria-labelledby={`${PANEL}-${vue}`} className="flex flex-col gap-4">

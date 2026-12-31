@@ -7,7 +7,6 @@
 // travail à la logistique. Un centre qui lit la fiche y voit la même liste.
 // ============================================================================
 
-import Link from "next/link";
 import { useState } from "react";
 import { OrderComposer } from "@/components/bons/OrderComposer";
 import { OrderCard, useOrderDesk } from "@/components/bons/OrderParts";
@@ -21,6 +20,7 @@ import { useArgos, useModules } from "@/lib/store";
 import type { Reading } from "@/lib/useReading";
 import { useMyPermissions } from "@/lib/usePermissions";
 import type { WorkOrder } from "@/lib/workorders";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 export function UnitOrders({ unitId, orders }: { unitId: string; orders: Reading<WorkOrder[]> }) {
   const m = useModules();
@@ -53,10 +53,10 @@ export function UnitOrders({ unitId, orders }: { unitId: string; orders: Reading
             {b.ask.title}
           </button>
         )}
-        <Link href={HREF.workorders} className="btn-discret cible-tactile text-sm">
+        <ScreenLink href={HREF.workorders} className="btn-discret cible-tactile text-sm">
           <Icon path={NAV_ICONS.dis} size={14} />
           {b.tab_all}
-        </Link>
+        </ScreenLink>
       </div>
       {data.length === 0 ? (
         <EmptyState carte label={b.tab_empty} />
