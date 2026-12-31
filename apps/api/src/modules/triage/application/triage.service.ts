@@ -211,6 +211,26 @@ export class TriageService implements OnApplicationBootstrap {
     return this.state.victims;
   }
 
+  /**
+   * Ce que le tri d'une opération attend encore : les blessés sur place, point
+   * par point, et ceux qui font route. L'entrée d'un hôpital de campagne n'en
+   * est pas : ses blessés sont à sa porte, et il reste ouvert.
+   */
+  pending(incidentId: string): { points: { point: TriagePoint; waiting: number }[]; evacuating: number } {
+    const points = this.state.points.filter((p) => p.incidentId === incidentId && !p.fieldHospitalId);
+    const mine = this.state.victims.filter((v) => v.color !== "black" && points.some((p) => p.id === v.pointId));
+    return {
+      points: points.map((point) => ({ point, waiting: mine.filter((v) => v.pointId === point.id && v.stage === "site").length })).filter((p) => p.point.open || p.waiting > 0),
+      evacuating: mine.filter((v) => v.stage === "evacuating").length,
+    };
+  }
+
+  /** L'opération est close : ses points de tri ferment (ADR 0061). */
+  closeIncident(incidentId: string): void {
+    const open = this.pending(incidentId).points.filter((p) => p.point.open);
+    if (open.length > 0) this.commit(open.reduce((state, { point }) => changePoint(state, point.id, { open: false }, this.at()), this.state));
+  }
+
   /** Les établissements où envoyer cette victime, le plus indiqué d'abord. */
   optionsFor(id: string, reader: TriageReader): BedOption[] {
     const v = this.victimOf(id);

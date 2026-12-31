@@ -14,6 +14,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 import { TriageService } from "@/modules/triage/application/triage.service";
 import { TriageController } from "@/modules/triage/http/triage.controller";
 import { AccountTriageEvents, DomainTriageIncidents, StationBeds, SystemClock, UsersDirectory } from "@/modules/triage/infrastructure/adapters";
+import { TriageRegistrar } from "@/modules/triage/infrastructure/registrar";
 import { SnapshotTriageStore } from "@/modules/triage/infrastructure/snapshot-triage.store";
 import { TRIAGE_BEDS, TRIAGE_CLOCK, TRIAGE_DIRECTORY, TRIAGE_EVENTS, TRIAGE_INCIDENTS, TRIAGE_STORE } from "@/modules/triage/ports/triage.ports";
 
@@ -36,6 +37,7 @@ import { TRIAGE_BEDS, TRIAGE_CLOCK, TRIAGE_DIRECTORY, TRIAGE_EVENTS, TRIAGE_INCI
     },
     { provide: TRIAGE_CLOCK, useClass: SystemClock },
     TriageService,
+    TriageRegistrar,
   ],
   exports: [TriageService],
 })

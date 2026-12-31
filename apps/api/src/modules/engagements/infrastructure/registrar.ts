@@ -3,6 +3,8 @@
 //
 //   - un incident supprimé emporte ses engagements : personnes et véhicules
 //     rendus disponibles, matériel réintégré au parc ;
+//   - un incident clos rend personnes et véhicules ; le matériel attend que son
+//     responsable dise ce qui est rentré (ADR 0061) ;
 //   - un incident de démonstration sur lequel des opérateurs ont engagé n'est
 //     pas retiré quand `SEED_DEMO_DATA=off` ;
 //   - démonstration : les personnes et véhicules semés « en mission » au
@@ -12,9 +14,11 @@
 
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleInit } from "@nestjs/common";
 import { demoDataEnabled } from "@/common/demo-data";
+import { CLOSED_REASON, ClosingService, type StandingEntry } from "@/modules/domain/closing.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { RosterService } from "@/modules/roster/application/roster.service";
 import { demoEngagedAt } from "@/modules/roster/infrastructure/demo-roster";
+import type { Engagement } from "@/modules/engagements/domain/engagements";
 import { EngagementsService } from "@/modules/engagements/application/engagements.service";
 
 /** La mission de démonstration selon l'entité qui envoie. */
@@ -26,6 +30,30 @@ const DEMO_MISSION = {
   morgue: "Identification des victimes",
 } as const;
 
+const LENT = { person: "people", vehicle: "vehicles", stock: "equipment" } as const;
+
+/** Une ligne par entité qui prête, et par nature : « 12 personnes du 1er bataillon », jamais douze lignes. */
+function lentTo(engagements: readonly Engagement[]): StandingEntry[] {
+  const lines = new Map<string, StandingEntry>();
+  for (const e of engagements) {
+    const kind = LENT[e.kind];
+    const key = `${kind}/${e.holderKind}/${e.holderId}`;
+    const line = lines.get(key);
+    if (line) line.count! += e.qty;
+    else {
+      lines.set(key, {
+        kind,
+        fate: kind === "equipment" ? "stays" : "ends",
+        id: e.holderId,
+        label: e.holderName,
+        count: e.qty,
+        means: [{ kind: e.holderKind, id: e.holderId }],
+      });
+    }
+  }
+  return [...lines.values()];
+}
+
 @Injectable()
 export class EngagementsRegistrar implements OnModuleInit, OnApplicationBootstrap {
   private readonly logger = new Logger("Engagements");
@@ -34,12 +62,20 @@ export class EngagementsRegistrar implements OnModuleInit, OnApplicationBootstra
     private readonly domain: DomainService,
     private readonly roster: RosterService,
     private readonly engagements: EngagementsService,
+    private readonly closing: ClosingService,
   ) {}
 
   onModuleInit(): void {
     this.domain.registerIncidentCascade(async (incidentId) => {
       const n = this.engagements.releaseIncident(incidentId);
       if (n) this.logger.log(`${incidentId} : ${n} engagement(s) clos d'office.`);
+    });
+    this.closing.register("les engagements", {
+      standing: (incidentId) => lentTo(this.engagements.openOn(incidentId)),
+      settle: (incidentId, by) => {
+        const n = this.engagements.closeIncident(incidentId, CLOSED_REASON, by.username);
+        if (n) this.logger.log(`${incidentId} clos : ${n} personne(s) et véhicule(s) rendus.`);
+      },
     });
     this.domain.registerDemoUsage((kind, id) => kind === "incident" && this.engagements.documents(id));
   }

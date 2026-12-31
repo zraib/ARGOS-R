@@ -441,6 +441,12 @@ export function reopenNeed(
   return replaceAt(state, index, { ...need, status: "open", served: null, since: at, alertedAt: null, updatedAt: at, history: withEvent(need.history, event) });
 }
 
+/** Les entités qui restent ouvertes quand l'opération se ferme : elles hébergent, elles soignent, elles gardent. */
+const OUTLASTS: readonly NeedEntityKind[] = ["hospital", "field_hospital", "shelter", "morgue"];
+
+/** L'opération close, cette demande attend-elle encore ? Celle d'un abri, oui ; celle d'un PC ou d'une unité relevée, non (ADR 0061). */
+export const outlastsIncident = (need: DispatchNeed): boolean => !!need.entity && OUTLASTS.includes(need.entity.kind);
+
 /** Retire les besoins d'un incident supprimé ; rend le nombre retiré. */
 export function removeIncidentNeeds(state: DispatchState, incidentId: string): { state: DispatchState; removed: number } {
   const needs = state.needs.filter((n) => n.incidentId !== incidentId);

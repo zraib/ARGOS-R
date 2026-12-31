@@ -151,8 +151,6 @@ export const TRACES_FR = {
     draw: "Tracer sur la carte",
   },
   employ: "Tracés de l'opération",
-  closure_one: "« {names} » est encore en place. Levez-le quand il n'est plus vrai sur le terrain : il reste sur la carte jusque-là.",
-  closure_many: "{n} tracés sont encore en place : {names}. Levez-les quand ils ne sont plus vrais sur le terrain : ils restent sur la carte jusque-là.",
   notice: {
     planned: "{kind} prévu par {name}",
     active: "{kind} mis en place par {name}",

@@ -26,6 +26,8 @@ export interface MissionEvent {
   from?: MissionState;
   /** L'unité est reprise pour un autre incident : celui-ci. */
   reassignedTo?: string;
+  /** L'opération est close : chacun l'apprend une fois, par l'alerte de clôture (ADR 0061). */
+  closing?: true;
   /** Matricule à l'origine du geste. */
   actor?: string;
   /** Horodatage ISO 8601. */

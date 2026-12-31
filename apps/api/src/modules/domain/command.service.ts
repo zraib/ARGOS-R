@@ -19,14 +19,15 @@ import {
   type SeatWanted,
   validateClosure,
 } from "@/modules/domain/command.rules";
+import { ClosingService, type StandingEntry } from "@/modules/domain/closing.service";
 import { DeploymentService, type DeploymentMove } from "@/modules/domain/deployment.service";
-import { DomainService } from "@/modules/domain/domain.service";
+import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import type { CommandAct, CommandSeat, Incident } from "@/modules/domain/domain.types";
 import { accountName } from "@/modules/iam/account-name";
 import { UsersService } from "@/modules/iam/users.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import type { CommandStep } from "@/modules/realtime/realtime.service";
-import { FAR_ROLES, PCT_ROLES, REGIONAL_ROLES } from "@/shared/responsibilities";
+import { FAR_ROLES, PCT_ROLES, REGIONAL_ROLES, type ResponsibilityKind } from "@/shared/responsibilities";
 import type { Role } from "@/shared/permissions";
 
 // ============================================================================
@@ -86,6 +87,16 @@ function rule<T>(fn: () => T): T {
   }
 }
 
+const blesses = (n: number) => `${n} blessé${n > 1 ? "s" : ""}`;
+
+/** Les blessés qui empêchent de clore, dits comme on les dirait au téléphone ; vide si plus personne n'attend. */
+function stillWaiting(standing: readonly StandingEntry[]): string {
+  const said = standing
+    .filter((e) => e.fate === "blocks")
+    .map((e) => (e.kind === "evacuating" ? `${blesses(e.count ?? 0)} en route vers un établissement` : `${blesses(e.count ?? 0)} en attente au point « ${e.label} »`));
+  return said.join(", ");
+}
+
 @Injectable()
 export class CommandService {
   constructor(
@@ -93,7 +104,13 @@ export class CommandService {
     private readonly deployment: DeploymentService,
     private readonly users: UsersService,
     private readonly notices: NoticesService,
+    private readonly closing: ClosingService,
   ) {
+    // Un site ouvert pour l'opération reste ouvert après elle : c'est son responsable qui le ferme, une fois vide.
+    this.closing.register("les sites", {
+      standing: (id) =>
+        this.domain.sitesServing(id).map(({ kind, id, nom, people }) => ({ kind, fate: "stays", id, label: nom, count: people, means: [{ kind, id }] })),
+    });
     // Un officier déployé, redéployé ou retiré par un autre chemin (la fiche,
     // la carte, une suppression) : la composition des postes le suit.
     this.deployment.follow(
@@ -171,13 +188,22 @@ export class CommandService {
     return this.incident(id);
   }
 
-  /** Le COIA met fin au PC FAR : ses officiers et ceux du PC tactique quittent l'opération. */
-  end(id: string, actor: CommandActor, note?: string): Incident {
+  /**
+   * Le COIA met fin au PC FAR : ses officiers et ceux du PC tactique quittent
+   * l'opération. Une fois celle-ci close, plus aucun PC FAR ne viendra : ce que
+   * lui seul peut régler (lever un barrage) l'est donc avant.
+   */
+  async end(id: string, actor: CommandActor, note?: string): Promise<Incident> {
     const inc = this.incident(id);
     const a = this.act(actor, note);
-    const command = rule(() => endFar(inc, a));
+    rule(() => endFar(inc, a));
     // Activé pour cet incident, il quitte aussi ceux qu'il conduisait en plus.
     const led = inc.command?.far?.leadId ? [] : this.ledBy(id);
+    for (const over of [inc, ...led].filter((i) => i.st === "closed")) {
+      const left = (await this.closing.standing(over.id)).filter((e) => e.beforeFarEnds);
+      if (left.length > 0) throw new ConflictException(`${over.id} : avant de se retirer, le PC FAR ou le PC tactique lève ${left.map((e) => `« ${e.label} »`).join(", ")}. Personne ne pourrait le faire après eux.`);
+    }
+    const command = rule(() => endFar(inc, a));
     const leaving = [...(inc.command?.far?.leadId ? [] : this.farOf(inc)), ...[inc, ...led].flatMap((i) => this.tacticalOf(i))];
     this.record(inc, { command }, `PC FAR terminé — par ${a.byName}`, "bg-rdia-500");
     for (const other of led) {
@@ -215,13 +241,24 @@ export class CommandService {
     return this.incident(id);
   }
 
-  /** L'autorité clôt l'incident. Le PC FAR reste en place : son chef en propose la fin. */
-  close(id: string, actor: CommandActor, note?: string): Incident {
+  /**
+   * L'autorité clôt l'incident : ses unités sont relevées, ce qui n'a pas
+   * commencé s'annule, et chacun de ceux qui y servaient l'apprend (ADR 0061).
+   * Le PC FAR reste en place : son chef en propose la fin.
+   */
+  async close(id: string, actor: CommandActor, note?: string): Promise<Incident> {
     const inc = this.incident(id);
     const a = this.act(actor, note);
+    rule(() => validateClosure(inc, a));
+    const standing = await this.closing.standing(id);
+    const waiting = stillWaiting(standing);
+    if (waiting) throw new ConflictException(`${id} ne se clôt pas encore : ${waiting}. Renvoyez la proposition, ou attendez qu'ils soient pris en charge.`);
     const closure = rule(() => validateClosure(inc, a));
     this.record(inc, { closure, st: "closed" }, `Incident clos — validé par ${a.byName}`, "bg-rdia-500");
-    this.tell([...this.farOf(inc), ...this.tacticalOf(inc), ...this.partners(inc), ...this.byRole(["coia"])], inc, "closed", a);
+    const command = [...this.farOf(inc), ...this.tacticalOf(inc), ...this.partners(inc), ...this.byRole(["coia"])];
+    this.tell(command, inc, "closed", a);
+    this.tellResponsables(standing, inc, "closed", a, command);
+    await this.closing.settle(id, actor);
     return this.incident(id);
   }
 
@@ -322,8 +359,38 @@ export class CommandService {
     return [...this.users.listByRegion(inc.region, REGIONAL_ROLES).map((u) => u.matricule), ...this.byRole(["interieur"])];
   }
 
+  /**
+   * Les responsables de tout ce qui sert l'opération : unités, établissements,
+   * abris, morgues, parcs qui ont prêté du matériel. Un compte prévenu à un
+   * autre titre (`except`) ne l'est pas deux fois.
+   */
+  private tellResponsables(standing: readonly StandingEntry[], inc: Incident, step: CommandStep, a: CommandAct, except: readonly string[]): void {
+    const entities: { kind: ResponsibilityKind; id: string }[] = [
+      ...standing.flatMap((e) => (e.kind === "equipment" ? [{ kind: "equipment" as const, id: e.id }] : [])),
+      ...standing.flatMap((e) => e.means ?? []),
+      ...unitsNamedOn(inc).map((id) => ({ kind: "unit" as const, id })),
+      ...[inc, ...(inc.subIncidents ?? [])].flatMap((s) => s.responders?.hospitals ?? []).map((id) => ({ kind: "hospital" as const, id })),
+      ...(inc.responders?.morgues ?? []).map((id) => ({ kind: "morgue" as const, id })),
+    ];
+    const known = new Set(except.map((m) => m.toLowerCase()));
+    const holds = new Map<string, Set<string>>();
+    for (const { kind, id } of entities) {
+      for (const m of this.users.holdersOf(kind, id).map((x) => x.toLowerCase())) {
+        if (!known.has(m)) holds.set(m, (holds.get(m) ?? new Set()).add(id));
+      }
+    }
+    // Un compte qui tient deux entités passe à la bonne en ouvrant l'alerte.
+    const groups = new Map<string, { to: string[]; about: string[] }>();
+    for (const [m, ids] of holds) {
+      const about = [...ids];
+      const key = about.join("\n");
+      groups.set(key, { about, to: [...(groups.get(key)?.to ?? []), m] });
+    }
+    for (const { to, about } of groups.values()) this.tell(to, inc, step, a, about);
+  }
+
   /** Prévient ces comptes d'un pas du dispositif — jamais celui qui vient de le faire. */
-  private tell(matricules: string[], inc: Incident, step: CommandStep, a: CommandAct): void {
+  private tell(matricules: string[], inc: Incident, step: CommandStep, a: CommandAct, about?: string[]): void {
     const to = [...new Set(matricules.map((m) => m.toLowerCase()))].filter((m) => m !== a.by.toLowerCase());
     if (to.length === 0) return;
     this.notices.push(to, {
@@ -332,6 +399,7 @@ export class CommandService {
       incidentId: inc.id,
       titre: inc.titre,
       byName: a.byName,
+      ...(about ? { about } : {}),
       ...(a.note ? { note: a.note } : {}),
     });
   }

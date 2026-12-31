@@ -22,7 +22,7 @@ import { SIGNAL_FILL, SIGNAL_HALO, SIGNAL_TEXT } from "@/components/console";
 import { OrdersInbox } from "@/components/ordres/OrdersInbox";
 import { SignalButton } from "@/components/command/SignalButton";
 import { usePoste } from "@/components/poste/PosteContext";
-import { POSTE_TABS, receivedTodos, refusedTodos, sitrepTodos, sortTodos, type PosteAct, type Todo } from "@/lib/poste";
+import { POSTE_TABS, closedTodos, receivedTodos, refusedTodos, sitrepTodos, sortTodos, type PosteAct, type Todo } from "@/lib/poste";
 import type { Sitrep } from "@/lib/sitreps";
 
 export function Today({
@@ -46,9 +46,10 @@ export function Today({
   const missing = useArgos((s) => s.sitrepMissing);
   const requests = useArgos((s) => s.myRequests);
   const late = reportable ? missing.find((x) => x.entityKind === poste?.kind && x.entityId === poste.entityId) : undefined;
+  const incidents = useArgos((s) => s.incidents);
   const all = useMemo(
-    () => sortTodos([...sitrepTodos(late), ...todos, ...refusedTodos(requests?.requests ?? [], Date.now()), ...receivedTodos(requests?.received ?? [])]),
-    [late, todos, requests],
+    () => sortTodos([...sitrepTodos(late), ...todos, ...closedTodos(poste?.kind, served, incidents), ...refusedTodos(requests?.requests ?? [], Date.now()), ...receivedTodos(requests?.received ?? [])]),
+    [late, todos, requests, poste?.kind, served, incidents],
   );
 
   const phrase = (t: Todo) =>

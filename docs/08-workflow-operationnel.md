@@ -1637,7 +1637,27 @@ registre, avec la durée et ceux qui ont participé. Un exercice fermé se rouvr
 s'était arrêté, ou s'efface pour de bon
 ([ADR 0060](adr/0060-l-exercice-est-un-monde-a-part.md)).
 
-## 22. Ce qui reste à construire
+## 22. Fermer une opération
+
+L'un propose, l'autre valide. Avant l'un et l'autre, la fenêtre montre ce que l'opération
+tient encore, en trois parts : ce qui **empêche de clore** (un blessé qui attend, un blessé en
+route), ce qui **prend fin avec la clôture** (unités relevées, personnes et véhicules rendus,
+demandes retirées, convois et tracés prévus annulés, points de tri fermés) et ce qui **reste
+après elle** (abris, hôpitaux de campagne, morgues mobiles, convois en route, matériel à
+rendre, tracés en place).
+
+| Après la clôture | Qui |
+| --- | --- |
+| Chaque responsable qui servait l'opération est averti une fois, avec le mot de celui qui a clos | tous |
+| Lever les périmètres, barrages et itinéraires encore en place | le PC qui les a tracés |
+| Proposer la fin du PC FAR, puis la prononcer | le chef du PC FAR, puis le COIA |
+| Fermer l'abri ou le rattacher à une autre opération, replier l'hôpital de campagne et la morgue mobile une fois vides | leurs responsables |
+| Archiver, quand la fiche ne montre plus rien d'ouvert | une autorité |
+
+Rouvrir l'opération ne rappelle personne : on réaffecte
+([ADR 0061](adr/0061-une-operation-se-referme-sans-rien-oublier.md)).
+
+## 23. Ce qui reste à construire
 
 Le workflow est posé ; ces maillons le compléteront (voir le plan d'exécution) :
 

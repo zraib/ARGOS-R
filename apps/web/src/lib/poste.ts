@@ -27,7 +27,8 @@ export type TodoKey =
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
   | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap" | "families_receive"
   | "bodies_receive" | "bodies_identify" | "bodies_sample" | "bodies_transfer" | "bodies_release" | "morgue_full" | "morgue_tight"
-  | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "stock_out" | "stock_receive" | "stock_return" | "relief_due" | "orders_open";
+  | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "stock_out" | "stock_receive" | "stock_return" | "relief_due" | "orders_open"
+  | "shelter_op_closed" | "field_op_closed" | "morgue_op_closed";
 
 export interface Todo {
   key: TodoKey;
@@ -53,6 +54,20 @@ const hoursSince = (iso: string | undefined | null, now: number): number | null 
   const at = Date.parse(iso);
   return Number.isNaN(at) ? null : Math.max(0, (now - at) / 3_600_000);
 };
+
+// --- l'opération servie est close --------------------------------------------
+
+/** Un site survit à l'opération qu'il servait : son responsable le ferme, ou le rattache à une autre (ADR 0061). */
+const OP_CLOSED: Partial<Record<PosteKind, Todo>> = {
+  shelter: { key: "shelter_op_closed", signal: "info", act: "edit" },
+  field_hospital: { key: "field_op_closed", signal: "info", act: "edit" },
+  morgue: { key: "morgue_op_closed", signal: "info", tab: "bodies" },
+};
+
+export function closedTodos(kind: PosteKind | undefined, served: readonly string[], incidents: readonly { id: string; st: string }[]): Todo[] {
+  const todo = kind && OP_CLOSED[kind];
+  return todo ? incidents.filter((i) => i.st === "closed" && served.includes(i.id)).map((i) => ({ ...todo, vars: { id: i.id } })) : [];
+}
 
 // --- ce que toute entité doit ----------------------------------------------
 

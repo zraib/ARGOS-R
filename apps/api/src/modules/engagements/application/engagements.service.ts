@@ -316,6 +316,22 @@ export class EngagementsService {
     return targets.length;
   }
 
+  /** Ce que l'opération tient encore, tel qu'à l'engagement. */
+  openOn(incidentId: string): readonly Engagement[] {
+    return this.state.engagements.filter((e) => e.status === "open" && e.incidentId === incidentId);
+  }
+
+  /**
+   * L'opération est close : personnes et véhicules redeviennent disponibles. Le
+   * matériel attend son responsable, qui seul sait ce qui est rentré et ce qui
+   * est consommé (ADR 0061).
+   */
+  closeIncident(incidentId: string, note: string, by: string): number {
+    const targets = this.openOn(incidentId).filter((e) => e.kind !== "stock");
+    if (targets.length > 0) this.close(targets, new Map(targets.map((e) => [e.id, { back: "available", returned: null }])), note, by);
+    return targets.length;
+  }
+
   /** Les engagements (ouverts ou clos) d'un incident : de quoi le garder en démonstration. */
   documents(incidentId: string): boolean {
     return this.state.engagements.some((e) => e.incidentId === incidentId && e.seeded !== true);

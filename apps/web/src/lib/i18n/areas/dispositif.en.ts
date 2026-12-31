@@ -109,7 +109,7 @@ export const DISPOSITIF_EN: DispositifDict = {
       button: "Approve closure",
       title: "Approve closure",
       eyebrow: "Closure decision",
-      effect: "The incident joins the closed incidents. The FAR CP and the authorities of the region are told.",
+      effect: "The incident joins the closed incidents. The FAR CP, the authorities of the region and everyone in charge of something that served it are told.",
       effect_far: "The FAR CP stays in place: its chief then proposes its end to the COIA.",
       note: "A word to the teams",
       placeholder: "Final toll settled, thank you to every team deployed…",

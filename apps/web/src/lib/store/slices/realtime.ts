@@ -50,6 +50,8 @@ export interface RealtimeSlice {
   rtTyping: Record<string, TypingSignal>;
   /** Monte à chaque changement qui touche la chaîne de prise en charge : une vue ouverte se relit. */
   careTurn: number;
+  /** Monte quand un moyen, une demande, un convoi ou un tracé change : ce qu'une opération tient encore se relit. */
+  heldTurn: number;
   /** Avance quand une famille d'un abri ou une recherche de proche change : les écrans qui les montrent relisent. */
   familiesTurn: number;
   // --- temps réel (lot COMMS) ---
@@ -67,6 +69,8 @@ export interface RealtimeSlice {
 
 /** Les changements qui déplacent une victime, un lit, une unité, une place. */
 const CARE_EVENTS: ReadonlySet<string> = new Set(["domain", "triage", "missions", "fieldHospitals"]);
+/** Ceux qui changent ce qu'une opération tient, en plus des précédents. */
+const HELD_EVENTS: ReadonlySet<string> = new Set(["dispatch", "transport", "tracings", "engagements"]);
 
 export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice> = (set, get) => ({
   rtOnline: [],
@@ -76,6 +80,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
   rtTyping: {},
   rtActiveChannel: null,
   careTurn: 0,
+  heldTurn: 0,
   familiesTurn: 0,
   // --- temps réel (lot COMMS) ------------------------------------------------
   rtConnect: () => {
@@ -156,7 +161,8 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (s.sounds.alerts) playNotificationTone();
           return;
         }
-        if (CARE_EVENTS.has(e.kind)) set((x) => ({ careTurn: x.careTurn + 1 }));
+        if (CARE_EVENTS.has(e.kind)) set((x) => ({ careTurn: x.careTurn + 1, heldTurn: x.heldTurn + 1 }));
+        if (HELD_EVENTS.has(e.kind)) set((x) => ({ heldTurn: x.heldTurn + 1 }));
         if (e.kind === "forecasts") {
           // Le modèle a fini de recalculer les prévisions (ou y a renoncé) : on relit.
           void get().loadForecasts();

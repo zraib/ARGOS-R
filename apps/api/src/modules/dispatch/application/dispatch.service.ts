@@ -33,6 +33,7 @@ import {
   compareNeeds,
   createNeed,
   forwardNeed,
+  outlastsIncident,
   overdueNeeds,
   reasonOf,
   removeIncidentNeeds,
@@ -414,8 +415,8 @@ export class DispatchService {
     const alerts: { need: DispatchNeed; level: NeedLevel | null }[] = [];
     for (const need of overdueNeeds(this.state, at)) {
       const incident = this.incidents.find(need.incidentId);
-      // Une opération close n'attend plus rien : ses demandes restent lisibles, sans alerter personne.
-      if (!incident || !incident.open) continue;
+      // Une opération close n'attend plus rien, sauf pour l'abri ou l'hôpital qui reste ouvert après elle.
+      if (!incident || (!incident.open && !outlastsIncident(need))) continue;
       const level = levelAbove(need.level, need.from, incident.posts);
       next = alertNeed(next, need.id, level ?? need.level, SYSTEM, at);
       alerts.push({ need, level });
@@ -432,11 +433,27 @@ export class DispatchService {
    * un besoin est revenu.
    */
   orderDropped(missionId: string, cause: NeedReopenCause, note: string, by?: string): boolean {
+    const served = this.state.needs.find((n) => n.status === "served" && n.served?.missionId === missionId);
+    if (served && !outlastsIncident(served) && !this.incidents.find(served.incidentId)?.open) return false;
     const actor = by && by !== SYSTEM.username ? this.actor(by) : SYSTEM;
     const next = reopenNeed(this.state, missionId, cause, note, actor, this.at());
     if (next === this.state) return false;
     this.commit(next);
     return true;
+  }
+
+  /** Les demandes de l'opération qui attendent encore une réponse. */
+  waiting(incidentId: string): { need: DispatchNeed; stays: boolean }[] {
+    return this.state.needs.filter((n) => n.incidentId === incidentId && n.status === "open").map((need) => ({ need, stays: outlastsIncident(need) }));
+  }
+
+  /** L'opération est close : ce qu'elle demandait pour elle-même est retiré, et chaque demandeur l'apprend (ADR 0061). */
+  closeIncident(incidentId: string, note: string, by: string): number {
+    const over = this.waiting(incidentId).filter((w) => !w.stays).map((w) => w.need);
+    if (over.length === 0) return 0;
+    this.commit(over.reduce((state, need) => cancelNeed(state, need.id, note, this.actor(by), this.at()), this.state));
+    for (const need of over) this.tellAnswer(need, { outcome: "refused", note }, by);
+    return over.length;
   }
 
   /** Un incident est supprimé : ses besoins partent avec lui. Rend le nombre retiré. */
@@ -468,8 +485,12 @@ export class DispatchService {
 
   /** Prévient l'auteur et ceux qui ont transmis la demande, sauf celui qui répond. */
   private answer(need: DispatchNeed, reader: DispatchReader, answer: NeedAnswer): void {
+    this.tellAnswer(need, answer, reader.username);
+  }
+
+  private tellAnswer(need: DispatchNeed, answer: NeedAnswer, by: string): void {
     const followers = [need.by, ...need.history.filter((e) => e.kind === "forwarded").map((e) => e.by)];
-    const told = [...new Set(followers)].filter((m) => m !== reader.username);
+    const told = [...new Set(followers)].filter((m) => m !== by);
     if (told.length > 0) this.notices.answered(need, answer, told);
   }
 

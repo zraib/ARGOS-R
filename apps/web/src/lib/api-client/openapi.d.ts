@@ -792,6 +792,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{id}/standing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ce que l'opération tient encore, et ce qu'il en advient à la clôture
+         * @description `blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; `stays` : reste après elle (abris, hôpitaux de campagne, barrages). Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.
+         */
+        get: operations["CommandController_standing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{id}/command/request": {
         parameters: {
             query?: never;
@@ -931,7 +951,7 @@ export interface paths {
         put?: never;
         /**
          * Valider la clôture (COIA, état-major général, Ministère de l'Intérieur)
-         * @description Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas.
+         * @description Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas. Les unités sont alors relevées, ce qui n'a pas commencé s'annule, et les responsables de ce qui servait l'opération sont prévenus.
          */
         post: operations["CommandController_close"];
         delete?: never;
@@ -12042,6 +12062,20 @@ export interface components {
             /** @description Ce qui aide à la reconnaître : vêtement, cicatrice, téléphone porté. */
             marks?: string;
         };
+        /** @description Une chose que l'opération tient encore, telle que l'écran la reçoit. */
+        StandingItem: {
+            /** @enum {string} */
+            kind: "convoy" | "equipment" | "evacuating" | "field_hospital" | "morgue" | "people" | "planned_tracing" | "request" | "shelter" | "tracing" | "triage_point" | "unit" | "vehicles" | "wounded";
+            /** @enum {string} */
+            fate: "blocks" | "ends" | "stays";
+            /** @description L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête. */
+            id: string;
+            label: string;
+            /** @description Combien : blessés en attente, personnes engagées, hébergés… Absent quand la chose compte pour une. */
+            count?: number;
+            /** @description Le PC FAR doit la régler avant de se retirer : personne ne pourrait plus le faire après lui. */
+            beforeFarEnds?: boolean;
+        };
         /** @description Un article de parc avec ce qui en est engagé. */
         StockEntry: {
             /** @description Quantité actuellement sortie pour des incidents (engagements ouverts). */
@@ -14487,6 +14521,28 @@ export interface operations {
             };
         };
     };
+    CommandController_standing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Liste de StandingItem */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingItem"][];
+                };
+            };
+        };
+    };
     CommandController_request: {
         parameters: {
             query?: never;
@@ -14657,6 +14713,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Aucun PC FAR actif ; ou l'opération est close et un tracé militaire est encore en place. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     CommandController_proposeClosure: {
@@ -14735,7 +14798,7 @@ export interface operations {
                     "application/json": components["schemas"]["Incident"];
                 };
             };
-            /** @description Clôture non proposée, proposée par la même personne, ou incident déjà clos. */
+            /** @description Clôture non proposée, proposée par la même personne, incident déjà clos, ou blessés encore en attente ou en route. */
             409: {
                 headers: {
                     [name: string]: unknown;

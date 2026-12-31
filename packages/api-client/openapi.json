@@ -2107,6 +2107,46 @@
         ]
       }
     },
+    "/api/incidents/{id}/standing": {
+      "get": {
+        "description": "`blocks` : empêche de clore (des blessés attendent) ; `ends` : la clôture y met fin (unités relevées, demandes et convois annulés) ; `stays` : reste après elle (abris, hôpitaux de campagne, barrages). Un compte civil ne lit rien des moyens militaires qui ne lui sont pas partagés.",
+        "operationId": "CommandController_standing",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de StandingItem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StandingItem"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ce que l'opération tient encore, et ce qu'il en advient à la clôture",
+        "tags": [
+          "domain"
+        ]
+      }
+    },
     "/api/incidents/{id}/command/request": {
       "post": {
         "description": "Le COIA est alerté aussitôt : lui seul compose le PC FAR et installe le PC tactique.",
@@ -2345,6 +2385,9 @@
           },
           "403": {
             "description": "Un collaborateur civil ne met pas fin à un PC FAR."
+          },
+          "409": {
+            "description": "Aucun PC FAR actif ; ou l'opération est close et un tracé militaire est encore en place."
           }
         },
         "security": [
@@ -2452,7 +2495,7 @@
     },
     "/api/incidents/{id}/closure": {
       "post": {
-        "description": "Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas.",
+        "description": "Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas. Les unités sont alors relevées, ce qui n'a pas commencé s'annule, et les responsables de ce qui servait l'opération sont prévenus.",
         "operationId": "CommandController_close",
         "parameters": [
           {
@@ -2486,7 +2529,7 @@
             }
           },
           "409": {
-            "description": "Clôture non proposée, proposée par la même personne, ou incident déjà clos."
+            "description": "Clôture non proposée, proposée par la même personne, incident déjà clos, ou blessés encore en attente ou en route."
           }
         },
         "security": [
@@ -35018,6 +35061,60 @@
         },
         "required": [
           "lastName"
+        ]
+      },
+      "StandingItem": {
+        "description": "Une chose que l'opération tient encore, telle que l'écran la reçoit.",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "convoy",
+              "equipment",
+              "evacuating",
+              "field_hospital",
+              "morgue",
+              "people",
+              "planned_tracing",
+              "request",
+              "shelter",
+              "tracing",
+              "triage_point",
+              "unit",
+              "vehicles",
+              "wounded"
+            ]
+          },
+          "fate": {
+            "type": "string",
+            "enum": [
+              "blocks",
+              "ends",
+              "stays"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête."
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "Combien : blessés en attente, personnes engagées, hébergés… Absent quand la chose compte pour une."
+          },
+          "beforeFarEnds": {
+            "type": "boolean",
+            "description": "Le PC FAR doit la régler avant de se retirer : personne ne pourrait plus le faire après lui."
+          }
+        },
+        "required": [
+          "kind",
+          "fate",
+          "id",
+          "label"
         ]
       },
       "StockEntry": {

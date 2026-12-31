@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  REQUEST_KIND, REQUEST_LABEL_MAX, REQUESTS_OF, defaultIncident, fieldTodos, hospitalTodos, morgueTodos, parkTodos,
+  REQUEST_KIND, REQUEST_LABEL_MAX, REQUESTS_OF, closedTodos, defaultIncident, fieldTodos, hospitalTodos, morgueTodos, parkTodos,
   refusedTodos, requestLabel, shelterTodos, sitrepTodos, sortTodos, unitTodos, type Todo,
 } from "@/lib/poste";
 import { POSTE_FR } from "@/lib/i18n/areas/poste.fr";
@@ -80,6 +80,17 @@ describe("ce qui attend un responsable (ADR 0043)", () => {
         expect(POSTE_FR.rq_kinds[k].t).not.toBe("");
       }
     }
+  });
+});
+
+describe("l'opération servie est close (ADR 0061)", () => {
+  const incidents = [{ id: "INC-1", st: "closed" }, { id: "INC-2", st: "open" }];
+
+  it("un site l'apprend, avec le geste qui reste ; pas une unité, déjà relevée", () => {
+    expect(closedTodos("shelter", ["INC-1"], incidents)).toEqual([{ key: "shelter_op_closed", signal: "info", act: "edit", vars: { id: "INC-1" } }]);
+    expect(closedTodos("shelter", ["INC-2"], incidents)).toEqual([]);
+    expect(closedTodos("unit", ["INC-1"], incidents)).toEqual([]);
+    expect(closedTodos(undefined, ["INC-1"], incidents)).toEqual([]);
   });
 });
 

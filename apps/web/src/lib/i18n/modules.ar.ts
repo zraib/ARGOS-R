@@ -24,6 +24,7 @@ import { ADMIN_AR } from "@/lib/i18n/areas/admin.ar";
 import { SANTE_AR } from "@/lib/i18n/areas/sante.ar";
 import { CONDUITE_AR } from "@/lib/i18n/areas/conduite.ar";
 import { MOYENS_AR } from "@/lib/i18n/areas/moyens.ar";
+import { CLOTURE_AR } from "@/lib/i18n/areas/cloture.ar";
 import { DISPOSITIF_AR } from "@/lib/i18n/areas/dispositif.ar";
 import { DEMANDES_AR } from "@/lib/i18n/areas/demandes.ar";
 import { POINTS_AR } from "@/lib/i18n/areas/points.ar";
@@ -480,6 +481,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   carte: CARTE_AR,
   moyens: MOYENS_AR,
   dispositif: DISPOSITIF_AR,
+  cloture: CLOTURE_AR,
   demandes: DEMANDES_AR,
   ordres: ORDRES_AR,
   points: POINTS_AR,

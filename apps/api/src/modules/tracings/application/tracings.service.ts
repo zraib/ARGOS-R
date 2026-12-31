@@ -164,6 +164,18 @@ export class TracingsService {
     this.commit(eraseTracing(this.state, id));
   }
 
+  /** Les tracés de l'opération qui ne sont pas levés. */
+  pending(incidentId: string): readonly Tracing[] {
+    return this.state.items.filter((t) => t.incidentId === incidentId && t.state !== "lifted");
+  }
+
+  /** L'opération est close : ce qui n'était que prévu ne sera pas mis en place ; ce qui est sur le terrain y reste jusqu'à ce qu'on le lève (ADR 0061). */
+  closeIncident(incidentId: string): number {
+    const planned = this.pending(incidentId).filter((t) => t.state === "planned");
+    if (planned.length > 0) this.commit(planned.reduce((state, t) => eraseTracing(state, t.id), this.state));
+    return planned.length;
+  }
+
   /** L'unité est bien sur l'opération, et rien de ce qu'on écrit n'apprend aux civils un moyen caché. */
   private check(incidentId: string, input: Pick<TracingEdit, "unitId" | "name" | "note">, reader: TracingsReader): void {
     if (input.unitId && !(this.incidents.hasUnit(incidentId, input.unitId) && reader.seesUnit(input.unitId))) {

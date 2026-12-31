@@ -211,6 +211,13 @@ terrain ou non) et un
 ([ADR 0042](adr/0042-qui-fait-quoi-dispositif-signalements-cloture.md),
 [ADR 0044](adr/0044-droits-selon-les-reponses-du-commandement.md)).
 
+La clôture est refusée (409) tant qu'un blessé attend ou fait route, la fin d'un PC FAR
+tant qu'un de ses tracés tient sur une opération close, l'archivage tant que quelque chose
+sert encore. Le refus compte tout ; `GET /api/incidents/{id}/standing`, lui, ne montre à un
+compte civil que ce qu'il a le droit de voir : une ligne militaire (`militaryOnly`, `means`)
+ne lui est pas servie
+([ADR 0061](adr/0061-une-operation-se-referme-sans-rien-oublier.md)).
+
 ### Les noms des blessés et des morts
 
 Le droit `identities:view` ouvre les noms. Un compte qui ne l'a pas reçoit la fiche sans

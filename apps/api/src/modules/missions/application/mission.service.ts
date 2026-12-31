@@ -110,7 +110,7 @@ export class MissionService {
   private async reassign(order: MissionSnapshot, incidentId: string, name: string, actor: string | undefined): Promise<void> {
     const mission = Mission.restore(order);
     mission.cancelBySystem(`${name} change d'incident : ${incidentId}.`, this.clock.now());
-    await this.persistAndPublish(mission, "mission.cancelled", order.state, actor, incidentId);
+    await this.persistAndPublish(mission, "mission.cancelled", order.state, actor, { reassignedTo: incidentId });
   }
 
   /** L'unité signale ce qui l'empêche d'exécuter. */
@@ -232,6 +232,20 @@ export class MissionService {
     return open.length;
   }
 
+  /** L'opération est close : chaque ordre prend fin, les tâches avec lui (ADR 0061). Rend les unités relevées. */
+  async closeIncident(incidentId: string, reason: string, actor: string): Promise<string[]> {
+    const open = await this.repo.findAll({ incidentId, openOnly: true });
+    const relieved: string[] = [];
+    // Les tâches d'abord : celle d'une unité relevée n'est pas « annulée avec son affectation », elle finit avec l'opération.
+    for (const s of [...open].sort((a, b) => Number(a.kind === "order") - Number(b.kind === "order"))) {
+      const mission = Mission.restore(s);
+      const to = mission.relieve(reason, this.clock.now());
+      await this.persistAndPublish(mission, `mission.${to}`, s.state, actor, { closing: true });
+      if (s.payload.kind === "order") relieved.push(s.payload.unitId);
+    }
+    return relieved;
+  }
+
   /** Purge définitive des missions d'un incident supprimé (cascade G2). */
   async purgeIncident(incidentId: string): Promise<number> {
     return this.repo.removeByIncident(incidentId);
@@ -266,7 +280,7 @@ export class MissionService {
     type: MissionEvent["type"],
     from: MissionSnapshot["state"] | undefined,
     actor: string | undefined,
-    reassignedTo?: string,
+    context: Pick<MissionEvent, "reassignedTo" | "closing"> = {},
   ): Promise<MissionSnapshot> {
     const snapshot = mission.snapshot();
     await this.repo.save(snapshot);
@@ -274,7 +288,7 @@ export class MissionService {
       type,
       mission: snapshot,
       ...(from ? { from } : {}),
-      ...(reassignedTo ? { reassignedTo } : {}),
+      ...context,
       ...(actor ? { actor } : {}),
       at: this.clock.now().toISOString(),
     };

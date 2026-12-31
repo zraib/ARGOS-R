@@ -14314,6 +14314,60 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "lastName"
     ]
   },
+  "StandingItem": {
+    "description": "Une chose que l'opération tient encore, telle que l'écran la reçoit.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "convoy",
+          "equipment",
+          "evacuating",
+          "field_hospital",
+          "morgue",
+          "people",
+          "planned_tracing",
+          "request",
+          "shelter",
+          "tracing",
+          "triage_point",
+          "unit",
+          "vehicles",
+          "wounded"
+        ]
+      },
+      "fate": {
+        "type": "string",
+        "enum": [
+          "blocks",
+          "ends",
+          "stays"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "description": "L'unité, l'abri, la demande… ; pour des personnes ou du matériel, l'entité qui les prête."
+      },
+      "label": {
+        "type": "string"
+      },
+      "count": {
+        "type": "number",
+        "description": "Combien : blessés en attente, personnes engagées, hébergés… Absent quand la chose compte pour une."
+      },
+      "beforeFarEnds": {
+        "type": "boolean",
+        "description": "Le PC FAR doit la régler avant de se retirer : personne ne pourrait plus le faire après lui."
+      }
+    },
+    "required": [
+      "kind",
+      "fate",
+      "id",
+      "label"
+    ]
+  },
   "StockEntry": {
     "description": "Un article de parc avec ce qui en est engagé.",
     "type": "object",
