@@ -7,21 +7,29 @@ import {
   NeedNotFoundError,
   NeedStateError,
   NeedValidationError,
+  alertNeed,
   assertOpen,
   cancelNeed,
   compareNeeds,
   createNeed,
   emptyDispatchState,
+  forwardNeed,
   needNumber,
+  overdueNeeds,
   removeIncidentNeeds,
   reopenNeed,
   restoreDispatchState,
   serveNeed,
+  settleNeed,
   type DispatchState,
+  type NeedRoute,
   type NewNeedInput,
 } from "@/modules/dispatch/domain/needs";
+import { answersAt, cellOf, entityEntry, levelAbove } from "@/modules/dispatch/domain/levels";
 
-const ACTOR = { username: "y.tazi", name: "Cne. Y. Tazi", side: "military" as const };
+const ACTOR = { username: "y.tazi", name: "Cne. Y. Tazi" };
+/** Le PC tactique demande, le PC FAR sert. */
+const ROUTE: NeedRoute = { from: "military", to: "military", level: "far", origin: "pct" };
 const UNITE = { username: "s.bennani", name: "Lt. S. Bennani" };
 const POINT: [number, number] = [-8.25, 31.22];
 const AT = "2026-12-15T08:00:00.000Z";
@@ -35,7 +43,7 @@ const input = (over: Partial<NewNeedInput> = {}): NewNeedInput => ({
   ...over,
 });
 
-const withNeed = (over: Partial<NewNeedInput> = {}, at = AT, id = "REQ-1"): DispatchState => createNeed(emptyDispatchState(), input(over), POINT, ACTOR, at, id);
+const withNeed = (over: Partial<NewNeedInput> = {}, at = AT, id = "REQ-1"): DispatchState => createNeed(emptyDispatchState(), input(over), POINT, ROUTE, ACTOR, at, id);
 
 const serve = (state: DispatchState, id = "REQ-1", missionId = "M-0001") =>
   serveNeed(state, id, { unitId: "U2", unitName: "Groupement U2", missionId, reason: "La plus proche" }, ACTOR, LATER);
@@ -58,7 +66,8 @@ describe("Besoins — inscription", () => {
       byName: "Cne. Y. Tazi",
       updatedAt: AT,
     });
-    expect(need.history).toEqual([{ kind: "created", at: AT, by: "y.tazi", byName: "Cne. Y. Tazi" }]);
+    expect(need).toMatchObject({ level: "far", to: "military", since: AT, alertedAt: null, origin: "pct" });
+    expect(need.history).toEqual([{ kind: "created", at: AT, by: "y.tazi", byName: "Cne. Y. Tazi", level: "far" }]);
   });
 
   it("garde le point donné, refuse un point illisible", () => {
@@ -69,7 +78,7 @@ describe("Besoins — inscription", () => {
   });
 
   it("refuse une nature, une urgence, un objet ou un incident manquants", () => {
-    expect(() => withNeed({ kind: "medical" })).toThrow(NeedValidationError);
+    expect(() => withNeed({ kind: "boat" })).toThrow(NeedValidationError);
     expect(() => withNeed({ urgency: "low" })).toThrow(NeedValidationError);
     expect(() => withNeed({ label: "   " })).toThrow(NeedValidationError);
     expect(() => withNeed({ label: 42 })).toThrow(NeedValidationError);
@@ -136,11 +145,81 @@ describe("Besoins — servir, annuler, revenir dans la file", () => {
   });
 });
 
+describe("Besoins — transmettre, régler, alerter (ADR 0045)", () => {
+  it("transmettre change de niveau et fait repartir le délai ; régler dit comment, et sort le besoin de la file", () => {
+    const up = forwardNeed(withNeed(), "REQ-1", { level: "coia", side: "military" }, " Plus d'hélicoptère ", ACTOR, LATER);
+    expect(up.needs[0]).toMatchObject({ status: "open", level: "coia", since: LATER, alertedAt: null });
+    expect(up.needs[0].history.at(-1)).toMatchObject({ kind: "forwarded", level: "coia", note: "Plus d'hélicoptère" });
+    expect(() => settleNeed(up, "REQ-1", " ", "coia", ACTOR, LATER)).toThrow(NeedValidationError);
+    const done = settleNeed(up, "REQ-1", "Deux ambulances prises sur place", "coia", ACTOR, LATER);
+    expect(done.needs[0]).toMatchObject({ status: "settled", settleNote: "Deux ambulances prises sur place" });
+    expect(() => assertOpen(done, "REQ-1")).toThrow(/déjà réglé/);
+    expect(() => cancelNeed(done, "REQ-1", "x", ACTOR, LATER)).toThrow(/déjà réglé/);
+    expect(restoreDispatchState(JSON.parse(JSON.stringify(done))).needs).toEqual(done.needs);
+  });
+
+  it("une urgence haute alerte après 15 minutes, le reste après 60, une seule fois par niveau", () => {
+    const urgent = withNeed();
+    expect(overdueNeeds(urgent, "2026-12-15T08:14:59.000Z")).toEqual([]);
+    expect(overdueNeeds(urgent, "2026-12-15T08:15:00.000Z")).toHaveLength(1);
+    expect(overdueNeeds(withNeed({ urgency: "high" }), "2026-12-15T08:59:00.000Z")).toEqual([]);
+    expect(overdueNeeds(withNeed({ urgency: "medium" }), "2026-12-15T09:00:00.000Z")).toHaveLength(1);
+    const told = alertNeed(urgent, "REQ-1", "coia", ACTOR, LATER);
+    expect(told.needs[0]).toMatchObject({ level: "far", alertedAt: LATER });
+    expect(overdueNeeds(told, "2026-12-16T08:00:00.000Z")).toEqual([]);
+    // Transmise, elle a de nouveau son délai entier.
+    const up = forwardNeed(told, "REQ-1", { level: "coia", side: "military" }, undefined, ACTOR, LATER);
+    expect(overdueNeeds(up, "2026-12-15T09:14:00.000Z")).toEqual([]);
+    expect(overdueNeeds(up, "2026-12-15T09:15:00.000Z")).toHaveLength(1);
+  });
+
+  it("un besoin d'avant les niveaux attend au PC qui servait son côté", () => {
+    const old = JSON.parse(JSON.stringify(withNeed())).needs[0];
+    for (const k of ["level", "since", "alertedAt", "settleNote", "origin"]) delete old[k];
+    expect(restoreDispatchState({ needs: [old], seq: 1 }).needs[0]).toMatchObject({ level: "far", since: AT, alertedAt: null });
+    expect(restoreDispatchState({ needs: [{ ...old, to: "civil" }], seq: 1 }).needs[0]).toMatchObject({ level: "pco" });
+  });
+});
+
+describe("Besoins — le chemin d'une demande", () => {
+  const all = { tactical: true, far: true };
+  it("militaire : PC tactique, PC FAR, COIA ; un poste absent est sauté", () => {
+    expect(entityEntry("military", false, all)).toBe("pct");
+    expect(entityEntry("military", false, { tactical: false, far: true })).toBe("far");
+    expect(entityEntry("military", false, { tactical: false, far: false })).toBe("coia");
+    expect(levelAbove("pct", "military", all)).toBe("far");
+    expect(levelAbove("far", "military", all)).toBe("coia");
+    expect(levelAbove("coia", "military", all)).toBeNull();
+  });
+  it("civile : PC opérationnel, puis demande de concours", () => {
+    expect(entityEntry("civil", false, all)).toBe("pco");
+    expect(levelAbove("pco", "civil", all)).toBe("far");
+    expect(levelAbove("pco", "civil", { tactical: false, far: false })).toBe("coia");
+  });
+  it("un hôpital de campagne passe par son hôpital de rattachement, puis par le PC de son côté", () => {
+    expect(entityEntry("military", true, all)).toBe("hospital");
+    expect(levelAbove("hospital", "military", all)).toBe("pct");
+    expect(levelAbove("hospital", "civil", all)).toBe("pco");
+  });
+  it("un niveau au-dessus peut répondre, jamais un niveau en dessous ni l'autre côté", () => {
+    expect(answersAt("far", "pct", "military")).toBe(true);
+    expect(answersAt("coia", "pct", "military")).toBe(true);
+    expect(answersAt("pct", "far", "military")).toBe(false);
+    expect(answersAt("pco", "far", "civil")).toBe(false);
+    expect(answersAt("coia", "pco", "civil")).toBe(false);
+    expect(answersAt("pct", "hospital", "military")).toBe(true);
+    expect(answersAt("pco", "hospital", "military")).toBe(false);
+  });
+  it("la nature désigne la cellule", () => {
+    expect([cellOf("evac"), cellOf("medical"), cellOf("unit"), cellOf("logistics"), cellOf("shelter")]).toEqual(["medical", "medical", "operations", "logistics", "logistics"]);
+  });
+});
+
 describe("Besoins — ordre de la file", () => {
   it("ceux qui attendent d'abord, le plus urgent puis le plus ancien ; ensuite les sortis, le plus récent d'abord", () => {
     let state = emptyDispatchState();
     const add = (id: string, urgency: string, at: string) => {
-      state = createNeed(state, input({ urgency }), POINT, ACTOR, at, id);
+      state = createNeed(state, input({ urgency }), POINT, ROUTE, ACTOR, at, id);
     };
     add("REQ-1", "medium", "2026-12-15T06:00:00.000Z");
     add("REQ-2", "urgent", "2026-12-15T07:00:00.000Z");
@@ -156,7 +235,7 @@ describe("Besoins — ordre de la file", () => {
 
 describe("Besoins — incident supprimé, numéros, relecture", () => {
   it("retire les besoins d'un incident, et rend l'état tel quel s'il n'en a pas", () => {
-    const state = createNeed(withNeed(), input({ incidentId: "INC-2617" }), POINT, ACTOR, AT, "REQ-2");
+    const state = createNeed(withNeed(), input({ incidentId: "INC-2617" }), POINT, ROUTE, ACTOR, AT, "REQ-2");
     const { state: kept, removed } = removeIncidentNeeds(state, "INC-2616");
     expect(removed).toBe(1);
     expect(kept.needs.map((n) => n.id)).toEqual(["REQ-2"]);
@@ -169,7 +248,7 @@ describe("Besoins — incident supprimé, numéros, relecture", () => {
   });
 
   it("relit un état enregistré, écarte l'illisible, ne réutilise jamais un numéro", () => {
-    const saved = JSON.parse(JSON.stringify(serve(createNeed(withNeed(), input(), POINT, ACTOR, AT, "REQ-40"), "REQ-40")));
+    const saved = JSON.parse(JSON.stringify(serve(createNeed(withNeed(), input(), POINT, ROUTE, ACTOR, AT, "REQ-40"), "REQ-40")));
     saved.seq = 3;
     saved.needs.push({ id: "REQ-41", kind: "boat" }, { ...saved.needs[0], id: "REQ-42", target: "ici" }, saved.needs[0]);
     saved.needs[0].seeded = true;

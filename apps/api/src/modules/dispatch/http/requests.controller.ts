@@ -4,7 +4,8 @@
 // Un responsable (hôpital, hôpital de campagne, abri, morgue, unité, parc)
 // demande un moyen AU NOM DE SON ENTITÉ. Sa demande entre dans la même file que
 // les besoins de la conduite : c'est là qu'on la sert ou qu'on la refuse. Lui
-// ne lit pas la file, il lit ses demandes et la réponse qu'elles reçoivent.
+// ne lit pas la file, il lit ses demandes et la réponse qu'elles reçoivent. Le
+// directeur d'un hôpital répond, ici aussi, à celles de ses hôpitaux de campagne.
 //
 // Droits : la ligne `missions` de la matrice, celle où les responsables
 // « demandent, acceptent et jalonnent ». L'entité vient de la portée du compte,
@@ -21,7 +22,7 @@ import { responsibilityOfRole } from "@/shared/responsibilities";
 import { DomainService } from "@/modules/domain/domain.service";
 import { DispatchService, type EntityReader, type EntityRequestsView } from "@/modules/dispatch/application/dispatch.service";
 import { DispatchReaders, run } from "@/modules/dispatch/http/readers";
-import { CancelNeedDto, EntityRequestDto } from "@/modules/dispatch/http/dto";
+import { CancelNeedDto, EntityRequestDto, ForwardNeedDto, SettleNeedDto } from "@/modules/dispatch/http/dto";
 
 @ApiTags("dispatch")
 @ApiBearerAuth()
@@ -39,7 +40,17 @@ export class RequestsController {
     const id = kind ? user.scope?.[kind] : undefined;
     const entity = kind && id ? this.domain.entityOf(kind, id) : undefined;
     if (!kind || !id || !entity) throw new ForbiddenException("Réservé au responsable d'une entité ; la conduite inscrit ses besoins dans la file.");
-    return { ...this.readers.of(user), entity: { kind, id, name: entity.nom }, ...(entity.ll ? { point: entity.ll } : {}) };
+    const reader = this.readers.of(user);
+    const parent = kind === "field_hospital" ? this.domain.findField(id)?.hid : undefined;
+    const hospital = parent ? this.domain.findHospital(parent) : undefined;
+    return {
+      ...reader,
+      // La matrice dit déjà qu'il répond ici (`missions`) ; ce qu'il reçoit dit à quoi.
+      rights: { ...reader.rights, canEdit: true },
+      entity: { kind, id, name: entity.nom },
+      ...(entity.ll ? { point: entity.ll } : {}),
+      ...(parent && hospital ? { attached: { id: parent, name: hospital.nom, side: this.domain.sideOf("hospital", parent) ?? "military" } } : {}),
+    };
   }
 
   @Get()
@@ -58,7 +69,7 @@ export class RequestsController {
   @ApiOperation({
     summary: "Demander un moyen au nom de son entité, pour un incident visible",
     description:
-      "Une entité militaire s'adresse au PC FAR (le COIA est prévenu), une entité civile au PC opérationnel : le serveur le sait, l'écran ne le demande pas. " +
+      "Un hôpital de campagne s'adresse à son hôpital de rattachement, une entité militaire au PC tactique (au PC FAR, puis au COIA, s'il n'y en a pas), une entité civile au PC opérationnel : le serveur le sait, l'écran ne le demande pas. " +
       "La demande entre dans la file, au point où se trouve l'entité. 404 si l'incident est inconnu ou hors de portée.",
   })
   @ApiResponse({ status: 403, description: "Ce compte ne tient aucune entité." })
@@ -73,5 +84,33 @@ export class RequestsController {
   @ApiOperation({ summary: "Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse" })
   withdraw(@Param("id") id: string, @Body() dto: CancelNeedDto, @CurrentUser() user: AuthUser): Promise<EntityRequestsView> {
     return run(() => this.dispatch.withdraw(id, dto.reason, this.readerOf(user)));
+  }
+
+  @Post(":id/settle")
+  @HttpCode(200)
+  @ApiReturns("EntityRequestsView")
+  @RequirePermission("missions:create")
+  @ApiOperation({ summary: "Hôpital de rattachement : régler la demande d'un de ses hôpitaux de campagne, et dire comment" })
+  @ApiResponse({ status: 404, description: "Cette demande n'est pas adressée à l'hôpital du compte." })
+  settle(@Param("id") id: string, @Body() dto: SettleNeedDto, @CurrentUser() user: AuthUser): Promise<EntityRequestsView> {
+    return run(() => this.dispatch.answerReceived(id, "settle", dto.note, this.readerOf(user)));
+  }
+
+  @Post(":id/forward")
+  @HttpCode(200)
+  @ApiReturns("EntityRequestsView")
+  @RequirePermission("missions:create")
+  @ApiOperation({ summary: "Hôpital de rattachement : transmettre la demande au PC qui conduit l'incident" })
+  forward(@Param("id") id: string, @Body() dto: ForwardNeedDto, @CurrentUser() user: AuthUser): Promise<EntityRequestsView> {
+    return run(() => this.dispatch.answerReceived(id, "forward", dto.note, this.readerOf(user)));
+  }
+
+  @Post(":id/refuse")
+  @HttpCode(200)
+  @ApiReturns("EntityRequestsView")
+  @RequirePermission("missions:create")
+  @ApiOperation({ summary: "Hôpital de rattachement : refuser la demande d'un de ses hôpitaux de campagne, motif à l'appui" })
+  refuse(@Param("id") id: string, @Body() dto: CancelNeedDto, @CurrentUser() user: AuthUser): Promise<EntityRequestsView> {
+    return run(() => this.dispatch.answerReceived(id, "refuse", dto.reason, this.readerOf(user)));
   }
 }

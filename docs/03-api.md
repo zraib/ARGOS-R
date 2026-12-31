@@ -413,9 +413,14 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/dispatch/needs` | `dispatch:view` | Besoins de la file des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui en sont sortis |
 | `POST` | `/api/dispatch/needs` | `dispatch:create` | Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée |
 | `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:create` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
+| `POST` | `/api/dispatch/needs/{id}/forward` | `dispatch:update` | Transmettre un besoin au niveau au-dessus : PC tactique, PC FAR, COIA ; le PC opérationnel en fait une demande de concours |
 | `POST` | `/api/dispatch/needs/{id}/serve` | `unit_assignments:create` | Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file |
+| `POST` | `/api/dispatch/needs/{id}/settle` | `dispatch:update` | Régler un besoin sans engager d'unité, et dire ce qui a été fait — réservé au niveau où il attend, ou à un niveau au-dessus |
 | `GET` | `/api/dispatch/requests` | `missions:view` | Demandes de moyens de l'entité du compte, avec la réponse reçue |
 | `POST` | `/api/dispatch/requests` | `missions:create` | Demander un moyen au nom de son entité, pour un incident visible |
+| `POST` | `/api/dispatch/requests/{id}/forward` | `missions:create` | Hôpital de rattachement : transmettre la demande au PC qui conduit l'incident |
+| `POST` | `/api/dispatch/requests/{id}/refuse` | `missions:create` | Hôpital de rattachement : refuser la demande d'un de ses hôpitaux de campagne, motif à l'appui |
+| `POST` | `/api/dispatch/requests/{id}/settle` | `missions:create` | Hôpital de rattachement : régler la demande d'un de ses hôpitaux de campagne, et dire comment |
 | `POST` | `/api/dispatch/requests/{id}/withdraw` | `missions:create` | Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse |
 
 ## inventory
@@ -477,7 +482,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-222 chemins · 296 opérations · 29 groupes.
+227 chemins · 301 opérations · 29 groupes.
 
 ## Modifier le contrat
 

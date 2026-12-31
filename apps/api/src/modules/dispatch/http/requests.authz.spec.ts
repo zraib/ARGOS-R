@@ -20,11 +20,16 @@ interface Need {
   entity?: { kind: string; id: string; name: string };
   served: { unitId: string; unitName: string } | null;
   cancelNote: string;
+  level: string;
+  canAnswer: boolean;
+  forwardTo: string | null;
 }
 interface Requests {
   entity: { kind: string; id: string; name: string };
   to: string;
+  hospital?: { id: string; name: string };
   requests: Need[];
+  received: Need[];
 }
 
 const SEISME = "INC-2616";
@@ -107,6 +112,34 @@ describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
     await base().post(`/api/dispatch/requests/${id}/withdraw`).set(await abri()).send({ reason: "x" }).expect(404);
     const apres = (await base().post(`/api/dispatch/requests/${id}/withdraw`).set(await hmc()).send({ reason: "Reçues d'un autre site" }).expect(200)).body as Requests;
     expect(called(apres, "Tentes chauffées").status).toBe("cancelled");
+  });
+
+  it("hôpital de campagne : son hôpital de rattachement reçoit, puis PC tactique, PC FAR et COIA, un clic à chaque fois", async () => {
+    const libelle = "Trois anesthésistes";
+    const demande = called(await ask(await hmc(), libelle, 201, { kind: "medical", urgency: "urgent" }), libelle);
+    expect(demande).toMatchObject({ level: "hospital", canAnswer: false });
+    expect(await mine(await hmc())).toMatchObject({ hospital: { id: "H4", name: "Hôpital Militaire Avicenne" }, received: [] });
+
+    const h4 = await auth("resp_hospital", "s.moutaouakil");
+    const tenir = async (who: Record<string, string>, geste: string, corps: object, code = 200) =>
+      (await base().post(`/api/dispatch/requests/${demande.id}/${geste}`).set(who).send(corps).expect(code)).body as Requests;
+    // Le directeur d'un autre hôpital ne la voit pas ; le responsable du site ne répond pas à la sienne.
+    expect((await mine(h4)).received).toEqual([]);
+    await tenir(h4, "forward", {}, 404);
+    await tenir(await hmc(), "settle", { note: "x" }, 404);
+
+    const geste = async (role: string, matricule: string, quoi: string, corps: object, code: number) =>
+      base().post(`/api/dispatch/needs/${demande.id}/${quoi}`).set(await auth(role, matricule)).send(corps).expect(code);
+    // Le PC tactique répond à la place de l'hôpital, et transmet au PC FAR, qui transmet au COIA.
+    await geste("pct_logistique", "y.sabri", "forward", {}, 200);
+    expect((await queue(await far())).find((n) => n.id === demande.id)).toMatchObject({ level: "far", canAnswer: true, forwardTo: "coia" });
+    await geste("pct_logistique", "y.sabri", "settle", { note: "x" }, 403);
+    await geste("far_logistique", "f.alaoui", "forward", { note: "Plus personne au PC FAR" }, 200);
+    await geste("far_logistique", "f.alaoui", "settle", { note: "x" }, 403);
+    await geste("coia", "a.berrami", "settle", { note: " " }, 400);
+    await geste("coia", "a.berrami", "forward", {}, 409);
+    await geste("coia", "a.berrami", "settle", { note: "Équipe de Rabat en vol, arrivée 18 h" }, 200);
+    expect(called(await mine(await hmc()), libelle)).toMatchObject({ status: "settled", settleNote: "Équipe de Rabat en vol, arrivée 18 h" });
   });
 
   it("compte rendu : un responsable rend compte de son entité, hôpital de campagne compris", async () => {

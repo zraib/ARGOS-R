@@ -566,6 +566,13 @@ export function createArgosClient(opts: ArgosClientOptions) {
     cancelDispatchNeed: (id: string, reason: string) =>
       client.POST("/api/dispatch/needs/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 
+    /** Transmettre un besoin au niveau au-dessus ; une précision est facultative (`dispatch:update`). */
+    forwardDispatchNeed: (id: string, note?: string) =>
+      client.POST("/api/dispatch/needs/{id}/forward", { params: { path: { id } }, body: note ? { note } : {} }),
+    /** Régler un besoin sans engager d'unité, et dire comment (`dispatch:update`). */
+    settleDispatchNeed: (id: string, note: string) =>
+      client.POST("/api/dispatch/needs/{id}/settle", { params: { path: { id } }, body: { note } }),
+
     // --- les demandes d'une entité, par son responsable (ADR 0043) ---
     /** Les demandes de l'entité du compte, et le côté qui y répond (`missions:view`). */
     getMyRequests: () => client.GET("/api/dispatch/requests"),
@@ -574,6 +581,14 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Retirer une demande qui attend encore, avec un motif. */
     withdrawRequest: (id: string, reason: string) =>
       client.POST("/api/dispatch/requests/{id}/withdraw", { params: { path: { id } }, body: { reason } }),
+
+    /** Un hôpital répond à la demande d'un de ses hôpitaux de campagne : la transmettre, la régler, la refuser (ADR 0045). */
+    forwardRequest: (id: string, note?: string) =>
+      client.POST("/api/dispatch/requests/{id}/forward", { params: { path: { id } }, body: note ? { note } : {} }),
+    settleRequest: (id: string, note: string) =>
+      client.POST("/api/dispatch/requests/{id}/settle", { params: { path: { id } }, body: { note } }),
+    refuseRequest: (id: string, reason: string) =>
+      client.POST("/api/dispatch/requests/{id}/refuse", { params: { path: { id } }, body: { reason } }),
 
     // --- journal des mouvements de stock (ADR 0025) ---
     /** Les mouvements de stock des parcs, les plus récents d'abord (permission `equipment:view`). */

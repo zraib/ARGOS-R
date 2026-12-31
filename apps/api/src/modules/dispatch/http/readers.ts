@@ -4,17 +4,31 @@
 
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AuthUser } from "@/common/types/auth-user";
-import type { Permission } from "@/shared/permissions";
-import { responsibilityOfRole } from "@/shared/responsibilities";
+import type { Permission, Role } from "@/shared/permissions";
+import { FAR_ROLES, PCT_ROLES, responsibilityOfRole } from "@/shared/responsibilities";
 import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import type { DispatchReader } from "@/modules/dispatch/application/dispatch.service";
+import type { NeedLevel } from "@/modules/dispatch/domain/levels";
 import { NeedNotFoundError, NeedOwnerError, NeedStateError, NeedValidationError } from "@/modules/dispatch/domain/needs";
 
 function holds(user: AuthUser, permission: Permission): boolean {
   return user.permissions === "*" || user.permissions.includes(permission);
+}
+
+/**
+ * Le niveau où répond un rôle. L'État-major général se tient au-dessus du PC
+ * FAR, avec le COIA ; la Place d'Armes affecte les unités de sa région comme lui.
+ */
+function levelOf(role: Role): DispatchReader["level"] {
+  if (role === "superadmin") return "all";
+  const at: Partial<Record<Role, NeedLevel>> = { coia: "coia", strategic: "coia", place_arme: "far", resp_hospital: "hospital" };
+  if (at[role]) return at[role] ?? null;
+  if (FAR_ROLES.includes(role)) return "far";
+  if (PCT_ROLES.includes(role)) return "pct";
+  return role === "wali" || role.startsWith("pco_") ? "pco" : null;
 }
 
 /** Erreurs du domaine → codes HTTP. */
@@ -49,6 +63,7 @@ export class DispatchReaders {
     return {
       username: user.username,
       side: means.civil ? "civil" : "military",
+      level: levelOf(user.role),
       mayNotAssign: (unitId) => unitAssignmentRefusal(user, unitId, this.domain),
       seesUnit: (unitId) => means.sees("unit", unitId),
       issuer: { role: user.role, userId: user.username, ...(entity ? { entity } : {}) },

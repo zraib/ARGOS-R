@@ -10,7 +10,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional,
 import { NEED_KINDS, NEED_LIMITS, NEED_SIDES, NEED_URGENCIES, type NeedKind, type NeedSide, type NeedUrgency } from "@/modules/dispatch/domain/needs";
 
 export class NewNeedDto {
-  @ApiProperty({ enum: NEED_KINDS, description: "Nature du besoin : logistique, évacuation sanitaire, abris." })
+  @ApiProperty({ enum: NEED_KINDS, description: "Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite." })
   @IsIn(NEED_KINDS)
   kind!: NeedKind;
 
@@ -42,7 +42,7 @@ export class NewNeedDto {
   @IsNumber({ allowNaN: false, allowInfinity: false }, { each: true })
   target?: [number, number];
 
-  @ApiPropertyOptional({ enum: NEED_SIDES, default: "military", description: "À qui l'on demande : au PC FAR et au COIA (military), ou au PC opérationnel (civil)." })
+  @ApiPropertyOptional({ enum: NEED_SIDES, default: "military", description: "À qui l'on demande : au PC FAR, ou au COIA tant qu'aucun PC FAR n'est activé (military) ; au PC opérationnel (civil)." })
   @IsOptional()
   @IsIn(NEED_SIDES)
   to?: NeedSide;
@@ -68,6 +68,21 @@ export class ServeNeedDto {
   @Min(0)
   @Max(10080)
   etaMin?: number;
+}
+
+export class SettleNeedDto {
+  @ApiProperty({ maxLength: NEED_LIMITS.noteChars, description: "Ce qui a été fait pour répondre au besoin, sans engager d'unité." })
+  @IsString()
+  @MaxLength(NEED_LIMITS.noteChars * 2)
+  note!: string;
+}
+
+export class ForwardNeedDto {
+  @ApiPropertyOptional({ maxLength: NEED_LIMITS.noteChars, description: "Ce qu'on ajoute pour le niveau au-dessus." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(NEED_LIMITS.noteChars * 2)
+  note?: string;
 }
 
 export class CancelNeedDto {

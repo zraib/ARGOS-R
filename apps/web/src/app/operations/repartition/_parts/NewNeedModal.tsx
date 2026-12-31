@@ -12,17 +12,16 @@
 
 import { useMemo, useState } from "react";
 import { ChoiceTiles, ComposerModal, ComposerStep, ComposerSummary, COMPOSE_INPUT, COMPOSE_LABEL, SIDE_ICONS, SideMark } from "@/components/console";
-import { Pill, type Tone } from "@/components/ui/Pill";
+import { Pill } from "@/components/ui/Pill";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
-import { NEED_KINDS, NEED_LIMITS, URGENCIES, type QueueKind, type Urgency } from "@/lib/data/dispatch";
+import { NEED_KINDS, NEED_LIMITS, URGENCIES, firstLevel, type QueueKind, type Urgency } from "@/lib/data/dispatch";
+import { URGENCY_SIGNAL, URGENCY_TONE } from "@/components/demandes/tones";
 import { sideOfRole, type Side } from "@/lib/sides";
 import { failureText } from "./failure";
 
-const KIND_ICON: Record<QueueKind, string> = { evac: NAV_ICONS.hospitals, logistics: UI_ICONS.truck, shelter: NAV_ICONS.shelters };
-export const URGENCY_TONE: Record<Urgency, Tone> = { urgent: "red", high: "amber", medium: "blue" };
-const URGENCY_SIGNAL = { urgent: "crit", high: "warn", medium: "info" } as const;
+const KIND_ICON: Record<QueueKind, string> = { evac: UI_ICONS.truck, medical: NAV_ICONS.hospitals, unit: NAV_ICONS.res, logistics: NAV_ICONS.dis, shelter: NAV_ICONS.shelters };
 
 export function NewNeedModal({
   open,
@@ -39,6 +38,7 @@ export function NewNeedModal({
   const m = useModules();
   const c = m.conduite.dispatch;
   const r = m.moyens.request;
+  const d = m.demandes;
   const role = useArgos((s) => s.role);
   const incidents = useArgos((s) => s.incidents);
   const createNeed = useArgos((s) => s.createNeed);
@@ -55,6 +55,8 @@ export function NewNeedModal({
   // L'opération choisie, sinon celle du bureau, sinon la seule en cours.
   const incident =
     incidentId || (enCours.some((i) => i.id === defaultIncident) ? defaultIncident : enCours.length === 1 ? enCours[0].id : "");
+  const chosen = enCours.find((i) => i.id === incident);
+  const level = firstLevel("command", to, chosen);
   const texte = label.trim();
   const demandeur = sideOfRole(role);
 
@@ -98,13 +100,13 @@ export function NewNeedModal({
           title={texte || c.need_untitled}
           marks={
             <>
-              <Pill tone={URGENCY_TONE[urgency]} label={m.dispatch[`urg_${urgency}` as const]} />
+              <Pill tone={URGENCY_TONE[urgency]} label={d.urgency[urgency]} />
               <SideMark side={to} />
             </>
           }
           facts={[
-            { label: r.to_fact, value: to === "military" ? r.to_military : r.to_civil },
-            { label: c.need_kind, value: c.kinds[kind] },
+            { label: r.to_fact, value: d.level[level] },
+            { label: c.need_kind, value: d.kind[kind] },
             { label: c.need_incident, value: incident || "—" },
           ]}
         />
@@ -116,8 +118,8 @@ export function NewNeedModal({
           hideLabel
           columns="grid-cols-1 sm:grid-cols-2"
           tiles={[
-            { value: "military", icon: SIDE_ICONS.military, title: r.to_military, sub: r.to_military_sub },
-            { value: "civil", icon: SIDE_ICONS.civil, title: r.to_civil, sub: demandeur === "civil" ? r.to_civil_own_sub : r.to_civil_sub },
+            { value: "military", icon: SIDE_ICONS.military, title: d.level[firstLevel("command", "military", chosen)], sub: r.to_military_sub },
+            { value: "civil", icon: SIDE_ICONS.civil, title: d.level.pco, sub: demandeur === "civil" ? r.to_civil_own_sub : r.to_civil_sub },
           ]}
           value={to}
           onChange={setTo}
@@ -142,8 +144,8 @@ export function NewNeedModal({
         </label>
         <ChoiceTiles
           label={c.need_kind}
-          columns="grid-cols-1 sm:grid-cols-3"
-          tiles={NEED_KINDS.map((v) => ({ value: v, icon: KIND_ICON[v], title: c.kinds[v] }))}
+          columns="grid-cols-1 sm:grid-cols-2"
+          tiles={NEED_KINDS.map((v) => ({ value: v, icon: KIND_ICON[v], title: d.kind[v], sub: d.kind_sub[v] }))}
           value={kind}
           onChange={setKind}
         />
@@ -151,7 +153,7 @@ export function NewNeedModal({
           label={c.need_urgency}
           compact
           columns="grid-cols-1 sm:grid-cols-3"
-          tiles={URGENCIES.map((u) => ({ value: u, title: m.dispatch[`urg_${u}` as const], signal: URGENCY_SIGNAL[u] }))}
+          tiles={URGENCIES.map((u) => ({ value: u, title: d.urgency[u], sub: d.urgency_hint[u], signal: URGENCY_SIGNAL[u] }))}
           value={urgency}
           onChange={setUrgency}
         />

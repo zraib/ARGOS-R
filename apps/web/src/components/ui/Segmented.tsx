@@ -48,6 +48,7 @@ export function Segmented<T extends string>({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [mask, setMask] = useState<string | undefined>(undefined);
+  const compteurs = options.map((o) => o.count ?? "").join("|");
 
   useEffect(() => {
     const el = ref.current;
@@ -76,7 +77,8 @@ export function Segmented<T extends string>({
     const [a, b] = [tab.offsetLeft, tab.offsetLeft + tab.offsetWidth];
     if (a < el.scrollLeft) el.scrollLeft = a - 28;
     else if (b > el.scrollLeft + el.clientWidth) el.scrollLeft = b - el.clientWidth + 28;
-  }, [value]);
+    // Un compteur qui arrive élargit la rangée : l'onglet actif se ramène de nouveau.
+  }, [value, compteurs]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") return;

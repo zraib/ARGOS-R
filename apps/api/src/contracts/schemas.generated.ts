@@ -3136,7 +3136,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "canEdit": {
         "type": "boolean",
-        "description": "Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens."
+        "description": "Le compte répond aux besoins de son niveau (`dispatch:update`) ; chaque besoin dit lesquels."
       },
       "canEngage": {
         "type": "boolean",
@@ -3397,18 +3397,29 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "to": {
         "$ref": "#/components/schemas/NeedSide"
       },
+      "hospital": {
+        "$ref": "#/components/schemas/NeedHospital"
+      },
       "requests": {
         "type": "array",
         "items": {
           "$ref": "#/components/schemas/NeedView"
         },
         "description": "Ses demandes : celles qui attendent d'abord, puis les réponses, la plus récente en tête."
+      },
+      "received": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/NeedView"
+        },
+        "description": "Pour un hôpital : les demandes reçues de ses hôpitaux de campagne, dans le même ordre."
       }
     },
     "required": [
       "entity",
       "to",
-      "requests"
+      "requests",
+      "received"
     ]
   },
   "EquipCondition": {
@@ -6001,7 +6012,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "MeansAnsweredNotice": {
-    "description": "La réponse à une demande de moyen, pour celui qui l'a faite.",
+    "description": "Ce que devient une demande, pour celui qui l'a faite et ceux qui l'ont transmise.",
     "type": "object",
     "properties": {
       "kind": {
@@ -6022,13 +6033,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "outcome": {
         "type": "string",
         "enum": [
+          "forwarded",
           "refused",
-          "served"
+          "served",
+          "settled"
         ]
       },
       "detail": {
         "type": "string",
-        "description": "L'unité qui part, ou le motif du refus."
+        "description": "L'unité qui part, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus."
       },
       "id": {
         "type": "string"
@@ -6108,8 +6121,58 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "holders"
     ]
   },
+  "MeansOverdueNotice": {
+    "description": "Une demande est restée sans réponse passé son délai : le niveau au-dessus est alerté.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "means_overdue"
+        ]
+      },
+      "needId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "urgency": {
+        "type": "string"
+      },
+      "level": {
+        "type": "string",
+        "description": "Où elle attend : `hospital`, `pct`, `far`, `coia` ou `pco`."
+      },
+      "minutes": {
+        "type": "number",
+        "description": "Le délai passé, en minutes."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "needId",
+      "incidentId",
+      "label",
+      "urgency",
+      "level",
+      "minutes",
+      "id",
+      "at"
+    ]
+  },
   "MeansRequestedNotice": {
-    "description": "On demande un moyen à ce compte : le PC opérationnel au chef du PC FAR (le\nCOIA est dans la boucle), le PC tactique au PC FAR ou au PC opérationnel.",
+    "description": "Une demande arrive à ce compte : au chef du PC où elle attend et à la cellule\nque sa nature désigne (ADR 0045) ; pour un concours, « le COIA est dans la boucle ».",
     "type": "object",
     "properties": {
       "kind": {
@@ -7350,9 +7413,20 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ],
         "description": "Pourquoi le besoin est revenu dans la file."
       },
+      "level": {
+        "type": "string",
+        "enum": [
+          "coia",
+          "far",
+          "hospital",
+          "pco",
+          "pct"
+        ],
+        "description": "À qui la demande est transmise, ou qui IRIS alerte ; à la création, le premier niveau."
+      },
       "note": {
         "type": "string",
-        "description": "Motif : de l'engagement, de l'annulation, ou du refus de l'unité."
+        "description": "Motif : de l'engagement, du règlement, de l'annulation, ou du refus de l'unité."
       }
     },
     "required": [
@@ -7366,19 +7440,40 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Nature d'un geste de l'historique.",
     "type": "string",
     "enum": [
+      "alerted",
       "cancelled",
       "created",
+      "forwarded",
       "reopened",
-      "served"
+      "served",
+      "settled"
+    ]
+  },
+  "NeedHospital": {
+    "description": "L'hôpital de rattachement qui répond d'abord aux demandes de son hôpital de campagne.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name"
     ]
   },
   "NeedKind": {
-    "description": "Nature du besoin : logistique, évacuation sanitaire, abris.",
+    "description": "Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite.",
     "type": "string",
     "enum": [
       "evac",
       "logistics",
-      "shelter"
+      "medical",
+      "shelter",
+      "unit"
     ]
   },
   "NeedSide": {
@@ -7390,12 +7485,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "NeedStatus": {
-    "description": "Où en est le besoin : dans la file, servi, annulé.",
+    "description": "Où en est le besoin : dans la file, servi par une unité, réglé sans unité, annulé.",
     "type": "string",
     "enum": [
       "cancelled",
       "open",
-      "served"
+      "served",
+      "settled"
     ]
   },
   "NeedUrgency": {
@@ -7413,6 +7509,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       {
         "type": "object",
         "properties": {
+          "hospital": {
+            "$ref": "#/components/schemas/NeedHospital"
+          },
           "id": {
             "type": "string",
             "description": "« REQ-<n> », attribué par le serveur."
@@ -7453,6 +7552,37 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "to": {
             "$ref": "#/components/schemas/NeedSide"
           },
+          "level": {
+            "type": "string",
+            "enum": [
+              "coia",
+              "far",
+              "hospital",
+              "pco",
+              "pct"
+            ],
+            "description": "Le niveau où elle attend, ou celui qui y a répondu."
+          },
+          "since": {
+            "type": "string",
+            "description": "Depuis quand elle attend à ce niveau (ISO 8601)."
+          },
+          "alertedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Quand IRIS a alerté le niveau au-dessus, faute de réponse ; `null` sinon."
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "coia",
+              "far",
+              "hospital",
+              "pco",
+              "pct"
+            ],
+            "description": "Le PC qui l'a inscrite ; absent pour la demande d'une entité."
+          },
           "entity": {
             "$ref": "#/components/schemas/NeedEntity"
           },
@@ -7484,6 +7614,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "cancelNote": {
             "type": "string",
             "description": "Motif de l'annulation ; vide tant que le besoin n'est pas annulé."
+          },
+          "settleNote": {
+            "type": "string",
+            "description": "Comment le besoin a été réglé sans unité ; vide sinon."
           }
         },
         "required": [
@@ -7498,11 +7632,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "updatedAt",
           "from",
           "to",
+          "level",
+          "since",
+          "alertedAt",
           "urgency",
           "label",
           "target",
           "served",
-          "cancelNote"
+          "cancelNote",
+          "settleNote"
         ]
       },
       {
@@ -7511,10 +7649,54 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "incidentType": {
             "type": "string",
             "description": "Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues."
+          },
+          "cell": {
+            "type": "string",
+            "enum": [
+              "logistics",
+              "medical",
+              "operations"
+            ],
+            "description": "La cellule qui la traite à son niveau, selon sa nature."
+          },
+          "alertAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Quand IRIS alertera le niveau au-dessus si personne ne répond ; `null` si c'est fait, ou si elle n'attend plus."
+          },
+          "canAnswer": {
+            "type": "boolean",
+            "description": "Ce compte y répond : il la règle, la refuse ou la transmet."
+          },
+          "canWithdraw": {
+            "type": "boolean",
+            "description": "Ce compte peut la retirer : c'est la sienne, ou celle de son PC."
+          },
+          "canServe": {
+            "type": "boolean",
+            "description": "Ce compte peut y affecter une unité."
+          },
+          "forwardTo": {
+            "type": "string",
+            "enum": [
+              "coia",
+              "far",
+              "hospital",
+              "pco",
+              "pct"
+            ],
+            "nullable": true,
+            "description": "À qui ce compte peut la transmettre ; `null` s'il n'y répond pas, ou si personne n'est au-dessus."
           }
         },
         "required": [
-          "incidentType"
+          "incidentType",
+          "cell",
+          "alertAt",
+          "canAnswer",
+          "canWithdraw",
+          "canServe",
+          "forwardTo"
         ]
       }
     ]
@@ -7571,6 +7753,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/MeansAnsweredNotice"
+      },
+      {
+        "$ref": "#/components/schemas/MeansOverdueNotice"
       },
       {
         "$ref": "#/components/schemas/CommandNotice"
@@ -11810,6 +11995,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "updatedAt": {
             "type": "string"
           },
+          "origin": {
+            "$ref": "#/components/schemas/TransportPlace"
+          },
           "label": {
             "type": "string"
           },
@@ -11834,9 +12022,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
               "type": "string"
             },
             "description": "Véhicules nommés (`VH-n`) du parc des unités."
-          },
-          "origin": {
-            "$ref": "#/components/schemas/TransportPlace"
           },
           "destination": {
             "$ref": "#/components/schemas/TransportPlace"
@@ -11889,11 +12074,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "status",
           "createdAt",
           "updatedAt",
+          "origin",
           "label",
           "cancelNote",
           "means",
           "vehicleIds",
-          "origin",
           "destination",
           "cargo",
           "durationMin",

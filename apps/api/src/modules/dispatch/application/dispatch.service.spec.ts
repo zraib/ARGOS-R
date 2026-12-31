@@ -2,13 +2,14 @@
 // IRIS — cas d'usage de la file du répartiteur, avec des ports en mémoire
 // ============================================================================
 
-import { DispatchService, type DispatchReader } from "@/modules/dispatch/application/dispatch.service";
+import { DispatchService, type DispatchReader, type EntityReader } from "@/modules/dispatch/application/dispatch.service";
 import { NeedNotFoundError, NeedStateError, NeedValidationError, emptyDispatchState, type DispatchState } from "@/modules/dispatch/domain/needs";
-import type { DispatchOrders, DispatchStore, OrderRequest } from "@/modules/dispatch/ports/dispatch.ports";
+import type { DispatchOrders, DispatchStore, NeedIncident, OrderRequest } from "@/modules/dispatch/ports/dispatch.ports";
 
-const INCIDENTS: Record<string, { type: string; point: [number, number] }> = {
-  "INC-1": { type: "earthquake", point: [-8.25, 31.22] },
-  "INC-2": { type: "flood", point: [-7.79, 31.32] },
+const POSTS = { tactical: true, far: true };
+const INCIDENTS: Record<string, NeedIncident> = {
+  "INC-1": { type: "earthquake", point: [-8.25, 31.22], posts: POSTS, open: true },
+  "INC-2": { type: "flood", point: [-7.79, 31.32], posts: { tactical: false, far: false }, open: true },
 };
 const UNITS: Record<string, string> = { U1: "Groupement U1", U2: "Groupement U2" };
 
@@ -30,6 +31,7 @@ function setup(initial: DispatchState = emptyDispatchState()) {
     },
   };
   let hold = false;
+  let now = "2026-12-15T08:00:00.000Z";
   let changes = 0;
   const shares: string[] = [];
   const notes: string[] = [];
@@ -40,8 +42,12 @@ function setup(initial: DispatchState = emptyDispatchState()) {
     { nameOf: (id) => UNITS[id], sideOf: (id) => (UNITS[id] ? (id === "U1" ? "civil" : "military") : undefined), share: (incidentId, unitId, by) => shares.push(`${incidentId} ${unitId} ${by}`) },
     orders,
     { changed: () => (changes += 1) },
-    { requested: (n) => notes.push(`${n.id} → ${n.to}`), answered: (n, a) => notes.push(`${n.id} ${a.outcome} : ${a.outcome === "served" ? a.unitName : a.note}`) },
-    { now: () => new Date("2026-12-15T08:00:00.000Z") },
+    {
+      requested: (n) => notes.push(`${n.id} → ${n.level}`),
+      answered: (n, a, to) => notes.push(`${n.id} ${a.outcome} (${to.join(", ")}) : ${a.outcome === "served" ? a.unitName : a.outcome === "forwarded" ? a.level : a.note}`),
+      overdue: (n, above) => notes.push(`${n.id} sans réponse → ${above}`),
+    },
+    { now: () => new Date(now), every: () => () => undefined },
   );
   return {
     service,
@@ -52,6 +58,7 @@ function setup(initial: DispatchState = emptyDispatchState()) {
     saved: () => saved,
     changes: () => changes,
     refuse: (e: Error | null) => (refuse = e),
+    at: (iso: string) => (now = iso),
     hold: () => {
       hold = true;
       return () => release?.();
@@ -62,6 +69,7 @@ function setup(initial: DispatchState = emptyDispatchState()) {
 const reader = (over: Partial<DispatchReader> = {}): DispatchReader => ({
   username: "y.tazi",
   side: "military",
+  level: "coia",
   mayNotAssign: () => null,
   seesUnit: () => true,
   issuer: { role: "pct_operations", userId: "y.tazi" },
@@ -193,5 +201,98 @@ describe("File du répartiteur — ordre tombé, incident supprimé", () => {
     expect(t.service.dropIncident("INC-1")).toBe(1);
     expect(t.service.dropIncident("INC-1")).toBe(0);
     expect(t.saved().needs.map((n) => n.id)).toEqual(["REQ-2"]);
+  });
+});
+
+describe("File du répartiteur — le chemin d'une demande (ADR 0045)", () => {
+  const poste = (username: string, level: DispatchReader["level"], over: Partial<DispatchReader> = {}) => reader({ username, level, ...over });
+  const pct = poste("pct", "pct");
+  const far = poste("far", "far");
+  const coia = poste("coia", "coia");
+  const pco = poste("pco", "pco", { side: "civil" });
+  const entity = (over: Partial<EntityReader> = {}): EntityReader => ({ ...reader({ username: "s.bennani", level: null }), entity: { kind: "unit", id: "U2", name: "Groupement U2" }, ...over });
+  const one = (t: ReturnType<typeof setup>, who: DispatchReader, id = "REQ-1") => t.service.view(who).needs.find((n) => n.id === id)!;
+
+  it("militaire : l'unité demande au PC tactique, qui transmet au PC FAR, puis au COIA", () => {
+    const t = setup();
+    t.service.ask(NEED, entity());
+    expect(one(t, pct)).toMatchObject({ level: "pct", cell: "medical", canAnswer: true, forwardTo: "far", alertAt: "2026-12-15T08:15:00.000Z" });
+    t.service.forward("REQ-1", undefined, pct);
+    expect(one(t, pct)).toMatchObject({ level: "far", canAnswer: false, forwardTo: null });
+    expect(() => t.service.settle("REQ-1", "Fait", pct)).toThrow(/attend au PC FAR/);
+    t.service.forward("REQ-1", "Plus d'ambulance", far);
+    expect(one(t, coia)).toMatchObject({ level: "coia", canAnswer: true, forwardTo: null });
+    expect(() => t.service.forward("REQ-1", undefined, coia)).toThrow(NeedStateError);
+    t.service.settle("REQ-1", "Hélicoptère demandé à la 1re base aérienne", coia);
+    expect(one(t, coia)).toMatchObject({ status: "settled", canAnswer: false, alertAt: null });
+    // L'auteur suit chaque pas ; ceux qui ont transmis apprennent la réponse.
+    expect(t.notes).toEqual([
+      "REQ-1 → pct",
+      "REQ-1 → far", "REQ-1 forwarded (s.bennani) : far",
+      "REQ-1 → coia", "REQ-1 forwarded (s.bennani, pct) : coia",
+      "REQ-1 settled (s.bennani, pct, far) : Hélicoptère demandé à la 1re base aérienne",
+    ]);
+  });
+
+  it("civile : le PC opérationnel en fait une demande de concours ; il ne répond plus à sa place ensuite", () => {
+    const t = setup();
+    t.service.ask(NEED, entity({ side: "civil", entity: { kind: "shelter", id: "AB-01", name: "Abri" } }));
+    expect(one(t, far)).toMatchObject({ level: "pco", to: "civil", canAnswer: false });
+    t.service.forward("REQ-1", undefined, pco);
+    expect(one(t, far)).toMatchObject({ level: "far", from: "civil", to: "military", canAnswer: true });
+    expect(one(t, pco)).toMatchObject({ canAnswer: false });
+    // Sans PC FAR, la demande de concours va droit au COIA.
+    t.service.ask({ ...NEED, incidentId: "INC-2" }, entity({ side: "civil", entity: { kind: "shelter", id: "AB-01", name: "Abri" } }));
+    t.service.forward("REQ-2", undefined, pco);
+    expect(one(t, coia, "REQ-2").level).toBe("coia");
+  });
+
+  it("un hôpital de campagne passe par son hôpital de rattachement, qui règle ou transmet", () => {
+    const t = setup();
+    const hmc = entity({ username: "n.zerouali", entity: { kind: "field_hospital", id: "FH-1", name: "HMC" }, attached: { id: "H4", name: "HM Avicenne", side: "military" } });
+    const h4 = entity({ username: "director", level: "hospital", entity: { kind: "hospital", id: "H4", name: "HM Avicenne" } });
+    const h1 = entity({ username: "other", level: "hospital", entity: { kind: "hospital", id: "H1", name: "CHU" } });
+    expect(t.service.ask(NEED, hmc)).toMatchObject({ hospital: { id: "H4" }, requests: [{ level: "hospital" }], received: [] });
+    expect(t.service.requests(h4).received[0]).toMatchObject({ id: "REQ-1", canAnswer: true, forwardTo: "pct" });
+    expect(t.service.requests(h1).received).toEqual([]);
+    expect(() => t.service.answerReceived("REQ-1", "settle", "x", h1)).toThrow(NeedNotFoundError);
+    expect(t.service.answerReceived("REQ-1", "forward", undefined, h4).received[0]).toMatchObject({ level: "pct", canAnswer: false });
+    t.service.ask(NEED, hmc);
+    expect(t.service.answerReceived("REQ-2", "settle", "Six lits ouverts en chirurgie", h4).received.find((n) => n.id === "REQ-2")).toMatchObject({ status: "settled" });
+  });
+
+  it("sans réponse, IRIS alerte le niveau au-dessus une fois ; la demande reste où elle est", () => {
+    const t = setup();
+    t.service.ask(NEED, entity());
+    t.at("2026-12-15T08:14:00.000Z");
+    expect(t.service.alertOverdue()).toBe(0);
+    t.at("2026-12-15T08:16:00.000Z");
+    expect(t.service.alertOverdue()).toBe(1);
+    expect(t.service.alertOverdue()).toBe(0);
+    expect(t.notes.at(-1)).toBe("REQ-1 sans réponse → far");
+    expect(one(t, far)).toMatchObject({ level: "pct", alertedAt: "2026-12-15T08:16:00.000Z", alertAt: null, canAnswer: true, forwardTo: "coia" });
+  });
+
+  it("une demande au COIA sans réponse remonte à l'État-major général ; celle d'une opération close n'alerte personne", () => {
+    const t = setup();
+    t.service.ask({ ...NEED, incidentId: "INC-2" }, entity());
+    t.at("2026-12-15T09:00:00.000Z");
+    INCIDENTS["INC-2"].open = false;
+    expect(t.service.alertOverdue()).toBe(0);
+    INCIDENTS["INC-2"].open = true;
+    expect(t.service.alertOverdue()).toBe(1);
+    expect(t.notes.at(-1)).toBe("REQ-1 sans réponse → null");
+  });
+
+  it("on retire la sienne ou celle de son PC ; affecter une unité suit le même niveau", async () => {
+    const t = setup();
+    t.service.create(NEED, pct);
+    expect(one(t, poste("autre", "pct"))).toMatchObject({ canWithdraw: true, canAnswer: false, canServe: false });
+    await expect(t.service.serve("REQ-1", { unitId: "U2", reason: "x" }, pct)).rejects.toThrow(/attend au PC FAR/);
+    expect(() => t.service.cancel("REQ-1", "Doublon", pco)).toThrow(NeedNotFoundError);
+    // La Place d'Armes affecte sans répondre à la file.
+    expect(one(t, poste("zone", "far", { rights: { canCreate: false, canEdit: false, canEngage: true } }))).toMatchObject({ canServe: true, canAnswer: false });
+    t.service.cancel("REQ-1", "Doublon", poste("autre", "pct"));
+    expect(t.notes.at(-1)).toBe("REQ-1 refused (pct) : Doublon");
   });
 });

@@ -10,6 +10,10 @@
 // marque le besoin servi : les deux ou rien. Si l'ordre tombe ensuite (refusé,
 // annulé), le besoin revient dans la file (`orderDropped`).
 //
+// Une demande attend à un niveau (`domain/levels.ts`) : il la règle, la refuse
+// ou la transmet au-dessus. Sans réponse à temps, IRIS alerte le niveau
+// au-dessus (`alertOverdue`), qui peut alors répondre à sa place.
+//
 // Un besoin appartient à un incident : le compte ne lit et ne touche que les
 // besoins des incidents qu'il voit (doctrine de visibilité, que la couche HTTP
 // résout en `sees`). Hors de sa portée, un besoin lui est « introuvable ».
@@ -22,22 +26,41 @@ import {
   NeedOwnerError,
   NeedStateError,
   NeedValidationError,
+  alertNeed,
+  askedSide,
   assertOpen,
   cancelNeed,
   compareNeeds,
   createNeed,
+  forwardNeed,
+  overdueNeeds,
   reasonOf,
   removeIncidentNeeds,
   reopenNeed,
   serveNeed,
+  settleNeed,
   type DispatchNeed,
   type DispatchState,
   type NeedActor,
   type NeedEntity,
+  type NeedHospital,
   type NeedReopenCause,
+  type NeedRoute,
   type NeedSide,
   type NewNeedInput,
 } from "@/modules/dispatch/domain/needs";
+import {
+  alertAt,
+  answersAt,
+  cellOf,
+  commandEntry,
+  entityEntry,
+  levelAbove,
+  sideOfLevel,
+  type CommandPosts,
+  type NeedCell,
+  type NeedLevel,
+} from "@/modules/dispatch/domain/levels";
 import {
   DISPATCH_CLOCK,
   DISPATCH_DIRECTORY,
@@ -63,6 +86,18 @@ import {
 export type NeedView = Omit<DispatchNeed, "seeded"> & {
   /** Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues. */
   incidentType: string;
+  /** La cellule qui la traite à son niveau, selon sa nature. */
+  cell: NeedCell;
+  /** Quand IRIS alertera le niveau au-dessus si personne ne répond ; `null` si c'est fait, ou si elle n'attend plus. */
+  alertAt: string | null;
+  /** Ce compte y répond : il la règle, la refuse ou la transmet. */
+  canAnswer: boolean;
+  /** Ce compte peut la retirer : c'est la sienne, ou celle de son PC. */
+  canWithdraw: boolean;
+  /** Ce compte peut y affecter une unité. */
+  canServe: boolean;
+  /** À qui ce compte peut la transmettre ; `null` s'il n'y répond pas, ou si personne n'est au-dessus. */
+  forwardTo: NeedLevel | null;
 };
 
 /** Ce que l'écran reçoit. */
@@ -71,7 +106,7 @@ export interface DispatchBoardView {
   needs: NeedView[];
   /** Le compte peut inscrire un besoin (`dispatch:create`). */
   canCreate: boolean;
-  /** Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens. */
+  /** Le compte répond aux besoins de son niveau (`dispatch:update`) ; chaque besoin dit lesquels. */
   canEdit: boolean;
   /** Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`unit_assignments:create`). */
   canEngage: boolean;
@@ -81,10 +116,14 @@ export interface DispatchBoardView {
 export interface EntityRequestsView {
   /** L'entité qui demande. */
   entity: NeedEntity;
-  /** À qui elle demande : le PC FAR et le COIA pour une entité militaire, le PC opérationnel pour une entité civile. */
+  /** Son côté : le PC tactique, le PC FAR puis le COIA répondent aux militaires, le PC opérationnel aux civils. */
   to: NeedSide;
+  /** L'hôpital de rattachement qui reçoit d'abord ses demandes, pour un hôpital de campagne. */
+  hospital?: NeedHospital;
   /** Ses demandes : celles qui attendent d'abord, puis les réponses, la plus récente en tête. */
   requests: NeedView[];
+  /** Pour un hôpital : les demandes reçues de ses hôpitaux de campagne, dans le même ordre. */
+  received: NeedView[];
 }
 
 /** Ce que le compte peut faire ici. */
@@ -99,6 +138,8 @@ export interface DispatchReader {
   username: string;
   /** Un civil ne lit que les demandes faites ou adressées à son côté ; un militaire les lit toutes. */
   side: NeedSide;
+  /** Le niveau où ce compte répond ; `all` pour le superadministrateur, `null` pour qui ne fait que lire. */
+  level: NeedLevel | "all" | null;
   /** Pourquoi ce compte n'affecte pas cette unité ; `null` s'il le peut (`unit-assignment.ts`). */
   mayNotAssign: (unitId: string) => string | null;
   seesUnit(unitId: string): boolean;
@@ -112,6 +153,8 @@ export interface EntityReader extends DispatchReader {
   entity: NeedEntity;
   /** Où se trouve l'entité ; à défaut, le besoin se sert au point de l'incident. */
   point?: [number, number];
+  /** L'hôpital de rattachement d'un hôpital de campagne, et son côté. */
+  attached?: NeedHospital & { side: NeedSide };
 }
 
 /** Engager une unité pour un besoin. */
@@ -131,6 +174,23 @@ const MAX_ETA_MIN = 7 * 24 * 60;
 /** L'auteur d'une transition sans compte (annulation en cascade). */
 const SYSTEM: NeedActor = { username: "système", name: "Système" };
 
+const NO_POSTS: CommandPosts = { tactical: false, far: false };
+/** Où attend une demande, dit à celui qui voudrait y répondre. */
+const WAITS_AT: Record<NeedLevel, string> = {
+  hospital: "à l'hôpital de rattachement",
+  pct: "au PC tactique",
+  far: "au PC FAR",
+  coia: "au COIA",
+  pco: "au PC opérationnel",
+};
+
+const waitsElsewhere = (need: DispatchNeed) => new NeedOwnerError(`Le besoin ${need.id} attend ${WAITS_AT[need.level]} : c'est là qu'on y répond.`);
+
+/** Un hôpital reçoit les demandes de ses hôpitaux de campagne ; il garde celles qu'il a réglées ou transmises. */
+const receivedBy = (need: DispatchNeed, { entity }: EntityReader) => entity.kind === "hospital" && need.hospital?.id === entity.id;
+/** La sienne, ou celle qu'a inscrite son PC. */
+const withdraws = (need: DispatchNeed, reader: DispatchReader) =>
+  need.by === reader.username || (reader.rights.canEdit && reader.level !== null && reader.level === need.origin && reader.side === need.from);
 const ownedBy = (need: DispatchNeed, { entity }: EntityReader) => need.entity?.kind === entity.kind && need.entity.id === entity.id;
 
 @Injectable()
@@ -158,7 +218,13 @@ export class DispatchService {
 
   /** Les demandes de l'entité, celles des incidents clos ou devenus hors de portée comprises : elles restent les siennes. */
   requests(reader: EntityReader): EntityRequestsView {
-    return { entity: reader.entity, to: reader.side, requests: this.shown((n) => ownedBy(n, reader), reader) };
+    return {
+      entity: reader.entity,
+      to: reader.side,
+      ...(reader.attached ? { hospital: { id: reader.attached.id, name: reader.attached.name } } : {}),
+      requests: this.shown((n) => ownedBy(n, reader), reader),
+      received: this.shown((n) => receivedBy(n, reader), reader),
+    };
   }
 
   private shown(keep: (need: DispatchNeed) => boolean, reader: DispatchReader): NeedView[] {
@@ -172,21 +238,47 @@ export class DispatchService {
         served: n.served ? { ...n.served, ...(reader.seesUnit(n.served.unitId) ? {} : HIDDEN_UNIT) } : null,
         history: n.history.map(({ unitId, ...e }) => ({ ...e, ...(unitId && reader.seesUnit(unitId) ? { unitId } : {}) })),
         incidentType: this.incidents.find(n.incidentId)?.type ?? "",
+        cell: cellOf(n.kind),
+        alertAt: n.status === "open" && n.alertedAt === null ? alertAt(n) : null,
+        canAnswer: n.status === "open" && this.answers(n, reader),
+        canWithdraw: n.status === "open" && withdraws(n, reader),
+        canServe: n.status === "open" && reader.rights.canEngage && this.responds(n, reader),
+        forwardTo: n.status === "open" && this.answers(n, reader) ? this.above(n, reader) : null,
       }));
   }
 
-  create(input: NewNeedInput, reader: DispatchReader): DispatchBoardView {
-    this.inscribe(input, reader);
+  /**
+   * Un PC inscrit un besoin. Aux militaires, il va à celui qui affecte : le PC
+   * FAR, ou le COIA tant qu'aucun PC FAR n'est activé ; aux civils, au PC opérationnel.
+   */
+  create(input: NewNeedInput & { to?: unknown }, reader: DispatchReader): DispatchBoardView {
+    const to = askedSide(input.to);
+    this.inscribe(input, reader, (posts) => ({
+      from: reader.side,
+      to,
+      level: to === "civil" ? "pco" : commandEntry(posts),
+      ...(reader.level && reader.level !== "all" ? { origin: reader.level } : {}),
+    }));
     return this.view(reader);
   }
 
   /**
    * Un responsable demande au nom de son entité. À qui, il ne le choisit pas :
-   * une entité militaire s'adresse au PC FAR, une entité civile au PC
-   * opérationnel, qui sont les seuls à pouvoir la servir.
+   * un hôpital de campagne passe par son hôpital de rattachement, une entité
+   * militaire par le PC tactique, une entité civile par le PC opérationnel.
    */
-  ask(input: Omit<NewNeedInput, "to" | "target">, reader: EntityReader): EntityRequestsView {
-    this.inscribe({ ...input, to: reader.side, ...(reader.point ? { target: reader.point } : {}) }, reader, reader.entity);
+  ask(input: Omit<NewNeedInput, "target">, reader: EntityReader): EntityRequestsView {
+    const { attached, entity, point, side } = reader;
+    this.inscribe({ ...input, ...(point ? { target: point } : {}) }, reader, (posts) => {
+      const level = entityEntry(side, !!attached, posts);
+      return {
+        from: side,
+        to: sideOfLevel(level, attached?.side ?? side),
+        level,
+        entity,
+        ...(attached ? { hospital: { id: attached.id, name: attached.name } } : {}),
+      };
+    });
     return this.requests(reader);
   }
 
@@ -198,7 +290,7 @@ export class DispatchService {
     return this.requests(reader);
   }
 
-  private inscribe(input: NewNeedInput, reader: DispatchReader, entity?: NeedEntity): void {
+  private inscribe(input: NewNeedInput, reader: DispatchReader, route: (posts: CommandPosts) => NeedRoute): void {
     const incidentId = typeof input.incidentId === "string" ? input.incidentId.trim() : "";
     // Inconnu ou hors de portée : la même réponse, pour ne rien apprendre au
     // compte d'une opération qu'il ne voit pas.
@@ -208,12 +300,13 @@ export class DispatchService {
       this.state,
       { ...input, incidentId },
       incident?.point ?? [0, 0],
-      { ...this.actor(reader.username), side: reader.side, ...(entity ? { entity } : {}) },
+      route(incident?.posts ?? NO_POSTS),
+      this.actor(reader.username),
       this.at(),
       needId(this.state.seq + 1),
     );
     this.commit({ ...next, seq: this.state.seq + 1 });
-    this.notices.requested(next.needs[next.needs.length - 1]);
+    this.notices.requested(next.needs[next.needs.length - 1], reader.username);
   }
 
   /**
@@ -233,6 +326,7 @@ export class DispatchService {
     if (unitName === undefined || !reader.seesUnit(unitId)) throw new NeedNotFoundError(`Unité ${unitId} inconnue.`);
     const refusal = reader.mayNotAssign(unitId);
     if (refusal) throw new NeedOwnerError(refusal);
+    if (!this.responds(need, reader)) throw waitsElsewhere(need);
 
     this.serving.add(id);
     try {
@@ -255,18 +349,81 @@ export class DispatchService {
     return this.view(reader);
   }
 
+  /** Retirer la sienne ou celle de son PC, refuser celle à laquelle on répond : l'auteur en est prévenu. */
   cancel(id: string, note: unknown, reader: DispatchReader): DispatchBoardView {
-    const need = this.visible(id, reader);
-    if (!reader.rights.canEdit && need.by !== reader.username) {
-      throw new NeedOwnerError(`Le besoin ${id} a été inscrit par ${need.byName || need.by} : lui seul, ou la conduite, le retire.`);
-    }
-    // On retire une demande de son côté, on refuse une demande qu'on reçoit ; une affaire entre civils ne regarde pas le PC FAR.
-    if (need.by !== reader.username && need.from !== reader.side && need.to !== reader.side) {
-      throw new NeedOwnerError(`Le besoin ${id} est une demande faite au PC opérationnel : c'est lui qui y répond.`);
-    }
-    this.commit(cancelNeed(this.state, id, note, this.actor(reader.username), this.at()));
-    this.answer(need, reader, { outcome: "refused", note: reasonOf(note, "Motif de l'annulation") });
+    this.refuse(this.visible(id, reader), note, reader);
     return this.view(reader);
+  }
+
+  /** Le niveau transmet au niveau au-dessus, en un clic ; ce qu'il ajoute est facultatif. */
+  forward(id: string, note: unknown, reader: DispatchReader): DispatchBoardView {
+    this.pass(this.visible(id, reader), note, reader);
+    return this.view(reader);
+  }
+
+  /** Le niveau règle la demande avec ce qu'il a, sans unité, et dit comment. */
+  settle(id: string, note: unknown, reader: DispatchReader): DispatchBoardView {
+    this.close(this.visible(id, reader), note, reader);
+    return this.view(reader);
+  }
+
+  /** L'hôpital de rattachement répond aux demandes de ses hôpitaux de campagne : les mêmes gestes, sur ce qu'il reçoit. */
+  answerReceived(id: string, gesture: "settle" | "forward" | "refuse", note: unknown, reader: EntityReader): EntityRequestsView {
+    const need = this.state.needs.find((n) => n.id === id);
+    if (!need || !receivedBy(need, reader)) throw new NeedNotFoundError(`Demande ${id} introuvable.`);
+    if (gesture === "settle") this.close(need, note, reader);
+    else if (gesture === "forward") this.pass(need, note, reader);
+    else this.refuse(need, note, reader);
+    return this.requests(reader);
+  }
+
+  private refuse(need: DispatchNeed, note: unknown, reader: DispatchReader): void {
+    // Un besoin sorti de la file dit pourquoi avant de parler de droits.
+    assertOpen(this.state, need.id);
+    if (!withdraws(need, reader)) this.mustAnswer(need, reader);
+    this.commit(cancelNeed(this.state, need.id, note, this.actor(reader.username), this.at()));
+    this.answer(need, reader, { outcome: "refused", note: reasonOf(note, "Motif de l'annulation") });
+  }
+
+  private close(need: DispatchNeed, note: unknown, reader: DispatchReader): void {
+    assertOpen(this.state, need.id);
+    this.mustAnswer(need, reader);
+    this.commit(settleNeed(this.state, need.id, note, reader.level === "all" ? need.level : (reader.level ?? need.level), this.actor(reader.username), this.at()));
+    this.answer(need, reader, { outcome: "settled", note: reasonOf(note, "Ce qui a été fait") });
+  }
+
+  private pass(need: DispatchNeed, note: unknown, reader: DispatchReader): void {
+    assertOpen(this.state, need.id);
+    this.mustAnswer(need, reader);
+    const level = this.above(need, reader);
+    if (!level) throw new NeedStateError("Personne n'est au-dessus du COIA : il règle cette demande ou la refuse.");
+    this.commit(forwardNeed(this.state, need.id, { level, side: sideOfLevel(level, need.to) }, note, this.actor(reader.username), this.at()));
+    const passed = this.state.needs.find((n) => n.id === need.id)!;
+    this.notices.requested(passed, reader.username);
+    this.answer(need, reader, { outcome: "forwarded", level });
+  }
+
+  /**
+   * Personne n'a répondu à temps : IRIS alerte le niveau au-dessus, une fois.
+   * La demande reste où elle est ; ce niveau peut y répondre ou la prendre.
+   * Rend le nombre d'alertes parties.
+   */
+  alertOverdue(): number {
+    const at = this.at();
+    let next = this.state;
+    const alerts: { need: DispatchNeed; level: NeedLevel | null }[] = [];
+    for (const need of overdueNeeds(this.state, at)) {
+      const incident = this.incidents.find(need.incidentId);
+      // Une opération close n'attend plus rien : ses demandes restent lisibles, sans alerter personne.
+      if (!incident || !incident.open) continue;
+      const level = levelAbove(need.level, need.from, incident.posts);
+      next = alertNeed(next, need.id, level ?? need.level, SYSTEM, at);
+      alerts.push({ need, level });
+    }
+    if (alerts.length === 0) return 0;
+    this.commit(next);
+    for (const { need, level } of alerts) this.notices.overdue(need, level);
+    return alerts.length;
   }
 
   /**
@@ -298,20 +455,47 @@ export class DispatchService {
   static readonly limits = NEED_LIMITS;
 
   /** Le besoin existe et le compte voit son incident ; sinon, introuvable. */
-  private visible(id: string, reader: DispatchReader): DispatchState["needs"][number] {
+  private visible(id: string, reader: DispatchReader): DispatchNeed {
     const need = this.state.needs.find((n) => n.id === id);
     if (!need || !this.reads(need, reader)) throw new NeedNotFoundError(`Besoin ${id} introuvable.`);
     return need;
   }
 
   /** L'incident est dans la portée du compte, et la demande vient de son côté ou lui est adressée. */
-  private reads(need: DispatchState["needs"][number], reader: DispatchReader): boolean {
+  private reads(need: DispatchNeed, reader: DispatchReader): boolean {
     return reader.sees(need.incidentId) && (reader.side === "military" || need.from === "civil" || need.to === "civil");
   }
 
-  /** Prévient l'auteur, sauf s'il se répond à lui-même. */
-  private answer(need: DispatchState["needs"][number], reader: DispatchReader, answer: NeedAnswer): void {
-    if (need.by !== reader.username) this.notices.answered(need, answer);
+  /** Prévient l'auteur et ceux qui ont transmis la demande, sauf celui qui répond. */
+  private answer(need: DispatchNeed, reader: DispatchReader, answer: NeedAnswer): void {
+    const followers = [need.by, ...need.history.filter((e) => e.kind === "forwarded").map((e) => e.by)];
+    const told = [...new Set(followers)].filter((m) => m !== reader.username);
+    if (told.length > 0) this.notices.answered(need, answer, told);
+  }
+
+  private answers(need: DispatchNeed, reader: DispatchReader): boolean {
+    return reader.rights.canEdit && this.responds(need, reader);
+  }
+
+  /** Son niveau, ou un niveau au-dessus d'elle ; un hôpital, à celles qu'il reçoit. */
+  private responds(need: DispatchNeed, reader: DispatchReader): boolean {
+    if (!reader.level) return false;
+    if (reader.level === "all") return true;
+    if (reader.level === "hospital") return need.level === "hospital" && "entity" in reader && receivedBy(need, reader as EntityReader);
+    return answersAt(reader.level, need.level, need.from);
+  }
+
+  private mustAnswer(need: DispatchNeed, reader: DispatchReader): void {
+    if (!this.answers(need, reader)) throw waitsElsewhere(need);
+  }
+
+  /** À qui ce compte transmet la demande : depuis son propre niveau, même s'il répond à la place d'un autre. */
+  private above(need: DispatchNeed, reader: DispatchReader): NeedLevel | null {
+    const from = reader.level === "all" || reader.level === null || need.level === "hospital" ? need.level : reader.level;
+    const posts = this.incidents.find(need.incidentId)?.posts ?? NO_POSTS;
+    const level = levelAbove(from, need.from, posts);
+    // Celui qui répond à la place de l'hôpital de rattachement ne se transmet rien à lui-même.
+    return level && level === reader.level ? levelAbove(level, need.from, posts) : level;
   }
 
   private actor(username: string): NeedActor {

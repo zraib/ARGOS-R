@@ -9,22 +9,34 @@
 //   besoins n'est pas retiré quand `SEED_DEMO_DATA=off` ;
 // - un ordre refusé par l'unité, ou annulé par son émetteur, remet dans la
 //   file le besoin qu'il servait.
+//
+// Il tient aussi la cadence des alertes : chaque minute, les demandes restées
+// sans réponse passé leur délai sont signalées au niveau au-dessus.
 // ============================================================================
 
-import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { DomainService } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { DispatchService } from "@/modules/dispatch/application/dispatch.service";
+import { DISPATCH_CLOCK, type DispatchClock } from "@/modules/dispatch/ports/dispatch.ports";
+
+const SWEEP_MS = 60_000;
 
 @Injectable()
-export class DispatchRegistrar implements OnModuleInit {
+export class DispatchRegistrar implements OnModuleInit, OnModuleDestroy {
+  private stop: (() => void) | undefined;
   private readonly logger = new Logger("DispatchQueue");
 
   constructor(
     private readonly domain: DomainService,
     private readonly missions: MissionService,
     private readonly dispatch: DispatchService,
+    @Inject(DISPATCH_CLOCK) private readonly clock: DispatchClock,
   ) {}
+
+  onModuleDestroy(): void {
+    this.stop?.();
+  }
 
   onModuleInit(): void {
     this.domain.registerIncidentCascade(async (incidentId) => {
@@ -32,6 +44,10 @@ export class DispatchRegistrar implements OnModuleInit {
       if (removed > 0) this.logger.log(`${incidentId} : ${removed} besoin(s) retiré(s) de la file.`);
     });
     this.domain.registerDemoUsage((kind, id) => kind === "incident" && this.dispatch.documents(id));
+    this.stop = this.clock.every(SWEEP_MS, () => {
+      const alerts = this.dispatch.alertOverdue();
+      if (alerts > 0) this.logger.log(`${alerts} demande(s) sans réponse : niveau au-dessus alerté.`);
+    });
     this.missions.observe((event) => {
       if (event.mission.kind !== "order") return;
       const cause = event.type === "mission.declined" ? "declined" : event.type === "mission.cancelled" ? "cancelled" : null;

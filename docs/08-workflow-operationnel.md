@@ -447,8 +447,18 @@ message le dit — plutôt que de laisser croire qu'un ordre est parti.
 Un responsable demande depuis son poste, onglet **« Demandes »**, ou depuis le
 bouton que lui propose « Aujourd'hui » quand une place, un lit ou un stock vient à
 manquer. Il choisit l'incident, le moyen, l'urgence et peut préciser. Il ne choisit
-pas le destinataire : une entité militaire s'adresse au PC FAR, et le COIA est
-prévenu ; une entité civile s'adresse au PC opérationnel (ADR 0043).
+pas le destinataire : la demande va d'elle-même au premier poste qui peut y répondre.
+
+| Qui demande | Où la demande arrive | Au-dessus |
+| --- | --- | --- |
+| hôpital de campagne | hôpital de rattachement | PC tactique, ou PC opérationnel s'il est civil |
+| entité militaire | PC tactique | PC FAR, puis COIA |
+| entité civile | PC opérationnel | PC FAR (demande de concours), puis COIA |
+
+Chaque niveau **affecte** une unité s'il en a le droit, **règle** avec ses moyens,
+**transmet** au-dessus en un clic ou **refuse** avec un motif. Sans réponse après 15
+minutes (urgent) ou 60 minutes (le reste), IRIS alerte le niveau au-dessus, sans retirer la
+demande à celui qui la tient ([ADR 0045](adr/0045-parcours-d-une-demande.md)).
 
 La demande passe par `POST /api/dispatch/requests` et entre dans la **file de
 Répartition**, avec les besoins de la conduite. L'entité vient du compte, jamais de
@@ -458,8 +468,8 @@ Le catalogue de moyens est celui du **moteur de recommandation** (`lib/reco.ts`)
 demander « eau » signifie la même chose des deux côtés de la file.
 
 Servir la demande engage une unité, ce qui ouvre un *ordre* : **les boucles
-s'enchaînent**. Le demandeur lit la réponse dans le même onglet : l'unité engagée,
-ou le motif du refus. Il peut retirer une demande qui attend encore.
+s'enchaînent**. Le demandeur suit sa demande dans le même onglet : le poste où elle
+attend, puis l'unité engagée, ce qui a été fait, ou le motif du refus. Il peut retirer une demande qui attend encore.
 
 ### Côté terrain — répondre
 

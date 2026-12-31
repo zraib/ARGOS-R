@@ -5,6 +5,7 @@
 import type { Dict } from "@/lib/i18n/translations";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { tpl } from "@/lib/i18n/format";
+import type { NeedLevel } from "@/lib/data/dispatch";
 import type { Notice } from "@/lib/types";
 
 /** Les alertes que l'opérateur n'a pas encore ouvertes. */
@@ -32,7 +33,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif">): NoticeText {
+export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -40,8 +41,14 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
       return { title: n.nom, what: t.notif_reset_requested, detail: n.matricule };
     case "means_requested":
       return { title: n.label, what: n.from === "civil" ? m.moyens.notice.requested_civil : m.moyens.notice.requested_military, detail: n.byName };
-    case "means_answered":
-      return { title: n.label, what: tpl(n.outcome === "served" ? m.moyens.notice.served : m.moyens.notice.refused, { detail: n.detail }) };
+    case "means_answered": {
+      const { served, refused } = m.moyens.notice;
+      const { settled, forwarded } = m.demandes.notice;
+      if (n.outcome === "forwarded") return { title: n.label, what: tpl(forwarded, { at: m.demandes.at[n.detail as NeedLevel] ?? "" }) };
+      return { title: n.label, what: tpl({ served, refused, settled }[n.outcome], { detail: n.detail }) };
+    }
+    case "means_overdue":
+      return { title: n.label, what: tpl(m.demandes.notice.overdue, { at: m.demandes.at[n.level as NeedLevel] ?? "", min: n.minutes }) };
     case "command":
       return { title: n.titre, what: tpl(m.dispositif.notice.command[n.step], { name: n.byName }), detail: n.note };
     case "signal":

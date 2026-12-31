@@ -5,8 +5,8 @@
 //
 // Le responsable choisit ce qui manque parmi ce que son type d'entité demande
 // le plus souvent, précise en une phrase, dit l'urgence et l'opération. La
-// demande entre dans la file de ceux qui engagent les moyens de son côté :
-// le PC FAR pour une entité militaire, le PC opérationnel pour une civile.
+// demande va d'elle-même au premier poste qui peut y répondre : l'hôpital de
+// rattachement, le PC tactique ou le PC opérationnel (ADR 0045).
 // ============================================================================
 
 import { useId, useMemo, useState } from "react";
@@ -15,9 +15,9 @@ import { UI_ICONS } from "@/lib/icons";
 import { Pill } from "@/components/ui/Pill";
 import { ChoiceTiles, COMPOSE_INPUT, COMPOSE_LABEL, ComposerModal, ComposerStep, ComposerSummary } from "@/components/console";
 import { SignalButton } from "@/components/command/SignalButton";
-import { URGENCIES, type Urgency } from "@/lib/data/dispatch";
+import { URGENCIES, firstLevel, type Urgency } from "@/lib/data/dispatch";
 import { REQUESTS_OF, REQUEST_KIND, REQUEST_LABEL_MAX, defaultIncident, requestLabel, type PosteKind, type RequestKey } from "@/lib/poste";
-import { URGENCY_TONE } from "@/components/poste/tones";
+import { URGENCY_SIGNAL, URGENCY_TONE } from "@/components/demandes/tones";
 
 export function RequestModal({
   kind,
@@ -33,9 +33,10 @@ export function RequestModal({
   onSent: () => void;
 }) {
   const p = useModules().poste;
+  const d = useModules().demandes;
   const uid = useId();
   const incidents = useArgos((s) => s.incidents);
-  const to = useArgos((s) => s.myRequests?.to);
+  const mine = useArgos((s) => s.myRequests);
   const ask = useArgos((s) => s.askRequest);
   const showToast = useArgos((s) => s.showToast);
   const open = useMemo(() => incidents.filter((i) => !i.archived && i.st !== "closed"), [incidents]);
@@ -84,9 +85,9 @@ export function RequestModal({
       preview={
         <ComposerSummary
           title={label || "—"}
-          marks={<Pill tone={URGENCY_TONE[urgency]} label={p.rq_urg[urgency]} size="sm" />}
+          marks={<Pill tone={URGENCY_TONE[urgency]} label={d.urgency[urgency]} size="sm" />}
           facts={[
-            ...(to ? [{ label: p.rq_to, value: p.rq_to_side[to] }] : []),
+            ...(mine && incident ? [{ label: p.rq_to, value: mine.hospital?.name ?? d.level[firstLevel("entity", mine.to, incident)] }] : []),
             { label: p.rq_incident, value: <span dir="auto">{incident ? incident.titre : "—"}</span> },
           ]}
         />
@@ -119,7 +120,7 @@ export function RequestModal({
           columns="grid-cols-1 sm:grid-cols-3"
           value={urgency}
           onChange={setUrgency}
-          tiles={URGENCIES.map((u) => ({ value: u, title: p.rq_urg[u], sub: p.rq_urg_hint[u], signal: u === "urgent" ? "crit" : u === "high" ? "warn" : "info" }))}
+          tiles={URGENCIES.map((u) => ({ value: u, title: d.urgency[u], sub: d.urgency_hint[u], signal: URGENCY_SIGNAL[u] }))}
         />
         {open.length === 0 ? (
           <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-surface-2/50 p-3">
