@@ -20,6 +20,7 @@ import { CivilSharing } from "@/components/incidents/CivilSharing";
 import { ClosureBanner } from "@/components/command/ClosureBanner";
 import { CommandButtons } from "@/components/command/CommandButtons";
 import { IncidentPoints } from "@/components/points/IncidentPoints";
+import { IncidentReleases } from "@/components/releases/IncidentReleases";
 import { CareChainPanel } from "@/components/care-chain/CareChainPanel";
 import { DispositifPanel } from "@/components/command/DispositifPanel";
 import { UnitChainLine } from "@/components/command/UnitChainLine";
@@ -355,6 +356,9 @@ export default function IncidentDashboardPage() {
 
       {/* --- la synthèse et le point de situation du PC FAR (ADR 0047) --- */}
       <IncidentPoints incidentId={i.id} />
+
+      {/* --- ce qui en est dit au public (ADR 0055) --- */}
+      <IncidentReleases incidentId={i.id} />
 
       {/* --- les chiffres qui décident : deux de front sur téléphone, trois ensuite, cinq sur grand écran --- */}
       <div className="flex flex-wrap items-center gap-2">

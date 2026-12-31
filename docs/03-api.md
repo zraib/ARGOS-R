@@ -426,6 +426,21 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/points` | `reports:view` | Synthèses et points de situation des opérations que ce compte voit, du plus récent au plus ancien |
 | `POST` | `/api/points` | `reports:create` | Publier une synthèse au COIA ou un point de situation aux autorités civiles |
 
+## releases
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/releases` | `releases:view` | Les communiqués des opérations que ce compte voit, avec ce qu'il peut faire de chacun |
+| `POST` | `/api/releases` | `releases:create` | Rédiger un communiqué, ou le rectificatif d'un communiqué diffusé |
+| `PATCH` | `/api/releases/{id}` | `releases:create` | Modifier un brouillon |
+| `POST` | `/api/releases/{id}/approve` | `releases:update` | Approuver : le Wali de la région |
+| `POST` | `/api/releases/{id}/check` | `releases:update` | Vérifier pour les militaires : le texte part au Wali |
+| `POST` | `/api/releases/{id}/drop` | `releases:create` | Abandonner un brouillon ; il reste au registre |
+| `POST` | `/api/releases/{id}/issue` | `releases:create` | Dire qu'un communiqué approuvé est diffusé, et par où |
+| `POST` | `/api/releases/{id}/recall` | `releases:create` | Reprendre un communiqué parti et non diffusé : il refera tout le chemin |
+| `POST` | `/api/releases/{id}/return` | `releases:update` | Renvoyer à la Cellule communication, avec ce qu'il faut changer |
+| `POST` | `/api/releases/{id}/send` | `releases:create` | Envoyer un brouillon : aux militaires si le texte en parle ou si la Cellule le demande, sinon au Wali |
+
 ## plans
 
 | Méthode | Route | Accès | Rôle |
@@ -529,7 +544,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-255 chemins · 333 opérations · 32 groupes.
+264 chemins · 343 opérations · 33 groupes.
 
 ## Modifier le contrat
 

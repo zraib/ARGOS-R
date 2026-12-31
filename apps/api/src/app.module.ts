@@ -25,6 +25,7 @@ import { IncidentDashboardModule } from "@/modules/incident-dashboard/incident-d
 import { AssistantModule } from "@/modules/assistant/assistant.module";
 import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { PointsModule } from "@/modules/points/points.module";
+import { ReleasesModule } from "@/modules/releases/releases.module";
 import { SignalsModule } from "@/modules/signals/signals.module";
 import { DamageModule } from "@/modules/damage/damage.module";
 import { IcsModule } from "@/modules/ics/ics.module";
@@ -71,6 +72,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     DamageModule,
     SignalsModule,
     PointsModule,
+    ReleasesModule,
     PlansModule,
     TriageModule,
     FamiliesModule,

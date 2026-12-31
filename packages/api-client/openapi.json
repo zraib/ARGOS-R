@@ -11440,6 +11440,472 @@
         ]
       }
     },
+    "/api/releases": {
+      "get": {
+        "description": "Un brouillon jamais envoyé n'est lu que par la Cellule communication.",
+        "operationId": "ReleasesController_board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ReleasesBoardView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleasesBoardView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les communiqués des opérations que ce compte voit, avec ce qu'il peut faire de chacun",
+        "tags": [
+          "releases"
+        ]
+      },
+      "post": {
+        "description": "Avec `send`, il part aussitôt.",
+        "operationId": "ReleasesController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rédiger un communiqué, ou le rectificatif d'un communiqué diffusé",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}": {
+      "patch": {
+        "description": "Avec `send`, il part aussitôt.",
+        "operationId": "ReleasesController_edit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Modifier un brouillon",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/send": {
+      "post": {
+        "operationId": "ReleasesController_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Envoyer un brouillon : aux militaires si le texte en parle ou si la Cellule le demande, sinon au Wali",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/check": {
+      "post": {
+        "description": "Le PC FAR de l'opération ; le COIA tant qu'aucun PC FAR n'est en place.",
+        "operationId": "ReleasesController_check",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Vérifier pour les militaires : le texte part au Wali",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/approve": {
+      "post": {
+        "operationId": "ReleasesController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approuver : le Wali de la région",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/return": {
+      "post": {
+        "operationId": "ReleasesController_sendBack",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renvoyer à la Cellule communication, avec ce qu'il faut changer",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/recall": {
+      "post": {
+        "operationId": "ReleasesController_recall",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reprendre un communiqué parti et non diffusé : il refera tout le chemin",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/issue": {
+      "post": {
+        "description": "IRIS n'envoie rien à la presse : la Cellule communication le fait, puis le note ici.",
+        "operationId": "ReleasesController_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dire qu'un communiqué approuvé est diffusé, et par où",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
+    "/api/releases/{id}/drop": {
+      "post": {
+        "operationId": "ReleasesController_drop",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DropReleaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ReleaseView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Ce geste revient à un autre poste du circuit."
+          },
+          "409": {
+            "description": "Le communiqué n'en est plus là, ou son texte a changé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Abandonner un brouillon ; il reste au registre",
+        "tags": [
+          "releases"
+        ]
+      }
+    },
     "/api/plans": {
       "get": {
         "operationId": "PlansController_register",
@@ -13898,6 +14364,7 @@
               "morgue_deployment",
               "identities",
               "relatives",
+              "releases",
               "triage",
               "ics",
               "damage",
@@ -18040,6 +18507,121 @@
           "state",
           "situation"
         ]
+      },
+      "NewReleaseDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "askCheck": {
+            "type": "boolean",
+            "description": "Faire lire par les militaires même si IRIS n'y trouve rien qui les concerne"
+          },
+          "send": {
+            "type": "boolean",
+            "description": "Envoyer aussitôt : aux militaires si le texte en parle, sinon au Wali"
+          },
+          "incidentId": {
+            "type": "string",
+            "example": "INC-2616"
+          },
+          "corrects": {
+            "type": "string",
+            "description": "Le communiqué diffusé que celui-ci rectifie",
+            "example": "CP-0001"
+          }
+        },
+        "required": [
+          "title",
+          "text",
+          "incidentId"
+        ]
+      },
+      "EditReleaseDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "askCheck": {
+            "type": "boolean",
+            "description": "Faire lire par les militaires même si IRIS n'y trouve rien qui les concerne"
+          },
+          "send": {
+            "type": "boolean",
+            "description": "Envoyer aussitôt : aux militaires si le texte en parle, sinon au Wali"
+          }
+        },
+        "required": [
+          "title",
+          "text"
+        ]
+      },
+      "ReadReleaseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "description": "La version lue : on n'approuve pas un texte qui a changé entre-temps"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "ReturnReleaseDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Ce qu'il faut changer"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "IssueReleaseDto": {
+        "type": "object",
+        "properties": {
+          "outlets": {
+            "type": "array",
+            "description": "Par où il est sorti : agence de presse, radio et télévision, site et réseaux sociaux, affichage et annonces locales",
+            "items": {
+              "type": "string",
+              "enum": [
+                "agency",
+                "broadcast",
+                "online",
+                "local"
+              ]
+            }
+          }
+        },
+        "required": [
+          "outlets"
+        ]
+      },
+      "DropReleaseDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
       },
       "NewPlanDto": {
         "type": "object",
@@ -28451,6 +29033,9 @@
             "$ref": "#/components/schemas/RelativeNotice"
           },
           {
+            "$ref": "#/components/schemas/ReleaseNotice"
+          },
+          {
             "$ref": "#/components/schemas/ChannelInviteNotice"
           }
         ]
@@ -29238,6 +29823,11 @@
           "relatives:delete",
           "relatives:update",
           "relatives:view",
+          "releases:archive",
+          "releases:create",
+          "releases:delete",
+          "releases:update",
+          "releases:view",
           "reports:archive",
           "reports:create",
           "reports:delete",
@@ -30500,14 +31090,14 @@
           "updatedAt": {
             "type": "string"
           },
+          "stage": {
+            "$ref": "#/components/schemas/RequestStage"
+          },
           "caller": {
             "$ref": "#/components/schemas/Caller"
           },
           "sought": {
             "$ref": "#/components/schemas/Sought"
-          },
-          "stage": {
-            "$ref": "#/components/schemas/RequestStage"
           },
           "calls": {
             "type": "array",
@@ -30550,9 +31140,9 @@
           "by",
           "byName",
           "updatedAt",
+          "stage",
           "caller",
           "sought",
-          "stage",
           "calls"
         ]
       },
@@ -30581,6 +31171,267 @@
           "requests",
           "opensFor",
           "canKeep"
+        ]
+      },
+      "ReleaseDesk": {
+        "description": "Qui vérifie pour les militaires : le PC FAR de l'opération, ou le COIA tant qu'aucun n'est en place.",
+        "type": "string",
+        "enum": [
+          "coia",
+          "far"
+        ]
+      },
+      "ReleaseNotice": {
+        "description": "Un communiqué de presse : c'est votre tour, il vous revient, ou il est diffusé (ADR 0055).",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "release"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "approval",
+              "approved",
+              "check",
+              "out",
+              "returned"
+            ]
+          },
+          "releaseId": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string",
+            "description": "Le titre du communiqué."
+          },
+          "byName": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "Le motif d'un renvoi."
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          }
+        },
+        "required": [
+          "kind",
+          "step",
+          "releaseId",
+          "incidentId",
+          "titre",
+          "byName",
+          "id",
+          "at"
+        ]
+      },
+      "ReleaseStep": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "checked",
+              "dropped",
+              "out",
+              "recalled",
+              "returned",
+              "sent"
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "byRole": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          },
+          "note": {
+            "type": "string",
+            "description": "Le motif d'un renvoi ou d'un abandon."
+          }
+        },
+        "required": [
+          "step",
+          "by",
+          "byName",
+          "byRole",
+          "at"
+        ]
+      },
+      "ReleaseView": {
+        "description": "Un communiqué tel que l'écran le reçoit.",
+        "type": "object",
+        "properties": {
+          "may": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "approve",
+                "check",
+                "correct",
+                "drop",
+                "edit",
+                "issue",
+                "recall",
+                "return",
+                "send"
+              ]
+            },
+            "description": "Ce que ce compte peut en faire maintenant."
+          },
+          "awaitsMe": {
+            "type": "boolean",
+            "description": "Il attend ce compte, ou ses pairs : le vérifier, l'approuver, le reprendre après un renvoi, le diffuser."
+          },
+          "desk": {
+            "$ref": "#/components/schemas/ReleaseDesk"
+          },
+          "hiddenName": {
+            "type": "string",
+            "description": "Pour un lecteur militaire : le moyen que ce texte nomme et que les autorités civiles ne voient pas."
+          },
+          "number": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number",
+            "description": "Augmente à chaque modification : on approuve le texte qu'on a lu, pas le suivant."
+          },
+          "title": {
+            "type": "string"
+          },
+          "byRole": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "approval",
+              "approved",
+              "check",
+              "draft",
+              "dropped",
+              "out"
+            ]
+          },
+          "askCheck": {
+            "type": "boolean",
+            "description": "La Cellule communication veut que les militaires lisent, même si IRIS n'y trouve rien."
+          },
+          "checkFor": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "military"
+            ],
+            "description": "Pourquoi ce texte passe, ou est passé, par les militaires ; absent, il va droit au Wali."
+          },
+          "corrects": {
+            "type": "string",
+            "description": "Le communiqué diffusé que celui-ci rectifie."
+          },
+          "outlets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "agency",
+                "broadcast",
+                "local",
+                "online"
+              ]
+            }
+          },
+          "editedAt": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseStep"
+            }
+          }
+        },
+        "required": [
+          "may",
+          "awaitsMe",
+          "desk",
+          "number",
+          "id",
+          "at",
+          "incidentId",
+          "by",
+          "byName",
+          "version",
+          "title",
+          "byRole",
+          "text",
+          "stage",
+          "askCheck",
+          "editedAt",
+          "steps"
+        ]
+      },
+      "ReleasesBoardView": {
+        "type": "object",
+        "properties": {
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseView"
+            },
+            "description": "Du plus récent au plus ancien."
+          },
+          "writesFor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Les opérations pour lesquelles ce compte rédige."
+          }
+        },
+        "required": [
+          "releases",
+          "writesFor"
         ]
       },
       "Report": {
@@ -34128,12 +34979,12 @@
           "bed": {
             "$ref": "#/components/schemas/BedRequest"
           },
+          "stage": {
+            "$ref": "#/components/schemas/TriageStage"
+          },
           "destination": {
             "type": "string",
             "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
-          },
-          "stage": {
-            "$ref": "#/components/schemas/TriageStage"
           },
           "tag": {
             "type": "string",
@@ -34172,8 +35023,8 @@
           "history",
           "note",
           "updatedAt",
-          "destination",
           "stage",
+          "destination",
           "tag",
           "color",
           "pointId",

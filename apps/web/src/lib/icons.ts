@@ -146,6 +146,8 @@ export const UI_ICONS = {
   paperclip: "M21.4 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48",
   download: "M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4 M7 10l5 5 5-5 M12 15V3",
   file: "M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z M14 2v6h6",
+  /** Porte-voix : ce qui est dit au public (communiqués de presse). */
+  megaphone: "M3 10.5v3a1 1 0 001 1h3l8.5 5v-15l-8.5 5H4a1 1 0 00-1 1z M7.5 14.5l1.2 5.5h2.6l-1-4 M19 9a4.5 4.5 0 010 6",
   hash: "M4 9h16 M4 15h16 M10 3L8 21 M16 3l-2 18",
   voice: "M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 010 7 M19 5a9 9 0 010 14",
   /** Micro ouvert, micro coupé, raccrocher — la salle vocale (ADR 0029). */

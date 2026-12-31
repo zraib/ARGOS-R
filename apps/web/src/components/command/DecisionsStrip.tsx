@@ -5,16 +5,19 @@
 // peut faire avancer (ADR 0042)
 //
 // Un PC FAR demandé pour le COIA, une clôture proposée pour ceux qui la
-// valident, un signalement à trancher. Rien à décider : la bande ne se montre pas.
+// valident, un signalement à trancher, un communiqué dont c'est le tour. Rien à décider : la bande ne se montre pas.
 // ============================================================================
 
+import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { awaitingFar, commandGestures, type CommandWindow } from "@/lib/command";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
+import { releaseHref } from "@/lib/nav";
 import { hasPermission } from "@/lib/permissions";
+import { awaitingMe, since } from "@/lib/releases";
 import { toDecide } from "@/lib/signals";
 import { useArgos, useModules } from "@/lib/store";
 
@@ -26,11 +29,14 @@ interface Decision {
   ref: string;
   icon: string;
   action: string;
-  window: CommandWindow;
+  /** La fenêtre où l'on tranche, ou l'écran où l'on lit d'abord. */
+  window?: CommandWindow;
+  href?: string;
 }
 
 export function useDecisions(): Decision[] {
-  const d = useModules().dispositif;
+  const { dispositif: d, communiques: c } = useModules();
+  const releases = useArgos((s) => s.releasesBoard);
   const incidents = useArgos((s) => s.incidents);
   const board = useArgos((s) => s.signalsBoard);
   const role = useArgos((s) => s.role);
@@ -50,8 +56,12 @@ export function useDecisions(): Decision[] {
     for (const s of toDecide(board, matricule)) {
       out.push({ key: s.id, at: s.at, what: tpl(d.decisions.signal, { name: s.byName }), title: s.title, ref: s.id, icon: UI_ICONS.flag, action: d.signals.decide, window: { kind: "decide", signalId: s.id } });
     }
+    for (const r of awaitingMe(releases)) {
+      const kind = r.stage === "check" ? "check" : r.stage === "approval" ? "approve" : r.stage === "approved" ? "issue" : "edit";
+      out.push({ key: r.id, at: since(r), what: tpl(c.decision[kind], { name: r.steps.at(-1)?.byName ?? r.byName }), title: r.title, ref: r.id, icon: UI_ICONS.megaphone, action: c.read, href: releaseHref(r.id) });
+    }
     return out.sort((a, b) => a.at.localeCompare(b.at));
-  }, [d, incidents, board, role, matricule, permissions]);
+  }, [d, c, incidents, board, releases, role, matricule, permissions]);
 }
 
 export function DecisionsStrip() {
@@ -59,11 +69,14 @@ export function DecisionsStrip() {
   const f = useFormat();
   const open = useArgos((s) => s.openCommand);
   const loadSignals = useArgos((s) => s.loadSignals);
+  const loadReleases = useArgos((s) => s.loadReleases);
   const known = useArgos((s) => s.permissions !== null);
   const decisions = useDecisions();
   useEffect(() => {
-    if (known) void loadSignals();
-  }, [known, loadSignals]);
+    if (!known) return;
+    void loadSignals();
+    void loadReleases();
+  }, [known, loadSignals, loadReleases]);
   if (decisions.length === 0) return null;
   return (
     <section aria-label={d.decisions.title} className="carte overflow-hidden">
@@ -83,9 +96,15 @@ export function DecisionsStrip() {
                 <span className="text-fg-3"> · <span className="font-mono">{x.ref}</span> · {f.when(x.at)}</span>
               </p>
             </div>
-            <button type="button" className="btn-secondaire cible-tactile whitespace-nowrap text-sm max-sm:w-full" onClick={() => open(x.window)}>
-              {x.action}
-            </button>
+            {x.href ? (
+              <Link href={x.href} aria-label={`${x.action} · ${x.title}`} className="btn-secondaire cible-tactile justify-center whitespace-nowrap text-sm max-sm:w-full">
+                {x.action}
+              </Link>
+            ) : (
+              <button type="button" className="btn-secondaire cible-tactile whitespace-nowrap text-sm max-sm:w-full" onClick={() => x.window && open(x.window)}>
+                {x.action}
+              </button>
+            )}
           </li>
         ))}
       </ul>

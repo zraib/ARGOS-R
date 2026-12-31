@@ -198,7 +198,7 @@ export const AR_DICT: Dict = {
     trk_last_seen: "آخر اتصال منذ", trk_never_seen: "لم يُرَ منذ تسجيله",
     trk_sats: "قمر",
     // OPSnet — الشبكة العملياتية (الوحدات والملاجئ)
-    nav_opsnet: "OPSnet", nav_morgue: "المشارح", nav_relatives: "البحث عن قريب", lg_morgues: "المواقع الجنائزية", 
+    nav_opsnet: "OPSnet", nav_morgue: "المشارح", nav_relatives: "البحث عن قريب", nav_releases: "البيانات الصحفية", lg_morgues: "المواقع الجنائزية", 
     ops_tab_overview: "نظرة عامة", ops_tab_shelters: "الملاجئ",
     ops_kpi_units: "وحدات الشبكة", ops_kpi_available: "القوة القابلة للانتشار",
     ops_kpi_shelters: "الملاجئ المفتوحة", 

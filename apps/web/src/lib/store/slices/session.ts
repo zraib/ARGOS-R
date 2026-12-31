@@ -252,7 +252,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       triageStatus: "idle",
       icsBoard: null,
       icsStatus: "idle",
-      signalsBoard: null, pointsBoard: null,
+      signalsBoard: null, pointsBoard: null, releasesBoard: null, releasesFailed: false,
       commandWindow: null,
       alertChange: null,
     });
@@ -275,7 +275,7 @@ export const createSessionSlice: StateCreator<ArgosState, [], [], SessionSlice> 
       token, role, mustChooseRole: false, permissions: null,
       orsecBoard: null, orsecStatus: "idle", damageBoard: null, damageStatus: "idle",
       plansRegister: null, plansStatus: "idle", triageBoard: null, triageStatus: "idle",
-      icsBoard: null, icsStatus: "idle", signalsBoard: null, pointsBoard: null, commandWindow: null,
+      icsBoard: null, icsStatus: "idle", signalsBoard: null, pointsBoard: null, releasesBoard: null, releasesFailed: false, commandWindow: null,
     });
     // Les canaux et les fils sont ceux de la fonction quittée.
     get().resetComms();

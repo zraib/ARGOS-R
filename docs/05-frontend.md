@@ -200,6 +200,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/rapports` | points d'opération du PC FAR (synthèse au COIA, point aux autorités civiles), comptes rendus de situation, entités en retard ; la cloche ouvre `?point=` ou `?cr=` (ADR 0047) |
 | `/operations/proches` | recherche d'un proche : demandes des familles, pistes trouvées dans les abris, les hôpitaux, les disparus et les morgues, appels ; la cloche ouvre `?demande=` (ADR 0051) |
 | `/operations/communication` | centre de communication, sur toute l'interface (ADR 0052) : les canaux à gauche, le plan des transmissions ou le fil au centre, le dossier du canal à droite ; canal ouvert dans l'adresse (`?canal=…`) ; canaux privés, partage vers le canal commun, suppression, appels |
+| `/operations/communiques` | communiqués de presse (ADR 0055) : la liste, ce qui attend le lecteur en tête, le texte ouvert avec son circuit et les gestes du moment ; la cloche, la mosaïque et la fiche d'incident ouvrent `?cp=` |
 | **Simulation** | |
 | `/simulation` | les simulateurs |
 | `/simulation/nrbc` · `/feux` · `/crues` · `/trafic-aerien` | simulateurs joués sur la carte (panache, front de feu, crue, aéronefs) |

@@ -9504,6 +9504,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/RelativeNotice"
       },
       {
+        "$ref": "#/components/schemas/ReleaseNotice"
+      },
+      {
         "$ref": "#/components/schemas/ChannelInviteNotice"
       }
     ]
@@ -10291,6 +10294,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "relatives:delete",
       "relatives:update",
       "relatives:view",
+      "releases:archive",
+      "releases:create",
+      "releases:delete",
+      "releases:update",
+      "releases:view",
       "reports:archive",
       "reports:create",
       "reports:delete",
@@ -11553,14 +11561,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt": {
         "type": "string"
       },
+      "stage": {
+        "$ref": "#/components/schemas/RequestStage"
+      },
       "caller": {
         "$ref": "#/components/schemas/Caller"
       },
       "sought": {
         "$ref": "#/components/schemas/Sought"
-      },
-      "stage": {
-        "$ref": "#/components/schemas/RequestStage"
       },
       "calls": {
         "type": "array",
@@ -11603,9 +11611,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "by",
       "byName",
       "updatedAt",
+      "stage",
       "caller",
       "sought",
-      "stage",
       "calls"
     ]
   },
@@ -11634,6 +11642,267 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "requests",
       "opensFor",
       "canKeep"
+    ]
+  },
+  "ReleaseDesk": {
+    "description": "Qui vérifie pour les militaires : le PC FAR de l'opération, ou le COIA tant qu'aucun n'est en place.",
+    "type": "string",
+    "enum": [
+      "coia",
+      "far"
+    ]
+  },
+  "ReleaseNotice": {
+    "description": "Un communiqué de presse : c'est votre tour, il vous revient, ou il est diffusé (ADR 0055).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "release"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "approval",
+          "approved",
+          "check",
+          "out",
+          "returned"
+        ]
+      },
+      "releaseId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string",
+        "description": "Le titre du communiqué."
+      },
+      "byName": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "Le motif d'un renvoi."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "releaseId",
+      "incidentId",
+      "titre",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "ReleaseStep": {
+    "type": "object",
+    "properties": {
+      "step": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "checked",
+          "dropped",
+          "out",
+          "recalled",
+          "returned",
+          "sent"
+        ]
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "byRole": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "note": {
+        "type": "string",
+        "description": "Le motif d'un renvoi ou d'un abandon."
+      }
+    },
+    "required": [
+      "step",
+      "by",
+      "byName",
+      "byRole",
+      "at"
+    ]
+  },
+  "ReleaseView": {
+    "description": "Un communiqué tel que l'écran le reçoit.",
+    "type": "object",
+    "properties": {
+      "may": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "approve",
+            "check",
+            "correct",
+            "drop",
+            "edit",
+            "issue",
+            "recall",
+            "return",
+            "send"
+          ]
+        },
+        "description": "Ce que ce compte peut en faire maintenant."
+      },
+      "awaitsMe": {
+        "type": "boolean",
+        "description": "Il attend ce compte, ou ses pairs : le vérifier, l'approuver, le reprendre après un renvoi, le diffuser."
+      },
+      "desk": {
+        "$ref": "#/components/schemas/ReleaseDesk"
+      },
+      "hiddenName": {
+        "type": "string",
+        "description": "Pour un lecteur militaire : le moyen que ce texte nomme et que les autorités civiles ne voient pas."
+      },
+      "number": {
+        "type": "number"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "version": {
+        "type": "number",
+        "description": "Augmente à chaque modification : on approuve le texte qu'on a lu, pas le suivant."
+      },
+      "title": {
+        "type": "string"
+      },
+      "byRole": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      },
+      "stage": {
+        "type": "string",
+        "enum": [
+          "approval",
+          "approved",
+          "check",
+          "draft",
+          "dropped",
+          "out"
+        ]
+      },
+      "askCheck": {
+        "type": "boolean",
+        "description": "La Cellule communication veut que les militaires lisent, même si IRIS n'y trouve rien."
+      },
+      "checkFor": {
+        "type": "string",
+        "enum": [
+          "asked",
+          "military"
+        ],
+        "description": "Pourquoi ce texte passe, ou est passé, par les militaires ; absent, il va droit au Wali."
+      },
+      "corrects": {
+        "type": "string",
+        "description": "Le communiqué diffusé que celui-ci rectifie."
+      },
+      "outlets": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "agency",
+            "broadcast",
+            "local",
+            "online"
+          ]
+        }
+      },
+      "editedAt": {
+        "type": "string"
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ReleaseStep"
+        }
+      }
+    },
+    "required": [
+      "may",
+      "awaitsMe",
+      "desk",
+      "number",
+      "id",
+      "at",
+      "incidentId",
+      "by",
+      "byName",
+      "version",
+      "title",
+      "byRole",
+      "text",
+      "stage",
+      "askCheck",
+      "editedAt",
+      "steps"
+    ]
+  },
+  "ReleasesBoardView": {
+    "type": "object",
+    "properties": {
+      "releases": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ReleaseView"
+        },
+        "description": "Du plus récent au plus ancien."
+      },
+      "writesFor": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les opérations pour lesquelles ce compte rédige."
+      }
+    },
+    "required": [
+      "releases",
+      "writesFor"
     ]
   },
   "Report": {
@@ -15181,12 +15450,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "bed": {
         "$ref": "#/components/schemas/BedRequest"
       },
+      "stage": {
+        "$ref": "#/components/schemas/TriageStage"
+      },
       "destination": {
         "type": "string",
         "description": "Où elle est évacuée ou admise ; vide tant qu'elle est sur site."
-      },
-      "stage": {
-        "$ref": "#/components/schemas/TriageStage"
       },
       "tag": {
         "type": "string",
@@ -15225,8 +15494,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "history",
       "note",
       "updatedAt",
-      "destination",
       "stage",
+      "destination",
       "tag",
       "color",
       "pointId",
