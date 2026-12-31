@@ -553,7 +553,7 @@ export interface ModulesDict {
     assignment: string;
     assignment_hint: string;
     assignment_none: string;
-    assignment_id_ph: string;
+    assignment_empty: string;
     region: string;
     region_none: string;
     region_hint: string;

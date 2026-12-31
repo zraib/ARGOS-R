@@ -45,7 +45,7 @@ const samePoint = (a: [number, number] | null, b: [number, number] | null | unde
 type MobileType = "truck" | "field" | "temporary";
 const MOBILE_TYPES: readonly MobileType[] = ["truck", "field", "temporary"];
 
-export function DeployMobileModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+export function DeployMobileModal({ onClose, onDone, onCreated }: { onClose: () => void; onDone: () => void; onCreated?: (id: string) => void }) {
   const m = useModules();
   const mo = m.morgue;
   const k = m.console;
@@ -138,6 +138,7 @@ export function DeployMobileModal({ onClose, onDone }: { onClose: () => void; on
       }
       showToast(mo.deployed);
       await reloadMorgues();
+      if (res.data?.id) onCreated?.(res.data.id);
       onDone();
     } catch {
       setError(m.capacite.fieldHosp.err_network);

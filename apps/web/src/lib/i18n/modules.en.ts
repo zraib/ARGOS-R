@@ -160,7 +160,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
     assignment: "Assignment",
     assignment_hint: "A manager only operates the entity assigned to them. The API rejects any action outside that scope.",
     assignment_none: "— Select —",
-    assignment_id_ph: "Entity identifier",
+    assignment_empty: "None yet: create one",
     region: "Administrative region", region_none: "— Select a region —",
     region_hint: "The Wali, the garrison commander and the cells of the operational CP answer for a region: they see all its operations. A region has one Wali and one garrison commander; its operational CP has as many accounts as it needs.",
     civil_no_grade: "Civil authority: no military rank.",

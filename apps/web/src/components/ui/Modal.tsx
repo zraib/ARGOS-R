@@ -199,8 +199,10 @@ export function Modal({ open, title, onClose, size = "lg", children }: ModalProp
             à côté d'un axe `auto` devient `auto` lui aussi, et tout enfant trop
             large ouvrait un défilement horizontal au lieu d'être contenu.
             `overscroll-contain` empêche l'entraînement de la page derrière la
-            modale sur mobile. */}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 pt-3 sm:px-6 sm:pb-6 sm:pt-0">
+            modale sur mobile. `relative` : sans lui, un champ masqué
+            (`sr-only`, donc positionné) se rattacherait au cadre, et le viser
+            ferait défiler le cadre lui-même, contenu compris, hors de vue. */}
+        <div className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pb-4 pt-3 sm:px-6 sm:pb-6 sm:pt-0">
           {children}
         </div>
       </div>

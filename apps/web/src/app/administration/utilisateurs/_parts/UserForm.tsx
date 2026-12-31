@@ -26,6 +26,7 @@ import { RolePicker } from "@/components/roles/RolePicker";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
 import { AddHospitalModal, AddShelterModal, AddUnitModal } from "@/components/org/AddEntityModals";
 import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
+import { DeployMobileModal } from "@/components/morgue/DeployMobileModal";
 import type { ApiUser } from "@/app/administration/utilisateurs/_parts/shared";
 import { FIELD, FIELD_CODE, FieldError, HINT, LABEL, Notice } from "@/app/administration/_parts/AdminUI";
 import { messageEchec } from "@/app/administration/_parts/appels";
@@ -142,6 +143,8 @@ export function UserForm({
   const neededKinds = requiredAssignments(roles);
   const regionNeeded = mandatoryScopeKeysOf(roles).includes("region");
   const civil = isCivil(roles);
+  // Un compte qui tient une morgue mobile la déploie ; les autres ajoutent un site fixe.
+  const morgueMobile = roles.includes("resp_mobile_morgue") && !roles.includes("resp_morgue");
   const fonctions = fonctionsOf(roles);
   // Un poste qu'on déploie sur une opération n'a pas de portée à saisir ici :
   // on dit où elle se donne, sinon le compte paraît vide à sa première connexion.
@@ -497,7 +500,7 @@ export function UserForm({
               {neededKinds.map((kind, i) => {
                 const opts = entityOptions(kind);
                 const value = assignments[kind] ?? "";
-                const creation = creations[kind];
+                const creation = kind === "morgue" && morgueMobile ? m.console.morgues.deploy_mobile : creations[kind];
                 // Le premier champ porte l'identifiant visé par le renvoi d'erreur.
                 const id = i === 0 ? fid("assignments") : fid(`affectation-${kind}`);
                 const vide = !!errors.assignments && !value.trim();
@@ -519,17 +522,12 @@ export function UserForm({
                           ))}
                         </select>
                       ) : (
-                        // Aucune entité de cette nature connue : l'identifiant se saisit,
-                        // ou l'entité se crée à côté.
-                        <input
-                          id={id}
-                          className={`${FIELD_CODE} min-w-[12rem] flex-1`}
-                          placeholder={m.users.assignment_id_ph}
-                          value={value}
-                          onChange={(e) => setAssignment(kind, e.target.value)}
-                          spellCheck={false}
-                          aria-invalid={vide}
-                        />
+                        // Aucune entité de cette nature : elle se crée à côté, puis
+                        // se choisit ici. Saisir un identifiant n'ouvrait rien, le
+                        // serveur refuse une entité qui n'existe pas.
+                        <select id={id} className={`${FIELD} min-w-[12rem] flex-1`} disabled aria-invalid={vide}>
+                          <option>{m.users.assignment_empty}</option>
+                        </select>
                       )}
                       {creation && (
                         // L'entité n'existe pas encore : sa modale s'ouvre ICI, et
@@ -605,7 +603,8 @@ export function UserForm({
       <AddHospitalModal open={creating === "hospital"} onClose={() => setCreating(null)} onCreated={(id) => setAssignment("hospital", id)} />
       <DeployFieldHospitalModal open={creating === "field_hospital"} onClose={() => setCreating(null)} onDeployed={({ id }) => id && setAssignment("field_hospital", id)} />
       <AddShelterModal open={creating === "shelter"} onClose={() => setCreating(null)} onCreated={(id) => setAssignment("shelter", id)} />
-      {creating === "morgue" && <AddMorgueModal onClose={() => setCreating(null)} onDone={() => setCreating(null)} onCreated={(id) => setAssignment("morgue", id)} />}
+      {creating === "morgue" && morgueMobile && <DeployMobileModal onClose={() => setCreating(null)} onDone={() => setCreating(null)} onCreated={(id) => setAssignment("morgue", id)} />}
+      {creating === "morgue" && !morgueMobile && <AddMorgueModal onClose={() => setCreating(null)} onDone={() => setCreating(null)} onCreated={(id) => setAssignment("morgue", id)} />}
     </>
   );
 }

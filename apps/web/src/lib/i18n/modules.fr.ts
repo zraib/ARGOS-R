@@ -160,7 +160,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     assignment: "Rattachement",
     assignment_hint: "Un responsable ne pilote que l'entité qui lui est affectée. L'API refuse toute action en dehors de ce périmètre.",
     assignment_none: "— Sélectionner —",
-    assignment_id_ph: "Identifiant de l'entité",
+    assignment_empty: "Aucune pour l'instant : à créer",
     region: "Région administrative", region_none: "— Sélectionner une région —",
     region_hint: "Le Wali, le commandant de la place d'armes et les cellules du PC opérationnel répondent d'une région : ils en voient toutes les opérations. Une région n'a qu'un Wali et qu'une place d'armes ; son PC opérationnel compte autant de comptes que nécessaire.",
     civil_no_grade: "Autorité civile : pas de grade militaire.",
