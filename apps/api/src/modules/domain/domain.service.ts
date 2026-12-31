@@ -38,7 +38,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 // importateurs existants (contrôleurs, autres modules).
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
+import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MilitaryLosses, MorgueType } from "@/modules/domain/domain.types";
 import { checkPost, POST_LABELS, type PostLookup } from "@/modules/domain/post.rules";
 import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
@@ -75,6 +75,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v18 — pertes militaires du séisme, autorité qui a signé les identités (ADR 0050).
  * v16 — le dispositif militaire du séisme et des crues, une demande en attente
  *       à Chefchaouen (`command`, ADR 0042).
  * v15 — une unité des Forces auxiliaires (U15) ; le camp de toile AB-06 est
@@ -93,7 +94,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 17;
+export const DOMAIN_SEED_VERSION = 18;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -1238,6 +1239,12 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       inc.declaredCasualties = { dead: patch.casualties.dead, injured: patch.casualties.injured, missing: patch.casualties.missing };
       this.reconcileCasualties(inc);
     }
+    // Même règle pour les pertes militaires, comptées à part.
+    if (patch.militaryLosses) {
+      const { dead, injured, missing } = patch.militaryLosses;
+      inc.declaredMilitary = { dead, injured, missing };
+      this.reconcileCasualties(inc);
+    }
     this.persist();
     return inc;
   }
@@ -2059,8 +2066,8 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       cni: input.cni?.trim() || undefined,
       age: input.age,
       deathAt: input.deathAt || undefined,
-      // L'hôpital connaît son patient : l'identité qu'il donne est confirmée.
-      status: identite ? "identified" : "unidentified",
+      // L'hôpital donne le nom de son patient ; la morgue le valide, une autorité le signe (réponse 72).
+      status: identite ? "in_progress" : "unidentified",
       samples: [],
       identifiedAs: identite || undefined,
       origin: { kind: "hospital", id: hospital.id, label: hospital.nom },
@@ -2134,15 +2141,33 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
    */
   private reconcileCasualties(inc: Incident): void {
     touched(inc);
-    const c = inc.casualties ?? { dead: 0, injured: 0, missing: 0 };
-    const base = (inc.declaredCasualties ??= { dead: c.dead, injured: c.injured, missing: c.missing });
-    const nommes = (k: VictimKind) => this.victims.filter((v) => v.incidentId === inc.id && v.kind === k).length;
-    inc.casualties = { ...c, dead: Math.max(base.dead, nommes("dead")), injured: Math.max(base.injured, nommes("injured")), missing: Math.max(base.missing, nommes("missing")) };
+    const named = this.victims.filter((v) => v.incidentId === inc.id);
+    const civils = named.filter((v) => !v.military);
+    const soldiers = named.filter((v) => v.military);
+    const floor = (base: MilitaryLosses, list: IncidentVictim[]): MilitaryLosses => {
+      const n = (k: VictimKind) => Math.max(base[k], list.filter((v) => v.kind === k).length);
+      return { dead: n("dead"), injured: n("injured"), missing: n("missing") };
+    };
+    // Un militaire nommé sur un incident sans bilan n'en fait pas un bilan à zéro : personne n'a dit « aucune victime ».
+    if (inc.casualties || civils.length > 0) {
+      const c = inc.casualties ?? { dead: 0, injured: 0, missing: 0 };
+      const base = (inc.declaredCasualties ??= { dead: c.dead, injured: c.injured, missing: c.missing });
+      inc.casualties = { ...c, ...floor(base, civils) };
+    }
+    if (inc.declaredMilitary || soldiers.length > 0) {
+      const base = (inc.declaredMilitary ??= { dead: 0, injured: 0, missing: 0 });
+      inc.militaryLosses = floor(base, soldiers);
+    }
+  }
+
+  /** Les dossiers mortuaires de militaires : ceux dont la victime l'est. Un compte civil ne les lit que dans SA morgue. */
+  militaryRecordIds(): ReadonlySet<string> {
+    return new Set(this.victims.flatMap((v) => (v.military && v.recordId ? [v.recordId] : [])));
   }
 
   addVictim(
     incidentId: string,
-    input: PersonIdentity & { kind: VictimKind; note?: string; deathAt?: string; hospitalId?: string; lastSeen?: string },
+    input: PersonIdentity & { kind: VictimKind; military?: boolean; note?: string; deathAt?: string; hospitalId?: string; lastSeen?: string },
     by: string,
   ): IncidentVictim | undefined {
     const inc = this.incidents.find((i) => i.id === incidentId);
@@ -2152,6 +2177,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       id: this.nextVictimId(),
       incidentId,
       kind: input.kind,
+      ...(input.military ? { military: true as const } : {}),
       lastName: input.lastName?.trim() || undefined,
       firstName: input.firstName?.trim() || undefined,
       cni: input.cni?.trim() || undefined,
@@ -2174,16 +2200,19 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   updateVictim(
     incidentId: string,
     vid: string,
-    patch: Partial<PersonIdentity & { kind: VictimKind; note: string; deathAt: string; hospitalId: string; lastSeen: string }>,
+    changes: Partial<PersonIdentity & { kind: VictimKind; military: boolean; note: string; deathAt: string; hospitalId: string; lastSeen: string }>,
     by: string,
   ): { victim?: IncidentVictim; error?: string; missing?: boolean } {
     const v = this.victims.find((x) => x.id === vid && x.incidentId === incidentId);
     const inc = this.incidents.find((i) => i.id === incidentId);
     if (!v || !inc) return { missing: true };
+    const { military, ...patch } = changes;
     if (patch.kind && patch.kind !== v.kind && v.recordId) return { error: `${v.id} est affecté à une morgue : sa nature ne change plus.` };
     for (const [k, val] of Object.entries(patch)) {
       if (val !== undefined) (v as unknown as Record<string, unknown>)[k] = typeof val === "string" ? val.trim() || undefined : val;
     }
+    if (military) v.military = true;
+    else if (military === false) delete v.military;
     v.updatedAt = new Date().toISOString();
     v.by = by;
     // La préliminaire suit jusqu'à la morgue tant qu'elle n'a pas confirmé.
@@ -2357,6 +2386,10 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     if (nom && patch.identifiedAs === undefined && (patch.lastName !== undefined || patch.firstName !== undefined)) patch = { ...patch, identifiedAs: nom };
     const error = checkRecordUpdate(rec, patch, { mobile: this.findMorgue(mid)?.kind === "mobile" });
     if (error) return { error };
+    // Une validation est datée et porte le nom de qui la fait, même si l'écran ne les envoie pas.
+    if (patch.status === "identified" && rec.status !== "identified") {
+      patch = { ...patch, identifiedBy: patch.identifiedBy?.trim() || rec.identifiedBy || by, identifiedAt: patch.identifiedAt || rec.identifiedAt || new Date().toISOString() };
+    }
     // Traçabilité : ce qui change vraiment, avant → après, signé. Une clé
     // fournie à l'identique ne fait pas une modification ; un patch qui ne
     // change rien ne laisse aucune trace — et ne change pas `updatedAt`.

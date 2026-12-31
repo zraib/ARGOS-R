@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromLocalInput, isAnonymous, missingFields, namedAs, personName, toLocalInput, victimsOf, whenShort } from "@/lib/victims";
+import { fromLocalInput, isAnonymous, missingFields, namedAs, personName, toLocalInput, victimBody, victimDraftOf, victimPatch, victimsOf, whenShort } from "@/lib/victims";
 import type { IncidentVictim, MortuaryRecord } from "@/lib/types";
 
 const v = (id: string, extra: Partial<IncidentVictim> = {}): IncidentVictim => ({
@@ -48,5 +48,31 @@ describe("nom réservé (ADR 0044)", () => {
   it("un corps que personne n'a identifié reste non identifié", () => {
     expect(namedAs({ namesHidden: true, status: "unidentified" }, words)).toBe("Non identifiée");
     expect(namedAs({ namesHidden: true, status: "in_progress" }, words)).toBe("Nom réservé");
+  });
+});
+
+describe("une personne du bilan — ce qui part au serveur", () => {
+  it("une fiche relue telle quelle n'envoie rien", () => {
+    const connue = v("VIC-1", { lastName: "Alaoui", sex: "m", age: 40, deathAt: "2026-09-15T06:10:00.000Z", note: "Près du pont" });
+    expect(victimPatch(connue, victimDraftOf(connue, connue.kind))).toEqual({});
+  });
+
+  it("seul ce qui change part ; un champ vidé part vide", () => {
+    const connue = v("VIC-1", { kind: "injured", lastName: "Alaoui", hospitalId: "H2" });
+    expect(victimPatch(connue, { ...victimDraftOf(connue, "injured"), firstName: "Karim", hospitalId: "" })).toEqual({ firstName: "Karim", hospitalId: "" });
+  });
+
+  it("un blessé qui décède change de situation : son hôpital s'efface, l'heure du décès s'ajoute", () => {
+    const blesse = v("VIC-1", { kind: "injured", hospitalId: "H2" });
+    const patch = victimPatch(blesse, { ...victimDraftOf(blesse, "injured"), kind: "dead", deathAt: "2026-09-15T08:00" });
+    expect(patch).toMatchObject({ kind: "dead", hospitalId: "" });
+    expect(patch.deathAt).toBeTruthy();
+  });
+
+  it("militaire : dit seulement quand il l'est, et corrigé dans les deux sens", () => {
+    expect(victimBody(victimDraftOf(undefined, "dead"))).not.toHaveProperty("military");
+    expect(victimBody({ ...victimDraftOf(undefined, "dead"), military: true }).military).toBe(true);
+    const soldat = v("VIC-1", { military: true });
+    expect(victimPatch(soldat, { ...victimDraftOf(soldat, "dead"), military: false })).toEqual({ military: false });
   });
 });

@@ -107,6 +107,21 @@ export function sumTolls(incidents: { type: string; casualties?: DeclaredCasualt
   return incidents.reduce((s, i) => addTolls(s, tollOf(i.type, i.casualties)), { ...EMPTY });
 }
 
+/** Les pertes militaires d'une opération : jamais additionnées au bilan (réponse 70, ADR 0050). */
+export interface Losses {
+  dead: number;
+  injured: number;
+  missing: number;
+}
+
+/**
+ * Les pertes militaires d'une liste d'incidents, ou `null` si aucune n'en porte :
+ * un compte civil n'en reçoit jamais, et un zéro lui apprendrait qu'on les compte.
+ */
+export function sumLosses(incidents: readonly { militaryLosses?: Losses }[]): Losses | null {
+  return incidents.reduce<Losses | null>((s, { militaryLosses: l }) => (l ? { dead: (s?.dead ?? 0) + l.dead, injured: (s?.injured ?? 0) + l.injured, missing: (s?.missing ?? 0) + l.missing } : s), null);
+}
+
 /** Une nature du bilan, par la clé de son libellé. */
 export type TollKey = "dead" | "contaminated" | "infected" | "injured" | "missing";
 

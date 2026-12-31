@@ -274,6 +274,8 @@ export const SEED_INCIDENTS: Incident[] = [
     y: 286,
     ll: [-8.44, 31.06],
     casualties: { dead: 34, injured: 187, missing: 12 },
+    militaryLosses: { dead: 1, injured: 4, missing: 0 },
+    declaredMilitary: { dead: 1, injured: 4, missing: 0 },
     responders: { units: ["U2", "U3"], hospitals: ["H4", "H1"] },
     subIncidents: [
       { id: "SUB-1", type: "building_collapse", sev: "high", note: "École communale — deux niveaux effondrés", time: "07:05" },
@@ -518,17 +520,17 @@ export const MORGUE_SEEDS: readonly MorgueSite[] = [
  * crues de l'Ourika (INC-2617), avec des dates qui suivent les leurs.
  */
 export const MORTUARY_RECORD_SEEDS: MortuaryRecord[] = [
-  { id: "DVI-1", mid: "M3", reference: "AH-2026-001", incidentId: "INC-2616", foundAt: "Douar Tinzert", sex: "m", ageRange: "40-55", status: "identified", samples: ["dental", "fingerprint"], identifiedAs: "M. Brahim Ait Oussaid", admittedAt: later(SEISME_AT, 38), updatedAt: later(SEISME_AT, 26 * 60) },
+  { id: "DVI-1", mid: "M3", reference: "AH-2026-001", incidentId: "INC-2616", foundAt: "Douar Tinzert", sex: "m", ageRange: "40-55", status: "identified", samples: ["dental", "fingerprint"], identifiedAs: "M. Brahim Ait Oussaid", idAuthority: "prosecutor", idAuthorityRef: "Procureur du Roi, Marrakech", admittedAt: later(SEISME_AT, 38), updatedAt: later(SEISME_AT, 26 * 60) },
   { id: "DVI-2", mid: "M3", reference: "AH-2026-002", incidentId: "INC-2616", foundAt: "Douar Tinzert", sex: "f", ageRange: "20-35", status: "in_progress", samples: ["dna"], admittedAt: later(SEISME_AT, 53), updatedAt: later(SEISME_AT, 11 * 60) },
   { id: "DVI-3", mid: "M3", reference: "AH-2026-003", incidentId: "INC-2616", foundAt: "Piste RP2010", sex: "unknown", status: "unidentified", samples: [], admittedAt: later(SEISME_AT, 4 * 60 + 23), updatedAt: later(SEISME_AT, 4 * 60 + 23) },
   { id: "DVI-6", mid: "MM1", reference: "MM1-2026-001", incidentId: "INC-2616", foundAt: "Douar Tnirt", sex: "f", ageRange: "60-75", status: "unidentified", samples: ["fingerprint"], admittedAt: later(SEISME_AT, 11 * 60), updatedAt: later(SEISME_AT, 11 * 60) },
   { id: "DVI-7", mid: "MM1", reference: "MM1-2026-002", incidentId: "INC-2616", foundAt: "Douar Tnirt", sex: "m", ageRange: "30-45", status: "in_progress", samples: ["dna", "fingerprint"], admittedAt: later(SEISME_AT, 12 * 60), updatedAt: later(SEISME_AT, 14 * 60) },
-  { id: "DVI-4", mid: "M2", reference: "MK-2026-014", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "m", ageRange: "10-18", status: "released", samples: ["dna", "dental"], identifiedAs: "Youssef El Alaoui", releasedTo: "Famille El Alaoui (père)", admittedAt: later(CRUES_AT, 90), updatedAt: later(CRUES_AT, 40 * 60) },
-  { id: "DVI-5", mid: "M2", reference: "MK-2026-015", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "f", ageRange: "55-70", status: "identified", samples: ["fingerprint"], identifiedAs: "Mme Fatima Benhima", admittedAt: later(CRUES_AT, 120), updatedAt: later(CRUES_AT, 38 * 60) },
+  { id: "DVI-4", mid: "M2", reference: "MK-2026-014", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "m", ageRange: "10-18", status: "released", samples: ["dna", "dental"], identifiedAs: "Youssef El Alaoui", idAuthority: "forensic_police", idAuthorityRef: "Police technique et scientifique, Marrakech", releasedTo: "Famille El Alaoui (père)", admittedAt: later(CRUES_AT, 90), updatedAt: later(CRUES_AT, 40 * 60) },
+  { id: "DVI-5", mid: "M2", reference: "MK-2026-015", incidentId: "INC-2617", foundAt: "Oued Ourika", sex: "f", ageRange: "55-70", status: "identified", samples: ["fingerprint"], identifiedAs: "Mme Fatima Benhima", idAuthority: "prosecutor", idAuthorityRef: "Procureur du Roi, Marrakech", admittedAt: later(CRUES_AT, 120), updatedAt: later(CRUES_AT, 38 * 60) },
 ];
 
-/** Champs d'un dossier DVI semé qui ont changé depuis V-4 (incident désigné, dates) : ignorés pour reconnaître une graine. */
-export const MORTUARY_SEED_DRIFT = ["incidentId", "admittedAt", "updatedAt"] as const;
+/** Champs d'un dossier DVI semé qui ont changé depuis V-4 (incident désigné, dates, autorité) : ignorés pour reconnaître une graine. */
+export const MORTUARY_SEED_DRIFT = ["incidentId", "admittedAt", "updatedAt", "idAuthority", "idAuthorityRef"] as const;
 
 export const FEED_SEEDS: FeedItem[] = [
   { time: "07:12", at: later(SEISME_AT, 30), incidentId: "INC-2616", c: "bg-danger-500", txt: "Réplique M4.2 enregistrée — Al Haouz" },

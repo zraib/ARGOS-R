@@ -228,7 +228,10 @@ export class ResourcesController {
   @ApiOperation({ summary: "Sites mortuaires" })
   morgues(@CurrentUser() user: AuthUser) {
     const reader = this.means.readerOf(user);
-    return this.domain.listMorgues().filter((m) => reader.sees("morgue", m.id));
+    return this.domain
+      .listMorgues()
+      .filter((m) => reader.sees("morgue", m.id))
+      .map((m) => ({ ...m, validates: this.means.validatesBodies(user, m.id) }));
   }
 
   @Patch("morgues/:id")
@@ -266,7 +269,7 @@ export class ResourcesController {
   })
   mortuaryRecords(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     if (!this.domain.findMorgue(id) || !this.means.readerOf(user).sees("morgue", id)) throw new NotFoundException(`Site mortuaire introuvable : ${id}`);
-    return this.domain.listMortuaryRecords(id).map((r) => this.recordFor(r, user));
+    return this.recordsFor(this.domain.listMortuaryRecords(id), user);
   }
 
   @Post("morgues/:id/records")
@@ -284,8 +287,14 @@ export class ResourcesController {
   @ApiReturns("MortuaryRecord")
   @RequirePermission("morgue:update")
   @RequireScope("morgue")
-  @ApiOperation({ summary: "Faire évoluer un dossier d'identification — dans SON site uniquement, mot de passe exigé (step-up)" })
-  @ApiResponse({ status: 403, description: "Mot de passe absent ou incorrect : le geste n'est pas signé." })
+  @ApiOperation({
+    summary: "Faire évoluer un dossier d'identification — dans SON site uniquement, mot de passe exigé (step-up)",
+    description:
+      "Valider l'identité et remettre le corps reviennent au responsable de la morgue fixe, qui note l'autorité signataire (procureur, police technique). " +
+      "Une morgue mobile reçoit, prélève et transfère.",
+  })
+  @ApiResponse({ status: 403, description: "Mot de passe absent ou incorrect, ou validation par un compte qui n'est pas le responsable de la morgue." })
+  @ApiResponse({ status: 409, description: "Règle du parcours d'identification : identité, autorité signataire ou destinataire manquant, morgue mobile, dossier clos." })
   updateMortuaryRecord(@Param("id") id: string, @Param("rid") rid: string, @Body() dto: UpdateMortuaryRecordDto, @CurrentUser() user: AuthUser) {
     // Identifier, corriger ou restituer engage la responsabilité de qui le
     // fait : le geste est signé par le mot de passe du compte, ici, côté
@@ -296,6 +305,10 @@ export class ResourcesController {
       throw new ForbiddenException("Ce dossier porte un nom que votre fonction ne lit pas : le responsable du site le tient.");
     }
     const { password, ...patch } = dto;
+    const settles = (patch.status === "identified" || patch.status === "released") && patch.status !== current?.status;
+    if (current && settles && !this.means.validatesBodies(user, id)) {
+      throw new ForbiddenException("Le responsable de la morgue valide l'identité et remet le corps : complétez le dossier, il le signera.");
+    }
     if (!this.users.verifyPassword(user.username, password)) throw new ForbiddenException("Mot de passe incorrect : la modification du dossier n'est pas signée.");
     const res = this.domain.updateMortuaryRecord(id, rid, patch, user.username);
     if (res.missing) throw new NotFoundException(`Dossier introuvable dans ${id} : ${rid}`);
@@ -314,7 +327,7 @@ export class ResourcesController {
   @ApiQuery({ name: "incidentId", required: false })
   mortuaryRegistry(@CurrentUser() user: AuthUser, @Query("incidentId") incidentId?: string) {
     const reader = this.means.readerOf(user);
-    return this.domain.listMortuaryRegistry(incidentId || undefined).filter((r) => reader.sees("morgue", r.mid)).map((r) => this.recordFor(r, user));
+    return this.recordsFor(this.domain.listMortuaryRegistry(incidentId || undefined).filter((r) => reader.sees("morgue", r.mid)), user);
   }
 
   @Post("morgues")
@@ -400,8 +413,14 @@ export class ResourcesController {
   /** L'établissement auquel une morgue est rattachée : son directeur lit les noms de la sienne. */
   private readonly hospitalOf = (mid: string): string | undefined => this.domain.findMorgue(mid)?.hospitalId;
 
-  private recordFor(r: MortuaryRecord, user: AuthUser): MortuaryRecord {
-    return recordFor(r, user, this.hospitalOf);
+  /**
+   * Les dossiers tels que ce compte les lit. Un civil ne compte pas les pertes
+   * militaires : le corps d'un militaire ne lui paraît que dans SA morgue, parce
+   * qu'il y est.
+   */
+  private recordsFor(rows: MortuaryRecord[], user: AuthUser): MortuaryRecord[] {
+    const hidden = this.means.readerOf(user).civil ? this.domain.militaryRecordIds() : new Set<string>();
+    return rows.filter((r) => !hidden.has(r.id) || r.mid === user.scope?.morgue).map((r) => recordFor(r, user, this.hospitalOf));
   }
 
   private assertMayRecall(id: string, user: AuthUser): void {

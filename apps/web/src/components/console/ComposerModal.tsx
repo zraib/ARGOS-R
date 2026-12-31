@@ -31,7 +31,7 @@ export function ComposerModal({
   danger = false,
   busy = false,
   error,
-  checks,
+  checks = [],
   blocked = false,
   preview,
   previewHint,
@@ -43,8 +43,9 @@ export function ComposerModal({
   /** Le domaine de la fiche, en petites capitales (« Nouvelle unité · réseau d'action »). */
   eyebrow: string;
   onClose: () => void;
-  onSubmit: () => void;
-  submitLabel: string;
+  /** Absent : la fenêtre se lit, elle n'enregistre rien (seul « Fermer » reste). */
+  onSubmit?: () => void;
+  submitLabel?: string;
   submitIcon?: string;
   cancelLabel?: string;
   /** Un geste qui retire ou refuse : le bouton le dit par sa couleur. */
@@ -52,7 +53,7 @@ export function ComposerModal({
   /** Envoi en cours : la fenêtre ne se ferme plus, le bouton attend. */
   busy?: boolean;
   error?: string | null;
-  checks: readonly PreflightItem[];
+  checks?: readonly PreflightItem[];
   /** Bloqué pour une raison que la liste ne porte pas (rien n'a changé…). */
   blocked?: boolean;
   /** Ce qu'on enregistre, tel qu'on le relira. */
@@ -74,7 +75,7 @@ export function ComposerModal({
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (ready && !busy) onSubmit();
+          if (ready && !busy) onSubmit?.();
         }}
       >
         <Composer
@@ -82,7 +83,7 @@ export function ComposerModal({
           aside={
             <>
               {preview && (
-                <ComposerPreview title={k.preview_record} hint={previewHint ?? (danger ? k.preview_danger_hint : k.preview_record_hint)}>
+                <ComposerPreview title={k.preview_record} hint={previewHint ?? (!onSubmit ? undefined : danger ? k.preview_danger_hint : k.preview_record_hint)}>
                   {preview}
                 </ComposerPreview>
               )}
@@ -94,12 +95,14 @@ export function ComposerModal({
                 </p>
               )}
               <div className="flex flex-col gap-2">
-                <button type="submit" className={`${danger ? "btn-danger" : "btn-primaire"} cible-tactile w-full justify-center text-sm`} disabled={!ready || busy} aria-busy={busy}>
-                  <Icon path={submitIcon} size={15} />
-                  {submitLabel}
-                </button>
-                <button type="button" className="btn-discret cible-tactile w-full justify-center text-sm" onClick={fermer} disabled={busy}>
-                  {cancelLabel ?? t.cancel}
+                {onSubmit && (
+                  <button type="submit" className={`${danger ? "btn-danger" : "btn-primaire"} cible-tactile w-full justify-center text-sm`} disabled={!ready || busy} aria-busy={busy}>
+                    <Icon path={submitIcon} size={15} />
+                    {submitLabel}
+                  </button>
+                )}
+                <button type="button" className={`${onSubmit ? "btn-discret" : "btn-secondaire"} cible-tactile w-full justify-center text-sm`} onClick={fermer} disabled={busy}>
+                  {cancelLabel ?? (onSubmit ? t.cancel : t.cp_close)}
                 </button>
               </div>
             </>

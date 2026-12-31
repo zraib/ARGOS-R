@@ -21,7 +21,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, IncidentStatus } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
-import { VictimsModal } from "@/components/incidents/VictimsModal";
+import { VictimsModal } from "@/components/incidents/victims/VictimsModal";
 import { DeleteIncidentModal } from "@/components/incidents/DeleteIncidentModal";
 import { fold } from "@/components/incidents/incidentView";
 import { apiOutcome, failureMessage } from "@/components/incidents/apiResult";

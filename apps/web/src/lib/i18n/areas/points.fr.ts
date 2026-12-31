@@ -16,7 +16,7 @@ export const POINTS_FR = {
   audience_hint: { coia: "Besoins et moyens engagés compris", civil: "Intérieur, Wali et PC opérationnel, sans moyen militaire non partagé" },
   state: { nominal: "Maîtrisée", strained: "Tendue", overwhelmed: "Débordée" },
   state_hint: { nominal: "Les moyens suffisent", strained: "Ça tient, avec peu de marge", overwhelmed: "Il faut du renfort" },
-  figure: { dead: "Décédés", injured: "Blessés", contaminated: "Contaminés", infected: "Infectés", missing: "Disparus", sheltered: "Personnes abritées", units: "Unités engagées" },
+  figure: { dead: "Décédés", injured: "Blessés", contaminated: "Contaminés", infected: "Infectés", missing: "Disparus", sheltered: "Personnes abritées", military_dead: "Militaires décédés", military_injured: "Militaires blessés", military_missing: "Militaires disparus", units: "Unités engagées" },
   figures: "Chiffres de l'heure",
   by: "{name}, {role}",
   situation: "Situation",

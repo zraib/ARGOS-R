@@ -5841,6 +5841,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         ],
         "description": "Le bilan tel que l'opérateur l'a DÉCLARÉ ou corrigé. `casualties` en est\nla lecture : jamais moins que les victimes nommées de chaque nature,\nrecalculée à chaque changement — pas un cliquet qui ne redescend jamais."
       },
+      "militaryLosses": {
+        "$ref": "#/components/schemas/MilitaryLosses"
+      },
+      "declaredMilitary": {
+        "$ref": "#/components/schemas/MilitaryLosses"
+      },
       "responders": {
         "type": "object",
         "properties": {
@@ -6411,6 +6417,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "injured",
           "missing"
         ]
+      },
+      "military": {
+        "type": "boolean",
+        "description": "Un militaire : compté dans `Incident.militaryLosses`, pas dans le bilan ; un compte civil ne reçoit pas cette fiche."
       },
       "note": {
         "type": "string"
@@ -7294,6 +7304,26 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "by"
     ]
   },
+  "MilitaryLosses": {
+    "description": "Les pertes militaires d'une opération, comptées à part du bilan (réponse 70, ADR 0050).",
+    "type": "object",
+    "properties": {
+      "dead": {
+        "type": "number"
+      },
+      "injured": {
+        "type": "number"
+      },
+      "missing": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "dead",
+      "injured",
+      "missing"
+    ]
+  },
   "MissingSitrep": {
     "description": "Entité en retard de compte rendu.",
     "type": "object",
@@ -7736,6 +7766,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "lead": {
         "$ref": "#/components/schemas/EntityLead"
       },
+      "validates": {
+        "type": "boolean",
+        "description": "Le compte qui lit valide-t-il l'identité et la remise des corps de ce site ? Posé à la lecture, jamais enregistré."
+      },
       "deployment": {
         "type": "object",
         "properties": {
@@ -7884,6 +7918,17 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string"
       },
       "identifiedBy": {
+        "type": "string"
+      },
+      "idAuthority": {
+        "type": "string",
+        "enum": [
+          "forensic_police",
+          "prosecutor"
+        ],
+        "description": "L'autorité qui a signé l'identité, et la référence de son acte (nom du signataire, numéro du procès-verbal)."
+      },
+      "idAuthorityRef": {
         "type": "string"
       },
       "note": {

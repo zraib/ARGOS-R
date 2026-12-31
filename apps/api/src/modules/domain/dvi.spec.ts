@@ -25,7 +25,22 @@ describe("Parcours DVI — invariants du registre mortuaire", () => {
   });
 
   it("autorise l'identification directe (reconnaissance formelle immédiate)", () => {
-    expect(checkRecordUpdate(base(), { status: "identified", identifiedAs: "M. B. Ait Oussaid" })).toBeNull();
+    expect(checkRecordUpdate(base(), { status: "identified", identifiedAs: "M. B. Ait Oussaid", idAuthority: "prosecutor" })).toBeNull();
+  });
+
+  it("EXIGE l'autorité qui a signé pour passer à « identifié », et pour remettre un corps identifié avant cette règle", () => {
+    expect(checkRecordUpdate(base(), { status: "identified", identifiedAs: "M. B. Ait Oussaid" })).toMatch(/autorité/);
+    const ancien = base({ status: "identified", identifiedAs: "M. B. Ait Oussaid" });
+    expect(checkRecordUpdate(ancien, { status: "released", releasedTo: "Famille Ait Oussaid" })).toMatch(/autorité/);
+    // Corriger un ancien dossier sans changer son étape reste possible.
+    expect(checkRecordUpdate(ancien, { note: "Taille relevée" })).toBeNull();
+  });
+
+  it("une morgue mobile reçoit, prélève et transfère : ni identité établie, ni remise", () => {
+    const signed = { identifiedAs: "X", idAuthority: "prosecutor" as const };
+    expect(checkRecordUpdate(base(), { status: "identified", ...signed }, { mobile: true })).toMatch(/morgue fixe/);
+    expect(checkRecordUpdate(base({ status: "identified", ...signed }), { status: "released", releasedTo: "Y" }, { mobile: true })).toMatch(/morgue fixe/);
+    expect(checkRecordUpdate(base(), { samples: ["dna"], status: "in_progress" }, { mobile: true })).toBeNull();
   });
 
   it("EXIGE une identité confirmée pour passer à « identifié »", () => {
@@ -33,12 +48,12 @@ describe("Parcours DVI — invariants du registre mortuaire", () => {
   });
 
   it("refuse une restitution sans destinataire tracé", () => {
-    const rec = base({ status: "identified", identifiedAs: "M. B. Ait Oussaid" });
+    const rec = base({ status: "identified", identifiedAs: "M. B. Ait Oussaid", idAuthority: "prosecutor" });
     expect(checkRecordUpdate(rec, { status: "released" })).toMatch(/indiquez à qui le corps est remis/);
   });
 
   it("accepte la restitution complète", () => {
-    const rec = base({ status: "identified", identifiedAs: "M. B. Ait Oussaid" });
+    const rec = base({ status: "identified", identifiedAs: "M. B. Ait Oussaid", idAuthority: "forensic_police" });
     expect(checkRecordUpdate(rec, { status: "released", releasedTo: "Famille Ait Oussaid" })).toBeNull();
   });
 

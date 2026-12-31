@@ -14,7 +14,7 @@ export const POINTS_EN: PointsDict = {
   audience_hint: { coia: "With needs and committed means", civil: "Interior, Wali and operational CP, without unshared military means" },
   state: { nominal: "Under control", strained: "Strained", overwhelmed: "Overwhelmed" },
   state_hint: { nominal: "The means are sufficient", strained: "Holding, with little margin", overwhelmed: "Reinforcement needed" },
-  figure: { dead: "Dead", injured: "Injured", contaminated: "Contaminated", infected: "Infected", missing: "Missing", sheltered: "People sheltered", units: "Units committed" },
+  figure: { dead: "Dead", injured: "Injured", contaminated: "Contaminated", infected: "Infected", missing: "Missing", sheltered: "People sheltered", military_dead: "Military dead", military_injured: "Military injured", military_missing: "Military missing", units: "Units committed" },
   figures: "Figures at that time",
   by: "{name}, {role}",
   situation: "Situation",

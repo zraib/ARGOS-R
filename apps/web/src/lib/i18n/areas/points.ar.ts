@@ -14,7 +14,7 @@ export const POINTS_AR: PointsDict = {
   audience_hint: { coia: "مع الحاجيات والوسائل المستعملة", civil: "الداخلية والوالي ومركز القيادة العملياتي، دون وسائل عسكرية غير مشتركة" },
   state: { nominal: "تحت السيطرة", strained: "متوترة", overwhelmed: "متجاوَزة" },
   state_hint: { nominal: "الوسائل كافية", strained: "صامدة بهامش ضيق", overwhelmed: "يلزم دعم إضافي" },
-  figure: { dead: "الوفيات", injured: "الجرحى", contaminated: "الملوَّثون", infected: "المصابون بالعدوى", missing: "المفقودون", sheltered: "الأشخاص المأوون", units: "الوحدات المستعملة" },
+  figure: { dead: "الوفيات", injured: "الجرحى", contaminated: "الملوَّثون", infected: "المصابون بالعدوى", missing: "المفقودون", sheltered: "الأشخاص المأوون", military_dead: "الوفيات العسكرية", military_injured: "الجرحى العسكريون", military_missing: "المفقودون العسكريون", units: "الوحدات المستعملة" },
   figures: "أرقام الساعة",
   by: "{name}، {role}",
   situation: "الوضع",

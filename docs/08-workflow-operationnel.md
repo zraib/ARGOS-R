@@ -357,6 +357,16 @@ Un décès en établissement s'annonce depuis la fiche de l'hôpital : la morgue
 choisie reçoit la fiche pré-remplie et la confirme à l'arrivée du corps
 ([ADR 0012](adr/0012-service-morgue-chaine-de-garde.md)).
 
+Une morgue mobile reçoit, prélève et transfère. L'identité se valide dans une morgue
+fixe : son responsable note l'autorité qui a signé, procureur ou police technique, puis
+remet le corps à la famille ([ADR 0050](adr/0050-qui-signe-une-identite-et-les-pertes-militaires.md)).
+
+### Le bilan, et les pertes militaires à part
+
+Le bilan s'affine depuis la page de l'incident : les nombres, puis les personnes connues.
+Un militaire porte sa marque et compte dans les pertes militaires, jamais dans le bilan.
+Les comptes civils ne voient ni ce chiffre ni ces personnes. La synthèse au COIA le porte.
+
 ### Données de santé — le périmètre, arrêté
 
 Une fiche de tri porte l'étiquette, la catégorie, le service nécessaire et une

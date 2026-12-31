@@ -5,6 +5,7 @@ import { formatDayTime, labelValue } from "@/lib/i18n/format";
 import type { ModulesDict } from "@/lib/i18n/modules";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
+import { GestureButtons, type BodyGestures } from "@/components/morgue/useBodyGestures";
 import { DT, DVI_TONES } from "@/components/responsibility/Shared";
 import { namedAs, whenShort } from "@/lib/victims";
 import type { CustodyEvent, MorgueSite, MortuaryRecord, RecordChange } from "@/lib/types";
@@ -24,6 +25,7 @@ export function fieldLabel(m: ModulesDict, k: string): string {
     deathAt: m.morgue.id_death_at, idMethod: m.morgue.id_method, identifiedAt: m.morgue.id_at, identifiedBy: m.morgue.id_by, note: m.morgue.t_note,
     status: m.morgue.h_field_status, identifiedAs: m.morgue.h_field_identity, releasedTo: m.morgue.h_field_released, samples: m.morgue.h_field_samples,
     foundAt: m.morgue.h_field_found, ageRange: m.morgue.h_field_age_range,
+    idAuthority: m.pertes.body.authority, idAuthorityRef: m.pertes.body.authority_ref,
   };
   return labels[k] ?? k;
 }
@@ -34,18 +36,25 @@ export function valueLabel(m: ModulesDict, k: string, v: unknown): string {
   if (k === "status" && typeof v === "string" && v in m.resp.dvi_status) return m.resp.dvi_status[v as keyof typeof m.resp.dvi_status];
   if (k === "sex" && typeof v === "string" && v in m.resp.dvi_sex) return m.resp.dvi_sex[v as keyof typeof m.resp.dvi_sex];
   if (k === "idMethod" && typeof v === "string" && v in m.morgue.id_methods) return m.morgue.id_methods[v as keyof typeof m.morgue.id_methods];
+  if (k === "idAuthority" && typeof v === "string" && v in m.pertes.body.authorities) return m.pertes.body.authorities[v as keyof typeof m.pertes.body.authorities];
   if ((k === "deathAt" || k === "identifiedAt") && typeof v === "string") return whenShort(v) ?? v;
   if (Array.isArray(v)) return v.map((x) => (typeof x === "string" && x in m.resp.dvi_sample ? m.resp.dvi_sample[x as keyof typeof m.resp.dvi_sample] : String(x))).join(" · ") || m.morgue.h_empty;
   return String(v);
+}
+
+/** L'autorité qui a signé l'identité, avec la référence de son acte. */
+export function authorityLine(m: ModulesDict, r: MortuaryRecord): string | undefined {
+  return r.idAuthority && [m.pertes.body.authorities[r.idAuthority], r.idAuthorityRef].filter(Boolean).join(" · ");
 }
 
 /**
  * La fiche d'un corps : son identité connue, son origine, sa chaîne de garde
  * dans l'ordre — chaque étape datée, signée, d'où à où — et l'historique des
  * modifications, signé lui aussi. C'est la traçabilité que la doctrine
- * demande, lisible d'un coup d'œil.
+ * demande, lisible d'un coup d'œil. Les gestes possibles sont en bas : chacun
+ * ouvre sa fenêtre.
  */
-export function RecordDetailModal({ record, sites, onClose }: { record: MortuaryRecord; sites: readonly MorgueSite[]; onClose: () => void }) {
+export function RecordDetailModal({ record, sites, gestures, onClose }: { record: MortuaryRecord; sites: readonly MorgueSite[]; gestures: BodyGestures; onClose: () => void }) {
   const m = useModules();
   const t = useDict();
   const site = sites.find((s) => s.id === record.mid);
@@ -74,6 +83,7 @@ export function RecordDetailModal({ record, sites, onClose }: { record: Mortuary
           {ligne(m.morgue.id_method, record.idMethod ? m.morgue.id_methods[record.idMethod] : undefined)}
           {ligne(m.morgue.id_at, whenShort(record.identifiedAt) ?? undefined)}
           {ligne(m.morgue.id_by, record.identifiedBy)}
+          {ligne(m.pertes.body.authority, authorityLine(m, record))}
           {ligne(m.morgue.col_origin, record.origin ? (record.origin.kind === "hospital" ? `${m.morgue.origin_hospital} · ${record.origin.label}` : `${m.morgue.origin_field}${record.origin.label ? ` · ${record.origin.label}` : ""}`) : record.foundAt)}
           {ligne(m.resp.g_incident, record.incidentId)}
           {ligne(m.resp.g_samples, record.samples.length ? record.samples.map((s) => m.resp.dvi_sample[s]).join(" · ") : undefined)}
@@ -148,8 +158,9 @@ export function RecordDetailModal({ record, sites, onClose }: { record: Mortuary
           )}
         </section>
 
-        <div className="flex justify-end">
-          <button type="button" className="btn-secondaire cible-tactile text-sm" onClick={onClose}>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <GestureButtons gestures={gestures} record={record} onRun={onClose} />
+          <button type="button" className="btn-discret cible-tactile text-sm" onClick={onClose}>
             {m.sante.mg_close}
           </button>
         </div>

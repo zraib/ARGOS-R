@@ -35,12 +35,13 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
   const hospital = d.listHospitals()[0];
   const institut = d.listMorgues().find((m) => m.id === "M1")!;
 
-  it("l'hôpital annonce le décès : le dossier naît au site, identifié, réception à confirmer, chaîne de garde signée", () => {
+  it("l'hôpital annonce le décès : le dossier naît au site, son identité à valider, réception à confirmer, chaîne de garde signée", () => {
     const res = d.declareHospitalDeath(hospital.id, { mid: institut.id, identifiedAs: "Patient X", incidentId: "INC-2607", note: "Service de réanimation" }, "h.alami");
     expect(res.error).toBeUndefined();
     const rec = res.record!;
     expect(rec.reference).toBe(`RBT-${new Date().getUTCFullYear()}-001`);
-    expect(rec.status).toBe("identified");
+    // L'hôpital dit le nom ; la morgue le valide et une autorité le signe (réponse 72).
+    expect(rec).toMatchObject({ status: "in_progress", identifiedAs: "Patient X" });
     expect(rec.pendingReceipt).toBe(true);
     expect(rec.origin).toEqual({ kind: "hospital", id: hospital.id, label: hospital.nom });
     expect(rec.custody?.map((c) => c.step)).toEqual(["hospital", "transferred"]);
@@ -76,9 +77,10 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
     d.receiveBody(mobile.id, rec.id, "t.mobile");
     // Elle reçoit, prélève et transfère ; l'identité et la remise reviennent à une morgue fixe (ADR 0043).
     expect(d.updateMortuaryRecord(mobile.id, rec.id, { samples: ["dna"] }, "t.mobile").error).toBeUndefined();
-    expect(d.updateMortuaryRecord(mobile.id, rec.id, { status: "released", releasedTo: "Famille X" }, "t.mobile").error).toMatch(/morgue fixe/);
+    expect(d.updateMortuaryRecord(mobile.id, rec.id, { status: "identified", idAuthority: "prosecutor" }, "t.mobile").error).toMatch(/morgue fixe/);
     expect(d.transferBody(mobile.id, rec.id, institut.id, "t.mobile").error).toBeUndefined();
     d.receiveBody(institut.id, rec.id, "m.legiste");
+    expect(d.updateMortuaryRecord(institut.id, rec.id, { status: "identified", idAuthority: "prosecutor" }, "m.legiste").record).toMatchObject({ status: "identified", identifiedBy: "m.legiste" });
     expect(d.updateMortuaryRecord(institut.id, rec.id, { status: "released", releasedTo: "Famille X" }, "m.legiste").record?.custody?.at(-1)).toMatchObject({ step: "released", to: "Famille X" });
     expect(d.recallMorgue(mobile.id).site).toMatchObject({ statut: "closed", deployment: null });
     expect(d.recallMorgue(institut.id).error).toMatch(/mobile/);
@@ -144,9 +146,10 @@ describe("décès en établissement, réception, transfert, morgue mobile", () =
   it("la morgue reçoit, puis identifie : nom et prénom composent l'identité confirmée ; le site plein se lit « plein »", () => {
     const rec = d.listMortuaryRecords("M5").find((r) => r.victimId)!;
     expect(d.receiveBody("M5", rec.id, "m.legiste").record?.pendingReceipt).toBe(false);
-    const res = d.updateMortuaryRecord("M5", rec.id, { status: "identified", lastName: "Alaoui", firstName: "Karim", cni: "AB123456", sex: "m", age: 43, deathAt: "2026-09-15T06:10:00Z", idMethod: "fingerprint", identifiedAt: "2026-09-15T10:00:00Z", identifiedBy: "Dr. Benali", note: "Empreintes concordantes" }, "m.legiste");
+    expect(d.updateMortuaryRecord("M5", rec.id, { status: "identified", lastName: "Alaoui" }, "m.legiste").error).toMatch(/autorité/);
+    const res = d.updateMortuaryRecord("M5", rec.id, { status: "identified", idAuthority: "prosecutor", idAuthorityRef: "PV 214", lastName: "Alaoui", firstName: "Karim", cni: "AB123456", sex: "m", age: 43, deathAt: "2026-09-15T06:10:00Z", idMethod: "fingerprint", identifiedAt: "2026-09-15T10:00:00Z", identifiedBy: "Dr. Benali", note: "Empreintes concordantes" }, "m.legiste");
     expect(res.error).toBeUndefined();
-    expect(res.record).toMatchObject({ status: "identified", identifiedAs: "Alaoui Karim", idMethod: "fingerprint", identifiedBy: "Dr. Benali", deathAt: "2026-09-15T06:10:00Z" });
+    expect(res.record).toMatchObject({ status: "identified", identifiedAs: "Alaoui Karim", idMethod: "fingerprint", identifiedBy: "Dr. Benali", idAuthority: "prosecutor", idAuthorityRef: "PV 214", deathAt: "2026-09-15T06:10:00Z" });
     // Une fois confirmée, la préliminaire du terrain ne l'écrase plus.
     const v = d.listVictims(d.listIncidents()[0].id).find((x) => x.recordId === rec.id)!;
     d.updateVictim(v.incidentId, v.id, { age: 50 }, "c.bleue");
@@ -179,5 +182,34 @@ describe("Morgue — une modification se rend comme la liste", () => {
     const site = d.createMorgue({ nom: "Morgue test", type: "hospital", region: "Rabat-Salé-Kénitra", ville: "Rabat", capacity: 1 }).site!;
     const modifie = d.updateMorgue(site.id, { staff: 3 });
     expect(modifie).toEqual(d.listMorgues().find((m) => m.id === site.id));
+  });
+});
+
+describe("Pertes militaires — comptées à part du bilan (réponse 70)", () => {
+  it("un militaire nommé entre dans les pertes, jamais dans le bilan ; reclassé civil, il change de colonne", () => {
+    const d = new DomainService();
+    const inc = d.createIncident({ type: "earthquake", titre: "Essai", region: "Rabat-Salé-Kénitra", sev: "high", st: "open", x: 0, y: 0, ll: [-7, 33] });
+    const v = d.addVictim(inc.id, { kind: "injured", military: true, lastName: "Idrissi" }, "m.kettani")!;
+    // Personne n'a déclaré de bilan : un militaire nommé n'en fait pas un bilan à zéro.
+    expect(d.findIncident(inc.id)).toMatchObject({ militaryLosses: { dead: 0, injured: 1, missing: 0 } });
+    expect(d.findIncident(inc.id)?.casualties).toBeUndefined();
+
+    d.updateIncident(inc.id, { casualties: { dead: 2, injured: 9, missing: 0 }, militaryLosses: { dead: 1, injured: 0, missing: 0 } });
+    expect(d.findIncident(inc.id)).toMatchObject({ casualties: { dead: 2, injured: 9, missing: 0 }, militaryLosses: { dead: 1, injured: 1, missing: 0 } });
+
+    d.updateVictim(inc.id, v.id, { military: false }, "m.kettani");
+    expect(d.listVictims(inc.id)[0].military).toBeUndefined();
+    expect(d.findIncident(inc.id)).toMatchObject({ casualties: { injured: 9 }, militaryLosses: { dead: 1, injured: 0, missing: 0 } });
+    d.updateIncident(inc.id, { casualties: { dead: 2, injured: 0, missing: 0 } });
+    expect(d.findIncident(inc.id)?.casualties).toMatchObject({ injured: 1 });
+  });
+
+  it("le dossier mortuaire d'un militaire se reconnaît à sa victime", () => {
+    const d = new DomainService();
+    const inc = d.listIncidents()[0];
+    const v = d.addVictim(inc.id, { kind: "dead", military: true }, "m.kettani")!;
+    expect(d.militaryRecordIds().size).toBe(0);
+    const { record } = d.assignVictimMorgue(inc.id, v.id, "M5", "m.kettani");
+    expect([...d.militaryRecordIds()]).toEqual([record!.id]);
   });
 });

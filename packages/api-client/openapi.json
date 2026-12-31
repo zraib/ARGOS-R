@@ -1468,7 +1468,7 @@
     },
     "/api/incidents/{id}/victims": {
       "get": {
-        "description": "Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue.",
+        "description": "Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue. Un compte civil ne reçoit pas les militaires (`military`), comptés à part.",
         "operationId": "IncidentsController_victims",
         "parameters": [
           {
@@ -3818,6 +3818,7 @@
     },
     "/api/morgues/{id}/records/{rid}": {
       "patch": {
+        "description": "Valider l'identité et remettre le corps reviennent au responsable de la morgue fixe, qui note l'autorité signataire (procureur, police technique). Une morgue mobile reçoit, prélève et transfère.",
         "operationId": "ResourcesController_updateMortuaryRecord",
         "parameters": [
           {
@@ -3859,7 +3860,10 @@
             }
           },
           "403": {
-            "description": "Mot de passe absent ou incorrect : le geste n'est pas signé."
+            "description": "Mot de passe absent ou incorrect, ou validation par un compte qui n'est pas le responsable de la morgue."
+          },
+          "409": {
+            "description": "Règle du parcours d'identification : identité, autorité signataire ou destinataire manquant, morgue mobile, dossier clos."
           }
         },
         "security": [
@@ -13345,6 +13349,28 @@
           "ll"
         ]
       },
+      "MilitaryLossesDto": {
+        "type": "object",
+        "properties": {
+          "dead": {
+            "type": "number",
+            "minimum": 0
+          },
+          "injured": {
+            "type": "number",
+            "minimum": 0
+          },
+          "missing": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "dead",
+          "injured",
+          "missing"
+        ]
+      },
       "UpdateIncidentDto": {
         "type": "object",
         "properties": {
@@ -13374,6 +13400,14 @@
           "desc": {
             "type": "string",
             "description": "Description libre de la situation."
+          },
+          "militaryLosses": {
+            "description": "Pertes militaires, comptées à part du bilan ; refusé à un compte civil",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MilitaryLossesDto"
+              }
+            ]
           },
           "sev": {
             "type": "string",
@@ -13463,6 +13497,10 @@
               "missing"
             ]
           },
+          "military": {
+            "type": "boolean",
+            "description": "Un militaire, compté à part du bilan ; refusé à un compte civil"
+          },
           "note": {
             "type": "string",
             "maxLength": 300
@@ -13522,6 +13560,10 @@
               "injured",
               "missing"
             ]
+          },
+          "military": {
+            "type": "boolean",
+            "description": "Un militaire, compté à part du bilan ; refusé à un compte civil"
           },
           "note": {
             "type": "string",
@@ -14551,6 +14593,19 @@
             "type": "string",
             "description": "Identifié par (nom ou matricule)",
             "maxLength": 120
+          },
+          "idAuthority": {
+            "type": "string",
+            "enum": [
+              "prosecutor",
+              "forensic_police"
+            ],
+            "description": "Autorité qui a signé l'identité : procureur ou police technique ; obligatoire dès « identifié »"
+          },
+          "idAuthorityRef": {
+            "type": "string",
+            "description": "Nom du signataire ou numéro du procès-verbal",
+            "maxLength": 160
           },
           "note": {
             "type": "string",
@@ -23316,6 +23371,12 @@
             ],
             "description": "Le bilan tel que l'opérateur l'a DÉCLARÉ ou corrigé. `casualties` en est\nla lecture : jamais moins que les victimes nommées de chaque nature,\nrecalculée à chaque changement — pas un cliquet qui ne redescend jamais."
           },
+          "militaryLosses": {
+            "$ref": "#/components/schemas/MilitaryLosses"
+          },
+          "declaredMilitary": {
+            "$ref": "#/components/schemas/MilitaryLosses"
+          },
           "responders": {
             "type": "object",
             "properties": {
@@ -23886,6 +23947,10 @@
               "injured",
               "missing"
             ]
+          },
+          "military": {
+            "type": "boolean",
+            "description": "Un militaire : compté dans `Incident.militaryLosses`, pas dans le bilan ; un compte civil ne reçoit pas cette fiche."
           },
           "note": {
             "type": "string"
@@ -24769,6 +24834,26 @@
           "by"
         ]
       },
+      "MilitaryLosses": {
+        "description": "Les pertes militaires d'une opération, comptées à part du bilan (réponse 70, ADR 0050).",
+        "type": "object",
+        "properties": {
+          "dead": {
+            "type": "number"
+          },
+          "injured": {
+            "type": "number"
+          },
+          "missing": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "dead",
+          "injured",
+          "missing"
+        ]
+      },
       "MissingSitrep": {
         "description": "Entité en retard de compte rendu.",
         "type": "object",
@@ -25211,6 +25296,10 @@
           "lead": {
             "$ref": "#/components/schemas/EntityLead"
           },
+          "validates": {
+            "type": "boolean",
+            "description": "Le compte qui lit valide-t-il l'identité et la remise des corps de ce site ? Posé à la lecture, jamais enregistré."
+          },
           "deployment": {
             "type": "object",
             "properties": {
@@ -25359,6 +25448,17 @@
             "type": "string"
           },
           "identifiedBy": {
+            "type": "string"
+          },
+          "idAuthority": {
+            "type": "string",
+            "enum": [
+              "forensic_police",
+              "prosecutor"
+            ],
+            "description": "L'autorité qui a signé l'identité, et la référence de son acte (nom du signataire, numéro du procès-verbal)."
+          },
+          "idAuthorityRef": {
             "type": "string"
           },
           "note": {

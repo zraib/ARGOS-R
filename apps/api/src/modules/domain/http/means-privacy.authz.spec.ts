@@ -23,6 +23,8 @@ import { NoticesService } from "@/modules/realtime/notices.service";
 import { buildOpenApiConfig } from "@/openapi";
 
 const SEISME = "INC-2616";
+/** Les clés sous lesquelles les pertes militaires se lisent : aucune réponse à un civil ne les porte (réponse 70). */
+const PERTES = ['"militaryLosses"', '"declaredMilitary"', '"military_dead"', '"military_injured"', '"military_missing"'];
 
 /** Les comptes civils de la démonstration : l'un par rôle, et un responsable d'entité civile. */
 const CIVILS: [role: string, matricule: string][] = [
@@ -132,14 +134,16 @@ describe("Moyens militaires — ce qu'un compte civil lit, demande et engage", (
         if (res.status === 200) served += 1;
         const body = res.text ?? "";
         const found = names.filter((n) => body.includes(JSON.stringify(n).slice(1, -1)));
+        found.push(...PERTES.filter((k) => body.includes(k)));
         if (found.length > 0) leaks.push(`${role} ${url} : ${found.slice(0, 3).join(" · ")}${found.length > 3 ? ` (+${found.length - 3})` : ""}`);
       }
     }
     return { leaks, served };
   };
 
-  it("aucune lecture de l'API ne nomme un moyen militaire à un compte civil", async () => {
+  it("aucune lecture de l'API ne nomme un moyen militaire, ni ne compte les pertes militaires, à un compte civil", async () => {
     expect(military().length).toBeGreaterThan(20);
+    expect(domain.findIncident(SEISME)?.militaryLosses).toBeDefined();
     const { leaks, served } = await sweep();
     expect(leaks).toEqual([]);
     // Le filtre ne vaut que s'il a de quoi filtrer.

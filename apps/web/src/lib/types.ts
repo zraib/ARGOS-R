@@ -272,6 +272,13 @@ export type Sex = "m" | "f" | "unknown";
 export type IdMethod = "dna" | "fingerprint" | "dental" | "body_mark";
 export const ID_METHODS: readonly IdMethod[] = ["dna", "fingerprint", "dental", "body_mark"];
 
+/** L'autorité qui signe l'identité d'un corps. */
+export type IdAuthority = NonNullable<Schemas["MortuaryRecord"]["idAuthority"]>;
+export const ID_AUTHORITIES: readonly IdAuthority[] = ["prosecutor", "forensic_police"];
+
+/** Les pertes militaires d'une opération, comptées à part du bilan. */
+export type MilitaryLosses = Schemas["MilitaryLosses"];
+
 /** Identité d'une personne telle qu'on la connaît — chaque champ absent tant qu'il est inconnu. */
 export interface PersonIdentity {
   lastName?: string;

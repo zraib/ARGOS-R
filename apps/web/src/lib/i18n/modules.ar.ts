@@ -28,6 +28,7 @@ import { DEMANDES_AR } from "@/lib/i18n/areas/demandes.ar";
 import { POINTS_AR } from "@/lib/i18n/areas/points.ar";
 import { EVACUATION_AR } from "@/lib/i18n/areas/evacuation.ar";
 import { CHAINE_AR } from "@/lib/i18n/areas/chaine.ar";
+import { PERTES_AR } from "@/lib/i18n/areas/pertes.ar";
 import { ORDRES_AR } from "@/lib/i18n/areas/ordres.ar";
 import { CARTE_AR } from "@/lib/i18n/areas/carte.ar";
 
@@ -48,7 +49,7 @@ export const AR_MODULES: ModulesDict = {
     hero_incidents: "الحوادث", hero_ongoing: "جارية", hero_closed: "مغلقة", hero_high: "خطورة عالية", lbl_response: "الاستجابة", lbl_closure: "الإغلاق", lbl_means: "الوسائل",
     kpi_remaining: "المتبقية: {n}", section_charts: "الرسوم البيانية", section_notes: "ملاحظات الوضع",
     ch_today: "اليوم: {n}", ch_yesterday: "أمس: {n}", ch_day_today: "اليوم",
-    ch_peak: "ذروة عند {p} % · {n} مؤسسة", 
+    ch_peak: "ذروة عند {p} % · {n} مؤسسة",
     ch_ref: "{n} حادثًا مسجلًا", ch_high_found: "رُصدت خطورة عالية", ch_no_critical: "لا حادث حرجًا",
     note_hosp: "الشبكة الاستشفائية", note_above: "المؤسسات التالية تتجاوز عتبة إشغال 85 %:", note_none: "لا مؤسسة تتجاوز عتبة 85 %. ذروة الشبكة عند {p} %.", note_peak: "ذروة الشبكة", note_sites: "مواقع فوق العتبة",
     note_posture: "الوضعية العملياتية", note_fop: "FOP نشطة", note_watch: "مراقبة", note_posture_high: "الحوادث عالية الخطورة المفتوحة: {h}. قيد المعالجة: {p}؛ المغلقة: {c}.", note_posture_ok: "لا حادث ذا خطورة عالية مفتوحًا. {p} حوادث جارية و{c} أُغلقت. نسبة الإغلاق {r} %.", lbl_open: "مفتوحة", lbl_ongoing: "جارية", lbl_closed: "مغلقة", kpi_response_sub: "الوصول إلى الموقع: {n} · {d} يومًا", kpi_evac_sub: "الاستقبال: {n} · {d} يومًا", kpi_no_measure: "لا قياس خلال {d} يومًا", ch_steps: "المتوسط لكل مرحلة · آخر {d} يومًا", ch_triage_records: "بطاقات الفرز: {n}", step_samples: "القياسات: {n}",
@@ -61,7 +62,7 @@ export const AR_MODULES: ModulesDict = {
     llm_temp: "درجة الحرارة", llm_temp_hint: "0: إجابات ثابتة؛ 1.5: أكثر تنوعًا. القيمة الموصى بها في العمليات: 0.2.",
     llm_sysprompt: "موجه النظام", llm_sysprompt_hint: "التعليمات الدائمة للمساعد لجميع الأجهزة. فارغ = موجه IRIS الافتراضي (بما فيه قواعد الأمان).",
     llm_sysprompt_reset: "استعادة الموجه الافتراضي",
-    
+
     llm_model_manual: "لم يُرصد أي نموذج. أدخل الوسم يدويًا ثم اضغط « كشف ».", flags_hint: "فعّل أو عطّل المكوّنات على مستوى المحطة كلها. المكوّن المعطّل يختفي من التنقل وتُقفل صفحته.", types_title: "أنواع الحوادث", types_hint: "أضف أنواعا جديدة ؛ تظهر فورا في مساعد التبليغ بالأيقونة المختارة.", type_id: "المعرّف", type_id_ph: "مثال: aasifa_ramliya", type_icon: "الأيقونة", label_fr: "التسمية بالفرنسية", label_ar: "التسمية بالعربية", label_en: "التسمية بالإنجليزية", type_add: "إضافة النوع", type_added: "تمت إضافة نوع الحادث", type_exists: "هذا النوع موجود بالفعل.", type_builtin: "أصلي", types_search: "ابحث عن نوع…", types_empty: "لا يوجد نوع مطابق.", audit_title: "سجل التدقيق", audit_intact: "السلسلة سليمة", audit_broken: "السلسلة مكسورة", audit_refresh: "تحديث", audit_empty: "لا توجد قيود. تفعيل مكوّن أو تعطيله يضيف قيدًا.", seis_title: "الإنذارات الزلزالية", seis_hint: "زلزال على التراب الوطني ≥ العتبة الوطنية يطلق إنذارا أحمر في التطبيق وإرسال رسائل نصية وبريد إلكتروني إلى السلطات أدناه (مراقبة من جهة الخادم). زلزال عالمي ≥ العتبة العالمية يطلق إشعارا في التطبيق فقط.", seis_ma_lbl: "العتبة الوطنية (رسائل + بريد)", seis_ma_hint: "أدنى قوة لزلزال في المغرب", seis_world_lbl: "العتبة العالمية (إشعار التطبيق)", seis_world_hint: "أدنى قوة لزلزال خارج المغرب", seis_contacts: "السلطات المُشعَرة", seis_c_name: "الاسم / الصفة", seis_c_phone: "الهاتف (SMS)", seis_c_email: "البريد الإلكتروني", seis_add: "إضافة سلطة", seis_save: "حفظ", seis_saved: "تم حفظ إعدادات الإنذار", seis_log: "آخر الإرسالات", seis_log_empty: "لا إرسال حتى الآن.", },
   sup: { title: "الإشراف على المسؤوليات", subtitle: "الاطلاع على لوحة قيادة كل مسؤول", back: "العودة إلى القائمة", empty: "لا يوجد كيان من هذا النوع." },
   resp: {
@@ -94,41 +95,41 @@ export const AR_MODULES: ModulesDict = {
     dvi_status: { unidentified: "غير محدد الهوية", in_progress: "قيد الإنجاز", identified: "محدد الهوية", released: "مسلَّم" },
     dvi_sample: { dna: "الحمض النووي", dental: "الأسنان", fingerprint: "البصمات" },
     dvi_sex: { m: "ذكر", f: "أنثى", unknown: "غير محدد" },
-    
+
     supply: { ok: "كاف", low: "ضعيف", critical: "حرج" },
     ward_status: { open: "مفتوح", saturated: "مشبع", closed: "مغلق" },
   },
   morgue: {
     title: "مصلحة المشرحة", refresh: "تحديث",
-    sites: "المواقع", site_fixed: "موقع ثابت", site_mobile: "مشرحة متنقلة", places_free: "الأماكن الشاغرة", present: "الجثامين الحاضرة", pending: "استلامات معلقة", unidentified: "غير محددي الهوية",
-    deploy: "نشر مشرحة متنقلة", deploy_btn: "نشر", deploy_hint: "حاوية مبرّدة تُنصب في موقع الحادث، ويُوثَّق فيها كل تنقّل للجثامين.", d_name: "تسمية الوحدة", d_name_ph: "مثال: مشرحة متنقلة رقم 2 — حاوية 40 قدمًا", d_capacity: "أماكن مبردة", d_staff: "الطاقم المخصص", d_site: "موقع النشر", d_site_ph: "مثال: الملعب البلدي أمزميز",
-    d_incident: "الحادث المخدوم", d_incident_none: "— لا شيء —", d_city: "الموضع: أقرب مدينة", d_position_incident: "الموضع: مكان الحادث.", d_err: "أدخل التسمية والموقع وموضعًا.", deployed: "نُشرت المشرحة المتنقلة.",
+    sites: "المواقع", site_fixed: "موقع ثابت", site_mobile: "مشرحة متنقلة", present: "الجثامين الحاضرة", pending: "استلامات معلقة", unidentified: "غير محددي الهوية",
+    deploy: "نشر مشرحة متنقلة", deploy_btn: "نشر", d_name: "تسمية الوحدة", d_name_ph: "مثال: مشرحة متنقلة رقم 2 — حاوية 40 قدمًا", d_capacity: "أماكن مبردة", d_staff: "الطاقم المخصص", d_site: "موقع النشر", d_site_ph: "مثال: الملعب البلدي أمزميز",
+    d_incident: "الحادث المخدوم", deployed: "نُشرت المشرحة المتنقلة.",
     recall: "سحب", recalled: "سُحبت الوحدة.", recall_confirm: "سحب هذه المشرحة المتنقلة؟ يجب أن تكون خالية من أي جثمان.",
     registry: "سجل الجثامين", filter_site: "كل المواقع", filter_incident: "كل الحوادث", filter_pending: "استلامات معلقة", search_ph: "مرجع، هوية، مصدر…", no_record: "لا ملفات.",
     col_ref: "المرجع", col_site: "الموقع", col_status: "الحالة", col_identity: "الهوية", col_origin: "المصدر", col_last: "آخر خطوة", col_actions: "إجراءات",
     origin_field: "الميدان", origin_hospital: "مستشفى", unknown: "هوية مجهولة",
-    receive: "استلام", received: "تم تأكيد الاستلام.", transfer: "نقل", transferred: "أُعلن النقل. سيؤكد موقع الوجهة الاستلام.", transfer_title: "نقل الجثمان", t_to: "موقع الوجهة", t_note: "السبب / ملاحظة", t_note_ph: "مثال: تقريب العائلات", t_free: "شاغرة",
-    detail: "سلسلة الحيازة", custody_none: "ملف سابق لسجل الحيازة، أُدخل في", by: "بواسطة", pending_badge: "استلام يُؤكَّد", map: "عرض على الخريطة",     h_death: "التصريح بوفاة", h_death_title: "وفاة في المؤسسة: نقل إلى موقع جنائزي", h_hint: "يُنقل الجثمان إلى الموقع المختار (الأقرب أولًا، مع أماكنه الشاغرة)؛ ويُؤكَّد استلامه هناك. كل خطوة مؤرخة وموقعة.", h_to: "موقع الوجهة", h_identity: "هوية المريض", h_incident: "الحادث المرتبط", h_note: "الظروف، القسم", h_declared: "صُرّح بالوفاة، وأُعلن النقل إلى", h_pending: "في انتظار الاستلام من", h_none: "لا نقل معلقًا من هذه المؤسسة.",
+    receive: "استلام", received: "تم تأكيد الاستلام.", transfer: "نقل", transferred: "أُعلن النقل. سيؤكد موقع الوجهة الاستلام.", transfer_title: "نقل الجثمان", t_note: "السبب / ملاحظة", t_note_ph: "مثال: تقريب العائلات",
+    detail: "سلسلة الحيازة", custody_none: "ملف سابق لسجل الحيازة، أُدخل في", by: "بواسطة", pending_badge: "استلام يُؤكَّد", map: "عرض على الخريطة",     h_death: "التصريح بوفاة", h_death_title: "وفاة في المؤسسة: نقل إلى موقع جنائزي", h_incident: "الحادث المرتبط", h_note: "الظروف، القسم", h_declared: "صُرّح بالوفاة، وأُعلن النقل إلى", h_pending: "في انتظار الاستلام من", h_none: "لا نقل معلقًا من هذه المؤسسة.",
     err_denied: "رُفض الإجراء: خارج نطاقك.", err_conflict: "رفضه السجل:",
-    level_regional: "مشرحة جهوية", level_city: "مشرحة المدينة", level_mobile: "مشرحة متنقلة", filter_level_all: "كل المستويات", filter_region_all: "كل الجهات", region_none: "بدون جهة", no_site: "لا موقع مطابقًا.",
-    attached: "تابعة لـ", attached_short: "تابعة", not_attached: "موقع ظرفي غير ملحق بأي مؤسسة", hosp_block: "مشرحة المؤسسة", hosp_none: "لا مشرحة تابعة لهذه المؤسسة", hosp_nearest: "الموقع المقترح:", open_service: "فتح مصلحة المشرحة",
-    add: "إضافة موقع جنائزي", add_btn: "إنشاء الموقع", add_title: "موقع جنائزي جديد", a_name: "تسمية الموقع", a_name_ph: "مثال: غرفة الموتى — المستشفى العسكري مولاي إسماعيل", a_level: "المستوى", a_level_hint: "جهوية: معهد الطب الشرعي للجهة، كبير ومجهز. المدينة: غرفة موتى مؤسسة.", a_hospital: "المؤسسة التابعة لها", a_hospital_none: "— لا شيء (موقع ظرفي) —", a_hospital_hint: "تتبع المشرحة منطق مستشفاها: موضعه وجهته ومسؤوله.", added: "أُنشئ الموقع الجنائزي.",
+    level_regional: "مشرحة جهوية", level_city: "مشرحة المدينة", level_mobile: "مشرحة متنقلة", region_none: "بدون جهة",
+    attached: "تابعة لـ", not_attached: "موقع ظرفي غير ملحق بأي مؤسسة", hosp_block: "مشرحة المؤسسة", hosp_none: "لا مشرحة تابعة لهذه المؤسسة", hosp_nearest: "الموقع المقترح:", open_service: "فتح مصلحة المشرحة",
+    add: "إضافة موقع جنائزي", add_btn: "إنشاء الموقع", add_title: "موقع جنائزي جديد", a_name: "تسمية الموقع", a_name_ph: "مثال: غرفة الموتى — المستشفى العسكري مولاي إسماعيل", a_level: "المستوى", a_hospital: "المؤسسة التابعة لها", a_hospital_none: "— لا شيء (موقع ظرفي) —", a_hospital_hint: "تتبع المشرحة منطق مستشفاها: موضعه وجهته ومسؤوله.", added: "أُنشئ الموقع الجنائزي.",
     custody: { recovered: "انتُشل في الميدان", hospital: "وفاة في المؤسسة", transferred: "نقل", received: "تأكيد الاستلام", released: "تسليم" },
     types: { field: "ميدان جنائزي", temporary: "مشرحة مؤقتة", hospital: "مشرحة استشفائية", truck: "شاحنة مبردة" },
-    f_type: "النوع", f_capacity: "السعة الإجمالية", f_present: "حاضرة", f_location: "الموقع", f_position: "الموضع", f_code: "رمز المراجع", full_hint: "بلغت السعة حدها: الموقع معلن ممتلئًا. انشر مشرحة متنقلة أو انقل.", bodies: "الجثامين الحاضرة والمنتظرة", open_detail: "فتح البطاقة",
-    a_type: "نوع الموقع", a_map_hint: "انقر على الخريطة لتحديد الموضع الدقيق", a_map_full: "ملء الشاشة", a_map_exit: "الخروج من ملء الشاشة",
-    identify: "تحديد الهوية", id_prelim: "تحديد أولي مستلَم", id_to_confirm: "للتأكيد:", id_method: "طريقة تحديد الهوية", id_methods: { dna: "الحمض النووي", fingerprint: "البصمة", dental: "الأسنان", body_mark: "علامة جسدية" },
-    id_death_at: "ساعة الوفاة (مصححة)", id_at: "تاريخ تحديد الهوية", id_by: "حُددت بواسطة", id_confirm: "تأكيد الهوية", id_done: "تم تأكيد الهوية.", id_none: "غير محدد", id_err_required: "الاسم أو اللقب والجنس وطريقة التحديد والمحدِّد مطلوبة للتأكيد.", id_sex_hint: "في المشرحة يُعاين الجنس: أنثى أو ذكر.",
-    tab_sites: "المواقع", tab_bodies: "المتوفون", search_bodies_ph: "المرجع، الاسم، البطاقة الوطنية، الحادث، الموقع…", sugg_none: "لا تطابق", sugg_hint: "↑ ↓ للتصفح، Enter للاختيار", status_all: "كل الحالات",
-    edit: "تعديل", edit_title: "تعديل الملف", id_partial_hint: "لا حقل إلزامي. أكمل تدريجيًا، وكل حفظ موقَّع.", id_status: "حالة الملف", id_keep: "دون تغيير", id_mark_progress: "التعرف جارٍ", id_mark_identified: "تم التعرف", id_mark_identified_hint: "إعلان «تم التعرف» يتطلب اسمًا عائليًا أو شخصيًا على الأقل.", id_no_change: "لا شيء لحفظه.", id_saved: "تم حفظ الملف.",
-    pw_label: "كلمة السر", pw_hint: "التعرف على ملف أو تعديله التزام: يُوقَّع الإجراء بكلمة سرك ويُتتبَّع كل تغيير.", pw_required: "كلمة سرك مطلوبة للتوقيع.", pw_wrong: "كلمة سر غير صحيحة: لم يُحفظ شيء.",
+    f_type: "النوع", full_hint: "بلغت السعة حدها: الموقع معلن ممتلئًا. انشر مشرحة متنقلة أو انقل.", bodies: "الجثامين الحاضرة والمنتظرة",
+    a_type: "نوع الموقع",
+    identify: "تحديد الهوية", id_to_confirm: "للتأكيد:", id_method: "طريقة تحديد الهوية", id_methods: { dna: "الحمض النووي", fingerprint: "البصمة", dental: "الأسنان", body_mark: "علامة جسدية" },
+    id_death_at: "ساعة الوفاة (مصححة)", id_at: "تاريخ تحديد الهوية", id_by: "حُددت بواسطة", id_none: "غير محدد",
+    tab_bodies: "المتوفون", search_bodies_ph: "المرجع، الاسم، البطاقة الوطنية، الحادث، الموقع…", sugg_none: "لا تطابق", sugg_hint: "↑ ↓ للتصفح، Enter للاختيار", status_all: "كل الحالات",
+    edit: "تعديل", edit_title: "تعديل الملف", id_saved: "تم حفظ الملف.",
+    pw_label: "كلمة السر", pw_hint: "التعرف على ملف أو تعديله التزام: يُوقَّع الإجراء بكلمة سرك ويُتتبَّع كل تغيير.", pw_wrong: "كلمة سر غير صحيحة: لم يُحفظ شيء.",
     history: "سجل التعديلات", history_none: "لا تعديل منذ القبول.", h_field_status: "الحالة", h_field_identity: "الهوية", h_field_released: "سُلِّم إلى", h_field_samples: "العينات", h_field_found: "مكان العثور", h_field_age_range: "الفئة العمرية", h_empty: "غير مُدخَل",
   },
   victims: {
-    title: "حصيلة الضحايا", hint: "أدخل الأعداد، والأسماء حين تكون معروفة. يُخصَّص المتوفى لمشرحة تؤكد استلامه وهويته.", refine: "تدقيق الحصيلة", counts_saved: "حُدّثت الحصيلة.", save_counts: "حفظ الأعداد", add: "إضافة", added: "أُضيفت الضحية.", saved: "حُدّثت الضحية.", none: "لا شخص مسمّى.", remove_confirm: "إزالة هذه الضحية من الحصيلة المسماة؟",
-    dead_hint: "تحديد أولي للهوية، تؤكده المشرحة", prelim_hint: "تحديد أولي في الميدان، تؤكده المشرحة.", fields_hint: "أدخل ما هو معروف فقط.", unidentified: "غير محدد الهوية", reserved: "اسم محفوظ", reserved_hint: "تُقرأ الأسماء لدى القيادة وخلايا العمليات وفي الموقع المتكفل بالشخص.", age_unknown: "العمر غير معروف", years: "سنة", time_unknown: "غير معروفة", death_at: "ساعة الوفاة", death_at_hint: "اتركه فارغًا إن لم يكن معروفًا.",
+    title: "حصيلة الضحايا", hint: "أدخل الأعداد، والأسماء حين تكون معروفة. يُخصَّص المتوفى لمشرحة تؤكد استلامه وهويته.", refine: "تدقيق الحصيلة", counts_saved: "حُدّثت الحصيلة.", save_counts: "حفظ الأعداد", add: "إضافة", added: "أُضيفت الضحية.", saved: "حُدّثت الضحية.", none: "لا شخص مسمّى.",
+    unidentified: "غير محدد الهوية", reserved: "اسم محفوظ", reserved_hint: "تُقرأ الأسماء لدى القيادة وخلايا العمليات وفي الموقع المتكفل بالشخص.", age_unknown: "العمر غير معروف", years: "سنة", time_unknown: "غير معروفة", death_at: "ساعة الوفاة",
     f_name: "الاسم", f_last: "اللقب", f_first: "الاسم الشخصي", f_cni: "البطاقة الوطنية", f_cni_ph: "إن وُجدت", f_age: "العمر", f_age_ph: "غير معروف", f_hospital: "مؤسسة الإجلاء", f_hospital_none: "— غير مُجلى / غير معروف —", last_seen: "آخر مشاهدة",
-    assign: "تخصيص لمشرحة", assign_hint: "المشرحة المربوطة عند التصريح تُقترح أولًا (★)، ثم مواقع الجهة والأقرب، مع أماكنها الشاغرة.", assigned: "خُصص المتوفى: فُتح الملف في", no_morgue: "بلا مشرحة", at_morgue: "في المشرحة", confirmed: "هوية مؤكدة", no_site: "لا موقع جنائزيًا مفتوحًا.",
+    assign: "تخصيص لمشرحة", assigned: "خُصص المتوفى: فُتح الملف في", no_morgue: "بلا مشرحة", at_morgue: "في المشرحة", confirmed: "هوية مؤكدة",
   },
   roles: { superadmin: "المدير الأعلى", admin: "المدير", coia: "COIA · المركز العملياتي المشترك بين القوات", strategic: "هيئة الأركان العامة", place_arme: "الحامية العسكرية", interieur: "وزارة الداخلية", wali: "الوالي", pco_secretariat: "مركز القيادة العملياتي · الكتابة والتوليف", pco_operations: "مركز القيادة العملياتي · خلية العمليات", pco_logistique: "مركز القيادة العملياتي · خلية اللوجستيك", pco_technique: "مركز القيادة العملياتي · الخلية التقنية", pco_communication: "مركز القيادة العملياتي · خلية التواصل والإعلام", pct_chef: "مركز القيادة التكتيكي · قائد المركز", pct_securite: "مركز القيادة التكتيكي · فريق الأمن", pct_operations: "مركز القيادة التكتيكي · فريق العمليات", pct_logistique: "مركز القيادة التكتيكي · فريق اللوجستيك", far_chef: "مركز قيادة القوات المسلحة الملكية · قائد المركز", far_planification: "مركز قيادة القوات المسلحة الملكية · خلية التخطيط والاستعلام", far_operations: "مركز قيادة القوات المسلحة الملكية · خلية العمليات والتوليف", far_logistique: "مركز قيادة القوات المسلحة الملكية · خلية اللوجستيك", resp_hospital: "مسؤول المستشفى", resp_field_hospital: "مسؤول المستشفى الميداني", resp_shelter: "مسؤول الملجأ", resp_morgue: "مسؤول المشرحة", resp_mobile_morgue: "مسؤول المشرحة المتنقلة", resp_unit: "مسؤول الوحدة", resp_equipment: "مسؤول المعدات" },
   users: {
@@ -176,7 +177,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     reset_pw_confirm: "إنشاء الرمز", reset_pw_done_title: "أُعيد إنشاء الرمز المؤقت",
     reset_pw_done_hint: "سلّم هذا الرمز إلى المستخدم عبر قناة آمنة. سيتعين عليه تعيين كلمة سر جديدة عند تسجيل دخوله التالي.",
     reset_requested: "طُلبت إعادة التعيين", reset_requested_hint: "أبلغ المستخدم عن نسيان كلمة السر من شاشة تسجيل الدخول.",
-    
+
   },
   copilot: {
     model: "النموذج",
@@ -303,7 +304,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     delta_hint: "موجب = تفاقم · سالب = تحسّن",
     affected_suffix: " · متأثرون {a}",
     type_sev: "{type} · الخطورة {sev}",
-    
+
     no_quake: "لا زلزال معتبر",
     dur_recent: "حديث (درجة خطر ضعيفة)",
     dur_deploying: "الانتشار جارٍ",
@@ -320,13 +321,13 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     slider_casualties: "ضحايا إضافيون (مصابون + مفقودون)",
     slider_affected: "أشخاص متأثرون / مُرحَّلون إضافيون",
     unit_pts: " نقطة",
-    
-    
+
+
     unit_times: " ×",
-    
+
     unit_mw: " Mw",
-    
-    
+
+
     title: "سيناريو «ماذا لو»",
     choose_incident: "اختيار حادث",
     whatif: "ماذا لو",
@@ -338,7 +339,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     baseline: "الوضع الأساسي",
     reset: "إعادة تعيين",
     presets: "سيناريوهات جاهزة",
-    
+
     apply_view: "تطبيق وعرض",
     select_hint: "اختر حادثًا من الزر أعلاه لبدء السيناريو.",
     risk_evolution: "تطور الخطر",
@@ -373,7 +374,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     permanent_field_line: "{h} مؤسسة دائمة · {f} مستشفى ميداني",
     free_of_beds: "{l} · {f} متاح / {b} سرير ({p})",
     pct_beds: "{p} · {n} سرير",
-    
+
     beds_occ_line: "{n} سرير · {p} إشغال",
     occ_saturated: "مشبّع",
     occ_tight: "متوتر",
@@ -477,4 +478,5 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   points: POINTS_AR,
   evacuation: EVACUATION_AR,
   chaine: CHAINE_AR,
+  pertes: PERTES_AR,
 };

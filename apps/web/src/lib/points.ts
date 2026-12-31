@@ -19,7 +19,7 @@ export const POINT_LIMITS = { situation: 2000, line: 800 };
 export const NEXT_DELAYS = [30, 60, 120, 240, 0] as const;
 
 /** Les chiffres d'un point, dans l'ordre où un commandement les lit. */
-export const FIGURES = ["dead", "injured", "contaminated", "infected", "missing", "sheltered", "units"] as const;
+export const FIGURES = ["dead", "injured", "contaminated", "infected", "missing", "sheltered", "military_dead", "military_injured", "military_missing", "units"] as const;
 export type FigureKey = (typeof FIGURES)[number];
 
 /** Le dernier point de chaque lecteur, pour une opération : c'est lui qui fait foi. */

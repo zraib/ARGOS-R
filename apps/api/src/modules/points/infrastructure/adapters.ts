@@ -3,6 +3,7 @@
 // ============================================================================
 
 import type { DomainService } from "@/modules/domain/domain.service";
+import type { MilitaryLosses } from "@/modules/domain/domain.types";
 import { accountName } from "@/modules/iam/account-name";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { PointAudience, SituationPoint } from "@/modules/points/domain/points";
@@ -11,6 +12,12 @@ import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import { tollOf } from "@/shared/casualties";
 import type { Role } from "@/shared/permissions";
+
+/** Les pertes militaires, sous leurs propres clés : jamais mêlées au bilan. */
+function soldiers(l: MilitaryLosses | undefined): Record<string, number> {
+  const rows = [["military_dead", l?.dead], ["military_injured", l?.injured], ["military_missing", l?.missing]] as const;
+  return Object.fromEntries(rows.flatMap(([k, n]) => (n ? [[k, n]] : [])));
+}
 
 export class DomainPointIncidents implements PointIncidents {
   constructor(private readonly domain: DomainService) {}
@@ -32,7 +39,8 @@ export class DomainPointIncidents implements PointIncidents {
     return {
       ...Object.fromEntries(Object.entries(toll).filter(([, n]) => n > 0)),
       ...(sheltered > 0 ? { sheltered } : {}),
-      ...(audience === "coia" ? { units: this.domain.listUnits().filter((u) => serving.has(u.id)).length } : {}),
+      // Pour le COIA seul : les unités engagées et les pertes militaires, que les civils ne lisent pas.
+      ...(audience === "coia" ? { ...soldiers(inc.militaryLosses), units: this.domain.listUnits().filter((u) => serving.has(u.id)).length } : {}),
     };
   }
 

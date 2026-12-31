@@ -32,7 +32,6 @@ import { useCallback, useMemo, useState } from "react";
 import { RESPONSIBILITY_OF_ROLE } from "@/lib/roles";
 import { useCan } from "@/lib/usePermissions";
 import { useArgos, useModules } from "@/lib/store";
-import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pill } from "@/components/ui/Pill";
@@ -47,8 +46,7 @@ import { AddMorgueModal } from "@/components/morgue/AddMorgueModal";
 import { MorgueRecord } from "@/components/morgue/MorgueRecord";
 import { DeployMobileModal } from "@/components/morgue/DeployMobileModal";
 import { RecordDetailModal, quand } from "@/components/morgue/RecordDetailModal";
-import { TransferModal } from "@/components/morgue/TransferModal";
-import { IdentifyModal } from "@/components/morgue/IdentifyModal";
+import { GestureButtons, useBodyGestures } from "@/components/morgue/useBodyGestures";
 import { SearchBox, type Suggestion } from "@/components/ui/SearchBox";
 import { namedAs, personName } from "@/lib/victims";
 import { DVI_STATUSES, type DviStatus, type MorgueSite, type MortuaryRecord } from "@/lib/types";
@@ -68,9 +66,6 @@ const VUES = ["tableau", "reseau", "corps"] as const;
 type Vue = (typeof VUES)[number];
 /** La région que commutent les onglets. */
 const PANEL = "morgue-volet";
-
-/** Action d'une ligne du registre : compacte au bureau, 44 px au doigt. */
-const ROW_BTN = "cible-tactile px-2.5 py-1 text-xs";
 
 export function MorgueService() {
   const m = useModules();
@@ -117,7 +112,6 @@ function MorgueConsole({
   const morgues = useArgos((st) => st.morgues);
   const hospitals = useArgos((st) => st.hospitals);
   const incidents = useArgos((st) => st.incidents);
-  const showToast = useArgos((st) => st.showToast);
 
   const [vue, setVue] = useView<Vue>(VUES, "tableau");
   // Le réseau
@@ -127,7 +121,6 @@ function MorgueConsole({
   const [siteQuery, setSiteQuery] = useState("");
   // Le registre
   const [statusFilter, setStatusFilter] = useState<DviStatus | "">("");
-  const [identifying, setIdentifying] = useState<MortuaryRecord | null>(null);
   const [siteFilter, setSiteFilter] = useState("");
   const [incidentFilter, setIncidentFilter] = useState("");
   const [pendingOnly, setPendingOnly] = useState(false);
@@ -135,7 +128,6 @@ function MorgueConsole({
   const [adding, setAdding] = useState(false);
   const [deploying, setDeploying] = useState(false);
   const [detail, setDetail] = useState<MortuaryRecord | null>(null);
-  const [transferring, setTransferring] = useState<MortuaryRecord | null>(null);
 
   // Qui agit : le service (admin) et les responsables de site ; les autres lisent.
   const canWrite = useCan("morgue:update");
@@ -216,19 +208,6 @@ function MorgueConsole({
   const parStatut = (st: DviStatus) => records.filter((r) => r.status === st).length;
 
   const siteOf = (mid: string) => morgues.find((s) => s.id === mid);
-  const refuse = (res: { error?: unknown; response?: Response }) => {
-    const code = res.response?.status;
-    if (res.error || (code !== undefined && code >= 400)) {
-      showToast(code === 409 ? `${m.morgue.err_conflict} ${(res.error as { message?: string } | undefined)?.message ?? ""}` : m.morgue.err_denied);
-      return true;
-    }
-    return false;
-  };
-  const receptionner = async (r: MortuaryRecord) => {
-    if (refuse(await api.receiveBody(r.mid, r.id))) return;
-    showToast(m.morgue.received);
-    refresh();
-  };
   const origine = (r: MortuaryRecord) =>
     r.origin ? (r.origin.kind === "hospital" ? `${m.morgue.origin_hospital} · ${r.origin.label}` : `${m.morgue.origin_field}${r.origin.label ? ` · ${r.origin.label}` : ""}`) : (r.foundAt ?? "—");
   const derniere = (r: MortuaryRecord) => {
@@ -246,26 +225,13 @@ function MorgueConsole({
     return !!site && maintainsSide(role, sideOfMorgue(site, hospitals));
   };
 
+  const gestures = useBodyGestures({ keeps: tient, records, onChanged: refresh });
+
   const actions = (r: MortuaryRecord) => (
-    // Sur une ligne dans la table : repliées, elles doublaient la hauteur de chaque dossier.
+    // Sur une ligne dans la table : le geste attendu, les autres sont dans la fiche.
     <div className="flex flex-wrap items-center gap-1 md:flex-nowrap">
       <IconButton icon={UI_ICONS.info} label={`${m.morgue.detail} — ${r.reference}`} onClick={() => setDetail(r)} />
-      {tient(r.mid) && r.pendingReceipt && (
-        <button type="button" onClick={() => void receptionner(r)} className={`btn-secondaire ${ROW_BTN}`}>
-          <Icon path={UI_ICONS.check} size={13} />
-          {m.morgue.receive}
-        </button>
-      )}
-      {tient(r.mid) && !r.pendingReceipt && !r.namesHidden && r.status !== "released" && (
-        <button type="button" onClick={() => setIdentifying(r)} className={`btn-secondaire ${ROW_BTN}`}>
-          {r.status === "identified" ? m.morgue.edit : m.morgue.identify}
-        </button>
-      )}
-      {tient(r.mid) && !r.pendingReceipt && r.status !== "released" && (
-        <button type="button" onClick={() => setTransferring(r)} className={`btn-discret ${ROW_BTN}`}>
-          {m.morgue.transfer}
-        </button>
-      )}
+      <GestureButtons gestures={gestures} record={r} only={1} />
     </div>
   );
   const RESET = "cible-tactile inline-flex items-center font-medium text-accent hover:underline";
@@ -588,9 +554,8 @@ function MorgueConsole({
 
       {adding && <AddMorgueModal onClose={() => setAdding(false)} onDone={() => { setAdding(false); refresh(); }} onCreated={onOpen} />}
       {deploying && <DeployMobileModal onClose={() => setDeploying(false)} onDone={() => { setDeploying(false); refresh(); }} />}
-      {detail && <RecordDetailModal record={detail} sites={morgues} onClose={() => setDetail(null)} />}
-      {identifying && <IdentifyModal record={identifying} onClose={() => setIdentifying(null)} onDone={() => { setIdentifying(null); refresh(); }} />}
-      {transferring && <TransferModal record={transferring} sites={morgues} records={records} onClose={() => setTransferring(null)} onDone={() => { setTransferring(null); refresh(); }} />}
+      {detail && <RecordDetailModal record={detail} sites={morgues} gestures={gestures} onClose={() => setDetail(null)} />}
+      {gestures.windows}
     </section>
   );
 }

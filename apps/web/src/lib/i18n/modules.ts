@@ -31,6 +31,7 @@ import type { DemandesDict } from "@/lib/i18n/areas/demandes.fr";
 import type { PointsDict } from "@/lib/i18n/areas/points.fr";
 import type { EvacuationDict } from "@/lib/i18n/areas/evacuation.fr";
 import type { ChaineDict } from "@/lib/i18n/areas/chaine.fr";
+import type { PertesDict } from "@/lib/i18n/areas/pertes.fr";
 import type { OrdresDict } from "@/lib/i18n/areas/ordres.fr";
 import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 
@@ -270,7 +271,7 @@ export interface ModulesDict {
     hero_incidents: string; hero_ongoing: string; hero_closed: string; hero_high: string; lbl_response: string; lbl_closure: string; lbl_means: string;
     kpi_remaining: string; section_charts: string; section_notes: string;
     ch_today: string; ch_yesterday: string; ch_day_today: string;
-    ch_peak: string; 
+    ch_peak: string;
     ch_ref: string; ch_high_found: string; ch_no_critical: string;
     note_hosp: string; note_above: string; note_none: string; note_peak: string; note_sites: string;
     note_posture: string; note_fop: string; note_watch: string; note_posture_high: string; note_posture_ok: string; lbl_open: string; lbl_ongoing: string; lbl_closed: string;
@@ -443,36 +444,36 @@ export interface ModulesDict {
   };
   morgue: {
     title: string; refresh: string;
-    sites: string; site_fixed: string; site_mobile: string; places_free: string; present: string; pending: string; unidentified: string;
-    deploy: string; deploy_btn: string; deploy_hint: string; d_name: string; d_name_ph: string; d_capacity: string; d_staff: string; d_site: string; d_site_ph: string;
-    d_incident: string; d_incident_none: string; d_city: string; d_position_incident: string; d_err: string; deployed: string;
+    sites: string; site_fixed: string; site_mobile: string; present: string; pending: string; unidentified: string;
+    deploy: string; deploy_btn: string; d_name: string; d_name_ph: string; d_capacity: string; d_staff: string; d_site: string; d_site_ph: string;
+    d_incident: string; deployed: string;
     recall: string; recalled: string; recall_confirm: string;
     registry: string; filter_site: string; filter_incident: string; filter_pending: string; search_ph: string; no_record: string;
     col_ref: string; col_site: string; col_status: string; col_identity: string; col_origin: string; col_last: string; col_actions: string;
     origin_field: string; origin_hospital: string; unknown: string;
-    receive: string; received: string; transfer: string; transferred: string; transfer_title: string; t_to: string; t_note: string; t_note_ph: string; t_free: string;
-    detail: string; custody_none: string; by: string; pending_badge: string; map: string;     h_death: string; h_death_title: string; h_hint: string; h_to: string; h_identity: string; h_incident: string; h_note: string; h_declared: string; h_pending: string; h_none: string;
+    receive: string; received: string; transfer: string; transferred: string; transfer_title: string; t_note: string; t_note_ph: string;
+    detail: string; custody_none: string; by: string; pending_badge: string; map: string;     h_death: string; h_death_title: string; h_incident: string; h_note: string; h_declared: string; h_pending: string; h_none: string;
     err_denied: string; err_conflict: string;
-    level_regional: string; level_city: string; level_mobile: string; filter_level_all: string; filter_region_all: string; region_none: string; no_site: string;
-    attached: string; attached_short: string; not_attached: string; hosp_block: string; hosp_none: string; hosp_nearest: string; open_service: string;
-    add: string; add_btn: string; add_title: string; a_name: string; a_name_ph: string; a_level: string; a_level_hint: string; a_hospital: string; a_hospital_none: string; a_hospital_hint: string; added: string;
+    level_regional: string; level_city: string; level_mobile: string; region_none: string;
+    attached: string; not_attached: string; hosp_block: string; hosp_none: string; hosp_nearest: string; open_service: string;
+    add: string; add_btn: string; add_title: string; a_name: string; a_name_ph: string; a_level: string; a_hospital: string; a_hospital_none: string; a_hospital_hint: string; added: string;
     custody: Record<"recovered" | "hospital" | "transferred" | "received" | "released", string>;
     types: Record<"field" | "temporary" | "hospital" | "truck", string>;
-    f_type: string; f_capacity: string; f_present: string; f_location: string; f_position: string; f_code: string; full_hint: string; bodies: string; open_detail: string;
-    a_type: string; a_map_hint: string; a_map_full: string; a_map_exit: string;
-    identify: string; id_prelim: string; id_to_confirm: string; id_method: string; id_methods: Record<"dna" | "fingerprint" | "dental" | "body_mark", string>;
-    id_death_at: string; id_at: string; id_by: string; id_confirm: string; id_done: string; id_none: string; id_err_required: string; id_sex_hint: string;
+    f_type: string; full_hint: string; bodies: string;
+    a_type: string;
+    identify: string; id_to_confirm: string; id_method: string; id_methods: Record<"dna" | "fingerprint" | "dental" | "body_mark", string>;
+    id_death_at: string; id_at: string; id_by: string; id_none: string;
     // identification progressive, signée, tracée ; onglets et recherche du service
-    tab_sites: string; tab_bodies: string; search_bodies_ph: string; sugg_none: string; sugg_hint: string; status_all: string;
-    edit: string; edit_title: string; id_partial_hint: string; id_status: string; id_keep: string; id_mark_progress: string; id_mark_identified: string; id_mark_identified_hint: string; id_no_change: string; id_saved: string;
-    pw_label: string; pw_hint: string; pw_required: string; pw_wrong: string;
+    tab_bodies: string; search_bodies_ph: string; sugg_none: string; sugg_hint: string; status_all: string;
+    edit: string; edit_title: string; id_saved: string;
+    pw_label: string; pw_hint: string; pw_wrong: string;
     history: string; history_none: string; h_field_status: string; h_field_identity: string; h_field_released: string; h_field_samples: string; h_field_found: string; h_field_age_range: string; h_empty: string;
   };
   victims: {
-    title: string; hint: string; refine: string; counts_saved: string; save_counts: string; add: string; added: string; saved: string; none: string; remove_confirm: string;
-    dead_hint: string; prelim_hint: string; fields_hint: string; unidentified: string; reserved: string; reserved_hint: string; age_unknown: string; years: string; time_unknown: string; death_at: string; death_at_hint: string;
+    title: string; hint: string; refine: string; counts_saved: string; save_counts: string; add: string; added: string; saved: string; none: string;
+    unidentified: string; reserved: string; reserved_hint: string; age_unknown: string; years: string; time_unknown: string; death_at: string;
     f_name: string; f_last: string; f_first: string; f_cni: string; f_cni_ph: string; f_age: string; f_age_ph: string; f_hospital: string; f_hospital_none: string; last_seen: string;
-    assign: string; assign_hint: string; assigned: string; no_morgue: string; at_morgue: string; confirmed: string; no_site: string;
+    assign: string; assigned: string; no_morgue: string; at_morgue: string; confirmed: string;
   };
   roles: Record<Role, string>;
   users: {
@@ -870,6 +871,7 @@ export interface ModulesDict {
   points: PointsDict;
   evacuation: EvacuationDict;
   chaine: ChaineDict;
+  pertes: PertesDict;
   /** Capacité, registres (ADR 0032) : textes partagés, puis un fichier par écran. */
   registres: RegistresDict;
   /** Console de réseau (OPSnet, Hospinet, Abris) : textes partagés et corps des unités. */
