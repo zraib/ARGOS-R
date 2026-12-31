@@ -84,10 +84,15 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     for (const role of ["pco_operations", "wali"]) expect((await network(await auth(role))).map((f) => f.nom)).toEqual(["HCC Asni", "HCC Ouirgane"]);
   });
 
-  it("la fiche d'un établissement dit qui peut quoi : l'équipe logistique partout, le directeur chez lui, l'administration retire", async () => {
+  it("la fiche d'un établissement dit qui peut quoi : les cellules logistiques de leur côté, le directeur chez lui, l'administration retire", async () => {
     await board(await auth("pco_operations"), "H4", 404);
     expect(await board(await auth("strategic"), "H4")).toMatchObject({ hospitalName: "Hôpital Militaire Avicenne", defaultKind: "mil_field", canDeploy: false, canEdit: false, canRemove: false });
-    expect(await board(await auth("pct_logistique"), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
+    // Le PC tactique tient les fiches ; déployer revient au PC FAR (réponse 52). Un hôpital civil relève du PC opérationnel.
+    expect(await board(await auth("pct_logistique"), "H4")).toMatchObject({ canDeploy: false, canEdit: true, canRemove: false });
+    expect(await board(await auth("far_logistique"), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
+    expect(await board(await auth("coia"), "H4")).toMatchObject({ canDeploy: true, canEdit: false });
+    expect(await board(await auth("far_logistique"), "HC072")).toMatchObject({ canDeploy: false, canEdit: false });
+    expect(await board(await auth("pco_logistique"), "HC072")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
     expect(await board(await directeur(), "H4")).toMatchObject({ canDeploy: true, canEdit: true, canRemove: false });
     // Le directeur lit la fiche d'un autre établissement, sans pouvoir y agir.
     expect(await board(await directeur(), "HC072")).toMatchObject({ defaultKind: "civ_field", canDeploy: false, canEdit: false });
@@ -119,7 +124,7 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ statut: "closed" }).expect(409);
     await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({}).expect(400);
     // Par le chemin d'un autre établissement, la fiche n'existe pas.
-    await base().patch(`/api/hospitals/HC072/field-hospitals/${imlil.id}`).set(await auth("pct_logistique")).send({ occ: 1 }).expect(404);
+    await base().patch(`/api/hospitals/HC072/field-hospitals/${imlil.id}`).set(await auth("admin")).send({ occ: 1 }).expect(404);
     const closed = (await base().patch(`/api/hospitals/H4/field-hospitals/${imlil.id}`).set(d).send({ occ: 0, statut: "closed" }).expect(200)).body as Board;
     expect(closed.fieldHospitals.find((f) => f.id === imlil.id)).toMatchObject({ statut: "closed" });
     expect((await network(await auth("pco_operations"))).some((f) => f.nom === "HMC Imlil")).toBe(false);
@@ -140,20 +145,29 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     }
   });
 
-  it("autonome : déployé sans établissement par l'équipe logistique, lu par le réseau, jamais par un Responsable Hôpital", async () => {
-    const vert = await auth("pct_logistique", "cv.autonome");
+  it("autonome : déployé sans établissement par la cellule logistique, lu par le réseau, jamais par un Responsable Hôpital", async () => {
+    const vert = await auth("far_logistique", "cv.autonome");
     const vide = (await base().get("/api/field-hospitals/standalone").set(vert).expect(200)).body as Board;
     expect(vide).toMatchObject({ hospitalId: "", hospitalName: "", defaultKind: "mil_field", canDeploy: true, canEdit: true });
     const deployed = (await base()
       .post("/api/field-hospitals")
       .set(vert)
-      .send({ nom: "HCC Ighil", cap: 40, ll: [-8.1, 31.05], kind: "civ_field" })
+      .send({ nom: "HMC Ighil", cap: 40, ll: [-8.1, 31.05], kind: "mil_field" })
       .expect(201)).body as Board;
-    const ighil = deployed.fieldHospitals.find((f) => f.nom === "HCC Ighil")!;
-    expect(ighil).toMatchObject({ hid: "", kind: "civ_field", cap: 40, occ: 0, statut: "op" });
+    const ighil = deployed.fieldHospitals.find((f) => f.nom === "HMC Ighil")!;
+    expect(ighil).toMatchObject({ hid: "", kind: "mil_field", cap: 40, occ: 0, statut: "op" });
     expect(ighil.history?.[0]).toMatchObject({ kind: "deployed", by: "cv.autonome" });
     // Il est dans le réseau ouvert, comme les autres, sans établissement.
-    expect((await network(await auth("pco_operations"))).find((f) => f.id === ighil.id)).toMatchObject({ hid: "" });
+    expect((await network(await auth("pct_operations"))).find((f) => f.id === ighil.id)).toMatchObject({ hid: "" });
+    // Le PC opérationnel déploie les siens, civils quoi qu'il demande ; un militaire n'y touche pas.
+    const civil = await auth("pco_logistique", "k.filali");
+    await base().post("/api/field-hospitals").set(civil).send({ nom: "HCC Refusé", cap: 10, ll: [-8, 31], kind: "mil_field" }).expect(403);
+    const publics = (await base().post("/api/field-hospitals").set(civil).send({ nom: "HCC Tafza", cap: 20, ll: [-8.1, 31.2] }).expect(201)).body as Board;
+    const tafza = publics.fieldHospitals.find((f) => f.nom === "HCC Tafza")!;
+    expect(tafza).toMatchObject({ kind: "civ_field" });
+    await base().patch(`/api/field-hospitals/${tafza.id}`).set(vert).send({ occ: 1 }).expect(403);
+    await base().patch(`/api/field-hospitals/${ighil.id}`).set(civil).send({ occ: 1 }).expect(404);
+    await base().patch(`/api/field-hospitals/${tafza.id}`).set(civil).send({ statut: "closed" }).expect(200);
     // Le Responsable Hôpital le lit mais n'y écrit pas : il n'est pas le sien.
     const dir = await directeur();
     expect((await base().get("/api/field-hospitals/standalone").set(dir).expect(200)).body).toMatchObject({ canDeploy: false, canEdit: false, canRemove: false });
@@ -164,7 +178,7 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     // Déclarer l'occupation, puis un nom déjà porté : 409 ; un rattaché par ce chemin : 404.
     const reported = (await base().patch(`/api/field-hospitals/${ighil.id}`).set(vert).send({ occ: 12 }).expect(200)).body as Board;
     expect(reported.fieldHospitals.find((f) => f.id === ighil.id)).toMatchObject({ occ: 12 });
-    await base().post("/api/field-hospitals").set(vert).send({ nom: "hcc ighil", cap: 10, ll: [-8, 31] }).expect(409);
+    await base().post("/api/field-hospitals").set(vert).send({ nom: "hmc ighil", cap: 10, ll: [-8, 31] }).expect(409);
     const rattache = (await network(vert)).find((f) => f.hid === "H4")!;
     await base().patch(`/api/field-hospitals/${rattache.id}`).set(vert).send({ occ: 1 }).expect(404);
     // Retirer : l'Administration (`hospinet:archive`), pas l'équipe logistique.
@@ -198,8 +212,9 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     await base().post("/api/field-hospitals").set(lui).send({ nom: "HMC Second", cap: 10, ll: [-8, 31] }).expect(403);
     expect(await board(lui, sien.hid)).toMatchObject({ canDeploy: false, canEdit: false });
 
-    // Les cellules logistiques tiennent les deux ; un Responsable Hôpital, par sa route seulement.
-    await base().patch(`/api/field-hospitals/${autre.id}/record`).set(await auth("far_logistique", "far.log")).send({ occ: 2 }).expect(200);
+    // Chaque cellule logistique tient ceux de son côté ; un Responsable Hôpital, par sa route seulement.
+    const cellule = autre.kind === "civ_field" ? await auth("pco_logistique", "k.filali") : await auth("far_logistique", "far.log");
+    await base().patch(`/api/field-hospitals/${autre.id}/record`).set(cellule).send({ occ: 2 }).expect(200);
     const dir = await directeur();
     await base().patch(`/api/field-hospitals/${sien.id}/record`).set(dir).send({ occ: 2 }).expect(403);
     const droits = async (qui: Record<string, string>, fid: string) => (await base().get(`/api/field-hospitals/${fid}/record`).set(qui).expect(200)).body as { canEdit: boolean; canRemove: boolean };

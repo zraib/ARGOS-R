@@ -106,7 +106,7 @@ export default function IncidentDashboardPage() {
   // viennent que de l'agrégat gardé par l'API.
   const stored = useArgos((s) => s.incidents.find((x) => x.id === id));
   const role = useArgos((s) => s.role);
-  const mayShare = mayShareMeans(role, useCan("assignments:create"));
+  const mayShare = mayShareMeans(role, useCan("unit_assignments:create"));
   const civil = useAccountSide() === "civil";
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);

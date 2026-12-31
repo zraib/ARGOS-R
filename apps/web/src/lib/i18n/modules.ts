@@ -473,7 +473,7 @@ export interface ModulesDict {
   };
   victims: {
     title: string; hint: string; refine: string; counts_saved: string; save_counts: string; add: string; added: string; saved: string; none: string; remove_confirm: string;
-    dead_hint: string; prelim_hint: string; fields_hint: string; unidentified: string; age_unknown: string; years: string; time_unknown: string; death_at: string; death_at_hint: string;
+    dead_hint: string; prelim_hint: string; fields_hint: string; unidentified: string; reserved: string; reserved_hint: string; age_unknown: string; years: string; time_unknown: string; death_at: string; death_at_hint: string;
     f_name: string; f_last: string; f_first: string; f_cni: string; f_cni_ph: string; f_age: string; f_age_ph: string; f_hospital: string; f_hospital_none: string; last_seen: string;
     assign: string; assign_hint: string; assigned: string; no_morgue: string; at_morgue: string; confirmed: string; no_site: string;
   };

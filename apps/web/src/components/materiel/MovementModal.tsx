@@ -54,7 +54,7 @@ export function MovementModal({
   /** Le seul parc où le compte inscrit (Responsable Équipement) ; `null` : tous. */
   park: string | null;
   /** Les parcs que le serveur nomme (`InventoryBoardView.parks`). */
-  parkNames: readonly { unitId: string; name: string }[];
+  parkNames: readonly { unitId: string; name: string; held: boolean }[];
 }) {
   const m = useModules();
   const c = m.capacite.equip;
@@ -74,7 +74,9 @@ export function MovementModal({
   const [erreur, setErreur] = useState<string | null>(null);
 
   // Le parc imposé, sinon celui choisi, sinon le seul qui a des articles.
-  const withItems = parks.filter((p) => p.items.length > 0);
+  // On n'inscrit que dans un parc qu'on tient ; un transfert part vers n'importe quel parc visible.
+  const held = new Set(parkNames.filter((p) => p.held).map((p) => p.unitId));
+  const withItems = parks.filter((p) => p.items.length > 0 && held.has(p.unitId));
   const source = park ?? (parkId || (withItems.length === 1 ? withItems[0].unitId : ""));
   const sourcePark = parks.find((p) => p.unitId === source);
   const items = sourcePark?.items ?? [];

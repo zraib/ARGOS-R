@@ -123,7 +123,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/incidents/{id}` | `incidents:delete` | Supprimer définitivement un incident — SUPERADMIN uniquement. |
 | `PATCH` | `/api/incidents/{id}` | `incidents:update` | Modifier ou archiver un incident (audité) |
 | `POST` | `/api/incidents/{id}/closure` | `closure:update` | Valider la clôture (COIA, état-major général, Ministère de l'Intérieur) |
-| `POST` | `/api/incidents/{id}/closure/proposal` | `closure:create` | Proposer la clôture de l'incident (chef et opérations du PC tactique), avec l'état du terrain |
+| `POST` | `/api/incidents/{id}/closure/proposal` | `closure:create` | Proposer la clôture de l'incident (PC tactique, PC FAR, opérations du PC opérationnel, Ministère de l'Intérieur), avec l'état du terrain |
 | `POST` | `/api/incidents/{id}/closure/refusal` | `closure:update` | Renvoyer une clôture proposée, avec ce qui reste à faire |
 | `POST` | `/api/incidents/{id}/command` | `command:create` | Activer un PC FAR pour cet incident (COIA) |
 | `POST` | `/api/incidents/{id}/command/end` | `command:create` | Mettre fin au PC FAR (COIA) |
@@ -137,8 +137,8 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `DELETE` | `/api/incidents/{id}/posts/{postId}` | `map_edit:delete` | Retirer un poste de la carte — Super Administrateur (audité) |
 | `PATCH` | `/api/incidents/{id}/posts/{postId}` | `map_edit:update` | Déplacer ou renommer un poste — Super Administrateur (audité) |
 | `POST` | `/api/incidents/{id}/reopening` | `closure:update` | Rouvrir un incident clos, avec un motif |
-| `POST` | `/api/incidents/{id}/shares` | `assignments:create` | Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
-| `DELETE` | `/api/incidents/{id}/shares/{kind}/{means}` | `assignments:update` | Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
+| `POST` | `/api/incidents/{id}/shares` | `unit_assignments:create` | Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
+| `DELETE` | `/api/incidents/{id}/shares/{kind}/{means}` | `unit_assignments:update` | Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR) |
 | `POST` | `/api/incidents/{id}/sub-incidents` | `subincidents:create` | Rattacher un sous-incident (aléa secondaire) à un incident (audité) |
 | `DELETE` | `/api/incidents/{id}/sub-incidents/{subId}` | `subincidents:archive` | Détacher un sous-incident (audité) |
 | `GET` | `/api/incidents/{id}/victims` | `victims:view` | Victimes nommées d'un incident — dans son périmètre de visibilité |
@@ -151,13 +151,13 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/morgues` | `morgue:create` | Créer un site mortuaire fixe — de ville ou régional, rattaché à un établissement |
 | `DELETE` | `/api/morgues/{id}` | `morgue:archive` | Retirer un site mortuaire (audité) — seulement vide |
 | `PATCH` | `/api/morgues/{id}` | `morgue:update` | Mettre à jour un site mortuaire — le sien uniquement |
-| `POST` | `/api/morgues/{id}/recall` | `morgue:update` | Replier une morgue mobile — vide de tout corps |
+| `POST` | `/api/morgues/{id}/recall` | `morgue:view` | Replier une morgue mobile — vide de tout corps |
 | `GET` | `/api/morgues/{id}/records` | `morgue:view` | Registre d'identification d'un site mortuaire |
 | `POST` | `/api/morgues/{id}/records` | `morgue:create` | Admettre un corps sous référence provisoire — dans SON site uniquement |
 | `PATCH` | `/api/morgues/{id}/records/{rid}` | `morgue:update` | Faire évoluer un dossier d'identification — dans SON site uniquement, mot de passe exigé (step-up) |
 | `POST` | `/api/morgues/{id}/records/{rid}/receive` | `morgue:update` | Confirmer la réception d'un corps transféré — dans SON site uniquement |
 | `POST` | `/api/morgues/{id}/records/{rid}/transfer` | `morgue:update` | Transférer un corps vers un autre site mortuaire — depuis SON site uniquement |
-| `POST` | `/api/morgues/mobile` | `morgue:create` | Déployer une morgue mobile (conteneur réfrigéré) sur le terrain |
+| `POST` | `/api/morgues/mobile` | `morgue_deployment:create` | Déployer une morgue mobile (conteneur réfrigéré) sur le terrain |
 | `GET` | `/api/morgues/registry` | `morgue:view` | Registre mortuaire de tous les sites — par incident au besoin |
 | `GET` | `/api/posts` | `map:view` | Postes posés sur la carte — ceux des opérations visibles par le compte |
 | `GET` | `/api/reference` | authentifié (soi-même) | Données de référence : provinces, routes d'animation carte |
@@ -392,7 +392,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/plans` | `plans:view` | Registre des plans : les déclenchés d'abord, puis par état et par nom |
 | `POST` | `/api/plans` | `plans:create` | Inscrire un plan (brouillon par défaut) |
 | `DELETE` | `/api/plans/{id}` | `plans:delete` | Retirer un plan (inscription en double) — Super Administrateur seulement |
-| `PATCH` | `/api/plans/{id}` | `plans:update` | Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré |
+| `PATCH` | `/api/plans/{id}` | `plans:create` | Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré |
 | `POST` | `/api/plans/{id}/activation` | `orsec:update` | Déclencher ou lever un plan en vigueur ; la main courante ORSEC l'inscrit — 409 si déjà dans cet état |
 | `POST` | `/api/plans/{id}/status` | `plans:update` | Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché |
 
@@ -413,7 +413,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/dispatch/needs` | `dispatch:view` | Besoins de la file des incidents que le compte voit : ceux qui attendent d'abord (le plus urgent en tête), puis ceux qui en sont sortis |
 | `POST` | `/api/dispatch/needs` | `dispatch:create` | Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée |
 | `POST` | `/api/dispatch/needs/{id}/cancel` | `dispatch:create` | Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé |
-| `POST` | `/api/dispatch/needs/{id}/serve` | `assignments:create` | Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file |
+| `POST` | `/api/dispatch/needs/{id}/serve` | `unit_assignments:create` | Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file |
 | `GET` | `/api/dispatch/requests` | `missions:view` | Demandes de moyens de l'entité du compte, avec la réponse reçue |
 | `POST` | `/api/dispatch/requests` | `missions:create` | Demander un moyen au nom de son entité, pour un incident visible |
 | `POST` | `/api/dispatch/requests/{id}/withdraw` | `missions:create` | Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse |
@@ -430,14 +430,14 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/field-hospitals` | `hospinet:view` | Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom |
-| `POST` | `/api/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne autonome, sans établissement de rattachement |
+| `POST` | `/api/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne autonome, sans établissement de rattachement |
 | `DELETE` | `/api/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne autonome saisie par erreur |
 | `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
 | `GET` | `/api/field-hospitals/{fid}/record` | `hospinet:view` | Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable |
 | `PATCH` | `/api/field-hospitals/{fid}/record` | `hospinet:update` | Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir) |
 | `GET` | `/api/field-hospitals/standalone` | `hospinet:view` | Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire |
 | `GET` | `/api/hospitals/{id}/field-hospitals` | `hospinet:view` | Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire |
-| `POST` | `/api/hospitals/{id}/field-hospitals` | `hospinet:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
+| `POST` | `/api/hospitals/{id}/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
 | `DELETE` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) |
 | `PATCH` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir) |
 

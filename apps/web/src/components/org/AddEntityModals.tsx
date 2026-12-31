@@ -46,6 +46,7 @@ import { ChipPicker, LeadPicker } from "@/components/console";
 import type { LeadChoice } from "@/lib/leads";
 import { SHELTER_NEEDS, shelterNeedsText, type ShelterNeed } from "@/lib/shelter-needs";
 import { sideOfHospital, sideOfUnit, type Side } from "@/lib/sides";
+import { useHeldSides } from "@/lib/useHeldSides";
 
 // ============================================================================
 // IRIS — création des entités du réseau (unité, hôpital, abri)
@@ -553,8 +554,10 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
   // tente) ; un bâtiment en dur la saisit et dit sa nature. Deux chiffres pour
   // la même chose se contrediraient au premier ravitaillement.
   const [kind, setKind] = useState<ShelterKind>("dur");
-  // Tenu par des civils sauf mention contraire (réponse du commandement) : c'est écrit sur la fiche.
-  const [side, setSide] = useState<Side>("civil");
+  // Le côté de qui l'ouvre ; l'Administration choisit, civil sauf mention contraire.
+  const held = useHeldSides();
+  const [chosenSide, setChosenSide] = useState<Side>("civil");
+  const side = held.includes(chosenSide) ? chosenSide : held[0];
   const [building, setBuilding] = useState<ShelterBuilding>("dedie");
   const [tents, setTents] = useState(20);
   const [perTent, setPerTent] = useState(6);
@@ -614,7 +617,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
       const created = res.data;
       await loadDomain();
       showToast(t.ops_shelter_created);
-      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); setIncidentId(""); setProposedFor(null); setSide("civil"); lieuState.reset();
+      setNom(""); setNeeds(""); setNeedItems([]); setLead(null); setIncidentId(""); setProposedFor(null); setChosenSide("civil"); lieuState.reset();
       if (created?.id) onCreated?.(created.id);
       onClose();
     } catch {
@@ -690,7 +693,7 @@ export function AddShelterModal({ open, onClose, onCreated }: { open: boolean; o
             value={kind}
             onChange={setKind}
           />
-          <SidePicker value={side} onChange={setSide} />
+          <SidePicker value={side} onChange={setChosenSide} />
         </ComposerStep>
         <ComposerStep index={2} title={kc.s_place} hint={kc.s_place_hint} done={!!ville.trim()}>
           {/* Sans opération à montrer (un responsable d'abri ne lit pas les

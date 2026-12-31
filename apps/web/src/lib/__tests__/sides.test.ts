@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROLES } from "@/lib/roles";
-import { assignableSides, isRequested, mayShareMeans, sideOfHospital, sideOfMorgue, sideOfRole, sideOfShelter, sideOfUnit } from "@/lib/sides";
+import { assignableSides, isRequested, maintainsSide, mayAssignUnit, mayShareMeans, sideOfHospital, sideOfMorgue, sideOfRole, sideOfShelter, sideOfUnit } from "@/lib/sides";
 
 // ============================================================================
 // Militaire ou civil : les règles du serveur, redites par le poste. La même
@@ -60,5 +60,31 @@ describe("qui affecte quel côté", () => {
     expect(mayShareMeans("pco_operations", true)).toBe(false);
     expect(mayShareMeans("far_chef", true)).toBe(true);
     expect(mayShareMeans("far_planification", false)).toBe(false);
+  });
+});
+
+describe("qui affecte cette unité (ADR 0044)", () => {
+  const far = { corps: "far", region: "Casablanca-Settat" };
+  const pc = { corps: "pc", region: "Casablanca-Settat" };
+  it("le droit, puis le côté de l'unité", () => {
+    expect(mayAssignUnit({ role: "coia", holds: true }, far)).toBe(true);
+    expect(mayAssignUnit({ role: "coia", holds: true }, pc)).toBe(false);
+    expect(mayAssignUnit({ role: "pco_operations", holds: true }, pc)).toBe(true);
+    expect(mayAssignUnit({ role: "far_logistique", holds: false }, far)).toBe(false);
+  });
+  it("la Place d'Armes, dans sa région seulement", () => {
+    expect(mayAssignUnit({ role: "place_arme", holds: true, region: "Casablanca-Settat" }, far)).toBe(true);
+    expect(mayAssignUnit({ role: "place_arme", holds: true, region: "Marrakech-Safi" }, far)).toBe(false);
+  });
+});
+
+describe("qui tient cette fiche (ADR 0044)", () => {
+  it("chaque côté les siennes, l'Administration les deux, un responsable celle que sa portée désigne", () => {
+    expect(maintainsSide("far_logistique", "military")).toBe(true);
+    expect(maintainsSide("far_logistique", "civil")).toBe(false);
+    expect(maintainsSide("pco_logistique", "civil")).toBe(true);
+    expect(maintainsSide("pco_logistique", "military")).toBe(false);
+    expect(maintainsSide("admin", "civil")).toBe(true);
+    expect(maintainsSide("resp_hospital", "civil")).toBe(true);
   });
 });

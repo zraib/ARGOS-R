@@ -35,8 +35,6 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
   const text = note.trim();
   // Ce qui a été proposé se relit avant de trancher.
   const proposal = kind === "end" ? incident.command?.far?.endProposed : kind === "closure" || kind === "closure_refusal" ? incident.closure?.proposed : undefined;
-  const validating = kind === "closure" && !!proposal;
-  const label = kind === "closure" && !required ? d.acts.closure.note_optional : c.note;
 
   const submit = async () => {
     setBusy(true);
@@ -52,11 +50,11 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
   const st = stBadge(incident.st, t);
   return (
     <ComposerModal
-      title={validating ? d.acts.closure.validate : c.title}
+      title={c.title}
       eyebrow={c.eyebrow}
       onClose={onClose}
       onSubmit={() => void submit()}
-      submitLabel={validating ? d.acts.closure.validate : c.submit}
+      submitLabel={c.submit}
       submitIcon={ICON[kind]}
       danger={kind === "end"}
       size="lg"
@@ -90,8 +88,8 @@ export function ActModal({ incident, kind, onClose }: { incident: Incident; kind
           </blockquote>
         )}
       </ComposerStep>
-      <ComposerStep index={2} last title={label} done={text !== ""} optional={required || kind === "closure" ? undefined : d.about.optional}>
-        <textarea aria-label={label} dir="auto" rows={4} className={COMPOSE_INPUT} value={note} maxLength={NOTE_MAX} placeholder={kind === "closure" && !required ? undefined : c.placeholder} onChange={(e) => setNote(e.target.value)} />
+      <ComposerStep index={2} last title={c.note} done={text !== ""} optional={required ? undefined : d.about.optional}>
+        <textarea aria-label={c.note} dir="auto" rows={4} className={COMPOSE_INPUT} value={note} maxLength={NOTE_MAX} placeholder={c.placeholder} onChange={(e) => setNote(e.target.value)} />
       </ComposerStep>
     </ComposerModal>
   );

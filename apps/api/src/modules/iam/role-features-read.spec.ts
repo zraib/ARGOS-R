@@ -141,7 +141,7 @@ describe("Matrice rôle → fonctionnalités — réglage par défaut des module
     resp_morgue: ["incidents", "map", "triage", "comms", "assistant"],
     resp_mobile_morgue: ["incidents", "map", "triage", "comms", "assistant"],
     resp_unit: ["incidents", "map", "equipment", "units", "personnel", "damage", "comms", "analytics", "assistant"],
-    resp_equipment: ["incidents", "map", "equipment", "workorders", "comms", "assistant"],
+    resp_equipment: ["incidents", "equipment", "workorders", "comms", "assistant"],
   };
 
   it("les dix-neuf modules du poste sont des fonctionnalités de la matrice", () => {

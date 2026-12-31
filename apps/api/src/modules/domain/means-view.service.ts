@@ -17,14 +17,14 @@
 // moyen militaire n'y paraît.
 // ============================================================================
 
-import { Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import type { AuthUser } from "@/common/types/auth-user";
 import { DomainService } from "@/modules/domain/domain.service";
 import type { FeedItem, Incident, SubIncident } from "@/modules/domain/domain.types";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
-import type { MeansKind } from "@/shared/sides";
+import { assignableSides, maintainRefusal, type MeansKind, type Side } from "@/shared/sides";
 
 /** Le lecteur, pour le temps d'une requête. */
 export interface MeansReader {
@@ -96,6 +96,45 @@ export class MeansViewService {
       cites: (text) => hidden().some((n) => text.includes(n)),
       mask: (value) => mapText(value, (text) => hidden().reduce((t, n) => t.replaceAll(n, HIDDEN_NAME), text)),
     };
+  }
+
+  /**
+   * Chaque côté tient ses fiches : un compte civil ne modifie pas un moyen
+   * militaire, même partagé, et le PC FAR ne tient pas les établissements civils.
+   * L'Administration tient les deux ; un responsable tient la sienne (`ScopeGuard`).
+   * Un moyen que le compte ne voit pas est introuvable, pas interdit.
+   */
+  assertMaintains(user: AuthUser, kind: MeansKind, id: string): void {
+    const side = this.domain.sideOf(kind, id);
+    if (!side || this.maintains(user, side)) return;
+    if (!this.readerOf(user).sees(kind, id)) throw new NotFoundException(`Introuvable : ${id}`);
+    throw new ForbiddenException(maintainRefusal(side));
+  }
+
+  sideOf(kind: MeansKind, id: string): Side | undefined {
+    return this.domain.sideOf(kind, id);
+  }
+
+  /** Ce compte tient-il les fiches de ce côté ? */
+  maintains(user: AuthUser, side: Side | undefined): boolean {
+    return !side || !!responsibilityOfRole(user.role) || assignableSides(user.role).includes(side);
+  }
+
+  /** Un responsable tient SON entité : en ouvrir une autre revient à ceux qui tiennent le réseau. */
+  assertOpensSites(user: AuthUser): void {
+    if (responsibilityOfRole(user.role)) {
+      throw new ForbiddenException("Un responsable tient l'entité qu'on lui a confiée. En ouvrir une autre revient aux cellules logistiques ou à l'Administration.");
+    }
+  }
+
+  /**
+   * Le côté d'un moyen que ce compte crée ou déploie : le sien, puisqu'il ne
+   * tiendrait pas la fiche de l'autre. L'Administration choisit.
+   */
+  sideToCreate(user: AuthUser, asked: Side | undefined, fallback: Side): Side {
+    const held: readonly Side[] = this.isCivil(user) ? ["civil"] : assignableSides(user.role);
+    if (asked && !held.includes(asked)) throw new ForbiddenException(maintainRefusal(asked));
+    return asked ?? (held.includes(fallback) ? fallback : held[0]);
   }
 
   /** L'incident tel que le lecteur le reçoit : sans les moyens qu'il ne voit pas, ni la liste des partages. */

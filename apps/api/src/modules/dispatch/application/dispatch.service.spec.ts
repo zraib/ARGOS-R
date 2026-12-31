@@ -62,7 +62,7 @@ function setup(initial: DispatchState = emptyDispatchState()) {
 const reader = (over: Partial<DispatchReader> = {}): DispatchReader => ({
   username: "y.tazi",
   side: "military",
-  engages: ["military", "civil"],
+  mayNotAssign: () => null,
   seesUnit: () => true,
   issuer: { role: "pct_operations", userId: "y.tazi" },
   rights: { canCreate: true, canEdit: true, canEngage: true },

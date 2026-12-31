@@ -71,10 +71,13 @@ describe("Organisation ORSEC — qui peut quoi", () => {
     expect(qui("incidents:archive")).toEqual(["admin", "coia", "strategic", "interieur"]);
   });
 
-  it("affecter un moyen à un incident : le COIA et le PC FAR les militaires, le Wali et la Cellule opérations du PC opérationnel les civils", () => {
-    for (const p of ["assignments:create", "assignments:update"] as const) expect([p, qui(p)]).toEqual([p, ["coia", "far_chef", "far_operations", "far_logistique", "wali", "pco_operations"]]);
-    for (const r of ["coia", "far_chef", "far_operations", "far_logistique"] as const) expect([r, assignableSides(r)]).toEqual([r, ["military"]]);
-    for (const r of ["wali", "pco_operations"] as const) expect([r, assignableSides(r)]).toEqual([r, ["civil"]]);
+  it("affecter une unité : le commandement et le PC FAR les militaires, la Cellule opérations du PC opérationnel les civiles ; le reste, les cellules logistiques aussi", () => {
+    const unites = ["coia", "strategic", "place_arme", "far_chef", "far_operations", "pco_operations"];
+    for (const p of ["unit_assignments:create", "unit_assignments:update"] as const) expect([p, qui(p)]).toEqual([p, unites]);
+    const moyens = ["coia", "strategic", "place_arme", "far_chef", "far_operations", "far_logistique", "pco_operations", "pco_logistique"];
+    for (const p of ["assignments:create", "assignments:update"] as const) expect([p, qui(p)]).toEqual([p, moyens]);
+    for (const r of ["coia", "strategic", "place_arme", "far_chef", "far_operations", "far_logistique"] as const) expect([r, assignableSides(r)]).toEqual([r, ["military"]]);
+    for (const r of ["pco_operations", "pco_logistique"] as const) expect([r, assignableSides(r)]).toEqual([r, ["civil"]]);
   });
 
   it("Protection civile, Sûreté nationale et Forces auxiliaires relèvent du PC opérationnel ; la Gendarmerie royale reste militaire, on lui adresse une demande", () => {
@@ -90,9 +93,11 @@ describe("Organisation ORSEC — qui peut quoi", () => {
     expect([...COLLABORATEURS_CIVILS].sort()).toEqual(["interieur", "pco_communication", "pco_logistique", "pco_operations", "pco_secretariat", "pco_technique", "wali"]);
     for (const role of COLLABORATEURS_CIVILS) {
       expect(isCollaborateurCivil(role)).toBe(true);
-      for (const p of ["dashboard:view", "tracking:view", "units:update", "teams:create", "personnel:create", "equipment:create", "comms_admin:create"] as const) {
+      for (const p of ["dashboard:view", "tracking:view", "units:update", "teams:create", "personnel:create", "comms_admin:create"] as const) {
         expect([role, p, roleHasPermission(role, p)]).toEqual([role, p, false]);
       }
+      // Les parcs civils sont tenus par la cellule logistique du PC opérationnel, et par elle seule.
+      expect([role, roleHasPermission(role, "equipment:create")]).toEqual([role, role === "pco_logistique"]);
     }
   });
 
@@ -116,9 +121,9 @@ describe("Organisation ORSEC — qui peut quoi", () => {
     }
   });
 
-  it("nul n'est privé de la carte ni de la messagerie : on ne coordonne pas ce qu'on ne peut pas joindre", () => {
+  it("nul n'est privé de la messagerie : on ne coordonne pas ce qu'on ne peut pas joindre ; la carte est à tous, sauf au Responsable Équipement", () => {
     for (const r of ROLES) {
-      expect([r, roleHasPermission(r, "map:view"), roleHasPermission(r, "comms:view")]).toEqual([r, true, true]);
+      expect([r, roleHasPermission(r, "map:view"), roleHasPermission(r, "comms:view")]).toEqual([r, r !== "resp_equipment", true]);
     }
   });
 });

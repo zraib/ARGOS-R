@@ -3140,7 +3140,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "canEngage": {
         "type": "boolean",
-        "description": "Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`)."
+        "description": "Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`unit_assignments:create`)."
       }
     },
     "required": [
@@ -5618,6 +5618,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "Qui a saisi / corrigé (matricule)."
       },
+      "namesHidden": {
+        "type": "boolean",
+        "description": "Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`)."
+      },
       "lastName": {
         "type": "string"
       },
@@ -5677,7 +5681,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "parks": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/ParkRef"
+          "$ref": "#/components/schemas/ParkView"
         },
         "description": "Les parcs de la station avec leur nom, triés : de quoi nommer le parc du\ncompte et les destinations d'un transfert, même pour un compte qui ne lit\npas le référentiel des unités."
       }
@@ -6982,6 +6986,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "updatedAt": {
         "type": "string"
       },
+      "namesHidden": {
+        "type": "boolean",
+        "description": "Le compte ne lit pas les noms : ils ne sont pas dans cette réponse (`names.ts`)."
+      },
       "seeded": {
         "type": "boolean",
         "description": "Ligne semée par le code (référentiel ou démonstration) et jamais modifiée\ndepuis — voir `Incident.seeded`. Le premier changement d'un opérateur la\nretire : la ligne est alors la sienne, et une montée de version du seed\nne la remplace plus."
@@ -7961,10 +7969,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "roles"
     ]
   },
-  "ParkRef": {
-    "description": "Un parc : l'unité qui le tient et son nom.",
+  "ParkView": {
+    "description": "Un parc, et si ce compte y inscrit : celui de l'autre côté se lit, sans se modifier.",
     "type": "object",
     "properties": {
+      "held": {
+        "type": "boolean"
+      },
       "unitId": {
         "type": "string"
       },
@@ -7973,6 +7984,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
+      "held",
       "unitId",
       "name"
     ]
@@ -8215,6 +8227,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "equipment:delete",
       "equipment:update",
       "equipment:view",
+      "field_deployment:archive",
+      "field_deployment:create",
+      "field_deployment:delete",
+      "field_deployment:update",
+      "field_deployment:view",
       "hospinet:archive",
       "hospinet:create",
       "hospinet:delete",
@@ -8225,6 +8242,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "ics:delete",
       "ics:update",
       "ics:view",
+      "identities:archive",
+      "identities:create",
+      "identities:delete",
+      "identities:update",
+      "identities:view",
       "incidents:archive",
       "incidents:create",
       "incidents:delete",
@@ -8250,6 +8272,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "morgue:delete",
       "morgue:update",
       "morgue:view",
+      "morgue_deployment:archive",
+      "morgue_deployment:create",
+      "morgue_deployment:delete",
+      "morgue_deployment:update",
+      "morgue_deployment:view",
       "nrbc:archive",
       "nrbc:create",
       "nrbc:delete",
@@ -8320,6 +8347,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "triage:delete",
       "triage:update",
       "triage:view",
+      "unit_assignments:archive",
+      "unit_assignments:create",
+      "unit_assignments:delete",
+      "unit_assignments:update",
+      "unit_assignments:view",
       "units:archive",
       "units:create",
       "units:delete",
@@ -12225,6 +12257,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "lead": {
         "$ref": "#/components/schemas/EntityLead"
+      },
+      "region": {
+        "type": "string",
+        "description": "Région administrative, déduite de la ville ou de la position par le serveur ; jamais saisie."
       },
       "x": {
         "type": "number"

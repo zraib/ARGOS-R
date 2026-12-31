@@ -21,7 +21,7 @@ import { StaffingSummary } from "@/components/soins/StaffingSummary";
 import { FleetSummary } from "@/components/soins/FleetSummary";
 import { HolderEngagements, useCanReadEngagements } from "@/components/soins/HolderEngagements";
 import { EditMorgueModal } from "@/components/soins/EditMorgueModal";
-import { useCanEditEntity, useCanReadRoster } from "@/components/soins/rights";
+import { useCanEditEntity, useCanReadRoster, useCanRecallMorgue } from "@/components/soins/rights";
 import { holderEngagements } from "@/lib/soins";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -69,6 +69,7 @@ export function MorgueRecord({
   // Repli d'une morgue mobile : geste sans retour, confirmé dans une fenêtre.
   const [recalling, setRecalling] = useState(false);
   const canEdit = useCanEditEntity("morgue", site.id);
+  const canRecall = useCanRecallMorgue(site);
   const canErase = useCanErase("morgue");
   const canReadEngagements = useCanReadEngagements();
   const membres = useArgos((s) => s.holderMembers);
@@ -82,7 +83,6 @@ export function MorgueRecord({
     if (canReadEngagements) void loadEngagements();
   }, [site.id, canReadEngagements, loadEngagements]);
   const aLui = (v: { holderKind: string; holderId: string } | null) => !!v && v.holderKind === "morgue" && v.holderId === site.id;
-  const canWrite = useCanEditEntity("morgue", site.id);
   const corps = sortRegistry(records.filter((r) => r.mid === site.id));
   const presents = presentBodies(site, records);
   const echelon = levelOf(site);
@@ -124,7 +124,7 @@ export function MorgueRecord({
                 {m.morgue.map}
               </button>
             )}
-            {canWrite && echelon === "mobile" && (
+            {canRecall && (
               <button type="button" onClick={() => setRecalling(true)} className="btn-secondaire text-sm max-lg:min-h-[44px]">
                 {m.morgue.recall}
               </button>
@@ -190,7 +190,7 @@ export function MorgueRecord({
               </p>
             )}
             {/* Qui tient le site — son responsable, en ligne ou non, joignable. */}
-            <ResponsibleCard kind="morgue" entityId={site.id} entityName={site.nom} />
+            <ResponsibleCard kind="morgue" entityId={site.id} entityName={site.nom} mayDesignate={canEdit} />
           </DossierIdentity>
         }
       >
@@ -202,7 +202,7 @@ export function MorgueRecord({
           served={site.deployment?.incidentId ? [site.deployment.incidentId] : []}
           todos={morgueTodos(site, corps, echelon === "mobile")}
           tabs={[
-            { value: "bodies", label: km.tab_bodies, count: corps.length, content: () => <BodiesPanel site={site} corps={corps} records={records} canWrite={canWrite} onChanged={onChanged} /> },
+            { value: "bodies", label: km.tab_bodies, count: corps.length, content: () => <BodiesPanel site={site} corps={corps} records={records} canWrite={canEdit} onChanged={onChanged} /> },
             {
               value: "pers",
               label: m.soins.tab_staff,

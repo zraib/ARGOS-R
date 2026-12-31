@@ -17,6 +17,8 @@ import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import type { Incident, SitrepKind } from "@/modules/domain/domain.types";
 import { MeansViewService } from "@/modules/domain/means-view.service";
+import { readsVictim, victimFor } from "@/modules/domain/names";
+import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
 import { CommsService } from "@/modules/domain/comms.service";
@@ -27,7 +29,7 @@ import { UsersService } from "@/modules/iam/users.service";
 import { accountName } from "@/modules/iam/account-name";
 import type { Permission } from "@/shared/permissions";
 import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
-import { MEANS_KINDS, assignRefusal, assignableSides, type MeansKind } from "@/shared/sides";
+import { MEANS_KINDS, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { DeclarationService } from "@/modules/domain/declaration.service";
 
@@ -267,10 +269,13 @@ export class IncidentsController {
   @Get("incidents/:id/victims")
   @ApiReturns("IncidentVictim", { array: true })
   @RequirePermission("victims:view")
-  @ApiOperation({ summary: "Victimes nommées d'un incident — dans son périmètre de visibilité" })
+  @ApiOperation({
+    summary: "Victimes nommées d'un incident — dans son périmètre de visibilité",
+    description: "Sans `identities:view`, la fiche vient sans le nom, la CNI ni la note (`namesHidden`), sauf ce que le compte a saisi et les personnes dirigées vers son hôpital ou sa morgue.",
+  })
   victims(@Param("id") id: string, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
-    return this.domain.listVictims(id);
+    return this.domain.listVictims(id).map((v) => victimFor(v, user));
   }
 
   @Post("incidents/:id/victims")
@@ -290,10 +295,11 @@ export class IncidentsController {
   @ApiOperation({ summary: "Corriger une victime nommée — dans son périmètre" })
   updateVictim(@Param("id") id: string, @Param("vid") vid: string, @Body() dto: UpdateVictimDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
+    this.assertReadsVictim(id, vid, user);
     const res = this.domain.updateVictim(id, vid, dto, user.username);
     if (res.error) throw new ConflictException(res.error);
     if (!res.victim) throw new NotFoundException(`Victime introuvable : ${vid}`);
-    return res.victim;
+    return victimFor(res.victim, user);
   }
 
   @Delete("incidents/:id/victims/:vid")
@@ -302,6 +308,7 @@ export class IncidentsController {
   @ApiOperation({ summary: "Retirer une victime nommée — tant qu'elle n'est pas affectée à une morgue, dans son périmètre" })
   removeVictim(@Param("id") id: string, @Param("vid") vid: string, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
+    this.assertReadsVictim(id, vid, user);
     const res = this.domain.removeVictim(id, vid);
     if (res.missing) throw new NotFoundException(`Victime introuvable : ${vid}`);
     if (res.error) throw new ConflictException(res.error);
@@ -317,7 +324,7 @@ export class IncidentsController {
     const res = this.domain.assignVictimMorgue(id, vid, dto.mid, user.username);
     if (res.error) throw new ConflictException(res.error);
     if (!res.victim) throw new NotFoundException(`Victime introuvable : ${vid}`);
-    return res.victim;
+    return victimFor(res.victim, user);
   }
 
   @Get("sub-incident-types")
@@ -361,7 +368,7 @@ export class IncidentsController {
 
   @Post("incidents/:id/shares")
   @ApiReturns("Incident", { status: 201 })
-  @RequirePermission("assignments:create")
+  @RequirePermission("unit_assignments:create")
   @ApiOperation({
     summary: "Partager un moyen militaire avec les civils de l'incident (COIA, PC FAR)",
     description: "Sans partage, un compte civil ne voit pas ce moyen : ni sur la fiche, ni sur la carte, ni dans les registres. Sans effet s'il est déjà partagé.",
@@ -382,7 +389,7 @@ export class IncidentsController {
 
   @Delete("incidents/:id/shares/:kind/:means")
   @ApiReturns("Incident")
-  @RequirePermission("assignments:update")
+  @RequirePermission("unit_assignments:update")
   @ApiOperation({ summary: "Ne plus partager un moyen militaire avec les civils de l'incident (COIA, PC FAR)" })
   unshareMeans(@Param("id") id: string, @Param("kind") kind: string, @Param("means") means: string, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
@@ -508,24 +515,29 @@ export class IncidentsController {
     const now = inc?.st;
     if (archived && now && now !== "closed") throw new ConflictException("Un incident s'archive une fois clos.");
     if (!next || !now || next === now) return;
-    if (next === "closed") throw new ConflictException("Un incident ne se clôt pas en modifiant sa fiche : le PC tactique propose la clôture, l'autorité la valide.");
+    if (next === "closed") throw new ConflictException("Un incident ne se clôt pas en modifiant sa fiche : la clôture se propose, puis une autre personne la valide.");
     if (now === "closed") throw new ConflictException("Un incident clos se rouvre avec un motif, par ceux qui valident la clôture.");
   }
 
   /**
-   * Nommer une unité sur la fiche d'un incident, c'est l'y AFFECTER : « à partir
-   * du COIA ou PC FAR » pour une unité militaire, du PC opérationnel pour une
-   * unité civile. Un autre compte peut déclarer et corriger la fiche, pas
-   * changer ses unités (`replaces` : la liste envoyée remplace celle de la fiche).
+   * Nommer une unité sur la fiche d'un incident, c'est l'y AFFECTER : la même
+   * règle que pour un ordre (`unit-assignment.ts`). Un autre compte peut déclarer
+   * et corriger la fiche, pas changer ses unités (`replaces` : la liste envoyée
+   * remplace celle de la fiche).
    */
   private assertMayAssign(user: AuthUser, before: readonly string[], after: readonly string[] | undefined, replaces = true): void {
     if (!after || user.permissions === "*") return;
     const changed = [...after.filter((u) => !before.includes(u)), ...(replaces ? before.filter((u) => !after.includes(u)) : [])];
-    const holds = user.permissions.includes("assignments:create");
     for (const unit of changed) {
-      const side = this.domain.sideOf("unit", unit) ?? "military";
-      if (!holds || !assignableSides(user.role).includes(side)) throw new ForbiddenException(assignRefusal(side));
+      const refusal = unitAssignmentRefusal(user, unit, this.domain);
+      if (refusal) throw new ForbiddenException(refusal);
     }
+  }
+
+  /** On ne corrige ni ne retire une fiche dont on ne lit pas le nom : on l'effacerait sans le savoir. */
+  private assertReadsVictim(id: string, vid: string, user: AuthUser): void {
+    const v = this.domain.listVictims(id).find((x) => x.id === vid);
+    if (v && !readsVictim(v, user)) throw new ForbiddenException("Cette fiche porte un nom que votre fonction ne lit pas : demandez la correction à ceux qui le lisent.");
   }
 
   /** Partager est un geste militaire : le PC opérationnel affecte ses unités, il ne montre pas celles des autres. */

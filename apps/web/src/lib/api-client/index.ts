@@ -559,7 +559,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getDispatchNeeds: () => client.GET("/api/dispatch/needs"),
     /** Inscrit un besoin pour un incident visible (`dispatch:create`). */
     createDispatchNeed: (body: NewNeedBody) => client.POST("/api/dispatch/needs", { body }),
-    /** Sert un besoin : émet un ordre vers l'unité (`assignments:create`). */
+    /** Sert un besoin : émet un ordre vers l'unité (`unit_assignments:create`). */
     serveDispatchNeed: (id: string, body: ServeNeedBody) =>
       client.POST("/api/dispatch/needs/{id}/serve", { params: { path: { id } }, body }),
     /** Annule un besoin qui attend, motif à l'appui (`dispatch:update`, ou le sien avec `dispatch:create`). */

@@ -58,7 +58,6 @@ import {
   type NeedAnswer,
   type OrderIssuer,
 } from "@/modules/dispatch/ports/dispatch.ports";
-import { assignRefusal } from "@/shared/sides";
 
 /** Un besoin tel que l'écran le reçoit : sans le marqueur de démonstration, avec la nature de son incident. */
 export type NeedView = Omit<DispatchNeed, "seeded"> & {
@@ -74,7 +73,7 @@ export interface DispatchBoardView {
   canCreate: boolean;
   /** Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens. */
   canEdit: boolean;
-  /** Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`assignments:create`). */
+  /** Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`unit_assignments:create`). */
   canEngage: boolean;
 }
 
@@ -100,8 +99,8 @@ export interface DispatchReader {
   username: string;
   /** Un civil ne lit que les demandes faites ou adressées à son côté ; un militaire les lit toutes. */
   side: NeedSide;
-  /** Les côtés dont ce compte engage les unités. */
-  engages: readonly NeedSide[];
+  /** Pourquoi ce compte n'affecte pas cette unité ; `null` s'il le peut (`unit-assignment.ts`). */
+  mayNotAssign: (unitId: string) => string | null;
   seesUnit(unitId: string): boolean;
   issuer: OrderIssuer;
   rights: DispatchRights;
@@ -232,8 +231,8 @@ export class DispatchService {
     if (!unitId) throw new NeedValidationError("L'unité est requise.");
     const unitName = this.units.nameOf(unitId);
     if (unitName === undefined || !reader.seesUnit(unitId)) throw new NeedNotFoundError(`Unité ${unitId} inconnue.`);
-    const side = this.units.sideOf(unitId) ?? "military";
-    if (!reader.engages.includes(side)) throw new NeedOwnerError(assignRefusal(side));
+    const refusal = reader.mayNotAssign(unitId);
+    if (refusal) throw new NeedOwnerError(refusal);
 
     this.serving.add(id);
     try {
@@ -248,7 +247,7 @@ export class DispatchService {
       });
       this.commit(serveNeed(this.state, id, { unitId, unitName: unitName || unitId, missionId, reason }, this.actor(reader.username), this.at()));
       // Une demande civile servie par une unité militaire : celui qui l'attend doit la voir venir.
-      if (need.from === "civil" && side === "military") this.units.share(need.incidentId, unitId, reader.username);
+      if (need.from === "civil" && (this.units.sideOf(unitId) ?? "military") === "military") this.units.share(need.incidentId, unitId, reader.username);
       this.answer(need, reader, { outcome: "served", unitName: unitName || unitId });
     } finally {
       this.serving.delete(id);

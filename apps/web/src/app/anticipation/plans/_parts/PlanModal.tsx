@@ -72,8 +72,9 @@ export function PlanModal({
   if (!p || !register) return null;
   const st = STATUS[p.status];
   const editable = contentEditable(p);
-  // La planification rédige et soumet ; le COIA et le chef du PC FAR mettent en
-  // vigueur et en retirent. Déclencher revient à ceux qui tiennent ORSEC.
+  // Rédiger revient à ceux qui écrivent les plans (`canCreate`) ; les faire
+  // avancer (`canEdit`) et les mettre en vigueur (`canEnforce`), au commandement.
+  // Déclencher revient à ceux qui tiennent ORSEC.
   const passages = register.canEdit || register.canEnforce ? nextStatuses(p).filter((to) => (to === "active" || p.status === "active" ? register.canEnforce : register.canEdit)) : [];
   const evenements = [...p.history].reverse();
 
@@ -214,7 +215,7 @@ export function PlanModal({
                       {a[transitionKey(p.status, to)]}
                     </button>
                   ))}
-                  {editable && register.canEdit && (
+                  {editable && register.canCreate && (
                     <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={modifier} disabled={busy}>
                       <Icon path={UI_ICONS.edit} size={14} />
                       {a.edit}

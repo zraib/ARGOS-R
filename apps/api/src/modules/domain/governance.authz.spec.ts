@@ -111,7 +111,8 @@ describe("Gouvernance — suppressions réservées au Super Administrateur", () 
     // Un incident s'archive une fois clos.
     const etatMajor = await devToken("r.idrissi", "strategic");
     await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${etatMajor}`).send({ archived: true }).expect(409);
-    await base().post(`/api/incidents/${id}/closure`).set("Authorization", `Bearer ${etatMajor}`).send({ note: "Exercice terminé" }).expect(200);
+    await base().post(`/api/incidents/${id}/closure/proposal`).set("Authorization", `Bearer ${pct_chef}`).send({ note: "Exercice terminé" }).expect(200);
+    await base().post(`/api/incidents/${id}/closure`).set("Authorization", `Bearer ${etatMajor}`).send({}).expect(200);
     const res = await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${etatMajor}`).send({ archived: true }).expect(200);
     expect((res.body as { archived?: boolean }).archived).toBe(true);
   });

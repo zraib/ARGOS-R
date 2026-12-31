@@ -140,7 +140,7 @@ export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = {
   resp_morgue: featuresFrom(["incidents", "map", "triage", "comms", "assistant"]),
   resp_mobile_morgue: featuresFrom(["incidents", "map", "triage", "comms", "assistant"]),
   resp_unit: featuresFrom(["incidents", "map", "equip", "units", "personnel", "damage", "comms", "analytics", "assistant"]),
-  resp_equipment: featuresFrom(["incidents", "map", "equip", "workorders", "comms", "assistant"]),
+  resp_equipment: featuresFrom(["incidents", "equip", "workorders", "comms", "assistant"]),
 };
 
 /** Copie profonde des défauts (état initial modifiable dans le store). */

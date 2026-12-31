@@ -147,11 +147,27 @@ function rosterController(def: HolderDef): Type<unknown> {
 
     /** Le lecteur de cette requête, avec la portée de ses incidents. */
     reader(user: AuthUser, holderId: string, register: Register): RosterReader {
-      return { ...readerOf(user, holderId, register, incidentReach(user, this.domain, this.visibility)), seesHolder: this.means.readerOf(user).sees };
+      const mine = readerOf(user, holderId, register, incidentReach(user, this.domain, this.visibility));
+      // Chaque côté tient ses fiches (ADR 0044) : l'autre se lit, sans se modifier.
+      const own = this.means.maintains(user, this.means.sideOf(kind, holderId));
+      return {
+        ...mine,
+        canAdd: mine.canAdd && own,
+        canEdit: mine.canEdit && own,
+        canRemove: mine.canRemove && own,
+        seesHolder: this.means.readerOf(user).sees,
+      };
+    }
+
+    /** Qui écrit dans cette liste la tient ; une mutation ne fait pas passer une fiche de l'autre côté. */
+    writer(user: AuthUser, holderId: string, register: Register, to?: string): RosterReader {
+      this.means.assertMaintains(user, kind, holderId);
+      if (to) this.means.assertMaintains(user, kind, to);
+      return this.reader(user, holderId, register);
     }
 
     remover(user: AuthUser, holderId: string, register: Register): RosterReader {
-      const reader = this.reader(user, holderId, register);
+      const reader = this.writer(user, holderId, register);
       if (!reader.canRemove) throw new ForbiddenException(REMOVE_REFUSED);
       return reader;
     }
@@ -176,7 +192,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @RequireScope(M.scope, "holderId")
     @ApiOperation({ summary: `Inscrire une personne dans la liste nominative ${def.label}`, description: "409 si le matricule figure déjà dans la station." })
     addMember(@Param("holderId") holderId: string, @Body() dto: NewMemberDto, @CurrentUser() user: AuthUser): MembersView {
-      return run(() => this.roster.addMember(kind, holderId, dto, this.reader(user, holderId, M)));
+      return run(() => this.roster.addMember(kind, holderId, dto, this.writer(user, holderId, M)));
     }
 
     @Patch("members/:memberId")
@@ -194,7 +210,7 @@ function rosterController(def: HolderDef): Type<unknown> {
       @Body() dto: MemberChangeDto,
       @CurrentUser() user: AuthUser,
     ): MembersView {
-      return run(() => this.roster.updateMember(kind, holderId, memberId, dto, this.reader(user, holderId, M)));
+      return run(() => this.roster.updateMember(kind, holderId, memberId, dto, this.writer(user, holderId, M, dto.holderId)));
     }
 
     @Delete("members/:memberId")
@@ -227,7 +243,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     @ApiOperation({ summary: `Inscrire un véhicule dans le parc ${def.label} — dans SON entité pour un responsable`, description: "409 si l'immatriculation figure déjà dans un parc." })
     @ApiResponse({ status: 403, description: "Responsable : ce n'est pas son entité, ou aucune ne lui est affectée." })
     addVehicle(@Param("holderId") holderId: string, @Body() dto: NewVehicleDto, @CurrentUser() user: AuthUser): VehiclesView {
-      return run(() => this.roster.addVehicle(kind, holderId, dto, this.reader(user, holderId, V)));
+      return run(() => this.roster.addVehicle(kind, holderId, dto, this.writer(user, holderId, V)));
     }
 
     @Patch("vehicles/:vehicleId")
@@ -245,7 +261,7 @@ function rosterController(def: HolderDef): Type<unknown> {
       @Body() dto: VehicleChangeDto,
       @CurrentUser() user: AuthUser,
     ): VehiclesView {
-      return run(() => this.roster.updateVehicle(kind, holderId, vehicleId, dto, this.reader(user, holderId, V)));
+      return run(() => this.roster.updateVehicle(kind, holderId, vehicleId, dto, this.writer(user, holderId, V, dto.holderId)));
     }
 
     @Delete("vehicles/:vehicleId")

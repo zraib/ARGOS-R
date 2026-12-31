@@ -35,11 +35,6 @@ export function awaitingFar(inc: WithCommand): boolean {
   return isOpen(inc) && !!inc.command?.requested && !inc.command.far;
 }
 
-/** Un PC tactique est-il à la tête du terrain ? */
-export function tacticalInstalled(inc: Pick<Incident, "command">): boolean {
-  return farActive(inc) && (inc.command?.tactical ?? []).length > 0;
-}
-
 function isOpen(inc: Pick<Incident, "st" | "archived">): boolean {
   return inc.st !== "closed" && !inc.archived;
 }
@@ -198,17 +193,16 @@ export function proposeClosure(inc: WithCommand, a: CommandAct): IncidentClosure
 export function refuseClosure(inc: WithCommand, a: CommandAct): IncidentClosure {
   requireOpen(inc);
   if (!inc.closure?.proposed) throw new CommandStateError(`Aucune clôture n'est proposée pour ${inc.id}.`);
-  if (!a.note) throw new CommandInputError("Dites ce qui reste à faire : c'est ce que lira le PC tactique.");
+  if (!a.note) throw new CommandInputError("Dites ce qui reste à faire : c'est ce que lira celui qui l'a proposée.");
   return { refused: a };
 }
 
 export function validateClosure(inc: WithCommand, a: CommandAct): IncidentClosure {
   requireOpen(inc);
+  // Toujours à deux (réponse 66), qu'un PC tactique tienne le terrain ou non.
   const proposed = inc.closure?.proposed;
   if (!proposed) {
-    if (tacticalInstalled(inc)) throw new CommandStateError(`La clôture de ${inc.id} se propose d'abord : c'est le PC tactique qui dit le terrain terminé.`);
-    if (!a.note) throw new CommandInputError("Aucun PC tactique n'est installé pour la proposer : dites pourquoi l'incident est clos.");
-    return { validated: a };
+    throw new CommandStateError(`La clôture de ${inc.id} se propose d'abord : PC tactique, PC FAR, PC opérationnel ou Ministère de l'Intérieur.`);
   }
   if (proposed.by.toLowerCase() === a.by.toLowerCase()) throw new CommandStateError("Celui qui propose la clôture ne la valide pas.");
   return { proposed, validated: a };

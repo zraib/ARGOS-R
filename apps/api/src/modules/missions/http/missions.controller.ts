@@ -37,9 +37,9 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import type { Permission, Role } from "@/shared/permissions";
-import { responsibilityOfRole } from "@/shared/responsibilities";
-import { assignRefusal, assignableSides } from "@/shared/sides";
+import type { Role } from "@/shared/permissions";
+import { PCT_ROLES, responsibilityOfRole } from "@/shared/responsibilities";
+import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
@@ -74,12 +74,8 @@ function actorOf(user: AuthUser): MissionActor {
   };
 }
 
-/** « La mise en œuvre de cette unité se fait au niveau du PC tactique » : son chef et son équipe opérations. */
-const EMPLOYERS: readonly Role[] = ["pct_chef", "pct_operations", "admin", "superadmin"];
-
-function holds(user: AuthUser, permission: Permission): boolean {
-  return user.permissions === "*" || user.permissions.includes(permission);
-}
+/** « La mise en œuvre de cette unité se fait au niveau du PC tactique » : son chef et ses trois équipes (réponse 50). */
+const EMPLOYERS: readonly Role[] = [...PCT_ROLES, "admin", "superadmin"];
 
 @ApiTags("missions")
 @ApiBearerAuth()
@@ -211,15 +207,12 @@ export class MissionsController {
     }
     if (kind !== "order" && kind !== "task") return;
     if (kind === "order") {
-      if (!holds(user, "assignments:create")) {
-        throw new ForbiddenException(assignRefusal(this.domain.sideOf("unit", unitId ?? "") ?? "military"));
-      }
-      const side = this.domain.sideOf("unit", unitId ?? "");
-      if (side && !assignableSides(user.role).includes(side)) throw new ForbiddenException(assignRefusal(side));
+      const refusal = unitAssignmentRefusal(user, unitId ?? "", this.domain);
+      if (refusal) throw new ForbiddenException(refusal);
       return;
     }
     if (!EMPLOYERS.includes(user.role)) {
-      throw new ForbiddenException("Mettre une unité en œuvre revient au chef du PC tactique et à son équipe opérations.");
+      throw new ForbiddenException("Mettre une unité en œuvre revient au PC tactique : son chef et ses équipes.");
     }
     const assigned =
       unitsNamedOn(incident).includes(unitId ?? "") ||

@@ -18,6 +18,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { api } from "@/lib/api";
 import { hasPermission, mayRead } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
+import { useMaintainsSide } from "@/lib/useHeldSides";
 import { parkTodos } from "@/lib/poste";
 import { fold } from "@/lib/roster";
 import { fleetOf } from "@/lib/soins";
@@ -92,7 +93,10 @@ export function ParkRecord({ unitId }: { unitId: string }) {
   }, [loadInventory, loadMeans, permissions]);
 
   const own = kind === "equipment" && entityId === unitId;
-  const can = (right: string) => hasPermission(permissions, right) && (!kind || own);
+  // Un parc se tient par son responsable, ou par la logistique de son côté (ADR 0044).
+  const mySide = useMaintainsSide(sideOfUnit(unit));
+  const can = (right: string) => hasPermission(permissions, right) && (kind ? own : mySide);
+  const canRecord = !!board?.parks.find((x) => x.unitId === unitId)?.held;
   const canAdd = can("equipment:create");
   const canEdit = can("equipment:update");
   const canRemove = own || (!kind && hasPermission(permissions, "equipment:archive"));
@@ -139,9 +143,9 @@ export function ParkRecord({ unitId }: { unitId: string }) {
       <Dossier
         trail={<bdi dir="ltr">{p.code} · {unitId}</bdi>}
         actions={
-          canAdd || board?.canRecord ? (
+          canAdd || canRecord ? (
             <>
-              {board?.canRecord && (
+              {canRecord && (
                 <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={() => setRecording(true)}>
                   <Icon path={UI_ICONS.package} size={14} />
                   {p.move}
@@ -262,7 +266,7 @@ export function ParkRecord({ unitId }: { unitId: string }) {
       </Dossier>
       {item && <ItemModal unitId={unitId} parkName={name} item={item === "new" ? undefined : item} cats={[...new Set(equipment.map((i) => i.cat))].sort()} onClose={() => setItem(null)} onDone={closeItem} />}
       {removing && <RemoveItemModal unitId={unitId} parkName={name} item={removing} onClose={() => setRemoving(null)} onDone={closeItem} />}
-      {board?.canRecord && <MovementModal open={recording} onClose={() => setRecording(false)} park={unitId} parkNames={board.parks} />}
+      {canRecord && board && <MovementModal open={recording} onClose={() => setRecording(false)} park={unitId} parkNames={board.parks} />}
     </>
   );
 }

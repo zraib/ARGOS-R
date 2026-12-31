@@ -1,28 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { loadMyPermissions } from "@/lib/api";
 import { useArgos } from "@/lib/store";
 import { hasPermission, type Permissions } from "@/lib/permissions";
 
-/**
- * Permissions du compte connecté (`/iam/me`), relues à chaque changement de
- * rôle actif. La lecture est partagée par jeton avec le chargement du domaine :
- * plusieurs écrans montés ensemble ne la refont pas.
- */
+/** Permissions du rôle actif (`/iam/me`), tenues par la session ; `null` tant qu'elles sont inconnues. */
 export function useMyPermissions(): Permissions {
-  const role = useArgos((s) => s.role);
-  const [perms, setPerms] = useState<Permissions>(null);
-  useEffect(() => {
-    let vivant = true;
-    void loadMyPermissions().then((p) => {
-      if (vivant) setPerms(p);
-    });
-    return () => {
-      vivant = false;
-    };
-  }, [role]);
-  return perms;
+  return useArgos((s) => s.permissions);
 }
 
 /**

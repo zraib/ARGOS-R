@@ -51,6 +51,7 @@ import { failureText } from "@/components/field-hospitals/FieldParts";
 import { loadOfOccupancy } from "@/lib/soins";
 import { LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { sideOfHospital } from "@/lib/sides";
+import { useHeldSides } from "@/lib/useHeldSides";
 
 type Attach = "hospital" | "none";
 type Statut = "op" | "partial";
@@ -120,17 +121,20 @@ export function DeployFieldHospitalModal({
     setErreur(null);
   }, [open, hospitalId]);
 
+  // Chaque côté déploie les siens : un compte civil sous un hôpital civil, un militaire sous un militaire.
+  const held = useHeldSides();
+  const kinds = (["mil_field", "civ_field"] as const).filter((v) => held.includes(sideOfHospital({ kind: v })));
   const parent = attach === "hospital" ? hospitals.find((h) => h.id === hid) ?? null : null;
   // Le réseau par défaut suit l'établissement : militaire sous un hôpital militaire.
-  const kindDefaut: FieldKind = parent ? (hospKind(parent).startsWith("mil") ? "mil_field" : "civ_field") : "mil_field";
+  const kindDefaut: FieldKind = parent ? (hospKind(parent).startsWith("mil") ? "mil_field" : "civ_field") : kinds[0];
   const kindRetenu: FieldKind = kind || kindDefaut;
 
   const derived = locationLL(loc, provinces, cities) ?? (parent?.ll as [number, number] | undefined) ?? null;
   const ll = pin ?? derived;
 
   const hopitaux = useMemo(
-    () => [...hospitals].sort((a, b) => (a.region ?? "").localeCompare(b.region ?? "", "fr") || a.nom.localeCompare(b.nom, "fr")),
-    [hospitals],
+    () => hospitals.filter((h) => held.includes(sideOfHospital(h))).sort((a, b) => (a.region ?? "").localeCompare(b.region ?? "", "fr") || a.nom.localeCompare(b.nom, "fr")),
+    [hospitals, held],
   );
   const parRegion = useMemo(() => {
     const out = new Map<string, typeof hopitaux>();
@@ -253,13 +257,13 @@ export function DeployFieldHospitalModal({
           <Field label={f.f_name} aide={doublon ? <span className="text-red-700 dark:text-danger-400">{f.duplicate}</span> : f.hint_name}>
             <input className={COMPOSE_INPUT} dir="auto" value={nom} onChange={(e) => setNom(e.target.value)} maxLength={FIELD_LIMITS.name} autoComplete="off" />
           </Field>
-          <ChoiceTiles
+          {kinds.length > 1 && <ChoiceTiles
             label={f.f_kind}
             columns="grid-cols-2"
-            tiles={(["mil_field", "civ_field"] as const).map((v) => ({ value: v, code: net.kinds[v].code, icon: HOSPITAL_KIND_ICONS[v], title: net.kinds[v].short }))}
+            tiles={kinds.map((v) => ({ value: v, code: net.kinds[v].code, icon: HOSPITAL_KIND_ICONS[v], title: net.kinds[v].short }))}
             value={kindRetenu}
             onChange={setKind}
-          />
+          />}
         </ComposerStep>
 
         <ComposerStep index={2} title={kc.s_attach} hint={kc.s_attach_field_hint} done={attachOk}>

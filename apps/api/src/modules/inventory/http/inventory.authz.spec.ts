@@ -118,7 +118,7 @@ describe("Journal des mouvements de stock — droits, parc et stock via HTTP", (
   it("les droits sont dits à l'écran : l'administration et la logistique inscrivent partout, le parc chez lui, les autres lisent", async () => {
     for (const role of ["admin", "pct_logistique"]) expect(await board(await auth(role))).toMatchObject({ canRecord: true, park: null });
     expect(await board(await parc())).toMatchObject({ canRecord: true, park: "U2" });
-    expect((await board(await parc())).parks).toContainEqual({ unitId: "U2", name: "3e Bataillon du Génie" });
+    expect((await board(await parc())).parks).toContainEqual({ unitId: "U2", name: "3e Bataillon du Génie", held: true });
     for (const role of ["far_operations", "resp_unit", "pct_securite"]) {
       expect(await board(await auth(role))).toMatchObject({ canRecord: false, park: null });
       await inscrire(await auth(role), { type: "in", itemId: "EQ-1094", qty: 1, place: "Base" }, 403);

@@ -11,7 +11,7 @@
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
-import { COLLABORATEURS_CIVILS, type Role } from "@/lib/roles";
+import { COLLABORATEURS_CIVILS, RESPONSIBILITY_OF_ROLE, type Role } from "@/lib/roles";
 
 type Schemas = components["schemas"];
 
@@ -58,10 +58,36 @@ export function sideOfRole(role: Role): Side {
   return COLLABORATEURS_CIVILS.includes(role) ? "civil" : "military";
 }
 
-/** Le côté dont ce rôle affecte les unités ; le DROIT d'affecter reste celui de la matrice (`assignments:create`). */
+/** Le côté dont ce rôle affecte les unités ; le DROIT d'affecter reste celui de la matrice (`unit_assignments:create`). */
 export function assignableSides(role: Role): readonly Side[] {
   if (role === "superadmin" || role === "admin") return SIDES;
   return [sideOfRole(role)];
+}
+
+/** Le compte qui affecte : son rôle, son droit, et sa région pour la Place d'Armes. */
+export interface Assigner {
+  role: Role;
+  /** `unit_assignments:create`. */
+  holds: boolean;
+  region?: string;
+}
+
+/**
+ * Ce compte affecte-t-il cette unité à un incident ? Le droit, puis le côté de
+ * l'unité, puis, pour la Place d'Armes, sa région : elle met SES unités à la
+ * disposition du PC FAR (miroir de `unit-assignment.ts`).
+ */
+export function mayAssignUnit(me: Assigner, u: { corps?: string; region?: string }): boolean {
+  if (!me.holds || !assignableSides(me.role).includes(sideOfUnit(u))) return false;
+  return me.role !== "place_arme" || !u.region || u.region === me.region;
+}
+
+/**
+ * Ce compte tient-il les fiches de ce côté ? Le PC FAR les militaires, le PC
+ * opérationnel les civiles ; un responsable tient la sienne, que sa portée désigne.
+ */
+export function maintainsSide(role: Role, side: Side): boolean {
+  return RESPONSIBILITY_OF_ROLE[role] !== undefined || assignableSides(role).includes(side);
 }
 
 /** Le PC FAR et le COIA partagent un moyen militaire ; un compte civil ne le peut pas. */

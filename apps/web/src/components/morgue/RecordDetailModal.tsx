@@ -6,8 +6,11 @@ import type { ModulesDict } from "@/lib/i18n/modules";
 import { Modal } from "@/components/ui/Modal";
 import { Pill } from "@/components/ui/Pill";
 import { DT, DVI_TONES } from "@/components/responsibility/Shared";
-import { personName, whenShort } from "@/lib/victims";
+import { namedAs, whenShort } from "@/lib/victims";
 import type { CustodyEvent, MorgueSite, MortuaryRecord, RecordChange } from "@/lib/types";
+
+/** Les champs que le serveur tait à qui ne lit pas les noms (`names.ts` de l'API). */
+const NAME_FIELDS: readonly string[] = ["lastName", "firstName", "cni", "identifiedAs", "releasedTo", "note"];
 
 /** L'instant d'une étape, jour et heure dans la langue de l'interface ; « — » s'il est illisible. */
 export function quand(iso: string): string {
@@ -63,8 +66,8 @@ export function RecordDetailModal({ record, sites, onClose }: { record: Mortuary
           <span className="text-[13px] text-fg-2">{site?.nom ?? record.mid}</span>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-surface-2 p-3 sm:grid-cols-3 sm:p-4">
-          {ligne(m.morgue.col_identity, record.identifiedAs ?? personName(record) ?? m.morgue.unknown)}
-          {ligne(m.victims.f_cni, record.cni, true)}
+          {ligne(m.morgue.col_identity, namedAs(record, { ...m.victims, unidentified: m.morgue.unknown }))}
+          {!record.namesHidden && ligne(m.victims.f_cni, record.cni, true)}
           {ligne(m.resp.g_sex, record.sex ? m.resp.dvi_sex[record.sex] : undefined)}
           {ligne(m.victims.f_age, record.age !== undefined ? `${record.age} ${m.victims.years}` : record.ageRange)}
           {ligne(m.morgue.id_death_at, whenShort(record.deathAt) ?? undefined)}
@@ -74,8 +77,9 @@ export function RecordDetailModal({ record, sites, onClose }: { record: Mortuary
           {ligne(m.morgue.col_origin, record.origin ? (record.origin.kind === "hospital" ? `${m.morgue.origin_hospital} · ${record.origin.label}` : `${m.morgue.origin_field}${record.origin.label ? ` · ${record.origin.label}` : ""}`) : record.foundAt)}
           {ligne(m.resp.g_incident, record.incidentId)}
           {ligne(m.resp.g_samples, record.samples.length ? record.samples.map((s) => m.resp.dvi_sample[s]).join(" · ") : undefined)}
-          {ligne(m.morgue.t_note, record.note)}
+          {!record.namesHidden && ligne(m.morgue.t_note, record.note)}
         </dl>
+        {record.namesHidden && <p className="-mt-3 text-xs text-fg-3">{m.victims.reserved_hint}</p>}
 
         <section>
           <h3 className="surtitre mb-3">{m.morgue.detail}</h3>
@@ -127,8 +131,14 @@ export function RecordDetailModal({ record, sites, onClose }: { record: Mortuary
                     {c.fields.map((k) => (
                       <li key={k} className="leading-relaxed text-fg">
                         {/* « Champ : avant → après », la ponctuation dans la langue de l'écran. */}
-                        <span className="text-fg-3">{labelValue(t, fieldLabel(m, k), `${valueLabel(m, k, c.before[k])} → `)}</span>
-                        <span className="font-semibold">{valueLabel(m, k, c.after[k])}</span>
+                        {record.namesHidden && NAME_FIELDS.includes(k) ? (
+                          <span className="text-fg-3">{labelValue(t, fieldLabel(m, k), m.victims.reserved)}</span>
+                        ) : (
+                          <>
+                            <span className="text-fg-3">{labelValue(t, fieldLabel(m, k), `${valueLabel(m, k, c.before[k])} → `)}</span>
+                            <span className="font-semibold">{valueLabel(m, k, c.after[k])}</span>
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -75,8 +75,9 @@ export const MOYENS_FR = {
   },
   /** Qui affecte quoi, dit à celui qui ne peut pas. */
   assign: {
-    both: "Le COIA et le PC FAR affectent les unités militaires, le PC opérationnel les unités civiles. Inscrivez un besoin : il leur parvient aussitôt.",
-    military: "Unité militaire : le COIA et le PC FAR l'affectent.",
+    both: "Le COIA, le PC FAR et la Place d'Armes affectent les unités militaires, le PC opérationnel les unités civiles. Inscrivez un besoin : il leur parvient aussitôt.",
+    military: "Unité militaire : le COIA, le PC FAR ou la Place d'Armes de sa région l'affecte.",
+    region: "Unité d'une autre région : le COIA ou le PC FAR l'affecte.",
     civil: "Unité civile : le PC opérationnel l'affecte.",
   },
 

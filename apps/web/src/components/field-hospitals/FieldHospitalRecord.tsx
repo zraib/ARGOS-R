@@ -125,7 +125,7 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
                 { label: m.console.morgues.fact_position, value: <span dir="ltr">{coordsLabel(h.ll)}</span> },
               ]}
             />
-            <ResponsibleCard kind="field_hospital" entityId={h.id} entityName={h.nom} />
+            <ResponsibleCard kind="field_hospital" entityId={h.id} entityName={h.nom} mayDesignate={record.canEdit} />
           </DossierIdentity>
         }
       >

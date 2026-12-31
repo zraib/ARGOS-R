@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { assignableSides, sideOfRole } from "@/lib/sides";
+import { sideOfRole } from "@/lib/sides";
+import { useAssigner } from "@/lib/useAssigner";
 import { ChoiceTiles } from "@/components/console";
 import { UI_ICONS } from "@/lib/icons";
 import type { Incident } from "@/lib/types";
@@ -61,8 +62,7 @@ export function IncidentWizard() {
   const ensureNrbcSubstances = useArgos((s) => s.ensureNrbcSubstances);
 
   const role = useArgos((s) => s.role);
-  const mayAssign = useCan("assignments:create");
-  const sides = useMemo(() => (mayAssign ? assignableSides(role) : []), [mayAssign, role]);
+  const assigner = useAssigner();
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
   // Le COIA ouvre aussi une mission sans incident ; le Ministère de l'Intérieur
@@ -240,7 +240,7 @@ export function IncidentWizard() {
             </div>
           )}
           {step === 2 && <StepLocation form={form} cities={cities} loc={loc} />}
-          {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} sides={sides} />}
+          {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} assigner={assigner} />}
           {step === 4 && (
             <div className="flex flex-col gap-4">
               <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />

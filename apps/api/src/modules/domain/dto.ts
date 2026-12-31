@@ -998,6 +998,9 @@ export class DeployMobileMorgueDto {
   @ApiPropertyOptional({ example: "INC-2607", description: "Incident servi" })
   @IsOptional() @IsString()
   incidentId?: string;
+  @ApiPropertyOptional({ enum: SIDES, description: "Tenue par un militaire (military, par défaut) ou par un civil (civil) ; un compte civil n'en déploie que des civiles" })
+  @IsOptional() @IsIn(SIDES as unknown as string[])
+  side?: Side;
 
   @ApiPropertyOptional({ example: "s.bennani", maxLength: 60, description: "Responsable désigné (ADR 0035) : matricule d'un compte de la plateforme. Vide : personne (on le désigne plus tard)." })
   @IsOptional() @IsString() @MaxLength(60)

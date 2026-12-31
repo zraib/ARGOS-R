@@ -35,6 +35,7 @@ import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { EraseEntityButton, useCanErase } from "@/components/registres/EraseEntity";
 import { MembersPanel, VehiclesPanel } from "@/components/roster/RosterPanels";
 import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
+import { DeployMobileModal } from "@/components/morgue/DeployMobileModal";
 import { HospitalDeathModal } from "@/components/morgue/HospitalDeathModal";
 import { HolderRosterScope } from "@/components/soins/HolderRosterScope";
 import { StaffingSummary } from "@/components/soins/StaffingSummary";
@@ -47,6 +48,8 @@ import { hospitalTodos } from "@/lib/poste";
 import { useCanEditEntity, useCanReadRoster } from "@/components/soins/rights";
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { sideOfHospital } from "@/lib/sides";
+import { useResponsibility } from "@/lib/responsibility";
+import { useCan } from "@/lib/usePermissions";
 
 export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital; onBack?: () => void }) {
   const t = useDict();
@@ -71,6 +74,13 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
   const canReadEngagements = useCanReadEngagements();
   // Qui peut écrire sur Hospinet déclare un décès en établissement.
   const canDeclare = canEdit;
+
+  // Le directeur déploie SA morgue mobile d'ici ; les cellules, depuis l'écran des morgues.
+  const mine = useResponsibility();
+  const mayDeployMorgue = useCan("morgue_deployment:create");
+  const canDeployMorgue = mayDeployMorgue && mine.kind === "hospital" && mine.entityId === hosp.id;
+  const reloadMorgues = useArgos((st) => st.reloadMorgues);
+  const [deploying, setDeploying] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [deathOpen, setDeathOpen] = useState(false);
@@ -150,7 +160,7 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
               <span dir="auto" className="text-fg">
                 {site.nom}
               </span>{" "}
-              · {site.level === "regional" ? m.morgue.level_regional : m.morgue.level_city} ·{" "}
+              · {site.kind === "mobile" ? m.morgue.level_mobile : site.level === "regional" ? m.morgue.level_regional : m.morgue.level_city} ·{" "}
               <span className="tabular-nums">{tpl(s.hn_svc_free, { f: n(Math.max(0, freePlaces(site, registry))), t: n(site.capacity) })}</span>
             </li>
           ))
@@ -170,6 +180,11 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
         {canDeclare && (
           <button type="button" onClick={() => setDeathOpen(true)} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
             {m.morgue.h_death}
+          </button>
+        )}
+        {canDeployMorgue && (
+          <button type="button" onClick={() => setDeploying(true)} className="btn-secondaire cible-tactile px-3 py-1.5 text-[13px]">
+            {m.console.morgues.deploy_mobile}
           </button>
         )}
         <p className="min-w-0 flex-1 basis-48 text-xs text-fg-2">
@@ -244,7 +259,7 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
             />
             {/* Le directeur et son état de connexion — seuls les établissements
                 militaires ont un responsable désigné ; sans lui, rien n'est dit. */}
-            <ResponsibleCard kind="hospital" entityId={hosp.id} entityName={hosp.nom} hideIfNone />
+            <ResponsibleCard kind="hospital" entityId={hosp.id} entityName={hosp.nom} mayDesignate={canEdit} hideIfNone />
           </DossierIdentity>
         }
       >
@@ -300,6 +315,7 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
       {/* La liste nominative et le parc de l'établissement ouvert. */}
       {canReadRoster && <HolderRosterScope kind="hospital" id={hosp.id} />}
       {editing && <EditHospitalModal hospital={hosp} onClose={() => setEditing(false)} />}
+      {deploying && <DeployMobileModal onClose={() => setDeploying(false)} onDone={() => { setDeploying(false); void reloadMorgues(); }} />}
       {deathOpen && <HospitalDeathModal hospital={hosp} sites={morgues} records={registry} onClose={() => setDeathOpen(false)} onDone={() => setDeathOpen(false)} />}
     </>
   );

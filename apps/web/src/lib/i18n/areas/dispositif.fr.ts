@@ -47,6 +47,7 @@ export const DISPOSITIF_FR = {
 
   /** Le bandeau de clôture, en tête de la fiche. */
   closure: {
+    to_propose: "Pour clore, le PC tactique, le PC FAR, le PC opérationnel ou le Ministère de l'Intérieur propose d'abord. Vous validez ensuite.",
     proposed: "Clôture proposée par {name}",
     proposed_mine: "Une autre autorité valide votre proposition.",
     proposed_wait: "Le COIA, l'état-major général ou le Ministère de l'Intérieur décide.",
@@ -92,7 +93,7 @@ export const DISPOSITIF_FR = {
     closure_proposal: {
       button: "Proposer la clôture",
       title: "Proposer la clôture",
-      eyebrow: "Proposition du PC tactique",
+      eyebrow: "Clôture à deux, un propose et l'autre valide",
       effect: "Le COIA, l'état-major général et le Ministère de l'Intérieur reçoivent votre proposition. L'un d'eux la valide ou la renvoie.",
       note: "Où en est le terrain",
       placeholder: "Recherches terminées, plus aucun disparu, voies rouvertes…",
@@ -102,24 +103,22 @@ export const DISPOSITIF_FR = {
     closure_refusal: {
       button: "Renvoyer",
       title: "Renvoyer la clôture",
-      eyebrow: "Réponse au PC tactique",
-      effect: "L'incident reste ouvert. Le PC tactique reçoit ce que vous écrivez.",
+      eyebrow: "Réponse à la proposition",
+      effect: "L'incident reste ouvert. Celui qui a proposé la clôture reçoit ce que vous écrivez.",
       note: "Ce qui reste à faire",
       placeholder: "Un douar n'a pas encore été visité…",
       submit: "Renvoyer la proposition",
-      done: "Proposition renvoyée au PC tactique.",
+      done: "Proposition renvoyée.",
     },
     closure: {
-      button: "Clore l'incident",
-      validate: "Valider la clôture",
-      title: "Clore l'incident",
+      button: "Valider la clôture",
+      title: "Valider la clôture",
       eyebrow: "Décision de clôture",
       effect: "L'incident passe parmi les incidents clos. Le PC FAR et les autorités de la région en sont avertis.",
       effect_far: "Le PC FAR reste en place : son chef en propose ensuite la fin au COIA.",
-      note: "Motif",
-      note_optional: "Un mot (facultatif)",
-      placeholder: "Aucun PC tactique installé : dites pourquoi l'incident est clos.",
-      submit: "Clore l'incident",
+      note: "Un mot aux équipes",
+      placeholder: "Bilan arrêté, merci à toutes les équipes engagées…",
+      submit: "Valider la clôture",
       done: "Incident clos.",
     },
     reopening: {

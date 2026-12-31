@@ -20,28 +20,40 @@ et `apps/api/src/shared/orsec-organisation.ts` (les cellules et leurs attributio
 
 | Poste | Son travail dans la plateforme |
 | --- | --- |
-| **COIA** | reçoit toute déclaration ; compose le PC FAR et installe le PC tactique pour un incident ou une mission ; affecte les unités |
-| **État-major général**, **Place d'Armes** | suivent, l'un le pays, l'autre sa région ; l'état-major peut déclencher l'ORSEC |
+| **COIA** | reçoit toute déclaration ; compose le PC FAR et installe le PC tactique pour un incident ou une mission ; affecte les unités militaires |
+| **État-major général**, **Place d'Armes** | suivent, l'un le pays, l'autre sa région ; ils affectent des unités militaires, la Place d'Armes celles de sa région ; l'état-major déclenche l'ORSEC et valide une clôture |
 | **PC FAR** | conduit l'opération pour laquelle il est activé et affecte les moyens ; la planification rédige les plans, la logistique soutient |
 | **PC tactique**, sur le terrain | met en œuvre les unités qu'on lui a affectées, demande ce qui manque, secourt, trie, tient la zone |
-| **Ministère de l'Intérieur** (civil) | déclare un incident, ce qui prévient le COIA ; suit le pays |
+| **Ministère de l'Intérieur** (civil) | déclare un incident, ce qui prévient le COIA ; suit le pays, propose ou valide une clôture |
 | **Wali** (civil) | dirige le PC opérationnel ; déclenche et lève l'ORSEC dans sa région, valide les rapports |
-| **PC opérationnel** (civil) | déclare, engage les unités civiles, demande un moyen militaire au PC FAR, tient le bilan de la population et l'expertise des bâtiments ; son Secrétariat valide la clôture |
+| **PC opérationnel** (civil) | déclare, engage les unités civiles, demande un moyen militaire au PC FAR, tient le bilan de la population, les hôpitaux, abris, morgues et parcs civils, et l'expertise des bâtiments ; sa Cellule opérations propose la clôture |
 | **Responsables d'entité** | tiennent leur hôpital, hôpital de campagne, abri, morgue, morgue mobile, unité ou parc, et lui seul |
 
-Cinq règles qui surprennent parfois :
+Huit règles qui surprennent parfois :
 
 - **Affecter n'est pas mettre en œuvre.** Affecter une unité militaire à un incident
-  revient au COIA et au PC FAR. Le PC tactique lui donne ensuite sa zone et sa consigne ;
-  il ne peut pas prendre une unité qu'on ne lui a pas affectée.
+  revient au COIA, à l'état-major général, au chef et à la Cellule opérations du PC FAR,
+  et à la Place d'Armes pour les unités de sa région. Le PC tactique, par ses quatre
+  fonctions, lui donne ensuite sa zone et sa consigne ; il ne peut pas prendre une unité
+  qu'on ne lui a pas affectée.
 - **Chaque côté affecte ses unités.** La Protection civile, la Sûreté nationale et
   les Forces auxiliaires relèvent du PC opérationnel ; les unités militaires, du
   COIA et du PC FAR. L'un demande à l'autre, dans la même file. À la Gendarmerie
   Royale, on adresse une demande.
+- **Chaque côté tient ses fiches.** Le PC FAR modifie les hôpitaux, abris, morgues et
+  parcs militaires, le PC opérationnel les civils ; l'autre côté lit. Un responsable tient
+  la sienne et n'en ouvre pas d'autre ([ADR 0044](adr/0044-droits-selon-les-reponses-du-commandement.md)).
+- **La clôture se fait à deux.** Le terrain ou une cellule propose, une autorité valide,
+  jamais la même personne.
+- **Les noms des blessés et des morts** ne se lisent qu'au commandement, dans les cellules
+  opérations et sur le site qui a la charge de la personne. Les autres lisent la fiche
+  avec la mention « nom réservé ».
 - **Un civil ne voit pas les moyens militaires**, sauf ceux que le PC FAR partage
   avec lui sur un incident ([ADR 0041](adr/0041-moyens-militaires-et-civils.md)).
-- **Mettre un plan en vigueur** revient au COIA et au chef du PC FAR. La
-  planification du PC FAR et la Cellule technique rédigent.
+- **Mettre un plan en vigueur** revient au COIA, à l'état-major général, à la Place
+  d'Armes, aux chefs du PC FAR et du PC tactique, au Wali et au Secrétariat Général. La
+  planification et les opérations du PC FAR, le Secrétariat Général et la Cellule
+  technique rédigent.
 - **Personne ne supprime**, sauf le Super Administrateur. Les autres archivent.
 
 ## Les droits, rôle par rôle
@@ -110,24 +122,28 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Gestion des utilisateurs | L A M R | · | · | · |
 | Paramètres | L A M R | · | · | · |
 | Répartiteur | L | L A M | L | L |
-| Affectation des moyens aux incidents | L | L A M | L | L |
+| Engagement de personnel, de véhicules et de matériel | L | L A M | L A M | L A M |
+| Affectation des unités aux incidents | L | L A M | L A M | L A M |
+| Déploiement d'un hôpital de campagne | L A | L A | · | · |
+| Déploiement d'une morgue mobile | L A | · | · | · |
+| Noms des blessés et des morts | L | L | L | L |
 | Triage de masse | L | L | · | · |
 | Formulaires ICS | L | L | · | · |
 | Évaluation des dommages | L | L | · | · |
 | Tableau ORSEC | L A M | L A M | L A M | L |
 | Organigramme et permanence ORSEC | L M | L M | L M | L |
-| Plans | L | L M R | L | L |
+| Plans | L | L M R | L M R | L M R |
 | Personnel | L A M R | L | · | · |
 | Bons de travail | L | · | · | · |
 | Sismologie & météo | L | L | L | L |
-| Journal d'audit | L | L | L | · |
+| Journal d'audit | L | · | · | · |
 | Suivi aérien | L A M R | L A M | L | L |
 | NRBC | L A M R | L A M | L | L |
 | Signalements | L | L M | L M | L A |
 | Dispositif militaire (PC FAR, PC tactique) | L A M R | L A M | L | L |
 | Clôture des incidents | L M | L M | L M | L |
 | Niveau d'alerte national | L M | L M | L M | L |
-| Missions (boucles opérationnelles) | L A M R | L A M | L | L |
+| Missions (boucles opérationnelles) | L A M R | L A M | L A M | L A M |
 | Traceurs GPS (FMC920) | L A M R | L A M | L | L |
 | Administration des canaux | L A M R | A M | · | · |
 
@@ -155,7 +171,11 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Analytique | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
 | Répartiteur | L A M | · | L A M | L A M |
-| Affectation des moyens aux incidents | L A M | · | L A M | L A M |
+| Engagement de personnel, de véhicules et de matériel | L A M | · | L A M | L A M |
+| Affectation des unités aux incidents | L A M | L | L A M | L |
+| Déploiement d'un hôpital de campagne | L A | · | · | L A |
+| Déploiement d'une morgue mobile | L A | · | · | L A |
+| Noms des blessés et des morts | L | · | L | · |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
@@ -169,7 +189,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | NRBC | L | L | L A M | L |
 | Signalements | L M | · | L A M | · |
 | Dispositif militaire (PC FAR, PC tactique) | L M | L | L | L |
-| Clôture des incidents | L | L | L | L |
+| Clôture des incidents | L A | L | L A | L |
 | Niveau d'alerte national | L | L | L | L |
 | Missions (boucles opérationnelles) | L A M | L | L A M | L A M |
 | Traceurs GPS (FMC920) | L | L | L A M | L A M |
@@ -199,13 +219,15 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Analytique | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
 | Répartiteur | L A M | L | L A M | L A M |
-| Affectation des moyens aux incidents | L | L | L | L |
+| Engagement de personnel, de véhicules et de matériel | L | L | L | L |
+| Affectation des unités aux incidents | L | L | L | L |
+| Noms des blessés et des morts | L | · | L | · |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L A M | L | L A M | L |
 | Évaluation des dommages | L | L | L A M | L |
 | Tableau ORSEC | L A | L | L | L |
 | Organigramme et permanence ORSEC | L | L | L | L |
-| Plans | L | L | L | L |
+| Plans | L M R | L | L | L |
 | Personnel | L | · | L | L A M |
 | Bons de travail | · | · | · | L A M |
 | Sismologie & météo | L | L | L | L |
@@ -231,31 +253,35 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Incident | L A M R | L M | L M | L M | L | L | L |
 | Sous-incidents | L | L A M | L A M | L A M | L | L | L |
 | Bilan des victimes | L | L A M | L A M | L A M | L | L | L |
-| Hospinet | L | L | L | L | L | L | L |
+| Hospinet | L | L | L | L | L M | L | L |
 | Abri | L | L | L | L | L A M | L | L |
-| Morgue | L | L | L | L | L | L | L |
+| Morgue | L | L | L | L | L M | L | L |
 | Unité | L | L | L | L | L | L | L |
-| Gestion Équipement | · | L | · | L | L | · | · |
+| Gestion Équipement | · | L | · | L | L A M | · | · |
 | Unités / Équipes | L | L | L | L | L | L | L |
 | Centre de communication | L M | L M | L M | L M | L M | L M | L M |
 | Rapports d'incidents | L | L A M | L A M R | L A M | L | L | L |
 | Analytique | L | L | L | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
 | Répartiteur | · | L A M | L | L A M | L A M | · | · |
-| Affectation des moyens aux incidents | · | L A M | L | L A M | L | · | · |
+| Engagement de personnel, de véhicules et de matériel | · | L | L | L A M | L A M | · | · |
+| Affectation des unités aux incidents | L | L | L | L A M | L | L | L |
+| Déploiement d'un hôpital de campagne | · | · | · | · | L A | · | · |
+| Déploiement d'une morgue mobile | · | · | · | · | L A | · | · |
+| Noms des blessés et des morts | L | L | L | L | · | · | · |
 | Triage de masse | · | · | · | L | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |
 | Tableau ORSEC | L A M | L A M | L A | L A | L A | L A | L A |
 | Organigramme et permanence ORSEC | L M | L M | L M | L | L | L | L |
-| Plans | L | L | L A M | L | L | L A M | L |
+| Plans | L | L M R | L A M R | L | L | L A M | L |
 | Personnel | · | L | · | L | · | · | · |
 | Sismologie & météo | L | L | L | L | L | L | L |
 | Suivi aérien | L | L | L | L | L | L A M | L |
 | NRBC | L | L | L | L | L | L A M | L |
 | Signalements | L M | L A | L A | L A M | · | · | · |
 | Dispositif militaire (PC FAR, PC tactique) | L A | L | L | L | L | L | L |
-| Clôture des incidents | L M | L | L | L | L | L | L |
+| Clôture des incidents | L A M | L | L | L A | L | L | L |
 | Niveau d'alerte national | L M | L | L | L | L | L | L |
 | Missions (boucles opérationnelles) | L | L A M | L A M | L A M | L A M | L | L |
 
@@ -268,7 +294,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Tableau de bord Abri | · | · | L | · | · | · | · |
 | Tableau de bord Morgue | L | L | · | L | L | · | · |
 | Tableau de bord Unité | · | · | · | · | · | L | L |
-| Carte | L | L | L | L | L | L | L |
+| Carte | L | L | L | L | L | L | · |
 | Incident | L | L | L | L | L | L | L |
 | Bilan des victimes | L A M | L A M | · | L | L | L A M | · |
 | Hospinet | L A M | L M | · | · | · | · | · |
@@ -280,6 +306,8 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Centre de communication | L M | L M | L M | L M | L M | L M | L M |
 | Analytique | · | · | · | · | · | L | · |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
+| Déploiement d'un hôpital de campagne | L A | · | · | · | · | · | · |
+| Déploiement d'une morgue mobile | L A | · | · | · | · | · | · |
 | Triage de masse | L | L A M | · | L | L | · | · |
 | Évaluation des dommages | · | · | · | · | · | L A M | · |
 | Personnel | · | · | · | · | · | L A M | · |

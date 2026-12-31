@@ -49,7 +49,7 @@ function rightsOf(user: AuthUser): PlansRights {
 /** Mettre un plan en vigueur l'arrête comme référence : ce n'est ni le rédiger, ni le déclencher. */
 function enforces(user: AuthUser): void {
   if (!holds(user, "plans:archive")) {
-    throw new ForbiddenException("Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR.");
+    throw new ForbiddenException("Mettre un plan en vigueur ou l'en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général.");
   }
 }
 
@@ -91,8 +91,9 @@ export class PlansController {
 
   @Patch(":id")
   @ApiReturns("PlansRegisterView")
-  @RequirePermission("plans:update")
+  @RequirePermission("plans:create")
   @ApiOperation({ summary: "Modifier le contenu d'un plan en brouillon ou en révision — 409 en vigueur ou expiré" })
+  // Réécrire un plan, c'est le rédiger : ceux qui le mettent en vigueur n'en changent pas le texte.
   edit(@Param("id") id: string, @Body() dto: PlanContentDto, @CurrentUser() user: AuthUser): PlansRegisterView {
     return run(() => this.plans.edit(id, dto, user.username, rightsOf(user)));
   }
@@ -103,9 +104,9 @@ export class PlansController {
   @RequirePermission("plans:update")
   @ApiOperation({
     summary: "Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché",
-    description: "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (COIA, chef du PC FAR). Le déclencher : `orsec:update`.",
+    description: "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (commandement, chefs de PC, Wali, Secrétariat Général). Le déclencher : `orsec:update`.",
   })
-  @ApiResponse({ status: 403, description: "Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR." })
+  @ApiResponse({ status: 403, description: "Mettre un plan en vigueur ou l'en retirer revient au commandement, aux chefs de PC, au Wali et au Secrétariat Général." })
   setStatus(@Param("id") id: string, @Body() dto: PlanStatusDto, @CurrentUser() user: AuthUser): PlansRegisterView {
     if (dto.status === "active" || this.plans.statusOf(id) === "active") enforces(user);
     return run(() => this.plans.setStatus(id, dto.status, user.username, rightsOf(user)));

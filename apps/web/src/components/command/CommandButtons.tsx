@@ -14,10 +14,7 @@ export function CommandButtons({ incident }: { incident: Incident }) {
   const possible = useGestures(incident);
   const pressing = pressingGesture(incident, possible);
   const gestures = pressing ? [pressing, ...possible.filter((g) => g !== pressing)] : possible;
-  const label = (g: (typeof gestures)[number]) => {
-    if (g === "activate" || g === "tactical") return d.acts[g];
-    return g === "closure" && incident.closure?.proposed ? d.acts.closure.validate : d.acts[g].button;
-  };
+  const label = (g: (typeof gestures)[number]) => (g === "activate" || g === "tactical" ? d.acts[g] : d.acts[g].button);
   const icon = (g: (typeof gestures)[number]) =>
     g === "activate" ? UI_ICONS.shield : g === "tactical" ? NAV_ICONS.map : g === "end" ? UI_ICONS.flag : g === "closure" ? UI_ICONS.check : g === "reopening" ? UI_ICONS.alert : UI_ICONS.send;
   return (

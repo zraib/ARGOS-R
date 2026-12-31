@@ -58,7 +58,7 @@ export class DispatchController {
   @Post(":id/serve")
   @HttpCode(200)
   @ApiReturns("DispatchBoardView")
-  @RequirePermission("assignments:create")
+  @RequirePermission("unit_assignments:create")
   @ApiOperation({
     summary: "Servir un besoin : affecter une unité libre à l'incident, et sortir le besoin de la file",
     description: "Le COIA et le PC FAR engagent les unités militaires, le PC opérationnel les unités civiles (403 sinon). Une unité militaire qui sert une demande civile est partagée avec les civils de l'incident. Il revient dans la file si l'unité refuse l'ordre ou si son émetteur la relève. 409 si le besoin n'attend plus ou si l'unité est déjà engagée.",

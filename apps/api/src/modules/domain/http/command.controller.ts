@@ -110,7 +110,7 @@ export class CommandController {
   @HttpCode(200)
   @ApiReturns("Incident")
   @RequirePermission("closure:create")
-  @ApiOperation({ summary: "Proposer la clôture de l'incident (chef et opérations du PC tactique), avec l'état du terrain" })
+  @ApiOperation({ summary: "Proposer la clôture de l'incident (PC tactique, PC FAR, opérations du PC opérationnel, Ministère de l'Intérieur), avec l'état du terrain" })
   proposeClosure(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     return this.read(this.command.proposeClosure(id, user, dto.note), user);
@@ -132,9 +132,9 @@ export class CommandController {
   @RequirePermission("closure:update")
   @ApiOperation({
     summary: "Valider la clôture (COIA, état-major général, Ministère de l'Intérieur)",
-    description: "À deux : celui qui a proposé ne valide pas. Sans PC tactique installé, personne ne peut proposer : l'autorité clôt seule, avec un motif.",
+    description: "Toujours à deux : une proposition d'abord, et celui qui l'a faite ne la valide pas.",
   })
-  @ApiResponse({ status: 409, description: "Clôture non proposée alors qu'un PC tactique tient le terrain, ou incident déjà clos." })
+  @ApiResponse({ status: 409, description: "Clôture non proposée, proposée par la même personne, ou incident déjà clos." })
   close(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
     this.assertCanSee(id, user);
     return this.read(this.command.close(id, user, dto.note), user);

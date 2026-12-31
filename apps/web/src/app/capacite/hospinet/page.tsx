@@ -182,7 +182,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string) => void;
   const [deploiement, setDeploiement] = useState(false);
   const canAdd = role === "superadmin" || role === "admin";
   // Déployer depuis la liste, rattaché ou autonome : un responsable d'établissement le fait depuis SA fiche.
-  const canDeploy = hasPermission(permissions, "hospinet:create") && mine.kind !== "hospital";
+  const canDeploy = hasPermission(permissions, "field_deployment:create") && mine.kind !== "hospital";
   const f = m.capacite.fieldHosp;
 
   useEffect(() => {

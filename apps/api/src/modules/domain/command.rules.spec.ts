@@ -120,10 +120,9 @@ describe("Clôture — l'un propose, l'autre valide", () => {
     expect(validateClosure(asked, by("coia")).validated?.by).toBe("coia");
   });
 
-  it("un PC tactique installé : rien ne se clôt sans lui ; aucun : l'autorité clôt seule, en disant pourquoi", () => {
+  it("toujours à deux, qu'un PC tactique tienne le terrain ou non", () => {
     expect(() => validateClosure(onGround(), by("coia", "fini"))).toThrow(/se propose d'abord/);
-    expect(() => validateClosure(inc(), by("mi"))).toThrow(CommandInputError);
-    expect(validateClosure(inc(), by("mi", "Fausse alerte")).validated?.note).toBe("Fausse alerte");
+    expect(() => validateClosure(inc(), by("mi", "Fausse alerte"))).toThrow(/se propose d'abord/);
   });
 
   it("rouvrir se motive, et pas depuis les archives", () => {

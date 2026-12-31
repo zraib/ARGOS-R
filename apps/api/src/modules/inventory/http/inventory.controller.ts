@@ -77,6 +77,7 @@ export class InventoryController {
     const means = this.means.readerOf(user);
     return {
       seesPark: (unitId) => means.sees("unit", unitId),
+      tends: (unitId) => this.means.maintains(user, this.means.sideOf("unit", unitId)),
       username: user.username,
       canRecord: holds(user, "equipment:create"),
       restricted,

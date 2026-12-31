@@ -151,7 +151,8 @@ describe("visibilité", () => {
       const it = navItem(key)!;
       expect(it.needs, key).toBe(permission);
       expect(it.roles, key).toBeUndefined();
-      for (const r of RESPONSABLES) {
+      // Le Responsable Équipement n'a pas la carte : les simulateurs, qui s'y jouent, lui restent fermés.
+      for (const r of RESPONSABLES.filter((x) => x !== "resp_equipment")) {
         expect(itemVisible(it, { ...ctx(r), permissions: ["map:view"] }), `${key} / ${r}`).toBe(false);
         expect(itemVisible(it, { ...ctx(r), permissions: ["map:view", permission] }), `${key} / ${r}`).toBe(true);
       }

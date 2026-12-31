@@ -57,11 +57,19 @@ export function isRequested(corps: UnitCorps | undefined): boolean {
 
 /**
  * Le côté qu'un rôle affecte. Les deux pour l'administration ; pour les autres,
- * le leur. Le DROIT d'affecter reste celui de la matrice (`assignments:create`).
+ * le leur. Le DROIT d'affecter reste celui de la matrice (`unit_assignments`,
+ * `assignments`). La même règle dit de quel côté un rôle TIENT les fiches.
  */
 export function assignableSides(role: Role): readonly Side[] {
   if (role === "superadmin" || role === "admin") return SIDES;
   return isCollaborateurCivil(role) ? ["civil"] : ["military"];
+}
+
+/** Pourquoi ce rôle ne modifie pas la fiche d'un moyen de ce côté. */
+export function maintainRefusal(side: Side): string {
+  return side === "military"
+    ? "Cette fiche est celle d'un moyen militaire : son responsable, le PC FAR ou l'Administration la tiennent."
+    : "Cette fiche est celle d'un moyen civil : son responsable, le PC opérationnel ou l'Administration la tiennent.";
 }
 
 /** Pourquoi ce rôle n'affecte pas un moyen de ce côté : à qui le demander. */
