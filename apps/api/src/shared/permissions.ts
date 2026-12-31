@@ -78,7 +78,6 @@ export const LEGACY_FEATURES = [
   "alert_level", // Niveau d'alerte national
   "missions",   // Boucles opérationnelles (ordres, demandes, transferts) — à arbitrer
   "tracking",   // Traceurs GPS FMC920 (lot N-2) — absent de la matrice, à arbitrer
-  "comms_admin", // Administration des canaux (lot COMMS) — absent de la matrice, à arbitrer
   // Mode édition de la carte (lot #12) : poser, déplacer et retirer les postes
   // d'une opération. AUCUNE ligne dans la matrice, à dessein : seul le joker du
   // Super Administrateur l'accorde — l'Administrateur ne l'hérite pas.
@@ -137,7 +136,6 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   alert_level: "Niveau d'alerte national",
   missions: "Missions (boucles opérationnelles)",
   tracking: "Traceurs GPS (FMC920)",
-  comms_admin: "Administration des canaux",
   map_edit: "Édition de la carte (postes d'opération)",
 };
 
@@ -347,7 +345,8 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
     resp_unit: V, resp_equipment: AMV,
   },
   teams: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
-  comms: { admin: ALL, ...a(VM, MILITAIRES, CIVILS, RESPONSABLES) },
+  // Lire et écrire vont ensemble ; OÙ l'on entre se déduit de la fonction (`modules/comms`, ADR 0052).
+  comms: { ...a(V, ["admin"], MILITAIRES, CIVILS, RESPONSABLES) },
   reports: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS),
     ...a(AMV, ["coia", "far_chef", "far_operations", "pct_chef", "wali", "pco_operations"]), pco_secretariat: ALL,
@@ -454,11 +453,6 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // d'un moyen militaire ne se partage pas avec les civils. La suppression
   // définitive n'est accordée à personne : l'archivage garde la trace passée.
   tracking: { admin: ALL, ...a(V, MILITAIRES), ...a(AMV, ["coia", "far_operations", "far_logistique", "pct_chef"]) },
-  // Administration des canaux — ligne SÉPARÉE de `comms`, et c'est le point :
-  // tous lisent et écrivent, mais créer, renommer ou supprimer un canal touche
-  // à la structure du centre. Le COIA et le chef du PC FAR ouvrent et
-  // renomment ; seul l'Administrateur archive.
-  comms_admin: { admin: ALL, coia: "AM", far_chef: "AM" },
   // Édition de la carte (lot #12) : ligne VIDE à dessein — personne, hormis le
   // joker du Super Administrateur. L'Administrateur ne l'hérite pas.
   map_edit: {},

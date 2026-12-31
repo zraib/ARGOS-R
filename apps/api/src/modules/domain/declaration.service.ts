@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { CommandService } from "@/modules/domain/command.service";
 import { farActive } from "@/modules/domain/command.rules";
-import { CommsService } from "@/modules/domain/comms.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import type { Incident } from "@/modules/domain/domain.types";
@@ -36,7 +35,6 @@ export class DeclarationService {
     private readonly domain: DomainService,
     private readonly deployment: DeploymentService,
     private readonly command: CommandService,
-    private readonly comms: CommsService,
     private readonly users: UsersService,
     private readonly notices: NoticesService,
     private readonly leads: LeadsService,
@@ -45,9 +43,6 @@ export class DeclarationService {
   open(input: NewIncident, by: Declarant): Incident {
     const inc = this.domain.createIncident(input);
     this.keepInSight(inc, by);
-    // Tout incident naît avec son canal de coordination (ADR 0007, P1-a), sous le
-    // TITRE de l'opération : c'est sous ce nom que l'état-major la désigne à l'oral.
-    this.comms.channelForIncident(inc.id, inc.titre);
     this.warn(inc, by.username);
     return this.domain.findIncident(inc.id) ?? inc;
   }

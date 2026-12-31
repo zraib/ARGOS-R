@@ -22,7 +22,7 @@ const sansChiffres = (h: Hospital) => FIGURES.every((f) => h[f] === 0);
 
 type Mods = {
   domain: typeof import("@/modules/domain/domain.service");
-  comms: typeof import("@/modules/domain/comms.service");
+  comms: typeof import("@/modules/comms/infrastructure/snapshot-comms.store");
   orders: typeof import("@/modules/orders/infrastructure/in-memory-order.repository");
   catalog: typeof import("@/modules/domain/catalog.service");
   demoData: typeof import("@/common/demo-data");
@@ -51,7 +51,7 @@ describe("SEED_DEMO_DATA", () => {
       const journal = jest.spyOn(nest.Logger.prototype, "log").mockImplementation(() => undefined);
       mods = {
         domain: require("@/modules/domain/domain.service"),
-        comms: require("@/modules/domain/comms.service"),
+        comms: require("@/modules/comms/infrastructure/snapshot-comms.store"),
         orders: require("@/modules/orders/infrastructure/in-memory-order.repository"),
         catalog: require("@/modules/domain/catalog.service"),
         demoData: require("@/common/demo-data"),
@@ -111,13 +111,8 @@ describe("SEED_DEMO_DATA", () => {
       expect(catalog[k]).toEqual([]);
     }
 
-    const comms = new m.comms.CommsService().all();
-    expect(Object.values(comms.messages).flat()).toEqual([]);
-    expect(comms.members).toEqual({ online: [], offline: [] });
-    const canaux = comms.categories.flatMap((c) => c.chans);
-    // Une seule salle vocale, celle du poste de commandement, et personne dedans.
-    expect(canaux.filter((c) => c.kind === "voice").map((c) => c.name)).toEqual(["PC Opérations"]);
-    expect(canaux.some((c) => /salama/i.test(`${c.name} ${c.topic ?? ""}`))).toBe(false);
+    // Aucun échange : les canaux de conduite se déduisent de l'organisation, ils sont là, et vides.
+    expect(new m.comms.SnapshotCommsStore().load()).toMatchObject({ messages: {}, privates: [], directs: [] });
 
     expect(await new m.orders.InMemoryOrderRepository().findAll()).toEqual([]);
     // Le niveau d'alerte part de 1 : c'est le commandement qui le relève.
@@ -153,15 +148,17 @@ describe("SEED_DEMO_DATA", () => {
     const engagees = (incs: Incident[]) => new Set(incs.flatMap((i) => [...(i.responders?.units ?? []), ...(i.subIncidents ?? []).flatMap((s) => s.responders?.units ?? [])]));
     const uniteOp = a.listUnits().find((u) => !engagees(a.listIncidents().filter((i) => i.id === modifie || i.id === enService)).has(u.id))!.id;
     a.updateUnit(uniteOp, { readiness: 50 });
-    const comms = new avant.comms.CommsService();
-    comms.addMessage("c1", { who: "Cdt. Test", author: "t.test", initials: "CT", av: "", txt: "Message réel" });
+    const commsA = new avant.comms.SnapshotCommsStore();
+    const etat = commsA.load();
+    const reel = { id: etat.lastId + 1, at: "2026-12-31T08:00:00.000Z", who: "Cdt. Test", author: "t.test", initials: "CT", txt: "Message réel" };
+    commsA.save({ ...etat, lastId: reel.id, messages: { ...etat.messages, "n-commandement": [...etat.messages["n-commandement"], reel] } });
     new avant.orders.InMemoryOrderRepository();
     await avant.store.flushDevState();
 
     const apres = demarrer("off", avant.dir);
     const b = new apres.domain.DomainService();
     b.registerDemoUsage((kind, id) => kind === "incident" && id === enService);
-    const commsB = new apres.comms.CommsService();
+    const commsB = new apres.comms.SnapshotCommsStore().load();
     const ordersB = new apres.orders.InMemoryOrderRepository();
     await b.onApplicationBootstrap();
 
@@ -193,7 +190,7 @@ describe("SEED_DEMO_DATA", () => {
     const morguesEngagees = new Set(b.listIncidents().flatMap((i) => i.responders?.morgues ?? []));
     for (const site of b.listMorgues()) expect(morguesEngagees.has(site.id)).toBe(true);
 
-    const messages = Object.values(commsB.all().messages).flat();
+    const messages = Object.values(commsB.messages).flat();
     expect(messages.map((x) => x.txt)).toEqual(["Message réel"]);
     expect(await ordersB.findAll()).toEqual([]);
 
@@ -209,7 +206,7 @@ describe("SEED_DEMO_DATA", () => {
     const encore = demarrer("off", avant.dir);
     const c = new encore.domain.DomainService();
     c.registerDemoUsage((kind, id) => kind === "incident" && id === enService);
-    new encore.comms.CommsService();
+    new encore.comms.SnapshotCommsStore().load();
     new encore.orders.InMemoryOrderRepository();
     await c.onApplicationBootstrap();
     expect(c.listIncidents().map((i) => i.id).sort()).toEqual([...ids].sort());

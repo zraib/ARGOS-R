@@ -1,6 +1,7 @@
 import { Test } from "@nestjs/testing";
-import { CommsService } from "@/modules/domain/comms.service";
+import { CommsService } from "@/modules/comms/application/comms.service";
 import { DomainService } from "@/modules/domain/domain.service";
+import { sideOfCorps } from "@/shared/sides";
 import { CatalogService } from "@/modules/domain/catalog.service";
 import { OperationalMissionEventPublisher } from "@/modules/missions/infrastructure/operational-mission-event.publisher";
 import type { MissionSnapshot } from "@/modules/missions/domain/mission";
@@ -39,13 +40,14 @@ const ev = (type: MissionEvent["type"], mission: MissionSnapshot): MissionEvent 
 });
 
 async function build() {
+  const comms = { report: jest.fn() };
   const mod = await Test.createTestingModule({
-    providers: [DomainService, CatalogService, CommsService, OperationalMissionEventPublisher],
+    providers: [DomainService, CatalogService, { provide: CommsService, useValue: comms }, OperationalMissionEventPublisher],
   }).compile();
   return {
     publisher: mod.get(OperationalMissionEventPublisher),
     domain: mod.get(DomainService),
-    comms: mod.get(CommsService),
+    comms,
   };
 }
 
@@ -60,15 +62,13 @@ describe("Publieur opérationnel — la boucle devient visible", () => {
     expect(feed[0].txt).toContain("ORDRE ÉMIS");
   });
 
-  it("poste un message système dans le canal de l'incident — créé au besoin", async () => {
-    const { publisher, comms } = await build();
-    await publisher.publish(ev("mission.accepted", snap({ state: "accepted" })));
-    const chan = comms.channelForIncident("INC-2613");
-    expect(chan.name).toBe("inc-2613");
-    const msgs = comms.all().messages[chan.id];
-    expect(msgs[msgs.length - 1].txt).toContain("ACCUSÉ RÉCEPTION");
-    // Message de la plateforme, pas de l'opérateur.
-    expect(msgs[msgs.length - 1].mine).toBe(false);
+  it("écrit l'ordre d'un moyen militaire dans le canal MILITAIRE de l'incident, celui d'un moyen civil dans le commun", async () => {
+    const { publisher, domain, comms } = await build();
+    const [militaire, civil] = [false, true].map((c) => domain.listUnits().find((u) => (sideOfCorps(u.corps) === "civil") === c)!);
+    await publisher.publish(ev("mission.accepted", snap({ state: "accepted", payload: { kind: "order", unitId: militaire.id } })));
+    expect(comms.report).toHaveBeenLastCalledWith("INC-2613", expect.stringContaining("ACCUSÉ RÉCEPTION"), "military");
+    await publisher.publish(ev("mission.accepted", snap({ state: "accepted", payload: { kind: "order", unitId: civil.id } })));
+    expect(comms.report).toHaveBeenLastCalledWith("INC-2613", expect.stringContaining("ACCUSÉ RÉCEPTION"), "joint");
   });
 
   it("porte le motif d'un refus jusque dans le fil — c'est ce qui le rend exploitable", async () => {

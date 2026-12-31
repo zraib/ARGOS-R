@@ -15,6 +15,7 @@
 // ============================================================================
 
 import { Module } from "@nestjs/common";
+import { CommsModule } from "@/modules/comms/comms.module";
 import { DomainModule } from "@/modules/domain/domain.module";
 import { IamModule } from "@/modules/iam/iam.module";
 import { MissionService } from "@/modules/missions/application/mission.service";
@@ -34,7 +35,7 @@ import { OrderNotices } from "@/modules/missions/infrastructure/order-notices";
 import { OperationalMissionEventPublisher } from "@/modules/missions/infrastructure/operational-mission-event.publisher";
 
 @Module({
-  imports: [DomainModule, IamModule],
+  imports: [DomainModule, IamModule, CommsModule],
   controllers: [MissionsController],
   providers: [
     MissionService,

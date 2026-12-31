@@ -32,7 +32,8 @@ import type {
 import type { Deleted, Ok } from "@/contracts/common";
 import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { Catalog } from "@/modules/domain/catalog.service";
-import type { Channel, CommCategory, CommMessage, CommsView, DirectoryEntry, SignalApplied } from "@/modules/domain/comms.service";
+import type { ChannelThread, ChannelView, CommsView, MessageHit, MessageView, SignalApplied } from "@/modules/comms/application/comms.service";
+import type { Contact } from "@/modules/comms/infrastructure/seats";
 import type { DeployablePost, DeployedPost, DeploymentChange } from "@/modules/domain/deployment.service";
 import type { DashStats } from "@/modules/domain/domain.analytics";
 import type { Reference } from "@/modules/domain/domain.service";
@@ -131,10 +132,10 @@ export interface ContractTypes {
   AuthUser: AuthUser;
   CapacityHistoryView: CapacityHistoryView;
   Catalog: Catalog;
-  Channel: Channel;
-  CommCategory: CommCategory;
-  CommMessage: CommMessage;
+  ChannelThread: ChannelThread;
+  ChannelView: ChannelView;
   CommsView: CommsView;
+  Contact: Contact;
   CreatedAccount: CreatedAccount;
   DamageBoardView: DamageBoardView;
   DashStats: DashStats;
@@ -142,7 +143,6 @@ export interface ContractTypes {
   DeployablePost: DeployablePost;
   DeployedPost: DeployedPost;
   DeploymentChange: DeploymentChange;
-  DirectoryEntry: DirectoryEntry;
   EquipItem: EquipItem;
   FeatureFlags: FeatureFlags;
   FeedItem: FeedItem;
@@ -204,6 +204,8 @@ export interface ContractTypes {
   SeismicEvent: SeismicEvent;
   SeismicNotification: SeismicNotification;
   Shelter: Shelter;
+  MessageHit: MessageHit;
+  MessageView: MessageView;
   SignalApplied: SignalApplied;
   SituationForecast: SituationForecast;
   SignalView: SignalView;

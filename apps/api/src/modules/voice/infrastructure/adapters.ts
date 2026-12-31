@@ -2,12 +2,11 @@
 // IRIS — adaptateurs des salles vocales vers le reste de l'API
 // ============================================================================
 
-import type { CommsService } from "@/modules/domain/comms.service";
-import type { UsersService } from "@/modules/iam/users.service";
+import type { CommsService } from "@/modules/comms/application/comms.service";
+import type { AccountsDirectory } from "@/modules/comms/infrastructure/seats";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
-import { parseIceServers, parseMaxPerRoom, type VoiceChannelInfo, type VoiceParticipant } from "@/modules/voice/domain/room";
+import { parseIceServers, parseMaxPerRoom, type VoiceParticipant } from "@/modules/voice/domain/room";
 import type {
-  VoiceChannels,
   VoiceClock,
   VoiceConfig,
   VoiceDirectory,
@@ -16,53 +15,24 @@ import type {
   VoiceSignalEvent,
 } from "@/modules/voice/ports/voice.ports";
 
-/** Les canaux tenus par le centre de communication. */
-export class CommsVoiceChannels implements VoiceChannels {
-  constructor(private readonly comms: Pick<CommsService, "findChannel" | "voiceRoomIds">) {}
-
-  find(channelId: string): VoiceChannelInfo | undefined {
-    const ch = this.comms.findChannel(channelId);
-    return ch ? { id: ch.id, kind: ch.kind, members: ch.members, archived: ch.archived } : undefined;
-  }
-
-  voiceRoomIds(): string[] {
-    return this.comms.voiceRoomIds();
-  }
-}
-
-/** Initiales d'une identité, sans grade abrégé en tête : « Cdt. H. Alami » → HA. */
-export function initialsOf(identite: string): string {
-  const mots = identite.replace(/^[A-Za-zÀ-ÿ-]+\.\s*/, "").split(/\s+/).filter(Boolean);
-  const lettres = mots.map((m) => m.replace(/[^\p{L}\p{N}]/gu, "")[0] ?? "").join("");
-  return (lettres || identite.replace(/[^\p{L}\p{N}]/gu, "") || "?").slice(0, 2).toUpperCase();
-}
-
-/**
- * Le nom tel que le centre de communication l'affiche dans un fil : le grade
- * devant « Nom Prénom ». Les initiales viennent de l'identité seule : le grade
- * n'en fait pas partie. Un compte absent du registre (jeton de
- * développement) garde son matricule.
- */
-export class CommsDirectory implements VoiceDirectory {
-  constructor(private readonly users: Pick<UsersService, "list">) {}
+/** Nom et initiales d'un compte, tels que le centre de communication les écrit dans un fil. */
+export class CommsVoiceDirectory implements VoiceDirectory {
+  constructor(private readonly accounts: Pick<AccountsDirectory, "signatureOf" | "initialsOf">) {}
 
   identityOf(username: string): { name: string; initials: string } {
-    const compte = this.users.list().find((u) => u.matricule === username);
-    if (!compte) return { name: username, initials: initialsOf(username.replace(/[._-]+/g, " ")) };
-    const identite = compte.prenom ? `${compte.nom} ${compte.prenom}` : compte.nom;
-    return { name: compte.grade ? `${compte.grade} ${identite}` : identite, initials: initialsOf(identite) };
+    return { name: this.accounts.signatureOf(username), initials: this.accounts.initialsOf(username) };
   }
 }
 
-/**
- * La liste d'une salle part à tous les postes (le centre montre qui est dans
- * chaque salle) ; un message de mise en relation ne part qu'au compte visé.
- */
+/** La liste d'une salle part à ceux qui lisent son canal ; un message de mise en relation, au seul compte visé. */
 export class RealtimeVoiceEvents implements VoiceEvents {
-  constructor(private readonly realtime?: Pick<RealtimeService, "emit" | "emitTo">) {}
+  constructor(
+    private readonly comms: Pick<CommsService, "readers">,
+    private readonly realtime?: Pick<RealtimeService, "emitTo">,
+  ) {}
 
   roomChanged(channelId: string, participants: readonly VoiceParticipant[]): void {
-    this.realtime?.emit({ kind: "voice", channelId, participants });
+    this.realtime?.emitTo(this.comms.readers(channelId), { kind: "voice", channelId, participants });
   }
 
   signal(toMatricule: string, event: VoiceSignalEvent): void {

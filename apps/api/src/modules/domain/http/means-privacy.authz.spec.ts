@@ -70,6 +70,7 @@ const PARAMS: Record<string, string[]> = {
   "/api/iam/users/{id}/temp-code": ["u-alami"],
   "/api/triage/victims/{id}/beds": ["TV-1", "TV-2", "TV-3", "TV-12", "TV-20", "TV-30"],
   "/api/comms/attachments/{id}": ["1"],
+  "/api/comms/channels/{id}": ["n-commandement", "n-autorites-civiles", "n-pco-marrakech-safi", "i-inc-2616-commun", "i-inc-2616-militaire", "i-inc-2616-l-operations", "dm-t.mansouri_w.marrakech"],
   // Sources externes : aucune donnée de la station.
   "/api/floods/gauges/{id}/forecast": [],
   "/api/floods/polygons/{id}": [],

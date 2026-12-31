@@ -9,7 +9,8 @@
 // Trois effets, tous secondaires au sens strict : la mission est déjà
 // persistée quand ils se produisent.
 //   1. une ligne dans le FIL d'événements du poste de commandement ;
-//   2. un message SYSTÈME dans le canal de l'incident ;
+//   2. une ligne d'IRIS dans les canaux de l'incident : le militaire, ou le
+//      commun quand l'ordre ne concerne qu'un moyen civil (ADR 0052) ;
 //   3. la POSTURE de l'unité, dérivée des jalons (fin de la double saisie).
 //
 // Robustesse : `publish` n'échoue jamais. Un incident de diffusion ne doit pas
@@ -17,7 +18,7 @@
 // ============================================================================
 
 import { Injectable, Logger, Optional } from "@nestjs/common";
-import { CommsService } from "@/modules/domain/comms.service";
+import { CommsService } from "@/modules/comms/application/comms.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { meansOf } from "@/modules/missions/application/mission-means";
 import { RealtimeService } from "@/modules/realtime/realtime.service";
@@ -69,8 +70,9 @@ export class OperationalMissionEventPublisher implements MissionEventPublisher {
       const reason = said ? ` — ${said}` : "";
       const txt = `${mission.id} · ${LABEL[event.type]}${detail} — ${mission.label}${reason}`;
 
-      this.domain.pushFeed(txt, TINT[event.type], mission.incidentId, meansOf(mission));
-      this.comms.postSystem(mission.incidentId, txt);
+      const about = meansOf(mission);
+      this.domain.pushFeed(txt, TINT[event.type], mission.incidentId, about);
+      this.comms.report(mission.incidentId, txt, about && this.domain.sideOf(about.kind, about.id) === "civil" ? "joint" : "military");
       this.syncUnitPosture(event);
       this.realtime?.emit({ kind: "missions" });
     } catch (e) {

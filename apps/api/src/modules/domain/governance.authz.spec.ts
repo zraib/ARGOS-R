@@ -185,50 +185,18 @@ describe("Gouvernance — suppressions réservées au Super Administrateur", () 
 
   // --- G1 · canaux ---------------------------------------------------------
 
-  it("l'incident naît avec son canal, et l'ADMIN ne peut pas le supprimer (403)", async () => {
-    const admin = await devToken("h.alami", "admin");
-    const id = await createIncident(admin, "Incident de test — canal");
-    const chanId = `c-${id.toLowerCase()}`;
-
-    const comms = await base().get("/api/comms").set("Authorization", `Bearer ${admin}`).expect(200);
-    const names = (comms.body.categories as { chans: { id: string }[] }[]).flatMap((c) => c.chans.map((x) => x.id));
-    expect(names).toContain(chanId);
-
-    await base().delete(`/api/comms/channels/${chanId}`).set("Authorization", `Bearer ${admin}`).expect(403);
-  });
-
-  it("le SUPERADMIN se voit refuser la suppression tant que l'incident est ACTIF (400)", async () => {
-    const admin = await devToken("h.alami", "admin");
-    const id = await createIncident(admin, "Incident de test — canal actif");
+  it("l'incident naît avec ses deux canaux, le commun et le militaire ; supprimé, il les emporte", async () => {
     const su = await devToken("m.zraib", "superadmin");
-    const res = await base().delete(`/api/comms/channels/c-${id.toLowerCase()}`).set("Authorization", `Bearer ${su}`);
-    expect(res.status).toBe(400);
-    expect(String(res.body.message)).toMatch(/actif|archivez/i);
-  });
-
-  it("l'admin peut RENOMMER un canal et gérer ses membres — il ne peut simplement pas supprimer", async () => {
     const admin = await devToken("h.alami", "admin");
-    const id = await createIncident(admin, "Incident de test — membres");
-    const chanId = `c-${id.toLowerCase()}`;
+    const id = await createIncident(admin, "Incident de test — canaux");
+    const canaux = async (t: string) => ((await base().get("/api/comms").set("Authorization", `Bearer ${t}`).expect(200)).body.channels as { id: string }[]).map((c) => c.id);
+    const [commun, militaire] = ["commun", "militaire"].map((x) => `i-${id.toLowerCase()}-${x}`);
+    expect(await canaux(admin)).toEqual(expect.arrayContaining([commun, militaire]));
+    await base().post(`/api/comms/channels/${commun}/messages`).set("Authorization", `Bearer ${admin}`).send({ txt: "Premier message" }).expect(201);
 
-    const renamed = await base()
-      .patch(`/api/comms/channels/${chanId}`)
-      .set("Authorization", `Bearer ${admin}`)
-      .send({ topic: "Coordination secteur nord" })
-      .expect(200);
-    expect(renamed.body.topic).toBe("Coordination secteur nord");
-
-    const withMembers = await base()
-      .post(`/api/comms/channels/${chanId}/members`)
-      .set("Authorization", `Bearer ${admin}`)
-      .send({ matricules: ["i.benfares", "n.fassi"] })
-      .expect(201);
-    expect(withMembers.body.members).toEqual(expect.arrayContaining(["i.benfares", "n.fassi"]));
-
-    const removed = await base()
-      .delete(`/api/comms/channels/${chanId}/members/n.fassi`)
-      .set("Authorization", `Bearer ${admin}`)
-      .expect(200);
-    expect(removed.body.members).not.toContain("n.fassi");
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${admin}`).send({ archived: true });
+    await base().delete(`/api/incidents/${id}`).set("Authorization", `Bearer ${su}`).expect(200);
+    await base().get(`/api/comms/channels/${commun}`).set("Authorization", `Bearer ${su}`).expect(404);
+    expect(await canaux(admin)).not.toContain(commun);
   });
 });

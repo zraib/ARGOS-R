@@ -20,6 +20,7 @@ import {
   readSignal,
   setMuted,
   type IceServer,
+  type VoiceAccess,
   type VoiceParticipant,
   type VoiceRooms,
 } from "@/modules/voice/domain/room";
@@ -38,9 +39,10 @@ import {
   type VoicePresence,
 } from "@/modules/voice/ports/voice.ports";
 
-/** Le compte qui agit. */
+/** Le compte qui agit, et ce que chaque canal lui ouvre. */
 export interface VoiceViewer {
   username: string;
+  access(channelId: string): VoiceAccess | undefined;
 }
 
 /** Une salle et ses participants. */
@@ -49,7 +51,7 @@ export interface VoiceRoomView {
   participants: VoiceParticipant[];
 }
 
-/** Ce que `GET /comms/voice` sert : chaque salle vocale et qui y est, et de quoi s'y relier. */
+/** Ce que `GET /comms/voice` sert : les salles où l'on parle en ce moment et qui y est, et de quoi s'y relier. */
 export interface VoiceBoardView {
   rooms: VoiceRoomView[];
   /** Serveurs d'aide à la traversée du réseau (STUN/TURN) ; vide sur un réseau local. */
@@ -100,11 +102,11 @@ export class VoiceService implements OnModuleDestroy {
     });
   }
 
-  /** Chaque salle vocale de la station et qui y est. */
-  board(): VoiceBoardView {
+  /** Les salles occupées des canaux que ce compte lit. */
+  board(viewer: VoiceViewer): VoiceBoardView {
     this.prune();
     return {
-      rooms: this.channels.voiceRoomIds().map((channelId) => this.view(channelId)),
+      rooms: Object.keys(this.rooms).filter((channelId) => viewer.access(channelId)).map((channelId) => this.view(channelId)),
       iceServers: this.config.iceServers,
       maxPerRoom: this.config.maxPerRoom,
     };
@@ -112,14 +114,14 @@ export class VoiceService implements OnModuleDestroy {
 
   /**
    * Entrer dans une salle. Le compte quitte toute autre participation (autre
-   * salle, autre onglet). Salle inconnue 404, réservée 403, pleine ou archivée 409.
+   * salle, autre onglet). Canal inconnu 404, lu sans y participer 403, salle pleine ou canal fermé 409.
    * `tab` nomme l'onglet dont la liaison temps réel tient la place.
    */
   join(viewer: VoiceViewer, channelId: string, rawSession: unknown, rawTab: unknown): VoiceJoined {
     const session = readSession(rawSession);
     const tab = readSession(rawTab);
     this.prune();
-    assertJoinable(this.channels.find(channelId), viewer.username);
+    assertJoinable(viewer.access(channelId));
     const { name, initials } = this.directory.identityOf(viewer.username);
     const { rooms, changed } = joinRoom(
       this.rooms,
@@ -140,7 +142,7 @@ export class VoiceService implements OnModuleDestroy {
   }
 
   /** Sortir d'une salle. Sans effet pour une session qui n'y est plus (remplacée par un autre onglet). */
-  leave(viewer: VoiceViewer, channelId: string, rawSession: unknown): VoiceRoomView {
+  leave(viewer: Pick<VoiceViewer, "username">, channelId: string, rawSession: unknown): VoiceRoomView {
     const session = readSession(rawSession);
     const { rooms, changed } = leaveRoom(this.rooms, channelId, viewer.username, session);
     this.commit(rooms, changed ? [channelId] : []);
@@ -153,7 +155,7 @@ export class VoiceService implements OnModuleDestroy {
   }
 
   /** Dire aux autres qu'on a coupé ou rouvert son micro. */
-  mute(viewer: VoiceViewer, channelId: string, rawSession: unknown, muted: boolean): VoiceRoomView {
+  mute(viewer: Pick<VoiceViewer, "username">, channelId: string, rawSession: unknown, muted: boolean): VoiceRoomView {
     const session = readSession(rawSession);
     const { rooms, changed } = setMuted(this.rooms, channelId, viewer.username, session, muted);
     this.commit(rooms, changed ? [channelId] : []);
@@ -164,7 +166,7 @@ export class VoiceService implements OnModuleDestroy {
    * Relayer un message de mise en relation à un autre participant de la même
    * salle, et à lui seul. Le serveur n'en lit que la forme.
    */
-  signal(viewer: VoiceViewer, channelId: string, input: VoiceSignalInput): void {
+  signal(viewer: Pick<VoiceViewer, "username">, channelId: string, input: VoiceSignalInput): void {
     const session = readSession(input.session);
     const toSession = readSession(input.to?.session);
     const toMatricule = typeof input.to?.matricule === "string" ? input.to.matricule : "";
@@ -205,10 +207,10 @@ export class VoiceService implements OnModuleDestroy {
     this.graces.delete(key);
   }
 
-  /** Retire les salles dont le canal a disparu (supprimé, ou plus vocal). */
+  /** Fait sortir ceux dont le canal a disparu ou s'est fermé, et ceux qu'on a retirés d'un canal privé. */
   private prune(): void {
-    const { rooms, dropped } = pruneRooms(this.rooms, (id) => this.channels.find(id)?.kind === "voice");
-    this.commit(rooms, dropped);
+    const { rooms, changed } = pruneRooms(this.rooms, (id, matricule) => this.channels.keeps(id, matricule));
+    this.commit(rooms, changed);
   }
 
   private commit(rooms: VoiceRooms, changed: readonly string[]): void {

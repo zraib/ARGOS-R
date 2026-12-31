@@ -1381,7 +1381,7 @@
     },
     "/api/incidents/{id}": {
       "delete": {
-        "description": "La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les boucles (annulées avec motif puis purgées) et le canal de l'incident.",
+        "description": "La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les sous-incidents, les boucles (annulées avec motif puis purgées) et les canaux de l'incident.",
         "operationId": "IncidentsController_deleteIncident",
         "parameters": [
           {
@@ -2546,304 +2546,10 @@
         ]
       }
     },
-    "/api/comms/channels/{id}": {
-      "patch": {
-        "operationId": "CommsController_updateChannel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateChannelDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Channel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Channel"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Canal inconnu."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Renommer un canal / changer son sujet.",
-        "tags": [
-          "domain"
-        ]
-      },
-      "delete": {
-        "description": "Refusé tant que l'incident porteur est actif : effacer la conversation d'une opération en cours détruirait la trace au moment où elle sert le plus. Archiver l'incident d'abord.",
-        "operationId": "CommsController_deleteChannel",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Deleted",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Deleted"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "L'incident porteur est encore actif."
-          },
-          "403": {
-            "description": "Réservé au Super Administrateur."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Supprimer définitivement un canal — SUPERADMIN uniquement.",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/channels/{id}/receipts": {
-      "post": {
-        "operationId": "CommsController_receipt",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReceiptDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "SignalApplied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignalApplied"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Accuser réception ou lecture des messages d'une conversation directe, jusqu'à `upToId`.",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/channels/{id}/typing": {
-      "post": {
-        "operationId": "CommsController_typing",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "SignalApplied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignalApplied"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Signaler qu'on écrit dans une conversation directe (transitoire, non journalisé).",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/channels/{id}/members": {
-      "post": {
-        "description": "Un canal OUVERT devient restreint dès son premier membre — le geste est explicite.",
-        "operationId": "CommsController_addChannelMembers",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelMembersDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Channel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Channel"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ajouter des membres à un canal.",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/channels/{id}/members/{matricule}": {
-      "delete": {
-        "operationId": "CommsController_removeChannelMember",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "matricule",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Channel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Channel"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retirer un membre d'un canal.",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/directory": {
-      "get": {
-        "description": "Comptes actifs ET déjà connectés au moins une fois. Un compte créé mais jamais utilisé n'y figure pas.",
-        "operationId": "CommsController_commsDirectory",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Liste de DirectoryEntry",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/DirectoryEntry"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Annuaire des comptes joignables — pour composer un canal",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
     "/api/comms/notices": {
       "get": {
         "description": "Les plus récentes d'abord ; poussées aussi par le flux temps réel à ceux qui sont connectés.",
-        "operationId": "CommsController_listNotices",
+        "operationId": "ContactsController_listNotices",
         "parameters": [],
         "responses": {
           "200": {
@@ -2871,37 +2577,10 @@
         ]
       }
     },
-    "/api/comms": {
-      "get": {
-        "operationId": "CommsController_commsAll",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "CommsView",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommsView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Centre de communication : canaux, messages, présence",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
     "/api/comms/responsables": {
       "get": {
         "description": "Une ligne par (entité, titulaire) et par (incident, poste déployé). L'état de connexion vient du flux de présence.",
-        "operationId": "CommsController_responsables",
+        "operationId": "ContactsController_responsables",
         "parameters": [],
         "responses": {
           "200": {
@@ -2932,7 +2611,7 @@
     "/api/leads/candidates": {
       "get": {
         "description": "Tous les comptes non suspendus visibles du lecteur, par nom. La désignation ne donne aucun droit au compte.",
-        "operationId": "CommsController_leadCandidates",
+        "operationId": "ContactsController_leadCandidates",
         "parameters": [],
         "responses": {
           "200": {
@@ -2955,158 +2634,6 @@
           }
         ],
         "summary": "Comptes qu'on peut désigner responsable d'une capacité (commandant, directeur, responsable)",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/direct/{matricule}": {
-      "post": {
-        "description": "Rend le canal restreint aux deux correspondants ; le crée au premier contact.",
-        "operationId": "CommsController_openDirect",
-        "parameters": [
-          {
-            "name": "matricule",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Channel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Channel"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Compte inconnu ou invisible."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Ouvrir la conversation directe avec un compte (idempotent)",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/messages": {
-      "post": {
-        "operationId": "CommsController_sendMessage",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SendMessageDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "CommMessage",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommMessage"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Envoyer un message dans un canal (audité)",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/categories": {
-      "post": {
-        "operationId": "CommsController_createCategory",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCategoryDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "CommCategory",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommCategory"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Créer un groupe de canaux — ADMINISTRATION (audité)",
-        "tags": [
-          "domain"
-        ]
-      }
-    },
-    "/api/comms/channels": {
-      "post": {
-        "description": "Créer, renommer et supprimer un canal relèvent de `comms_admin`, ligne séparée de `comms` : participer n'est pas administrer la structure du centre.",
-        "operationId": "CommsController_createChannel",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateChannelDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Channel",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Channel"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Créer un canal texte ou une salle vocale dans un groupe — ADMINISTRATION (audité).",
         "tags": [
           "domain"
         ]
@@ -5000,6 +4527,775 @@
         ]
       }
     },
+    "/api/comms": {
+      "get": {
+        "description": "Les réseaux de sa fonction, les canaux des opérations qu'il voit, ses conversations directes et ses canaux privés, chacun avec son dernier message et le nombre de non lus. `basis` dit à quel titre il y est : membre, au titre du commandement, ou superadministrateur qui contrôle.",
+        "operationId": "CommsController_view",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "CommsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les canaux où ce compte entre, et les invitations qui l'attendent",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/directory": {
+      "get": {
+        "operationId": "CommsController_directory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Liste de Contact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Contact"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Les comptes que l'on peut joindre, avec leur fonction, leur région et leur opération",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/search": {
+      "get": {
+        "operationId": "CommsController_search",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Deux lettres au moins : un mot, un nom d'auteur, un nom de fichier.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de MessageHit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageHit"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Chercher un message dans tous les canaux que ce compte lit",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}": {
+      "get": {
+        "operationId": "CommsController_thread",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Rend les messages qui précèdent celui-ci.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ChannelThread",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelThread"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Canal inconnu, ou que ce compte ne voit pas."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Le fil d'un canal : ses derniers messages, ses membres, jusqu'où chacun a lu",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}/messages": {
+      "post": {
+        "operationId": "CommsController_post",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MessageView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le compte lit ce canal sans y participer."
+          },
+          "409": {
+            "description": "Canal fermé."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Écrire dans un canal (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}/messages/{messageId}": {
+      "delete": {
+        "description": "Il disparaît pour tous et laisse sa trace dans le fil. Le superadministrateur en lit encore le texte.",
+        "operationId": "CommsController_erase",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "MessageView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le message est d'un autre."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer un message que l'on a écrit (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}/messages/{messageId}/share": {
+      "post": {
+        "description": "Tout est militaire par défaut. L'auteur partage le sien ; le COIA, l'état-major et le PC FAR partagent ceux de tous.",
+        "operationId": "CommsController_share",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "MessageView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Porter un message d'un canal militaire dans le canal commun de l'incident (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}/receipts": {
+      "post": {
+        "operationId": "CommsController_receipt",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SignalApplied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalApplied"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Dire jusqu'où l'on a reçu, ou lu (non journalisé)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}/typing": {
+      "post": {
+        "operationId": "CommsController_typing",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SignalApplied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalApplied"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Signaler qu'on écrit, dans une conversation directe ou un canal privé (transitoire, non journalisé)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/direct/{matricule}": {
+      "post": {
+        "operationId": "CommsController_direct",
+        "parameters": [
+          {
+            "name": "matricule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "ChannelView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Compte inconnu, ou que l'on ne peut pas joindre."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ouvrir la conversation directe avec un compte, ou la retrouver",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/private": {
+      "post": {
+        "description": "Chaque invité accepte ou décline. Seuls les membres et le superadministrateur le lisent.",
+        "operationId": "CommsController_createPrivate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ChannelView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sans nom, sans invité, ou un civil invité dans un canal militaire."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ouvrir un canal privé et y inviter (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/private/{id}/invitations": {
+      "post": {
+        "operationId": "CommsController_invite",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "ChannelView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inviter dans un canal privé que l'on tient (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/private/{id}/answer": {
+      "post": {
+        "operationId": "CommsController_answer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CommsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accepter ou décliner une invitation (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/private/{id}/leave": {
+      "post": {
+        "description": "Celui qui le tient le laisse au plus ancien membre ; le dernier parti le ferme.",
+        "operationId": "CommsController_leave",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CommsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Quitter un canal privé (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/private/{id}/members/{matricule}": {
+      "delete": {
+        "operationId": "CommsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "matricule",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ChannelView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer un membre d'un canal privé que l'on tient, ou reprendre une invitation (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/private/{id}": {
+      "patch": {
+        "operationId": "CommsController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameChannelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ChannelView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renommer un canal privé que l'on tient (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/private/{id}/close": {
+      "post": {
+        "description": "Ses membres le lisent encore ; plus personne n'y écrit.",
+        "operationId": "CommsController_close",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ChannelView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Fermer un canal privé que l'on tient (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/attachments": {
+      "post": {
+        "description": "Ouvert à tous. Liste BLANCHE de types, jamais une liste noire. Le type déclaré est confronté aux premiers octets du fichier. Le fichier est écrit sous un identifiant tiré au sort : le nom d'origine ne sert qu'à l'affichage.",
+        "operationId": "CommsController_upload",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Attachment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Type refusé, contenu non conforme au type, ou fichier trop volumineux."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verser un fichier (image, vidéo, document) avant de le joindre à un message",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/attachments/{id}": {
+      "get": {
+        "operationId": "CommsController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Fichier inconnu, supprimé, ou joint à un canal que ce compte ne voit pas."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Télécharger un fichier joint à un canal que ce compte lit",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
     "/api/orders": {
       "get": {
         "operationId": "OrdersController_list",
@@ -6168,66 +6464,6 @@
           }
         ],
         "summary": "Comptes actuellement connectés.",
-        "tags": [
-          "comms"
-        ]
-      }
-    },
-    "/api/comms/attachments": {
-      "post": {
-        "description": "Liste BLANCHE de types, jamais une liste noire. Le type déclaré est confronté aux premiers octets du fichier — seule chose que l'expéditeur ne choisit pas librement. Le fichier est écrit sous un identifiant tiré au sort : le nom d'origine ne sert qu'à l'affichage, jamais de chemin.",
-        "operationId": "RealtimeController_upload",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": "Attachment",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Attachment"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Type refusé, contenu non conforme au type, ou fichier trop volumineux."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Verser une pièce jointe (image, vidéo, document).",
-        "tags": [
-          "comms"
-        ]
-      }
-    },
-    "/api/comms/attachments/{id}": {
-      "get": {
-        "operationId": "RealtimeController_download",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "404": {
-            "description": "Pièce jointe inconnue."
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Télécharger une pièce jointe.",
         "tags": [
           "comms"
         ]
@@ -12522,7 +12758,7 @@
             "bearer": []
           }
         ],
-        "summary": "Les salles vocales de la station et qui est dans chacune, avec les serveurs STUN/TURN à utiliser",
+        "summary": "Où l'on parle en ce moment, parmi les canaux que ce compte lit, avec les serveurs STUN/TURN à utiliser",
         "tags": [
           "comms"
         ]
@@ -12564,13 +12800,13 @@
             }
           },
           "403": {
-            "description": "Salle réservée à ses membres."
+            "description": "Canal lu sans y participer."
           },
           "404": {
-            "description": "Salle vocale inconnue."
+            "description": "Canal inconnu, ou que ce compte ne voit pas."
           },
           "409": {
-            "description": "Salle pleine ou archivée."
+            "description": "Salle pleine, ou canal fermé."
           }
         },
         "security": [
@@ -12578,7 +12814,7 @@
             "bearer": []
           }
         ],
-        "summary": "Entrer dans une salle vocale (audité)",
+        "summary": "Entrer dans la salle vocale d'un canal (audité)",
         "tags": [
           "comms"
         ]
@@ -13453,7 +13689,6 @@
               "alert_level",
               "missions",
               "tracking",
-              "comms_admin",
               "map_edit"
             ]
           },
@@ -14291,155 +14526,6 @@
             ]
           }
         }
-      },
-      "UpdateChannelDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "coordination-nord"
-          },
-          "topic": {
-            "type": "string",
-            "example": "Coordination secteur nord"
-          }
-        }
-      },
-      "ReceiptDto": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "delivered",
-              "read"
-            ],
-            "description": "« remis » ou « lu » — lire implique avoir reçu."
-          },
-          "upToId": {
-            "type": "number",
-            "minimum": 0,
-            "description": "Identifiant du dernier message concerné ; les précédents le sont aussi."
-          }
-        },
-        "required": [
-          "state",
-          "upToId"
-        ]
-      },
-      "ChannelMembersDto": {
-        "type": "object",
-        "properties": {
-          "matricules": {
-            "example": [
-              "i.benfares",
-              "n.fassi"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "matricules"
-        ]
-      },
-      "MessageAttachmentDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "mime": {
-            "type": "string"
-          },
-          "bytes": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "mime",
-          "bytes"
-        ]
-      },
-      "SendMessageDto": {
-        "type": "object",
-        "properties": {
-          "channelId": {
-            "type": "string",
-            "example": "c1"
-          },
-          "txt": {
-            "type": "string"
-          },
-          "attachment": {
-            "description": "Pièce jointe déjà versée via POST /comms/attachments.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MessageAttachmentDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "channelId",
-          "txt"
-        ]
-      },
-      "CreateCategoryDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "COORDINATION CIVILE"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "CreateChannelDto": {
-        "type": "object",
-        "properties": {
-          "categoryId": {
-            "type": "string",
-            "example": "g1"
-          },
-          "name": {
-            "type": "string",
-            "example": "point-logistique"
-          },
-          "matricules": {
-            "example": [
-              "i.benfares",
-              "n.fassi"
-            ],
-            "description": "Membres convoqués à la création. Liste fournie → canal RESTREINT à ces comptes ; absente ou vide → canal ouvert.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "text",
-              "voice"
-            ],
-            "description": "Canal texte (par défaut, si absent) ou salle vocale. Une salle vocale garde le nom donné ; un canal texte se nomme à la Discord."
-          }
-        },
-        "required": [
-          "categoryId",
-          "name"
-        ]
       },
       "CreateUnitDto": {
         "type": "object",
@@ -15651,6 +15737,114 @@
           "maMinMag",
           "globalMinMag",
           "contacts"
+        ]
+      },
+      "PostMessageDto": {
+        "type": "object",
+        "properties": {
+          "txt": {
+            "type": "string",
+            "description": "Le texte ; vide s'il n'accompagne qu'un fichier."
+          },
+          "attachmentId": {
+            "type": "string",
+            "description": "Un fichier déjà versé par ce compte (`POST /comms/attachments`)."
+          }
+        },
+        "required": [
+          "txt"
+        ]
+      },
+      "ReceiptDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "read"
+            ],
+            "description": "Arrivé sur le poste, ou lu. Lire implique avoir reçu."
+          },
+          "upToId": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Le dernier message concerné ; les précédents le sont aussi."
+          }
+        },
+        "required": [
+          "state",
+          "upToId"
+        ]
+      },
+      "CreatePrivateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Piste d'Aghbar",
+            "maxLength": 60
+          },
+          "joint": {
+            "type": "boolean",
+            "description": "Ouvert aux deux côtés, militaires et collaborateurs civils. Sinon il reste du côté de celui qui l'ouvre."
+          },
+          "invite": {
+            "description": "Matricules invités. Chacun accepte ou décline.",
+            "example": [
+              "y.sabri"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "joint",
+          "invite"
+        ]
+      },
+      "InviteDto": {
+        "type": "object",
+        "properties": {
+          "matricules": {
+            "example": [
+              "d.rami"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "matricules"
+        ]
+      },
+      "AnswerInvitationDto": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "description": "`true` : entrer dans le canal ; `false` : décliner."
+          }
+        },
+        "required": [
+          "accept"
+        ]
+      },
+      "RenameChannelDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "CreateOrderDto": {
@@ -19999,6 +20193,15 @@
           "at"
         ]
       },
+      "Audience": {
+        "description": "À qui un canal est ouvert. `joint` : militaires et collaborateurs civils.",
+        "type": "string",
+        "enum": [
+          "civil",
+          "joint",
+          "military"
+        ]
+      },
       "AuditEntry": {
         "description": "Entrée du journal d'audit, chaînée à la précédente par son hash.",
         "type": "object",
@@ -20179,6 +20382,15 @@
           "high",
           "low",
           "panic"
+        ]
+      },
+      "Basis": {
+        "description": "À quel titre un compte est dans un canal.",
+        "type": "string",
+        "enum": [
+          "command",
+          "member",
+          "observer"
         ]
       },
       "BedNotice": {
@@ -21143,57 +21355,193 @@
           "reports"
         ]
       },
-      "Channel": {
-        "description": "Canal du centre de communication : thématique, d'incident ou conversation directe.",
+      "ChannelInviteNotice": {
+        "description": "On est invité dans un canal privé : accepter, ou décliner (ADR 0052).",
         "type": "object",
         "properties": {
-          "id": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "channel_invite"
+            ]
+          },
+          "channelId": {
             "type": "string"
           },
           "name": {
             "type": "string"
           },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "text",
-              "voice"
-            ]
-          },
-          "topic": {
+          "byName": {
             "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          }
+        },
+        "required": [
+          "kind",
+          "channelId",
+          "name",
+          "byName",
+          "id",
+          "at"
+        ]
+      },
+      "ChannelKind": {
+        "type": "string",
+        "enum": [
+          "common",
+          "direct",
+          "liaison",
+          "military",
+          "network",
+          "post",
+          "private"
+        ]
+      },
+      "ChannelThread": {
+        "description": "Un canal ouvert : ses messages, ceux qui y sont, et jusqu'où ils ont lu.",
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/ChannelView"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageView"
+            },
+            "description": "Du plus ancien au plus récent."
+          },
+          "more": {
+            "type": "boolean",
+            "description": "D'autres messages précèdent."
           },
           "members": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/MemberView"
+            }
+          },
+          "read": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "number"
             },
-            "description": "Membres autorisés (matricules).\n\nABSENT = canal OUVERT — c'est le cas des canaux thématiques historiques\n(état-major, logistique…), qui ne changent donc pas de comportement.\nDÉFINI = canal restreint : seuls les membres le voient et y écrivent.\n\nLes canaux d'incident naissent restreints et se peuplent au fil des\nengagements (lot G1)."
+            "description": "Matricule → dernier message lu."
+          },
+          "delivered": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Conversation directe : matricule → dernier message arrivé sur son poste."
+          }
+        },
+        "required": [
+          "channel",
+          "messages",
+          "more",
+          "members",
+          "read",
+          "delivered"
+        ]
+      },
+      "ChannelView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChannelKind"
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "civil_authorities",
+              "command",
+              "common",
+              "far",
+              "liaison_chefs",
+              "liaison_logistique",
+              "liaison_operations",
+              "liaison_planification",
+              "liaison_securite",
+              "military",
+              "pco",
+              "pct",
+              "resp_civil",
+              "resp_military"
+            ],
+            "description": "Ce qui nomme un canal de conduite."
+          },
+          "name": {
+            "type": "string",
+            "description": "Le nom donné à un canal privé."
+          },
+          "person": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "region": {
+            "type": "string"
           },
           "incidentId": {
+            "type": "string"
+          },
+          "incidentTitle": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "owner": {
             "type": "string",
-            "description": "Incident porteur, pour les canaux créés à la déclaration."
+            "description": "Qui tient un canal privé."
           },
-          "archived": {
+          "basis": {
+            "$ref": "#/components/schemas/Basis"
+          },
+          "closed": {
             "type": "boolean",
-            "description": "Canal archivé avec son incident — conservé, masqué de la liste active."
+            "description": "Fermé : l'opération est close, le PC FAR terminé, ou le canal privé fermé."
           },
-          "direct": {
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canShare": {
             "type": "boolean",
-            "description": "Conversation directe entre deux comptes : ne sort du serveur que pour\nses deux membres, et sa composition ne se modifie pas."
+            "description": "Peut porter un message de ce canal dans le canal commun de l'incident."
           },
-          "correspondents": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Correspondent"
-            },
-            "description": "Les deux correspondants d'une conversation directe — pour la nommer du nom de l'AUTRE, chez chacun."
+          "unread": {
+            "type": "number"
+          },
+          "readUpTo": {
+            "type": "number"
+          },
+          "last": {
+            "$ref": "#/components/schemas/LastMessage"
           }
         },
         "required": [
           "id",
-          "name",
-          "kind"
+          "kind",
+          "audience",
+          "basis",
+          "closed",
+          "canWrite",
+          "canShare",
+          "unread",
+          "readUpTo"
         ]
       },
       "CityDef": {
@@ -21223,114 +21571,6 @@
           "province",
           "region",
           "ll"
-        ]
-      },
-      "CommAttachment": {
-        "description": "Pièce jointe d'un message — le contenu vit sur disque, ceci en est la fiche.",
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "mime": {
-            "type": "string"
-          },
-          "bytes": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "mime",
-          "bytes"
-        ]
-      },
-      "CommCategory": {
-        "description": "Groupe de canaux.",
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "chans": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Channel"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "chans"
-        ]
-      },
-      "CommMessage": {
-        "description": "Message d'un canal, tel qu'il est gardé et poussé à tous les postes.",
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "number"
-          },
-          "who": {
-            "type": "string"
-          },
-          "initials": {
-            "type": "string"
-          },
-          "av": {
-            "type": "string"
-          },
-          "time": {
-            "type": "string",
-            "description": "Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`."
-          },
-          "at": {
-            "type": "string",
-            "description": "Instant de l'envoi (ISO) — absent des messages écrits avant ce champ."
-          },
-          "txt": {
-            "type": "string"
-          },
-          "author": {
-            "type": "string",
-            "description": "MATRICULE de l'auteur — l'identité, par opposition à `who` qui en est\nl'affichage. C'est le seul champ sur lequel un client peut décider si un\nmessage est le sien : le nom affiché ne suffit pas (deux homonymes, un\ngrade qui change), et `mine` ne peut pas être décidé côté serveur puisque\nle même message part vers tous les postes."
-          },
-          "mine": {
-            "type": "boolean",
-            "description": "NE VIENT PLUS DU SERVEUR pour les messages d'opérateur : chaque poste le\ncalcule depuis `author`. Reste posé à `false` pour les messages système."
-          },
-          "attachment": {
-            "$ref": "#/components/schemas/CommAttachment"
-          },
-          "deliveredBy": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Accusés d'une conversation DIRECTE : qui a reçu, qui a lu — des matricules,\njamais celui de l'auteur. Les deux coches de l'écran en découlent."
-          },
-          "readBy": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "who",
-          "initials",
-          "av",
-          "time",
-          "txt"
         ]
       },
       "CommandAct": {
@@ -21435,51 +21675,106 @@
         ]
       },
       "CommsView": {
-        "description": "Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la\nprésence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,\nmodule `voice`) : c'est une liaison ouverte, pas un document du centre.",
+        "description": "Ce que `GET /comms` sert : les canaux où ce compte entre, et les invitations qui l'attendent.",
         "type": "object",
         "properties": {
-          "categories": {
+          "channels": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CommCategory"
+              "$ref": "#/components/schemas/ChannelView"
             }
           },
-          "messages": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/CommMessage"
-              }
+          "invitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvitationView"
+            }
+          }
+        },
+        "required": [
+          "channels",
+          "invitations"
+        ]
+      },
+      "Contact": {
+        "description": "Un compte joignable, et de quoi le trouver : son rôle, sa région, l'opération où il sert.",
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "coia",
+                "far_chef",
+                "far_logistique",
+                "far_operations",
+                "far_planification",
+                "interieur",
+                "pco_communication",
+                "pco_logistique",
+                "pco_operations",
+                "pco_secretariat",
+                "pco_technique",
+                "pct_chef",
+                "pct_logistique",
+                "pct_operations",
+                "pct_securite",
+                "place_arme",
+                "resp_equipment",
+                "resp_field_hospital",
+                "resp_hospital",
+                "resp_mobile_morgue",
+                "resp_morgue",
+                "resp_shelter",
+                "resp_unit",
+                "strategic",
+                "superadmin",
+                "wali"
+              ]
             }
           },
-          "members": {
-            "type": "object",
-            "properties": {
-              "online": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/Member"
-                }
-              },
-              "offline": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/Member"
-                }
-              }
-            },
-            "required": [
-              "online",
-              "offline"
+          "region": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "neverSeen": {
+            "type": "boolean",
+            "description": "N'a encore jamais ouvert de session : il lira à sa première connexion."
+          },
+          "matricule": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "initials": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
             ]
           }
         },
         "required": [
-          "categories",
-          "messages",
-          "members"
+          "roles",
+          "matricule",
+          "nom",
+          "initials",
+          "role",
+          "side"
         ]
       },
       "CopilotBlocks": {
@@ -21732,22 +22027,6 @@
               "answer"
             ]
           }
-        ]
-      },
-      "Correspondent": {
-        "description": "Un correspondant d'une conversation directe : son matricule, son nom affiché.",
-        "type": "object",
-        "properties": {
-          "matricule": {
-            "type": "string"
-          },
-          "nom": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "matricule",
-          "nom"
         ]
       },
       "CreatedAccount": {
@@ -22256,62 +22535,6 @@
           "incidentId",
           "previousIncidentId",
           "changed"
-        ]
-      },
-      "DirectoryEntry": {
-        "description": "Compte joignable de l'annuaire : le strict nécessaire pour le convoquer dans un canal.",
-        "type": "object",
-        "properties": {
-          "matricule": {
-            "type": "string"
-          },
-          "nom": {
-            "type": "string",
-            "description": "« Nom Prénom »."
-          },
-          "grade": {
-            "type": "string"
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "admin",
-                "coia",
-                "far_chef",
-                "far_logistique",
-                "far_operations",
-                "far_planification",
-                "interieur",
-                "pco_communication",
-                "pco_logistique",
-                "pco_operations",
-                "pco_secretariat",
-                "pco_technique",
-                "pct_chef",
-                "pct_logistique",
-                "pct_operations",
-                "pct_securite",
-                "place_arme",
-                "resp_equipment",
-                "resp_field_hospital",
-                "resp_hospital",
-                "resp_mobile_morgue",
-                "resp_morgue",
-                "resp_shelter",
-                "resp_unit",
-                "strategic",
-                "superadmin",
-                "wali"
-              ]
-            }
-          }
-        },
-        "required": [
-          "matricule",
-          "nom",
-          "roles"
         ]
       },
       "DispatchBoardView": {
@@ -25278,6 +25501,84 @@
           "parks"
         ]
       },
+      "InvitationView": {
+        "type": "object",
+        "properties": {
+          "channelId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/Audience"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "at": {
+            "type": "string"
+          },
+          "members": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "channelId",
+          "name",
+          "audience",
+          "by",
+          "at",
+          "members"
+        ]
+      },
+      "LastMessage": {
+        "description": "Le dernier message d'un canal, pour la liste.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "txt": {
+            "type": "string"
+          },
+          "attachment": {
+            "type": "boolean"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "created",
+              "handed",
+              "joined",
+              "left",
+              "removed",
+              "renamed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "who",
+          "txt",
+          "attachment",
+          "deleted"
+        ]
+      },
       "LeadCandidate": {
         "description": "Un compte qu'on peut désigner : ce que la fenêtre de création en montre.",
         "type": "object",
@@ -25830,76 +26131,15 @@
           "at"
         ]
       },
-      "Member": {
-        "type": "object",
-        "properties": {
-          "n": {
-            "type": "string"
-          },
-          "g": {
-            "type": "string"
-          },
-          "av": {
-            "type": "string"
-          },
-          "initials": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "n",
-          "g",
-          "av",
-          "initials"
-        ]
-      },
       "MemberView": {
-        "description": "Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration.",
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "description": "`PE-n`."
-          },
-          "history": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RosterEvent"
-            }
-          },
-          "grade": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string"
-          },
-          "status": {
+          "basis": {
             "type": "string",
             "enum": [
-              "available",
-              "deployed",
-              "rest",
-              "unavailable"
+              "invited",
+              "member"
             ]
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "updatedAt": {
-            "type": "string"
-          },
-          "holderKind": {
-            "type": "string",
-            "enum": [
-              "field_hospital",
-              "hospital",
-              "morgue",
-              "shelter",
-              "unit"
-            ]
-          },
-          "holderId": {
-            "type": "string"
           },
           "matricule": {
             "type": "string"
@@ -25907,64 +26147,30 @@
           "nom": {
             "type": "string"
           },
-          "category": {
+          "initials": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "side": {
             "type": "string",
             "enum": [
-              "command",
-              "forensic",
-              "logistics",
-              "medical",
-              "paramedical",
-              "rescue",
-              "social",
-              "support",
-              "technical"
+              "civil",
+              "military"
             ]
-          },
-          "fonction": {
-            "type": "string"
-          },
-          "spec": {
-            "type": "string"
-          },
-          "skills": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon."
-          },
-          "phone": {
-            "type": "string"
-          },
-          "engagement": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CardEngagement"
-              }
-            ],
-            "nullable": true,
-            "description": "Engagement en cours ; `null` quand la fiche est libre."
           }
         },
         "required": [
-          "id",
-          "history",
-          "grade",
-          "note",
-          "status",
-          "createdAt",
-          "updatedAt",
-          "holderKind",
-          "holderId",
+          "basis",
           "matricule",
           "nom",
-          "category",
-          "fonction",
-          "spec",
-          "skills",
-          "phone",
-          "engagement"
+          "initials",
+          "role",
+          "side"
         ]
       },
       "MembersView": {
@@ -25994,7 +26200,117 @@
           "members": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MemberView"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "`PE-n`."
+                },
+                "history": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RosterEvent"
+                  }
+                },
+                "grade": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "available",
+                    "deployed",
+                    "rest",
+                    "unavailable"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "holderKind": {
+                  "type": "string",
+                  "enum": [
+                    "field_hospital",
+                    "hospital",
+                    "morgue",
+                    "shelter",
+                    "unit"
+                  ]
+                },
+                "holderId": {
+                  "type": "string"
+                },
+                "matricule": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "command",
+                    "forensic",
+                    "logistics",
+                    "medical",
+                    "paramedical",
+                    "rescue",
+                    "social",
+                    "support",
+                    "technical"
+                  ]
+                },
+                "fonction": {
+                  "type": "string"
+                },
+                "spec": {
+                  "type": "string"
+                },
+                "skills": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon."
+                },
+                "phone": {
+                  "type": "string"
+                },
+                "engagement": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/CardEngagement"
+                    }
+                  ],
+                  "nullable": true,
+                  "description": "Engagement en cours ; `null` quand la fiche est libre."
+                }
+              },
+              "required": [
+                "id",
+                "history",
+                "grade",
+                "note",
+                "status",
+                "createdAt",
+                "updatedAt",
+                "holderKind",
+                "holderId",
+                "matricule",
+                "nom",
+                "category",
+                "fonction",
+                "spec",
+                "skills",
+                "phone",
+                "engagement"
+              ]
             },
             "description": "Par disponibilité (déployés d'abord), puis par nom."
           },
@@ -26025,6 +26341,98 @@
           "canAdd",
           "canEdit",
           "canRemove"
+        ]
+      },
+      "MessageAttachment": {
+        "description": "La fiche d'une pièce jointe ; le fichier vit sur le disque de la station.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mime",
+          "bytes"
+        ]
+      },
+      "MessageHit": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/ChannelView"
+          },
+          "message": {
+            "$ref": "#/components/schemas/MessageView"
+          }
+        },
+        "required": [
+          "channel",
+          "message"
+        ]
+      },
+      "MessageView": {
+        "description": "Un message tel qu'un compte le lit.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "initials": {
+            "type": "string"
+          },
+          "txt": {
+            "type": "string"
+          },
+          "attachment": {
+            "$ref": "#/components/schemas/MessageAttachment"
+          },
+          "sharedFrom": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "created",
+              "handed",
+              "joined",
+              "left",
+              "removed",
+              "renamed"
+            ]
+          },
+          "deletedAt": {
+            "type": "string",
+            "description": "Supprimé par son auteur. Le texte n'est rendu qu'au superadministrateur."
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "who",
+          "initials",
+          "txt"
         ]
       },
       "Milestone": {
@@ -27465,6 +27873,9 @@
           },
           {
             "$ref": "#/components/schemas/RelativeNotice"
+          },
+          {
+            "$ref": "#/components/schemas/ChannelInviteNotice"
           }
         ]
       },
@@ -28121,11 +28532,6 @@
           "comms:delete",
           "comms:update",
           "comms:view",
-          "comms_admin:archive",
-          "comms_admin:create",
-          "comms_admin:delete",
-          "comms_admin:update",
-          "comms_admin:view",
           "damage:archive",
           "damage:create",
           "damage:delete",
@@ -28346,6 +28752,41 @@
         "required": [
           "driver",
           "modules"
+        ]
+      },
+      "Person": {
+        "description": "Un compte tel que l'écran le nomme.",
+        "type": "object",
+        "properties": {
+          "matricule": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "initials": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
+            ]
+          }
+        },
+        "required": [
+          "matricule",
+          "nom",
+          "initials",
+          "role",
+          "side"
         ]
       },
       "PersonCard": {
@@ -29431,10 +29872,6 @@
             "type": "string",
             "description": "« RP-<n> », attribué par le serveur."
           },
-          "at": {
-            "type": "string",
-            "description": "ISO 8601."
-          },
           "closed": {
             "allOf": [
               {
@@ -29465,6 +29902,10 @@
                 ]
               }
             ]
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
           },
           "incidentId": {
             "type": "string"
@@ -30619,7 +31060,6 @@
         ]
       },
       "SignalApplied": {
-        "description": "Effet d'un signal de conversation directe (accusé, frappe) : `false` quand\nle canal n'est pas une conversation directe, ou que rien n'a changé.",
         "type": "object",
         "properties": {
           "applied": {
@@ -33485,7 +33925,7 @@
         ]
       },
       "VoiceBoardView": {
-        "description": "Ce que `GET /comms/voice` sert : chaque salle vocale et qui y est, et de quoi s'y relier.",
+        "description": "Ce que `GET /comms/voice` sert : les salles où l'on parle en ce moment et qui y est, et de quoi s'y relier.",
         "type": "object",
         "properties": {
           "rooms": {

@@ -2,13 +2,12 @@
 // IRIS — ports des salles vocales : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
-import type { IceServer, SignalPayload, VoiceChannelInfo, VoiceParticipant } from "@/modules/voice/domain/room";
+import type { IceServer, SignalPayload, VoiceParticipant } from "@/modules/voice/domain/room";
 
-/** Les canaux du centre de communication : une salle vocale en est un. */
+/** Les canaux du centre de communication : chacun a sa salle. */
 export interface VoiceChannels {
-  find(channelId: string): VoiceChannelInfo | undefined;
-  /** Les identifiants des salles vocales de la station, dans l'ordre du centre. */
-  voiceRoomIds(): string[];
+  /** Ce compte a-t-il encore sa place dans la salle de ce canal ? Non si le canal est fermé, ou s'il en a été retiré. */
+  keeps(channelId: string, matricule: string): boolean;
 }
 export const VOICE_CHANNELS = Symbol("VOICE_CHANNELS");
 

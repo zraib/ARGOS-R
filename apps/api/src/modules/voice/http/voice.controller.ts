@@ -1,12 +1,10 @@
 // ============================================================================
 // IRIS — adaptateur HTTP des salles vocales
 //
-// Tout se fait sous `comms:view`, comme écrire un message : entrer dans une
-// salle et y parler, c'est participer au centre de communication, pas
-// l'administrer. Créer, renommer ou supprimer une salle reste à
-// l'administration des canaux (`comms_admin`), par les routes des canaux.
+// Chaque canal a sa salle (ADR 0052) : y entre qui peut y écrire, et
+// `modules/comms` en décide. Tout se fait donc sous `comms:view`. Un canal hors
+// de portée répond 404 ; lu sans y participer, 403.
 //
-// Une salle RESTREINTE (liste de membres) n'admet que ses membres (403).
 // L'entrée et la sortie sont journalisées par l'intercepteur d'audit global ;
 // le micro coupé et les messages de mise en relation ne le sont pas : ce sont
 // des signaux, pas des actes.
@@ -19,7 +17,9 @@ import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { SkipAudit } from "@/common/decorators/skip-audit.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import { VoiceService, type VoiceBoardView, type VoiceJoined, type VoiceRoomView } from "@/modules/voice/application/voice.service";
+import { CommsService } from "@/modules/comms/application/comms.service";
+import { AccountsDirectory } from "@/modules/comms/infrastructure/seats";
+import { VoiceService, type VoiceBoardView, type VoiceJoined, type VoiceRoomView, type VoiceViewer } from "@/modules/voice/application/voice.service";
 import { VoiceForbiddenError, VoiceNotFoundError, VoiceStateError, VoiceValidationError } from "@/modules/voice/domain/room";
 import { VoiceJoinDto, VoiceMuteDto, VoiceSessionDto, VoiceSignalDto } from "@/modules/voice/http/dto";
 
@@ -40,14 +40,23 @@ function run<T>(fn: () => T): T {
 @ApiBearerAuth()
 @Controller("comms/voice")
 export class VoiceController {
-  constructor(private readonly voice: VoiceService) {}
+  constructor(
+    private readonly voice: VoiceService,
+    private readonly comms: CommsService,
+    private readonly accounts: AccountsDirectory,
+  ) {}
+
+  private viewerOf(user: AuthUser): VoiceViewer {
+    const seat = this.accounts.seatOf(user);
+    return { username: user.username, access: (id) => this.comms.callAccess(seat, id) };
+  }
 
   @Get()
   @RequirePermission("comms:view")
   @ApiReturns("VoiceBoardView")
-  @ApiOperation({ summary: "Les salles vocales de la station et qui est dans chacune, avec les serveurs STUN/TURN à utiliser" })
-  board(): VoiceBoardView {
-    return this.voice.board();
+  @ApiOperation({ summary: "Où l'on parle en ce moment, parmi les canaux que ce compte lit, avec les serveurs STUN/TURN à utiliser" })
+  board(@CurrentUser() user: AuthUser): VoiceBoardView {
+    return this.voice.board(this.viewerOf(user));
   }
 
   @Post(":channelId/join")
@@ -55,17 +64,17 @@ export class VoiceController {
   @RequirePermission("comms:view")
   @ApiReturns("VoiceJoined")
   @ApiOperation({
-    summary: "Entrer dans une salle vocale (audité)",
+    summary: "Entrer dans la salle vocale d'un canal (audité)",
     description:
       "Le compte quitte toute autre participation (autre salle, autre onglet). Rend les présents : le poste qui " +
       "entre ouvre une liaison vers chacun d'eux. La place tient tant que l'onglet nommé par `tab` garde son flux " +
       "temps réel ouvert : sans ce flux pendant 15 s, le participant ressort.",
   })
-  @ApiResponse({ status: 403, description: "Salle réservée à ses membres." })
-  @ApiResponse({ status: 404, description: "Salle vocale inconnue." })
-  @ApiResponse({ status: 409, description: "Salle pleine ou archivée." })
+  @ApiResponse({ status: 403, description: "Canal lu sans y participer." })
+  @ApiResponse({ status: 404, description: "Canal inconnu, ou que ce compte ne voit pas." })
+  @ApiResponse({ status: 409, description: "Salle pleine, ou canal fermé." })
   join(@Param("channelId") channelId: string, @Body() dto: VoiceJoinDto, @CurrentUser() user: AuthUser): VoiceJoined {
-    return run(() => this.voice.join({ username: user.username }, channelId, dto.session, dto.tab));
+    return run(() => this.voice.join(this.viewerOf(user), channelId, dto.session, dto.tab));
   }
 
   @Post(":channelId/leave")

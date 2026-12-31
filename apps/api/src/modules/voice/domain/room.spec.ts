@@ -31,12 +31,10 @@ describe("Salles vocales — domaine", () => {
   });
 
   it("n'admet que dans une salle vocale existante, non archivée, dont on est membre si elle est restreinte", () => {
-    expect(() => assertJoinable(undefined, "a.alami")).toThrow(VoiceNotFoundError);
-    expect(() => assertJoinable({ id: "c1", kind: "text" }, "a.alami")).toThrow(VoiceNotFoundError);
-    expect(() => assertJoinable({ id: "v1", kind: "voice", archived: true }, "a.alami")).toThrow(VoiceStateError);
-    expect(() => assertJoinable({ id: "v1", kind: "voice", members: ["b.bennani"] }, "a.alami")).toThrow(VoiceForbiddenError);
-    expect(assertJoinable({ id: "v1", kind: "voice", members: ["A.Alami"] }, "a.alami").id).toBe("v1");
-    expect(assertJoinable({ id: "v1", kind: "voice" }, "a.alami").id).toBe("v1");
+    expect(() => assertJoinable(undefined)).toThrow(VoiceNotFoundError);
+    expect(() => assertJoinable({ canSpeak: false, closed: false })).toThrow(VoiceForbiddenError);
+    expect(() => assertJoinable({ canSpeak: true, closed: true })).toThrow(VoiceStateError);
+    expect(() => assertJoinable({ canSpeak: true, closed: false })).not.toThrow();
   });
 
   it("fait entrer, refuse une salle pleine sans rien toucher, et ne compte pas deux fois la même session", () => {
@@ -121,7 +119,7 @@ describe("Salles vocales — domaine", () => {
     expect(parti.changed).toEqual(["v1"]);
     expect(Object.keys(parti.rooms)).toEqual(["v2"]);
     const tri = pruneRooms(rooms, (id) => id === "v1");
-    expect(tri.dropped).toEqual(["v2"]);
+    expect(tri.changed).toEqual(["v2"]);
     expect(Object.keys(tri.rooms)).toEqual(["v1"]);
     expect(pruneRooms(rooms, () => true).rooms).toBe(rooms);
   });

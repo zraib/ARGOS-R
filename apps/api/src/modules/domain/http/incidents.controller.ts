@@ -21,7 +21,6 @@ import { readsVictim, victimFor } from "@/modules/domain/names";
 import { unitAssignmentRefusal } from "@/modules/domain/unit-assignment";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
-import { CommsService } from "@/modules/domain/comms.service";
 import { IncidentTypesService } from "@/modules/domain/incident-types.service";
 import { SubIncidentTypesService } from "@/modules/domain/sub-incident-types.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
@@ -47,7 +46,6 @@ export class IncidentsController {
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
     private readonly deployment: DeploymentService,
-    private readonly comms: CommsService,
     private readonly incidentTypes: IncidentTypesService,
     private readonly subIncidentTypes: SubIncidentTypesService,
     private readonly users: UsersService,
@@ -207,7 +205,7 @@ export class IncidentsController {
     description:
       "La matrice n'accorde `incidents:delete` à personne : seul le joker du Super Administrateur la détient. " +
       "L'archivage reste le geste par défaut de tous les autres rôles. La suppression cascade sur les " +
-      "sous-incidents, les boucles (annulées avec motif puis purgées) et le canal de l'incident.",
+      "sous-incidents, les boucles (annulées avec motif puis purgées) et les canaux de l'incident.",
   })
   @ApiResponse({ status: 403, description: "Réservé au Super Administrateur." })
   @ApiResponse({ status: 404, description: "Incident inconnu." })
@@ -215,10 +213,6 @@ export class IncidentsController {
     const inc = this.domain.listIncidents().find((i) => i.id === id);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
     const res = await this.domain.deleteIncident(id, user.username);
-    // Le canal part avec son incident : le garder orphelin ne servirait
-    // personne, et la conversation n'a plus d'objet.
-    const chan = this.comms.findChannel(`c-${id.toLowerCase()}`);
-    if (chan) this.comms.deleteChannel(chan.id, () => false);
     return { deleted: res.id, cascades: res.cascades };
   }
 

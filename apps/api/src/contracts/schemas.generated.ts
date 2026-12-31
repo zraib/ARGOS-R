@@ -1685,6 +1685,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at"
     ]
   },
+  "Audience": {
+    "description": "À qui un canal est ouvert. `joint` : militaires et collaborateurs civils.",
+    "type": "string",
+    "enum": [
+      "civil",
+      "joint",
+      "military"
+    ]
+  },
   "AuditEntry": {
     "description": "Entrée du journal d'audit, chaînée à la précédente par son hash.",
     "type": "object",
@@ -1865,6 +1874,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "high",
       "low",
       "panic"
+    ]
+  },
+  "Basis": {
+    "description": "À quel titre un compte est dans un canal.",
+    "type": "string",
+    "enum": [
+      "command",
+      "member",
+      "observer"
     ]
   },
   "BedNotice": {
@@ -2829,57 +2847,193 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "reports"
     ]
   },
-  "Channel": {
-    "description": "Canal du centre de communication : thématique, d'incident ou conversation directe.",
+  "ChannelInviteNotice": {
+    "description": "On est invité dans un canal privé : accepter, ou décliner (ADR 0052).",
     "type": "object",
     "properties": {
-      "id": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "channel_invite"
+        ]
+      },
+      "channelId": {
         "type": "string"
       },
       "name": {
         "type": "string"
       },
-      "kind": {
-        "type": "string",
-        "enum": [
-          "text",
-          "voice"
-        ]
-      },
-      "topic": {
+      "byName": {
         "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "channelId",
+      "name",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "ChannelKind": {
+    "type": "string",
+    "enum": [
+      "common",
+      "direct",
+      "liaison",
+      "military",
+      "network",
+      "post",
+      "private"
+    ]
+  },
+  "ChannelThread": {
+    "description": "Un canal ouvert : ses messages, ceux qui y sont, et jusqu'où ils ont lu.",
+    "type": "object",
+    "properties": {
+      "channel": {
+        "$ref": "#/components/schemas/ChannelView"
+      },
+      "messages": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/MessageView"
+        },
+        "description": "Du plus ancien au plus récent."
+      },
+      "more": {
+        "type": "boolean",
+        "description": "D'autres messages précèdent."
       },
       "members": {
         "type": "array",
         "items": {
-          "type": "string"
+          "$ref": "#/components/schemas/MemberView"
+        }
+      },
+      "read": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
         },
-        "description": "Membres autorisés (matricules).\n\nABSENT = canal OUVERT — c'est le cas des canaux thématiques historiques\n(état-major, logistique…), qui ne changent donc pas de comportement.\nDÉFINI = canal restreint : seuls les membres le voient et y écrivent.\n\nLes canaux d'incident naissent restreints et se peuplent au fil des\nengagements (lot G1)."
+        "description": "Matricule → dernier message lu."
+      },
+      "delivered": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": {
+          "type": "number"
+        },
+        "description": "Conversation directe : matricule → dernier message arrivé sur son poste."
+      }
+    },
+    "required": [
+      "channel",
+      "messages",
+      "more",
+      "members",
+      "read",
+      "delivered"
+    ]
+  },
+  "ChannelView": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/ChannelKind"
+      },
+      "key": {
+        "type": "string",
+        "enum": [
+          "civil_authorities",
+          "command",
+          "common",
+          "far",
+          "liaison_chefs",
+          "liaison_logistique",
+          "liaison_operations",
+          "liaison_planification",
+          "liaison_securite",
+          "military",
+          "pco",
+          "pct",
+          "resp_civil",
+          "resp_military"
+        ],
+        "description": "Ce qui nomme un canal de conduite."
+      },
+      "name": {
+        "type": "string",
+        "description": "Le nom donné à un canal privé."
+      },
+      "person": {
+        "$ref": "#/components/schemas/Person"
+      },
+      "audience": {
+        "$ref": "#/components/schemas/Audience"
+      },
+      "region": {
+        "type": "string"
       },
       "incidentId": {
+        "type": "string"
+      },
+      "incidentTitle": {
+        "type": "string"
+      },
+      "zone": {
+        "type": "string"
+      },
+      "owner": {
         "type": "string",
-        "description": "Incident porteur, pour les canaux créés à la déclaration."
+        "description": "Qui tient un canal privé."
       },
-      "archived": {
+      "basis": {
+        "$ref": "#/components/schemas/Basis"
+      },
+      "closed": {
         "type": "boolean",
-        "description": "Canal archivé avec son incident — conservé, masqué de la liste active."
+        "description": "Fermé : l'opération est close, le PC FAR terminé, ou le canal privé fermé."
       },
-      "direct": {
+      "canWrite": {
+        "type": "boolean"
+      },
+      "canShare": {
         "type": "boolean",
-        "description": "Conversation directe entre deux comptes : ne sort du serveur que pour\nses deux membres, et sa composition ne se modifie pas."
+        "description": "Peut porter un message de ce canal dans le canal commun de l'incident."
       },
-      "correspondents": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Correspondent"
-        },
-        "description": "Les deux correspondants d'une conversation directe — pour la nommer du nom de l'AUTRE, chez chacun."
+      "unread": {
+        "type": "number"
+      },
+      "readUpTo": {
+        "type": "number"
+      },
+      "last": {
+        "$ref": "#/components/schemas/LastMessage"
       }
     },
     "required": [
       "id",
-      "name",
-      "kind"
+      "kind",
+      "audience",
+      "basis",
+      "closed",
+      "canWrite",
+      "canShare",
+      "unread",
+      "readUpTo"
     ]
   },
   "CityDef": {
@@ -2909,114 +3063,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "province",
       "region",
       "ll"
-    ]
-  },
-  "CommAttachment": {
-    "description": "Pièce jointe d'un message — le contenu vit sur disque, ceci en est la fiche.",
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "name": {
-        "type": "string"
-      },
-      "mime": {
-        "type": "string"
-      },
-      "bytes": {
-        "type": "number"
-      }
-    },
-    "required": [
-      "id",
-      "name",
-      "mime",
-      "bytes"
-    ]
-  },
-  "CommCategory": {
-    "description": "Groupe de canaux.",
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "string"
-      },
-      "name": {
-        "type": "string"
-      },
-      "chans": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/Channel"
-        }
-      }
-    },
-    "required": [
-      "id",
-      "name",
-      "chans"
-    ]
-  },
-  "CommMessage": {
-    "description": "Message d'un canal, tel qu'il est gardé et poussé à tous les postes.",
-    "type": "object",
-    "properties": {
-      "id": {
-        "type": "number"
-      },
-      "who": {
-        "type": "string"
-      },
-      "initials": {
-        "type": "string"
-      },
-      "av": {
-        "type": "string"
-      },
-      "time": {
-        "type": "string",
-        "description": "Heure « HH:MM » à l'heure du serveur, sans le jour. Voir `at`."
-      },
-      "at": {
-        "type": "string",
-        "description": "Instant de l'envoi (ISO) — absent des messages écrits avant ce champ."
-      },
-      "txt": {
-        "type": "string"
-      },
-      "author": {
-        "type": "string",
-        "description": "MATRICULE de l'auteur — l'identité, par opposition à `who` qui en est\nl'affichage. C'est le seul champ sur lequel un client peut décider si un\nmessage est le sien : le nom affiché ne suffit pas (deux homonymes, un\ngrade qui change), et `mine` ne peut pas être décidé côté serveur puisque\nle même message part vers tous les postes."
-      },
-      "mine": {
-        "type": "boolean",
-        "description": "NE VIENT PLUS DU SERVEUR pour les messages d'opérateur : chaque poste le\ncalcule depuis `author`. Reste posé à `false` pour les messages système."
-      },
-      "attachment": {
-        "$ref": "#/components/schemas/CommAttachment"
-      },
-      "deliveredBy": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        },
-        "description": "Accusés d'une conversation DIRECTE : qui a reçu, qui a lu — des matricules,\njamais celui de l'auteur. Les deux coches de l'écran en découlent."
-      },
-      "readBy": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      }
-    },
-    "required": [
-      "id",
-      "who",
-      "initials",
-      "av",
-      "time",
-      "txt"
     ]
   },
   "CommandAct": {
@@ -3121,51 +3167,106 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "CommsView": {
-    "description": "Ce que `GET /comms` sert : canaux visibles par le compte, leurs messages, la\nprésence. Qui est dans quelle salle vocale se lit à part (`GET /comms/voice`,\nmodule `voice`) : c'est une liaison ouverte, pas un document du centre.",
+    "description": "Ce que `GET /comms` sert : les canaux où ce compte entre, et les invitations qui l'attendent.",
     "type": "object",
     "properties": {
-      "categories": {
+      "channels": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/CommCategory"
+          "$ref": "#/components/schemas/ChannelView"
         }
       },
-      "messages": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/CommMessage"
-          }
+      "invitations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/InvitationView"
+        }
+      }
+    },
+    "required": [
+      "channels",
+      "invitations"
+    ]
+  },
+  "Contact": {
+    "description": "Un compte joignable, et de quoi le trouver : son rôle, sa région, l'opération où il sert.",
+    "type": "object",
+    "properties": {
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "coia",
+            "far_chef",
+            "far_logistique",
+            "far_operations",
+            "far_planification",
+            "interieur",
+            "pco_communication",
+            "pco_logistique",
+            "pco_operations",
+            "pco_secretariat",
+            "pco_technique",
+            "pct_chef",
+            "pct_logistique",
+            "pct_operations",
+            "pct_securite",
+            "place_arme",
+            "resp_equipment",
+            "resp_field_hospital",
+            "resp_hospital",
+            "resp_mobile_morgue",
+            "resp_morgue",
+            "resp_shelter",
+            "resp_unit",
+            "strategic",
+            "superadmin",
+            "wali"
+          ]
         }
       },
-      "members": {
-        "type": "object",
-        "properties": {
-          "online": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Member"
-            }
-          },
-          "offline": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Member"
-            }
-          }
-        },
-        "required": [
-          "online",
-          "offline"
+      "region": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "neverSeen": {
+        "type": "boolean",
+        "description": "N'a encore jamais ouvert de session : il lira à sa première connexion."
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
         ]
       }
     },
     "required": [
-      "categories",
-      "messages",
-      "members"
+      "roles",
+      "matricule",
+      "nom",
+      "initials",
+      "role",
+      "side"
     ]
   },
   "CopilotBlocks": {
@@ -3418,22 +3519,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "answer"
         ]
       }
-    ]
-  },
-  "Correspondent": {
-    "description": "Un correspondant d'une conversation directe : son matricule, son nom affiché.",
-    "type": "object",
-    "properties": {
-      "matricule": {
-        "type": "string"
-      },
-      "nom": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "matricule",
-      "nom"
     ]
   },
   "CreatedAccount": {
@@ -3942,62 +4027,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "incidentId",
       "previousIncidentId",
       "changed"
-    ]
-  },
-  "DirectoryEntry": {
-    "description": "Compte joignable de l'annuaire : le strict nécessaire pour le convoquer dans un canal.",
-    "type": "object",
-    "properties": {
-      "matricule": {
-        "type": "string"
-      },
-      "nom": {
-        "type": "string",
-        "description": "« Nom Prénom »."
-      },
-      "grade": {
-        "type": "string"
-      },
-      "roles": {
-        "type": "array",
-        "items": {
-          "type": "string",
-          "enum": [
-            "admin",
-            "coia",
-            "far_chef",
-            "far_logistique",
-            "far_operations",
-            "far_planification",
-            "interieur",
-            "pco_communication",
-            "pco_logistique",
-            "pco_operations",
-            "pco_secretariat",
-            "pco_technique",
-            "pct_chef",
-            "pct_logistique",
-            "pct_operations",
-            "pct_securite",
-            "place_arme",
-            "resp_equipment",
-            "resp_field_hospital",
-            "resp_hospital",
-            "resp_mobile_morgue",
-            "resp_morgue",
-            "resp_shelter",
-            "resp_unit",
-            "strategic",
-            "superadmin",
-            "wali"
-          ]
-        }
-      }
-    },
-    "required": [
-      "matricule",
-      "nom",
-      "roles"
     ]
   },
   "DispatchBoardView": {
@@ -6964,6 +6993,84 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "parks"
     ]
   },
+  "InvitationView": {
+    "type": "object",
+    "properties": {
+      "channelId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "audience": {
+        "$ref": "#/components/schemas/Audience"
+      },
+      "by": {
+        "$ref": "#/components/schemas/Person"
+      },
+      "at": {
+        "type": "string"
+      },
+      "members": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "channelId",
+      "name",
+      "audience",
+      "by",
+      "at",
+      "members"
+    ]
+  },
+  "LastMessage": {
+    "description": "Le dernier message d'un canal, pour la liste.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "at": {
+        "type": "string"
+      },
+      "author": {
+        "type": "string"
+      },
+      "who": {
+        "type": "string"
+      },
+      "txt": {
+        "type": "string"
+      },
+      "attachment": {
+        "type": "boolean"
+      },
+      "deleted": {
+        "type": "boolean"
+      },
+      "event": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "created",
+          "handed",
+          "joined",
+          "left",
+          "removed",
+          "renamed"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "at",
+      "who",
+      "txt",
+      "attachment",
+      "deleted"
+    ]
+  },
   "LeadCandidate": {
     "description": "Un compte qu'on peut désigner : ce que la fenêtre de création en montre.",
     "type": "object",
@@ -7516,76 +7623,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "at"
     ]
   },
-  "Member": {
-    "type": "object",
-    "properties": {
-      "n": {
-        "type": "string"
-      },
-      "g": {
-        "type": "string"
-      },
-      "av": {
-        "type": "string"
-      },
-      "initials": {
-        "type": "string"
-      }
-    },
-    "required": [
-      "n",
-      "g",
-      "av",
-      "initials"
-    ]
-  },
   "MemberView": {
-    "description": "Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration.",
     "type": "object",
     "properties": {
-      "id": {
-        "type": "string",
-        "description": "`PE-n`."
-      },
-      "history": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/RosterEvent"
-        }
-      },
-      "grade": {
-        "type": "string"
-      },
-      "note": {
-        "type": "string"
-      },
-      "status": {
+      "basis": {
         "type": "string",
         "enum": [
-          "available",
-          "deployed",
-          "rest",
-          "unavailable"
+          "invited",
+          "member"
         ]
-      },
-      "createdAt": {
-        "type": "string"
-      },
-      "updatedAt": {
-        "type": "string"
-      },
-      "holderKind": {
-        "type": "string",
-        "enum": [
-          "field_hospital",
-          "hospital",
-          "morgue",
-          "shelter",
-          "unit"
-        ]
-      },
-      "holderId": {
-        "type": "string"
       },
       "matricule": {
         "type": "string"
@@ -7593,64 +7639,30 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom": {
         "type": "string"
       },
-      "category": {
+      "initials": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      },
+      "side": {
         "type": "string",
         "enum": [
-          "command",
-          "forensic",
-          "logistics",
-          "medical",
-          "paramedical",
-          "rescue",
-          "social",
-          "support",
-          "technical"
+          "civil",
+          "military"
         ]
-      },
-      "fonction": {
-        "type": "string"
-      },
-      "spec": {
-        "type": "string"
-      },
-      "skills": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        },
-        "description": "Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon."
-      },
-      "phone": {
-        "type": "string"
-      },
-      "engagement": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CardEngagement"
-          }
-        ],
-        "nullable": true,
-        "description": "Engagement en cours ; `null` quand la fiche est libre."
       }
     },
     "required": [
-      "id",
-      "history",
-      "grade",
-      "note",
-      "status",
-      "createdAt",
-      "updatedAt",
-      "holderKind",
-      "holderId",
+      "basis",
       "matricule",
       "nom",
-      "category",
-      "fonction",
-      "spec",
-      "skills",
-      "phone",
-      "engagement"
+      "initials",
+      "role",
+      "side"
     ]
   },
   "MembersView": {
@@ -7680,7 +7692,117 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "members": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/MemberView"
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "`PE-n`."
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/RosterEvent"
+              }
+            },
+            "grade": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "available",
+                "deployed",
+                "rest",
+                "unavailable"
+              ]
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "holderKind": {
+              "type": "string",
+              "enum": [
+                "field_hospital",
+                "hospital",
+                "morgue",
+                "shelter",
+                "unit"
+              ]
+            },
+            "holderId": {
+              "type": "string"
+            },
+            "matricule": {
+              "type": "string"
+            },
+            "nom": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "command",
+                "forensic",
+                "logistics",
+                "medical",
+                "paramedical",
+                "rescue",
+                "social",
+                "support",
+                "technical"
+              ]
+            },
+            "fonction": {
+              "type": "string"
+            },
+            "spec": {
+              "type": "string"
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon."
+            },
+            "phone": {
+              "type": "string"
+            },
+            "engagement": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/CardEngagement"
+                }
+              ],
+              "nullable": true,
+              "description": "Engagement en cours ; `null` quand la fiche est libre."
+            }
+          },
+          "required": [
+            "id",
+            "history",
+            "grade",
+            "note",
+            "status",
+            "createdAt",
+            "updatedAt",
+            "holderKind",
+            "holderId",
+            "matricule",
+            "nom",
+            "category",
+            "fonction",
+            "spec",
+            "skills",
+            "phone",
+            "engagement"
+          ]
         },
         "description": "Par disponibilité (déployés d'abord), puis par nom."
       },
@@ -7711,6 +7833,98 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "canAdd",
       "canEdit",
       "canRemove"
+    ]
+  },
+  "MessageAttachment": {
+    "description": "La fiche d'une pièce jointe ; le fichier vit sur le disque de la station.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "mime": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "mime",
+      "bytes"
+    ]
+  },
+  "MessageHit": {
+    "type": "object",
+    "properties": {
+      "channel": {
+        "$ref": "#/components/schemas/ChannelView"
+      },
+      "message": {
+        "$ref": "#/components/schemas/MessageView"
+      }
+    },
+    "required": [
+      "channel",
+      "message"
+    ]
+  },
+  "MessageView": {
+    "description": "Un message tel qu'un compte le lit.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "number"
+      },
+      "at": {
+        "type": "string"
+      },
+      "author": {
+        "type": "string"
+      },
+      "who": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      },
+      "txt": {
+        "type": "string"
+      },
+      "attachment": {
+        "$ref": "#/components/schemas/MessageAttachment"
+      },
+      "sharedFrom": {
+        "type": "string"
+      },
+      "event": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "created",
+          "handed",
+          "joined",
+          "left",
+          "removed",
+          "renamed"
+        ]
+      },
+      "deletedAt": {
+        "type": "string",
+        "description": "Supprimé par son auteur. Le texte n'est rendu qu'au superadministrateur."
+      }
+    },
+    "required": [
+      "id",
+      "at",
+      "who",
+      "initials",
+      "txt"
     ]
   },
   "Milestone": {
@@ -9151,6 +9365,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/RelativeNotice"
+      },
+      {
+        "$ref": "#/components/schemas/ChannelInviteNotice"
       }
     ]
   },
@@ -9807,11 +10024,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "comms:delete",
       "comms:update",
       "comms:view",
-      "comms_admin:archive",
-      "comms_admin:create",
-      "comms_admin:delete",
-      "comms_admin:update",
-      "comms_admin:view",
       "damage:archive",
       "damage:create",
       "damage:delete",
@@ -10032,6 +10244,41 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "required": [
       "driver",
       "modules"
+    ]
+  },
+  "Person": {
+    "description": "Un compte tel que l'écran le nomme.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      }
+    },
+    "required": [
+      "matricule",
+      "nom",
+      "initials",
+      "role",
+      "side"
     ]
   },
   "PersonCard": {
@@ -11117,10 +11364,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "description": "« RP-<n> », attribué par le serveur."
       },
-      "at": {
-        "type": "string",
-        "description": "ISO 8601."
-      },
       "closed": {
         "allOf": [
           {
@@ -11151,6 +11394,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             ]
           }
         ]
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
       },
       "incidentId": {
         "type": "string"
@@ -12305,7 +12552,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "SignalApplied": {
-    "description": "Effet d'un signal de conversation directe (accusé, frappe) : `false` quand\nle canal n'est pas une conversation directe, ou que rien n'a changé.",
     "type": "object",
     "properties": {
       "applied": {
@@ -15171,7 +15417,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "VoiceBoardView": {
-    "description": "Ce que `GET /comms/voice` sert : chaque salle vocale et qui y est, et de quoi s'y relier.",
+    "description": "Ce que `GET /comms/voice` sert : les salles où l'on parle en ce moment et qui y est, et de quoi s'y relier.",
     "type": "object",
     "properties": {
       "rooms": {

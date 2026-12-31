@@ -22,10 +22,12 @@ import { Subject, type Observable } from "rxjs";
 
 /** Ce qui est poussé aux clients. Le type est le contrat du flux. */
 export type RealtimeEvent =
-  /** Un message est arrivé dans un canal. */
+  /** Un message est arrivé dans un canal : poussé à ceux qui le lisent, et à eux seuls. */
   | { kind: "message"; channelId: string; message: unknown }
-  /** Un canal a été créé, renommé ou supprimé. */
-  | { kind: "channel"; action: "created" | "updated" | "deleted"; channelId: string; payload?: unknown }
+  /** Un message a été supprimé par son auteur. */
+  | { kind: "messageErased"; channelId: string; messageId: number; at: string }
+  /** Un canal privé ou une conversation directe est apparu, a changé ou a disparu pour ce compte : il relit sa liste. */
+  | { kind: "channel"; channelId: string }
   /** La liste des présents a changé. */
   | { kind: "presence"; online: PresenceUser[] }
   /** Une alerte adressée à des comptes précis — jamais diffusée à tous. */
@@ -66,11 +68,11 @@ export type RealtimeEvent =
   | { kind: "fieldHospitals"; hospitalIds: string[] }
   /** Les mouvements de transport ont changé (inscrit, modifié, parti, point de situation, arrivé, annulé) : les écrans relisent ceux qu'ils voient. */
   | { kind: "transport" }
-  /** La liste d'une salle vocale a changé (arrivée, départ, micro coupé ou rouvert) : poussée à tous. */
+  /** La liste d'une salle vocale a changé (arrivée, départ, micro coupé ou rouvert) : poussée à ceux qui lisent son canal. */
   | { kind: "voice"; channelId: string; participants: readonly VoiceParticipantEvent[] }
   /** Un message de mise en relation pour UNE session d'un participant : jamais diffusé à tous. */
   | ({ kind: "voiceSignal" } & VoiceSignalEventData)
-  /** Accusé d'une conversation directe : le correspondant a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
+  /** Accusé d'une conversation directe ou d'un canal privé : ce compte a reçu (« remis ») ou lu les messages jusqu'à `upToId`. */
   | { kind: "receipt"; channelId: string; by: string; state: "delivered" | "read"; upToId: number }
   /** Le correspondant écrit — transitoire, jamais gardé. */
   | { kind: "typing"; channelId: string; matricule: string; nom: string };
@@ -263,8 +265,16 @@ export interface RelativeNotice extends NoticeBase {
   state: "sheltered" | "left" | "injured" | "missing" | "dead";
 }
 
+/** On est invité dans un canal privé : accepter, ou décliner (ADR 0052). */
+export interface ChannelInviteNotice extends NoticeBase {
+  kind: "channel_invite";
+  channelId: string;
+  name: string;
+  byName: string;
+}
+
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];
