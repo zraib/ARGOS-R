@@ -1,0 +1,163 @@
+// ============================================================================
+// ARGOS — adaptateur HTTP du domaine · dispositif militaire et clôture (ADR 0042)
+//
+//   Demander, activer, installer, terminer un PC : `command`.
+//   Proposer, renvoyer, valider une clôture, rouvrir : `closure`.
+//
+// La permission dit QUI, la visibilité dit SUR QUEL incident ; les règles du
+// dispositif sont dans `command.rules.ts`.
+// ============================================================================
+
+import { Body, Controller, ForbiddenException, HttpCode, NotFoundException, Param, Post } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { ApiReturns } from "@/common/decorators/api-returns.decorator";
+import { CurrentUser } from "@/common/decorators/current-user.decorator";
+import { RequirePermission } from "@/common/decorators/require-permission.decorator";
+import type { AuthUser } from "@/common/types/auth-user";
+import { CommandService } from "@/modules/domain/command.service";
+import { DomainService } from "@/modules/domain/domain.service";
+import type { Incident } from "@/modules/domain/domain.types";
+import { ActivateCommandDto, CommandNoteDto, TacticalTeamDto } from "@/modules/domain/dto";
+import { incidentReach } from "@/modules/domain/incident-reach";
+import { MeansViewService } from "@/modules/domain/means-view.service";
+import { VisibilityService } from "@/modules/domain/visibility.service";
+import { isCollaborateurCivil } from "@/shared/responsibilities";
+
+@ApiTags("domain")
+@ApiBearerAuth()
+@Controller("incidents/:id")
+export class CommandController {
+  constructor(
+    private readonly command: CommandService,
+    private readonly domain: DomainService,
+    private readonly visibility: VisibilityService,
+    private readonly means: MeansViewService,
+  ) {}
+
+  @Post("command/request")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("command:create")
+  @ApiOperation({
+    summary: "Demander le dispositif militaire (Ministère de l'Intérieur)",
+    description: "Le COIA est alerté aussitôt : lui seul compose le PC FAR et installe le PC tactique.",
+  })
+  @ApiResponse({ status: 409, description: "Déjà demandé, déjà activé, ou incident clos." })
+  request(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.read(this.command.request(id, user, dto.note), user);
+  }
+
+  @Post("command")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("command:create")
+  @ApiOperation({
+    summary: "Activer un PC FAR pour cet incident (COIA)",
+    description:
+      "Compose le PC FAR — son chef au moins — ou confie l'incident au PC FAR déjà activé pour un autre. Le PC tactique s'installe dans le même " +
+      "geste. Chaque officier désigné est déployé sur l'incident et alerté.",
+  })
+  @ApiResponse({ status: 400, description: "Ni chef ni PC FAR désigné, un compte qui ne tient pas ce poste, ou le même à deux postes." })
+  @ApiResponse({ status: 403, description: "Un collaborateur civil demande le dispositif, il ne le compose pas." })
+  @ApiResponse({ status: 409, description: "Un PC FAR conduit déjà cet incident, ou il est clos." })
+  activate(@Param("id") id: string, @Body() dto: ActivateCommandDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    if (isCollaborateurCivil(user.role)) {
+      throw new ForbiddenException("Le COIA compose le PC FAR : demandez-lui le dispositif.");
+    }
+    if (dto.leadId) this.assertCanSee(dto.leadId, user);
+    return this.read(this.command.activate(id, dto, user), user);
+  }
+
+  @Post("command/tactical")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("command:update")
+  @ApiOperation({ summary: "Installer un PC tactique, avec son chef et sa zone (COIA, chef du PC FAR)" })
+  @ApiResponse({ status: 409, description: "Aucun PC FAR actif, ou zone déjà tenue." })
+  tactical(@Param("id") id: string, @Body() dto: TacticalTeamDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.read(this.command.installTactical(id, dto, user), user);
+  }
+
+  @Post("command/end-proposal")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("command:update")
+  @ApiOperation({ summary: "Proposer la fin du PC FAR (son chef) : le COIA décide" })
+  proposeEnd(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.read(this.command.proposeEnd(id, user, dto.note), user);
+  }
+
+  @Post("command/end")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("command:create")
+  @ApiOperation({
+    summary: "Mettre fin au PC FAR (COIA)",
+    description: "Ses officiers et ceux du PC tactique quittent l'opération, et celles qu'il conduisait en plus. Sans proposition de son chef, le motif est obligatoire.",
+  })
+  @ApiResponse({ status: 403, description: "Un collaborateur civil ne met pas fin à un PC FAR." })
+  end(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    if (isCollaborateurCivil(user.role)) throw new ForbiddenException("Le COIA met fin à un PC FAR.");
+    return this.read(this.command.end(id, user, dto.note), user);
+  }
+
+  @Post("closure/proposal")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("closure:create")
+  @ApiOperation({ summary: "Proposer la clôture de l'incident (chef et opérations du PC tactique), avec l'état du terrain" })
+  proposeClosure(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.read(this.command.proposeClosure(id, user, dto.note), user);
+  }
+
+  @Post("closure/refusal")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("closure:update")
+  @ApiOperation({ summary: "Renvoyer une clôture proposée, avec ce qui reste à faire" })
+  refuseClosure(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.read(this.command.refuseClosure(id, user, dto.note), user);
+  }
+
+  @Post("closure")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("closure:update")
+  @ApiOperation({
+    summary: "Valider la clôture (COIA, état-major général, Ministère de l'Intérieur)",
+    description: "À deux : celui qui a proposé ne valide pas. Sans PC tactique installé, personne ne peut proposer : l'autorité clôt seule, avec un motif.",
+  })
+  @ApiResponse({ status: 409, description: "Clôture non proposée alors qu'un PC tactique tient le terrain, ou incident déjà clos." })
+  close(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.read(this.command.close(id, user, dto.note), user);
+  }
+
+  @Post("reopening")
+  @HttpCode(200)
+  @ApiReturns("Incident")
+  @RequirePermission("closure:update")
+  @ApiOperation({ summary: "Rouvrir un incident clos, avec un motif" })
+  reopen(@Param("id") id: string, @Body() dto: CommandNoteDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
+    return this.read(this.command.reopen(id, user, dto.note), user);
+  }
+
+  private read(inc: Incident, user: AuthUser): Incident {
+    return this.means.incident(inc, this.means.readerOf(user));
+  }
+
+  /** 404 et non 403 : « interdit » confirmerait l'existence d'une opération que le compte n'a pas à connaître. */
+  private assertCanSee(id: string, user: AuthUser): void {
+    if (!this.domain.findIncident(id) || !incidentReach(user, this.domain, this.visibility)(id)) {
+      throw new NotFoundException(`Incident inconnu : ${id}`);
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DISPOSITIF_FR } from "@/lib/i18n/areas/dispositif.fr";
 import { MOYENS_FR } from "@/lib/i18n/areas/moyens.fr";
 import { FR_DICT } from "@/lib/i18n/translations.fr";
 import { mergeNotice, noticeText, noticeTime, unseenNotices } from "@/lib/notices";
@@ -21,9 +22,16 @@ describe("alertes adressées", () => {
   });
   it("une demande de moyens dit qui demande ; sa réponse dit laquelle", () => {
     const base = { id: "x", at: "2026-12-31T08:00:00Z", needId: "REQ-1", incidentId: "INC-1", label: "Deux citernes" };
-    const dit = (n: Notice) => noticeText(n, FR_DICT, MOYENS_FR.notice);
+    const dit = (n: Notice) => noticeText(n, FR_DICT, { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR });
     expect(dit({ ...base, kind: "means_requested", urgency: "high", from: "civil", byName: "A. Naciri" })).toEqual({ title: "Deux citernes", what: "Le PC opérationnel demande un moyen", detail: "A. Naciri" });
     expect(dit({ ...base, kind: "means_answered", outcome: "refused", detail: "Déjà engagées" }).what).toBe("Demande refusée : Déjà engagées");
     expect(dit(n("a"))).toMatchObject({ title: "Crue", detail: "Casablanca-Settat" });
+  });
+  it("le dispositif, un signalement et le niveau d'alerte disent qui a fait quoi", () => {
+    const dit = (n: Notice) => noticeText(n, FR_DICT, { moyens: MOYENS_FR, dispositif: DISPOSITIF_FR });
+    const base = { id: "x", at: "2026-12-31T08:00:00Z", incidentId: "INC-1", titre: "Feu de forêt", byName: "Wali S. Guerraoui" };
+    expect(dit({ ...base, kind: "command", step: "requested", note: "Route coupée" } as Notice)).toEqual({ title: "Feu de forêt", what: "Wali S. Guerraoui demande le dispositif militaire", detail: "Route coupée" });
+    expect(dit({ ...base, kind: "signal", step: "rejected", signalId: "SIG-1", region: "Fès-Meknès", note: "Fausse alerte" } as Notice)).toMatchObject({ detail: "Fausse alerte" });
+    expect(dit({ id: "y", at: base.at, kind: "alert_level", level: 3, from: 2, byName: "Gén. A. Berrami", note: "Répliques attendues" })).toEqual({ title: "Niveau d'alerte Vigilance renforcée, fixé par Gén. A. Berrami", what: "Répliques attendues" });
   });
 });

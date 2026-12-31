@@ -40,14 +40,15 @@ function rightsOf(user: AuthUser): PlansRights {
   return {
     canCreate: holds(user, "plans:create"),
     canEdit: holds(user, "plans:update"),
+    canEnforce: holds(user, "plans:archive"),
     canCommand: holds(user, "orsec:update"),
     canDelete: holds(user, "plans:delete"),
   };
 }
 
-/** Ce qui engage le dispositif (mettre en vigueur, en retirer) demande le droit de déclencher. */
-function commands(user: AuthUser): void {
-  if (!holds(user, "orsec:update")) {
+/** Mettre un plan en vigueur l'arrête comme référence : ce n'est ni le rédiger, ni le déclencher. */
+function enforces(user: AuthUser): void {
+  if (!holds(user, "plans:archive")) {
     throw new ForbiddenException("Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR.");
   }
 }
@@ -84,7 +85,7 @@ export class PlansController {
   @RequirePermission("plans:create")
   @ApiOperation({ summary: "Inscrire un plan (brouillon par défaut)" })
   create(@Body() dto: NewPlanDto, @CurrentUser() user: AuthUser): PlansRegisterView {
-    if (dto.status === "active") commands(user);
+    if (dto.status === "active") enforces(user);
     return run(() => this.plans.create(dto, user.username, rightsOf(user)));
   }
 
@@ -102,11 +103,11 @@ export class PlansController {
   @RequirePermission("plans:update")
   @ApiOperation({
     summary: "Faire changer un plan d'état — 409 si le passage n'est pas permis ou si le plan est déclenché",
-    description: "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `orsec:update` en plus.",
+    description: "Rédiger et soumettre : `plans:update`. Mettre en vigueur, rouvrir ou faire expirer un plan en vigueur : `plans:archive` en plus (COIA, chef du PC FAR). Le déclencher : `orsec:update`.",
   })
   @ApiResponse({ status: 403, description: "Mettre un plan en vigueur ou l'en retirer revient au COIA et au chef du PC FAR." })
   setStatus(@Param("id") id: string, @Body() dto: PlanStatusDto, @CurrentUser() user: AuthUser): PlansRegisterView {
-    if (dto.status === "active" || this.plans.statusOf(id) === "active") commands(user);
+    if (dto.status === "active" || this.plans.statusOf(id) === "active") enforces(user);
     return run(() => this.plans.setStatus(id, dto.status, user.username, rightsOf(user)));
   }
 

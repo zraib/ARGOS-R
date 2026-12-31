@@ -71,6 +71,11 @@ export type AddAircraftBody = Json<NonNullable<paths["/api/aviation/aircraft"]["
 export type PublishSitrepBody = Json<NonNullable<paths["/api/sitreps"]["post"]["requestBody"]>>;
 /** Une ligne de l'organigramme ou de la permanence ORSEC, telle qu'on l'envoie. */
 export type OrsecPostBody = Json<NonNullable<paths["/api/orsec/duty"]["put"]["requestBody"]>>["posts"][number];
+/** Dispositif militaire d'un incident, et signalements (contrat OpenAPI, ADR 0042). */
+export type ActivateCommandBody = Json<NonNullable<paths["/api/incidents/{id}/command"]["post"]["requestBody"]>>;
+export type TacticalTeamBody = Json<NonNullable<paths["/api/incidents/{id}/command/tactical"]["post"]["requestBody"]>>;
+export type NewSignalBody = Json<NonNullable<paths["/api/signals"]["post"]["requestBody"]>>;
+export type ConfirmSignalBody = Json<NonNullable<paths["/api/signals/{id}/confirmation"]["post"]["requestBody"]>>;
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
 export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["requestBody"]>>;
 export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["patch"]["requestBody"]>>;
@@ -309,8 +314,9 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Verser la position de mon téléphone sur MON partage ; refusé sur un boîtier ou le partage d'un autre compte. */
     sharePosition: (id: string, body: SharePositionBody) =>
       client.POST("/api/tracking/trackers/{id}/position", { params: { path: { id } }, body }),
-    deployPost: (id: string, matricule: string) =>
-      client.POST("/api/incidents/{id}/deployments", { params: { path: { id } }, body: { matricule } }),
+    /** `seat` : le poste à tenir, et le PC tactique à compléter, quand on les précise. */
+    deployPost: (id: string, matricule: string, seat: { role?: string; postId?: string } = {}) =>
+      client.POST("/api/incidents/{id}/deployments", { params: { path: { id } }, body: { matricule, ...seat } }),
     withdrawPost: (id: string, matricule: string) =>
       client.DELETE("/api/incidents/{id}/deployments/{matricule}", { params: { path: { id, matricule } } }),
 
@@ -319,6 +325,26 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/incidents/{id}/shares", { params: { path: { id } }, body: { kind, id: means } }),
     unshareMeans: (id: string, kind: MeansShareKind, means: string) =>
       client.DELETE("/api/incidents/{id}/shares/{kind}/{means}", { params: { path: { id, kind, means } } }),
+
+    // --- dispositif militaire et clôture (ADR 0042) ---
+    /** Demander le dispositif au COIA (Ministère de l'Intérieur). */
+    requestCommand: (id: string, note?: string) => client.POST("/api/incidents/{id}/command/request", { params: { path: { id } }, body: { note } }),
+    /** Activer un PC FAR, ou confier l'incident à celui qui en conduit déjà un autre. */
+    activateCommand: (id: string, body: ActivateCommandBody) => client.POST("/api/incidents/{id}/command", { params: { path: { id } }, body }),
+    installTactical: (id: string, body: TacticalTeamBody) => client.POST("/api/incidents/{id}/command/tactical", { params: { path: { id } }, body }),
+    proposeCommandEnd: (id: string, note?: string) => client.POST("/api/incidents/{id}/command/end-proposal", { params: { path: { id } }, body: { note } }),
+    endCommand: (id: string, note?: string) => client.POST("/api/incidents/{id}/command/end", { params: { path: { id } }, body: { note } }),
+    proposeClosure: (id: string, note?: string) => client.POST("/api/incidents/{id}/closure/proposal", { params: { path: { id } }, body: { note } }),
+    refuseClosure: (id: string, note?: string) => client.POST("/api/incidents/{id}/closure/refusal", { params: { path: { id } }, body: { note } }),
+    closeIncident: (id: string, note?: string) => client.POST("/api/incidents/{id}/closure", { params: { path: { id } }, body: { note } }),
+    reopenIncident: (id: string, note?: string) => client.POST("/api/incidents/{id}/reopening", { params: { path: { id } }, body: { note } }),
+
+    // --- signalements (ADR 0042) ---
+    getSignals: () => client.GET("/api/signals", {}),
+    sendSignal: (body: NewSignalBody) => client.POST("/api/signals", { body }),
+    confirmSignal: (id: string, body: ConfirmSignalBody) => client.POST("/api/signals/{id}/confirmation", { params: { path: { id } }, body }),
+    attachSignal: (id: string, incidentId: string, note?: string) => client.POST("/api/signals/{id}/attachment", { params: { path: { id } }, body: { incidentId, note } }),
+    rejectSignal: (id: string, note: string) => client.POST("/api/signals/{id}/rejection", { params: { path: { id } }, body: { note } }),
 
     updateIncident: (id: string, body: UpdateIncidentBody) => client.PATCH("/api/incidents/{id}", { params: { path: { id } }, body }),
     getUnits: () => client.GET("/api/units"),
@@ -428,7 +454,7 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.DELETE("/api/aviation/aircraft/{id}", { params: { path: { id } } }),
     // --- niveau d'alerte + comptes rendus (ADR 0007, P3) ---
     getAlertLevel: () => client.GET("/api/alert-level", {}),
-    setAlertLevel: (level: 1 | 2 | 3 | 4) => client.PATCH("/api/alert-level", { body: { level } }),
+    setAlertLevel: (level: 1 | 2 | 3 | 4, reason: string) => client.PATCH("/api/alert-level", { body: { level, reason } }),
     getSitreps: (entityId?: string) =>
       client.GET("/api/sitreps", { params: { query: entityId ? { entityId } : {} } }),
     getMissingSitreps: () => client.GET("/api/sitreps/missing", {}),

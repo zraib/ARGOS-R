@@ -362,9 +362,11 @@ export function Preflight({ title, items }: { title?: string; items: readonly Pr
     <div className="rounded-xl border border-line p-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="surtitre">{title ?? k.checks}</p>
-        <span className={`font-mono text-[11px] font-semibold tabular-nums ${ok === required.length ? "text-sec" : "text-fg-3"}`}>
-          {tpl(k.checks_count, { n: ok, total: required.length })}
-        </span>
+        {required.length > 0 && (
+          <span className={`font-mono text-[11px] font-semibold tabular-nums ${ok === required.length ? "text-sec" : "text-fg-3"}`}>
+            {tpl(k.checks_count, { n: ok, total: required.length })}
+          </span>
+        )}
       </div>
       <ul className="mt-2 flex flex-col gap-1.5">
         {items.map((i) => (

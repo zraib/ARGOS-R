@@ -24,10 +24,16 @@ import { IncidentTypesService } from "@/modules/domain/incident-types.service";
 import { SubIncidentTypesService } from "@/modules/domain/sub-incident-types.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import { UsersService } from "@/modules/iam/users.service";
-import { REGIONAL_ROLES, isDeployableRole } from "@/shared/responsibilities";
+import { accountName } from "@/modules/iam/account-name";
+import type { Permission } from "@/shared/permissions";
+import { isCollaborateurCivil } from "@/shared/responsibilities";
 import { MEANS_KINDS, assignRefusal, assignableSides, type MeansKind } from "@/shared/sides";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
-import { LeadsService } from "@/modules/domain/leads.service";
+import { DeclarationService } from "@/modules/domain/declaration.service";
+
+function holds(user: AuthUser, permission: Permission): boolean {
+  return user.permissions === "*" || user.permissions.includes(permission);
+}
 
 @ApiTags("domain")
 @ApiBearerAuth()
@@ -42,7 +48,7 @@ export class IncidentsController {
     private readonly subIncidentTypes: SubIncidentTypesService,
     private readonly users: UsersService,
     private readonly notices: NoticesService,
-    private readonly leads: LeadsService,
+    private readonly declaration: DeclarationService,
     private readonly means: MeansViewService,
   ) {}
 
@@ -129,24 +135,32 @@ export class IncidentsController {
   @Get("alert-level")
   // Lue par TOUS les postes : le niveau s'affiche dans la barre haute quel que
   // soit le rôle, et il cadence les comptes rendus de chaque entité.
-  @RequirePermission("missions:view")
+  @RequirePermission("alert_level:view")
   @ApiReturns("AlertLevel")
-  @ApiOperation({ summary: "Niveau d'alerte national courant (1 à 4)." })
+  @ApiOperation({ summary: "Niveau d'alerte national courant (1 à 4), et la décision qui l'a fixé." })
   alertLevel() {
-    return { level: this.domain.getAlertLevel() };
+    return this.domain.alertState();
   }
 
   @Patch("alert-level")
-  @RequirePermission("orsec:update")
+  @RequirePermission("alert_level:update")
   @ApiReturns("AlertLevel")
   @ApiOperation({
     summary: "Changer le niveau d'alerte national — décision de commandement.",
     description:
       "Le niveau cadence les comptes rendus attendus (SITREP) : N1 quotidien, N2 8 h, N3 4 h, N4 horaire. " +
-      "Le changement est journalisé dans le fil et dans le journal d'audit.",
+      "Le changement porte sa raison ; il est inscrit au fil et au journal d'audit, et chaque compte en est alerté.",
   })
   setAlertLevel(@Body() dto: AlertLevelDto, @CurrentUser() user: AuthUser) {
-    return { level: this.domain.setAlertLevel(dto.level, user.username) };
+    const from = this.domain.getAlertLevel();
+    const state = this.domain.setAlertLevel(dto.level, user.username, accountName(this.users, user.username), dto.reason);
+    if (state.level !== from) {
+      const everyone = this.users.list("superadmin").filter((u) => u.status === "active" && u.matricule.toLowerCase() !== user.username.toLowerCase());
+      this.notices.push(everyone.map((u) => u.matricule), {
+        kind: "alert_level", level: state.level, from, byName: state.change?.byName ?? user.username, ...(state.change?.note ? { note: state.change.note } : {}),
+      });
+    }
+    return state;
   }
 
   @Delete("incidents/:id")
@@ -176,47 +190,26 @@ export class IncidentsController {
   @ApiReturns("Incident", { status: 201 })
   @RequirePermission("incidents:create")
   @ApiOperation({
-    summary: "Déclarer un incident (audité) — type validé contre le catalogue",
+    summary: "Déclarer un incident, ou ouvrir une mission (audité) — type validé contre le catalogue",
     description:
-      "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, " +
-      "le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : " +
-      "c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.",
+      "Déclarent : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur. Les autres " +
+      "signalent (`POST /signals`). Celui qui déclare garde l'incident sous les yeux : un PC FAR déjà activé conduit aussi celui qu'il déclare. " +
+      "Le COIA est prévenu aussitôt : c'est lui qui active un PC FAR, et lui qui ouvre une mission sans incident. Nommer des unités sur la fiche, " +
+      "c'est les affecter : COIA et PC FAR pour les militaires, PC opérationnel pour les civiles.",
   })
-  @ApiResponse({ status: 403, description: "PC opérationnel : l'incident est hors de sa région ; ou des unités sont nommées sans le droit d'affecter." })
-  @ApiResponse({ status: 409, description: "Chef de PC déjà déployé sur une opération ouverte." })
+  @ApiResponse({ status: 400, description: "Type inconnu, ou incident déclaré déjà clos." })
+  @ApiResponse({ status: 403, description: "Des unités sont nommées sans le droit d'affecter, ou une mission est ouverte par un autre que le COIA." })
   createIncident(@Body() dto: CreateIncidentDto, @CurrentUser() user: AuthUser) {
     if (!this.incidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Type d'incident inconnu : ${dto.type}`);
     }
-    this.assertMayDeclare(user, dto.region);
+    if (dto.st === "closed") throw new BadRequestException("Un incident se déclare ouvert : sa clôture se propose et se valide.");
+    if (dto.nature === "mission" && (isCollaborateurCivil(user.role) || !holds(user, "command:create"))) {
+      throw new ForbiddenException("Ouvrir une mission revient au COIA.");
+    }
+    this.assertInRegion(user, dto.region);
     this.assertMayAssign(user, [], dto.responders?.units);
-    const inc = this.domain.createIncident(dto);
-    if (isDeployableRole(user.role) && this.users.hasRole(user.username, user.role)) {
-      this.deployment.deploy(inc.id, user.username, user.username);
-    }
-    // Tout incident naît avec son canal de coordination (ADR 0007, P1-a) : les
-    // intervenants ont un lieu pour se parler dès la déclaration, et les jalons
-    // de boucle viendront s'y inscrire tout seuls. Le canal porte le TITRE de
-    // l'opération — c'est sous ce nom que l'état-major la désigne à l'oral.
-    this.comms.channelForIncident(inc.id, inc.titre);
-    // Le COIA est prévenu de TOUTE déclaration : lui seul active un PC FAR. Avec
-    // lui, le commandant de place d'armes, le wali et le PC opérationnel de la
-    // région : l'alerte est adressée, pas diffusée. Elle porte le point de
-    // l'incident, pour que leur carte s'y centre.
-    // …et, avec eux, les commandants d'unité, directeurs d'hôpital, responsables
-    // de morgue et d'abri dont l'établissement est dans la région : l'incident
-    // les concerne, ils le verront (même règle de région que la visibilité).
-    const autorites = [...this.users.listByRole("coia"), ...this.users.listByRegion(inc.region, REGIONAL_ROLES)].map((u) => u.matricule);
-    // Les responsables désignés (ADR 0035) comptent comme les comptes rattachés.
-    const responsables = [...this.leads.responsibles("superadmin"), ...this.users.listResponsibles()]
-      .filter((r): r is typeof r & { kind: Exclude<typeof r.kind, "incident"> } => r.kind !== "incident")
-      .filter((r) => this.domain.regionOfEntity(r.kind, r.entityId) === inc.region)
-      .map((r) => r.matricule);
-    const destinataires = [...new Set([...autorites, ...responsables].map((m) => m.toLowerCase()))];
-    if (destinataires.length > 0) {
-      this.notices.push(destinataires, { kind: "incident_declared", incidentId: inc.id, titre: inc.titre, region: inc.region, ll: inc.ll, sev: inc.sev, type: inc.type });
-    }
-    return this.forReader(inc, user);
+    return this.forReader(this.declaration.open(dto, user), user);
   }
 
   @Patch("incidents/:id")
@@ -233,7 +226,8 @@ export class IncidentsController {
       throw new BadRequestException(`Type d'incident inconnu : ${dto.type}`);
     }
     this.assertCanSee(id, user);
-    if (dto.region && this.scopeFor(user).kind === "region") this.assertMayDeclare(user, dto.region);
+    if (dto.region) this.assertInRegion(user, dto.region);
+    this.assertStatusStep(id, dto.st, dto.archived);
     // Ce que la fiche a tu à un civil n'est pas ce qu'il a retiré : on le remet
     // avant de comparer et d'écrire.
     const before = this.domain.findIncident(id)?.responders;
@@ -440,7 +434,9 @@ export class IncidentsController {
     @AuditMeta() audit: AuditMetaSetter,
   ) {
     this.assertCanSee(id, user);
-    const res = this.deployment.deploy(id, dto.matricule, user.username, user.role);
+    const res = this.deployment.deploy(id, dto.matricule, user.username, user.role, {
+      seat: { ...(dto.role ? { role: dto.role } : {}), ...(dto.postId ? { postId: dto.postId } : {}) },
+    });
     audit({ deployed: res.matricule, onto: res.incidentId, withdrawnFrom: res.previousIncidentId, changed: res.changed });
     return res;
   }
@@ -476,28 +472,25 @@ export class IncidentsController {
     return this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
   }
 
-  /**
-   * Celui qui déclare doit garder l'incident sous les yeux : hors de sa région,
-   * un compte régional ne le reverrait plus ; déjà à la tête d'une opération,
-   * un chef de PC FAR ou de PC tactique perdrait la sienne en prenant la nouvelle.
-   */
-  private assertMayDeclare(user: AuthUser, region: string): void {
+  /** Un compte régional qui rangerait la fiche hors de sa région ne la reverrait plus. */
+  private assertInRegion(user: AuthUser, region: string): void {
     const scope = this.scopeFor(user);
-    if (scope.kind === "region" && scope.region !== region) {
-      throw new ForbiddenException(
-        scope.region
-          ? `Votre PC opérationnel tient la région ${scope.region} : un incident en ${region} se déclare auprès du sien.`
-          : "Aucune région n'est affectée à ce compte : contactez l'administrateur.",
-      );
-    }
-    if (scope.kind === "incident" && scope.incidentId) {
-      const served = this.domain.findIncident(scope.incidentId);
-      if (served && served.st !== "closed" && !served.archived) {
-        throw new ConflictException(
-          `Vous tenez déjà le PC de ${served.id}. Rattachez un sous-incident, ou signalez le nouvel incident au COIA.`,
-        );
-      }
-    }
+    if (scope.kind !== "region" || scope.region === region) return;
+    throw new ForbiddenException(
+      scope.region
+        ? `Votre poste tient la région ${scope.region} : un incident en ${region} relève du sien.`
+        : "Aucune région n'est affectée à ce compte : contactez l'administrateur.",
+    );
+  }
+
+  /** La clôture se propose et se valide (`/closure`), la réouverture se motive : ni l'une ni l'autre n'est une correction de fiche. */
+  private assertStatusStep(id: string, next: Incident["st"] | undefined, archived: boolean | undefined): void {
+    const inc = this.domain.findIncident(id);
+    const now = inc?.st;
+    if (archived && now && now !== "closed") throw new ConflictException("Un incident s'archive une fois clos.");
+    if (!next || !now || next === now) return;
+    if (next === "closed") throw new ConflictException("Un incident ne se clôt pas en modifiant sa fiche : le PC tactique propose la clôture, l'autorité la valide.");
+    if (now === "closed") throw new ConflictException("Un incident clos se rouvre avec un motif, par ceux qui valident la clôture.");
   }
 
   /**

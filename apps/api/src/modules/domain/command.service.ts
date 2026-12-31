@@ -1,0 +1,345 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  CommandInputError,
+  CommandStateError,
+  act,
+  activateFar,
+  attachFar,
+  endFar,
+  farActive,
+  installTactical,
+  proposeClosure,
+  proposeEnd,
+  refuseClosure,
+  reopen,
+  requestCommand,
+  seatIn,
+  seatOut,
+  seatRole,
+  type SeatWanted,
+  validateClosure,
+} from "@/modules/domain/command.rules";
+import { DeploymentService, type DeploymentMove } from "@/modules/domain/deployment.service";
+import { DomainService } from "@/modules/domain/domain.service";
+import type { CommandAct, CommandSeat, Incident } from "@/modules/domain/domain.types";
+import { accountName } from "@/modules/iam/account-name";
+import { UsersService } from "@/modules/iam/users.service";
+import { NoticesService } from "@/modules/realtime/notices.service";
+import type { CommandStep } from "@/modules/realtime/realtime.service";
+import { FAR_ROLES, PCT_ROLES, REGIONAL_ROLES } from "@/shared/responsibilities";
+import type { Role } from "@/shared/permissions";
+
+// ============================================================================
+// IRIS — le dispositif militaire et la clôture d'un incident (ADR 0042)
+//
+// « Le dispositif côté militaire est déclenché depuis le centre opérationnel
+// interarmées, qui déclenche un PC FAR pour un incident ou mission. » Le geste
+// a trois effets, faits ENSEMBLE ici : la fiche dit qui commande depuis quand,
+// chaque officier désigné est déployé (il voit l'opération), et chacun reçoit
+// une alerte qui l'y mène.
+//
+// Les règles sont dans `command.rules.ts`, les droits sur les routes.
+// ============================================================================
+
+/** Un poste à composer : le chef est obligatoire, les cellules se complètent plus tard. */
+export interface FarTeam {
+  chef: string;
+  planification?: string;
+  operations?: string;
+  logistique?: string;
+}
+export interface TacticalTeam {
+  /** Vide : tout l'incident. */
+  zone?: string;
+  chef: string;
+  securite?: string;
+  operations?: string;
+  logistique?: string;
+}
+export interface Activation {
+  far?: FarTeam;
+  /** Confier l'incident à un PC FAR déjà activé pour celui-ci. */
+  leadId?: string;
+  tactical?: TacticalTeam;
+  note?: string;
+}
+
+/** Qui agit, tel que la session le donne. */
+export interface CommandActor {
+  username: string;
+  role: Role;
+}
+
+const FAR_SEATS = { chef: "far_chef", planification: "far_planification", operations: "far_operations", logistique: "far_logistique" } as const;
+const PCT_SEATS = { chef: "pct_chef", securite: "pct_securite", operations: "pct_operations", logistique: "pct_logistique" } as const;
+/** Ceux qui valident une clôture. */
+const CLOSERS: readonly Role[] = ["coia", "strategic", "interieur"];
+
+/** Une règle refusée → son code HTTP. */
+function rule<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof CommandInputError) throw new BadRequestException(e.message);
+    if (e instanceof CommandStateError) throw new ConflictException(e.message);
+    throw e;
+  }
+}
+
+@Injectable()
+export class CommandService {
+  constructor(
+    private readonly domain: DomainService,
+    private readonly deployment: DeploymentService,
+    private readonly users: UsersService,
+    private readonly notices: NoticesService,
+  ) {
+    // Un officier déployé, redéployé ou retiré par un autre chemin (la fiche,
+    // la carte, une suppression) : la composition des postes le suit.
+    this.deployment.follow(
+      (move, actor) => this.reseat(move, actor),
+      (id, roles, wanted) => {
+        const inc = this.domain.findIncident(id);
+        if (inc) rule(() => seatRole(inc, roles, wanted));
+      },
+    );
+  }
+
+  /** Le Ministère de l'Intérieur déclenche l'intervention : le COIA est prévenu pour composer le PC FAR. */
+  request(id: string, actor: CommandActor, note?: string): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, note);
+    const command = rule(() => requestCommand(inc, a));
+    this.record(inc, { command }, `Dispositif militaire demandé par ${a.byName}`, "bg-danger-500");
+    this.tell(this.byRole(["coia"]), inc, "requested", a);
+    return this.incident(id);
+  }
+
+  /** Le COIA active un PC FAR, ou confie l'incident à celui qui en conduit déjà un autre. */
+  activate(id: string, input: Activation, actor: CommandActor): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, input.note);
+    if (!input.far === !input.leadId) {
+      throw new BadRequestException("Désignez le chef du PC FAR, ou le PC FAR déjà activé à qui confier l'incident.");
+    }
+    // Tout est vérifié AVANT le premier déploiement : une composition refusée ne laisse rien à moitié fait.
+    const farSeats = input.far ? this.seats(input.far, FAR_SEATS) : [];
+    const pctSeats = input.tactical ? this.seats(input.tactical, PCT_SEATS) : [];
+    this.refuseDoubles([...farSeats, ...pctSeats]);
+    let command = rule(() => (input.leadId ? attachFar(inc, this.incident(input.leadId), a) : activateFar(inc, a, farSeats)));
+    if (input.tactical) {
+      const { zone } = input.tactical;
+      const withFar = command;
+      command = rule(() => installTactical(inc, withFar, a, zone, pctSeats));
+    }
+    const chef = command.far?.seats.find((s) => s.role === "far_chef")?.name ?? "";
+    this.deployAll(id, [...farSeats, ...pctSeats], actor);
+    this.record(
+      inc,
+      // Un incident qu'un PC FAR prend en main n'est plus seulement ouvert : il est en cours.
+      { command, ...(inc.st === "open" ? { st: "prog" as const } : {}) },
+      input.leadId ? `PC FAR de ${input.leadId} chargé aussi de ${id} — par ${a.byName}` : `PC FAR activé, chef ${chef} — par ${a.byName}`,
+      "bg-or-500",
+    );
+    this.tell([...command.far!.seats, ...pctSeats].map((s) => s.matricule), inc, "activated", a);
+    // Les autorités de la région et le Ministère savent que l'intervention est lancée.
+    this.tell(this.partners(inc), inc, "activated", a);
+    return this.incident(id);
+  }
+
+  /** Un PC tactique de plus, sur sa zone. */
+  installTactical(id: string, team: TacticalTeam, actor: CommandActor): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor);
+    const seats = this.seats(team, PCT_SEATS);
+    this.refuseDoubles(seats);
+    const command = rule(() => installTactical(inc, inc.command, a, team.zone, seats));
+    this.deployAll(id, seats, actor);
+    const post = command.tactical![command.tactical!.length - 1];
+    this.record(inc, { command }, `${post.id} installé${post.zone ? ` — ${post.zone}` : ""}, chef ${seats[0].name} — par ${a.byName}`, "bg-or-500");
+    this.tell([...seats.map((s) => s.matricule), ...this.farOf(inc)], inc, "tactical_installed", { ...a, ...(post.zone ? { note: post.zone } : {}) });
+    return this.incident(id);
+  }
+
+  /** Le chef du PC FAR juge l'opération terminée : le COIA est prévenu. */
+  proposeEnd(id: string, actor: CommandActor, note?: string): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, note);
+    const command = rule(() => proposeEnd(inc, a));
+    this.record(inc, { command }, `Fin du PC FAR proposée par ${a.byName}`, "bg-or-500");
+    this.tell(this.byRole(["coia"]), inc, "end_proposed", a);
+    return this.incident(id);
+  }
+
+  /** Le COIA met fin au PC FAR : ses officiers et ceux du PC tactique quittent l'opération. */
+  end(id: string, actor: CommandActor, note?: string): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, note);
+    const command = rule(() => endFar(inc, a));
+    // Activé pour cet incident, il quitte aussi ceux qu'il conduisait en plus.
+    const led = inc.command?.far?.leadId ? [] : this.ledBy(id);
+    const leaving = [...(inc.command?.far?.leadId ? [] : this.farOf(inc)), ...[inc, ...led].flatMap((i) => this.tacticalOf(i))];
+    this.record(inc, { command }, `PC FAR terminé — par ${a.byName}`, "bg-rdia-500");
+    for (const other of led) {
+      this.record(other, { command: rule(() => endFar(other, { ...a, note: a.note ?? `Fin du PC FAR de ${id}` })) }, `PC FAR terminé — par ${a.byName}`, "bg-rdia-500");
+    }
+    for (const i of [inc, ...led]) {
+      for (const p of this.users.listDeployedOn(i.id)) {
+        if (p.roles.some((r) => FAR_ROLES.includes(r as Role) || PCT_ROLES.includes(r as Role))) {
+          this.deployment.withdraw(i.id, p.matricule, actor.username, undefined, { silent: true });
+        }
+      }
+    }
+    this.tell(leaving, inc, "ended", a);
+    return this.incident(id);
+  }
+
+  /** Le PC tactique dit le terrain terminé. */
+  proposeClosure(id: string, actor: CommandActor, note?: string): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, note);
+    const closure = rule(() => proposeClosure(inc, a));
+    this.record(inc, { closure }, `Clôture proposée par ${a.byName}`, "bg-or-500");
+    this.tell([...this.byRole(CLOSERS), ...this.farOf(inc)], inc, "closure_proposed", a);
+    return this.incident(id);
+  }
+
+  /** L'autorité renvoie la proposition, avec ce qui reste à faire. */
+  refuseClosure(id: string, actor: CommandActor, note?: string): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, note);
+    const proposer = inc.closure?.proposed?.by;
+    const closure = rule(() => refuseClosure(inc, a));
+    this.record(inc, { closure }, `Clôture renvoyée par ${a.byName}`, "bg-danger-500");
+    this.tell([...(proposer ? [proposer] : []), ...this.tacticalOf(inc)], inc, "closure_refused", a);
+    return this.incident(id);
+  }
+
+  /** L'autorité clôt l'incident. Le PC FAR reste en place : son chef en propose la fin. */
+  close(id: string, actor: CommandActor, note?: string): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, note);
+    const closure = rule(() => validateClosure(inc, a));
+    this.record(inc, { closure, st: "closed" }, `Incident clos — validé par ${a.byName}`, "bg-rdia-500");
+    this.tell([...this.farOf(inc), ...this.tacticalOf(inc), ...this.partners(inc), ...this.byRole(["coia"])], inc, "closed", a);
+    return this.incident(id);
+  }
+
+  reopen(id: string, actor: CommandActor, note?: string): Incident {
+    const inc = this.incident(id);
+    const a = this.act(actor, note);
+    const closure = rule(() => reopen(inc, a));
+    this.record(inc, { closure, st: "prog" }, `Incident rouvert par ${a.byName}`, "bg-danger-500");
+    this.tell([...this.farOf(inc), ...this.tacticalOf(inc), ...this.partners(inc), ...this.byRole(["coia"])], inc, "reopened", a);
+    return this.incident(id);
+  }
+
+  /** Les incidents qu'un PC FAR conduit en plus de celui pour lequel il a été activé. */
+  ledBy(leadId: string): Incident[] {
+    return this.domain.listIncidents().filter((i) => farActive(i) && i.command?.far?.leadId === leadId);
+  }
+
+  /**
+   * Un officier du PC FAR déclare un second incident : son PC FAR le conduit
+   * aussi, sans quoi il perdrait de vue celui qu'il vient de déclarer.
+   */
+  takeOn(inc: Incident, leadId: string, actor: CommandActor): Incident {
+    const lead = this.incident(leadId);
+    const root = lead.command?.far?.leadId ?? leadId;
+    const command = rule(() => attachFar(inc, this.incident(root), this.act(actor)));
+    this.record(inc, { command }, `PC FAR de ${root} chargé aussi de ${inc.id}`, "bg-or-500");
+    return this.incident(inc.id);
+  }
+
+  /** La composition des postes suit un déploiement ou un retrait fait par un autre chemin. */
+  private reseat(move: DeploymentMove, actor: string): void {
+    const left = this.domain.findIncident(move.withdrawn ? move.incidentId : (move.previousIncidentId ?? ""));
+    const without = left && seatOut(left, move.matricule);
+    if (left && without) this.domain.recordCommand(left.id, { command: without });
+    if (move.withdrawn || move.composed) return;
+    const inc = this.domain.findIncident(move.incidentId);
+    const seat = inc && this.seatOf(inc, move.matricule, move.seat);
+    if (!inc || !seat) return;
+    const command = rule(() => seatIn(inc, seat, act(actor, this.nameOf(actor), new Date().toISOString()), move.seat?.postId));
+    if (command) this.domain.recordCommand(inc.id, { command });
+  }
+
+  private record(inc: Incident, patch: Parameters<DomainService["recordCommand"]>[1], line: string, tone: string): void {
+    this.domain.recordCommand(inc.id, patch, `${inc.id} — ${line}`, tone);
+  }
+
+  private act(actor: CommandActor, note?: string): CommandAct {
+    return rule(() => act(actor.username, this.nameOf(actor.username), new Date().toISOString(), note));
+  }
+
+  private nameOf(username: string): string {
+    return accountName(this.users, username);
+  }
+
+  private seatOf(inc: Incident, matricule: string, wanted?: SeatWanted): CommandSeat | undefined {
+    const u = this.users.listDeployable().find((x) => x.matricule === matricule);
+    const role = u && rule(() => seatRole(inc, u.roles, wanted));
+    return u && role ? { matricule: u.matricule, name: this.nameOf(u.matricule), role } : undefined;
+  }
+
+  /** Chaque poste nommé est tenu par un compte qui a CE rôle ; sinon la composition est refusée. */
+  private seats<K extends string>(team: Partial<Record<NoInfer<K>, string>>, roles: Record<K, Role>): CommandSeat[] {
+    const all = this.users.listDeployable();
+    return (Object.keys(roles) as K[]).flatMap((k) => {
+      const matricule = team[k]?.trim();
+      if (!matricule) return [];
+      const u = all.find((x) => x.matricule.toLowerCase() === matricule.toLowerCase());
+      if (!u) throw new NotFoundException(`Compte inconnu : ${matricule}`);
+      if (!u.roles.includes(roles[k])) throw new BadRequestException(`${matricule} ne tient pas ce poste.`);
+      return [{ matricule: u.matricule, name: this.nameOf(u.matricule), role: roles[k] }];
+    });
+  }
+
+  private refuseDoubles(seats: CommandSeat[]): void {
+    const twice = seats.find((s, i) => seats.findIndex((x) => x.matricule === s.matricule) !== i);
+    if (twice) throw new BadRequestException(`${twice.name} est désigné à deux postes.`);
+  }
+
+  private deployAll(id: string, seats: CommandSeat[], actor: CommandActor): void {
+    for (const s of seats) this.deployment.deploy(id, s.matricule, actor.username, actor.role, { silent: true });
+  }
+
+  private farOf(inc: Incident): string[] {
+    const at = inc.command?.far?.leadId ?? inc.id;
+    return this.users.listDeployedOn(at).filter((u) => u.roles.some((r) => FAR_ROLES.includes(r as Role))).map((u) => u.matricule);
+  }
+
+  private tacticalOf(inc: Incident): string[] {
+    return this.users.listDeployedOn(inc.id).filter((u) => u.roles.some((r) => PCT_ROLES.includes(r as Role))).map((u) => u.matricule);
+  }
+
+  private byRole(roles: readonly Role[]): string[] {
+    return roles.flatMap((r) => this.users.listByRole(r)).map((u) => u.matricule);
+  }
+
+  /** Les partenaires civils et la Place d'Armes : les autorités de la région et le Ministère. */
+  private partners(inc: Incident): string[] {
+    return [...this.users.listByRegion(inc.region, REGIONAL_ROLES).map((u) => u.matricule), ...this.byRole(["interieur"])];
+  }
+
+  /** Prévient ces comptes d'un pas du dispositif — jamais celui qui vient de le faire. */
+  private tell(matricules: string[], inc: Incident, step: CommandStep, a: CommandAct): void {
+    const to = [...new Set(matricules.map((m) => m.toLowerCase()))].filter((m) => m !== a.by.toLowerCase());
+    if (to.length === 0) return;
+    this.notices.push(to, {
+      kind: "command",
+      step,
+      incidentId: inc.id,
+      titre: inc.titre,
+      byName: a.byName,
+      ...(a.note ? { note: a.note } : {}),
+    });
+  }
+
+  private incident(id: string): Incident {
+    const inc = this.domain.findIncident(id);
+    if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
+    return inc;
+  }
+}
+

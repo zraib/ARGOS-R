@@ -125,7 +125,7 @@ function magasin(permissions: Permissions = null) {
 }
 
 function registre(over: Partial<PlansRegisterView> = {}): PlansRegisterView {
-  return { plans: [], canCreate: true, canEdit: true, canCommand: true, canDelete: false, ...over };
+  return { plans: [], canCreate: true, canEdit: true, canEnforce: true, canCommand: true, canDelete: false, ...over };
 }
 
 const ok = (data: PlansRegisterView) => ({ data, response: new Response(null, { status: 200 }) });

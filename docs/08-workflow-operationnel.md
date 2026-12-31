@@ -339,10 +339,11 @@ valeur figée, et rien ne permettait de la changer sans redéployer. C'est
 pourtant une décision de commandement — et c'est elle qui **cadence** les
 comptes rendus.
 
-`PATCH /api/alert-level` (permission `orsec:update`, donc la conduite) le
-change pour tous les postes ; le changement s'inscrit dans le fil et dans le
-journal d'audit. `GET /api/alert-level` est lisible par tout poste : le niveau
-s'affiche dans la barre haute quel que soit le rôle.
+`PATCH /api/alert-level` (permission `alert_level:update` : COIA, état-major
+général, Ministère de l'Intérieur, Administrateur) le change pour tous les
+postes, avec un motif ; le changement s'inscrit dans le fil et dans le journal
+d'audit. Le niveau s'affiche dans la barre haute quel que soit le rôle : un clic
+dit qui l'a fixé et pourquoi, et permet de le changer à ceux qui le peuvent.
 
 ### La cadence attendue
 
@@ -673,6 +674,12 @@ Or ce champ décide de ce qu'un officier voit. Le poser est un acte de
 commandement — il a un auteur, une date, une opération, et il **retire**
 l'officier de celle qu'il servait.
 
+Depuis l'[ADR 0042](adr/0042-qui-fait-quoi-dispositif-signalements-cloture.md), on
+arme d'abord un **dispositif** : le COIA active un PC FAR (`POST
+/incidents/:id/command`), puis lui ou le chef du PC FAR installe un PC tactique
+(`POST /incidents/:id/command/tactical`). Les routes ci-dessous désignent ou
+retirent une personne dans ce dispositif.
+
 ### 15.1 Trois routes, trois contrôles
 
 | Route | Permission | Effet |
@@ -739,17 +746,17 @@ l'inverse exact de ce que le déploiement doit garantir. La liste est désormais
 
 ### 15.5 À l'écran
 
-La fiche d'incident porte une section **« Postes déployés »** : qui conduit
-l'opération, en ligne ou non, avec le geste pour armer et retirer quand le compte
-en a le droit. Deux choses y sont rendues visibles qui ne l'étaient pas :
+La fiche d'incident porte le panneau **« Dispositif militaire »** : à gauche le PC
+FAR et ses quatre fonctions, à droite les PC tactiques, un par zone. Une fonction
+vide se voit et se pourvoit de là, par ceux qui le peuvent. Deux choses sont dites
+au moment de choisir :
 
-- **l'affectation courante de chaque candidat**, écrite dans l'option elle-même
-  (« Colonel Demo — Chef PC *(sur INC-2615)* ») : le seul moment où l'on peut
-  encore renoncer sans dégarnir un autre théâtre ;
-- **la conséquence du retrait** — un poste retiré ne voit plus aucune opération.
+- **l'affectation courante de chaque candidat** : le seul moment où l'on peut
+  encore renoncer sans dégarnir une autre opération ;
+- **la conséquence du retrait** : un poste retiré ne voit plus aucune opération.
 
 Le masquage des boutons n'est pas le contrôle d'accès : l'API refuse déjà. Il
-évite seulement de proposer un geste voué au 403.
+évite seulement de proposer un geste voué au refus.
 
 ### 15.6 Une conséquence de V-1 remontée jusqu'au web
 
@@ -895,6 +902,7 @@ obligatoire, comme pour tout compte.
 | `a.naciri` · `o.chraibi` · `k.filali` · `l.berrada` · `i.ouazzani` | PC opérationnel : Secrétariat, opérations, logistique, technique, communication | Marrakech-Safi | `SG-2026` · `PCO-2026` · `LOG-2026` · `TECH-2026` · `COM-2026` |
 | `m.kettani` · `h.amrani` · `z.lahlou` · `y.sabri` | PC tactique : chef, sécurité, opérations, logistique | INC-2616, séisme d'Al Haouz | `PCT-2026` · `SEC-2026` · `OPS-2026` · `SOUTIEN-2026` |
 | `t.mansouri` · `d.rami` · `b.haddad` · `f.alaoui` | PC FAR : chef, planification, opérations, logistique | INC-2616, séisme d'Al Haouz | `FAR-2026` · `PLAN-2026` · `SYNTH-2026` · `FARLOG-2026` |
+| `r.benjelloun` · `s.lamrani` · `a.ziani` · `h.mernissi` | Équipe en réserve : chef et opérations d'un PC FAR, chef et opérations d'un PC tactique | aucune opération : à désigner depuis le COIA | `FAR-2026` · `SYNTH-2026` · `PCT-2026` · `OPS-2026` |
 | `s.moutaouakil` · `n.zerouali` · `r.tahiri` · `j.bouzid` · `e.saidi` | Responsables : hôpital, hôpital de campagne, abri, morgue, parc | leur entité | `HOSP-2026` · `HMC-2026` · `ABRI-2026` · `MORGUE-2026` · `PARC-2026` |
 
 ### 17.3 Reprise des installations existantes

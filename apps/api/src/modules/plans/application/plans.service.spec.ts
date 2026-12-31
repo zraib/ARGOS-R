@@ -18,7 +18,7 @@ class MemoryStore implements PlansStore {
   }
 }
 
-const rights = { canCreate: true, canEdit: true, canCommand: true, canDelete: false };
+const rights = { canCreate: true, canEdit: true, canEnforce: true, canCommand: true, canDelete: false };
 const contenu = { name: "Plan Inondation — Ourika", type: "Risque", zone: "Marrakech-Safi", version: "v1.0" };
 
 function setup(initial?: PlansState) {

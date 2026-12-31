@@ -37,8 +37,8 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import type { Permission } from "@/shared/permissions";
-import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
+import type { Permission, Role } from "@/shared/permissions";
+import { responsibilityOfRole } from "@/shared/responsibilities";
 import { assignRefusal, assignableSides } from "@/shared/sides";
 import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import { incidentReach } from "@/modules/domain/incident-reach";
@@ -73,6 +73,9 @@ function actorOf(user: AuthUser): MissionActor {
     ...(kind && user.scope?.[kind] ? { entity: user.scope[kind] } : {}),
   };
 }
+
+/** « La mise en œuvre de cette unité se fait au niveau du PC tactique » : son chef et son équipe opérations. */
+const EMPLOYERS: readonly Role[] = ["pct_chef", "pct_operations", "admin", "superadmin"];
 
 function holds(user: AuthUser, permission: Permission): boolean {
   return user.permissions === "*" || user.permissions.includes(permission);
@@ -210,8 +213,8 @@ export class MissionsController {
       if (side && !assignableSides(user.role).includes(side)) throw new ForbiddenException(assignRefusal(side));
       return;
     }
-    if (isCollaborateurCivil(user.role) || responsibilityOfRole(user.role)) {
-      throw new ForbiddenException("Mettre une unité en œuvre revient au PC tactique.");
+    if (!EMPLOYERS.includes(user.role)) {
+      throw new ForbiddenException("Mettre une unité en œuvre revient au chef du PC tactique et à son équipe opérations.");
     }
     const assigned =
       unitsNamedOn(incident).includes(unitId ?? "") ||

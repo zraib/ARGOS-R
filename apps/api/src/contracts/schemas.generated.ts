@@ -924,10 +924,87 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           3,
           4
         ]
+      },
+      "change": {
+        "$ref": "#/components/schemas/AlertLevelChange"
       }
     },
     "required": [
       "level"
+    ]
+  },
+  "AlertLevelChange": {
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "number",
+        "enum": [
+          2,
+          1,
+          3,
+          4
+        ]
+      },
+      "by": {
+        "type": "string",
+        "description": "Matricule."
+      },
+      "byName": {
+        "type": "string",
+        "description": "Grade et nom, tels qu'ils se lisent au moment du geste."
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "note": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "from",
+      "by",
+      "byName",
+      "at"
+    ]
+  },
+  "AlertLevelNotice": {
+    "description": "Le niveau d'alerte national a changé.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "alert_level"
+        ]
+      },
+      "level": {
+        "type": "number"
+      },
+      "from": {
+        "type": "number"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "level",
+      "from",
+      "byName",
+      "id",
+      "at"
     ]
   },
   "AnalyticsBar": {
@@ -2059,6 +2136,107 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "av",
       "time",
       "txt"
+    ]
+  },
+  "CommandAct": {
+    "description": "Un geste de commandement : qui, quand, et pourquoi.",
+    "type": "object",
+    "properties": {
+      "by": {
+        "type": "string",
+        "description": "Matricule."
+      },
+      "byName": {
+        "type": "string",
+        "description": "Grade et nom, tels qu'ils se lisent au moment du geste."
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "note": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "by",
+      "byName",
+      "at"
+    ]
+  },
+  "CommandNotice": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "command"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "activated",
+          "closed",
+          "closure_proposed",
+          "closure_refused",
+          "end_proposed",
+          "ended",
+          "reopened",
+          "requested",
+          "tactical_installed"
+        ]
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "Ce qu'a écrit celui qui a fait le geste, ou la zone d'un PC tactique."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "incidentId",
+      "titre",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "CommandSeat": {
+    "description": "Un officier désigné à un poste de commandement, tel qu'il l'était à sa désignation.",
+    "type": "object",
+    "properties": {
+      "matricule": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string",
+        "description": "Rôle tenu (`far_chef`, `pct_operations`…)."
+      }
+    },
+    "required": [
+      "matricule",
+      "name",
+      "role"
     ]
   },
   "CommsView": {
@@ -3283,6 +3461,35 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "isolationM",
       "protectDayKm",
       "protectNightKm"
+    ]
+  },
+  "FarPost": {
+    "description": "Le PC FAR activé pour un incident ou une mission.",
+    "type": "object",
+    "properties": {
+      "activated": {
+        "$ref": "#/components/schemas/CommandAct"
+      },
+      "leadId": {
+        "type": "string",
+        "description": "L'incident pour lequel ce PC FAR a été activé, quand il conduit celui-ci EN\nPLUS. Absent : il a été activé pour celui-ci."
+      },
+      "seats": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CommandSeat"
+        }
+      },
+      "endProposed": {
+        "$ref": "#/components/schemas/CommandAct"
+      },
+      "ended": {
+        "$ref": "#/components/schemas/CommandAct"
+      }
+    },
+    "required": [
+      "activated",
+      "seats"
     ]
   },
   "FeatureFlags": {
@@ -4694,6 +4901,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "id": {
         "type": "string"
       },
+      "nature": {
+        "type": "string",
+        "enum": [
+          "mission"
+        ],
+        "description": "`mission` : une intervention que le COIA ouvre sans incident déclaré (aide\nhumanitaire, concours, recherche). Elle vit comme un incident."
+      },
       "type": {
         "type": "string",
         "description": "Type d'incident : identifiant du catalogue paramétrable (IncidentTypesService)."
@@ -4810,6 +5024,12 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         },
         "description": "Les moyens militaires que le PC FAR laisse voir aux civils de cet incident.\nLu par les seuls militaires : un compte civil reçoit les moyens partagés,\npas la liste des partages (`MeansViewService`)."
       },
+      "command": {
+        "$ref": "#/components/schemas/IncidentCommand"
+      },
+      "closure": {
+        "$ref": "#/components/schemas/IncidentClosure"
+      },
       "nrbc": {
         "$ref": "#/components/schemas/NrbcDetails"
       },
@@ -4842,6 +5062,39 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "y",
       "ll"
     ]
+  },
+  "IncidentClosure": {
+    "description": "La clôture d'un incident se fait à deux : le PC tactique propose, l'autorité valide.",
+    "type": "object",
+    "properties": {
+      "proposed": {
+        "$ref": "#/components/schemas/CommandAct"
+      },
+      "refused": {
+        "$ref": "#/components/schemas/CommandAct"
+      },
+      "validated": {
+        "$ref": "#/components/schemas/CommandAct"
+      }
+    }
+  },
+  "IncidentCommand": {
+    "description": "Le dispositif militaire d'un incident : demandé, activé, terminé.",
+    "type": "object",
+    "properties": {
+      "requested": {
+        "$ref": "#/components/schemas/CommandAct"
+      },
+      "far": {
+        "$ref": "#/components/schemas/FarPost"
+      },
+      "tactical": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TacticalPost"
+        }
+      }
+    }
   },
   "IncidentDashboard": {
     "description": "Ce qu'un commandement doit voir en arrivant sur une opération.",
@@ -7238,6 +7491,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       {
         "$ref": "#/components/schemas/MeansAnsweredNotice"
+      },
+      {
+        "$ref": "#/components/schemas/CommandNotice"
+      },
+      {
+        "$ref": "#/components/schemas/SignalNotice"
+      },
+      {
+        "$ref": "#/components/schemas/AlertLevelNotice"
       }
     ]
   },
@@ -7481,7 +7743,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "canManage": {
         "type": "boolean",
-        "description": "Le compte peut déclencher ou lever le plan (`orsec:update`) ; avec `canRecord`, tenir aussi l'organisation."
+        "description": "Le compte peut déclencher ou lever le plan (`orsec:update`)."
+      },
+      "canOrganise": {
+        "type": "boolean",
+        "description": "Le compte peut tenir l'organigramme et la permanence (`orsec_roster:update`)."
       }
     },
     "required": [
@@ -7491,7 +7757,8 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "journal",
       "journalTotal",
       "canRecord",
-      "canManage"
+      "canManage",
+      "canOrganise"
     ]
   },
   "OrsecEntry": {
@@ -7781,6 +8048,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     "description": "Une permission (`fonctionnalité:action`).",
     "type": "string",
     "enum": [
+      "alert_level:archive",
+      "alert_level:create",
+      "alert_level:delete",
+      "alert_level:update",
+      "alert_level:view",
       "analytics:archive",
       "analytics:create",
       "analytics:delete",
@@ -7806,6 +8078,16 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "aviation:delete",
       "aviation:update",
       "aviation:view",
+      "closure:archive",
+      "closure:create",
+      "closure:delete",
+      "closure:update",
+      "closure:view",
+      "command:archive",
+      "command:create",
+      "command:delete",
+      "command:update",
+      "command:view",
       "comms:archive",
       "comms:create",
       "comms:delete",
@@ -7906,6 +8188,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "orsec:delete",
       "orsec:update",
       "orsec:view",
+      "orsec_roster:archive",
+      "orsec_roster:create",
+      "orsec_roster:delete",
+      "orsec_roster:update",
+      "orsec_roster:view",
       "personnel:archive",
       "personnel:create",
       "personnel:delete",
@@ -7936,6 +8223,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "shelters:delete",
       "shelters:update",
       "shelters:view",
+      "signals:archive",
+      "signals:create",
+      "signals:delete",
+      "signals:update",
+      "signals:view",
       "subincidents:archive",
       "subincidents:create",
       "subincidents:delete",
@@ -8352,9 +8644,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "boolean",
         "description": "Le compte peut rédiger un plan et le soumettre à révision (`plans:update`)."
       },
+      "canEnforce": {
+        "type": "boolean",
+        "description": "Le compte peut mettre un plan en vigueur et l'en retirer (`plans:archive`)."
+      },
       "canCommand": {
         "type": "boolean",
-        "description": "Le compte peut mettre un plan en vigueur, le déclencher et le lever (`orsec:update`)."
+        "description": "Le compte peut déclencher un plan en vigueur et le lever (`orsec:update`)."
       },
       "canDelete": {
         "type": "boolean",
@@ -8365,6 +8661,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "plans",
       "canCreate",
       "canEdit",
+      "canEnforce",
       "canCommand",
       "canDelete"
     ]
@@ -9867,6 +10164,206 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "applied"
     ]
   },
+  "SignalDecision": {
+    "type": "object",
+    "properties": {
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      },
+      "note": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "by",
+      "byName",
+      "at"
+    ]
+  },
+  "SignalNotice": {
+    "description": "Un signalement à confirmer, ou la réponse à celui qu'on a envoyé.",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "signal"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "attached",
+          "confirmed",
+          "received",
+          "rejected"
+        ]
+      },
+      "signalId": {
+        "type": "string"
+      },
+      "titre": {
+        "type": "string"
+      },
+      "region": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'incident ouvert, ou celui auquel il est rattaché."
+      },
+      "note": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "signalId",
+      "titre",
+      "region",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "SignalView": {
+    "description": "Un signalement tel que l'écran le reçoit (sans le marqueur de démonstration).",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "L'incident ouvert, ou celui auquel le signalement est rattaché."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "type": {
+        "type": "string",
+        "description": "Identifiant d'un type du catalogue des incidents."
+      },
+      "ll": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "[lng, lat]"
+      },
+      "decision": {
+        "$ref": "#/components/schemas/SignalDecision"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "attached",
+          "confirmed",
+          "pending",
+          "rejected"
+        ]
+      },
+      "title": {
+        "type": "string"
+      },
+      "desc": {
+        "type": "string"
+      },
+      "sev": {
+        "type": "string",
+        "enum": [
+          "high",
+          "low",
+          "medium"
+        ]
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "partner",
+          "seen",
+          "told"
+        ]
+      },
+      "region": {
+        "type": "string"
+      },
+      "place": {
+        "type": "string"
+      },
+      "byRole": {
+        "type": "string",
+        "description": "Rôle tenu par celui qui signale."
+      }
+    },
+    "required": [
+      "id",
+      "at",
+      "by",
+      "byName",
+      "type",
+      "ll",
+      "state",
+      "title",
+      "desc",
+      "sev",
+      "source",
+      "region",
+      "place",
+      "byRole"
+    ]
+  },
+  "SignalsBoardView": {
+    "type": "object",
+    "properties": {
+      "signals": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/SignalView"
+        },
+        "description": "Ceux à trancher d'abord, puis les plus récents."
+      },
+      "canSend": {
+        "type": "boolean",
+        "description": "Le compte peut signaler (`signals:create`)."
+      },
+      "canDecide": {
+        "type": "boolean",
+        "description": "Le compte peut confirmer, rattacher ou écarter (`signals:update`)."
+      }
+    },
+    "required": [
+      "signals",
+      "canSend",
+      "canDecide"
+    ]
+  },
   "Sitrep": {
     "description": "Compte rendu de situation d'une entité. Trois champs saisis, le reste\nphotographié : un compte rendu long n'est pas rendu.",
     "type": "object",
@@ -10701,6 +11198,14 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
             "type": "boolean",
             "description": "`true` = distances relevées sur la fiche CAMEO Chemicals (NOAA) alignée\nERG 2024. `false` = ordres de grandeur d'éditions antérieures, à confirmer\nsur la table 1 de l'ERG 2024 avant tout emploi opérationnel — l'UI\nl'affiche."
           },
+          "state": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "liquid"
+            ],
+            "description": "État physique au rejet — pilote le symbole et le vocabulaire de l'UI."
+          },
           "cas": {
             "type": "string",
             "description": "Numéro CAS — clé de recherche dans les bases chimiques."
@@ -10715,14 +11220,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "hazardClass": {
             "type": "string",
             "description": "Classe de danger ADR (pilote le pictogramme, lot N-1)."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "gas",
-              "liquid"
-            ],
-            "description": "État physique au rejet — pilote le symbole et le vocabulaire de l'UI."
           },
           "sheetVerified": {
             "type": "boolean",
@@ -10748,6 +11245,35 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           "hasSheet"
         ]
       }
+    ]
+  },
+  "TacticalPost": {
+    "description": "Un PC tactique : un par zone, quand le chef du PC FAR le décide.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "« PCT-1 », dans l'incident."
+      },
+      "zone": {
+        "type": "string",
+        "description": "Sa zone d'action ; vide : tout l'incident."
+      },
+      "installed": {
+        "$ref": "#/components/schemas/CommandAct"
+      },
+      "seats": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/CommandSeat"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "zone",
+      "installed",
+      "seats"
     ]
   },
   "TempCode": {

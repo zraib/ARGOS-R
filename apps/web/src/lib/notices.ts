@@ -3,7 +3,7 @@
 // ============================================================================
 
 import type { Dict } from "@/lib/i18n/translations";
-import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
+import type { ModulesDict } from "@/lib/i18n/modules";
 import { tpl } from "@/lib/i18n/format";
 import type { Notice } from "@/lib/types";
 
@@ -32,15 +32,21 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, m: MoyensDict["notice"]): NoticeText {
+export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
     case "password_reset_requested":
       return { title: n.nom, what: t.notif_reset_requested, detail: n.matricule };
     case "means_requested":
-      return { title: n.label, what: n.from === "civil" ? m.requested_civil : m.requested_military, detail: n.byName };
+      return { title: n.label, what: n.from === "civil" ? m.moyens.notice.requested_civil : m.moyens.notice.requested_military, detail: n.byName };
     case "means_answered":
-      return { title: n.label, what: tpl(n.outcome === "served" ? m.served : m.refused, { detail: n.detail }) };
+      return { title: n.label, what: tpl(n.outcome === "served" ? m.moyens.notice.served : m.moyens.notice.refused, { detail: n.detail }) };
+    case "command":
+      return { title: n.titre, what: tpl(m.dispositif.notice.command[n.step], { name: n.byName }), detail: n.note };
+    case "signal":
+      return { title: n.titre, what: tpl(m.dispositif.notice.signal[n.step], { name: n.byName }), detail: n.step === "received" ? n.region : n.note };
+    case "alert_level":
+      return { title: tpl(m.dispositif.notice.alert_level, { level: m.dispositif.alert.levels[n.level as 1 | 2 | 3 | 4], name: n.byName }), what: n.note ?? "" };
   }
 }

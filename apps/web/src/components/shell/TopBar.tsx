@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { tpl } from "@/lib/i18n/format";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { isActiveIncident } from "@/lib/derive";
@@ -67,10 +68,13 @@ function alertLabel(t: Dict, level: 1 | 2 | 3 | 4) {
 export function TopBar() {
   const t = useDict();
   const sh = useModules().shell;
+  const alerte = useModules().dispositif.alert;
   const ctx = useNavContext();
   const pathname = usePathname();
   const area = areaForPath(pathname);
   const alertLevel = useArgos((s) => s.alertLevel);
+  const openCommand = useArgos((s) => s.openCommand);
+  const levelOpen = tpl(alerte.open, { level: alerte.levels[alertLevel] });
   const dark = useArgos((s) => s.dark);
   const toggleTheme = useArgos((s) => s.toggleTheme);
   const toggleNav = useArgos((s) => s.toggleNav);
@@ -142,17 +146,22 @@ export function TopBar() {
 
       <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
         {/* Le niveau d'alerte est la seule information de la barre qui engage une
-            conduite : il reste visible jusqu'au téléphone, abrégé s'il le faut. */}
-        <span
-          title={alertLabel(t, alertLevel)}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold ${ALERT_STYLES[alertLevel]}`}
+            conduite : il reste visible jusqu'au téléphone, abrégé s'il le faut,
+            et s'ouvre sur qui l'a fixé, pourquoi, et comment le changer. */}
+        <button
+          type="button"
+          title={levelOpen}
+          aria-label={levelOpen}
+          aria-haspopup="dialog"
+          onClick={() => openCommand({ kind: "alert" })}
+          className={`cible-tactile flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-bold transition-[filter] hover:brightness-110 ${ALERT_STYLES[alertLevel]}`}
         >
           <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${ALERT_DOTS[alertLevel]}`} />
           <span className="xl:hidden" aria-hidden>
             {sh.top_level_short.replace("{n}", String(alertLevel))}
           </span>
-          <span className="sr-only xl:not-sr-only">{alertLabel(t, alertLevel)}</span>
-        </span>
+          <span className="max-xl:hidden">{alertLabel(t, alertLevel)}</span>
+        </button>
         <Clock />
         <ScreenSearch />
         {/* La cloche d'abord : c'est la seule commande qui change d'état sans

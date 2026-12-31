@@ -81,7 +81,7 @@ export class ModuleCopilotData implements CopilotDataSource {
     const equipment = this.m.catalog.forReader(holds, reach, means.sees).equipment;
     const dashStats = holds("dashboard:view") ? domain.stats() : null;
     const alertLevel = holds("missions:view") ? domain.getAlertLevel() : 1;
-    const orsecBoard = holds("orsec:view") ? this.m.orsec.view({ canRecord: holds("orsec:create"), canManage: holds("orsec:update") }) : null;
+    const orsecBoard = holds("orsec:view") ? this.m.orsec.view({ canRecord: holds("orsec:create"), canManage: holds("orsec:update"), canOrganise: holds("orsec_roster:update") }) : null;
 
     let riskPredictions: CopilotData["riskPredictions"] = [];
     if (holds("dashboard:view")) {

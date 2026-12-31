@@ -219,6 +219,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `domain` | incidents, unités, hôpitaux, fil, mouvements de transport (liste de la carte et de l'assistant), catalogue, statistiques, analytique — chargés depuis l'API ; l'analytique est aussi relue sur l'événement temps réel `triage` |
 | `seismic` | flux EMSC, alerte globale, focus séisme |
 | `map` | couches, 3D/satellite, sélection, grille météo |
+| `command` | dispositif militaire, clôture, signalements et niveau d'alerte ; la fenêtre ouverte (`commandWindow`), une seule à la fois ; signalements relus sur l'événement temps réel `signals` (ADR 0042) |
 | `missions` | boucle fermée (ADR 0007), niveau d'alerte, comptes rendus |
 | `nrbc` | substances, panache et sa lecture dans le temps (ADR 0005) |
 | `realtime` | liaison SSE, présence, non-lus (lot COMMS) ; passe les événements `voice` et `voiceSignal` aux salles vocales, et quitte la salle à la déconnexion |

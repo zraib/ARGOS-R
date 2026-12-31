@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
-import { HREF, needHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, incidentHref, needHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -22,8 +22,10 @@ import { HREF, needHref } from "@/lib/nav";
 // wali ou d'une place d'armes arrive ici, en tête, et son ouverture centre la
 // carte sur l'incident ; la demande d'un compte qui a oublié son mot de passe
 // mène à la gestion des utilisateurs ; une demande de moyens, ou sa réponse,
-// ouvre la demande sur le bureau de répartition : la cloche ne dit pas seulement qu'il
-// s'est passé quelque chose, elle y mène.
+// ouvre la demande sur le bureau de répartition ; un PC FAR activé, une clôture
+// proposée, un signalement mènent à la fiche ou au registre, un niveau d'alerte
+// à sa fenêtre : la cloche ne dit pas seulement qu'il s'est passé quelque chose,
+// elle y mène.
 //
 // L'ÉTAT DE LA LIAISON EST DIT. Un écran de commandement qui a cessé de
 // recevoir est pire qu'un écran vide : il continue d'AVOIR L'AIR à jour. La
@@ -31,9 +33,22 @@ import { HREF, needHref } from "@/lib/nav";
 // libellé, pas seulement par une teinte.
 // ============================================================================
 
+/** Le pictogramme de chaque alerte ; rouge pour un événement ou une posture, ambre pour ce qui attend une suite. */
+const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
+  incident_declared: { icon: UI_ICONS.alert, urgent: true },
+  alert_level: { icon: UI_ICONS.bell, urgent: true },
+  signal: { icon: UI_ICONS.flag, urgent: true },
+  command: { icon: UI_ICONS.shield, urgent: false },
+  means_requested: { icon: NAV_ICONS.dispatch, urgent: false },
+  means_answered: { icon: NAV_ICONS.dispatch, urgent: false },
+  password_reset_requested: { icon: UI_ICONS.key, urgent: false },
+};
+
 export function NotificationBell() {
   const t = useDict();
-  const avis = useModules().moyens.notice;
+  const m = useModules();
+  const avis = m.moyens.notice;
+  const dispositif = m.dispositif.notice;
   const router = useRouter();
   const unread = useArgos((s) => s.rtUnread);
   const status = useArgos((s) => s.rtStatus);
@@ -45,6 +60,7 @@ export function NotificationBell() {
   const incidents = useArgos((s) => s.incidents);
   const focusIncident = useArgos((s) => s.focusIncident);
   const setMapCenter = useArgos((s) => s.setMapCenter);
+  const openCommand = useArgos((s) => s.openCommand);
 
   const [ouvert, setOuvert] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
@@ -87,8 +103,21 @@ export function NotificationBell() {
       router.push(HREF.users);
       return;
     }
-    if (n.kind !== "incident_declared") {
+    if (n.kind === "means_requested" || n.kind === "means_answered") {
       router.push(needHref(n.needId));
+      return;
+    }
+    if (n.kind === "alert_level") {
+      openCommand({ kind: "alert" });
+      return;
+    }
+    if (n.kind === "command") {
+      router.push(incidentHref(n.incidentId));
+      return;
+    }
+    if (n.kind === "signal") {
+      // L'incident qui en est sorti, sinon le registre des signalements.
+      router.push(n.incidentId ? incidentHref(n.incidentId) : SIGNALS_HREF);
       return;
     }
     const inc = incidents.find((i) => i.id === n.incidentId);
@@ -107,6 +136,16 @@ export function NotificationBell() {
   }`;
 
   const etat = status === "open" ? t.notif_live : status === "connecting" ? t.notif_connecting : t.notif_offline;
+  /** Ce qu'ouvre une alerte, dit au survol. */
+  const ouvre: Record<Notice["kind"], string> = {
+    incident_declared: t.notif_open_map,
+    password_reset_requested: t.notif_reset_open,
+    means_requested: avis.open,
+    means_answered: avis.open,
+    command: dispositif.open_incident,
+    signal: dispositif.open_signals,
+    alert_level: dispositif.open_alert,
+  };
   // Ligne du panneau, dans le style des menus de la barre du haut.
   const ligne =
     "flex w-full gap-3 px-4 py-2.5 text-start transition-colors hover:bg-surface-3 max-lg:min-h-[44px]";
@@ -175,22 +214,21 @@ export function NotificationBell() {
             <ul className="max-h-[min(360px,60dvh)] overflow-y-auto overscroll-contain py-1.5">
               {notices.map((n) => {
                 const fraiche = !seen.includes(n.id);
-                const reset = n.kind === "password_reset_requested";
-                const moyen = n.kind === "means_requested" || n.kind === "means_answered";
-                const dit = noticeText(n, t, avis);
+                const vue = LOOK[n.kind];
+                const dit = noticeText(n, t, m);
                 return (
                   <li key={n.id}>
-                    <button onClick={() => ouvrirAlerte(n)} title={reset ? t.notif_reset_open : moyen ? avis.open : t.notif_open_map} className={`${ligne} items-start`}>
+                    <button onClick={() => ouvrirAlerte(n)} title={ouvre[n.kind]} className={`${ligne} items-start`}>
                       <span
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                           !fraiche
                             ? "bg-surface-2 text-fg-3"
-                            : reset || moyen
-                              ? "bg-amber-500/15 text-amber-800 dark:text-amber-400"
-                              : "bg-danger-500/15 text-red-700 dark:text-danger-400"
+                            : vue.urgent
+                              ? "bg-danger-500/15 text-red-700 dark:text-danger-400"
+                              : "bg-amber-500/15 text-amber-800 dark:text-amber-400"
                         }`}
                       >
-                        <Icon path={reset ? UI_ICONS.key : moyen ? NAV_ICONS.dispatch : UI_ICONS.alert} size={14} />
+                        <Icon path={vue.icon} size={14} />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className={`block truncate text-[13px] ${fraiche ? "font-semibold text-fg" : "font-medium text-fg-2"}`}>

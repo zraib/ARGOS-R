@@ -38,7 +38,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 // importateurs existants (contrôleurs, autres modules).
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
+import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
 import { checkPost, POST_LABELS, type PostLookup } from "@/modules/domain/post.rules";
 import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
@@ -72,6 +72,8 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v16 — le dispositif militaire du séisme et des crues, une demande en attente
+ *       à Chefchaouen (`command`, ADR 0042).
  * v15 — une unité des Forces auxiliaires (U15) ; le camp de toile AB-06 est
  *       tenu par les militaires (`side`).
  * v14 — abris de démonstration d'Al Haouz rattachés au séisme INC-2616 (ADR 0036).
@@ -88,7 +90,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 15;
+export const DOMAIN_SEED_VERSION = 16;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -1178,15 +1180,37 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       };
     }
     touched(inc);
-    // Clôture datée au passage à « closed » ; une réouverture retire la date.
-    if (inc.st === "closed" && !wasClosed) inc.closedAt = new Date().toISOString();
-    else if (inc.st !== "closed") delete inc.closedAt;
+    this.dateClosure(inc, wasClosed);
     if (patch.responders) this.deployNamed(inc, nommees);
     // Un bilan corrigé par l'opérateur devient le nouveau chiffre déclaré ; la lecture garde le plancher des victimes nommées.
     if (patch.casualties) {
       inc.declaredCasualties = { dead: patch.casualties.dead, injured: patch.casualties.injured, missing: patch.casualties.missing };
       this.reconcileCasualties(inc);
     }
+    this.persist();
+    return inc;
+  }
+
+  /** Clôture datée au passage à « closed » ; une réouverture retire la date. */
+  private dateClosure(inc: Incident, wasClosed: boolean): void {
+    if (inc.st === "closed" && !wasClosed) inc.closedAt = new Date().toISOString();
+    else if (inc.st !== "closed") delete inc.closedAt;
+  }
+
+  /**
+   * Un pas du dispositif ou de la clôture : le domaine enregistre ce que les
+   * règles (`command.rules.ts`) ont décidé, et inscrit la ligne au fil de l'incident.
+   */
+  recordCommand(id: string, patch: Pick<Incident, "command" | "closure"> & { st?: Incident["st"] }, line?: string, tone = "bg-or-500"): Incident | undefined {
+    const inc = this.incidents.find((i) => i.id === id);
+    if (!inc) return undefined;
+    const wasClosed = inc.st === "closed";
+    if (patch.command) inc.command = patch.command;
+    if (patch.closure) inc.closure = patch.closure;
+    if (patch.st) inc.st = patch.st;
+    this.dateClosure(inc, wasClosed);
+    touched(inc);
+    if (line) this.writeFeed(line, tone, inc.id);
     this.persist();
     return inc;
   }
@@ -1441,18 +1465,28 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     return this.alertLevel;
   }
 
-  /** Change le niveau — décision de commandement, auditée par l'intercepteur. */
-  setAlertLevel(level: 1 | 2 | 3 | 4, actor: string): 1 | 2 | 3 | 4 {
+  /** La dernière décision qui a fixé le niveau. */
+  private alertChange: AlertLevelChange | null = loadDevState<AlertLevelChange | null>("alert-level-change", null);
+
+  /** Le niveau et la décision qui l'a fixé. */
+  alertState(): AlertLevel {
+    return { level: this.alertLevel, ...(this.alertChange ? { change: { ...this.alertChange } } : {}) };
+  }
+
+  /** Change le niveau — décision de commandement, motivée, auditée par l'intercepteur. */
+  setAlertLevel(level: 1 | 2 | 3 | 4, actor: string, byName = actor, reason = ""): AlertLevel {
     const before = this.alertLevel;
+    if (before === level) return this.alertState();
+    const note = reason.trim();
     this.alertLevel = level;
+    this.alertChange = { by: actor, byName, at: new Date().toISOString(), from: before, ...(note ? { note } : {}) };
     saveDevState("alert-level", level);
-    if (before !== level) {
-      this.pushFeed(
-        `NIVEAU D'ALERTE ${before} → ${level} — décidé par ${actor}`,
-        level >= 3 ? "bg-danger-500" : "bg-or-500",
-      );
-    }
-    return this.alertLevel;
+    saveDevState("alert-level-change", this.alertChange);
+    this.pushFeed(
+      `NIVEAU D'ALERTE ${before} → ${level} — décidé par ${byName}${note ? ` : ${note}` : ""}`,
+      level >= 3 ? "bg-danger-500" : "bg-or-500",
+    );
+    return this.alertState();
   }
 
   /** Un incident est-il encore actif (non archivé, non clos) ? */

@@ -59,6 +59,7 @@ export const LEGACY_FEATURES = [
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
   "orsec",      // Tableau ORSEC
+  "orsec_roster", // Organigramme et permanence du plan ORSEC
   "plans",      // Plans
   "personnel",  // Roster du personnel
   "workorders", // Bons de travail
@@ -66,6 +67,10 @@ export const LEGACY_FEATURES = [
   "audit",      // Journal d'audit
   "aviation",   // Suivi aérien (feux de forêt) — absent de la matrice, à arbitrer
   "nrbc",       // Capacité NRBC (panache chimique) — absent de la matrice, à arbitrer
+  "signals",    // Signalements à confirmer (qui signale, qui confirme)
+  "command",    // Dispositif militaire d'un incident : activer un PC FAR, installer un PC tactique
+  "closure",    // Clôture d'un incident : la proposer, la valider
+  "alert_level", // Niveau d'alerte national
   "missions",   // Boucles opérationnelles (ordres, demandes, transferts) — à arbitrer
   "tracking",   // Traceurs GPS FMC920 (lot N-2) — absent de la matrice, à arbitrer
   "comms_admin", // Administration des canaux (lot COMMS) — absent de la matrice, à arbitrer
@@ -108,6 +113,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
   orsec: "Tableau ORSEC",
+  orsec_roster: "Organigramme et permanence ORSEC",
   plans: "Plans",
   personnel: "Personnel",
   workorders: "Bons de travail",
@@ -115,6 +121,10 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   audit: "Journal d'audit",
   aviation: "Suivi aérien",
   nrbc: "NRBC",
+  signals: "Signalements",
+  command: "Dispositif militaire (PC FAR, PC tactique)",
+  closure: "Clôture des incidents",
+  alert_level: "Niveau d'alerte national",
   missions: "Missions (boucles opérationnelles)",
   tracking: "Traceurs GPS (FMC920)",
   comms_admin: "Administration des canaux",
@@ -282,15 +292,18 @@ const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
   dash_morgue: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital", "resp_morgue", "resp_mobile_morgue"]) },
   dash_unit: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit", "resp_equipment"]) },
   map: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES) },
-  // Déclarer : le COIA, les chefs du PC FAR et du PC tactique, et côté civil le
-  // Ministère de l'Intérieur, le Wali et la Cellule opérations du PC
-  // opérationnel. Le PC opérationnel tient la fiche comme les militaires ; le
-  // Secrétariat Général valide la clôture : il modifie et archive. LESQUELS
+  // Déclarer : le COIA, l'état-major général, le chef du PC FAR et sa Cellule
+  // opérations, le Ministère de l'Intérieur (réponses du commandement). Les
+  // autres SIGNALENT (`signals`). Le PC opérationnel et le PC tactique tiennent
+  // la fiche ; archiver revient à ceux qui valident la clôture. LESQUELS
   // chacun voit est l'affaire du `VisibilityService`.
   incidents: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES),
-    coia: ALL, far_chef: ALL, pct_chef: AMV, interieur: AV, wali: AMV, pco_operations: AMV, pco_secretariat: "VMR",
+    ...a(ALL, ["coia", "strategic", "interieur"]), ...a(AMV, ["far_chef", "far_operations"]),
+    ...a(VM, ["pct_chef", "wali", "pco_operations", "pco_secretariat"]),
   },
+  // « Cellule opérations du PC opérationnel peut ajouter et déclarer des sous
+  // incidents » : elle ne déclare pas l'incident, elle en détaille les suites.
   subincidents: {
     admin: ALL, ...a(V, MILITAIRES, CIVILS),
     coia: ALL, far_chef: ALL, pct_chef: ALL, ...a(AMV, ["far_operations", "pct_operations", "wali", "pco_secretariat", "pco_operations"]),
@@ -371,18 +384,24 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V, ...a(V, ["coia", "pct_chef", "pct_securite", "far_chef", "far_planification", "wali", "pco_secretariat", "pco_operations", "pco_logistique"], SOUTIEN),
     ...a(AMV, ["resp_unit", "pco_technique", "pct_operations", "far_operations"]),
   },
-  // `M` déclenche et lève le plan : le COIA, l'état-major général, le chef du PC
-  // FAR, le Wali pour sa région et le Secrétariat Général en son nom (réponse du
+  // `M` déclenche et lève le plan : le COIA, l'état-major général, le Ministère
+  // de l'Intérieur, le Wali pour sa région et l'Administrateur (réponse du
   // commandement). `A` consigne une décision dans la main courante.
   orsec: {
-    admin: V, ...a(V, MILITAIRES, CIVILS), ...a(AV, PCO), pct_chef: AV,
-    strategic: VM, ...a(AMV, ["coia", "far_chef", "wali", "pco_secretariat"]),
+    admin: AMV, ...a(V, MILITAIRES, CIVILS), ...a(AV, PCO, ["pct_chef", "far_chef"]),
+    ...a(AMV, ["coia", "strategic", "interieur", "wali"]),
   },
-  // La planification du PC FAR et la Cellule technique rédigent ; mettre en
-  // vigueur demande en plus `orsec:update` : le COIA et le chef du PC FAR.
+  // Tenir l'organigramme et la permanence : ceux qui déclenchent, le chef du PC
+  // FAR pour ses officiers, et le Secrétariat Général, qui tient le dossier.
+  orsec_roster: {
+    admin: VM, ...a(V, MILITAIRES, CIVILS), ...a(VM, ["coia", "strategic", "far_chef", "interieur", "wali", "pco_secretariat"]),
+  },
+  // Rédiger : la planification et les opérations du PC FAR, le Secrétariat
+  // Général et la Cellule technique. `R` met un plan en vigueur et l'en retire :
+  // le COIA et le chef du PC FAR. Le DÉCLENCHER demande `orsec:update`.
   plans: {
     admin: V, ...a(V, MILITAIRES, CIVILS),
-    ...a(AMV, ["far_planification", "pco_technique"]), ...a(VM, ["coia", "far_chef"]),
+    ...a(AMV, ["far_planification", "far_operations", "pco_secretariat", "pco_technique"]), ...a("VMR", ["coia", "far_chef"]),
   },
   // Les listes nominatives : ceux qui affectent et ceux qui mettent en œuvre
   // les lisent, le soutien, l'Administration et le chef d'unité (pour SON
@@ -413,6 +432,30 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // NRBC : déclarer la substance et choisir le référentiel du panache revient à
   // la conduite et à la Cellule technique (risques technologiques).
   nrbc: { admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["coia", "far_operations", "pct_chef", "pco_technique"]) },
+  // Signaler un événement (`A`) et le confirmer (`M`) : un signalement confirmé
+  // devient un incident, ou se rattache à celui qui est déjà ouvert.
+  signals: {
+    admin: V, ...a(AV, ["place_arme", "pct_chef", "pct_operations", "wali", "pco_secretariat"], RESPONSABLES),
+    ...a(VM, ["coia", "strategic", "far_chef", "interieur"]), ...a(AMV, ["far_operations", "pco_operations"]),
+  },
+  // `A` active le dispositif militaire : le COIA compose le PC FAR et installe
+  // le PC tactique, le Ministère de l'Intérieur le DEMANDE au COIA. `M` le fait
+  // vivre : le chef du PC FAR installe un PC tactique par zone et propose la fin.
+  command: {
+    admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES),
+    coia: AMV, interieur: AV, far_chef: VM,
+  },
+  // Clôturer se fait à deux : le PC tactique propose (`A`), le COIA, l'état-major
+  // général ou le Ministère de l'Intérieur valide (`M`).
+  closure: {
+    admin: VM, ...a(V, MILITAIRES, CIVILS),
+    ...a(AV, ["pct_chef", "pct_operations"]), ...a(VM, ["coia", "strategic", "interieur"]),
+  },
+  // Lu par tous : le niveau s'affiche dans la barre haute et cadence les
+  // comptes rendus de chaque entité. Le fixer est un acte de commandement.
+  alert_level: {
+    admin: VM, ...a(V, MILITAIRES, CIVILS, RESPONSABLES), ...a(VM, ["coia", "strategic", "interieur"]),
+  },
   // Boucles : chaque côté donne ses ordres d'affectation aux unités qu'il
   // engage, le PC tactique met en œuvre, les responsables demandent, acceptent
   // et jalonnent (`MissionsController`) ; qui peut agir sur QUELLE boucle reste

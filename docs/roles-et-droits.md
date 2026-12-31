@@ -94,7 +94,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Tableau de bord Morgue | L A M R | L | L | L |
 | Tableau de bord Unité | L A M R | L | L | L |
 | Carte | L A M R | L | L | L |
-| Incident | L A M R | L A M R | L | L |
+| Incident | L A M R | L A M R | L A M R | L |
 | Sous-incidents | L A M R | L A M R | L | L |
 | Bilan des victimes | L A M R | L | L | L |
 | Hospinet | L A M R | L | L | L |
@@ -114,14 +114,19 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Triage de masse | L | L | · | · |
 | Formulaires ICS | L | L | · | · |
 | Évaluation des dommages | L | L | · | · |
-| Tableau ORSEC | L | L A M | L M | L |
-| Plans | L | L M | L | L |
+| Tableau ORSEC | L A M | L A M | L A M | L |
+| Organigramme et permanence ORSEC | L M | L M | L M | L |
+| Plans | L | L M R | L | L |
 | Personnel | L A M R | L | · | · |
 | Bons de travail | L | · | · | · |
 | Sismologie & météo | L | L | L | L |
 | Journal d'audit | L | L | L | · |
 | Suivi aérien | L A M R | L A M | L | L |
 | NRBC | L A M R | L A M | L | L |
+| Signalements | L | L M | L M | L A |
+| Dispositif militaire (PC FAR, PC tactique) | L A M R | L A M | L | L |
+| Clôture des incidents | L M | L M | L M | L |
+| Niveau d'alerte national | L M | L M | L M | L |
 | Missions (boucles opérationnelles) | L A M R | L A M | L | L |
 | Traceurs GPS (FMC920) | L A M R | L A M | L | L |
 | Administration des canaux | L A M R | A M | · | · |
@@ -136,7 +141,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Tableau de bord Morgue | L | L | L | L |
 | Tableau de bord Unité | L | L | L | L |
 | Carte | L | L | L | L |
-| Incident | L A M R | L | L | L |
+| Incident | L A M | L | L A M | L |
 | Sous-incidents | L A M R | L | L A M | L |
 | Bilan des victimes | L | L | L A M | L |
 | Hospinet | L A M | L | L | L A M |
@@ -154,13 +159,18 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
-| Tableau ORSEC | L A M | L | L | L |
-| Plans | L M | L A M | L | L |
+| Tableau ORSEC | L A | L | L | L |
+| Organigramme et permanence ORSEC | L M | L | L | L |
+| Plans | L M R | L A M | L A M | L |
 | Personnel | L | · | L | L A M |
 | Bons de travail | · | · | · | L A M |
 | Sismologie & météo | L | L | L | L |
 | Suivi aérien | L | L | L A M | L |
 | NRBC | L | L | L A M | L |
+| Signalements | L M | · | L A M | · |
+| Dispositif militaire (PC FAR, PC tactique) | L M | L | L | L |
+| Clôture des incidents | L | L | L | L |
+| Niveau d'alerte national | L | L | L | L |
 | Missions (boucles opérationnelles) | L A M | L | L A M | L A M |
 | Traceurs GPS (FMC920) | L | L | L A M | L A M |
 | Administration des canaux | A M | · | · | · |
@@ -175,7 +185,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Tableau de bord Morgue | L | L | L | L |
 | Tableau de bord Unité | L | L | L | L |
 | Carte | L | L | L | L |
-| Incident | L A M | L | L | L |
+| Incident | L M | L | L | L |
 | Sous-incidents | L A M R | L | L A M | L |
 | Bilan des victimes | L A M R | L | L A M | L A M |
 | Hospinet | L | L | L | L A M |
@@ -194,12 +204,17 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Formulaires ICS | L A M | L | L A M | L |
 | Évaluation des dommages | L | L | L A M | L |
 | Tableau ORSEC | L A | L | L | L |
+| Organigramme et permanence ORSEC | L | L | L | L |
 | Plans | L | L | L | L |
 | Personnel | L | · | L | L A M |
 | Bons de travail | · | · | · | L A M |
 | Sismologie & météo | L | L | L | L |
 | Suivi aérien | L A M | L | L | L |
 | NRBC | L A M | L | L | L |
+| Signalements | L A | · | L A | · |
+| Dispositif militaire (PC FAR, PC tactique) | L | L | L | L |
+| Clôture des incidents | L A | L | L A | L |
+| Niveau d'alerte national | L | L | L | L |
 | Missions (boucles opérationnelles) | L A M | L A M | L A M | L A M |
 | Traceurs GPS (FMC920) | L A M | L | L | L |
 
@@ -213,7 +228,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Tableau de bord Morgue | L | L | L | L | L | L | L |
 | Tableau de bord Unité | L | L | L | L | L | L | L |
 | Carte | L | L | L | L | L | L | L |
-| Incident | L A | L A M | L M R | L A M | L | L | L |
+| Incident | L A M R | L M | L M | L M | L | L | L |
 | Sous-incidents | L | L A M | L A M | L A M | L | L | L |
 | Bilan des victimes | L | L A M | L A M | L A M | L | L | L |
 | Hospinet | L | L | L | L | L | L | L |
@@ -231,12 +246,17 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Triage de masse | · | · | · | L | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |
-| Tableau ORSEC | L | L A M | L A M | L A | L A | L A | L A |
-| Plans | L | L | L | L | L | L A M | L |
+| Tableau ORSEC | L A M | L A M | L A | L A | L A | L A | L A |
+| Organigramme et permanence ORSEC | L M | L M | L M | L | L | L | L |
+| Plans | L | L | L A M | L | L | L A M | L |
 | Personnel | · | L | · | L | · | · | · |
 | Sismologie & météo | L | L | L | L | L | L | L |
 | Suivi aérien | L | L | L | L | L | L A M | L |
 | NRBC | L | L | L | L | L | L A M | L |
+| Signalements | L M | L A | L A | L A M | · | · | · |
+| Dispositif militaire (PC FAR, PC tactique) | L A | L | L | L | L | L | L |
+| Clôture des incidents | L M | L | L | L | L | L | L |
+| Niveau d'alerte national | L M | L | L | L | L | L | L |
 | Missions (boucles opérationnelles) | L | L A M | L A M | L A M | L A M | L | L |
 
 ### Responsables d'entité
@@ -264,6 +284,9 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Évaluation des dommages | · | · | · | · | · | L A M | · |
 | Personnel | · | · | · | · | · | L A M | · |
 | Bons de travail | · | · | · | · | · | · | L A M |
+| Signalements | L A | L A | L A | L A | L A | L A | L A |
+| Dispositif militaire (PC FAR, PC tactique) | L | L | L | L | L | L | L |
+| Niveau d'alerte national | L | L | L | L | L | L | L |
 | Missions (boucles opérationnelles) | L A M | L A M | L A M | L A M | L A M | L A M | L A M |
 
 <!-- fin des tableaux -->

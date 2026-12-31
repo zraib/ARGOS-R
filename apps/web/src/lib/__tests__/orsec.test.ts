@@ -58,6 +58,7 @@ describe("tableau ORSEC — sources réelles seulement", () => {
       journalTotal: 3,
       canRecord: true,
       canManage: false,
+      canOrganise: false,
     };
     const b = buildOrsecBoard({ ...vide, board });
     expect(b.plan).toEqual({ active: true, since: "2026-12-14T08:00:00Z", byName: "Col. A. Idrissi" });
@@ -72,7 +73,7 @@ describe("tableau ORSEC — sources réelles seulement", () => {
   });
 
   it("plan levé : non déclenché, sans date tant qu'il ne l'a jamais été", () => {
-    const board = { activation: { active: false }, organisation: [], duty: [], journal: [], journalTotal: 0, canRecord: false, canManage: false };
+    const board = { activation: { active: false }, organisation: [], duty: [], journal: [], journalTotal: 0, canRecord: false, canManage: false, canOrganise: false };
     expect(buildOrsecBoard({ ...vide, board }).plan).toEqual({ active: false, since: null, byName: null });
   });
 

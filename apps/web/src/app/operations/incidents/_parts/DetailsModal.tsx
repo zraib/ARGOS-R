@@ -16,7 +16,7 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import type { Incident, WeatherForecast } from "@/lib/types";
 import { predictIncidentEvolution, type IncidentEvolution } from "@/lib/ai/risk/incidentEvolution";
 import { IncidentEvolutionCard } from "@/components/incidents/IncidentEvolutionCard";
-import { DeployedPosts } from "@/components/incidents/DeployedPosts";
+import { DispositifSummary } from "@/components/command/DispositifSummary";
 import { TollFigures } from "@/components/incidents/TollFigures";
 import { HazardIcon } from "@/components/ui/HazardIcon";
 import { FAMILY_PICTOGRAM } from "@/lib/hazard/pictograms";
@@ -246,8 +246,8 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onAddS
           )}
         </section>
 
-        {/* Qui conduit cette opération — et le geste pour l'armer (lot V-2). */}
-        <DeployedPosts incidentId={incident.id} />
+        {/* Qui conduit cette opération ; la composer se fait sur la fiche entière. */}
+        <DispositifSummary incident={incident} />
 
         <SubIncidentSection incident={incident} onAdd={() => onAddSub(incident)} />
       </div>

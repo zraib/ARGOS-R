@@ -3,8 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
-import { assignableSides } from "@/lib/sides";
+import { assignableSides, sideOfRole } from "@/lib/sides";
+import { ChoiceTiles } from "@/components/console";
+import { UI_ICONS } from "@/lib/icons";
+import type { Incident } from "@/lib/types";
 import { useCan } from "@/lib/usePermissions";
+import { SwitchRow } from "@/components/map/parts/Switch";
 import { Modal } from "@/components/ui/Modal";
 import type { DescriptionProposalInput } from "@/lib/ai/draft";
 import { tpl } from "@/lib/i18n/format";
@@ -61,6 +65,15 @@ export function IncidentWizard() {
   const sides = useMemo(() => (mayAssign ? assignableSides(role) : []), [mayAssign, role]);
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
+  // Le COIA ouvre aussi une mission sans incident ; le Ministère de l'Intérieur
+  // demande le dispositif militaire du même geste (ADR 0042).
+  const dispositif = useModules().dispositif;
+  const openCommand = useArgos((s) => s.openCommand);
+  const commandAct = useArgos((s) => s.commandAct);
+  const mayCommand = useCan("command:create");
+  const civil = sideOfRole(role) === "civil";
+  const [nature, setNature] = useState<"incident" | "mission">("incident");
+  const [askCommand, setAskCommand] = useState(true);
   // Le référentiel géographique tel que les gestes de localisation le lisent.
   const geo = useMemo<GeoRef>(() => ({ provinces, cities }), [provinces, cities]);
   const geoRef = useRef(geo);
@@ -149,6 +162,8 @@ export function IncidentWizard() {
 
   const onClose = () => {
     setStep(1);
+    setNature("incident");
+    setAskCommand(true);
     actions.reset();
     ai.reset();
     loc.resetGeoErr();
@@ -172,8 +187,14 @@ export function IncidentWizard() {
         return;
       }
       // Édition : PATCH (conserve gravité/statut). Sinon création (auditée).
+      let created: Incident | undefined;
       const outcome = await apiOutcome(
-        wizEdit ? api.updateIncident(wizEdit.id, body as never) : api.createIncident({ ...body, sev: "medium", st: "open" } as never),
+        wizEdit
+          ? api.updateIncident(wizEdit.id, body as never)
+          : api.createIncident({ ...body, sev: "medium", st: "open", ...(nature === "mission" ? { nature } : {}) } as never).then((r) => {
+              created = r.data;
+              return r;
+            }),
       );
       if (outcome !== "ok") {
         // Refus ou panne : la fenêtre reste ouverte avec la saisie intacte, et
@@ -182,8 +203,12 @@ export function IncidentWizard() {
         return;
       }
       await loadDomain();
-      showToast(wizEdit ? wz.saved : wz.declared);
+      // Une demande qui n'aboutit pas ne défait pas l'incident : elle se refait depuis sa fiche.
+      const asked = created && civil && mayCommand && askCommand ? await commandAct("request", created.id) : null;
+      showToast(asked?.ok ? dispositif.acts.request.done : wizEdit ? wz.saved : wz.declared);
       onClose();
+      // Celui qui compose les PC FAR enchaîne : l'incident ouvert, qui le conduit ?
+      if (created && mayCommand && !civil) openCommand({ kind: "activate", incidentId: created.id });
     } finally {
       setBusy(false);
     }
@@ -197,10 +222,38 @@ export function IncidentWizard() {
         <Stepper steps={stepLabels} step={step} />
 
         <StepRegion step={step} label={tpl(wz.step_named, { n: step, total: stepLabels.length, label: stepLabels[step - 1] })}>
-          {step === 1 && <StepType types={incidentTypes} lang={lang} value={form.type} onSelect={(id) => actions.patch({ type: id })} />}
+          {step === 1 && (
+            <div className="flex flex-col gap-4">
+              {mayCommand && !civil && !wizEdit && (
+                <ChoiceTiles
+                  label={dispositif.declare.nature}
+                  columns="grid-cols-1 sm:grid-cols-2"
+                  tiles={[
+                    { value: "incident", icon: UI_ICONS.alert, title: dispositif.declare.incident, sub: dispositif.declare.incident_sub },
+                    { value: "mission", icon: UI_ICONS.flag, title: dispositif.declare.mission, sub: dispositif.declare.mission_sub },
+                  ]}
+                  value={nature}
+                  onChange={setNature}
+                />
+              )}
+              <StepType types={incidentTypes} lang={lang} value={form.type} onSelect={(id) => actions.patch({ type: id })} />
+            </div>
+          )}
           {step === 2 && <StepLocation form={form} cities={cities} loc={loc} />}
           {step === 3 && <StepCasualties form={form} actions={actions} nearUnits={nearUnits} nearHosps={nearHosps} nearMorgues={nearMorgues} sides={sides} />}
-          {step === 4 && <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />}
+          {step === 4 && (
+            <div className="flex flex-col gap-4">
+              <StepDetails form={form} actions={actions} ai={ai} lang={lang} nrbcSubstances={nrbcSubstances} />
+              {civil && mayCommand && !wizEdit && (
+                <SwitchRow
+                  on={askCommand}
+                  onToggle={() => setAskCommand((v) => !v)}
+                  label={dispositif.declare.ask_command}
+                  hint={dispositif.declare.ask_command_hint}
+                />
+              )}
+            </div>
+          )}
         </StepRegion>
 
         {/* Navigation. Un « Suivant » éteint dit pourquoi : le motif est écrit à

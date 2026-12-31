@@ -66,9 +66,9 @@ describe("Organisation ORSEC — cellules, sous-cellules et rôles", () => {
 describe("Organisation ORSEC — qui peut quoi", () => {
   const qui = (permission: Parameters<typeof roleHasPermission>[1]): Role[] => ROLES.filter((r) => r !== "superadmin" && roleHasPermission(r, permission));
 
-  it("déclarer un incident : le COIA et les chefs de PC, le Ministère de l'Intérieur, le Wali et la Cellule opérations de la région", () => {
-    expect(qui("incidents:create")).toEqual(["admin", "coia", "far_chef", "pct_chef", "interieur", "wali", "pco_operations"]);
-    expect(qui("incidents:archive")).toEqual(["admin", "coia", "far_chef", "pco_secretariat"]);
+  it("déclarer un incident : le COIA, l'état-major général, le chef du PC FAR et sa Cellule opérations, le Ministère de l'Intérieur", () => {
+    expect(qui("incidents:create")).toEqual(["admin", "coia", "strategic", "far_chef", "far_operations", "interieur"]);
+    expect(qui("incidents:archive")).toEqual(["admin", "coia", "strategic", "interieur"]);
   });
 
   it("affecter un moyen à un incident : le COIA et le PC FAR les militaires, le Wali et la Cellule opérations du PC opérationnel les civils", () => {
@@ -82,8 +82,8 @@ describe("Organisation ORSEC — qui peut quoi", () => {
     expect(UNIT_CORPS.filter(isRequested)).toEqual(["gr"]);
   });
 
-  it("déclencher ou lever ORSEC : le COIA, l'état-major général, le chef du PC FAR, le Wali et son Secrétariat Général", () => {
-    expect(qui("orsec:update")).toEqual(["coia", "strategic", "far_chef", "wali", "pco_secretariat"]);
+  it("déclencher ou lever ORSEC : le COIA, l'état-major général, le Ministère de l'Intérieur et le Wali", () => {
+    expect(qui("orsec:update")).toEqual(["admin", "coia", "strategic", "interieur", "wali"]);
   });
 
   it("les civils collaborent : aucun ne lit la synthèse nationale ni la position des moyens militaires, ne met une unité en œuvre, ne tient le registre des unités", () => {
@@ -96,9 +96,10 @@ describe("Organisation ORSEC — qui peut quoi", () => {
     }
   });
 
-  it("qui désigne qui : le COIA tout le PC FAR et le PC tactique, le chef du PC tactique ses équipes, aucun civil personne", () => {
+  it("qui désigne qui : le COIA tout le PC FAR et le PC tactique, le chef du PC FAR les PC tactiques, celui-ci ses équipes, aucun civil personne", () => {
     for (const cible of [...FAR_ROLES, ...PCT_ROLES]) expect([cible, mayDeploy("coia", [cible])]).toEqual([cible, true]);
-    for (const cible of [...FAR_ROLES, ...PCT_ROLES]) expect([cible, mayDeploy("far_chef", [cible])]).toEqual([cible, false]);
+    for (const cible of FAR_ROLES) expect([cible, mayDeploy("far_chef", [cible])]).toEqual([cible, false]);
+    for (const cible of PCT_ROLES) expect([cible, mayDeploy("far_chef", [cible])]).toEqual([cible, true]);
     expect(PCT_ROLES.filter((r) => mayDeploy("pct_chef", [r]))).toEqual(["pct_securite", "pct_operations", "pct_logistique"]);
     for (const chef of ["coia", "far_chef", "pct_chef"] as const) expect(mayDeploy(chef, ["resp_shelter"])).toBe(true);
     for (const civil of COLLABORATEURS_CIVILS) expect(ROLES.some((r) => mayDeploy(civil, [r]))).toBe(false);

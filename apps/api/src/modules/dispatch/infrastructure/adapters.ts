@@ -2,7 +2,7 @@
 // IRIS — adaptateurs de la file du répartiteur vers le reste de l'API
 // ============================================================================
 
-import type { DomainService } from "@/modules/domain/domain.service";
+import type { DomainService, Incident } from "@/modules/domain/domain.service";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { MissionService } from "@/modules/missions/application/mission.service";
 import { MissionActorError, MissionValidationError } from "@/modules/missions/domain/mission-errors";
@@ -23,6 +23,7 @@ import type {
   NeedIncident,
   OrderRequest,
 } from "@/modules/dispatch/ports/dispatch.ports";
+import { leadLabel } from "@/shared/leads";
 
 /** Nom affiché d'un compte : « grade nom » tel que le registre le tient. */
 export class UsersDirectory implements DispatchDirectory {
@@ -31,7 +32,7 @@ export class UsersDirectory implements DispatchDirectory {
   nameOf(username: string): string {
     try {
       const p = this.users.ownProfile(username);
-      return [p.grade, p.nom].filter(Boolean).join(" ");
+      return leadLabel(p);
     } catch {
       // Compte absent du registre (jeton de développement) : le matricule.
       return username;
@@ -111,6 +112,12 @@ export class RealtimeDispatchEvents implements DispatchEvents {
   }
 }
 
+/** Où siège le PC FAR qui conduit cet incident : sur le sien, ou sur celui pour lequel il a été activé (ADR 0042). */
+function farBase(incident: Pick<Incident, "id" | "command">): string {
+  const far = incident.command?.far;
+  return far?.leadId && !far.ended ? far.leadId : incident.id;
+}
+
 /** Qui sert une demande faite au PC opérationnel, et qui dirige celui-ci. */
 const CIVIL_SERVERS: readonly Role[] = ["pco_operations", "pco_logistique", "wali"];
 /** Au PC FAR, la demande arrive au chef ; son opérations et sa logistique la préparent. */
@@ -133,7 +140,7 @@ export class AccountDispatchNotices implements DispatchNotices {
     const targets =
       need.to === "civil"
         ? this.users.listByRegion(incident.region, CIVIL_SERVERS)
-        : [...this.users.listDeployedOn(incident.id).filter((u) => u.roles.some((r) => FAR_SERVERS.includes(r as Role))), ...this.users.listByRole("coia")];
+        : [...this.users.listDeployedOn(farBase(incident)).filter((u) => u.roles.some((r) => FAR_SERVERS.includes(r as Role))), ...this.users.listByRole("coia")];
     this.push(targets.map((u) => u.matricule).filter((m) => m !== need.by), {
       kind: "means_requested",
       needId: need.id,

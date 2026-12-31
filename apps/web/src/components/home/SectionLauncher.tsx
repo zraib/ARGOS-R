@@ -15,6 +15,7 @@
 import Link from "next/link";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { SignalButton } from "@/components/command/SignalButton";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { SectionEmblem } from "@/components/emblems/SectionEmblem";
@@ -141,6 +142,7 @@ function LauncherPanel() {
   const admin = areaDef("admin");
   const mayDeclare = useCan("incidents:create");
   const canDeclare = moduleEnabled("incidents", ctx) && mayDeclare;
+  const maySignal = useCan("signals:create");
 
   // À l'ouverture, le clavier arrive sur la fenêtre elle-même : le lecteur
   // d'écran annonce « Sections, boîte de dialogue », et aucune ligne ne paraît
@@ -243,7 +245,7 @@ function LauncherPanel() {
         ))}
       </ul>
 
-      {(canDeclare || isResponsibleRole(role) || areaVisible(admin, ctx)) && (
+      {(canDeclare || maySignal || isResponsibleRole(role) || areaVisible(admin, ctx)) && (
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line p-3">
           {canDeclare && (
             <button type="button" onClick={() => openWizard()} className="btn-primaire flex items-center gap-2 text-[13px]">
@@ -251,6 +253,7 @@ function LauncherPanel() {
               {sh.hub_declare}
             </button>
           )}
+          <SignalButton className="text-[13px]" />
           {isResponsibleRole(role) && (
             <Link href={HREF.myresp} className={shortcut}>
               <Icon path={UI_ICONS.shield} size={15} className="text-fg-3" />

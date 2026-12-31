@@ -328,12 +328,7 @@ export interface Dict {
   
   tab_archived: string;
   act_unarchive: string;
-  st_change_title: string;
-  st_change_hint: string;
-  st_change_pass: string;
   confirm: string;
-  arch_title: string;
-  arch_body: string;
   yes: string;
   no: string;
   det_personnel: string;
@@ -522,18 +517,6 @@ export interface Dict {
   nrbc_pick: string;
   nrbc_none_active: string;
   // --- déploiement des postes sur une opération (lot V-2) ---
-  dep_title: string;
-  dep_none: string;
-  dep_add: string;
-  dep_pick: string;
-  dep_withdraw: string;
-  dep_on: string;
-  dep_free: string;
-  dep_ok: string;
-  dep_out: string;
-  dep_fail: string;
-  dep_hint: string;
-  dep_offline: string;
   toast_fail: string; toast_fail_why: string;
   // --- tableau de bord par incident (lot V-3) ---
   idash_title: string;

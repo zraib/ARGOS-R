@@ -38,6 +38,11 @@ const IncidentWizard = dynamic(() => import("@/components/incidents/IncidentWiza
   ssr: false,
 });
 
+// Les fenêtres du dispositif militaire (activer un PC FAR, signaler, clore…) : même règle.
+const CommandWindows = dynamic(() => import("@/components/command/CommandWindows").then((mod) => mod.CommandWindows), {
+  ssr: false,
+});
+
 /**
  * Écran de blocage. Deux raisons, deux messages : le module est désactivé pour
  * toute la station (`station`), ou l'écran n'est pas ouvert au rôle actif.
@@ -84,6 +89,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const toggleCopilot = useArgos((s) => s.toggleCopilot);
   const navOpen = useArgos((s) => s.navOpen);
   const wizOpen = useArgos((s) => s.wizOpen);
+  const commandOpen = useArgos((s) => s.commandWindow !== null);
   const closeNav = useArgos((s) => s.closeNav);
   const m = useModules();
   const t = useDict();
@@ -338,6 +344,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
       {wizOpen && <IncidentWizard />}
+      {commandOpen && <CommandWindows />}
       <QuakeAlert />
       <Toast />
       {commsVisible && <ChatDock besideCopilot={aiVisible} />}

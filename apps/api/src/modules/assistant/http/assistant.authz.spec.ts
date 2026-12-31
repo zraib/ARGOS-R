@@ -185,7 +185,7 @@ describe("Assistant — droits, flux et prévisions via HTTP", () => {
 
   it("brouillon d'incident : seulement pour qui peut déclarer un incident", async () => {
     await base().post("/api/assistant/incident-draft").set(await auth("pct_operations")).send({ mode: "draft", prompt: "Crue" }).expect(403);
-    const res = await base().post("/api/assistant/incident-draft").set(await auth("pco_operations")).send({ mode: "draft", prompt: "Crue à Taroudant" }).expect(200);
+    const res = await base().post("/api/assistant/incident-draft").set(await auth("far_operations")).send({ mode: "draft", prompt: "Crue à Taroudant" }).expect(200);
     expect(res.body).toMatchObject({ ok: true, text: "Texte rédigé.", model: "qwen2.5:14b" });
   });
 
