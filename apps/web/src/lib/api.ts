@@ -40,6 +40,9 @@ export function getStoredToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
 }
 
+/** La langue affichée, telle que la page la déclare : celle où le serveur dit pourquoi il refuse (ADR 0079). */
+export const screenLang = (): string => (typeof document === "undefined" ? "" : document.documentElement.lang) || "fr";
+
 // Purge de session sur 401 (jeton expiré/invalide) — évite de rester bloqué sur
 // une coquille vide : on efface la session et on revient à l'écran de connexion.
 let unauthorizedHandled = false;
@@ -60,6 +63,7 @@ export function handleUnauthorized() {
 export const station = createArgosClient({
   baseUrl: STATION_BASE,
   getToken: () => (exerciseSeat() ? realToken() : getStoredToken()),
+  getLang: screenLang,
 });
 
 let leaving = false;
@@ -96,6 +100,7 @@ export async function exerciseLost(res: Response): Promise<void> {
 const client = createArgosClient({
   baseUrl: API_BASE,
   getToken: getStoredToken,
+  getLang: screenLang,
   onUnauthorized: handleUnauthorized,
   onRefused: (res) => void exerciseLost(res),
 });
@@ -106,7 +111,7 @@ const client = createArgosClient({
  * mot de passe avec le mot de passe actuel).
  */
 const direct = createClient<paths>({ baseUrl: API_BASE });
-const bearer = (token: string | null): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
+const bearer = (token: string | null): Record<string, string> => ({ "Accept-Language": screenLang(), ...(token ? { Authorization: `Bearer ${token}` } : {}) });
 
 /**
  * Le client d'API des écrans. Trois ajustements par rapport aux liaisons

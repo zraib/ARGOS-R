@@ -6,6 +6,8 @@
 // Données de présentation embarquées (souveraineté : aucun géocodeur externe).
 // ============================================================================
 
+import type { Lang } from "@/lib/types";
+
 export interface WxCity {
   name: string;
   lon: number;
@@ -86,6 +88,48 @@ export const WX_CITIES: WxCity[] = [
   c("Lima", -77.04, -12.05, 2.5), c("Santiago", -70.65, -33.45, 2.5),
   c("Caracas", -66.9, 10.49, 3), c("Rio de Janeiro", -43.17, -22.91, 2.5),
 ];
+
+/** Le nom arabe, puis le nom anglais quand il diffère du français. */
+const NAMES: Record<string, readonly [ar: string, en?: string]> = {
+  Casablanca: ["الدار البيضاء"], Rabat: ["الرباط"], Marrakech: ["مراكش"], "Fès": ["فاس", "Fez"],
+  Tanger: ["طنجة", "Tangier"], Agadir: ["أكادير"], Oujda: ["وجدة"], "Meknès": ["مكناس", "Meknes"],
+  "Kénitra": ["القنيطرة", "Kenitra"], "Tétouan": ["تطوان", "Tetouan"], "Laâyoune": ["العيون", "Laayoune"], Dakhla: ["الداخلة"],
+  Errachidia: ["الرشيدية"], "Al Hoceïma": ["الحسيمة", "Al Hoceima"], Ouarzazate: ["ورزازات"], Nador: ["الناظور"],
+  Taza: ["تازة"], Chefchaouen: ["شفشاون"], Larache: ["العرائش"], "Khémisset": ["الخميسات", "Khemisset"],
+  Mohammedia: ["المحمدية"], "El Jadida": ["الجديدة"], Safi: ["آسفي"], Essaouira: ["الصويرة"],
+  "Béni Mellal": ["بني ملال", "Beni Mellal"], Khouribga: ["خريبكة"], Settat: ["سطات"], "Khénifra": ["خنيفرة", "Khenifra"],
+  Ifrane: ["إفران"], Midelt: ["ميدلت"], Taroudant: ["تارودانت"], Tiznit: ["تيزنيت"],
+  Guelmim: ["كلميم"], "Tan-Tan": ["طانطان"], Tarfaya: ["طرفاية"], Smara: ["السمارة"],
+  Boujdour: ["بوجدور"], Aousserd: ["أوسرد"], Zagora: ["زاكورة"], Tinghir: ["تنغير"],
+  Figuig: ["فكيك"], Bouarfa: ["بوعرفة"], Azilal: ["أزيلال"], Taourirt: ["تاوريرت"],
+  "Sidi Ifni": ["سيدي إفني"], Madrid: ["مدريد"], Paris: ["باريس"], Londres: ["لندن", "London"],
+  Berlin: ["برلين"], Rome: ["روما"], "Athènes": ["أثينا", "Athens"], Istanbul: ["إسطنبول"],
+  Moscou: ["موسكو", "Moscow"], "Le Caire": ["القاهرة", "Cairo"], Alger: ["الجزائر", "Algiers"], Tunis: ["تونس"],
+  Tripoli: ["طرابلس"], Nouakchott: ["نواكشوط"], Dakar: ["داكار"], Lagos: ["لاغوس"],
+  Nairobi: ["نيروبي"], Johannesburg: ["جوهانسبرغ"], "Dubaï": ["دبي", "Dubai"], Riyad: ["الرياض", "Riyadh"],
+  Bombay: ["مومباي", "Mumbai"], "Pékin": ["بكين", "Beijing"], Tokyo: ["طوكيو"], Singapour: ["سنغافورة", "Singapore"],
+  Sydney: ["سيدني"], "New York": ["نيويورك"], "Los Angeles": ["لوس أنجلوس"], Mexico: ["مكسيكو", "Mexico City"],
+  Bogota: ["بوغوتا", "Bogotá"], "São Paulo": ["ساو باولو"], "Buenos Aires": ["بوينس آيرس"], Lisbonne: ["لشبونة", "Lisbon"],
+  Porto: ["بورتو"], "Séville": ["إشبيلية", "Seville"], Valence: ["بلنسية", "Valencia"], Barcelone: ["برشلونة", "Barcelona"],
+  Marseille: ["مرسيليا"], Lyon: ["ليون"], Munich: ["ميونخ"], Vienne: ["فيينا", "Vienna"],
+  Varsovie: ["وارسو", "Warsaw"], Kiev: ["كييف", "Kyiv"], Bucarest: ["بوخارست", "Bucharest"], Amsterdam: ["أمستردام"],
+  Bruxelles: ["بروكسل", "Brussels"], Stockholm: ["ستوكهولم"], Oslo: ["أوسلو"], Dublin: ["دبلن"],
+  Oran: ["وهران"], Constantine: ["قسنطينة"], Tamanrasset: ["تمنراست"], Benghazi: ["بنغازي"],
+  Alexandrie: ["الإسكندرية", "Alexandria"], Bamako: ["باماكو"], Tombouctou: ["تمبكتو", "Timbuktu"], Niamey: ["نيامي"],
+  "N'Djamena": ["نجامينا"], Conakry: ["كوناكري"], Abidjan: ["أبيدجان"], Accra: ["أكرا"],
+  "Addis-Abeba": ["أديس أبابا", "Addis Ababa"], "Le Cap": ["كيب تاون", "Cape Town"], Khartoum: ["الخرطوم"], "Téhéran": ["طهران", "Tehran"],
+  Bagdad: ["بغداد", "Baghdad"], Ankara: ["أنقرة"], Djeddah: ["جدة", "Jeddah"], Karachi: ["كراتشي"],
+  Delhi: ["دلهي"], Bangkok: ["بانكوك"], Jakarta: ["جاكرتا"], "Séoul": ["سيول", "Seoul"],
+  Shanghai: ["شنغهاي"], "Hong Kong": ["هونغ كونغ"], Chicago: ["شيكاغو"], Houston: ["هيوستن"],
+  Miami: ["ميامي"], Toronto: ["تورونتو"], Vancouver: ["فانكوفر"], Lima: ["ليما"],
+  Santiago: ["سانتياغو"], Caracas: ["كاراكاس"], "Rio de Janeiro": ["ريو دي جانيرو"],
+};
+
+/** Le nom d'une ville dans la langue de l'écran. */
+export function cityName(name: string, lang: Lang): string {
+  const known = NAMES[name];
+  return (lang === "ar" ? known?.[0] : lang === "en" ? known?.[1] : undefined) ?? name;
+}
 
 /**
  * Ville la plus proche d'un point [lon, lat] dans un rayon donné (km),

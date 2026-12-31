@@ -1,7 +1,8 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { LoggerModule } from "nestjs-pino";
+import { LanguageFilter } from "@/common/i18n/language.filter";
 import { httpLogRedaction } from "@/common/logging/redact";
 import configuration from "@/config/configuration";
 import { JwtAuthGuard } from "@/common/guards/jwt-auth.guard";
@@ -101,6 +102,8 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     { provide: APP_GUARD, useClass: ScopeGuard },
     // Journalisation automatique des mutations dans le journal d'audit chaîné.
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    // Un refus part vers l'écran dans sa langue (ADR 0079).
+    { provide: APP_FILTER, useClass: LanguageFilter },
   ],
 })
 export class AppModule {}

@@ -11,7 +11,7 @@
 // texte du modèle quand elle ne suffit pas.
 // ============================================================================
 
-import { api, API_BASE, getStoredToken, handleUnauthorized } from "@/lib/api";
+import { api, API_BASE, getStoredToken, handleUnauthorized, screenLang } from "@/lib/api";
 import type { components } from "@/lib/api-client/openapi";
 import type { CopilotLayer1, CopilotStreamEvent } from "@/lib/ai/copilot/answer";
 
@@ -158,7 +158,7 @@ export async function askCopilot(
     const token = getStoredToken();
     const res = await fetch(`${API_BASE}/api/assistant/copilot`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { "Content-Type": "application/json", Accept: "application/x-ndjson", "Accept-Language": screenLang(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         ...body,
         turns: body.turns.slice(-COPILOT_TURNS).map((t) => ({ ...t, text: t.text.slice(0, COPILOT_TURN_CHARS) })),

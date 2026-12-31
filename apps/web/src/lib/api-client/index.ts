@@ -152,6 +152,8 @@ export interface ArgosClientOptions {
    * de connexion au lieu de rester bloqué sur une coquille vide.
    */
   onUnauthorized?: () => void;
+  /** La langue de l'écran : le serveur y répond quand il refuse (ADR 0079). */
+  getLang?: () => string | undefined;
   /** Appelé sur toute réponse en échec : dans un exercice, c'est ainsi qu'on apprend qu'il s'est fermé. */
   onRefused?: (response: Response) => void;
 }
@@ -164,6 +166,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     onRequest({ request }) {
       const token = opts.getToken?.();
       if (token) request.headers.set("Authorization", `Bearer ${token}`);
+      const lang = opts.getLang?.();
+      if (lang) request.headers.set("Accept-Language", lang);
       return request;
     },
     onResponse({ request, response }) {

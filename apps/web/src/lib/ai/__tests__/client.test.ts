@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const unauthorized = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("@/lib/api", () => ({
+  screenLang: () => "fr",
   api: {},
   API_BASE: "http://api.test",
   getStoredToken: () => "jeton",

@@ -294,6 +294,11 @@ Trois règles tenues par les tests et le typecheck :
 
 `i18n.test.ts` refuse une clé absente d'une langue ou une valeur vide.
 
+**Un refus du serveur arrive déjà dans la langue de l'écran** : chaque requête
+la dit dans `Accept-Language` (`screenLang()`, `lib/api.ts`). L'interface montre
+`message` tel quel ; elle ne le traduit pas et n'en écrit pas une autre version
+(ADR 0079).
+
 ## 6. Carte opérationnelle
 
 `components/map/MapCanvas.tsx` — le composant le plus dense du frontend.
@@ -309,7 +314,8 @@ Trois règles tenues par les tests et le typecheck :
 - **Météo planétaire** : température et précipitations en rasters sur canvas,
   **vent en particules dans l'espace écran** (densité constante quel que soit
   le zoom), températures affichées au-dessus des villes avec niveau de détail
-  par zoom.
+  par zoom, sous leur nom dans la langue de l'écran (`cityName()`,
+  `lib/map/cities.ts`).
 - **Interactions** : `Maj + clic droit` ouvre le point météo (titré par la ville
   la plus proche) et permet de déclarer un incident à cet endroit.
 

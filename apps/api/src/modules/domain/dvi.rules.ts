@@ -25,6 +25,9 @@ const ALLOWED: Readonly<Record<DviStatus, readonly DviStatus[]>> = {
   released: [],
 };
 
+/** L'état d'un dossier tel qu'on le dit. */
+const STATUS_WORDS: Record<DviStatus, string> = { unidentified: "non identifié", in_progress: "en cours", identified: "identifié", released: "restitué" };
+
 /** Message d'erreur métier, ou `null` si la mutation est recevable. */
 export function checkRecordUpdate(
   current: MortuaryRecord,
@@ -39,7 +42,7 @@ export function checkRecordUpdate(
   const next = patch.status ?? current.status;
 
   if (patch.status !== undefined && patch.status !== current.status && !ALLOWED[current.status].includes(patch.status)) {
-    return `Transition interdite : « ${current.status} » → « ${patch.status} ».`;
+    return `Transition interdite : « ${STATUS_WORDS[current.status]} » → « ${STATUS_WORDS[patch.status]} ».`;
   }
 
   // Une morgue mobile reçoit, prélève et transfère : elle n'établit pas l'identité et ne remet pas un corps (ADR 0043).

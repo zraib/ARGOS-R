@@ -275,6 +275,9 @@ export function editForm(state: IcsState, id: string, input: IcsContentInput, ac
   return replaceAt(state, index, { ...form, period, sections, updatedAt: at, history: withEvent(form.history, event) });
 }
 
+/** L'état d'un formulaire tel qu'on le dit. */
+const STATUS_WORDS: Record<IcsStatus, string> = { draft: "brouillon", review: "en révision", approved: "approuvé" };
+
 /** Fait passer un formulaire d'un état à un autre, selon les passages permis. */
 export function setFormStatus(state: IcsState, id: string, to: unknown, actor: IcsActor, at: string): IcsState {
   const index = find(state, id);
@@ -282,7 +285,7 @@ export function setFormStatus(state: IcsState, id: string, to: unknown, actor: I
   const status = statusOf(to);
   if (form.status === status) throw new IcsStateError("Le formulaire est déjà dans cet état.");
   if (!ICS_TRANSITIONS[form.status].includes(status)) {
-    throw new IcsStateError(`Passage impossible : ${form.status} → ${status}.`);
+    throw new IcsStateError(`Passage impossible : ${STATUS_WORDS[form.status]} → ${STATUS_WORDS[status]}.`);
   }
   const event: IcsEvent = { kind: "status", at, by: actor.username, byName: actor.name, status };
   return replaceAt(state, index, {

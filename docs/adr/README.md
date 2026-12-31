@@ -84,6 +84,7 @@ dépendance runtime.
 | [0076](0076-chaque-poste-lit-les-evenements-qui-le-concernent.md) | Chaque compte lit les événements des incidents qu'il voit ; plus d'événement ni de chiffre inventé ; la répartition range les unités selon qui les affecte |
 | [0077](0077-le-grade-et-l-arme-devant-le-nom.md) | Le grade et l'arme d'un militaire se lisent devant son nom, partout ; l'arme est un champ du compte |
 | [0078](0078-relever-un-officier-et-le-remplacer.md) | Retirer un officier a sa fenêtre, son remplaçant prend la fonction du même geste, et chacun est prévenu ; un vrai grand écran pour le tableau ORSEC |
+| [0079](0079-le-serveur-repond-dans-la-langue-de-l-ecran.md) | Les refus du serveur, écrits en français dans le code, partent en anglais ou en arabe selon l'écran ; un test refuse une phrase sans traduction |
 
 ## Écrire un ADR
 

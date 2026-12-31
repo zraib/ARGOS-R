@@ -346,6 +346,7 @@ Checklist condensée, dans l'ordre.
 - [ ] **Recenser les dépendances à inverser** — stockage, temps, aléa, identifiants, réseau, événements. Test : *« si je change ça, dois-je rouvrir le fichier métier ? »*
 - [ ] **Écrire `domain/` en premier**, avec zéro import. Exprimer les règles en tables de données quand c'est possible.
 - [ ] **Lever des erreurs métier**, jamais des `HttpException`.
+- [ ] **Traduire chaque nouvelle phrase d'erreur** en anglais et en arabe dans `common/i18n/catalogue/` (ADR 0079) ; `translate.spec.ts` donne celles qui manquent.
 - [ ] **Déclarer les ports dans `ports/`**, depuis le besoin ; séparer lecture et écriture ; signatures asynchrones ; jetons `Symbol`.
 - [ ] **Écrire le service** en n'important que domaine + ports + `@nestjs/common`.
 - [ ] **Écrire les adaptateurs en dernier** ; un adaptateur par technologie.

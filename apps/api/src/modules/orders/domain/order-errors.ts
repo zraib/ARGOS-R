@@ -25,6 +25,17 @@ export class OrderValidationError extends OrderDomainError {
   }
 }
 
+/** L'état d'un bon tel qu'on le dit : un refus ne montre pas le code interne. */
+export const STATUS_WORDS: Record<OrderStatus, string> = {
+  requested: "demandé",
+  approved: "approuvé",
+  assigned: "assigné",
+  inprogress: "en cours",
+  done: "terminé",
+  verified: "vérifié",
+  cancelled: "annulé",
+};
+
 /** Transition de cycle de vie interdite par la politique du domaine. */
 export class OrderTransitionError extends OrderDomainError {
   constructor(
@@ -32,7 +43,7 @@ export class OrderTransitionError extends OrderDomainError {
     readonly to: OrderStatus,
     message?: string,
   ) {
-    super(message ?? `Transition interdite : « ${from} » → « ${to} ».`);
+    super(message ?? `Transition interdite : « ${STATUS_WORDS[from]} » → « ${STATUS_WORDS[to]} ».`);
   }
 }
 
