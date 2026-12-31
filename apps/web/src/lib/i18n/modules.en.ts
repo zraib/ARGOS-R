@@ -24,6 +24,7 @@ import { SANTE_EN } from "@/lib/i18n/areas/sante.en";
 import { CONDUITE_EN } from "@/lib/i18n/areas/conduite.en";
 import { MOYENS_EN } from "@/lib/i18n/areas/moyens.en";
 import { DISPOSITIF_EN } from "@/lib/i18n/areas/dispositif.en";
+import { DEMANDES_EN } from "@/lib/i18n/areas/demandes.en";
 import { CARTE_EN } from "@/lib/i18n/areas/carte.en";
 
 export const EN_MODULES: ModulesDict = {
@@ -467,4 +468,5 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   carte: CARTE_EN,
   moyens: MOYENS_EN,
   dispositif: DISPOSITIF_EN,
+  demandes: DEMANDES_EN,
 };

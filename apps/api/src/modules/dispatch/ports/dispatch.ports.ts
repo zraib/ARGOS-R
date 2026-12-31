@@ -2,6 +2,7 @@
 // IRIS — ports de la file du répartiteur : ce dont le cas d'usage a besoin du dehors
 // ============================================================================
 
+import type { CommandPosts, NeedLevel } from "@/modules/dispatch/domain/levels";
 import type { DispatchNeed, DispatchState, NeedSide } from "@/modules/dispatch/domain/needs";
 
 /** Où l'état est gardé (instantané en base ou en fichier). */
@@ -18,10 +19,13 @@ export interface DispatchDirectory {
 }
 export const DISPATCH_DIRECTORY = Symbol("DISPATCH_DIRECTORY");
 
-/** Ce que la file sait d'un incident : sa nature (pour les capacités attendues) et son point. */
+/** Ce que la file sait d'un incident : sa nature (pour les capacités attendues), son point, et les PC qui le conduisent. */
 export interface NeedIncident {
   type: string;
   point: [number, number];
+  posts: CommandPosts;
+  /** Ni clos ni archivé : une demande sans réponse n'alerte personne au-delà. */
+  open: boolean;
 }
 
 /** Les incidents de la station : un besoin n'appartient qu'à un incident qui existe. */
@@ -77,20 +81,27 @@ export interface DispatchEvents {
 }
 export const DISPATCH_EVENTS = Symbol("DISPATCH_EVENTS");
 
-/** La réponse à une demande : l'unité qui part, ou le motif du refus. */
-export type NeedAnswer = { outcome: "served"; unitName: string } | { outcome: "refused"; note: string };
+/** Ce que devient une demande : une unité part, elle est réglée autrement, refusée, ou transmise plus haut. */
+export type NeedAnswer =
+  | { outcome: "served"; unitName: string }
+  | { outcome: "settled" | "refused"; note: string }
+  | { outcome: "forwarded"; level: NeedLevel };
 
 /** Prévient les comptes concernés : une demande n'attend pas qu'on ouvre la file. */
 export interface DispatchNotices {
-  /** Une demande est inscrite : ceux qui la servent, sauf son auteur. */
-  requested(need: DispatchNeed): void;
-  /** Quelqu'un d'autre a répondu : l'auteur de la demande. */
-  answered(need: DispatchNeed, answer: NeedAnswer): void;
+  /** Une demande arrive à un niveau : la cellule qui la traite et son chef, sauf celui qui l'envoie. */
+  requested(need: DispatchNeed, sender: string): void;
+  /** Quelqu'un a répondu : `matricules`, l'auteur de la demande et ceux qui l'ont transmise. */
+  answered(need: DispatchNeed, answer: NeedAnswer, matricules: string[]): void;
+  /** Personne n'a répondu à temps : le niveau `above`, ou l'autorité du sommet (`null`). */
+  overdue(need: DispatchNeed, above: NeedLevel | null): void;
 }
 export const DISPATCH_NOTICES = Symbol("DISPATCH_NOTICES");
 
-/** L'heure du serveur. */
+/** L'heure du serveur, et sa cadence. */
 export interface DispatchClock {
   now(): Date;
+  /** Lance `fn` à chaque `ms` ; rend de quoi l'arrêter. */
+  every(ms: number, fn: () => void): () => void;
 }
 export const DISPATCH_CLOCK = Symbol("DISPATCH_CLOCK");

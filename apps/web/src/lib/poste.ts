@@ -21,7 +21,7 @@ export type PosteAct = "edit" | "sitrep" | "request";
 export const POSTE_TABS = { today: "jour", requests: "demandes", reports: "rendus" } as const;
 
 export type TodoKey =
-  | "sitrep_never" | "sitrep_late" | "request_refused"
+  | "sitrep_never" | "sitrep_late" | "request_refused" | "request_received"
   | "figures_never" | "figures_old" | "beds_full" | "icu_full" | "wards_full" | "transfers_waiting"
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
   | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap"
@@ -70,6 +70,11 @@ export function refusedTodos(requests: readonly { status: string; label: string;
   return requests
     .filter((r) => r.status === "cancelled" && r.history.some((e) => e.kind === "cancelled" && e.by !== r.by) && (hoursSince(r.updatedAt, now) ?? 99) <= REFUSED_HOURS)
     .map((r) => ({ key: "request_refused", signal: "warn", vars: { label: r.label }, tab: POSTE_TABS.requests }));
+}
+
+/** Ce qu'un hôpital de campagne attend de son hôpital de rattachement, le plus urgent d'abord (l'ordre du serveur). */
+export function receivedTodos(received: readonly { canAnswer: boolean; label: string; urgency: string }[]): Todo[] {
+  return received.filter((r) => r.canAnswer).map((r) => ({ key: "request_received", signal: r.urgency === "urgent" ? "crit" : "warn", vars: { label: r.label }, tab: POSTE_TABS.requests }));
 }
 
 // --- hôpital -----------------------------------------------------------------
@@ -208,9 +213,9 @@ export type RequestKey =
 /** Ce qu'une entité demande le plus souvent, et la nature du besoin dans la file de ceux qui répondent. */
 export const REQUEST_KIND: Record<RequestKey, QueueKind> = {
   evac_out: "evac", evac_in: "evac", places: "shelter",
-  medics: "logistics", oxygen: "logistics", blood: "logistics", power: "logistics", drugs: "logistics", water: "logistics", food: "logistics",
-  bedding: "logistics", sanitary: "logistics", body_transport: "logistics", body_bags: "logistics", cold_room: "logistics", forensic: "logistics",
-  fuel: "logistics", relief: "logistics", gear: "logistics", spares: "logistics", restock: "logistics", carrier: "logistics", other: "logistics",
+  medics: "medical", oxygen: "medical", blood: "medical", drugs: "medical", power: "logistics", water: "logistics", food: "logistics",
+  bedding: "logistics", sanitary: "logistics", body_transport: "logistics", body_bags: "logistics", cold_room: "logistics", forensic: "medical",
+  fuel: "logistics", relief: "unit", gear: "logistics", spares: "logistics", restock: "logistics", carrier: "logistics", other: "logistics",
 };
 
 export const REQUESTS_OF: Record<PosteKind, readonly RequestKey[]> = {

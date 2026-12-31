@@ -34,6 +34,10 @@ export interface DispatchSlice {
   serveNeed: (id: string, body: ServeNeedBody) => Promise<DispatchResult>;
   /** Annule un besoin qui attend, motif à l'appui. */
   cancelNeed: (id: string, reason: string) => Promise<DispatchResult>;
+  /** Transmet un besoin au niveau au-dessus (ADR 0045). */
+  forwardNeed: (id: string) => Promise<DispatchResult>;
+  /** Règle un besoin sans engager d'unité, et dit comment. */
+  settleNeed: (id: string, note: string) => Promise<DispatchResult>;
   /** Les demandes de l'entité dont le compte est responsable (ADR 0043) ; `null` tant qu'elles n'ont pas été lues. */
   myRequests: EntityRequests | null;
   /** Relit ces demandes — sans requête pour un compte qui n'est responsable de rien. */
@@ -42,6 +46,10 @@ export interface DispatchSlice {
   askRequest: (body: EntityRequestBody) => Promise<DispatchResult>;
   /** Retire une demande qui attend, motif à l'appui. */
   withdrawRequest: (id: string, reason: string) => Promise<DispatchResult>;
+  /** Un hôpital répond à la demande d'un de ses hôpitaux de campagne. */
+  forwardRequest: (id: string) => Promise<DispatchResult>;
+  settleRequest: (id: string, note: string) => Promise<DispatchResult>;
+  refuseRequest: (id: string, reason: string) => Promise<DispatchResult>;
 }
 
 function failure(status: number | undefined): DispatchFailure {
@@ -116,6 +124,9 @@ export const createDispatchSlice: StateCreator<ArgosState, [], [], DispatchSlice
     },
     askRequest: (body) => applyMine(() => api.askRequest(body)),
     withdrawRequest: (id, reason) => applyMine(() => api.withdrawRequest(id, reason)),
+    forwardRequest: (id) => applyMine(() => api.forwardRequest(id)),
+    settleRequest: (id, note) => applyMine(() => api.settleRequest(id, note)),
+    refuseRequest: (id, reason) => applyMine(() => api.refuseRequest(id, reason)),
     dispatchBoard: null,
     dispatchStatus: "idle",
     loadDispatch: () => {
@@ -167,6 +178,8 @@ export const createDispatchSlice: StateCreator<ArgosState, [], [], DispatchSlice
       }
       return r;
     },
+    forwardNeed: (id) => apply(() => api.forwardDispatchNeed(id)),
+    settleNeed: (id, note) => apply(() => api.settleDispatchNeed(id, note)),
     cancelNeed: (id, reason) => apply(() => api.cancelDispatchNeed(id, reason)),
   };
 };

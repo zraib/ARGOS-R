@@ -104,8 +104,8 @@ export interface PasswordResetNotice extends NoticeBase {
 }
 
 /**
- * On demande un moyen à ce compte : le PC opérationnel au chef du PC FAR (le
- * COIA est dans la boucle), le PC tactique au PC FAR ou au PC opérationnel.
+ * Une demande arrive à ce compte : au chef du PC où elle attend et à la cellule
+ * que sa nature désigne (ADR 0045) ; pour un concours, « le COIA est dans la boucle ».
  */
 export interface MeansRequestedNotice extends NoticeBase {
   kind: "means_requested";
@@ -119,15 +119,28 @@ export interface MeansRequestedNotice extends NoticeBase {
   byName: string;
 }
 
-/** La réponse à une demande de moyen, pour celui qui l'a faite. */
+/** Ce que devient une demande, pour celui qui l'a faite et ceux qui l'ont transmise. */
 export interface MeansAnsweredNotice extends NoticeBase {
   kind: "means_answered";
   needId: string;
   incidentId: string;
   label: string;
-  outcome: "served" | "refused";
-  /** L'unité qui part, ou le motif du refus. */
+  outcome: "served" | "settled" | "forwarded" | "refused";
+  /** L'unité qui part, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus. */
   detail: string;
+}
+
+/** Une demande est restée sans réponse passé son délai : le niveau au-dessus est alerté. */
+export interface MeansOverdueNotice extends NoticeBase {
+  kind: "means_overdue";
+  needId: string;
+  incidentId: string;
+  label: string;
+  urgency: string;
+  /** Où elle attend : `hospital`, `pct`, `far`, `coia` ou `pco`. */
+  level: string;
+  /** Le délai passé, en minutes. */
+  minutes: number;
 }
 
 /** Un pas du dispositif militaire ou de la clôture d'un incident (ADR 0042). */
@@ -170,7 +183,7 @@ export interface AlertLevelNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | CommandNotice | SignalNotice | AlertLevelNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | CommandNotice | SignalNotice | AlertLevelNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

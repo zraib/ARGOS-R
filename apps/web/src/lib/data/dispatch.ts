@@ -20,8 +20,10 @@ export type NeedEvent = DispatchNeed["history"][number];
 export type QueueKind = DispatchNeed["kind"];
 export type Urgency = DispatchNeed["urgency"];
 export type NeedStatus = DispatchNeed["status"];
+export type NeedLevel = DispatchNeed["level"];
+export type NeedCell = DispatchNeed["cell"];
 
-export const NEED_KINDS: readonly QueueKind[] = ["evac", "logistics", "shelter"];
+export const NEED_KINDS: readonly QueueKind[] = ["evac", "medical", "unit", "logistics", "shelter"];
 export const URGENCIES: readonly Urgency[] = ["urgent", "high", "medium"];
 
 /** Bornes du serveur (`NEED_LIMITS`). */
@@ -41,6 +43,13 @@ export interface QueueItem {
   /** Le côté qui demande, et celui qui répond. */
   from: Side;
   to: Side;
+  /** Où elle attend, et la cellule qui la traite (ADR 0045). */
+  level: NeedLevel;
+  cell: NeedCell;
+  /** Elle est à ce compte : il y répond, ou y affecte une unité. */
+  mine: boolean;
+  /** Le délai de réponse est passé : le niveau au-dessus est alerté. */
+  late: boolean;
   /** L'entité qui demande, par la voix de son responsable (ADR 0043) ; absente d'un besoin inscrit par la conduite. */
   entity?: string;
 }
@@ -51,10 +60,15 @@ interface IncidentRef {
   type: string;
 }
 
-/** La file du bureau, telle que le serveur la range : le plus urgent d'abord, puis le plus ancien. */
+/**
+ * La file du bureau : d'abord ce qui attend une réponse de ce compte, puis ce
+ * que d'autres niveaux tiennent ; dans chaque groupe, l'ordre du serveur (le
+ * plus urgent d'abord, puis le plus ancien).
+ */
 export function queueOf(needs: readonly DispatchNeed[], incidents: readonly IncidentRef[]): QueueItem[] {
-  return needs
-    .filter((n) => n.status === "open")
+  const open = needs.filter((n) => n.status === "open");
+  const mine = (n: DispatchNeed) => n.canAnswer || n.canServe;
+  return [...open.filter(mine), ...open.filter((n) => !mine(n))]
     .map((n) => ({
       id: n.id,
       kind: n.kind,
@@ -65,6 +79,10 @@ export function queueOf(needs: readonly DispatchNeed[], incidents: readonly Inci
       urgency: n.urgency,
       from: n.from,
       to: n.to,
+      level: n.level,
+      cell: n.cell,
+      mine: mine(n),
+      late: n.alertedAt !== null,
       ...(n.entity ? { entity: n.entity.name } : {}),
     }));
 }
@@ -90,17 +108,39 @@ export function lastReopen(need: DispatchNeed): NeedEvent | null {
   return null;
 }
 
-/** Une demande passe d'un côté à l'autre (du PC opérationnel au PC FAR, ou l'inverse). */
-export function crossesSides(n: { from?: Side; to?: Side }): boolean {
-  return n.from !== undefined && n.to !== undefined && n.from !== n.to;
+/** Les niveaux par où une demande est passée, le dernier étant celui où elle attend. */
+export function levelsOf(need: Pick<DispatchNeed, "history" | "level">): NeedLevel[] {
+  const passed = need.history.filter((e) => (e.kind === "created" || e.kind === "forwarded") && e.level).map((e) => e.level as NeedLevel);
+  return passed.at(-1) === need.level ? passed : [...passed, need.level];
+}
+
+/** Ce que devient une demande, dit à celui qui la suit : refusée par un autre, ou retirée par son auteur. */
+export type NeedOutcome = "open" | "served" | "settled" | "refused" | "withdrawn";
+export function outcomeOf(need: Pick<DispatchNeed, "status" | "history" | "by">): NeedOutcome {
+  if (need.status !== "cancelled") return need.status;
+  return need.history.some((e) => e.kind === "cancelled" && e.by !== need.by) ? "refused" : "withdrawn";
+}
+
+/** Qui IRIS a alerté, faute de réponse : le niveau au-dessus, ou l'État-major général au-dessus du sommet. */
+export function alertedWho(need: Pick<DispatchNeed, "history" | "level" | "alertedAt">): NeedLevel | "top" | null {
+  if (!need.alertedAt) return null;
+  const level = need.history.filter((e) => e.kind === "alerted").at(-1)?.level;
+  return !level || level === need.level ? "top" : level;
 }
 
 /**
- * Ce compte peut-il retirer ou refuser ce besoin ? Le sien toujours ; celui
- * d'un autre avec le droit de modifier la file, s'il vient de son côté ou lui
- * est adressé (la règle du serveur).
+ * Le premier niveau d'une demande qu'on s'apprête à faire : la règle du
+ * serveur (`domain/levels.ts`), pour dire à qui elle ira avant de l'envoyer.
  */
-export function mayAnswer(n: { by: string; from: Side; to: Side }, me: { matricule?: string; side: Side; canEdit: boolean }): boolean {
-  if (n.by === me.matricule) return true;
-  return me.canEdit && (n.from === me.side || n.to === me.side);
+export function firstLevel(
+  asker: "entity" | "command",
+  to: Side,
+  incident: { command?: { far?: { ended?: unknown }; tactical?: readonly unknown[] } } | undefined,
+  attached = false,
+): NeedLevel {
+  if (attached) return "hospital";
+  if (to === "civil") return "pco";
+  const far = !!incident?.command?.far && !incident.command.far.ended;
+  if (asker === "entity" && far && (incident?.command?.tactical?.length ?? 0) > 0) return "pct";
+  return far ? "far" : "coia";
 }

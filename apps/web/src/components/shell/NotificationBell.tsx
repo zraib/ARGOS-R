@@ -43,6 +43,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   command: { icon: UI_ICONS.shield, urgent: false },
   means_requested: { icon: NAV_ICONS.dispatch, urgent: false },
   means_answered: { icon: NAV_ICONS.dispatch, urgent: false },
+  means_overdue: { icon: UI_ICONS.clock, urgent: true },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
 };
 
@@ -106,12 +107,13 @@ export function NotificationBell() {
       router.push(HREF.users);
       return;
     }
-    if (n.kind === "means_answered" && isResponsibleRole(role)) {
-      // La réponse à SA demande : elle se lit sur son poste, pas dans la file des PC.
+    const need = n.kind === "means_requested" || n.kind === "means_answered" || n.kind === "means_overdue";
+    if (need && isResponsibleRole(role)) {
+      // Sa demande, ou celle d'un de ses hôpitaux de campagne : elle se lit sur son poste, pas dans la file des PC.
       router.push(`${HREF.myresp}?volet=${POSTE_TABS.requests}`);
       return;
     }
-    if (n.kind === "means_requested" || n.kind === "means_answered") {
+    if (n.kind === "means_requested" || n.kind === "means_answered" || n.kind === "means_overdue") {
       router.push(needHref(n.needId));
       return;
     }
@@ -150,6 +152,7 @@ export function NotificationBell() {
     password_reset_requested: t.notif_reset_open,
     means_requested: avis.open,
     means_answered: avis.open,
+    means_overdue: avis.open,
     command: dispositif.open_incident,
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,

@@ -190,8 +190,8 @@ describe("Moyens militaires — ce qu'un compte civil lit, demande et engage", (
     const need = (res.body.needs as { id: string; label: string; from: string; to: string }[]).find((n) => n.label === "Sauvetage lourd à Ijoukak")!;
     expect(need).toMatchObject({ from: "civil", to: "military" });
     const [warned, notice] = pushed.mock.calls[0];
-    expect(warned).toEqual(expect.arrayContaining(["t.mansouri", "b.haddad", "a.berrami"]));
-    expect(warned).not.toContain("o.chraibi");
+    // Une évacuation : le chef du PC FAR et la cellule du Soutien médical, avec le COIA dans la boucle.
+    expect([...warned].sort()).toEqual(["a.berrami", "f.alaoui", "t.mansouri"]);
     expect(notice).toMatchObject({ kind: "means_requested", needId: need.id, from: "civil" });
 
     // Le PC opérationnel ne se sert pas lui-même d'une unité militaire : pour lui, elle n'existe pas.

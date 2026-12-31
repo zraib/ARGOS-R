@@ -7,27 +7,30 @@
 // de quoi tenir un abri. Il appartient à UN incident, porte une urgence et un
 // point où le servir (par défaut, celui de l'incident).
 //
-// Il vit peu de temps et finit d'une de deux façons :
+// Il attend à un NIVEAU (`levels.ts`), qui le règle ou le transmet, et finit
+// d'une de trois façons :
 // - servi : une unité est engagée pour lui (un ordre part vers elle) ;
-// - annulé : la conduite le retire de la file, motif à l'appui (doublon, besoin
-//   couvert autrement, devenu sans objet).
+// - réglé : le niveau y répond avec ce qu'il a, et dit comment ;
+// - annulé : son auteur le retire, ou le niveau le refuse, motif à l'appui.
 //
 // Un besoin servi n'est pas figé : si l'ordre qui le sert tombe (l'unité le
 // refuse, son émetteur la relève), le besoin revient dans la file. Sinon il
 // resterait « servi » par une unité qui n'y va pas.
 // ============================================================================
 
-/** Nature du besoin : logistique, évacuation sanitaire, abris. */
-export type NeedKind = "logistics" | "evac" | "shelter";
-export const NEED_KINDS: readonly NeedKind[] = ["logistics", "evac", "shelter"];
+import { NEED_LEVELS, alertAt, type NeedLevel } from "@/modules/dispatch/domain/levels";
+
+/** Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite. */
+export type NeedKind = "logistics" | "evac" | "medical" | "unit" | "shelter";
+export const NEED_KINDS: readonly NeedKind[] = ["logistics", "evac", "medical", "unit", "shelter"];
 
 /** Urgence, de la plus forte à la plus faible. */
 export type NeedUrgency = "urgent" | "high" | "medium";
 export const NEED_URGENCIES: readonly NeedUrgency[] = ["urgent", "high", "medium"];
 
-/** Où en est le besoin : dans la file, servi, annulé. */
-export type NeedStatus = "open" | "served" | "cancelled";
-export const NEED_STATUSES: readonly NeedStatus[] = ["open", "served", "cancelled"];
+/** Où en est le besoin : dans la file, servi par une unité, réglé sans unité, annulé. */
+export type NeedStatus = "open" | "served" | "settled" | "cancelled";
+export const NEED_STATUSES: readonly NeedStatus[] = ["open", "served", "settled", "cancelled"];
 
 /** Pourquoi un besoin servi revient dans la file : l'ordre a été refusé, ou annulé. */
 export type NeedReopenCause = "declined" | "cancelled";
@@ -54,8 +57,8 @@ export interface NeedAssignment {
 }
 
 /** Nature d'un geste de l'historique. */
-export type NeedEventKind = "created" | "served" | "cancelled" | "reopened";
-export const NEED_EVENT_KINDS: readonly NeedEventKind[] = ["created", "served", "cancelled", "reopened"];
+export type NeedEventKind = "created" | "forwarded" | "alerted" | "served" | "settled" | "cancelled" | "reopened";
+export const NEED_EVENT_KINDS: readonly NeedEventKind[] = ["created", "forwarded", "alerted", "served", "settled", "cancelled", "reopened"];
 
 /** Un geste sur le besoin. */
 export interface NeedEvent {
@@ -70,7 +73,9 @@ export interface NeedEvent {
   missionId?: string;
   /** Pourquoi le besoin est revenu dans la file. */
   cause?: NeedReopenCause;
-  /** Motif : de l'engagement, de l'annulation, ou du refus de l'unité. */
+  /** À qui la demande est transmise, ou qui IRIS alerte ; à la création, le premier niveau. */
+  level?: NeedLevel;
+  /** Motif : de l'engagement, du règlement, de l'annulation, ou du refus de l'unité. */
   note?: string;
 }
 
@@ -93,14 +98,30 @@ export interface NeedEntity {
   name: string;
 }
 
+/** L'hôpital de rattachement qui répond d'abord aux demandes de son hôpital de campagne. */
+export interface NeedHospital {
+  id: string;
+  name: string;
+}
+
 /** Un besoin de la file. */
 export interface DispatchNeed {
   /** « REQ-<n> », attribué par le serveur. */
   id: string;
   /** Le côté qui demande. */
   from: NeedSide;
-  /** Le côté à qui l'on demande : c'est lui qui sert, ou refuse avec un motif. */
+  /** Le côté du niveau où elle attend : c'est lui qui sert, ou refuse avec un motif. */
   to: NeedSide;
+  /** Le niveau où elle attend, ou celui qui y a répondu. */
+  level: NeedLevel;
+  /** Depuis quand elle attend à ce niveau (ISO 8601). */
+  since: string;
+  /** Quand IRIS a alerté le niveau au-dessus, faute de réponse ; `null` sinon. */
+  alertedAt: string | null;
+  /** Le PC qui l'a inscrite ; absent pour la demande d'une entité. */
+  origin?: NeedLevel;
+  /** L'hôpital de rattachement par où elle passe, pour un hôpital de campagne. */
+  hospital?: NeedHospital;
   /** L'entité qui demande, quand c'est son responsable qui l'inscrit ; absente pour un besoin de la conduite. */
   entity?: NeedEntity;
   kind: NeedKind;
@@ -115,6 +136,8 @@ export interface DispatchNeed {
   served: NeedAssignment | null;
   /** Motif de l'annulation ; vide tant que le besoin n'est pas annulé. */
   cancelNote: string;
+  /** Comment le besoin a été réglé sans unité ; vide sinon. */
+  settleNote: string;
   /** Création (ISO 8601) et auteur. */
   createdAt: string;
   by: string;
@@ -141,8 +164,16 @@ export interface NewNeedInput {
   label: unknown;
   incidentId: unknown;
   target?: unknown;
-  /** À qui l'on demande ; par défaut, aux militaires. */
-  to?: unknown;
+}
+
+/** Le chemin que le cas d'usage a trouvé pour un besoin : d'où il part, où il arrive. */
+export interface NeedRoute {
+  from: NeedSide;
+  to: NeedSide;
+  level: NeedLevel;
+  origin?: NeedLevel;
+  entity?: NeedEntity;
+  hospital?: NeedHospital;
 }
 
 /** L'unité engagée et l'ordre émis vers elle. */
@@ -193,7 +224,8 @@ function urgencyOf(input: unknown): NeedUrgency {
   return input as NeedUrgency;
 }
 
-function sideOf(input: unknown): NeedSide {
+/** À qui l'on demande ; par défaut, aux militaires. */
+export function askedSide(input: unknown): NeedSide {
   if (input === undefined || input === null) return "military";
   if (!NEED_SIDES.includes(input as NeedSide)) throw new NeedValidationError(`Destinataire attendu : ${NEED_SIDES.join(", ")}.`);
   return input as NeedSide;
@@ -261,7 +293,8 @@ export function createNeed(
   state: DispatchState,
   input: NewNeedInput,
   incidentPoint: [number, number],
-  actor: NeedActor & { side: NeedSide; entity?: NeedEntity },
+  route: NeedRoute,
+  actor: NeedActor,
   at: string,
   id: string,
 ): DispatchState {
@@ -274,9 +307,14 @@ export function createNeed(
   if (state.needs.length >= NEED_LIMITS.needs) throw new NeedStateError(`La station tient ${NEED_LIMITS.needs} besoins au plus.`);
   const need: DispatchNeed = {
     id,
-    from: actor.side,
-    to: sideOf(input.to),
-    ...(actor.entity ? { entity: { ...actor.entity } } : {}),
+    from: route.from,
+    to: route.to,
+    level: route.level,
+    since: at,
+    alertedAt: null,
+    ...(route.origin ? { origin: route.origin } : {}),
+    ...(route.hospital ? { hospital: { ...route.hospital } } : {}),
+    ...(route.entity ? { entity: { ...route.entity } } : {}),
     kind,
     urgency,
     label,
@@ -285,11 +323,12 @@ export function createNeed(
     status: "open",
     served: null,
     cancelNote: "",
+    settleNote: "",
     createdAt: at,
     by: actor.username,
     byName: actor.name,
     updatedAt: at,
-    history: [{ kind: "created", at, by: actor.username, byName: actor.name }],
+    history: [{ kind: "created", at, by: actor.username, byName: actor.name, level: route.level }],
   };
   return { ...state, needs: [...state.needs, need] };
 }
@@ -301,8 +340,37 @@ export function createNeed(
 export function assertOpen(state: DispatchState, id: string): DispatchNeed {
   const need = state.needs[find(state, id)];
   if (need.status === "served") throw new NeedStateError(`Le besoin ${id} est déjà servi par ${need.served?.unitName || need.served?.unitId || "une unité"}.`);
+  if (need.status === "settled") throw new NeedStateError(`Le besoin ${id} est déjà réglé.`);
   if (need.status === "cancelled") throw new NeedStateError(`Le besoin ${id} est annulé.`);
   return need;
+}
+
+/** Le niveau transmet au niveau au-dessus : le délai de réponse repart de zéro. */
+export function forwardNeed(state: DispatchState, id: string, to: { level: NeedLevel; side: NeedSide }, note: unknown, actor: NeedActor, at: string): DispatchState {
+  const need = assertOpen(state, id);
+  const said = clean(note).slice(0, NEED_LIMITS.noteChars);
+  const event: NeedEvent = { kind: "forwarded", at, by: actor.username, byName: actor.name, level: to.level, ...(said ? { note: said } : {}) };
+  return replaceAt(state, find(state, id), { ...need, level: to.level, to: to.side, since: at, alertedAt: null, updatedAt: at, history: withEvent(need.history, event) });
+}
+
+/** Le niveau y répond avec ce qu'il a, sans engager d'unité : il dit comment. */
+export function settleNeed(state: DispatchState, id: string, note: unknown, level: NeedLevel, actor: NeedActor, at: string): DispatchState {
+  const need = assertOpen(state, id);
+  const said = reasonOf(note, "Ce qui a été fait");
+  const event: NeedEvent = { kind: "settled", at, by: actor.username, byName: actor.name, level, note: said };
+  return replaceAt(state, find(state, id), { ...need, status: "settled", settleNote: said, updatedAt: at, history: withEvent(need.history, event) });
+}
+
+/** Les besoins dont le délai de réponse est passé, et pour lesquels personne n'a encore été alerté. */
+export function overdueNeeds(state: DispatchState, now: string): DispatchNeed[] {
+  return state.needs.filter((n) => n.status === "open" && n.alertedAt === null && alertAt(n) <= now);
+}
+
+/** IRIS alerte le niveau au-dessus : le besoin reste où il est, et on ne l'alerte qu'une fois par niveau. */
+export function alertNeed(state: DispatchState, id: string, level: NeedLevel, actor: NeedActor, at: string): DispatchState {
+  const need = assertOpen(state, id);
+  const event: NeedEvent = { kind: "alerted", at, by: actor.username, byName: actor.name, level };
+  return replaceAt(state, find(state, id), { ...need, alertedAt: at, history: withEvent(need.history, event) });
 }
 
 /** Le besoin est servi : une unité est engagée, l'ordre est parti. */
@@ -322,6 +390,7 @@ export function cancelNeed(state: DispatchState, id: string, note: unknown, acto
   if (need.status === "served") {
     throw new NeedStateError(`Le besoin ${id} est servi par ${need.served?.unitName || need.served?.unitId || "une unité"} : relevez-la d'abord.`);
   }
+  if (need.status === "settled") throw new NeedStateError(`Le besoin ${id} est déjà réglé.`);
   if (need.status === "cancelled") throw new NeedStateError(`Le besoin ${id} est déjà annulé.`);
   const reason = reasonOf(note, "Motif de l'annulation");
   const event: NeedEvent = { kind: "cancelled", at, by: actor.username, byName: actor.name, note: reason };
@@ -355,7 +424,7 @@ export function reopenNeed(
     cause,
     ...(reason ? { note: reason } : {}),
   };
-  return replaceAt(state, index, { ...need, status: "open", served: null, updatedAt: at, history: withEvent(need.history, event) });
+  return replaceAt(state, index, { ...need, status: "open", served: null, since: at, alertedAt: null, updatedAt: at, history: withEvent(need.history, event) });
 }
 
 /** Retire les besoins d'un incident supprimé ; rend le nombre retiré. */
@@ -392,6 +461,7 @@ export function restoreDispatchState(raw: unknown): DispatchState {
   if (!raw || typeof raw !== "object") return base;
   const r = raw as Partial<DispatchState>;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const level = (v: unknown): NeedLevel | undefined => (NEED_LEVELS.includes(v as NeedLevel) ? (v as NeedLevel) : undefined);
   const event = (v: unknown): NeedEvent | null => {
     if (!v || typeof v !== "object") return null;
     const e = v as Partial<NeedEvent>;
@@ -404,6 +474,7 @@ export function restoreDispatchState(raw: unknown): DispatchState {
       ...(str(e.unitId) ? { unitId: str(e.unitId) } : {}),
       ...(str(e.missionId) ? { missionId: str(e.missionId) } : {}),
       ...(NEED_REOPEN_CAUSES.includes(e.cause as NeedReopenCause) ? { cause: e.cause } : {}),
+      ...(level(e.level) ? { level: level(e.level) } : {}),
       ...(str(e.note) ? { note: str(e.note) } : {}),
     };
   };
@@ -431,12 +502,22 @@ export function restoreDispatchState(raw: unknown): DispatchState {
       .filter((e): e is NeedEvent => e !== null)
       .slice(-NEED_LIMITS.history);
     const asker = entity(n.entity);
+    const to: NeedSide = NEED_SIDES.includes(n.to as NeedSide) ? (n.to as NeedSide) : "military";
+    const h = n.hospital && typeof n.hospital === "object" && str(n.hospital.id) ? { id: str(n.hospital.id), name: str(n.hospital.name) || str(n.hospital.id) } : undefined;
+    // Un besoin d'avant les niveaux attend au PC qui servait déjà son côté ; un hôpital inconnu ne répond de rien.
+    const at = level(n.level);
+    const waits = at && (at !== "hospital" || h) ? at : to === "civil" ? "pco" : "far";
     seen.add(n.id);
     needs.push({
       id: n.id,
       // Un besoin inscrit avant que son côté soit noté est militaire, de part et d'autre : il se tait pour les civils.
       from: NEED_SIDES.includes(n.from as NeedSide) ? (n.from as NeedSide) : "military",
-      to: NEED_SIDES.includes(n.to as NeedSide) ? (n.to as NeedSide) : "military",
+      to,
+      level: waits,
+      since: str(n.since) || n.updatedAt,
+      alertedAt: str(n.alertedAt) || null,
+      ...(level(n.origin) ? { origin: level(n.origin) } : {}),
+      ...(h ? { hospital: h } : {}),
       ...(asker ? { entity: asker } : {}),
       kind: n.kind as NeedKind,
       urgency: n.urgency as NeedUrgency,
@@ -446,6 +527,7 @@ export function restoreDispatchState(raw: unknown): DispatchState {
       status,
       served,
       cancelNote: status === "cancelled" ? str(n.cancelNote) : "",
+      settleNote: status === "settled" ? str(n.settleNote) : "",
       createdAt: n.createdAt,
       by: str(n.by),
       byName: str(n.byName),

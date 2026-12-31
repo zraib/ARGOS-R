@@ -20,7 +20,7 @@ const serveur = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({ api: serveur }));
 
-import { closedNeeds, createdNeedId, crossesSides, lastReopen, mayAnswer, queueOf, type DispatchBoardView, type DispatchNeed } from "@/lib/data/dispatch";
+import { closedNeeds, createdNeedId, lastReopen, alertedWho, firstLevel, levelsOf, outcomeOf, queueOf, type DispatchBoardView, type DispatchNeed } from "@/lib/data/dispatch";
 import { createDispatchSlice, type DispatchSlice } from "@/lib/store/slices/dispatch";
 import type { Permissions } from "@/lib/permissions";
 
@@ -37,11 +37,21 @@ function besoin(over: Partial<DispatchNeed> = {}): DispatchNeed {
     status: "open",
     served: null,
     cancelNote: "",
+    settleNote: "",
+    level: "far",
+    since: "2026-12-15T08:00:00.000Z",
+    alertedAt: null,
+    alertAt: "2026-12-15T08:15:00.000Z",
+    cell: "medical",
+    canAnswer: true,
+    canWithdraw: false,
+    canServe: true,
+    forwardTo: "coia",
     createdAt: "2026-12-15T08:00:00.000Z",
     by: "y.tazi",
     byName: "Cne. Y. Tazi",
     updatedAt: "2026-12-15T08:00:00.000Z",
-    history: [{ kind: "created", at: "2026-12-15T08:00:00.000Z", by: "y.tazi", byName: "Cne. Y. Tazi" }],
+    history: [{ kind: "created", at: "2026-12-15T08:00:00.000Z", by: "y.tazi", byName: "Cne. Y. Tazi", level: "pct" }],
     incidentType: "earthquake",
     ...over,
   };
@@ -153,18 +163,41 @@ describe("file du répartiteur — tranche du magasin", () => {
   });
 });
 
-describe("d'un côté à l'autre", () => {
-  it("la file garde qui demande et à qui", () => {
-    const [need] = queueOf([besoin({ from: "civil", to: "military" })], []);
-    expect(crossesSides(need)).toBe(true);
-    expect(crossesSides({ from: "civil", to: "civil" })).toBe(false);
+describe("le parcours d'une demande (ADR 0045)", () => {
+  const at = "2026-12-15T09:00:00.000Z";
+  const geste = (kind: DispatchNeed["history"][number]["kind"], level?: DispatchNeed["level"], by = "t.mansouri") => ({ kind, at, by, byName: "", ...(level ? { level } : {}) });
+
+  it("les niveaux passés, le dernier étant celui où elle attend", () => {
+    const n = besoin({ history: [...besoin().history, geste("forwarded", "far"), geste("alerted", "coia")] });
+    expect(levelsOf(n)).toEqual(["pct", "far"]);
+    // Une demande d'avant les niveaux n'a que celui du moment.
+    expect(levelsOf(besoin({ history: [geste("created")] }))).toEqual(["far"]);
   });
 
-  it("on retire le sien ; on refuse celui d'un autre s'il vient de son côté ou lui est adressé", () => {
-    const pco = { matricule: "a.naciri", side: "civil" as const, canEdit: true };
-    expect(mayAnswer(besoin({ by: "a.naciri", from: "civil", to: "military" }), { ...pco, canEdit: false })).toBe(true);
-    expect(mayAnswer(besoin({ from: "military", to: "civil" }), pco)).toBe(true);
-    expect(mayAnswer(besoin({ from: "military", to: "military" }), pco)).toBe(false);
-    expect(mayAnswer(besoin({ from: "military", to: "civil" }), { ...pco, canEdit: false })).toBe(false);
+  it("qui est alerté faute de réponse : le niveau au-dessus, l'État-major général au-dessus du sommet", () => {
+    expect(alertedWho(besoin())).toBeNull();
+    expect(alertedWho(besoin({ alertedAt: at, history: [geste("alerted", "coia")] }))).toBe("coia");
+    expect(alertedWho(besoin({ level: "coia", alertedAt: at, history: [geste("alerted", "coia")] }))).toBe("top");
+  });
+
+  it("refusée par un autre, ou retirée par son auteur", () => {
+    expect(outcomeOf(besoin({ status: "cancelled", history: [geste("cancelled")] }))).toBe("refused");
+    expect(outcomeOf(besoin({ status: "cancelled", history: [geste("cancelled", undefined, "y.tazi")] }))).toBe("withdrawn");
+    expect(outcomeOf(besoin({ status: "settled" }))).toBe("settled");
+  });
+
+  it("à qui ira une demande, dit avant de l'envoyer", () => {
+    const complet = { command: { far: {}, tactical: [{}] } };
+    expect(firstLevel("entity", "military", complet)).toBe("pct");
+    expect(firstLevel("entity", "military", { command: { far: {} } })).toBe("far");
+    expect(firstLevel("command", "military", complet)).toBe("far");
+    expect(firstLevel("command", "military", { command: { far: { ended: {} }, tactical: [{}] } })).toBe("coia");
+    expect(firstLevel("entity", "civil", complet)).toBe("pco");
+    expect(firstLevel("entity", "military", complet, true)).toBe("hospital");
+  });
+
+  it("la file met d'abord ce qui attend une réponse de ce compte", () => {
+    const ailleurs = besoin({ id: "REQ-9", canAnswer: false, canServe: false, alertedAt: at });
+    expect(queueOf([ailleurs, besoin()], INCIDENTS).map((q) => [q.id, q.mine, q.late])).toEqual([["REQ-1", true, false], ["REQ-9", false, true]]);
   });
 });

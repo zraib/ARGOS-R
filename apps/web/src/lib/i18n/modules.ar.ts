@@ -24,6 +24,7 @@ import { SANTE_AR } from "@/lib/i18n/areas/sante.ar";
 import { CONDUITE_AR } from "@/lib/i18n/areas/conduite.ar";
 import { MOYENS_AR } from "@/lib/i18n/areas/moyens.ar";
 import { DISPOSITIF_AR } from "@/lib/i18n/areas/dispositif.ar";
+import { DEMANDES_AR } from "@/lib/i18n/areas/demandes.ar";
 import { CARTE_AR } from "@/lib/i18n/areas/carte.ar";
 
 export const AR_MODULES: ModulesDict = {
@@ -467,4 +468,5 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   carte: CARTE_AR,
   moyens: MOYENS_AR,
   dispositif: DISPOSITIF_AR,
+  demandes: DEMANDES_AR,
 };

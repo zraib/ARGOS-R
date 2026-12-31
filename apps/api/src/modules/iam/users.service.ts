@@ -1055,6 +1055,11 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     return this.users.filter((u) => !u.disabled && u.roles.includes(role));
   }
 
+  /** Matricules des comptes actifs qui répondent de cette entité. */
+  holdersOf(kind: ResponsibilityKind, id: string): string[] {
+    return this.users.filter((u) => !u.disabled && u.assignments?.[kind] === id && u.roles.some((r) => ROLE_RESPONSIBILITY[r] === kind)).map((u) => u.matricule);
+  }
+
   /** Comptes actifs tenant l'un de ces rôles SUR cette région — les autorités à prévenir. */
   listByRegion(region: string, roles: readonly Role[]): ManagedUser[] {
     return this.users.filter((u) => !u.disabled && u.assignments?.region === region && u.roles.some((r) => roles.includes(r)));

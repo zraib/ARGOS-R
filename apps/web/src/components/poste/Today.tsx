@@ -22,7 +22,7 @@ import { SIGNAL_FILL, SIGNAL_HALO, SIGNAL_TEXT } from "@/components/console";
 import { OrdersInbox } from "@/components/missions/OrdersInbox";
 import { SignalButton } from "@/components/command/SignalButton";
 import { usePoste } from "@/components/poste/PosteContext";
-import { POSTE_TABS, refusedTodos, sitrepTodos, sortTodos, type PosteAct, type Todo } from "@/lib/poste";
+import { POSTE_TABS, receivedTodos, refusedTodos, sitrepTodos, sortTodos, type PosteAct, type Todo } from "@/lib/poste";
 import type { Sitrep } from "@/lib/sitreps";
 
 export function Today({
@@ -47,7 +47,7 @@ export function Today({
   const requests = useArgos((s) => s.myRequests);
   const late = reportable ? missing.find((x) => x.entityKind === poste?.kind && x.entityId === poste.entityId) : undefined;
   const all = useMemo(
-    () => sortTodos([...sitrepTodos(late), ...todos, ...refusedTodos(requests?.requests ?? [], Date.now())]),
+    () => sortTodos([...sitrepTodos(late), ...todos, ...refusedTodos(requests?.requests ?? [], Date.now()), ...receivedTodos(requests?.received ?? [])]),
     [late, todos, requests],
   );
 
@@ -161,7 +161,7 @@ function Ask({ onAsk, onOpen }: { onAsk: () => void; onOpen: () => void }) {
         </button>
       }
     >
-      {mine && <p>{p.ask_hint[mine.to]}</p>}
+      {mine && <p>{mine.hospital ? tpl(p.ask_hint_hospital, { name: mine.hospital.name }) : p.ask_hint[mine.to]}</p>}
       {pending > 0 ? (
         <button type="button" className="cible-tactile font-semibold text-accent hover:underline" onClick={onOpen}>
           {tpl(p.ask_pending, { n: n(pending) })}

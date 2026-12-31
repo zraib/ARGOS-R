@@ -3720,7 +3720,7 @@ export interface paths {
         put?: never;
         /**
          * Inscrire un besoin dans la file, pour un incident visible — 404 si l'incident est inconnu ou hors de portée
-         * @description `to` dit à qui l'on demande. Une demande aux militaires prévient le chef du PC FAR de l'incident et le COIA ; une demande au PC opérationnel, sa cellule opérations et sa cellule logistique.
+         * @description `to` dit à qui l'on demande. La demande arrive au PC qui affecte (PC FAR, ou COIA tant qu'aucun n'est activé ; PC opérationnel) et prévient son chef et la cellule que sa nature désigne. Sans réponse après 15 minutes (urgent) ou 60, IRIS alerte le niveau au-dessus.
          */
         post: operations["DispatchController_create"];
         delete?: never;
@@ -3749,6 +3749,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dispatch/needs/{id}/forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transmettre un besoin au niveau au-dessus : PC tactique, PC FAR, COIA ; le PC opérationnel en fait une demande de concours */
+        post: operations["DispatchController_forward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/needs/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Régler un besoin sans engager d'unité, et dire ce qui a été fait — réservé au niveau où il attend, ou à un niveau au-dessus */
+        post: operations["DispatchController_settle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dispatch/needs/{id}/cancel": {
         parameters: {
             query?: never;
@@ -3760,7 +3794,7 @@ export interface paths {
         put?: never;
         /**
          * Annuler un besoin qui attend, motif à l'appui — 409 s'il est servi (relever l'unité d'abord) ou déjà annulé
-         * @description Celui qui l'a inscrit retire le sien ; `dispatch:update` retire ceux des autres, et refuse une demande adressée à son côté : l'auteur est prévenu du motif.
+         * @description Celui qui l'a inscrit, ou son PC, retire le sien ; le niveau où il attend le refuse : l'auteur est prévenu du motif.
          */
         post: operations["DispatchController_cancel"];
         delete?: never;
@@ -3781,7 +3815,7 @@ export interface paths {
         put?: never;
         /**
          * Demander un moyen au nom de son entité, pour un incident visible
-         * @description Une entité militaire s'adresse au PC FAR (le COIA est prévenu), une entité civile au PC opérationnel : le serveur le sait, l'écran ne le demande pas. La demande entre dans la file, au point où se trouve l'entité. 404 si l'incident est inconnu ou hors de portée.
+         * @description Un hôpital de campagne s'adresse à son hôpital de rattachement, une entité militaire au PC tactique (au PC FAR, puis au COIA, s'il n'y en a pas), une entité civile au PC opérationnel : le serveur le sait, l'écran ne le demande pas. La demande entre dans la file, au point où se trouve l'entité. 404 si l'incident est inconnu ou hors de portée.
          */
         post: operations["RequestsController_ask"];
         delete?: never;
@@ -3801,6 +3835,57 @@ export interface paths {
         put?: never;
         /** Retirer une demande de son entité qui attend encore, motif à l'appui — 409 si elle a déjà reçu une réponse */
         post: operations["RequestsController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/requests/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hôpital de rattachement : régler la demande d'un de ses hôpitaux de campagne, et dire comment */
+        post: operations["RequestsController_settle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/requests/{id}/forward": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hôpital de rattachement : transmettre la demande au PC qui conduit l'incident */
+        post: operations["RequestsController_forward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dispatch/requests/{id}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hôpital de rattachement : refuser la demande d'un de ses hôpitaux de campagne, motif à l'appui */
+        post: operations["RequestsController_refuse"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5830,10 +5915,10 @@ export interface components {
         };
         NewNeedDto: {
             /**
-             * @description Nature du besoin : logistique, évacuation sanitaire, abris.
+             * @description Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite.
              * @enum {string}
              */
-            kind: "logistics" | "evac" | "shelter";
+            kind: "logistics" | "evac" | "medical" | "unit" | "shelter";
             /**
              * @description Urgence, de la plus forte à la plus faible.
              * @enum {string}
@@ -5849,7 +5934,7 @@ export interface components {
                 number
             ];
             /**
-             * @description À qui l'on demande : au PC FAR et au COIA (military), ou au PC opérationnel (civil).
+             * @description À qui l'on demande : au PC FAR, ou au COIA tant qu'aucun PC FAR n'est activé (military) ; au PC opérationnel (civil).
              * @default military
              * @enum {string}
              */
@@ -5863,16 +5948,24 @@ export interface components {
             /** @description Délai d'arrivée annoncé, en minutes entières. */
             etaMin?: number;
         };
+        ForwardNeedDto: {
+            /** @description Ce qu'on ajoute pour le niveau au-dessus. */
+            note?: string;
+        };
+        SettleNeedDto: {
+            /** @description Ce qui a été fait pour répondre au besoin, sans engager d'unité. */
+            note: string;
+        };
         CancelNeedDto: {
             /** @description Pourquoi le besoin quitte la file (doublon, couvert autrement, sans objet). */
             reason: string;
         };
         EntityRequestDto: {
             /**
-             * @description Nature du besoin : logistique, évacuation sanitaire, abris.
+             * @description Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite.
              * @enum {string}
              */
-            kind: "logistics" | "evac" | "shelter";
+            kind: "logistics" | "evac" | "medical" | "unit" | "shelter";
             /**
              * @description Urgence, de la plus forte à la plus faible.
              * @enum {string}
@@ -7044,7 +7137,7 @@ export interface components {
             needs: components["schemas"]["NeedView"][];
             /** @description Le compte peut inscrire un besoin (`dispatch:create`). */
             canCreate: boolean;
-            /** @description Le compte peut annuler tout besoin qu'il voit (`dispatch:update`) ; à défaut, seulement les siens. */
+            /** @description Le compte répond aux besoins de son niveau (`dispatch:update`) ; chaque besoin dit lesquels. */
             canEdit: boolean;
             /** @description Le compte peut servir un besoin, c'est-à-dire affecter une unité à l'incident (`unit_assignments:create`). */
             canEngage: boolean;
@@ -7122,8 +7215,11 @@ export interface components {
         EntityRequestsView: {
             entity: components["schemas"]["NeedEntity"];
             to: components["schemas"]["NeedSide"];
+            hospital?: components["schemas"]["NeedHospital"];
             /** @description Ses demandes : celles qui attendent d'abord, puis les réponses, la plus récente en tête. */
             requests: components["schemas"]["NeedView"][];
+            /** @description Pour un hôpital : les demandes reçues de ses hôpitaux de campagne, dans le même ordre. */
+            received: components["schemas"]["NeedView"][];
         };
         /** @enum {string} */
         EquipCondition: "ok" | "oos" | "repair";
@@ -7983,7 +8079,7 @@ export interface components {
             /** @description Demande de réinitialisation en attente — l'écran d'administration la signale. */
             resetRequestedAt: string | null;
         };
-        /** @description La réponse à une demande de moyen, pour celui qui l'a faite. */
+        /** @description Ce que devient une demande, pour celui qui l'a faite et ceux qui l'ont transmise. */
         MeansAnsweredNotice: {
             /** @enum {string} */
             kind: "means_answered";
@@ -7991,8 +8087,8 @@ export interface components {
             incidentId: string;
             label: string;
             /** @enum {string} */
-            outcome: "refused" | "served";
-            /** @description L'unité qui part, ou le motif du refus. */
+            outcome: "forwarded" | "refused" | "served" | "settled";
+            /** @description L'unité qui part, ce qui a été fait, le niveau à qui elle est transmise, ou le motif du refus. */
             detail: string;
             id: string;
             /** @description ISO 8601. */
@@ -8013,9 +8109,25 @@ export interface components {
             /** @description Les entités de la station (nommer, filtrer). */
             holders: components["schemas"]["HolderFacts"][];
         };
+        /** @description Une demande est restée sans réponse passé son délai : le niveau au-dessus est alerté. */
+        MeansOverdueNotice: {
+            /** @enum {string} */
+            kind: "means_overdue";
+            needId: string;
+            incidentId: string;
+            label: string;
+            urgency: string;
+            /** @description Où elle attend : `hospital`, `pct`, `far`, `coia` ou `pco`. */
+            level: string;
+            /** @description Le délai passé, en minutes. */
+            minutes: number;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
         /**
-         * @description On demande un moyen à ce compte : le PC opérationnel au chef du PC FAR (le
-         *     COIA est dans la boucle), le PC tactique au PC FAR ou au PC opérationnel.
+         * @description Une demande arrive à ce compte : au chef du PC où elle attend et à la cellule
+         *     que sa nature désigne (ADR 0045) ; pour un concours, « le COIA est dans la boucle ».
          */
         MeansRequestedNotice: {
             /** @enum {string} */
@@ -8452,19 +8564,29 @@ export interface components {
              * @enum {string}
              */
             cause?: "cancelled" | "declined";
-            /** @description Motif : de l'engagement, de l'annulation, ou du refus de l'unité. */
+            /**
+             * @description À qui la demande est transmise, ou qui IRIS alerte ; à la création, le premier niveau.
+             * @enum {string}
+             */
+            level?: "coia" | "far" | "hospital" | "pco" | "pct";
+            /** @description Motif : de l'engagement, du règlement, de l'annulation, ou du refus de l'unité. */
             note?: string;
         };
         /**
          * @description Nature d'un geste de l'historique.
          * @enum {string}
          */
-        NeedEventKind: "cancelled" | "created" | "reopened" | "served";
+        NeedEventKind: "alerted" | "cancelled" | "created" | "forwarded" | "reopened" | "served" | "settled";
+        /** @description L'hôpital de rattachement qui répond d'abord aux demandes de son hôpital de campagne. */
+        NeedHospital: {
+            id: string;
+            name: string;
+        };
         /**
-         * @description Nature du besoin : logistique, évacuation sanitaire, abris.
+         * @description Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite.
          * @enum {string}
          */
-        NeedKind: "evac" | "logistics" | "shelter";
+        NeedKind: "evac" | "logistics" | "medical" | "shelter" | "unit";
         /**
          * @description Les deux côtés d'une demande (`shared/sides.ts`) : le PC FAR et le COIA
          *     servent un besoin avec des moyens militaires, le PC opérationnel avec des
@@ -8473,10 +8595,10 @@ export interface components {
          */
         NeedSide: "civil" | "military";
         /**
-         * @description Où en est le besoin : dans la file, servi, annulé.
+         * @description Où en est le besoin : dans la file, servi par une unité, réglé sans unité, annulé.
          * @enum {string}
          */
-        NeedStatus: "cancelled" | "open" | "served";
+        NeedStatus: "cancelled" | "open" | "served" | "settled";
         /**
          * @description Urgence, de la plus forte à la plus faible.
          * @enum {string}
@@ -8484,6 +8606,7 @@ export interface components {
         NeedUrgency: "high" | "medium" | "urgent";
         /** @description Un besoin tel que l'écran le reçoit : sans le marqueur de démonstration, avec la nature de son incident. */
         NeedView: {
+            hospital?: components["schemas"]["NeedHospital"];
             /** @description « REQ-<n> », attribué par le serveur. */
             id: string;
             /** @description Gestes, du plus ancien au plus récent. */
@@ -8499,6 +8622,20 @@ export interface components {
             updatedAt: string;
             from: components["schemas"]["NeedSide"];
             to: components["schemas"]["NeedSide"];
+            /**
+             * @description Le niveau où elle attend, ou celui qui y a répondu.
+             * @enum {string}
+             */
+            level: "coia" | "far" | "hospital" | "pco" | "pct";
+            /** @description Depuis quand elle attend à ce niveau (ISO 8601). */
+            since: string;
+            /** @description Quand IRIS a alerté le niveau au-dessus, faute de réponse ; `null` sinon. */
+            alertedAt: string | null;
+            /**
+             * @description Le PC qui l'a inscrite ; absent pour la demande d'une entité.
+             * @enum {string}
+             */
+            origin?: "coia" | "far" | "hospital" | "pco" | "pct";
             entity?: components["schemas"]["NeedEntity"];
             urgency: components["schemas"]["NeedUrgency"];
             /** @description Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
@@ -8512,9 +8649,29 @@ export interface components {
             served: components["schemas"]["NeedAssignment"] | null;
             /** @description Motif de l'annulation ; vide tant que le besoin n'est pas annulé. */
             cancelNote: string;
+            /** @description Comment le besoin a été réglé sans unité ; vide sinon. */
+            settleNote: string;
         } & {
             /** @description Nature de l'incident (séisme, crue…), d'où la recommandation tire les capacités attendues. */
             incidentType: string;
+            /**
+             * @description La cellule qui la traite à son niveau, selon sa nature.
+             * @enum {string}
+             */
+            cell: "logistics" | "medical" | "operations";
+            /** @description Quand IRIS alertera le niveau au-dessus si personne ne répond ; `null` si c'est fait, ou si elle n'attend plus. */
+            alertAt: string | null;
+            /** @description Ce compte y répond : il la règle, la refuse ou la transmet. */
+            canAnswer: boolean;
+            /** @description Ce compte peut la retirer : c'est la sienne, ou celle de son PC. */
+            canWithdraw: boolean;
+            /** @description Ce compte peut y affecter une unité. */
+            canServe: boolean;
+            /**
+             * @description À qui ce compte peut la transmettre ; `null` s'il n'y répond pas, ou si personne n'est au-dessus.
+             * @enum {string|null}
+             */
+            forwardTo: "coia" | "far" | "hospital" | "pco" | "pct" | null;
         };
         NextRisk: {
             /** @enum {string} */
@@ -8526,7 +8683,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["AlertLevelNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["AlertLevelNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -9919,6 +10076,7 @@ export interface components {
             status: "arrived" | "cancelled" | "en_route" | "planned";
             createdAt: string;
             updatedAt: string;
+            origin: components["schemas"]["TransportPlace"];
             label: string;
             cancelNote: string;
             /**
@@ -9930,7 +10088,6 @@ export interface components {
             means: string;
             /** @description Véhicules nommés (`VH-n`) du parc des unités. */
             vehicleIds: string[];
-            origin: components["schemas"]["TransportPlace"];
             destination: components["schemas"]["TransportPlace"];
             cargo: string;
             /** @description Durée de trajet prévue, en minutes. */
@@ -17047,6 +17204,79 @@ export interface operations {
             };
         };
     };
+    DispatchController_forward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForwardNeedDto"];
+            };
+        };
+        responses: {
+            /** @description DispatchBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchBoardView"];
+                };
+            };
+            /** @description Le besoin attend à un autre niveau. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le besoin n'attend plus, ou personne n'est au-dessus. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DispatchController_settle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleNeedDto"];
+            };
+        };
+        responses: {
+            /** @description DispatchBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchBoardView"];
+                };
+            };
+            /** @description Le besoin attend à un autre niveau. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     DispatchController_cancel: {
         parameters: {
             query?: never;
@@ -17071,7 +17301,7 @@ export interface operations {
                     "application/json": components["schemas"]["DispatchBoardView"];
                 };
             };
-            /** @description Le besoin d'un autre, sans `dispatch:update`. */
+            /** @description Le besoin d'un autre, qui attend à un autre niveau. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17139,6 +17369,91 @@ export interface operations {
         };
     };
     RequestsController_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelNeedDto"];
+            };
+        };
+        responses: {
+            /** @description EntityRequestsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityRequestsView"];
+                };
+            };
+        };
+    };
+    RequestsController_settle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleNeedDto"];
+            };
+        };
+        responses: {
+            /** @description EntityRequestsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityRequestsView"];
+                };
+            };
+            /** @description Cette demande n'est pas adressée à l'hôpital du compte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RequestsController_forward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForwardNeedDto"];
+            };
+        };
+        responses: {
+            /** @description EntityRequestsView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityRequestsView"];
+                };
+            };
+        };
+    };
+    RequestsController_refuse: {
         parameters: {
             query?: never;
             header?: never;

@@ -89,7 +89,8 @@ export function RecordTabs({
     else setDialog(a);
   };
 
-  const pending = requests?.requests.filter((r) => r.status === "open").length;
+  // Ce qu'on attend, et ce qu'un hôpital doit à ses hôpitaux de campagne.
+  const pending = requests ? requests.requests.filter((r) => r.status === "open").length + requests.received.filter((r) => r.canAnswer).length : undefined;
   const all: RecordTab[] = poste
     ? [
         {
