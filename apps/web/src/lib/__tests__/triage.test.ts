@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   NO_FILTER,
-  STAGE_MOVES,
-  canRetriage,
+  arrivalsOf,
+  bedWaitMin,
+  boardOf,
   countByColor,
   countByStage,
   filterVictims,
   filtering,
   historyRows,
-  knownDestinations,
-  nextStages,
-  pointName,
+  pathOf,
+  placesServed,
   pointNameTaken,
   pointSummary,
   retriageColors,
   tagTaken,
+  type TriageBoardView,
   type TriageEvent,
   type TriagePoint,
   type TriageVictim,
@@ -41,12 +42,14 @@ function fiche(id: string, over: Partial<TriageVictim> = {}): TriageVictim {
     triagedAt: at(0),
     updatedAt: at(0),
     history: [ev("tagged", 0, { color: over.color ?? "red" })],
+    pointName: "PMA Amizmiz",
+    gestures: [],
     ...over,
   };
 }
 
-function point(id: string, name: string, open = true): TriagePoint {
-  return { id, name, open, createdAt: at(0), by: "m.bennani", byName: "Méd. Cne. H. Bennani", updatedAt: at(0) };
+function point(id: string, name: string, open = true, over: Partial<TriagePoint> = {}): TriagePoint {
+  return { id, name, open, canKeep: true, createdAt: at(0), by: "m.bennani", byName: "Méd. Cne. H. Bennani", updatedAt: at(0), ...over };
 }
 
 const liste: TriageVictim[] = [
@@ -100,35 +103,86 @@ describe("triage — étiquettes et points", () => {
     expect(pointNameTaken(points, "pma  amizmiz")).toBe(true);
     expect(pointNameTaken(points, "PMA Amizmiz", "TP-1")).toBe(false);
     expect(pointNameTaken(points, "PMA Asni")).toBe(false);
-    expect(pointName(points, "TP-2")).toBe("PMA Asni");
-    expect(pointName(points, "TP-9")).toBe("TP-9");
   });
 });
 
-describe("triage — gestes permis (mêmes règles que le serveur)", () => {
-  it("les passages suivent la table du serveur ; rien pour un décès ni une victime partie", () => {
-    expect(STAGE_MOVES).toEqual({ site: ["evacuating", "released"], evacuating: ["hospital", "site"], hospital: [], released: [] });
-    expect(nextStages({ stage: "site", color: "red" })).toEqual(["evacuating", "released"]);
-    expect(nextStages({ stage: "evacuating", color: "yellow" })).toEqual(["hospital", "site"]);
-    expect(nextStages({ stage: "site", color: "black" })).toEqual([]);
-    expect(nextStages({ stage: "hospital", color: "red" })).toEqual([]);
+describe("triage — ce que servent les points", () => {
+  const board: TriageBoardView = {
+    points: [
+      point("TP-1", "PMA Amizmiz", true, { incidentId: "INC-1", serves: "Séisme" }),
+      point("TP-2", "Entrée HMC", true, { fieldHospitalId: "FH-1", serves: "HMC Amizmiz" }),
+      point("TP-3", "PMA Asni", false, { incidentId: "INC-1", serves: "Séisme" }),
+      point("TP-4", "Ancien point"),
+    ],
+    victims: [fiche("TV-1"), fiche("TV-2", { pointId: "TP-3" }), fiche("TV-3", { pointId: "TP-2" }), fiche("TV-4", { pointId: "TP-4" })],
+    opensFor: [],
+    canDelete: false,
+  };
+
+  it("les opérations d'abord, avec les fiches de tous leurs points ; un point sans opération n'en fait pas une", () => {
+    expect(placesServed(board)).toEqual([
+      { kind: "incident", id: "INC-1", nom: "Séisme", count: 2 },
+      { kind: "field_hospital", id: "FH-1", nom: "HMC Amizmiz", count: 1 },
+    ]);
   });
 
-  it("le nouveau tri se fait sur site ou en route ; en route, pas de catégorie noire", () => {
-    expect(canRetriage({ stage: "site" })).toBe(true);
-    expect(canRetriage({ stage: "evacuating" })).toBe(true);
-    expect(canRetriage({ stage: "hospital" })).toBe(false);
-    expect(canRetriage({ stage: "released" })).toBe(false);
+  it("le tableau se réduit à une opération ou à un hôpital de campagne", () => {
+    expect(boardOf(board, null)).toBe(board);
+    const un = boardOf(board, { kind: "incident", id: "INC-1" });
+    expect([un.points.map((p) => p.id), un.victims.map((v) => v.id)]).toEqual([["TP-1", "TP-3"], ["TV-1", "TV-2"]]);
+    expect(boardOf(board, { kind: "field_hospital", id: "FH-1" }).victims.map((v) => v.id)).toEqual(["TV-3"]);
+  });
+});
+
+describe("triage — le lit et le parcours", () => {
+  const bed = (state: "asked" | "reserved", min: number, id = "H2") => ({ kind: "hospital" as const, id, nom: "HMI Marrakech", state, at: at(min), by: "z.lahlou", byName: "Cdt Z. Lahlou" });
+
+  it("une demande sans réponse compte ses minutes ; un lit réservé n'attend plus", () => {
+    expect(bedWaitMin(fiche("TV-1", { bed: bed("asked", 5) }), Date.parse(at(17)))).toBe(12);
+    expect(bedWaitMin(fiche("TV-1", { bed: bed("reserved", 5) }), Date.parse(at(17)))).toBeNull();
+    expect(bedWaitMin(fiche("TV-1"), Date.parse(at(17)))).toBeNull();
+  });
+
+  it("un établissement range ce qui vient vers lui, la plus ancienne demande d'abord", () => {
+    const h2 = { kind: "hospital" as const, id: "H2", nom: "HMI Marrakech" };
+    const a = arrivalsOf(
+      [
+        fiche("TV-1", { bed: bed("asked", 9) }),
+        fiche("TV-2", { bed: bed("asked", 3) }),
+        fiche("TV-3", { bed: bed("reserved", 1), stage: "evacuating" }),
+        fiche("TV-4", { bed: bed("reserved", 1) }),
+        fiche("TV-5", { stage: "hospital", admitted: h2 }),
+        fiche("TV-6", { bed: bed("asked", 1, "H9") }),
+        // Repartie d'un hôpital de campagne : elle n'y est plus.
+        fiche("TV-7", { stage: "evacuating", admitted: h2, bed: bed("reserved", 2, "H9") }),
+      ],
+      "hospital",
+      "H2",
+    );
+    expect(Object.fromEntries(Object.entries(a).map(([k, l]) => [k, l.map((v: TriageVictim) => v.id)]))).toEqual({
+      asked: ["TV-2", "TV-1"], coming: ["TV-3"], expected: ["TV-4"], admitted: ["TV-5"],
+    });
+  });
+
+  it("le parcours dit ce qui est fait, ce qu'on attend, et recommence au lit pour un second départ", () => {
+    const etats = (v: TriageVictim) => pathOf(v).map((k) => k.state).join(" ");
+    expect(etats(fiche("TV-1"))).toBe("done now todo todo");
+    expect(etats(fiche("TV-1", { bed: bed("asked", 5) }))).toBe("done now todo todo");
+    expect(etats(fiche("TV-1", { bed: bed("reserved", 5) }))).toBe("done done now todo");
+    expect(etats(fiche("TV-1", { stage: "evacuating", bed: bed("reserved", 5) }))).toBe("done done done now");
+    expect(etats(fiche("TV-1", { stage: "hospital" }))).toBe("done done done done");
+    expect(etats(fiche("TV-1", { stage: "hospital", bed: bed("asked", 5) }))).toBe("done now todo todo");
+    expect(pathOf(fiche("TV-1", { color: "black" }))).toEqual([]);
+    expect(pathOf(fiche("TV-1", { stage: "released" }))).toEqual([]);
+  });
+
+  it("en route, un décès ne se pose pas : la victime revient d'abord", () => {
     expect(retriageColors({ stage: "site" })).toEqual(["red", "yellow", "green", "black"]);
     expect(retriageColors({ stage: "evacuating" })).toEqual(["red", "yellow", "green"]);
   });
 });
 
-describe("triage — saisie et historique", () => {
-  it("les destinations déjà employées viennent les plus fréquentes d'abord, sans doublon de casse", () => {
-    expect(knownDestinations(liste)).toEqual(["HM Avicenne", "HMC Amizmiz"]);
-  });
-
+describe("triage — historique", () => {
   it("l'historique se lit du plus récent au plus ancien ; un nouveau tri sans changement est « confirmé »", () => {
     const v = fiche("TV-1", {
       color: "red",

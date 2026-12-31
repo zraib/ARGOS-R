@@ -28,6 +28,9 @@ export const POSTE_AR: PosteDict = {
   act: { edit: "تحديث", sitrep: "رفع تقرير", request: "طلب" },
   signal: { crit: "الآن", warn: "اليوم", info: "للمتابعة" },
   todo: {
+    beds_asked: "أسرّة مطلوبة لجرحى: {n}. المغادرة تنتظر جوابكم.",
+    wounded_coming: "جرحى في الطريق إليكم: {n}.",
+    entry_waiting: "عند المدخل، جرحى فُرزوا دون إدخال ولا طلب سرير: {n}.",
     sitrep_never: "لم ينشر أي تقرير بعد.",
     sitrep_late: "تأخر التقرير {h} س.",
     request_refused: "طلب مرفوض: {label}",

@@ -23,6 +23,7 @@ import { DomainService } from "@/modules/domain/domain.service";
 import type { FeedItem, Incident, SubIncident } from "@/modules/domain/domain.types";
 import { incidentReach } from "@/modules/domain/incident-reach";
 import { VisibilityService } from "@/modules/domain/visibility.service";
+import { UsersService } from "@/modules/iam/users.service";
 import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
 import { assignableSides, maintainRefusal, type MeansKind, type Side } from "@/shared/sides";
 
@@ -66,6 +67,7 @@ export class MeansViewService {
   constructor(
     private readonly domain: DomainService,
     private readonly visibility: VisibilityService,
+    private readonly users: UsersService,
   ) {}
 
   /** Ce compte est-il celui d'un civil ? Un responsable sans entité l'est aussi : dans le doute, il voit moins. */
@@ -118,6 +120,23 @@ export class MeansViewService {
   /** Ce compte tient-il les fiches de ce côté ? */
   maintains(user: AuthUser, side: Side | undefined): boolean {
     return !side || !!responsibilityOfRole(user.role) || assignableSides(user.role).includes(side);
+  }
+
+  /**
+   * Un hôpital de campagne qui a son responsable est tenu par lui seul (réponse
+   * 67) : ses lits, son tri, son personnel, ses véhicules. L'Administration
+   * garde la main sur les fiches ; les autres lisent.
+   */
+  keepsField(user: AuthUser, fieldHospitalId: string): boolean {
+    if (user.role === "admin" || user.role === "superadmin") return true;
+    if (responsibilityOfRole(user.role) === "field_hospital") return user.scope?.field_hospital === fieldHospitalId;
+    return this.users.holdersOf("field_hospital", fieldHospitalId).length === 0;
+  }
+
+  assertKeepsField(user: AuthUser, fieldHospitalId: string): void {
+    if (!this.keepsField(user, fieldHospitalId)) {
+      throw new ForbiddenException("Cet hôpital de campagne est tenu par son responsable : il déclare lui-même ses lits, son personnel et ses véhicules.");
+    }
   }
 
   /** Un responsable tient SON entité : en ouvrir une autre revient à ceux qui tiennent le réseau. */

@@ -328,18 +328,16 @@ describe("MissionService — la charge utile est vérifiée selon sa nature", ()
   };
   const issue = (payload: unknown) => build().service.issue({ ...base, payload: payload as MissionPayload }, "c.pct_chef");
 
-  it("un ordre sans unité, une demande sans urgence, un transfert sans destination sont refusés", async () => {
+  it("un ordre sans unité, une demande sans urgence, une nature inconnue sont refusés", async () => {
     await expect(issue({ kind: "order" })).rejects.toThrow(/unité/);
     await expect(issue({ kind: "resource_request", capability: "eau" })).rejects.toThrow(/urgence/);
-    await expect(issue({ kind: "transfer", subject: "casualty" })).rejects.toThrow(/entité d'arrivée/);
-    await expect(issue({ kind: "transfer", toEntity: "H2" })).rejects.toThrow(/objet du transfert/);
+    // Les blessés s'évacuent par leur fiche de tri, pas par une mission (ADR 0048).
+    await expect(issue({ kind: "transfer", subject: "casualty", toEntity: "H2" })).rejects.toThrow(/Nature de mission inconnue/);
   });
 
   it("une charge valide est gardée sans les champs d'une autre nature", async () => {
     const m = await issue({ kind: "resource_request", capability: " eau ", urgency: "high", unitId: "U9", subject: "body" });
     expect(m.payload).toEqual({ kind: "resource_request", capability: "eau", urgency: "high" });
-    const t = await issue({ kind: "transfer", subject: "casualty", toEntity: "H2", triage: "red" });
-    expect(t.payload).toEqual({ kind: "transfer", subject: "casualty", toEntity: "H2", triage: "red" });
   });
 });
 

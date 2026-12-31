@@ -188,6 +188,11 @@ export function reportHref(id: string, kind: "point" | "cr"): string {
 }
 
 /** Une demande de la file de répartition, ouverte sur le bureau. */
+/** La fiche d'une victime, sur l'écran de tri. */
+export function victimHref(id: string): string {
+  return `${HREF.triage}?fiche=${encodeURIComponent(id)}`;
+}
+
 export function needHref(id: string): string {
   return `${HREF.dispatch}?besoin=${encodeURIComponent(id)}`;
 }

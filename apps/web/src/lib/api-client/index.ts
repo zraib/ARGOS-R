@@ -84,11 +84,14 @@ export type ReassessDamageBody = Json<NonNullable<paths["/api/damage/{id}"]["pat
 export type NewPlanBody = Json<NonNullable<paths["/api/plans"]["post"]["requestBody"]>>;
 export type PlanContentBody = Json<NonNullable<paths["/api/plans/{id}"]["patch"]["requestBody"]>>;
 export type PlanStatusBody = Json<NonNullable<paths["/api/plans/{id}/status"]["post"]["requestBody"]>>;
-/** Triage de masse : point de tri, fiche, nouveau tri, déplacement (contrat OpenAPI). */
+/** Triage de masse : point de tri, fiche, nouveau tri, lit demandé, déplacement (contrat OpenAPI). */
+export type NewTriagePointBody = Json<NonNullable<paths["/api/triage/points"]["post"]["requestBody"]>>;
 export type TriagePointChangeBody = Json<NonNullable<paths["/api/triage/points/{id}"]["patch"]["requestBody"]>>;
 export type NewTriageVictimBody = Json<NonNullable<paths["/api/triage/victims"]["post"]["requestBody"]>>;
 export type RetriageBody = Json<NonNullable<paths["/api/triage/victims/{id}/retriage"]["post"]["requestBody"]>>;
-export type TriageMoveBody = Json<NonNullable<paths["/api/triage/victims/{id}/stage"]["post"]["requestBody"]>>;
+export type BedRequestBody = Json<NonNullable<paths["/api/triage/victims/{id}/bed"]["post"]["requestBody"]>>;
+export type BedAnswerBody = Json<NonNullable<paths["/api/triage/victims/{id}/bed/answer"]["post"]["requestBody"]>>;
+export type TriageMoveBody = Json<NonNullable<paths["/api/triage/victims/{id}/move"]["post"]["requestBody"]>>;
 /** Formulaires ICS : ouverture et rédaction (contrat OpenAPI). */
 export type NewIcsFormBody = Json<NonNullable<paths["/api/ics"]["post"]["requestBody"]>>;
 export type IcsContentBody = Json<NonNullable<paths["/api/ics/{id}"]["patch"]["requestBody"]>>;
@@ -527,8 +530,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     // --- triage de masse (ADR 0021) ---
     /** Points de tri et fiches des victimes (permission `triage:view`). */
     getTriage: () => client.GET("/api/triage"),
-    /** Ouvre un point de tri (`triage:create`). */
-    openTriagePoint: (name: string) => client.POST("/api/triage/points", { body: { name } }),
+    /** Ouvre un point de tri pour une opération, ou à l'entrée d'un hôpital de campagne (`triage:create`). */
+    openTriagePoint: (body: NewTriagePointBody) => client.POST("/api/triage/points", { body }),
     /** Renomme, ferme ou rouvre un point de tri (`triage:update`). */
     changeTriagePoint: (id: string, body: TriagePointChangeBody) =>
       client.PATCH("/api/triage/points/{id}", { params: { path: { id } }, body }),
@@ -539,9 +542,17 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Retrie une victime sur site ou en évacuation (`triage:update`). */
     retriageVictim: (id: string, body: RetriageBody) =>
       client.POST("/api/triage/victims/{id}/retriage", { params: { path: { id } }, body }),
-    /** Fait avancer une victime : évacuation, admission, sortie, retour sur site (`triage:update`). */
+    /** Les établissements où demander un lit, le plus indiqué d'abord (ADR 0048). */
+    getTriageBeds: (id: string) => client.GET("/api/triage/victims/{id}/beds", { params: { path: { id } } }),
+    /** Demande un lit ; sans responsable dans IRIS, l'établissement le réserve d'office. */
+    askTriageBed: (id: string, body: BedRequestBody) => client.POST("/api/triage/victims/{id}/bed", { params: { path: { id } }, body }),
+    /** L'établissement sollicité réserve le lit, ou dit pourquoi il ne peut pas. */
+    answerTriageBed: (id: string, body: BedAnswerBody) => client.POST("/api/triage/victims/{id}/bed/answer", { params: { path: { id } }, body }),
+    /** Rend le lit demandé ou réservé, tant que la victime n'est pas partie. */
+    cancelTriageBed: (id: string) => client.DELETE("/api/triage/victims/{id}/bed", { params: { path: { id } } }),
+    /** Départ, arrivée, retour, admission sur place, sortie. */
     moveTriageVictim: (id: string, body: TriageMoveBody) =>
-      client.POST("/api/triage/victims/{id}/stage", { params: { path: { id } }, body }),
+      client.POST("/api/triage/victims/{id}/move", { params: { path: { id } }, body }),
     /** Retire une fiche (saisie en double) — Super Administrateur (`triage:delete`). */
     deleteTriageVictim: (id: string) => client.DELETE("/api/triage/victims/{id}", { params: { path: { id } } }),
 

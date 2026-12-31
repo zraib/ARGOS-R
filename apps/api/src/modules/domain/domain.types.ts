@@ -299,10 +299,7 @@ export interface Hospital {
   /** Directeur désigné, un compte de la plateforme (ADR 0035). */
   lead?: EntityLead;
   /**
-   * Lits RÉSERVÉS par une EVASAN acceptée mais pas encore arrivée (lot P2-b).
-   *
-   * Sans ce compteur, deux transferts pouvaient viser le dernier lit libre :
-   * chacun le voyait disponible puisque l'occupation ne bouge qu'à l'arrivée.
+   * Lits réservés pour des blessés qui ne sont pas encore arrivés (ADR 0048).
    * Libres = armés − occupés − réservés.
    */
   reserved?: number;

@@ -17,9 +17,11 @@ import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { hospitalHref } from "@/lib/hospitals";
 import { sideOfHospital } from "@/lib/sides";
-import { fieldTodos } from "@/lib/poste";
+import { POSTE_TABS, arrivalTodos, entryTodos, fieldTodos } from "@/lib/poste";
+import { boardOf } from "@/lib/triage";
+import { useCan } from "@/lib/usePermissions";
 import { loadOfOccupancy } from "@/lib/soins";
-import { fieldOccupancy } from "@/lib/field-hospitals";
+import { fieldFree, fieldOccupancy } from "@/lib/field-hospitals";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ArcGauge, ChipList, coordsLabel, Dossier, DossierIdentity, FactList, Insignia, Stepper } from "@/components/console";
@@ -32,6 +34,8 @@ import { FleetSummary } from "@/components/soins/FleetSummary";
 import { useCanReadRoster } from "@/components/soins/rights";
 import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetConsole";
 import { RecordTabs } from "@/components/poste/RecordTabs";
+import { Arrivals, pendingArrivals, useArrivals } from "@/components/triage/Arrivals";
+import { TriageDesk } from "@/components/triage/TriageDesk";
 import { FieldHistory } from "@/components/field-hospitals/FieldParts";
 import { EditFieldModal, FIELD_SIGNAL, RemoveFieldModal } from "@/components/field-hospitals/EditFieldModal";
 import { useFieldGesture, useFieldRecord, type FieldRecordView } from "@/components/field-hospitals/useFieldRecord";
@@ -60,10 +64,22 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
   const engagements = useHolderEngagements("field_hospital", h.id);
   const mine = (v: { holderKind: string; holderId: string } | null) => !!v && v.holderKind === "field_hospital" && v.holderId === h.id;
 
+  // Les blessés : ceux qu'on lui envoie, ceux qu'il trie à son entrée (ADR 0048).
+  const canReadTriage = useCan("triage:view");
+  const loadTriage = useArgos((s) => s.loadTriage);
+  const board = useArgos((s) => s.triageBoard);
+  const arrivals = useArrivals("field_hospital", h.id);
+  useEffect(() => {
+    if (canReadTriage) void loadTriage();
+  }, [h.id, canReadTriage, loadTriage]);
+  const place = { kind: "field_hospital", id: h.id } as const;
+  const entry = board ? boardOf(board, place) : null;
+  const waiting = entry?.victims.filter((v) => v.stage === "site" && v.color !== "black").length ?? 0;
+
   const ouvert = h.statut !== "closed";
   const taux = fieldOccupancy(h);
   const signal = ouvert ? LOAD_SIGNAL[loadOfOccupancy(taux)] : "idle";
-  const free = Math.max(0, h.cap - h.occ);
+  const free = fieldFree(h);
 
   return (
     <>
@@ -110,6 +126,7 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
               facts={[
                 { label: net.f_beds, value: n(h.cap) },
                 { label: net.f_free, value: ouvert ? n(free) : "—", signal: ouvert && free === 0 ? "crit" : undefined },
+                ...(h.reserved > 0 ? [{ label: net.f_reserved, value: n(h.reserved), signal: "info" as const }] : []),
                 {
                   label: p.parent,
                   value: h.hid ? (
@@ -134,7 +151,7 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
           label={m.entites.record_tabs}
           first="sit"
           onEdit={() => setOpen("edit")}
-          todos={fieldTodos(h, Date.now())}
+          todos={[...arrivalTodos(arrivals), ...entryTodos(entry?.victims ?? []), ...fieldTodos(h, Date.now())]}
           tabs={[
             {
               value: "sit",
@@ -151,6 +168,20 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
                   </section>
                 </>
               ),
+            },
+            {
+              value: POSTE_TABS.arrivals,
+              label: m.evacuation.tab_arrivals,
+              count: pendingArrivals(arrivals),
+              show: canReadTriage && ouvert,
+              content: () => <Arrivals kind="field_hospital" id={h.id} free={free} reserved={h.reserved} />,
+            },
+            {
+              value: POSTE_TABS.entry,
+              label: m.evacuation.tab_entry,
+              count: waiting || undefined,
+              show: canReadTriage && ouvert,
+              content: () => (board ? <TriageDesk board={board} place={place} /> : <EmptyState carte label={m.conduite.triage.loading} />),
             },
             {
               value: "pers",
@@ -209,7 +240,7 @@ function Occupancy({ record, reload }: { record: FieldRecordView; reload: () => 
   const [occ, setOcc] = useState(h.occ);
   // Une déclaration arrivée d'un autre poste remplace la saisie.
   useEffect(() => setOcc(h.occ), [h.occ, h.reportedAt]);
-  const free = h.cap - occ;
+  const free = Math.max(0, h.cap - occ - h.reserved);
 
   return (
     <section className="carte flex flex-col gap-4 p-4" aria-labelledby="hc-occupation">
@@ -217,7 +248,7 @@ function Occupancy({ record, reload }: { record: FieldRecordView; reload: () => 
         <h3 id="hc-occupation" className="text-[13px] font-semibold text-fg">{p.occ_title}</h3>
         <p dir="auto" className="mt-0.5 text-xs text-fg-3 [text-align:match-parent]">{tpl(f.reported, { name: h.reportedByName || "—", when: dayTime(h.reportedAt) })}</p>
       </div>
-      {record.canEdit ? (
+      {h.canKeep ? (
         <form
           noValidate
           className="flex flex-col gap-3"
@@ -239,7 +270,10 @@ function Occupancy({ record, reload }: { record: FieldRecordView; reload: () => 
           <p className="text-xs text-fg-3">{occ === h.occ ? p.occ_same : p.occ_hint}</p>
         </form>
       ) : (
-        <p className="text-[13px] text-fg-2">{tpl(f.patients, { occ: n(h.occ), cap: n(h.cap) })}</p>
+        <>
+          <p className="text-[13px] text-fg-2">{tpl(f.patients, { occ: n(h.occ), cap: n(h.cap) })}</p>
+          {record.canEdit && <p className="text-xs leading-snug text-fg-3">{m.evacuation.field_kept}</p>}
+        </>
       )}
     </section>
   );

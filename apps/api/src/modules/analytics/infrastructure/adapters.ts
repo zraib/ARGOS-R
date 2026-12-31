@@ -9,9 +9,6 @@ import { DomainService } from "@/modules/domain/domain.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { TriageService } from "@/modules/triage/application/triage.service";
 
-/** Lecture seule : l'analytique ne demande aucun droit d'écriture au triage. */
-const READ_ONLY = { canRecord: false, canUpdate: false, canDelete: false };
-
 export class ModuleSources implements AnalyticsSources {
   constructor(
     private readonly domainService: DomainService,
@@ -35,7 +32,7 @@ export class ModuleSources implements AnalyticsSources {
   }
 
   triage(): TriageFact[] {
-    return this.triageService.view(READ_ONLY).victims;
+    return [...this.triageService.all()];
   }
 }
 

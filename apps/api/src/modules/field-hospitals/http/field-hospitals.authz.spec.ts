@@ -180,7 +180,7 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     expect(reported.fieldHospitals.find((f) => f.id === ighil.id)).toMatchObject({ occ: 12 });
     await base().post("/api/field-hospitals").set(vert).send({ nom: "hmc ighil", cap: 10, ll: [-8, 31] }).expect(409);
     const rattache = (await network(vert)).find((f) => f.hid === "H4")!;
-    await base().patch(`/api/field-hospitals/${rattache.id}`).set(vert).send({ occ: 1 }).expect(404);
+    await base().patch(`/api/field-hospitals/${rattache.id}`).set(vert).send({ statut: "partial" }).expect(404);
     // Retirer : l'Administration (`hospinet:archive`), pas l'équipe logistique.
     await base().delete(`/api/field-hospitals/${ighil.id}`).set(vert).expect(403);
     const left = (await base().delete(`/api/field-hospitals/${ighil.id}`).set(await auth("admin")).expect(200)).body as Board;
@@ -221,5 +221,28 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     for (const f of reseau.filter((x) => x.hid)) expect((await droits(dir, f.id)).canEdit).toBe(f.hid === "H4");
     expect(await droits(await auth("admin"), sien.id)).toMatchObject({ canEdit: true, canRemove: true });
     await base().get("/api/field-hospitals/FH-999/record").set(lui).expect(404);
+  });
+
+  it("ADR 0048 : un hôpital de campagne qui a son responsable n'est tenu que par lui ; les autres le replient ou lui désignent un directeur", async () => {
+    const users = app.get(UsersService);
+    const [tenu, libre] = (await network(await auth("admin"))).filter((f) => f.kind === "mil_field" && f.hid).sort((a, b) => users.holdersOf("field_hospital", b.id).length - users.holdersOf("field_hospital", a.id).length);
+    expect(users.holdersOf("field_hospital", tenu.id).length).toBeGreaterThan(0);
+    expect(users.holdersOf("field_hospital", libre.id)).toEqual([]);
+    const logistique = await auth("far_logistique", "far.log");
+    const lit = async (qui: Record<string, string>, fid: string) => (await base().get(`/api/field-hospitals/${fid}/record`).set(qui).expect(200)).body as { canEdit: boolean; field: Field & { canKeep: boolean; lead?: { matricule: string } } };
+    expect(await lit(logistique, tenu.id)).toMatchObject({ canEdit: true, field: { canKeep: false } });
+    expect(await lit(logistique, libre.id)).toMatchObject({ canEdit: true, field: { canKeep: true } });
+    for (const contenu of [{ occ: 3 }, { cap: 80 }, { note: "Vu à la radio" }, { specialties: [] }, { statut: "partial", occ: 3 }]) {
+      await base().patch(`/api/field-hospitals/${tenu.id}/record`).set(logistique).send(contenu).expect(403);
+      await base().patch(`/api/hospitals/${tenu.hid}/field-hospitals/${tenu.id}`).set(logistique).send(contenu).expect(403);
+    }
+    await base().patch(`/api/field-hospitals/${tenu.id}/record`).set(logistique).send({ statut: "partial" }).expect(200);
+    await base().patch(`/api/field-hospitals/${tenu.id}/record`).set(logistique).send({ lead: "" }).expect(200);
+    await base().patch(`/api/field-hospitals/${libre.id}/record`).set(logistique).send({ occ: 3 }).expect(200);
+    // Son personnel aussi se tient chez lui.
+    const effectif = (await base().get(`/api/field-hospitals/${tenu.id}/members`).set(logistique).expect(200)).body as { canAdd: boolean; canEdit: boolean };
+    expect(effectif).toMatchObject({ canAdd: false, canEdit: false });
+    // L'Administration garde la main sur toutes les fiches.
+    expect(await lit(await auth("admin"), tenu.id)).toMatchObject({ canEdit: true, field: { canKeep: true } });
   });
 });

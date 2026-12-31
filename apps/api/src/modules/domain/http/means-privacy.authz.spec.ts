@@ -64,6 +64,7 @@ const PARAMS: Record<string, string[]> = {
   "/api/orders/{id}": ["1"],
   "/api/tracking/trackers/{id}": ["1"],
   "/api/iam/users/{id}/temp-code": ["u-alami"],
+  "/api/triage/victims/{id}/beds": ["TV-1", "TV-2", "TV-3", "TV-12", "TV-20", "TV-30"],
   "/api/comms/attachments/{id}": ["1"],
   // Sources externes : aucune donnée de la station.
   "/api/floods/gauges/{id}/forecast": [],

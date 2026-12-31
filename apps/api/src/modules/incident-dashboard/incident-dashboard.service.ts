@@ -77,7 +77,7 @@ export class IncidentDashboardService {
     if (!fiche) throw new NotFoundException(`Incident inconnu : ${incidentId}`);
     const reader = this.means.readerOf(viewer);
     const incident = this.means.incident(fiche, reader);
-    const reads = (m: MissionSnapshot) => !reader.civil || civilReads(m, (kind, id) => this.domain.sideOf(kind, id), reader.sees);
+    const reads = (m: MissionSnapshot) => !reader.civil || civilReads(m, reader.sees);
 
     const open = (await this.missions.list({ incidentId, openOnly: true })).filter(reads);
     // Au travail : les unités que la fiche nomme et celles qu'un ordre ouvert

@@ -14,7 +14,8 @@ import { UI_ICONS } from "@/lib/icons";
  * au-dessus d'elle : y poser le toast le faisait recouvrir. Le centrage se
  * fait par les marges (`inset-x-0 mx-auto`), identique dans les deux sens de
  * lecture — et non par une translation, que l'animation d'entrée écrase en
- * posant son propre `transform`. Quand une alerte sismique occupe déjà cette
+ * posant son propre `transform`. Sur téléphone il couvre l'en-tête, pas le
+ * titre de la fenêtre ouverte dessous. Quand une alerte sismique occupe déjà cette
  * place, le toast descend d'un cran.
  *
  * Le pictogramme est NEUTRE : le même toast porte un succès comme un échec,
@@ -29,7 +30,7 @@ export function Toast() {
   return (
     <div
       className={`fixed inset-x-0 z-[61] mx-auto flex w-[min(92vw,28rem)] animate-fade-in-up items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-overlay motion-reduce:animate-none ${
-        alerte ? "top-[15rem]" : "top-[4.25rem] lg:top-[4.75rem]"
+        alerte ? "top-[15rem]" : "top-2 lg:top-[4.75rem]"
       }`}
       role="status"
       aria-live="polite"

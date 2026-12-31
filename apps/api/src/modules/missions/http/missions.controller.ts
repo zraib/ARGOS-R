@@ -98,7 +98,7 @@ export class MissionsController {
     description: "Celles qui lui sont adressées ou qu'il a émises y figurent toujours, même si l'incident est sorti de sa portée.",
   })
   @ApiQuery({ name: "incidentId", required: false })
-  @ApiQuery({ name: "kind", required: false, description: "order · task · resource_request · transfer" })
+  @ApiQuery({ name: "kind", required: false, description: "order · task · resource_request" })
   @ApiQuery({ name: "state", required: false })
   @ApiQuery({ name: "openOnly", required: false, type: Boolean })
   async list(
@@ -134,7 +134,7 @@ export class MissionsController {
     const sees = incidentReach(user, this.domain, this.visibility);
     const me = actorOf(user);
     const means = this.means.readerOf(user);
-    const reads = (m: MissionSnapshot) => !means.civil || civilReads(m, (kind, id) => this.domain.sideOf(kind, id), means.sees);
+    const reads = (m: MissionSnapshot) => !means.civil || civilReads(m, means.sees);
     return (m) => (sees(m.incidentId) && reads(m)) || this.missions.concerns(m, me);
   }
 
@@ -174,7 +174,7 @@ export class MissionsController {
   @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:create")
   @ApiOperation({
-    summary: "Émettre une mission (affectation, mise en œuvre, transfert).",
+    summary: "Émettre une mission (affectation, mise en œuvre, demande de moyen).",
     description:
       "Ouvre une boucle : le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident " +
       "(COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. " +

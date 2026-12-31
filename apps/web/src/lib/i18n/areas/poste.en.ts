@@ -28,6 +28,9 @@ export const POSTE_EN: PosteDict = {
   act: { edit: "Update", sitrep: "Report", request: "Request" },
   signal: { crit: "Now", warn: "Today", info: "To follow" },
   todo: {
+    beds_asked: "Beds requested for casualties: {n}. The departure waits for your answer.",
+    wounded_coming: "Casualties on their way to you: {n}.",
+    entry_waiting: "At the entrance, casualties triaged with no admission and no bed requested: {n}.",
     sitrep_never: "No situation report has been published yet.",
     sitrep_late: "The situation report is {h} h late.",
     request_refused: "Request refused: {label}",

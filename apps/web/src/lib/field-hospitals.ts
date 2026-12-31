@@ -157,6 +157,9 @@ export function splitBoard(hospitals: readonly FieldHospitalView[]): { open: Fie
   return { open: hospitals.filter((h) => h.statut !== "closed"), closed: hospitals.filter((h) => h.statut === "closed") };
 }
 
+/** Lits libres : ni occupés, ni réservés pour un blessé attendu (ADR 0048). */
+export const fieldFree = (h: { cap: number; occ: number; reserved?: number }): number => Math.max(0, h.cap - h.occ - (h.reserved ?? 0));
+
 /** Taux d'occupation en pour cent (0 sans lit). */
 export function fieldOccupancy(h: { cap: number; occ: number }): number {
   return h.cap > 0 ? (h.occ / h.cap) * 100 : 0;

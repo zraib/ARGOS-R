@@ -3,20 +3,26 @@
 // ============================================================================
 
 import {
-  STAGE_MOVES,
   TRIAGE_LIMITS,
   TriageNotFoundError,
   TriageStateError,
   TriageValidationError,
+  answerBed,
+  askBed,
+  cancelBed,
   changePoint,
   emptyTriageState,
   moveVictim,
+  movesOf,
+  occupiedBeds,
   openPoint,
   recordVictim,
   removePoint,
   removeVictim,
+  reservedBeds,
   restoreTriageState,
   retriageVictim,
+  type AskedSite,
   type TriageState,
 } from "@/modules/triage/domain/triage";
 
@@ -24,10 +30,19 @@ const bennani = { username: "m.bennani", name: "Méd. Cne. H. Bennani" };
 const chraibi = { username: "r.chraibi", name: "Adj. R. Chraibi" };
 const at = (min: number) => new Date(Date.UTC(2026, 11, 15, 8, min)).toISOString();
 
+/** Personne n'y répond dans IRIS : le lit se réserve tout de suite. */
+const AVICENNE: AskedSite = { kind: "hospital", id: "H4", nom: "HM Avicenne", free: 4, answers: false };
+/** Son directeur répond aux demandes. */
+const YOUSSEF: AskedSite = { kind: "hospital", id: "H2", nom: "HM Moulay Youssef", free: 2, answers: true };
+const HMC: AskedSite = { kind: "field_hospital", id: "FH-1", nom: "HMC Amizmiz", free: 3, answers: true };
+
 /** Un point ouvert, TP-1. */
 function avecPoint(): TriageState {
-  return openPoint(emptyTriageState(), "  PMA   Amizmiz ", bennani, at(0), "TP-1");
+  return openPoint(emptyTriageState(), { name: "  PMA   Amizmiz ", incidentId: "INC-1" }, bennani, at(0), "TP-1");
 }
+
+/** Une victime en route vers un lit réservé à l'hôpital Avicenne. */
+const enRoute = (s: TriageState) => moveVictim(askBed(s, "TV-1", AVICENNE, chraibi, at(4)), "TV-1", "depart", undefined, chraibi, at(5));
 
 /** Un point ouvert et une victime rouge sur site, TV-1. */
 function avecVictime(color = "red"): TriageState {
@@ -37,17 +52,22 @@ function avecVictime(color = "red"): TriageState {
 describe("Triage — points de tri", () => {
   it("ouvre un point au nom nettoyé, à l'heure du serveur et au nom du compte", () => {
     expect(avecPoint().points).toEqual([
-      { id: "TP-1", name: "PMA Amizmiz", open: true, createdAt: at(0), by: "m.bennani", byName: "Méd. Cne. H. Bennani", updatedAt: at(0) },
+      { id: "TP-1", name: "PMA Amizmiz", open: true, incidentId: "INC-1", createdAt: at(0), by: "m.bennani", byName: "Méd. Cne. H. Bennani", updatedAt: at(0) },
     ]);
   });
 
   it("refuse un nom vide, trop long, ou déjà porté par un point ouvert (casse ignorée)", () => {
-    expect(() => openPoint(emptyTriageState(), "  ", bennani, at(0), "TP-1")).toThrow(TriageValidationError);
-    expect(() => openPoint(emptyTriageState(), "x".repeat(TRIAGE_LIMITS.nameChars + 1), bennani, at(0), "TP-1")).toThrow(TriageValidationError);
-    expect(() => openPoint(avecPoint(), "pma amizmiz", bennani, at(1), "TP-2")).toThrow(TriageStateError);
+    expect(() => openPoint(emptyTriageState(), { name: "  ", incidentId: "INC-1" }, bennani, at(0), "TP-1")).toThrow(TriageValidationError);
+    expect(() => openPoint(emptyTriageState(), { name: "x".repeat(TRIAGE_LIMITS.nameChars + 1), incidentId: "INC-1" }, bennani, at(0), "TP-1")).toThrow(TriageValidationError);
+    expect(() => openPoint(avecPoint(), { name: "pma amizmiz", incidentId: "INC-1" }, bennani, at(1), "TP-2")).toThrow(TriageStateError);
     // Fermé, le nom se reprend.
     const fermé = changePoint(avecPoint(), "TP-1", { open: false }, at(1));
-    expect(openPoint(fermé, "PMA Amizmiz", bennani, at(2), "TP-2").points).toHaveLength(2);
+    expect(openPoint(fermé, { name: "PMA Amizmiz", incidentId: "INC-1" }, bennani, at(2), "TP-2").points).toHaveLength(2);
+  });
+
+  it("un point sert un incident, ou l'entrée d'un hôpital de campagne", () => {
+    expect(() => openPoint(emptyTriageState(), { name: "PMA" }, bennani, at(0), "TP-1")).toThrow(/ce que sert le point/);
+    expect(openPoint(emptyTriageState(), { name: "Entrée", fieldHospitalId: "FH-1" }, bennani, at(0), "TP-1").points[0]).toMatchObject({ fieldHospitalId: "FH-1" });
   });
 
   it("renomme, ferme et rouvre ; un changement nul rend le même état", () => {
@@ -64,7 +84,7 @@ describe("Triage — points de tri", () => {
 
   it("ne rouvre pas un point si un autre point ouvert a pris son nom", () => {
     let s = changePoint(avecPoint(), "TP-1", { open: false }, at(1));
-    s = openPoint(s, "PMA Amizmiz", bennani, at(2), "TP-2");
+    s = openPoint(s, { name: "PMA Amizmiz", incidentId: "INC-1" }, bennani, at(2), "TP-2");
     expect(() => changePoint(s, "TP-1", { open: true }, at(3))).toThrow(TriageStateError);
   });
 
@@ -124,68 +144,119 @@ describe("Triage — nouveau tri", () => {
   });
 
   it("se fait sur site ou en évacuation, pas une fois admise ou laissée libre", () => {
-    let s = moveVictim(avecVictime(), "TV-1", { stage: "evacuating", destination: "HM Avicenne" }, chraibi, at(5));
-    s = retriageVictim(s, "TV-1", { color: "yellow" }, bennani, at(6));
+    let s = retriageVictim(enRoute(avecVictime()), "TV-1", { color: "yellow" }, bennani, at(6));
     expect(s.victims[0].color).toBe("yellow");
     // Un décès en route se constate une fois la victime ramenée au point.
     expect(() => retriageVictim(s, "TV-1", { color: "black" }, bennani, at(7))).toThrow(TriageStateError);
-    s = moveVictim(s, "TV-1", { stage: "hospital" }, chraibi, at(8));
+    s = moveVictim(s, "TV-1", "arrive", undefined, chraibi, at(8));
     expect(() => retriageVictim(s, "TV-1", { color: "red" }, bennani, at(9))).toThrow(/admise/);
-    const libre = moveVictim(avecVictime("green"), "TV-1", { stage: "released" }, bennani, at(5));
+    const libre = moveVictim(avecVictime("green"), "TV-1", "release", undefined, bennani, at(5));
     expect(() => retriageVictim(libre, "TV-1", { color: "green" }, bennani, at(6))).toThrow(/laissée libre/);
     expect(() => retriageVictim(avecVictime(), "TV-9", { color: "red" }, bennani, at(6))).toThrow(TriageNotFoundError);
   });
+
+  it("un décès rend le lit réservé", () => {
+    const s = retriageVictim(askBed(avecVictime(), "TV-1", AVICENNE, chraibi, at(4)), "TV-1", { color: "black" }, bennani, at(5));
+    expect(s.victims[0]).not.toHaveProperty("bed");
+    expect(s.victims[0].history.at(-1)).toMatchObject({ kind: "bed_cancelled", destination: "HM Avicenne" });
+    expect(reservedBeds(s).size).toBe(0);
+  });
 });
 
-describe("Triage — parcours de la victime", () => {
-  it("passages permis : site → évacuation | sortie ; évacuation → hôpital | site ; ensuite plus rien", () => {
-    expect(STAGE_MOVES).toEqual({ site: ["evacuating", "released"], evacuating: ["hospital", "site"], hospital: [], released: [] });
+describe("Triage — le lit avant le départ (réponse 68)", () => {
+  it("personne ne part sans lit réservé", () => {
+    const s = avecVictime();
+    expect(movesOf(s.victims[0], false)).toEqual(["release"]);
+    expect(() => moveVictim(s, "TV-1", "depart", undefined, chraibi, at(5))).toThrow(/sans lit/);
+    const demandé = askBed(s, "TV-1", YOUSSEF, chraibi, at(5));
+    expect(demandé.victims[0].bed).toMatchObject({ id: "H2", state: "asked", by: "r.chraibi" });
+    expect(reservedBeds(demandé).size).toBe(0);
+    expect(() => moveVictim(demandé, "TV-1", "depart", undefined, chraibi, at(6))).toThrow(/HM Moulay Youssef n'a pas encore réservé/);
   });
 
-  it("une évacuation part vers une destination nommée ; l'admission la confirme ou la corrige", () => {
-    const s = avecVictime();
-    expect(() => moveVictim(s, "TV-1", { stage: "evacuating" }, chraibi, at(5))).toThrow(TriageValidationError);
-    expect(() => moveVictim(s, "TV-1", { stage: "evacuating", destination: "x".repeat(TRIAGE_LIMITS.destinationChars + 1) }, chraibi, at(5))).toThrow(
-      TriageValidationError,
-    );
-    let e = moveVictim(s, "TV-1", { stage: "evacuating", destination: " HM  Avicenne " }, chraibi, at(5));
-    expect(e.victims[0]).toMatchObject({ stage: "evacuating", destination: "HM Avicenne", updatedAt: at(5) });
-    expect(e.victims[0].history.at(-1)).toEqual({ kind: "moved", at: at(5), by: "r.chraibi", byName: "Adj. R. Chraibi", stage: "evacuating", destination: "HM Avicenne" });
-    const admise = moveVictim(e, "TV-1", { stage: "hospital" }, chraibi, at(30));
-    expect(admise.victims[0]).toMatchObject({ stage: "hospital", destination: "HM Avicenne" });
-    const déroutée = moveVictim(e, "TV-1", { stage: "hospital", destination: "CHU Mohammed VI" }, chraibi, at(30));
-    expect(déroutée.victims[0].destination).toBe("CHU Mohammed VI");
-    // Évacuation annulée : retour au point, plus de destination.
-    e = moveVictim(e, "TV-1", { stage: "site" }, chraibi, at(6));
-    expect(e.victims[0]).toMatchObject({ stage: "site", destination: "" });
-    expect(e.victims[0].history.at(-1)).not.toHaveProperty("destination");
+  it("l'établissement réserve : le lit compte, la victime part, arrive et l'occupe", () => {
+    let s = answerBed(askBed(avecVictime(), "TV-1", YOUSSEF, chraibi, at(5)), "TV-1", YOUSSEF, { accept: true }, bennani, at(6));
+    expect(s.victims[0].bed).toMatchObject({ state: "reserved", answeredAt: at(6), answeredByName: bennani.name });
+    expect([...reservedBeds(s)]).toEqual([["hospital:H2", 1]]);
+    s = moveVictim(s, "TV-1", "depart", undefined, chraibi, at(7));
+    expect(s.victims[0]).toMatchObject({ stage: "evacuating", destination: "HM Moulay Youssef" });
+    s = moveVictim(s, "TV-1", "arrive", undefined, chraibi, at(30));
+    expect(s.victims[0]).toMatchObject({ stage: "hospital", destination: "HM Moulay Youssef", admitted: { kind: "hospital", id: "H2" } });
+    expect(s.victims[0]).not.toHaveProperty("bed");
+    expect([...reservedBeds(s)]).toEqual([]);
+    expect([...occupiedBeds(s)]).toEqual([["hospital:H2", 1]]);
+    expect(movesOf(s.victims[0], false)).toEqual([]);
   });
 
-  it("refuse le même état, un passage non permis, une étape inconnue", () => {
+  it("un refus dit pourquoi, reste sur la fiche, et laisse demander ailleurs", () => {
+    const demandé = askBed(avecVictime(), "TV-1", YOUSSEF, chraibi, at(5));
+    expect(() => answerBed(demandé, "TV-1", YOUSSEF, { accept: false, reason: " " }, bennani, at(6))).toThrow(TriageValidationError);
+    const refusé = answerBed(demandé, "TV-1", YOUSSEF, { accept: false, reason: "Bloc saturé." }, bennani, at(6));
+    expect(refusé.victims[0]).not.toHaveProperty("bed");
+    expect(refusé.victims[0].refusals).toEqual([{ kind: "hospital", id: "H2", nom: "HM Moulay Youssef", reason: "Bloc saturé.", at: at(6), byName: bennani.name }]);
+    expect(() => answerBed(refusé, "TV-1", YOUSSEF, { accept: true }, bennani, at(7))).toThrow(/n'attend plus/);
+    expect(askBed(refusé, "TV-1", AVICENNE, chraibi, at(8)).victims[0].bed).toMatchObject({ id: "H4", state: "reserved" });
+  });
+
+  it("une demande sans réponse se remplace ; un lit plein ne se demande ni ne s'accepte", () => {
+    const demandé = askBed(avecVictime(), "TV-1", YOUSSEF, chraibi, at(5));
+    expect(() => askBed(demandé, "TV-1", YOUSSEF, chraibi, at(6))).toThrow(/déjà demandé/);
+    expect(() => askBed(demandé, "TV-1", { ...AVICENNE, free: 0 }, chraibi, at(6))).toThrow(/Plus de lit libre/);
+    expect(() => answerBed(demandé, "TV-1", { ...YOUSSEF, free: 0 }, { accept: true }, bennani, at(6))).toThrow(/Plus de lit libre/);
+    const ailleurs = askBed(demandé, "TV-1", AVICENNE, chraibi, at(20));
+    expect(ailleurs.victims[0].bed?.id).toBe("H4");
+    expect(cancelBed(ailleurs, "TV-1", chraibi, at(21)).victims[0]).not.toHaveProperty("bed");
+  });
+
+  it("en route, l'établissement prévu ferme : on demande ailleurs sans revenir au point", () => {
+    const s = askBed(enRoute(avecVictime()), "TV-1", YOUSSEF, chraibi, at(9));
+    expect(s.victims[0]).toMatchObject({ stage: "evacuating", destination: "", bed: { id: "H2", state: "asked" } });
+    // Sans lit, elle n'arrive nulle part ; elle peut revenir.
+    expect(movesOf(s.victims[0], false)).toEqual(["return"]);
+    const accepté = answerBed(s, "TV-1", YOUSSEF, { accept: true }, bennani, at(10));
+    expect(accepté.victims[0].destination).toBe("HM Moulay Youssef");
+    expect(() => cancelBed(accepté, "TV-1", chraibi, at(11))).toThrow(/en route/);
+  });
+
+  it("le retour rend le lit et ramène au point", () => {
+    const s = moveVictim(enRoute(avecVictime()), "TV-1", "return", undefined, chraibi, at(6));
+    expect(s.victims[0]).toMatchObject({ stage: "site", destination: "" });
+    expect(s.victims[0]).not.toHaveProperty("bed");
+    expect(s.victims[0].history.at(-1)).not.toHaveProperty("destination");
+    expect(reservedBeds(s).size).toBe(0);
+  });
+
+  it("à l'entrée d'un hôpital de campagne : admise sur place, puis repartie vers un autre établissement", () => {
     const s = avecVictime();
-    expect(() => moveVictim(s, "TV-1", { stage: "site" }, chraibi, at(5))).toThrow(/déjà/);
-    expect(() => moveVictim(s, "TV-1", { stage: "hospital" }, chraibi, at(5))).toThrow(/site → hospital/);
-    expect(() => moveVictim(s, "TV-1", { stage: "morgue" }, chraibi, at(5))).toThrow(TriageValidationError);
-    const admise = moveVictim(moveVictim(s, "TV-1", { stage: "evacuating", destination: "HM Avicenne" }, chraibi, at(5)), "TV-1", { stage: "hospital" }, chraibi, at(6));
-    expect(() => moveVictim(admise, "TV-1", { stage: "site" }, chraibi, at(7))).toThrow(TriageStateError);
+    expect(movesOf(s.victims[0], true)).toEqual(["admit", "release"]);
+    expect(() => moveVictim(s, "TV-1", "admit", undefined, bennani, at(5))).toThrow(TriageStateError);
+    expect(() => moveVictim(s, "TV-1", "admit", { ...HMC, free: 0 }, bennani, at(5))).toThrow(/Plus de lit libre/);
+    let soignée = moveVictim(s, "TV-1", "admit", HMC, bennani, at(5));
+    expect(soignée.victims[0]).toMatchObject({ stage: "hospital", admitted: { id: "FH-1" } });
+    // Elle peut y être revue, et y rester ; on ne lui redemande pas un lit là où elle est.
+    expect(() => askBed(soignée, "TV-1", HMC, bennani, at(6))).toThrow(/y est déjà/);
+    soignée = retriageVictim(soignée, "TV-1", { color: "red" }, bennani, at(7));
+    const partie = moveVictim(askBed(soignée, "TV-1", AVICENNE, bennani, at(8)), "TV-1", "depart", undefined, bennani, at(9));
+    expect([...occupiedBeds(partie)]).toEqual([]);
+    // Retour : à l'hôpital de campagne d'où elle est partie, pas au point.
+    expect(moveVictim(partie, "TV-1", "return", undefined, bennani, at(10)).victims[0]).toMatchObject({ stage: "hospital", destination: "HMC Amizmiz" });
+    expect(moveVictim(partie, "TV-1", "arrive", undefined, bennani, at(40)).victims[0].admitted).toMatchObject({ id: "H4" });
   });
 
   it("un décès constaté ne quitte pas le point par ce registre", () => {
     const s = avecVictime("black");
-    expect(() => moveVictim(s, "TV-1", { stage: "evacuating", destination: "HM Avicenne" }, chraibi, at(5))).toThrow(/décès/i);
-    expect(() => moveVictim(s, "TV-1", { stage: "released" }, chraibi, at(5))).toThrow(TriageStateError);
+    expect(() => askBed(s, "TV-1", AVICENNE, chraibi, at(5))).toThrow(/décès/i);
+    expect(() => moveVictim(s, "TV-1", "release", undefined, chraibi, at(5))).toThrow(/décès/i);
+    expect(() => moveVictim(avecVictime(), "TV-1", "morgue", undefined, chraibi, at(5))).toThrow(TriageValidationError);
   });
 
   it("l'historique garde l'enregistrement en tête et les gestes les plus récents", () => {
     let s = avecVictime();
-    for (let i = 0; i < TRIAGE_LIMITS.history + 5; i++) {
-      s = moveVictim(s, "TV-1", { stage: "evacuating", destination: `D${i}` }, chraibi, at(10 + 2 * i));
-      s = moveVictim(s, "TV-1", { stage: "site" }, chraibi, at(11 + 2 * i));
-    }
+    for (let i = 0; i < TRIAGE_LIMITS.history + 5; i++) s = retriageVictim(s, "TV-1", { color: "red" }, chraibi, at(10 + i));
     const h = s.victims[0].history;
     expect(h).toHaveLength(TRIAGE_LIMITS.history);
     expect(h[0].kind).toBe("tagged");
-    expect(h.at(-1)?.at).toBe(at(11 + 2 * (TRIAGE_LIMITS.history + 4)));
+    expect(h.at(-1)?.at).toBe(at(10 + TRIAGE_LIMITS.history + 4));
   });
 
   it("une fiche se retire ; son point se retire ensuite", () => {
@@ -198,8 +269,16 @@ describe("Triage — parcours de la victime", () => {
 
 describe("Triage — relecture d'un état enregistré", () => {
   it("relit un état valide tel quel", () => {
-    const s = moveVictim(avecVictime(), "TV-1", { stage: "evacuating", destination: "HM Avicenne" }, chraibi, at(5));
+    const refusé = answerBed(askBed(avecVictime(), "TV-1", YOUSSEF, chraibi, at(2)), "TV-1", YOUSSEF, { accept: false, reason: "Bloc saturé." }, bennani, at(3));
+    const s = enRoute(refusé);
     expect(restoreTriageState(JSON.parse(JSON.stringify({ ...s, pointSeq: 1, victimSeq: 1 })))).toEqual({ ...s, pointSeq: 1, victimSeq: 1 });
+  });
+
+  it("une évacuation d'avant les réservations se termine : elle arrive là où elle allait", () => {
+    const s = avecVictime();
+    const ancienne = restoreTriageState({ ...s, victims: [{ ...s.victims[0], stage: "evacuating", destination: "CHU Mohammed VI" }] });
+    expect(movesOf(ancienne.victims[0], false)).toEqual(["arrive", "return"]);
+    expect(moveVictim(ancienne, "TV-1", "arrive", undefined, chraibi, at(9)).victims[0]).toMatchObject({ stage: "hospital", destination: "CHU Mohammed VI" });
   });
 
   it("écarte l'illisible, les fiches sans point et les étiquettes en double ; les compteurs ne reculent pas", () => {

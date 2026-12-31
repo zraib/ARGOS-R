@@ -149,7 +149,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     reader(user: AuthUser, holderId: string, register: Register): RosterReader {
       const mine = readerOf(user, holderId, register, incidentReach(user, this.domain, this.visibility));
       // Chaque côté tient ses fiches (ADR 0044) : l'autre se lit, sans se modifier.
-      const own = this.means.maintains(user, this.means.sideOf(kind, holderId));
+      const own = this.means.maintains(user, this.means.sideOf(kind, holderId)) && (kind !== "field_hospital" || this.means.keepsField(user, holderId));
       return {
         ...mine,
         canAdd: mine.canAdd && own,
@@ -162,6 +162,7 @@ function rosterController(def: HolderDef): Type<unknown> {
     /** Qui écrit dans cette liste la tient ; une mutation ne fait pas passer une fiche de l'autre côté. */
     writer(user: AuthUser, holderId: string, register: Register, to?: string): RosterReader {
       this.means.assertMaintains(user, kind, holderId);
+      if (kind === "field_hospital") this.means.assertKeepsField(user, holderId);
       if (to) this.means.assertMaintains(user, kind, to);
       return this.reader(user, holderId, register);
     }

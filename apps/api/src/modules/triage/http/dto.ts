@@ -7,13 +7,26 @@
 
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from "class-validator";
-import { TRIAGE_COLORS, TRIAGE_LIMITS, TRIAGE_STAGES, type TriageColor, type TriageStage } from "@/modules/triage/domain/triage";
+import { CARE_SPECIALTIES } from "@/modules/field-hospitals/domain/care-specialties";
+import { BED_SITE_KINDS, TRIAGE_COLORS, TRIAGE_LIMITS, TRIAGE_MOVES, type BedSiteKind, type TriageColor, type TriageMove } from "@/modules/triage/domain/triage";
 
 export class NewPointDto {
   @ApiProperty({ maxLength: TRIAGE_LIMITS.nameChars, description: "Nom du point de tri (« PMA Amizmiz »)." })
   @IsString()
   @MaxLength(TRIAGE_LIMITS.nameChars * 2)
   name!: string;
+
+  @ApiPropertyOptional({ example: "INC-2616", description: "L'incident servi, parmi `opensFor`." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  incidentId?: string;
+
+  @ApiPropertyOptional({ example: "FH-1", description: "L'hôpital de campagne dont le point trie les arrivées : celui du compte." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  fieldHospitalId?: string;
 }
 
 export class PointChangeDto {
@@ -49,6 +62,16 @@ export class NewVictimDto {
   @IsString()
   @MaxLength(TRIAGE_LIMITS.noteChars * 2)
   note?: string;
+
+  @ApiPropertyOptional({ description: "La victime est un militaire : un hôpital militaire lui est proposé d'abord. Tu aux comptes civils." })
+  @IsOptional()
+  @IsBoolean()
+  military?: boolean;
+
+  @ApiPropertyOptional({ enum: CARE_SPECIALTIES, description: "Le service dont elle a besoin." })
+  @IsOptional()
+  @IsIn(CARE_SPECIALTIES)
+  specialty?: string;
 }
 
 export class RetriageDto {
@@ -61,23 +84,42 @@ export class RetriageDto {
   @IsString()
   @MaxLength(TRIAGE_LIMITS.noteChars * 2)
   note?: string;
+
+  @ApiPropertyOptional({ enum: ["", ...CARE_SPECIALTIES], description: "Le service dont elle a besoin ; vide, aucun ; absent, inchangé." })
+  @IsOptional()
+  @IsIn(["", ...CARE_SPECIALTIES])
+  specialty?: string;
+}
+
+export class AskBedDto {
+  @ApiProperty({ enum: BED_SITE_KINDS })
+  @IsIn(BED_SITE_KINDS)
+  kind!: BedSiteKind;
+
+  @ApiProperty({ example: "H4" })
+  @IsString()
+  @MaxLength(40)
+  id!: string;
+}
+
+export class BedAnswerDto {
+  @ApiProperty({ description: "true : le lit est réservé ; false : l'établissement ne peut pas la recevoir." })
+  @IsBoolean()
+  accept!: boolean;
+
+  @ApiPropertyOptional({ maxLength: TRIAGE_LIMITS.reasonChars, description: "Pourquoi ; requis pour refuser." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(TRIAGE_LIMITS.reasonChars * 2)
+  reason?: string;
 }
 
 export class MoveDto {
   @ApiProperty({
-    enum: TRIAGE_STAGES,
+    enum: TRIAGE_MOVES,
     description:
-      "Étape visée. Passages permis : site → evacuating | released ; evacuating → hospital | site. Une victime en catégorie noire ne quitte pas le point.",
+      "`depart` : elle part vers le lit réservé ; `arrive` : elle est arrivée ; `return` : elle revient d'où elle était partie ; `admit` : elle est admise dans l'hôpital de campagne qui l'a triée ; `release` : elle est laissée libre.",
   })
-  @IsIn(TRIAGE_STAGES)
-  stage!: TriageStage;
-
-  @ApiPropertyOptional({
-    maxLength: TRIAGE_LIMITS.destinationChars,
-    description: "Destination : requise pour une évacuation ; pour une admission, la confirme ou la corrige.",
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(TRIAGE_LIMITS.destinationChars * 2)
-  destination?: string;
+  @IsIn(TRIAGE_MOVES)
+  move!: TriageMove;
 }

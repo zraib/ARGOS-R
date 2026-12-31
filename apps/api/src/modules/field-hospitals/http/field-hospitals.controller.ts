@@ -21,6 +21,10 @@
 // rattaché ou non, par `/field-hospitals/:fid/record` ; il n'écrit sur aucun
 // autre, ni sur l'établissement de rattachement.
 //
+// Dès qu'il est nommé, il est seul à tenir la fiche (ADR 0048) : lits,
+// occupation, position, spécialités. Les autres comptes la replient, la
+// rouvrent, lui désignent un directeur ou changent son réseau.
+//
 // L'auteur est le compte de la session, l'heure celle du serveur. Les
 // écritures sont journalisées par l'intercepteur d'audit global.
 // ============================================================================
@@ -102,6 +106,13 @@ export class FieldHospitalsController {
     return designe === undefined ? rest : { ...rest, lead: designe };
   }
 
+  /** Ce qu'un compte écrit sur la fiche d'un autre : son état, son réseau, son directeur. Le reste revient à qui la tient. */
+  private assertWrites(user: AuthUser, fid: string, dto: FieldHospitalChangeDto): void {
+    this.means.assertMaintains(user, "field_hospital", fid);
+    const above: readonly string[] = ["statut", "kind", "lead"];
+    if (Object.entries(dto).some(([key, value]) => value !== undefined && !above.includes(key))) this.means.assertKeepsField(user, fid);
+  }
+
   /**
    * Ce que le compte peut faire sur CET établissement : le droit de la
    * matrice, et, pour un Responsable Hôpital, seulement s'il s'agit du sien.
@@ -111,6 +122,7 @@ export class FieldHospitalsController {
     const mine = kind ? kind === "hospital" && user.scope?.hospital === hid : this.means.maintains(user, this.means.sideOf("hospital", hid));
     return {
       username: user.username,
+      keeps: (fid) => this.means.keepsField(user, fid),
       canDeploy: mine && holds(user, "field_deployment:create"),
       canEdit: mine && holds(user, "hospinet:update"),
       canRemove: mine && holds(user, "hospinet:archive"),
@@ -137,6 +149,7 @@ export class FieldHospitalsController {
     const free = !responsibilityOfRole(user.role);
     return {
       username: user.username,
+      keeps: (fid) => this.means.keepsField(user, fid),
       canDeploy: free && holds(user, "field_deployment:create"),
       canEdit: free && holds(user, "hospinet:update"),
       canRemove: free && holds(user, "hospinet:archive"),
@@ -170,6 +183,7 @@ export class FieldHospitalsController {
     const mine = kind ? deployed || (kind === "field_hospital" && user.scope?.field_hospital === fid) : this.means.maintains(user, this.means.sideOf("field_hospital", fid));
     return {
       username: user.username,
+      keeps: (fid) => this.means.keepsField(user, fid),
       canDeploy: false,
       canEdit: mine && holds(user, "hospinet:update"),
       canRemove: (!kind || deployed) && holds(user, "hospinet:archive"),
@@ -196,12 +210,12 @@ export class FieldHospitalsController {
     summary: "Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir)",
     description: "409 s'il est replié (seule la réouverture passe), si le nom est pris, ou s'il reste des patients au repli ; 400 si l'occupation dépasse la capacité.",
   })
-  @ApiResponse({ status: 403, description: "Responsable d'une autre entité : ce n'est pas son hôpital de campagne." })
+  @ApiResponse({ status: 403, description: "Responsable d'une autre entité, ou hôpital de campagne qui a son responsable : lui seul en déclare le contenu." })
   updateRecord(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldRecordView {
     if (responsibilityOfRole(user.role) && dto.kind !== undefined) {
       throw new ForbiddenException("Le réseau d'un hôpital de campagne se décide au-dessus de lui : PC FAR, cellules logistiques ou Administration.");
     }
-    this.means.assertMaintains(user, "field_hospital", fid);
+    this.assertWrites(user, fid, dto);
     return run(() => this.fields.updateRecord(fid, this.input(dto), this.recordReader(user, fid)));
   }
 
@@ -230,7 +244,7 @@ export class FieldHospitalsController {
   })
   updateStandalone(@Param("fid") fid: string, @Body() dto: FieldHospitalChangeDto, @CurrentUser() user: AuthUser): FieldBoardView {
     this.refuseScoped(user);
-    this.means.assertMaintains(user, "field_hospital", fid);
+    this.assertWrites(user, fid, dto);
     return run(() => this.fields.updateStandalone(fid, this.input(dto), this.standaloneReader(user)));
   }
 
@@ -283,7 +297,7 @@ export class FieldHospitalsController {
     @Body() dto: FieldHospitalChangeDto,
     @CurrentUser() user: AuthUser,
   ): FieldBoardView {
-    this.means.assertMaintains(user, "field_hospital", fid);
+    this.assertWrites(user, fid, dto);
     return run(() => this.fields.update(id, fid, this.input(dto), this.readerOf(user, id)));
   }
 

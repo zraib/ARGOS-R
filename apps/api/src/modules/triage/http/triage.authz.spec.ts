@@ -7,12 +7,15 @@ import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
+import { NoticesService } from "@/modules/realtime/notices.service";
 
 describe("Triage — droits et gestes via HTTP", () => {
   let app: INestApplication;
   const base = () => request(app.getHttpServer());
   const tokens = new Map<string, string>();
-  const auth = async (role: string, username = `t-${role}`) => {
+  /** Les équipes de démonstration de l'opération INC-2616 ; les autres rôles, un compte sans affectation. */
+  const EQUIPE: Record<string, string> = { pct_operations: "z.lahlou", pct_chef: "m.kettani", far_operations: "b.haddad", resp_field_hospital: "n.zerouali", resp_hospital: "s.moutaouakil" };
+  const auth = async (role: string, username = EQUIPE[role] ?? `t-${role}`) => {
     const key = `${role}/${username}`;
     if (!tokens.has(key)) {
       const res = await base().post("/api/auth/dev-token").send({ username, role }).expect(201);
@@ -20,6 +23,9 @@ describe("Triage — droits et gestes via HTTP", () => {
     }
     return { Authorization: `Bearer ${tokens.get(key)}` };
   };
+  interface Fiche { id: string; tag: string; stage: string; pointId: string; gestures: string[]; bed?: { id: string; state: string }; military?: boolean; destination: string; refusals?: { reason: string }[] }
+  const fiche = (body: { victims: Fiche[] }, id: string) => body.victims.find((v) => v.id === id)!;
+  const hôpital = async (id: string) => ((await base().get("/api/hospitals").set(await auth("admin")).expect(200)).body as { id: string; occ: number; reserved?: number }[]).find((h) => h.id === id)!;
   let n = 0;
   /** Une étiquette jamais prise par la démonstration ni par un autre test. */
   const étiquette = () => `ESSAI-${++n}`;
@@ -63,10 +69,18 @@ describe("Triage — droits et gestes via HTTP", () => {
     }
   });
 
-  it("le tableau dit ce que le compte peut faire", async () => {
-    expect((await base().get("/api/triage").set(await auth("pct_chef"))).body).toMatchObject({ canRecord: false, canUpdate: false, canDelete: false });
-    expect((await base().get("/api/triage").set(await auth("pct_operations"))).body).toMatchObject({ canRecord: true, canUpdate: true, canDelete: false });
-    expect((await base().get("/api/triage").set(await auth("superadmin"))).body).toMatchObject({ canRecord: true, canUpdate: true, canDelete: true });
+  it("le tableau dit ce que le compte peut faire, et ne montre que ses opérations", async () => {
+    const lu = async (role: string, who?: string) => (await base().get("/api/triage").set(await auth(role, who)).expect(200)).body;
+    expect(await lu("pct_chef")).toMatchObject({ opensFor: [], canDelete: false });
+    const ops = await lu("pct_operations");
+    expect(ops).toMatchObject({ opensFor: [{ kind: "incident", id: "INC-2616" }], canDelete: false });
+    expect(new Set(ops.points.map((p: { incidentId: string }) => p.incidentId))).toEqual(new Set(["INC-2616"]));
+    // Le PC FAR conduit aussi les crues de l'Ourika : il lit les deux tris.
+    expect(new Set((await lu("far_operations")).points.map((p: { incidentId: string }) => p.incidentId))).toEqual(new Set(["INC-2616", "INC-2617"]));
+    expect(await lu("resp_field_hospital")).toMatchObject({ opensFor: [{ kind: "field_hospital", id: "FH-1" }] });
+    expect((await lu("superadmin")).canDelete).toBe(true);
+    // Un responsable sans entité ne tient rien.
+    expect(await lu("resp_field_hospital", "t-sans-entite")).toMatchObject({ opensFor: [] });
   });
 
   it("enregistrer : l'équipe opérations oui, les lecteurs non ; l'auteur est le compte, pas le corps", async () => {
@@ -76,11 +90,11 @@ describe("Triage — droits et gestes via HTTP", () => {
       await base().post("/api/triage/victims").set(await auth(role)).send({ tag: étiquette(), color: "red", pointId }).expect(403);
     }
     const tag = étiquette();
-    const res = await base().post("/api/triage/victims").set(await auth("pct_operations", "m.bleue-essai")).send({ tag, color: "yellow", pointId }).expect(201);
+    const res = await base().post("/api/triage/victims").set(await auth("pct_operations")).send({ tag, color: "yellow", pointId }).expect(201);
     const fiche = res.body.victims.find((v: { tag: string }) => v.tag === tag);
     expect(fiche).toMatchObject({ tag, color: "yellow", pointId, stage: "site", destination: "" });
     expect(fiche.id).toMatch(/^TV-\d+$/);
-    expect(fiche.history[0]).toMatchObject({ kind: "tagged", by: "m.bleue-essai" });
+    expect(fiche.history[0]).toMatchObject({ kind: "tagged", by: "z.lahlou" });
     // Même étiquette : 409 ; champ inconnu, catégorie inconnue, point inconnu : 400 et 404.
     await base().post("/api/triage/victims").set(await auth("pct_operations")).send({ tag: tag.toLowerCase(), color: "red", pointId }).expect(409);
     await base().post("/api/triage/victims").set(await auth("pct_operations")).send({ tag: étiquette(), color: "red", pointId, by: "Gén. X" }).expect(400);
@@ -100,23 +114,79 @@ describe("Triage — droits et gestes via HTTP", () => {
     await base().patch(`/api/triage/points/${pointId}`).set(await auth("pct_operations")).send({ open: "non" }).expect(400);
   });
 
-  it("retrier et faire avancer : triage:update ; une évacuation demande une destination", async () => {
+  it("l'évacuation : le directeur de l'hôpital réserve le lit, l'équipe fait partir, l'hôpital confirme l'arrivée", async () => {
     const pointId = await ouvrir("PMA Essai — parcours");
     const id = await enregistrer(pointId, "yellow");
+    const ops = await auth("pct_operations");
+    const directeur = await auth("resp_hospital");
     await base().post(`/api/triage/victims/${id}/retriage`).set(await auth("pct_chef")).send({ color: "red" }).expect(403);
-    const r = await base().post(`/api/triage/victims/${id}/retriage`).set(await auth("pct_operations")).send({ color: "red", note: "Détresse respiratoire." }).expect(200);
-    expect(r.body.victims.find((v: { id: string }) => v.id === id)).toMatchObject({ color: "red", note: "Détresse respiratoire." });
-    await base().post(`/api/triage/victims/${id}/stage`).set(await auth("pct_chef")).send({ stage: "evacuating", destination: "HM Avicenne" }).expect(403);
-    await base().post(`/api/triage/victims/${id}/stage`).set(await auth("pct_operations")).send({ stage: "evacuating" }).expect(400);
-    await base().post(`/api/triage/victims/${id}/stage`).set(await auth("pct_operations")).send({ stage: "hospital" }).expect(409);
-    await base().post(`/api/triage/victims/${id}/stage`).set(await auth("pct_operations")).send({ stage: "evacuating", destination: "HM Avicenne" }).expect(200);
-    const admise = await base().post(`/api/triage/victims/${id}/stage`).set(await auth("pct_operations", "m.regul-essai")).send({ stage: "hospital" }).expect(200);
-    const fiche = admise.body.victims.find((v: { id: string }) => v.id === id);
-    expect(fiche).toMatchObject({ stage: "hospital", destination: "HM Avicenne" });
-    expect(fiche.history.at(-1)).toMatchObject({ kind: "moved", stage: "hospital", by: "m.regul-essai" });
-    await base().post(`/api/triage/victims/${id}/retriage`).set(await auth("pct_operations")).send({ color: "yellow" }).expect(409);
-    await base().post(`/api/triage/victims/${id}/stage`).set(await auth("pct_operations")).send({ stage: "morgue" }).expect(400);
-    await base().post("/api/triage/victims/TV-999999/stage").set(await auth("pct_operations")).send({ stage: "released" }).expect(404);
+    const r = await base().post(`/api/triage/victims/${id}/retriage`).set(ops).send({ color: "red", note: "Détresse respiratoire.", specialty: "rea" }).expect(200);
+    expect(fiche(r.body, id)).toMatchObject({ color: "red", note: "Détresse respiratoire.", specialty: "rea" });
+    await base().post(`/api/triage/victims/${id}/move`).set(ops).send({ move: "depart" }).expect(409);
+
+    const choix = await base().get(`/api/triage/victims/${id}/beds`).set(ops).expect(200);
+    expect(choix.body[0]).toMatchObject({ kind: "hospital", specialty: "yes" });
+    expect(choix.body[0].icuFree).toBeGreaterThan(0);
+    await base().get(`/api/triage/victims/${id}/beds`).set(await auth("pct_chef")).expect(403);
+
+    const avant = await hôpital("H2");
+    const demandé = await base().post(`/api/triage/victims/${id}/bed`).set(ops).send({ kind: "hospital", id: "H2" }).expect(200);
+    expect(fiche(demandé.body, id).bed).toMatchObject({ id: "H2", state: "asked" });
+    const sonne = (matricule: string) => app.get(NoticesService).listFor(matricule).find((x) => x.kind === "bed");
+    expect(sonne("s.moutaouakil")).toMatchObject({ step: "asked", victimId: id, specialty: "rea" });
+    // Ni l'équipe qui demande, ni un autre hôpital ne répond à sa place.
+    await base().post(`/api/triage/victims/${id}/bed/answer`).set(ops).send({ accept: true }).expect(403);
+    await base().post(`/api/triage/victims/${id}/bed/answer`).set(await auth("resp_field_hospital")).send({ accept: true }).expect(403);
+    await base().post(`/api/triage/victims/${id}/bed/answer`).set(directeur).send({ accept: false }).expect(400);
+    await base().post(`/api/triage/victims/${id}/bed/answer`).set(directeur).send({ accept: true }).expect(200);
+    expect(await hôpital("H2")).toMatchObject({ occ: avant.occ, reserved: (avant.reserved ?? 0) + 1 });
+    expect(sonne("z.lahlou")).toMatchObject({ step: "accepted", victimId: id });
+
+    await base().post(`/api/triage/victims/${id}/move`).set(directeur).send({ move: "depart" }).expect(403);
+    await base().post(`/api/triage/victims/${id}/move`).set(ops).send({ move: "depart" }).expect(200);
+    const admise = await base().post(`/api/triage/victims/${id}/move`).set(directeur).send({ move: "arrive" }).expect(200);
+    expect(fiche(admise.body, id)).toMatchObject({ stage: "hospital", gestures: [] });
+    expect((await hôpital("H2")).occ).toBe(avant.occ + 1);
+    expect((await hôpital("H2")).reserved ?? 0).toBe(avant.reserved ?? 0);
+    await base().post(`/api/triage/victims/${id}/retriage`).set(ops).send({ color: "yellow" }).expect(409);
+    await base().post(`/api/triage/victims/${id}/move`).set(ops).send({ move: "morgue" }).expect(400);
+    await base().post("/api/triage/victims/TV-999999/move").set(ops).send({ move: "release" }).expect(404);
+  });
+
+  it("là où personne ne répond dans IRIS, le lit est réservé tout de suite ; annuler le rend", async () => {
+    const id = await enregistrer(await ouvrir("PMA Essai — sans compte"), "yellow");
+    const ops = await auth("pct_operations");
+    const avant = (await hôpital("HC072")).reserved ?? 0;
+    const res = await base().post(`/api/triage/victims/${id}/bed`).set(ops).send({ kind: "hospital", id: "HC072" }).expect(200);
+    expect(fiche(res.body, id).bed).toMatchObject({ state: "reserved" });
+    expect((await hôpital("HC072")).reserved).toBe(avant + 1);
+    await base().delete(`/api/triage/victims/${id}/bed`).set(ops).expect(200);
+    expect((await hôpital("HC072")).reserved ?? 0).toBe(avant);
+    await base().post(`/api/triage/victims/${id}/bed`).set(ops).send({ kind: "hospital", id: "H-inconnu" }).expect(404);
+    await base().post(`/api/triage/victims/${id}/bed`).set(ops).send({ kind: "clinic", id: "H2" }).expect(400);
+  });
+
+  it("le responsable de l'hôpital de campagne tient seul le tri de son entrée", async () => {
+    const hmc = await auth("resp_field_hospital");
+    const ouvert = await base().post("/api/triage/points").set(hmc).send({ name: "Entrée — essai" }).expect(201);
+    const point = ouvert.body.points.find((p: { name: string }) => p.name === "Entrée — essai");
+    expect(point).toMatchObject({ fieldHospitalId: "FH-1", canKeep: true });
+    await base().post("/api/triage/points").set(hmc).send({ name: "Ailleurs", incidentId: "INC-2616" }).expect(403);
+    const tag = étiquette();
+    const saisie = await base().post("/api/triage/victims").set(hmc).send({ tag, color: "yellow", pointId: point.id }).expect(201);
+    const id = saisie.body.victims.find((v: Fiche) => v.tag === tag).id;
+    await base().post(`/api/triage/victims/${id}/move`).set(hmc).send({ move: "admit" }).expect(200);
+    const choix = await base().get(`/api/triage/victims/${id}/beds`).set(hmc).expect(200);
+    expect(choix.body[0]).toMatchObject({ id: "H4", attached: true });
+  });
+
+  it("un compte civil suit les victimes sans lire qui est militaire ni le nom des hôpitaux militaires", async () => {
+    const lu = (await base().get("/api/triage").set(await auth("pco_operations", "o.chraibi")).expect(200)).body as { victims: Fiche[] };
+    expect(lu.victims.length).toBeGreaterThan(0);
+    expect(lu.victims.some((v) => "military" in v)).toBe(false);
+    expect(JSON.stringify(lu)).not.toContain("Hôpital Militaire");
+    const militaires = (await base().get("/api/triage").set(await auth("pct_operations")).expect(200)).body as { victims: Fiche[] };
+    expect(militaires.victims.some((v) => v.military)).toBe(true);
   });
 
   it("retirer une fiche ou un point vide : le Super Administrateur seul", async () => {

@@ -18,9 +18,10 @@ export type PosteKind = ResponsibilityKind;
 export type PosteAct = "edit" | "sitrep" | "request";
 
 /** Les volets ajoutés à la fiche quand elle est le poste de son responsable. */
-export const POSTE_TABS = { today: "jour", requests: "demandes", reports: "rendus" } as const;
+export const POSTE_TABS = { today: "jour", requests: "demandes", reports: "rendus", arrivals: "arrivees", entry: "tri" } as const;
 
 export type TodoKey =
+  | "beds_asked" | "wounded_coming" | "entry_waiting"
   | "sitrep_never" | "sitrep_late" | "request_refused" | "request_received"
   | "figures_never" | "figures_old" | "beds_full" | "icu_full" | "wards_full" | "transfers_waiting"
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
@@ -75,6 +76,21 @@ export function refusedTodos(requests: readonly { status: string; label: string;
 /** Ce qu'un hôpital de campagne attend de son hôpital de rattachement, le plus urgent d'abord (l'ordre du serveur). */
 export function receivedTodos(received: readonly { canAnswer: boolean; label: string; urgency: string }[]): Todo[] {
   return received.filter((r) => r.canAnswer).map((r) => ({ key: "request_received", signal: r.urgency === "urgent" ? "crit" : "warn", vars: { label: r.label }, tab: POSTE_TABS.requests }));
+}
+
+/** Les blessés annoncés vers un établissement : un lit demandé retient un départ, un départ annonce une arrivée. */
+export function arrivalTodos(a: { asked: readonly unknown[]; coming: readonly unknown[] } | null): Todo[] {
+  if (!a) return [];
+  const out: Todo[] = [];
+  if (a.asked.length > 0) out.push({ key: "beds_asked", signal: "crit", vars: { n: a.asked.length }, tab: POSTE_TABS.arrivals });
+  if (a.coming.length > 0) out.push({ key: "wounded_coming", signal: "warn", vars: { n: a.coming.length }, tab: POSTE_TABS.arrivals });
+  return out;
+}
+
+/** À l'entrée d'un hôpital de campagne : triés, ni admis, ni lit demandé ailleurs. */
+export function entryTodos(victims: readonly { stage: string; color: string; bed?: unknown }[]): Todo[] {
+  const n = victims.filter((v) => v.stage === "site" && v.color !== "black" && !v.bed).length;
+  return n > 0 ? [{ key: "entry_waiting", signal: "warn", vars: { n }, tab: POSTE_TABS.entry }] : [];
 }
 
 // --- hôpital -----------------------------------------------------------------

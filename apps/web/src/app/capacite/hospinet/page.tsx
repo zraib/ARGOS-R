@@ -52,7 +52,7 @@ import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFie
 import { FieldHospitalsPanel } from "@/components/field-hospitals/FieldHospitalsPanel";
 import { FieldHospitalRecord } from "@/components/field-hospitals/FieldHospitalRecord";
 import { STANDALONE_BOARD } from "@/lib/store/slices/field-hospitals";
-import { fieldOccupancy, isFieldId } from "@/lib/field-hospitals";
+import { fieldFree, fieldOccupancy, isFieldId } from "@/lib/field-hospitals";
 import { hasPermission } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
 import { recordHref } from "@/components/entites/useRecordParam";
@@ -427,7 +427,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string) => void;
           // Un hôpital de campagne déclare toujours son occupation : il compte avec les déclarés.
           const byLoad = { ...chiffres.byLoad };
           for (const c of r.camps) byLoad[loadOfOccupancy(fieldOccupancy(c))] += 1;
-          const libresCamp = r.camps.reduce((sum, c) => sum + Math.max(0, c.cap - c.occ), 0);
+          const libresCamp = r.camps.reduce((sum, c) => sum + fieldFree(c), 0);
           const litsCamp = r.camps.reduce((sum, c) => sum + c.cap, 0);
           const satures = byLoad.saturated;
           const summary =
@@ -491,7 +491,7 @@ function HospinetListe({ onOpen, onStandalone }: { onOpen: (id: string) => void;
                     insignia={<Insignia size="xs" code={cat.code} title={cat.name} />}
                     meter={{ label: net.card_occupancy, value: taux, signal: LOAD_SIGNAL[load], display: pct(taux) }}
                     stats={[
-                      { label: net.stat_free_beds, value: n(Math.max(0, c.cap - c.occ)), sub: surTotal(c.cap), signal: c.occ >= c.cap ? "crit" : undefined },
+                      { label: net.stat_free_beds, value: n(fieldFree(c)), sub: surTotal(c.cap), signal: c.occ >= c.cap ? "crit" : undefined },
                       { label: f.stat_patients, value: n(c.occ) },
                       { label: f.f_kind, value: parent ? f.kind[c.kind] : f.standalone },
                     ]}

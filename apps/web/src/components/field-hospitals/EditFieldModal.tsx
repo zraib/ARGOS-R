@@ -6,7 +6,9 @@
 // Les étapes suivent celles du déploiement. L'état vient en premier : c'est
 // lui qui décide du reste. Replié, seul l'état se change (rouvrir) ; pour
 // replier, il faut que les lits soient vides. Le responsable de l'hôpital ne
-// change ni son réseau ni son directeur : ils se décident au-dessus de lui.
+// change pas son réseau : il se décide au-dessus de lui. Dès qu'il est nommé, il
+// est seul à tenir le contenu de la fiche (ADR 0048) : les autres comptes n'ont
+// ici que l'état, le réseau et le directeur.
 // ============================================================================
 
 import { useId, useState } from "react";
@@ -70,6 +72,8 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
   };
 
   const replie = h.statut === "closed";
+  /** Le compte tient les chiffres de la fiche ; sinon il n'a que l'état, le réseau et le directeur. */
+  const keeps = h.canKeep;
   const problem = fieldProblem(draft, network.map((x) => x.nom).filter((x) => x !== h.nom));
   const change = fieldChangeBody(h, draft);
   const cap = Number(draft.cap) || 0;
@@ -86,6 +90,17 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
     onClose();
   };
 
+  const kindTiles = (
+    <ChoiceTiles<FieldKind>
+      label={f.f_kind}
+      columns="grid-cols-2"
+      tiles={FIELD_KINDS.map((v) => ({ value: v, code: net.kinds[v].code, icon: HOSPITAL_KIND_ICONS[v], title: net.kinds[v].short }))}
+      value={draft.kind}
+      onChange={(kind) => edit({ kind })}
+    />
+  );
+  const leadPicker = <LeadPicker kind="field_hospital" value={draft.lead} onChange={(next) => edit({ lead: next })} except={{ kind: "field_hospital", id: h.id }} showHint={false} />;
+
   return (
     <ComposerModal
       title={m.poste.fh.edit_title}
@@ -100,10 +115,14 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
         replie
           ? [{ key: "open", label: m.poste.fh.check_reopen, ok: draft.statut !== "closed" }]
           : [
-              { key: "name", label: k.check_name, ok: problem !== "required" && problem !== "duplicate" },
+              ...(keeps ? [{ key: "name", label: k.check_name, ok: problem !== "required" && problem !== "duplicate" }] : []),
               { key: "occ", label: draft.statut === "closed" ? m.poste.fh.check_empty : k.check_occupancy, ok: problem !== "over" && problem !== "number" && problem !== "occupied" },
-              { key: "position", label: k.check_position, ok: problem !== "position" },
-              { key: "care", label: care.legend, ok: draft.specialties.length > 0, optional: true },
+              ...(keeps
+                ? [
+                    { key: "position", label: k.check_position, ok: problem !== "position" },
+                    { key: "care", label: care.legend, ok: draft.specialties.length > 0, optional: true },
+                  ]
+                : []),
             ]
       }
       preview={
@@ -121,7 +140,7 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
         />
       }
     >
-      <ComposerStep index={1} last={replie} title={f.f_status} hint={replie ? f.closed_note : f.hint_status} done={draft.statut !== h.statut || !replie}>
+      <ComposerStep index={1} last={replie} title={f.f_status} hint={replie ? f.closed_note : keeps ? f.hint_status : m.evacuation.field_kept} done={draft.statut !== h.statut || !replie}>
         <ChoiceTiles<FieldStatus>
           label={f.f_status}
           value={draft.statut}
@@ -131,7 +150,13 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
           tiles={FIELD_STATUSES.map((v) => ({ value: v, title: f.status[v], signal: FIELD_SIGNAL[v] }))}
         />
       </ComposerStep>
-      {!replie && (
+      {!replie && !keeps && (
+        <>
+          <ComposerStep index={2} title={f.f_kind} done>{kindTiles}</ComposerStep>
+          <ComposerStep index={3} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>{leadPicker}</ComposerStep>
+        </>
+      )}
+      {!replie && keeps && (
         <>
           <ComposerStep index={2} title={k.s_identity} hint={k.s_identity_field_hint} done={problem !== "required" && problem !== "duplicate"}>
             <div>
@@ -139,15 +164,7 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
               <input id={`${uid}-nom`} dir="auto" className={COMPOSE_INPUT} value={draft.nom} maxLength={FIELD_LIMITS.name} autoComplete="off" onChange={(e) => edit({ nom: e.target.value })} />
               {problem === "duplicate" && <p className="mt-1 text-xs text-red-700 dark:text-danger-400">{f.duplicate}</p>}
             </div>
-            {!held && (
-              <ChoiceTiles<FieldKind>
-                label={f.f_kind}
-                columns="grid-cols-2"
-                tiles={FIELD_KINDS.map((v) => ({ value: v, code: net.kinds[v].code, icon: HOSPITAL_KIND_ICONS[v], title: net.kinds[v].short }))}
-                value={draft.kind}
-                onChange={(kind) => edit({ kind })}
-              />
-            )}
+            {!held && kindTiles}
           </ComposerStep>
           <ComposerStep index={3} title={k.s_field_beds} done={occ <= cap && cap > 0}>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -174,7 +191,7 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
             </div>
           </ComposerStep>
           <ComposerStep index={6} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>
-            <LeadPicker kind="field_hospital" value={draft.lead} onChange={(next) => edit({ lead: next })} except={{ kind: "field_hospital", id: h.id }} showHint={false} />
+            {leadPicker}
           </ComposerStep>
         </>
       )}

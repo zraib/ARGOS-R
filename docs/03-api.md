@@ -193,7 +193,7 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/missions` | `missions:view` | Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes). |
-| `POST` | `/api/missions` | `missions:create` | Émettre une mission (affectation, mise en œuvre, transfert). |
+| `POST` | `/api/missions` | `missions:create` | Émettre une mission (affectation, mise en œuvre, demande de moyen). |
 | `GET` | `/api/missions/{id}` | `missions:view` | Une mission par son identifiant. |
 | `POST` | `/api/missions/{id}/accept` | `missions:update` | Accuser réception — réservé au destinataire. |
 | `POST` | `/api/missions/{id}/arrival` | `missions:update` | Confirmer l'arrivée d'une unité sur zone — réservé au PC tactique. |
@@ -361,13 +361,33 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | `GET` | `/api/triage` | `triage:view` | Tableau du triage : points de tri et fiches des victimes |
-| `POST` | `/api/triage/points` | `triage:create` | Ouvrir un point de tri — 409 si un point ouvert porte déjà ce nom |
+| `POST` | `/api/triage/points` | `triage:create` | Ouvrir un point de tri pour un incident, ou à l'entrée de son hôpital de campagne |
 | `DELETE` | `/api/triage/points/{id}` | `triage:delete` | Retirer un point ouvert par erreur — 409 s'il a des fiches ; Super Administrateur seulement |
 | `PATCH` | `/api/triage/points/{id}` | `triage:update` | Renommer, fermer ou rouvrir un point de tri |
 | `POST` | `/api/triage/victims` | `triage:create` | Enregistrer une victime triée — 409 si l'étiquette est déjà prise ou le point fermé |
 | `DELETE` | `/api/triage/victims/{id}` | `triage:delete` | Retirer une fiche (saisie en double) — Super Administrateur seulement |
-| `POST` | `/api/triage/victims/{id}/retriage` | `triage:update` | Retrier une victime sur site ou en évacuation — 409 une fois admise ou laissée libre |
-| `POST` | `/api/triage/victims/{id}/stage` | `triage:update` | Faire avancer une victime : évacuation, admission, sortie, retour sur site — 409 si le passage n'est pas permis |
+| `DELETE` | `/api/triage/victims/{id}/bed` | `triage:update` | Retirer la demande de lit, ou rendre le lit réservé, avant le départ |
+| `POST` | `/api/triage/victims/{id}/bed` | `triage:update` | Demander un lit pour une victime ; remplace une demande restée sans réponse |
+| `POST` | `/api/triage/victims/{id}/bed/answer` | `triage:view` | Réserver le lit demandé, ou refuser en disant pourquoi — le responsable de l'établissement sollicité |
+| `GET` | `/api/triage/victims/{id}/beds` | `triage:update` | Où envoyer cette victime : les établissements qui ont un lit libre, le plus indiqué d'abord |
+| `POST` | `/api/triage/victims/{id}/move` | `triage:view` | Faire avancer une victime : départ, arrivée, retour, admission sur place, sortie |
+| `POST` | `/api/triage/victims/{id}/retriage` | `triage:update` | Retrier une victime qui n'est pas encore à l'hôpital — 409 une fois admise ou laissée libre |
+
+## field-hospitals
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/field-hospitals` | `hospinet:view` | Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom |
+| `POST` | `/api/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne autonome, sans établissement de rattachement |
+| `DELETE` | `/api/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne autonome saisie par erreur |
+| `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
+| `GET` | `/api/field-hospitals/{fid}/record` | `hospinet:view` | Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable |
+| `PATCH` | `/api/field-hospitals/{fid}/record` | `hospinet:update` | Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir) |
+| `GET` | `/api/field-hospitals/standalone` | `hospinet:view` | Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire |
+| `GET` | `/api/hospitals/{id}/field-hospitals` | `hospinet:view` | Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire |
+| `POST` | `/api/hospitals/{id}/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
+| `DELETE` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) |
+| `PATCH` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir) |
 
 ## damage
 
@@ -440,22 +460,6 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `GET` | `/api/inventory/movements` | `equipment:view` | Journal des mouvements de stock des parcs d'équipement, du plus récent au plus ancien (500 au plus) |
 | `POST` | `/api/inventory/movements` | `equipment:create` | Inscrire un mouvement de stock (entrée, sortie, transfert, correction) et faire varier le stock du parc |
 
-## field-hospitals
-
-| Méthode | Route | Accès | Rôle |
-| --- | --- | --- | --- |
-| `GET` | `/api/field-hospitals` | `hospinet:view` | Hôpitaux de campagne ouverts de la station (opérationnels ou en montée en puissance), par nom |
-| `POST` | `/api/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne autonome, sans établissement de rattachement |
-| `DELETE` | `/api/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne autonome saisie par erreur |
-| `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
-| `GET` | `/api/field-hospitals/{fid}/record` | `hospinet:view` | Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable |
-| `PATCH` | `/api/field-hospitals/{fid}/record` | `hospinet:update` | Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir) |
-| `GET` | `/api/field-hospitals/standalone` | `hospinet:view` | Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire |
-| `GET` | `/api/hospitals/{id}/field-hospitals` | `hospinet:view` | Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire |
-| `POST` | `/api/hospitals/{id}/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
-| `DELETE` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:archive` | Retirer la fiche d'un hôpital de campagne saisie par erreur (un repli se fait par l'état) |
-| `PATCH` | `/api/hospitals/{id}/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne : ses champs, son occupation, ou son état (replier, rouvrir) |
-
 ## directory
 
 | Méthode | Route | Accès | Rôle |
@@ -492,7 +496,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-231 chemins · 306 opérations · 30 groupes.
+234 chemins · 310 opérations · 30 groupes.
 
 ## Modifier le contrat
 
