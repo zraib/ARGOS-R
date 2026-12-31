@@ -54,17 +54,18 @@ mission en exécution — l'état découle du terrain, il n'est pas ressaisi à 
 Un refus sans motif n'est pas exploitable : il ne dit pas s'il faut réengager
 ailleurs, escalader ou attendre. Le domaine le refuse (400).
 
-## 3. Les trois natures de boucle
+## 3. Les quatre natures de boucle
 
-Une seule machine d'états, trois contextes portés par `kind` et `payload` :
+Une seule machine d'états, quatre contextes portés par `kind` et `payload` :
 
 | `kind` | Sens | Émetteur type | Destinataire type |
 | --- | --- | --- | --- |
-| `order` | Ordre d'engagement | conduite (OPCOM, TACOM, cellule bleue) | responsable d'unité |
+| `order` | Affectation d'une unité à un incident | COIA, PC FAR | responsable d'unité |
+| `task` | Mise en œuvre d'une unité déjà affectée : zone, consigne | PC tactique | responsable d'unité |
 | `resource_request` | Demande de moyen *(lot P2-a)* | responsable d'entité | répartiteur |
 | `transfer` | Transfert de personne *(lot P2-b)* | triage, hôpital | hôpital, morgue, abri |
 
-Les modéliser séparément aurait triplé la machine d'états, les tests et les
+Les modéliser séparément aurait multiplié la machine d'états, les tests et les
 écrans — et surtout dispersé la règle « aucune action sans réponse » en trois
 endroits où elle aurait divergé.
 
@@ -87,7 +88,7 @@ La règle d'acteur dit :
 - **seul le destinataire** accepte, refuse et jalonne ;
 - **seul l'émetteur** annule.
 
-Sans elle, n'importe quel titulaire de `missions:update` — un OPCOM
+Sans elle, n'importe quel titulaire de `missions:update` — un chef de PC
 parfaitement habilité, par exemple — pourrait accuser réception à la place de
 l'unité destinataire. **L'état affiché à l'état-major deviendrait une
 fiction** : la poignée de main ne prouverait plus rien.
@@ -426,12 +427,12 @@ nappe disparaît — elle n'ajouterait rien et masquerait les remplissages.
 
 ## 11. Le parcours à l'écran
 
-### Côté conduite — engager
+### Côté conduite — affecter
 
-Dans **Répartition** : sélectionner un incident → *Traiter* une demande de la
+Au COIA et au PC FAR (`assignments:create`), dans **Répartition** : sélectionner un incident → *Traiter* une demande de la
 file → *Engager* une unité → saisir le **motif** → *Confirmer l'engagement*.
 
-L'engagement ne vit plus seulement dans le navigateur : il **ouvre une boucle**
+L'affectation ne vit plus seulement dans le navigateur : elle **ouvre une boucle**
 côté serveur (`POST /api/missions`, `kind: "order"`). Avant, il n'existait que
 dans le store — l'unité n'était jamais prévenue, et rien n'en restait au
 rechargement. La mission est désormais la trace qui fait foi.
@@ -524,7 +525,7 @@ L'interrupteur de l'arbre des couches éteint les deux traits d'un coup.
 | `GET` | `/api/missions/inbox` | `missions:view` | ce qui attend **mon** geste |
 | `GET` | `/api/missions/outbox` | `missions:view` | ce que **j'ai** demandé |
 | `GET` | `/api/missions/:id` | `missions:view` | |
-| `POST` | `/api/missions` | `missions:create` | conduite uniquement |
+| `POST` | `/api/missions` | `missions:create` | `order` : COIA et PC FAR · `task` : PC tactique · demandes : tous |
 | `POST` | `/api/missions/:id/accept` | `missions:update` | **destinataire** |
 | `POST` | `/api/missions/:id/decline` | `missions:update` | **destinataire** · motif |
 | `POST` | `/api/missions/:id/milestone` | `missions:update` | **destinataire** |
@@ -537,16 +538,16 @@ et aucune route ne l'expose.
 ## 13. Un cycle complet, au curl
 
 ```bash
-# La conduite émet un ordre vers l'unité U3
+# Le COIA affecte l'unité U3
 MID=$(curl -s -X POST localhost:3005/api/missions \
-  -H "Authorization: Bearer $TACOM" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $COIA" -H 'Content-Type: application/json' \
   -d '{"incidentId":"INC-2614","label":"3e BG — renfort",
        "to":{"role":"resp_unit","entity":"U3"},
        "payload":{"kind":"order","unitId":"U3","etaMin":34}}' \
   | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
 
 # L'émetteur tente d'accepter à la place du destinataire  → 403
-curl -X POST localhost:3005/api/missions/$MID/accept -H "Authorization: Bearer $TACOM"
+curl -X POST localhost:3005/api/missions/$MID/accept -H "Authorization: Bearer $COIA"
 
 # Le destinataire le voit, l'accepte, jalonne, clôt
 curl localhost:3005/api/missions/inbox            -H "Authorization: Bearer $U3"
@@ -560,21 +561,20 @@ curl -X POST localhost:3005/api/missions/$MID/complete  -H "Authorization: Beare
 
 Le RBAC répond « ce rôle peut-il lire des incidents ? ». Il ne répond pas
 « LESQUELS ». Jusqu'à ce lot, la réponse implicite était « tous, pour tout le
-monde » : un wali de Casablanca voyait les crues de Zagora, un OPCOM déployé sur
+monde » : un wali de Casablanca voyait les crues de Zagora, un chef de PC tactique déployé sur
 un séisme voyait un feu de forêt à 300 km. La doctrine ci-dessous répond à la
 question manquante, et un seul fichier y répond —
 `apps/api/src/modules/domain/visibility.service.ts`. Un filtrage dispersé dans
 les contrôleurs finit toujours par diverger d'une route à l'autre.
 
-### 14.1 Les cinq portées
+### 14.1 Les quatre portées
 
 | Portée | Rôles | Ce qu'ils voient |
 |---|---|---|
-| `global` | superadmin, admin, stratégique | Le pays entier. La vue d'ensemble EST la fonction du rôle stratégique. |
-| `region` | wali | Les incidents de **sa** région administrative. Unités et réseau hospitalier restent nationaux (voir 15.3). |
-| `zone` | place d'armes | Les incidents dans un rayon de **40 km** autour de sa ville. Unités et hôpitaux, fixes ou de campagne, restent nationaux. |
-| `incident` | OPCOM, TACOM, cellules bleue/verte/orange, resp. abri, resp. équipement | **Un seul** incident : celui sur lequel le compte est déployé. |
-| `entity` | resp. hôpital, resp. unité, resp. morgue | Tous les incidents où **leur** entité est engagée — ils servent plusieurs opérations à la fois. |
+| `global` | superadmin, admin, COIA, état-major général, Ministère de l'Intérieur | Le pays entier. La vue d'ensemble EST leur fonction. |
+| `region` | wali, place d'armes, PC opérationnel (cinq cellules) | Les incidents de **leur** région administrative. Unités et réseau hospitalier restent nationaux (voir 14.3). |
+| `incident` | PC FAR, PC tactique, resp. abri, resp. équipement | **Un seul** incident : celui sur lequel le compte est déployé. |
+| `entity` | resp. hôpital, hôpital de campagne, unité, morgue, morgue mobile | Tous les incidents où **leur** entité est engagée — ils servent plusieurs opérations à la fois. |
 
 Le filtrage est **serveur**. `GET /incidents` passe par le service de
 visibilité : la carte, les listes et les compteurs du tableau de bord en
@@ -585,19 +585,19 @@ un incident si.
 
 ### 14.2 Default-deny, jusqu'au bout
 
-Un rôle cantonné **sans affectation ne voit rien**. Un wali sans région, un OPCOM
-non déployé : liste vide, jamais la liste entière. Le silence d'une affectation
+Un rôle cantonné **sans affectation ne voit rien**. Un wali sans région, un chef de
+PC tactique non déployé : liste vide, jamais la liste entière. Le silence d'une affectation
 ne vaut pas permission.
 
 Deux garde-fous complètent la règle à la saisie, pour que l'oubli soit visible
 plutôt que dangereux :
 
-- **Région et ville sont exigées à la création** du compte. Un wali sans région
+- **La région est exigée à la création** du compte (wali, place d'armes, PC opérationnel). Un wali sans région
   serait aveugle, ce qui se lit comme une panne et non comme un oubli
   d'administration — mieux vaut refuser le compte.
-- **L'incident ne l'est pas.** On crée un OPCOM bien avant de le déployer ; le
+- **L'incident ne l'est pas.** On crée un poste du PC FAR ou du PC tactique bien avant de le déployer ; le
   déploiement est un acte distinct et tracé (lot V-2).
-- **Une portée orpheline est refusée** : affecter une région à un OPCOM renvoie
+- **Une portée orpheline est refusée** : affecter une région à un chef de PC tactique renvoie
   400. Chaque rôle ne porte que le périmètre dont il relève
   (`ROLE_SCOPE_KEY`, `apps/api/src/shared/responsibilities.ts`).
 
@@ -611,11 +611,9 @@ pour une opération donnée.
 C'est délibéré : un wali doit pouvoir demander des renforts **hors** de sa
 région, ce qu'il ne pourrait pas faire s'il ne voyait que ses propres unités.
 
-**La zone n'est pas une frontière administrative** mais un cercle de 40 km : une
-place d'armes commande ce qu'elle peut *atteindre*, pas ce qui relève de sa
-préfecture. Un incident à 23 km mais dans la région voisine lui est visible ; un
-incident à 87 km dans sa propre région ne l'est pas. La distance l'emporte sur
-l'étiquette.
+**La place d'armes lit sa région**, comme le wali. Elle lisait auparavant un
+cercle de 40 km autour de sa ville ; les deux autorités et le PC opérationnel
+partagent désormais le même territoire, donc les mêmes opérations.
 
 ### 14.4 La région comme clé — reprise des données
 
@@ -631,39 +629,27 @@ conséquences :
   pour les rôles renommés. Corriger le seed n'aurait réparé que les
   installations neuves.
 
-### 14.5 Élargissements de la matrice
+### 14.5 Observer, conduire
 
-`strategic`, `wali` et `place_arme` étaient **absents** des lignes `incidents`,
-`teams`, `hospinet`, `shelters` et `equipment` de `docs/MATRICE ROLES.xlsx` :
-ils recevaient 403 avant même que le filtrage ne s'applique. Les cellules
-ajoutées sont annotées une à une dans `shared/permissions.ts`. Aucun des trois ne
-reçoit `A`, `M` ni `R` — **ils observent, ils ne conduisent pas**.
+Le COIA conduit : il voit tout le pays, active un PC FAR et affecte les moyens.
+`place_arme` lit la situation et n'écrit rien. `strategic` (état-major général)
+lit tout le pays ; son seul geste est de déclencher ou lever l'ORSEC. Les civils
+collaborent : le Ministère de l'Intérieur déclare, le Wali dirige le PC
+opérationnel, déclenche l'ORSEC et valide les rapports de sa région. Aucun
+n'affecte ni ne met en œuvre un moyen militaire.
+Le détail par rôle est dans [Rôles et droits](roles-et-droits.md).
 
-### 14.6 Ce que ce lot ne fait pas
+### 14.6 Ce que cette doctrine ne fait pas
 
-Trois limites, assumées et non masquées :
-
-- **Les hôpitaux de campagne ne sont pas filtrés par zone.** Le modèle API
-  `FieldHospital` ne porte aucune coordonnée : il n'y a rien à comparer à un
-  rayon. Inventer une position pour *faire semblant* de filtrer serait pire que
-  de ne pas filtrer sur une plateforme de commandement. À traiter quand
-  `FieldHospital` portera `ll`.
-- **Le tableau de bord global reste fermé au wali et à la place d'armes.**
-  `GET /dashboard/stats` agrège le pays entier sans paramètre de portée : leur
-  ouvrir la route leur montrerait des chiffres **nationaux** sur une page censée
-  montrer leur territoire — pire qu'un refus. Les compteurs qu'ils voient
-  aujourd'hui sont dérivés côté client des listes déjà filtrées, donc justes ;
-  les panneaux nationaux (fil des événements, analyse de risque) restent vides.
-  Résolu par le tableau de bord par incident (V-3) et les vues par portée (V-4).
-- **Le jeu de démonstration est trop clairsemé pour éprouver la zone.** L'unité
-  la plus proche de Casablanca est à 85 km : une place d'armes y voit 3 incidents
-  et **zéro** unité. Le filtre est juste, les données ne le sont pas encore
-  (lot V-4).
+**Le tableau de bord national reste fermé aux autorités régionales.**
+`GET /dashboard/stats` agrège le pays entier sans paramètre de portée : l'ouvrir
+montrerait des chiffres **nationaux** sur une page censée montrer un territoire.
+Elles ont le tableau de bord de chaque opération et les vues par région.
 
 ### 14.7 Éprouver la doctrine
 
 ```bash
-# Un wali de Casablanca-Settat, un commandant de place d'armes, un OPCOM déployé
+# Un wali de Casablanca-Settat
 SU=$(curl -s -X POST localhost:3005/api/auth/dev-token -H 'Content-Type: application/json' \
   -d '{"username":"m.zraib","role":"superadmin"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['access_token'])")
 
@@ -679,7 +665,7 @@ sur le tableau de bord, dans la liste et sur la carte.
 
 ## 15. Armer une opération — le déploiement (lot V-2)
 
-Le lot V-1 a décidé qu'un OPCOM ne voit que l'incident sur lequel il est
+Le lot V-1 a décidé qu'un poste du PC tactique ne voit que l'incident sur lequel il est
 déployé. Restait à dire **comment il y est déployé**. Jusqu'ici : un champ parmi
 d'autres dans `PATCH /iam/users/:id`, entre le grade et le téléphone.
 
@@ -687,7 +673,7 @@ Or ce champ décide de ce qu'un officier voit. Le poser est un acte de
 commandement — il a un auteur, une date, une opération, et il **retire**
 l'officier de celle qu'il servait.
 
-### 15.1 Trois routes, deux contrôles
+### 15.1 Trois routes, trois contrôles
 
 | Route | Permission | Effet |
 |---|---|---|
@@ -696,10 +682,12 @@ l'officier de celle qu'il servait.
 | `POST /incidents/:id/deployments` | `incidents:update` | Déploie ; remplace l'affectation précédente |
 | `DELETE /incidents/:id/deployments/:matricule` | `incidents:update` | Retire |
 
-Le contrôle est **double** : le RBAC (`incidents:update` — admin, OPCOM, TACOM)
-**puis** la visibilité de l'incident. Sans le second, un OPCOM déployé sur une
+Le contrôle est **triple** : le RBAC (`incidents:update`), la visibilité de
+l'incident, puis **qui désigne qui** (`mayDeploy`) : le COIA compose le PC FAR et
+installe le PC tactique avec son chef, le chef du PC tactique complète ses
+équipes, aucun civil n'envoie de militaire. Sans le deuxième, un chef de PC tactique déployé sur une
 opération pourrait armer celle d'un autre en devinant son identifiant. Avec lui,
-la propriété suivante tombe d'elle-même : **un OPCOM non déployé ne voit aucune
+la propriété suivante tombe d'elle-même : **un poste non déployé ne voit aucune
 opération, donc ne peut s'auto-déployer nulle part.** Le geste vient toujours
 d'en haut.
 
@@ -712,8 +700,8 @@ existence à quelqu'un qui n'a pas à la connaître.
   implicite est *rendu* dans la réponse (`previousIncidentId`) et écrit au fil —
   un retrait subi sans trace est le genre de chose qu'on découvre trop tard.
 - **On n'arme pas une opération close ou archivée** (409).
-- **Seuls les postes déployables** : OPCOM, TACOM, cellules bleue/verte/orange,
-  responsables abri et équipement. Un responsable d'hôpital, d'unité ou de morgue
+- **Seuls les postes déployables** : PC FAR, PC tactique, responsables abri et
+  équipement. Le PC opérationnel n'est pas déployé, il tient sa région. Un responsable d'hôpital, d'unité ou de morgue
   est refusé (400) — il sert **plusieurs** opérations à la fois, l'y cantonner
   l'aveuglerait sur les autres.
 - **Idempotent** : redéployer sur la même opération renvoie `changed: false` et
@@ -756,7 +744,7 @@ l'opération, en ligne ou non, avec le geste pour armer et retirer quand le comp
 en a le droit. Deux choses y sont rendues visibles qui ne l'étaient pas :
 
 - **l'affectation courante de chaque candidat**, écrite dans l'option elle-même
-  (« Colonel Demo — OPCOM *(sur INC-2615)* ») : le seul moment où l'on peut
+  (« Colonel Demo — Chef PC *(sur INC-2615)* ») : le seul moment où l'on peut
   encore renoncer sans dégarnir un autre théâtre ;
 - **la conséquence du retrait** — un poste retiré ne voit plus aucune opération.
 
@@ -786,7 +774,7 @@ avec V-1 : déployé, le compte voit exactement une opération ; retiré, plus a
 
 ## 16. Le tableau de bord d'une opération (lot V-3)
 
-Le tableau de bord national répond à « comment va le pays ? ». Un OPCOM qui
+Le tableau de bord national répond à « comment va le pays ? ». Un chef de PC qui
 prend son poste ne pose pas cette question : il veut le bilan, qui est engagé,
 ce qui est en vol, et ce qui s'est passé depuis. D'où une page par opération,
 `/operations/incidents/[id]`.
@@ -795,7 +783,7 @@ ce qui est en vol, et ce qui s'est passé depuis. D'où une page par opération,
 
 C'est ici que `canSeeIncident`, écrite au lot V-1, sert. `dash_incident:view`
 dit « ce rôle peut lire un tableau de bord d'incident » ; elle ne dit pas
-**lequel**. Sans la seconde garde, un OPCOM ouvrirait celui d'une autre
+**lequel**. Sans la seconde garde, un poste ouvrirait celui d'une autre
 opération en devinant son identifiant — et les identifiants sont séquentiels.
 
 ```
@@ -871,33 +859,16 @@ opérations où **leur** entité sert.
 ## 17. Le jeu de démonstration (lot V-4)
 
 Un jeu de données de démonstration n'est pas un décor : c'est lui qui décide si
-un défaut de portée **se voit** ou passe inaperçu. Le jeu précédent l'illustrait
-à l'envers — l'unité la plus proche de Casablanca stationnait à 85 km, si bien
-qu'une place d'armes y voyait **zéro** moyen. Une liste vide et un filtre cassé
-se ressemblent beaucoup.
+un défaut de portée **se voit** ou passe inaperçu. Une liste vide et un filtre
+cassé se ressemblent beaucoup.
 
-### 17.1 Construit pour être éprouvé — et démenti
+### 17.1 Ce que le jeu permet de démontrer
 
-| Portée | Ce que le jeu permet de démontrer |
+| Portée | Démonstration |
 |---|---|
-| **région** (wali) | Casablanca-Settat porte **4** opérations, les autres régions les 7 restantes |
-| **zone** (place d'armes, 40 km) | 3 des 4 opérations de Casablanca-Settat sont dans la zone |
-| **entité** (resp. hôpital/unité/morgue) | H2 sert **4** opérations, H1 en sert 3 |
-| **incident** (conduite) | Chaque opération ouverte a bilan, moyens, sous-incidents |
-
-Le point qui compte est le **cas limite**. Autour de Casablanca :
-
-```
-Casablanca      0,0 km   ✓        Benslimane     43,8 km   ✗   ← ici
-Mohammedia     23,6 km   ✓        Settat         63 km     ✗
-Berrechid      33,4 km   ✓
-```
-
-L'incident de Benslimane et l'unité U10 sont placés à **43,8 km** : même région,
-même province, hors de portée de 4 km. Un filtre approximatif — par province,
-par région, « à peu près » — les inclurait. Sans ce point, une erreur de 20 %
-sur le rayon passerait inaperçue, et les portées « région » et « zone »
-seraient indiscernables à la démonstration.
+| **région** (wali, place d'armes, PCO) | Casablanca-Settat porte plusieurs opérations, les autres régions le reste |
+| **entité** (responsables) | un hôpital sert plusieurs opérations à la fois |
+| **incident** (PC FAR, PC tactique) | un poste non déployé ne voit rien ; déployé, une seule opération |
 
 ### 17.2 Ce que le jeu contient
 
@@ -911,18 +882,20 @@ douze matériels à ces identifiants, et les renuméroter aurait réaffecté, sa
 mot, le parc du Génie à une unité NRBC. **Un identifiant est une référence : on
 l'étend, on ne le réattribue pas.** Les unités de l'axe Casablanca sont `U7`..`U10`.
 
-**4 comptes de démonstration**, dans le seed :
+**Un compte par cellule et par nature de responsable** (`users.service.ts`,
+`DEMO_CELLULES` et `DEMO_RESPONSABLES`). Le code provisoire est
+`<suffixe>-2026` ; le changement de mot de passe au premier login reste
+obligatoire, comme pour tout compte.
 
 | Matricule | Rôle | Portée | Code |
 |---|---|---|---|
-| `w.casa` | Wali | Casablanca-Settat | `WALI-2026` |
-| `p.casa` | Place d'Armes | Casablanca (40 km) | `ZONE-2026` |
-| `o.chraibi` | OPCOM | **non déployé** | `OPCOM-2026` |
-| `s.moutaouakil` | Resp. Hôpital | H2 | `HOSP-2026` |
-
-L'OPCOM est créé **non déployé** : un compte sans affectation ne voit rien, et
-c'est la première chose à démontrer. Le changement de mot de passe au premier
-login reste obligatoire, comme pour tout compte.
+| `a.berrami` | COIA | tout le pays | `COIA-2026` |
+| `s.guerraoui` | Ministère de l'Intérieur | tout le pays | `MI-2026` |
+| `w.marrakech` · `w.casa` · `p.casa` | Wali · Wali · Place d'Armes | Marrakech-Safi · Casablanca-Settat · Casablanca-Settat | `WALI-2026` · `WALI-2026` · `ZONE-2026` |
+| `a.naciri` · `o.chraibi` · `k.filali` · `l.berrada` · `i.ouazzani` | PC opérationnel : Secrétariat, opérations, logistique, technique, communication | Marrakech-Safi | `SG-2026` · `PCO-2026` · `LOG-2026` · `TECH-2026` · `COM-2026` |
+| `m.kettani` · `h.amrani` · `z.lahlou` · `y.sabri` | PC tactique : chef, sécurité, opérations, logistique | INC-2616, séisme d'Al Haouz | `PCT-2026` · `SEC-2026` · `OPS-2026` · `SOUTIEN-2026` |
+| `t.mansouri` · `d.rami` · `b.haddad` · `f.alaoui` | PC FAR : chef, planification, opérations, logistique | INC-2616, séisme d'Al Haouz | `FAR-2026` · `PLAN-2026` · `SYNTH-2026` · `FARLOG-2026` |
+| `s.moutaouakil` · `n.zerouali` · `r.tahiri` · `j.bouzid` · `e.saidi` | Responsables : hôpital, hôpital de campagne, abri, morgue, parc | leur entité | `HOSP-2026` · `HMC-2026` · `ABRI-2026` · `MORGUE-2026` · `PARC-2026` |
 
 ### 17.3 Reprise des installations existantes
 
@@ -959,12 +932,15 @@ de développement.)*
 ### 17.5 Éprouver, en trois connexions
 
 ```
-w.casa / WALI-2026        → 4 incidents, tous Casablanca-Settat
-p.casa / ZONE-2026        → 3 incidents et 3 unités ; Benslimane (43,8 km) absente
-o.chraibi / OPCOM-2026    → AUCUN incident, tant qu'il n'est pas déployé
+w.casa / WALI-2026      → les opérations de Casablanca-Settat, aucune autre
+m.kettani / PCT-2026    → la seule opération où il est déployé
+n.zerouali / HMC-2026   → son hôpital de campagne, et les opérations qu'il sert
 ```
 
-Puis, depuis la fiche d'une opération, déployer `o.chraibi` : il voit
+`y.tazi` et `s.bennani` restent non déployés : ils montrent ce que voit un poste
+à qui l'on n'a encore rien confié.
+
+Depuis la fiche d'une autre opération, déployer `m.kettani` : il voit
 immédiatement cette opération, et elle seule.
 
 ## 18. Les insignes NRBC (lot N-1)

@@ -10,6 +10,7 @@
 // sous une autre forme : la page compose elle-même ses entrées.
 
 import Link from "next/link";
+import { useCan } from "@/lib/usePermissions";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api, loadMyPermissions } from "@/lib/api";
@@ -156,6 +157,8 @@ export default function SimulationPage() {
   const chemlib = navItem("chemlib")!;
   const airOpen = itemVisible(navItem("simAir")!, ctx);
   const chemOpen = itemVisible(chemlib, ctx);
+  // Tant que les permissions ne sont pas lues, on n'interroge pas la bibliothèque.
+  const litNrbc = useCan("nrbc:view");
   const whatifOpen = itemVisible(whatif, ctx);
 
   // Aéronefs inscrits. La carte tient ce compte à jour quand elle est ouverte ;
@@ -180,7 +183,7 @@ export default function SimulationPage() {
   // Taille de la bibliothèque, pour l'entrée « Substances dangereuses ».
   const [sheets, setSheets] = useState<number | null>(null);
   useEffect(() => {
-    if (!chemOpen) return;
+    if (!chemOpen || !litNrbc) return;
     let vivant = true;
     void api.getChemLibrary({ limit: 1 }).then(({ data }) => {
       if (vivant && data) setSheets(data.matched);
@@ -188,7 +191,7 @@ export default function SimulationPage() {
     return () => {
       vivant = false;
     };
-  }, [chemOpen]);
+  }, [chemOpen, litNrbc]);
 
   const active = incidents.filter(isActiveIncident);
   const critical = active.filter((i) => i.sev === "high").length;

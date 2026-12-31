@@ -59,17 +59,17 @@ const victime = (id: string, incidentId: string, over: Partial<IncidentVictim> =
   lastName: "Alaoui",
   createdAt: "2026-11-30T08:00:00Z",
   updatedAt: "2026-11-30T08:00:00Z",
-  by: "a.opcom",
+  by: "a.pco_operations",
   ...over,
 });
 
 const poste = (id: string, incidentId: string, over: Partial<IncidentPost> = {}): IncidentPost => ({
   id,
   incidentId,
-  kind: "opcom",
+  kind: "pco_operations",
   ll: [-7.61, 33.59],
   label: "PC avancé",
-  createdBy: "a.opcom",
+  createdBy: "a.pco_operations",
   createdAt: "2026-11-30T08:00:00Z",
   updatedAt: "2026-11-30T08:00:00Z",
   ...over,

@@ -56,9 +56,9 @@ describe("Interrupteurs de module — lecture par tous, écriture réservée", (
     }
   });
 
-  it("un module coupé par le Super Administrateur l'est aussi pour une cellule bleue", async () => {
+  it("un module coupé par le Super Administrateur l'est aussi pour une équipe opérations", async () => {
     const su = await token("m.zraib", "superadmin");
-    const bleue = await token("y.tazi", "bluecell");
+    const bleue = await token("y.tazi", "pct_operations");
     expect((await base().get("/api/flags").set(auth(bleue)).expect(200)).body.triage).toBe(true);
     await base().patch("/api/flags/triage").set(auth(su)).send({ enabled: false }).expect(200);
     expect((await base().get("/api/flags").set(auth(bleue)).expect(200)).body.triage).toBe(false);
@@ -69,7 +69,7 @@ describe("Interrupteurs de module — lecture par tous, écriture réservée", (
     for (const role of ROLES.filter((r) => r !== "superadmin" && r !== "admin")) {
       await base().patch("/api/flags/triage").set(auth(await token(`ecrivain.${role}`, role))).send({ enabled: false }).expect(403);
     }
-    expect((await base().get("/api/flags").set(auth(await token("y.tazi", "bluecell"))).expect(200)).body.triage).toBe(true);
+    expect((await base().get("/api/flags").set(auth(await token("y.tazi", "pct_operations"))).expect(200)).body.triage).toBe(true);
   });
 
   it("« Sismologie » et « What-if » sont des modules pilotables, ouverts par défaut", async () => {

@@ -53,7 +53,7 @@ function demande(over: Partial<Mission> = {}): Mission {
     incidentId: "INC-2",
     label: "Citerne d'eau — abri Talat",
     from: { role: "resp_shelter", entity: "S1" },
-    to: { role: "tacom" },
+    to: { role: "pct_chef" },
     state: "issued",
     milestones: [],
     payload: { kind: "resource_request", capability: "eau", urgency: "high" },

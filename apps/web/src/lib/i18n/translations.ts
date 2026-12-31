@@ -177,11 +177,12 @@ export interface Dict {
   map_edit_armed: string;
   post_kind_shelter: string;
   post_kind_equipment: string;
-  post_code_opcom: string;
-  post_code_tacom: string;
-  post_code_bluecell: string;
-  post_code_greencell: string;
-  post_code_orangecell: string;
+  post_code_pco_operations: string;
+  post_code_pct_chef: string;
+  post_code_pct_operations: string;
+  post_code_pct_logistique: string;
+  post_code_pct_securite: string;
+  post_code_far_chef: string;
   post_code_shelter: string;
   post_code_equipment: string;
   post_place_title: string;

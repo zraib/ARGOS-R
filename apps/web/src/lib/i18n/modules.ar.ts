@@ -13,6 +13,7 @@ import { MAQUETTE_AR } from "@/lib/i18n/areas/maquette.ar";
 import { ANNUAIRE_AR } from "@/lib/i18n/areas/annuaire.ar";
 import { MATERIEL_AR } from "@/lib/i18n/areas/materiel.ar";
 import { ENTITES_AR } from "@/lib/i18n/areas/entites.ar";
+import { ORGANISATION_AR } from "@/lib/i18n/areas/organisation.ar";
 import { SOINS_AR } from "@/lib/i18n/areas/soins.ar";
 import { TABLEAUX_AR } from "@/lib/i18n/areas/tableaux.ar";
 import { OPERATIONS_AR } from "@/lib/i18n/areas/operations.ar";
@@ -131,7 +132,7 @@ export const AR_MODULES: ModulesDict = {
     f_name: "الاسم", f_last: "اللقب", f_first: "الاسم الشخصي", f_cni: "البطاقة الوطنية", f_cni_ph: "إن وُجدت", f_age: "العمر", f_age_ph: "غير معروف", f_hospital: "مؤسسة الإجلاء", f_hospital_none: "— غير مُجلى / غير معروف —", last_seen: "آخر مشاهدة",
     assign: "تخصيص لمشرحة", assign_hint: "المشرحة المربوطة عند التصريح تُقترح أولًا (★)، ثم مواقع الجهة والأقرب، مع أماكنها الشاغرة.", assigned: "خُصص المتوفى: فُتح الملف في", no_morgue: "بلا مشرحة", at_morgue: "في المشرحة", confirmed: "هوية مؤكدة", no_site: "لا موقع جنائزيًا مفتوحًا.",
   },
-  roles: { superadmin: "المدير الأعلى", admin: "المدير", strategic: "المستخدم الاستراتيجي", place_arme: "ساحة السلاح", wali: "الوالي / العامل", opcom: "أوبكوم OPCOM", tacom: "تاكوم TACOM", bluecell: "الخلية الزرقاء — العمليات", greencell: "الخلية الخضراء — اللوجستيك", orangecell: "الخلية البرتقالية — الأمن", resp_hospital: "مسؤول المستشفى", resp_shelter: "مسؤول الملجأ", resp_morgue: "مسؤول المشرحة", resp_unit: "مسؤول الوحدة", resp_equipment: "مسؤول المعدات" },
+  roles: { superadmin: "المدير الأعلى", admin: "المدير", coia: "COIA · المركز العملياتي المشترك بين القوات", strategic: "هيئة الأركان العامة", place_arme: "ساحة السلاح", interieur: "وزارة الداخلية", wali: "الوالي / العامل", pco_secretariat: "مركز القيادة العملياتي · الكتابة والتوليف", pco_operations: "مركز القيادة العملياتي · خلية العمليات", pco_logistique: "مركز القيادة العملياتي · خلية اللوجستيك", pco_technique: "مركز القيادة العملياتي · الخلية التقنية", pco_communication: "مركز القيادة العملياتي · خلية التواصل والإعلام", pct_chef: "مركز القيادة التكتيكي · قائد المركز", pct_securite: "مركز القيادة التكتيكي · فريق الأمن", pct_operations: "مركز القيادة التكتيكي · فريق العمليات", pct_logistique: "مركز القيادة التكتيكي · فريق اللوجستيك", far_chef: "مركز قيادة القوات المسلحة الملكية · قائد المركز", far_planification: "مركز قيادة القوات المسلحة الملكية · خلية التخطيط والاستعلام", far_operations: "مركز قيادة القوات المسلحة الملكية · خلية العمليات والتوليف", far_logistique: "مركز قيادة القوات المسلحة الملكية · خلية اللوجستيك", resp_hospital: "مسؤول المستشفى", resp_field_hospital: "مسؤول المستشفى الميداني", resp_shelter: "مسؤول الملجأ", resp_morgue: "مسؤول المشرحة", resp_mobile_morgue: "مسؤول المشرحة المتنقلة", resp_unit: "مسؤول الوحدة", resp_equipment: "مسؤول المعدات" },
   users: {
     title: "إدارة المستخدمين", subtitle: "إنشاء الحسابات والأدوار ودورة الحياة",
     tab_users: "المستخدمون", tab_roles: "الأدوار والوظائف",
@@ -159,12 +160,12 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
     assignment: "الإسناد",
     assignment_hint: "المسؤول لا يدير إلا الكيان المسند إليه. واجهة البرمجة ترفض أي إجراء خارج هذا النطاق.",
     assignment_none: "— اختر —",
-    assignment_id_ph: "معرف الكيان",
+    assignment_empty: "لا يوجد حالياً: أنشئه",
     region: "الجهة الإدارية", region_none: "— اختر جهة —",
-    region_hint: "الوالي وقائد الحامية مسؤولان عن جهة. لكل جهة صاحب واحد من كل صفة: يرفض النظام الثاني.",
+    region_hint: "الوالي وقائد ساحة السلاح وخلايا مركز القيادة العملياتي مسؤولون عن جهة: يرون كل عملياتها. للجهة والٍ واحد وقائد ساحة سلاح واحد؛ أما مركز قيادتها العملياتي فيضم ما يلزم من حسابات.",
     civil_no_grade: "سلطة مدنية: بلا رتبة عسكرية.",
     entity_missing: "الكيان غير موجود بعد؟ أنشئه هنا وسيُسند فوراً.",
-    responsibility: { hospital: "مستشفى عسكري", unit: "وحدة", shelter: "ملجأ", morgue: "مشرحة", equipment: "حظيرة المعدات" },
+    responsibility: { hospital: "مستشفى عسكري", field_hospital: "مستشفى ميداني", unit: "وحدة", shelter: "ملجأ", morgue: "مشرحة", equipment: "حظيرة المعدات" },
     role_features_title: "الوظائف حسب الدور", role_features_hint: "فعّل أو عطّل المكوّنات المسموح بها لكل دور. تكمّل هذه الحقوق التطبيق من جهة الواجهة.",
     feature: "الوظيفة", reset_role: "إعادة تعيين", locked_all: "وصول كامل (مقفل)",
     select_role: "اختر دورا", empty: "لا مستخدمون.",
@@ -462,6 +463,7 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   materiel: MATERIEL_AR,
   entites: ENTITES_AR,
   soins: SOINS_AR,
+  organisation: ORGANISATION_AR,
   tableaux: TABLEAUX_AR,
   operations: OPERATIONS_AR,
   simu: SIMULATION_AR,

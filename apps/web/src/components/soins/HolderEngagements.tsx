@@ -6,8 +6,8 @@
 //
 // Qui, de cette entité, est parti sur un incident, depuis combien de temps,
 // pour quelle mission ; la relève à prévoir et les incidents clos d'abord.
-// Un compte qui libère (`dispatch:update`) choisit des lignes et les rend à
-// l'entité. La lecture vient du registre des engagements (`dispatch:view`) ;
+// Un compte qui libère (`assignments:update`) choisit des lignes et les rend à
+// l'entité. La lecture vient du registre des engagements (`assignments:view`) ;
 // sans ce droit, chaque fiche de personnel montre déjà son propre engagement.
 // ============================================================================
 
@@ -33,7 +33,7 @@ const KIND_TONE = { person: "blue", vehicle: "purple", stock: "amber" } as const
 /** Le registre est-il lisible depuis ce compte ? (Onglet affiché ou non.) */
 export function useCanReadEngagements(): boolean {
   const permissions = useArgos((s) => s.permissions);
-  return hasPermission(permissions, "dispatch:view");
+  return hasPermission(permissions, "assignments:view");
 }
 
 export function HolderEngagements({ kind, id, name }: { kind: HolderKind; id: string; name: string }) {

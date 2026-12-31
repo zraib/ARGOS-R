@@ -8,7 +8,7 @@
 // véhicule dehors (une citerne, un bus), et qui doit être relevé (au-delà du
 // seuil de relève du serveur). Un abri qui se vide de ses encadrants se
 // sous-encadre : c'est la question à poser avant de puiser encore dans ses
-// équipes. Seulement pour un compte qui lit le registre (`dispatch:view`).
+// équipes. Seulement pour un compte qui lit le registre (`assignments:view`).
 // ============================================================================
 
 import { useEffect, useMemo } from "react";
@@ -37,7 +37,7 @@ export function SheltersEngagements({ onOpen }: { onOpen: (id: string) => void }
   const permissions = useArgos((s) => s.permissions);
   const board = useArgos((s) => s.engagementsBoard);
   const loadEngagements = useArgos((s) => s.loadEngagements);
-  const lit = permissions !== null && mayRead(permissions, "dispatch:view");
+  const lit = permissions !== null && mayRead(permissions, "assignments:view");
 
   useEffect(() => {
     if (lit) void loadEngagements();

@@ -13,6 +13,7 @@ import { MAQUETTE_FR } from "@/lib/i18n/areas/maquette.fr";
 import { ANNUAIRE_FR } from "@/lib/i18n/areas/annuaire.fr";
 import { MATERIEL_FR } from "@/lib/i18n/areas/materiel.fr";
 import { ENTITES_FR } from "@/lib/i18n/areas/entites.fr";
+import { ORGANISATION_FR } from "@/lib/i18n/areas/organisation.fr";
 import { SOINS_FR } from "@/lib/i18n/areas/soins.fr";
 import { TABLEAUX_FR } from "@/lib/i18n/areas/tableaux.fr";
 import { OPERATIONS_FR } from "@/lib/i18n/areas/operations.fr";
@@ -131,7 +132,7 @@ export const FR_MODULES: ModulesDict = {
     f_name: "Nom / prénom", f_last: "Nom", f_first: "Prénom", f_cni: "CNI", f_cni_ph: "si elle existe", f_age: "Âge", f_age_ph: "non identifié", f_hospital: "Établissement d'évacuation", f_hospital_none: "— Non évacué / inconnu —", last_seen: "Dernier signalement",
     assign: "Affecter à une morgue", assign_hint: "La morgue rattachée à la déclaration est proposée en premier (★), puis les sites de la région et les plus proches, avec leurs places libres.", assigned: "Décédé affecté : dossier ouvert à", no_morgue: "Sans morgue", at_morgue: "À la morgue", confirmed: "Identité confirmée", no_site: "Aucun site mortuaire ouvert.",
   },
-  roles: { superadmin: "Super Administrateur", admin: "Administrateur", strategic: "Utilisateur Stratégique", place_arme: "Place d'Armes", wali: "Wali / Gouverneur", opcom: "OPCOM", tacom: "TACOM", bluecell: "Cellule Bleue — Opérations", greencell: "Cellule Verte — Logistique", orangecell: "Cellule Orange — Sécurité", resp_hospital: "Responsable Hôpital", resp_shelter: "Responsable Abri", resp_morgue: "Responsable Morgue", resp_unit: "Responsable Unité", resp_equipment: "Responsable Équipement" },
+  roles: { superadmin: "Super Administrateur", admin: "Administrateur", coia: "COIA · Centre opérationnel interarmées", strategic: "État-major général", place_arme: "Place d'Armes", interieur: "Ministère de l'Intérieur", wali: "Wali / Gouverneur", pco_secretariat: "PC opérationnel · Secrétariat et synthèse", pco_operations: "PC opérationnel · Cellule opérations", pco_logistique: "PC opérationnel · Cellule logistique", pco_technique: "PC opérationnel · Cellule technique", pco_communication: "PC opérationnel · Cellule communication et information", pct_chef: "PC tactique · Chef PC", pct_securite: "PC tactique · Équipe sécurité", pct_operations: "PC tactique · Équipe opérations", pct_logistique: "PC tactique · Équipe logistique", far_chef: "PC FAR · Chef PC", far_planification: "PC FAR · Cellule planification et renseignement", far_operations: "PC FAR · Cellule opérations et synthèse", far_logistique: "PC FAR · Cellule logistique", resp_hospital: "Responsable Hôpital", resp_field_hospital: "Responsable Hôpital de campagne", resp_shelter: "Responsable Abri", resp_morgue: "Responsable Morgue", resp_mobile_morgue: "Responsable Morgue mobile", resp_unit: "Responsable Unité", resp_equipment: "Responsable Équipement" },
   users: {
     title: "Gestion des utilisateurs", subtitle: "Création, rôles et cycle de vie des comptes",
     tab_users: "Utilisateurs", tab_roles: "Rôles & fonctionnalités",
@@ -159,12 +160,12 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
     assignment: "Rattachement",
     assignment_hint: "Un responsable ne pilote que l'entité qui lui est affectée. L'API refuse toute action en dehors de ce périmètre.",
     assignment_none: "— Sélectionner —",
-    assignment_id_ph: "Identifiant de l'entité",
+    assignment_empty: "Aucune pour l'instant : à créer",
     region: "Région administrative", region_none: "— Sélectionner une région —",
-    region_hint: "Le wali et le commandant de place d'armes répondent d'une région. Une région n'a qu'un titulaire de chaque : l'API refuse le second.",
+    region_hint: "Le Wali, le commandant de la place d'armes et les cellules du PC opérationnel répondent d'une région : ils en voient toutes les opérations. Une région n'a qu'un Wali et qu'une place d'armes ; son PC opérationnel compte autant de comptes que nécessaire.",
     civil_no_grade: "Autorité civile : pas de grade militaire.",
     entity_missing: "L'entité n'existe pas encore ? Créez-la ici : elle sera affectée aussitôt.",
-    responsibility: { hospital: "Hôpital militaire", unit: "Unité", shelter: "Abri", morgue: "Morgue", equipment: "Parc d'équipement" },
+    responsibility: { hospital: "Hôpital militaire", field_hospital: "Hôpital de campagne", unit: "Unité", shelter: "Abri", morgue: "Morgue", equipment: "Parc d'équipement" },
     role_features_title: "Fonctionnalités par rôle", role_features_hint: "Activez ou désactivez les modules autorisés pour chaque rôle. Ces droits complètent l'application côté API.",
     feature: "Fonctionnalité", reset_role: "Réinitialiser", locked_all: "Accès total (verrouillé)",
     select_role: "Choisir un rôle", empty: "Aucun utilisateur.",
@@ -462,6 +463,7 @@ firstname: "Prénom", firstname_ph: "ex. Ahmed", phone: "Numéro de téléphone"
   materiel: MATERIEL_FR,
   entites: ENTITES_FR,
   soins: SOINS_FR,
+  organisation: ORGANISATION_FR,
   tableaux: TABLEAUX_FR,
   operations: OPERATIONS_FR,
   simu: SIMULATION_FR,

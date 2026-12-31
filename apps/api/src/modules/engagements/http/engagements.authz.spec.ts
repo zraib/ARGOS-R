@@ -63,9 +63,12 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
   };
   const SEISME = "INC-2616";
   const CRUES = "INC-2617";
-  // La cellule bleue `y.tazi` (seed) déployée sur le séisme ; une cellule verte déployée sur les crues.
-  const bleue = () => auth("bluecell", "y.tazi");
-  const verte = () => auth("greencell", "cv.engagements");
+  // Affecter revient au COIA et au PC FAR : la Cellule opérations `b.haddad`
+  // (seed) tient le séisme, une Cellule logistique est déployée sur les crues.
+  // Le PC tactique (`y.tazi`) lit, et met en œuvre ce qu'on lui a affecté.
+  const conduite = () => auth("far_operations", "b.haddad");
+  const soutien = () => auth("far_logistique", "cv.engagements");
+  const tactique = () => auth("pct_operations", "y.tazi");
   const people = async (who: Record<string, string>, status = 200) => (await base().get("/api/directory/people").set(who).expect(status)).body as People;
   const board = async (who: Record<string, string>) => (await base().get("/api/engagements").set(who).expect(200)).body as Board;
 
@@ -77,7 +80,7 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
     await app.init();
     const users = app.get(UsersService);
-    users.create("superadmin", "test", { matricule: "cv.engagements", nom: "Alaoui", roles: ["greencell"] });
+    users.create("superadmin", "test", { matricule: "cv.engagements", nom: "Alaoui", roles: ["far_logistique"] });
     users.create("superadmin", "test", { matricule: "ru.u3", nom: "Kettani", roles: ["resp_unit"], assignments: { unit: "U3" } });
     const sa = await auth("superadmin", "m.zraib");
     await base().post(`/api/incidents/${SEISME}/deployments`).set(sa).send({ matricule: "y.tazi" }).expect(201);
@@ -91,11 +94,11 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
   it("sans session : 401 ; chaque route demande son droit", async () => {
     for (const path of ["/api/directory/people", "/api/directory/means", "/api/engagements"]) await base().get(path).expect(401);
     await base().post("/api/engagements").send({}).expect(401);
-    for (const role of ["admin", "opcom", "tacom", "bluecell", "greencell", "resp_unit"]) await people(await auth(role));
-    for (const role of ["strategic", "wali", "orangecell", "resp_hospital", "resp_equipment"]) await people(await auth(role), 403);
-    for (const role of ["admin", "opcom", "greencell", "resp_unit", "resp_equipment", "place_arme"]) await base().get("/api/directory/means").set(await auth(role)).expect(200);
-    for (const role of ["strategic", "resp_hospital", "resp_shelter"]) await base().get("/api/directory/means").set(await auth(role)).expect(403);
-    for (const role of ["strategic", "orangecell", "resp_unit"]) await base().get("/api/engagements").set(await auth(role)).expect(403);
+    for (const role of ["admin", "coia", "far_chef", "far_operations", "pct_chef", "pct_operations", "pct_logistique", "resp_unit"]) await people(await auth(role));
+    for (const role of ["strategic", "place_arme", "interieur", "wali", "pco_operations", "pct_securite", "resp_hospital", "resp_equipment", "pco_communication"]) await people(await auth(role), 403);
+    for (const role of ["admin", "coia", "far_operations", "pct_logistique", "resp_unit", "resp_equipment", "place_arme"]) await base().get("/api/directory/means").set(await auth(role)).expect(200);
+    for (const role of ["strategic", "wali", "pco_logistique", "resp_hospital", "resp_shelter"]) await base().get("/api/directory/means").set(await auth(role)).expect(403);
+    for (const role of ["interieur", "wali", "pco_operations", "pco_communication", "resp_unit"]) await base().get("/api/engagements").set(await auth(role)).expect(403);
   });
 
   it("la recherche du personnel couvre toute la station ; la démonstration est engagée au séisme", async () => {
@@ -117,14 +120,14 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
   });
 
   it("un compte qui ne voit pas le séisme sait qu'une personne est prise, pas où", async () => {
-    const outsider = await people(await verte());
+    const outsider = await people(await soutien());
     const p = outsider.people.find((x) => x.engagement)!;
     expect(p.engagement).toMatchObject({ incidentId: "", incidentLabel: "Une autre opération" });
-    expect((await board(await verte())).open.every((e) => e.incidentId !== SEISME)).toBe(true);
+    expect((await board(await soutien())).open.every((e) => e.incidentId !== SEISME)).toBe(true);
   });
 
   it("engager : sur un incident visible et ouvert, tout le lot ou rien, le stock sort du parc", async () => {
-    const b = await bleue();
+    const b = await conduite();
     const dir = await people(b);
     expect(dir).toMatchObject({ canAssign: true });
     const free = dir.people.filter((p) => p.status === "available" && !p.engagement).slice(0, 2);
@@ -137,8 +140,11 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
     await base().post("/api/engagements").set(b).send({ incidentId: "INC-0000", items: [{ kind: "person", id: free[0].id }] }).expect(404);
     await base().post("/api/engagements").set(b).send({ incidentId: SEISME, items: [] }).expect(400);
     await base().post("/api/engagements").set(b).send({ incidentId: SEISME, items: [{ kind: "drone", id: "X" }] }).expect(400);
-    // L'administration lit, n'engage pas.
-    await base().post("/api/engagements").set(await auth("admin")).send({ incidentId: SEISME, items: [{ kind: "person", id: free[0].id }] }).expect(403);
+    // L'administration et le PC tactique lisent, n'affectent pas.
+    for (const lecteur of [await auth("admin"), await tactique()]) {
+      expect(await board(lecteur)).toMatchObject({ canAssign: false, canRelease: false });
+      await base().post("/api/engagements").set(lecteur).send({ incidentId: SEISME, items: [{ kind: "person", id: free[0].id }] }).expect(403);
+    }
     // Une personne déjà engagée fait tomber le lot.
     const busy = dir.people.find((p) => p.engagement)!;
     await base().post("/api/engagements").set(b).send({ incidentId: SEISME, items: [{ kind: "person", id: free[0].id }, { kind: "person", id: busy.id }] }).expect(409);
@@ -176,8 +182,8 @@ describe("Engagements et recherches — droits, portée et gestes via HTTP", () 
     await base().post("/api/engagements/release").set(b).send({ items: [{ id: mine[0].id }] }).expect(409);
   });
 
-  it("la cellule verte engage sur son opération ; la fiche d'une personne montre ses engagements", async () => {
-    const v = await verte();
+  it("la Cellule logistique du PC FAR affecte sur son opération ; la fiche d'une personne montre ses engagements", async () => {
+    const v = await soutien();
     const dir = await people(v);
     const doc = dir.people.find((p) => p.holderKind === "hospital" && p.status === "available" && !p.engagement)!;
     const res = (await base().post("/api/engagements").set(v).send({ incidentId: CRUES, mission: "Poste médical avancé", items: [{ kind: "person", id: doc.id }] }).expect(201)).body as Board;

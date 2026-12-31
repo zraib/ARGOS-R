@@ -1,9 +1,8 @@
 // ============================================================================
 // ARGOS — catalogue de permissions et rôles (RBAC)
 //
-// Source de vérité : `docs/MATRICE ROLES.xlsx`. Une permission est un couple
-// `fonctionnalité:action` ; les attributions par rôle sont la TRANSCRIPTION
-// LITTÉRALE de la matrice (voir MATRIX ci-dessous).
+// Source de vérité : ce fichier (ADR 0040). `docs/roles-et-droits.md` en est la
+// lecture en clair. Une permission est un couple `fonctionnalité:action`.
 //
 // Notation de la matrice :
 //   V  = visualiser      A  = ajouter
@@ -54,7 +53,8 @@ export const MATRIX_FEATURES = [
  * ARBITRER : soit les ajouter au tableur, soit les fermer (default-deny).
  */
 export const LEGACY_FEATURES = [
-  "dispatch",   // Répartiteur
+  "dispatch",   // Répartiteur : besoins et mouvements
+  "assignments", // Affectation d'un moyen à un incident (COIA et PC FAR)
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -103,6 +103,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   users: "Gestion des utilisateurs",
   settings: "Paramètres",
   dispatch: "Répartiteur",
+  assignments: "Affectation des moyens aux incidents",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
@@ -141,270 +142,275 @@ export const PERMISSIONS: Permission[] = FEATURES.flatMap((f) =>
 export const ROLES = [
   "superadmin",
   "admin",
+  // Commandement militaire.
+  "coia",
   "strategic",
   "place_arme",
+  // PC FAR : activé par le COIA pour un incident ou une mission.
+  "far_chef",
+  "far_planification",
+  "far_operations",
+  "far_logistique",
+  // PC tactique : met les unités en œuvre sur le terrain.
+  "pct_chef",
+  "pct_securite",
+  "pct_operations",
+  "pct_logistique",
+  // Collaborateurs civils : le Ministère de l'Intérieur, le Wali, et le PC
+  // opérationnel de la région, que le Wali dirige.
+  "interieur",
   "wali",
-  "opcom",
-  "tacom",
-  "bluecell",
-  "greencell",
-  "orangecell",
+  "pco_secretariat",
+  "pco_operations",
+  "pco_logistique",
+  "pco_technique",
+  "pco_communication",
+  // Responsables d'une entité.
   "resp_hospital",
+  "resp_field_hospital",
   "resp_shelter",
   "resp_morgue",
+  "resp_mobile_morgue",
   "resp_unit",
   "resp_equipment",
 ] as const;
 
 export type Role = (typeof ROLES)[number];
 
-/** Anciens rôles → rôle de reprise, pour migrer les comptes déjà persistés. */
+/**
+ * Anciens rôles → rôle de reprise, pour migrer les comptes, les postes posés
+ * sur la carte et les boucles déjà enregistrés (ADR 0040).
+ */
 export const LEGACY_ROLE_MAP: Record<string, Role> = {
   auditor: "strategic",
-  command: "tacom",
-  dispatcher: "bluecell",
+  command: "pct_chef",
+  dispatcher: "pct_operations",
   unit_commander: "resp_unit",
   field_agent: "resp_unit",
+  opcom: "far_chef",
+  tacom: "pct_chef",
+  bluecell: "pct_operations",
+  greencell: "pct_logistique",
+  orangecell: "pct_securite",
 };
 
-/** Libellés français des rôles (colonnes de la matrice). */
+/** Libellés français des rôles. */
 export const ROLE_LABELS: Record<Role, string> = {
   superadmin: "Super Administrateur",
   admin: "Administrateur",
-  strategic: "Utilisateur Stratégique",
+  coia: "COIA · Centre opérationnel interarmées",
+  strategic: "État-major général",
   place_arme: "Place d'Armes",
+  far_chef: "PC FAR · Chef PC",
+  far_planification: "PC FAR · Cellule planification et renseignement",
+  far_operations: "PC FAR · Cellule opérations et synthèse",
+  far_logistique: "PC FAR · Cellule logistique",
+  pct_chef: "PC tactique · Chef PC",
+  pct_securite: "PC tactique · Équipe sécurité",
+  pct_operations: "PC tactique · Équipe opérations",
+  pct_logistique: "PC tactique · Équipe logistique",
+  interieur: "Ministère de l'Intérieur",
   wali: "Wali / Gouverneur",
-  opcom: "OPCOM",
-  tacom: "TACOM",
-  bluecell: "Cellule Bleue — Opérations",
-  greencell: "Cellule Verte — Logistique",
-  orangecell: "Cellule Orange — Sécurité",
+  pco_secretariat: "PC opérationnel · Secrétariat et synthèse",
+  pco_operations: "PC opérationnel · Cellule opérations",
+  pco_logistique: "PC opérationnel · Cellule logistique",
+  pco_technique: "PC opérationnel · Cellule technique",
+  pco_communication: "PC opérationnel · Cellule communication et information",
   resp_hospital: "Responsable Hôpital",
+  resp_field_hospital: "Responsable Hôpital de campagne",
   resp_shelter: "Responsable Abri",
   resp_morgue: "Responsable Morgue",
+  resp_mobile_morgue: "Responsable Morgue mobile",
   resp_unit: "Responsable Unité",
   resp_equipment: "Responsable Équipement",
 };
 
 // ---------------------------------------------------------------------------
-// Transcription de la matrice
+// Matrice des droits
 // ---------------------------------------------------------------------------
 
-/** Codes de cellule : V=visualiser, A=ajouter, M=modifier, R=archiver (Ar). */
+/** Codes d'une case : V=visualiser, A=ajouter, M=modifier, R=archiver (Ar). */
 type Cell = string;
+type Row = Partial<Record<Role, Cell>>;
 
-const V = "V", VM = "VM", AMV = "AMV", ALL = "AMRV";
+const V = "V", AV = "AV", VM = "VM", AMV = "AMV", ALL = "AMRV";
+
+const PCO = ["pco_secretariat", "pco_operations", "pco_logistique", "pco_technique", "pco_communication"] as const satisfies readonly Role[];
+const PCT = ["pct_chef", "pct_securite", "pct_operations", "pct_logistique"] as const satisfies readonly Role[];
+const FAR = ["far_chef", "far_planification", "far_operations", "far_logistique"] as const satisfies readonly Role[];
+/** Le commandement militaire au-dessus du PC FAR : le COIA active et conduit, les deux autres suivent. */
+const HAUT = ["coia", "strategic", "place_arme"] as const satisfies readonly Role[];
+/** La chaîne militaire, du COIA aux équipes du PC tactique. */
+const MILITAIRES = [...HAUT, ...FAR, ...PCT] as const;
+/** Les collaborateurs civils : le Ministère de l'Intérieur, le Wali et le PC opérationnel qu'il dirige. */
+const CIVILS = ["interieur", "wali", ...PCO] as const satisfies readonly Role[];
+/** Le soutien militaire : la cellule logistique du PC FAR et l'équipe logistique du PC tactique. */
+const SOUTIEN = ["far_logistique", "pct_logistique"] as const satisfies readonly Role[];
+const RESPONSABLES = [
+  "resp_hospital", "resp_field_hospital", "resp_shelter", "resp_morgue", "resp_mobile_morgue", "resp_unit", "resp_equipment",
+] as const satisfies readonly Role[];
+
+/** La même case pour plusieurs rôles. Une case écrite plus bas dans la ligne l'emporte. */
+const a = (cell: Cell, ...groupes: (readonly Role[])[]): Row => Object.fromEntries(groupes.flat().map((r) => [r, cell]));
 
 /**
- * `docs/MATRICE ROLES.xlsx`, ligne par ligne. Un rôle absent d'une ligne n'a
- * AUCUN droit sur la fonctionnalité — c'est une cellule vide du tableur.
- * Le Super Administrateur n'y figure pas : il détient tout (`*`).
+ * Une ligne par fonctionnalité (ADR 0040). Un rôle absent d'une ligne n'y a
+ * AUCUN droit. Le Super Administrateur n'y figure pas : il détient tout (`*`).
+ * La matrice dit CE QU'un rôle peut faire ; SUR QUOI est l'affaire de la
+ * portée : le pays pour le COIA et le Ministère de l'Intérieur, la région pour
+ * la Place d'Armes, le Wali et le PC opérationnel, l'opération pour le PC FAR
+ * et le PC tactique, l'entité pour un responsable.
+ *
+ * IRIS est une plateforme MILITAIRE (doctrine du commandement, 31 décembre
+ * 2026) : le COIA active un PC FAR et affecte les unités, le PC FAR conduit, le
+ * PC tactique met les unités en œuvre sur le terrain. Les civils COLLABORENT :
+ * ils déclarent, demandent un concours, tiennent leurs comptes rendus, le bilan
+ * de la population, les abris et l'expertise des bâtiments. Ils n'engagent ni
+ * ne commandent aucun moyen militaire.
  */
-const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Partial<Record<Role, Cell>>> = {
-  dashboard: { admin: ALL, strategic: V },
-  dash_incident: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: V, tacom: V,
-    bluecell: V, greencell: V, orangecell: V, resp_shelter: V, resp_morgue: V,
-    // V-3 : les responsables d'HÔPITAL et d'UNITÉ manquaient à cette ligne alors
-    // qu'ils servent PLUSIEURS opérations à la fois — la portée `entity` de la
-    // doctrine V-1 est faite pour eux. Sans ces deux cellules, un responsable
-    // d'hôpital voyait ses incidents dans la liste mais recevait 403 en ouvrant
-    // le tableau de bord de l'un d'eux. La portée reste appliquée : il n'ouvre
-    // que les opérations où SON établissement sert.
-    resp_hospital: V, resp_unit: V,
-  },
-  dash_hospital: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: V, tacom: V,
-    bluecell: V, greencell: V, orangecell: V, resp_hospital: V,
-  },
-  dash_shelter: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: V, tacom: V,
-    bluecell: V, greencell: V, orangecell: V, resp_shelter: V,
-  },
-  dash_morgue: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: V, tacom: V,
-    bluecell: V, greencell: V, orangecell: V, resp_hospital: V, resp_morgue: V,
-  },
-  dash_unit: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: V, tacom: V,
-    bluecell: V, greencell: V, orangecell: V, resp_unit: V,
-  },
-  map: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: V, tacom: V,
-    bluecell: V, greencell: V, orangecell: V,
-    resp_hospital: V, resp_shelter: V, resp_unit: V,
-  },
-  // Lecture élargie au lot V-1 : `strategic`, `wali` et `place_arme` étaient
-  // ABSENTS de cette ligne — ils recevaient donc 403 sur la liste des incidents,
-  // ce qui rendait la doctrine de visibilité inatteignable. La permission dit
-  // seulement « peut lire des incidents » ; LESQUELS reste l'affaire du
-  // `VisibilityService` (région pour le wali, zone de 40 km pour la place
-  // d'armes, tout le pays pour le stratégique). Aucun ne reçoit `M`, `A` ni `R` :
-  // ces trois rôles observent, ils ne conduisent pas.
+const MATRIX: Record<(typeof MATRIX_FEATURES)[number], Row> = {
+  dashboard: { admin: ALL, coia: V, strategic: V, interieur: V },
+  dash_incident: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES) },
+  dash_hospital: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital"]) },
+  dash_shelter: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_shelter"]) },
+  dash_morgue: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_hospital", "resp_field_hospital", "resp_morgue", "resp_mobile_morgue"]) },
+  dash_unit: { admin: ALL, ...a(V, MILITAIRES, ["resp_unit", "resp_equipment"]) },
+  map: { admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES) },
+  // Déclarer : le COIA, les chefs du PC FAR et du PC tactique, et côté civil le
+  // Ministère de l'Intérieur et la Cellule opérations du PC opérationnel. Le
+  // Secrétariat Général valide la clôture : il modifie et archive. LESQUELS
+  // chacun voit est l'affaire du `VisibilityService`.
   incidents: {
-    admin: ALL, opcom: ALL, tacom: VM,
-    bluecell: V, greencell: V, orangecell: V, resp_hospital: V,
-    strategic: V, wali: V, place_arme: V,
+    admin: ALL, ...a(V, MILITAIRES, CIVILS, RESPONSABLES),
+    coia: ALL, far_chef: ALL, pct_chef: AMV, interieur: AV, pco_operations: AV, pco_secretariat: "VMR",
   },
   subincidents: {
-    admin: ALL, opcom: ALL, tacom: ALL, bluecell: AMV, greencell: V, orangecell: V,
+    admin: ALL, ...a(V, MILITAIRES, CIVILS),
+    coia: ALL, far_chef: ALL, far_operations: AMV, pct_chef: ALL, pct_operations: AMV,
   },
-  // Le bilan des victimes s'affine par ceux qui sont sur place — cellules
-  // opérations et logistique, responsables d'unité et d'hôpital — ; la morgue
-  // et les autorités le lisent.
+  // Le bilan s'affine par ceux qui sont sur place ; le PC opérationnel y tient
+  // celui de la population.
   victims: {
-    admin: ALL, opcom: ALL, tacom: ALL, bluecell: AMV, greencell: AMV, orangecell: V,
-    resp_unit: AMV, resp_hospital: AMV, resp_morgue: V,
-    strategic: V, wali: V, place_arme: V,
+    admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_morgue", "resp_mobile_morgue"]),
+    pct_chef: ALL, ...a(AMV, ["pct_operations", "pct_logistique", "far_operations", "pco_operations", "resp_unit", "resp_hospital", "resp_field_hospital"]),
   },
+  // Le Soutien médical militaire tient le réseau et déploie les hôpitaux de campagne.
   hospinet: {
-    admin: ALL, opcom: V, tacom: V, bluecell: V, greencell: AMV, orangecell: V,
-    resp_hospital: AMV,
-    // V-1 : le stratégique suit le réseau hospitalier par fonction ; le wali
-    // doit pouvoir demander des renforts HORS de sa région, donc il voit le
-    // réseau entier ; la place d'armes ne voit que sa zone (filtrée en aval).
-    strategic: V, wali: V, place_arme: V,
+    admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["far_chef"], SOUTIEN),
+    resp_hospital: AMV, resp_field_hospital: VM,
   },
-  // V-1 : « situation et déploiement des abris » relève de la vue d'ensemble
-  // demandée au rôle stratégique.
-  shelters: { admin: ALL, opcom: V, tacom: V, resp_shelter: AMV, strategic: V },
-  // Service morgue : la vue d'ensemble revient au stratégique et aux autorités
-  // de région ; le responsable d'hôpital voit les sites pour y adresser un
-  // décès (l'annonce elle-même passe par SA route hospinet).
+  // Les Actions sociales (équipe opérations du PC tactique) accueillent les
+  // sinistrés ; la population se loge avec le concours du PC opérationnel.
+  shelters: {
+    admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, SOUTIEN, ["pct_operations", "pco_logistique"]),
+    resp_shelter: AMV,
+  },
   morgue: {
-    admin: ALL, strategic: V, wali: V, place_arme: V, opcom: V, tacom: V, bluecell: V, greencell: V, orangecell: V,
-    resp_morgue: AMV, resp_hospital: V,
+    admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["far_chef"], SOUTIEN),
+    resp_morgue: AMV, resp_mobile_morgue: AMV, resp_hospital: V, resp_field_hospital: V,
   },
-  units: {
-    admin: ALL, opcom: V, tacom: V, bluecell: V, greencell: V, orangecell: V,
-    resp_unit: AMV,
-    // V-1 : « niveau de disponibilité et déploiement des unités » pour le
-    // stratégique ; pour le wali et la place d'armes, l'état des moyens
-    // engageables sur leur territoire.
-    strategic: V, wali: V, place_arme: V,
-  },
+  units: { admin: ALL, ...a(V, MILITAIRES, CIVILS), resp_unit: AMV },
   equipment: {
-    admin: ALL, opcom: V, tacom: V, bluecell: V, greencell: V, orangecell: V,
+    admin: ALL, ...a(V, ["coia", "place_arme"], FAR, PCT), ...a(AMV, SOUTIEN),
     resp_unit: V, resp_equipment: AMV,
-    // V-1 : « les moyens déployés de sa zone de compétence » — spécification
-    // explicite de la place d'armes.
-    place_arme: V,
   },
-  teams: {
-    admin: ALL, opcom: V, tacom: V, bluecell: V, greencell: V, orangecell: V,
-    resp_unit: V,
-    // V-1 : c'est CETTE ligne qui garde `GET /units` (et non `units:`, qui
-    // gouverne la page de gestion). Sans elle, le filtrage de zone de la place
-    // d'armes n'aurait jamais été atteint — la requête échouait avant.
-    strategic: V, wali: V, place_arme: V,
-  },
-  comms: {
-    admin: ALL, strategic: VM, place_arme: VM, wali: VM, opcom: VM, tacom: VM,
-    bluecell: VM, greencell: VM, orangecell: VM,
-    resp_hospital: VM, resp_shelter: VM, resp_morgue: VM, resp_unit: VM,
-  },
+  teams: { admin: ALL, ...a(V, MILITAIRES, ["resp_unit", "resp_equipment"]) },
+  comms: { admin: ALL, ...a(VM, MILITAIRES, CIVILS, RESPONSABLES) },
   reports: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: ALL, tacom: VM,
-    bluecell: V, greencell: V, orangecell: V,
+    admin: ALL, ...a(V, MILITAIRES, CIVILS),
+    ...a(AMV, ["coia", "far_chef", "far_operations", "pct_chef", "wali", "pco_operations"]), pco_secretariat: ALL,
   },
-  analytics: {
-    admin: ALL, strategic: V, place_arme: V, wali: V, opcom: V, tacom: V,
-    bluecell: V, greencell: V, orangecell: V, resp_unit: V,
-  },
-  assistant: {
-    admin: ALL, strategic: VM, place_arme: VM, wali: VM, opcom: VM, tacom: VM,
-    bluecell: VM, greencell: VM, orangecell: VM,
-    resp_hospital: VM, resp_shelter: VM, resp_morgue: VM, resp_unit: VM,
-  },
+  analytics: { admin: ALL, ...a(V, MILITAIRES, CIVILS, ["resp_unit"]) },
+  assistant: { admin: ALL, ...a(VM, MILITAIRES, CIVILS, RESPONSABLES) },
   users: { admin: ALL },
   settings: { admin: ALL },
 };
 
-/**
- * Dotations des modules HORS matrice — reprises de l'état antérieur, en
- * attente d'arbitrage. Ne pas étendre : tout nouveau droit doit passer par
- * la matrice.
- */
-const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Partial<Record<Role, Cell>>> = {
-  // Engager des personnes, des véhicules ou du matériel sur un incident passe
-  // par `dispatch` (ADR 0032) : la Cellule Verte, qui tient la logistique,
-  // engage et libère comme le commandement et la Cellule Bleue.
-  dispatch: { admin: V, tacom: AMV, bluecell: AMV, opcom: AMV, greencell: AMV },
-  triage: { admin: V, tacom: V, bluecell: AMV, resp_morgue: V },
-  ics: { admin: V, tacom: V, bluecell: AMV },
-  // Relevé des dommages : ce sont les agents sur le terrain qui évaluent les
-  // bâtiments (décision du 15 décembre 2026, ADR 0019). L'ancien rôle
-  // `field_agent` rejoint `resp_unit` (LEGACY_ROLE_MAP) : `resp_unit` ouvre et
-  // réévalue les fiches ; le commandement les lit. Retirer une fiche reste au
-  // seul Super Administrateur.
-  damage: { admin: V, tacom: V, bluecell: V, resp_unit: AMV },
-  orsec: { admin: V, strategic: V, tacom: AMV, opcom: AMV },
-  plans: { admin: V, strategic: V, tacom: V, opcom: AMV },
-  // La recherche du personnel (ADR 0032) sert à engager : ceux qui engagent
-  // (OPCOM, TACOM, Cellule Bleue) la lisent. Tenir les listes revient à la
-  // Cellule Verte, à l'Administration et au chef d'unité pour SON unité
-  // (RequireScope("unit")) — comme le responsable d'hôpital, d'abri ou de
-  // site mortuaire tient la sienne (décision du 16 décembre 2026, ADR 0034).
-  personnel: { admin: ALL, opcom: V, tacom: V, bluecell: V, greencell: AMV, resp_unit: AMV },
-  workorders: { admin: V, greencell: AMV, resp_equipment: AMV },
-  seismic: { admin: V, strategic: V, tacom: V, bluecell: V, opcom: V, wali: V, place_arme: V },
-  audit: { admin: V, strategic: V },
-  // Suivi aérien : la conduite des moyens aériens revient au commandement
-  // opératif et tactique ; les cellules et l'état-major observent. Dotation
-  // provisoire, à confirmer lors de l'arbitrage de la matrice.
-  aviation: {
-    admin: ALL, opcom: AMV, tacom: AMV,
-    strategic: V, place_arme: V, wali: V, bluecell: V, greencell: V, orangecell: V,
+/** Les modules que l'ancien tableur ne portait pas. Mêmes règles, même notation. */
+const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
+  // La file des besoins et les mouvements. `A` inscrit un besoin : le PC
+  // tactique demande des moyens, la cellule d'en face au PC opérationnel
+  // demande un concours. `M` conduit un mouvement. SERVIR un besoin, c'est
+  // affecter : voir la ligne suivante.
+  dispatch: {
+    admin: V, strategic: V, place_arme: V, wali: V, pco_secretariat: V, pct_securite: V,
+    ...a(AV, ["pco_operations", "pco_logistique"]),
+    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique", "pct_chef", "pct_operations", "pct_logistique"]),
   },
-  // Traceurs GPS : DÉCLARER un boîtier n'est pas un rangement d'inventaire,
-  // c'est l'acte qui AUTORISE ce boîtier à parler à ARGOS — le registre est la
-  // liste blanche de l'écouteur TCP. La déclaration revient donc au
-  // commandement opératif et tactique, comme l'engagement des moyens qu'elle
-  // équipe ; l'état-major, le wali, la place d'armes et les cellules consultent.
-  // La suppression définitive n'est accordée à personne : seul le joker du
-  // Super Administrateur la détient, l'archivage restant le geste par défaut
-  // puisqu'il conserve la trace passée du moyen.
-  // Dotation provisoire, à confirmer lors de l'arbitrage de la matrice.
-  tracking: {
-    admin: ALL, opcom: AMV, tacom: AMV,
-    strategic: V, place_arme: V, wali: V, bluecell: V, greencell: V, orangecell: V,
+  // AFFECTER une unité, une personne, un véhicule ou du matériel à un incident
+  // (`A`), l'en retirer (`M`) : « à partir du COIA ou PC FAR » (doctrine du
+  // commandement). Le PC tactique met ensuite en œuvre ce qu'on lui a affecté,
+  // avec `missions:create`.
+  assignments: {
+    admin: V, ...a(V, ["strategic", "place_arme"], PCT),
+    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique"]),
   },
-  // Administration des canaux — ligne SÉPARÉE de `comms`, et c'est le point.
-  // `comms` accorde `VM` à tous les rôles : chacun doit pouvoir lire, écrire et
-  // gérer les membres de ses canaux. Mais CRÉER, RENOMMER ou SUPPRIMER un canal
-  // n'est pas participer, c'est administrer la structure du centre — un canal
-  // renommé sous les pieds d'une conduite en cours, ou supprimé avec sa
-  // conversation, ne se rattrape pas. Confler les deux dans une seule ligne
-  // obligeait à choisir entre ouvrir l'administration à tous ou fermer la
-  // parole à presque tous.
-  // Accordée au seul Administrateur ; le Super Administrateur la détient par
-  // son joker. Dotation provisoire, à confirmer lors de l'arbitrage.
-  comms_admin: { admin: ALL },
+  // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
+  // d'un hôpital de campagne.
+  triage: {
+    admin: V, ...a(V, ["coia", "far_chef", "far_logistique", "pct_chef", "pct_logistique", "pco_operations", "resp_hospital", "resp_morgue", "resp_mobile_morgue"]),
+    ...a(AMV, ["pct_operations", "far_operations", "resp_field_hospital"]),
+  },
+  ics: {
+    admin: V, ...a(V, ["coia", "far_chef", "far_operations", "pct_securite", "pct_logistique", "wali", "pco_secretariat", "pco_operations"]),
+    ...a(AMV, ["pct_chef", "pct_operations", "far_planification"]),
+  },
+  // Relevé des dommages : les agents sur le terrain évaluent les bâtiments
+  // (décision du 15 décembre 2026, ADR 0019), la Cellule technique expertise.
+  // Retirer une fiche reste au seul Super Administrateur.
+  damage: {
+    admin: V, ...a(V, ["coia", "pct_chef", "pct_securite", "far_chef", "far_planification", "wali", "pco_secretariat", "pco_operations", "pco_logistique"], SOUTIEN),
+    ...a(AMV, ["resp_unit", "pco_technique", "pct_operations", "far_operations"]),
+  },
+  // `M` déclenche et lève le plan : le COIA, l'état-major général, le chef du PC
+  // FAR, le Wali pour sa région et le Secrétariat Général en son nom (réponse du
+  // commandement). `A` consigne une décision dans la main courante.
+  orsec: {
+    admin: V, ...a(V, MILITAIRES, CIVILS), ...a(AV, PCO), pct_chef: AV,
+    strategic: VM, ...a(AMV, ["coia", "far_chef", "wali", "pco_secretariat"]),
+  },
+  // La planification du PC FAR et la Cellule technique rédigent ; mettre en
+  // vigueur demande en plus `orsec:update` : le COIA et le chef du PC FAR.
+  plans: {
+    admin: V, ...a(V, MILITAIRES, CIVILS),
+    ...a(AMV, ["far_planification", "pco_technique"]), ...a(VM, ["coia", "far_chef"]),
+  },
+  // Les listes nominatives des militaires : ceux qui affectent et ceux qui
+  // mettent en œuvre les lisent, le soutien, l'Administration et le chef
+  // d'unité (pour SON unité, ADR 0034) les tiennent. Aucun civil.
+  personnel: {
+    admin: ALL, ...a(V, ["coia", "pct_chef", "pct_operations", "far_chef", "far_operations"]),
+    ...a(AMV, SOUTIEN), resp_unit: AMV,
+  },
+  workorders: { admin: V, ...a(AMV, SOUTIEN), resp_equipment: AMV },
+  seismic: { admin: V, ...a(V, MILITAIRES, CIVILS) },
+  audit: { admin: V, coia: V, strategic: V },
+  // Moyens aériens : la conduite militaire (« 3D » au PC FAR), et la Cellule
+  // technique pour les feux de forêts.
+  aviation: { admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["coia", "far_operations", "pct_chef", "pco_technique"]) },
+  // Traceurs GPS : DÉCLARER un boîtier est l'acte qui l'AUTORISE à parler à la
+  // station (le registre est la liste blanche de l'écouteur TCP). La position
+  // d'un moyen militaire ne se partage pas avec les civils. La suppression
+  // définitive n'est accordée à personne : l'archivage garde la trace passée.
+  tracking: { admin: ALL, ...a(V, MILITAIRES), ...a(AMV, ["coia", "far_operations", "far_logistique", "pct_chef"]) },
+  // Administration des canaux — ligne SÉPARÉE de `comms`, et c'est le point :
+  // tous lisent et écrivent, mais créer, renommer ou supprimer un canal touche
+  // à la structure du centre. Le COIA et le chef du PC FAR ouvrent et
+  // renomment ; seul l'Administrateur archive.
+  comms_admin: { admin: ALL, coia: "AM", far_chef: "AM" },
   // Édition de la carte (lot #12) : ligne VIDE à dessein — personne, hormis le
   // joker du Super Administrateur. L'Administrateur ne l'hérite pas.
   map_edit: {},
-  // NRBC : même logique que l'aviation — la conduite (déclarer la substance,
-  // choisir le référentiel du panache) revient au commandement opératif et
-  // tactique ; l'état-major et les cellules consultent. Dotation provisoire,
-  // à confirmer lors de l'arbitrage de la matrice.
-  nrbc: {
-    admin: ALL, opcom: AMV, tacom: AMV,
-    strategic: V, place_arme: V, wali: V, bluecell: V, greencell: V, orangecell: V,
-  },
-  // Missions : la CONDUITE émet les boucles (opcom, tacom, cellule bleue) ;
-  // les RESPONSABLES d'entité doivent pouvoir accepter, refuser, jalonner —
-  // d'où `update` pour eux, sans `create` tant que les demandes montantes
-  // (lot P2-a) ne sont pas ouvertes. Qui peut agir sur QUELLE mission reste
-  // tranché par le domaine, pas par cette table. Dotation provisoire, à
-  // confirmer lors de l'arbitrage de la matrice.
+  // NRBC : déclarer la substance et choisir le référentiel du panache revient à
+  // la conduite et à la Cellule technique (risques technologiques).
+  nrbc: { admin: ALL, ...a(V, MILITAIRES, CIVILS), ...a(AMV, ["coia", "far_operations", "pct_chef", "pco_technique"]) },
+  // Boucles : la conduite militaire ordonne, les civils demandent un concours,
+  // les responsables demandent, acceptent et jalonnent. Un civil n'émet jamais
+  // d'ordre (`MissionsController`) ; qui peut agir sur QUELLE boucle reste
+  // tranché par le domaine, pas par cette table.
   missions: {
-    admin: ALL, opcom: AMV, tacom: AMV, bluecell: AMV,
-    strategic: V, place_arme: V, wali: V, greencell: V, orangecell: V,
-    // `A` accordé aux responsables au lot P2-a : ils DEMANDENT un moyen depuis
-    // leur entité. C'est le sens montant de la file — jusque-là, un hôpital
-    // saturé ne pouvait rien réclamer. Ce qu'ils peuvent demander, et pour
-    // quelle entité, reste tranché par le domaine, pas par cette table.
-    resp_hospital: AMV, resp_shelter: AMV, resp_morgue: AMV, resp_unit: AMV, resp_equipment: AMV,
+    admin: ALL, ...a(V, MILITAIRES, CIVILS),
+    ...a(AMV, ["coia", "far_chef", "far_operations", "far_logistique"], PCT, ["pco_secretariat", "pco_operations", "pco_logistique"], RESPONSABLES),
   },
 };
 
@@ -511,12 +517,35 @@ export const DEFAULT_ROLE_FEATURES: Record<Role, Record<string, boolean>> = Obje
 export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string }[] = [
   // Relevé des dommages par les agents sur le terrain (ADR 0019).
   { id: "2026-12-15-resp_unit-damage", role: "resp_unit", feature: "damage" },
-  // Recherche du personnel ouverte à ceux qui engagent, file du répartiteur à
-  // la cellule verte qui engage les moyens de santé (ADR 0032).
-  { id: "2026-12-16-opcom-personnel", role: "opcom", feature: "personnel" },
-  { id: "2026-12-16-tacom-personnel", role: "tacom", feature: "personnel" },
-  { id: "2026-12-16-bluecell-personnel", role: "bluecell", feature: "personnel" },
-  { id: "2026-12-16-greencell-dispatch", role: "greencell", feature: "dispatch" },
+  // Organisation ORSEC (ADR 0040) : chaque responsable voit la carte, les
+  // incidents qui le concernent et la messagerie ; les autorités suivent tout
+  // ce que leur territoire engage.
+  { id: "2026-12-31-strategic-subincidents", role: "strategic", feature: "subincidents" },
+  { id: "2026-12-31-place_arme-subincidents", role: "place_arme", feature: "subincidents" },
+  { id: "2026-12-31-strategic-dispatch", role: "strategic", feature: "dispatch" },
+  { id: "2026-12-31-place_arme-dispatch", role: "place_arme", feature: "dispatch" },
+  { id: "2026-12-31-place_arme-shelters", role: "place_arme", feature: "shelters" },
+  { id: "2026-12-31-place_arme-orsec", role: "place_arme", feature: "orsec" },
+  { id: "2026-12-31-place_arme-plans", role: "place_arme", feature: "plans" },
+  { id: "2026-12-31-wali-subincidents", role: "wali", feature: "subincidents" },
+  { id: "2026-12-31-wali-shelters", role: "wali", feature: "shelters" },
+  { id: "2026-12-31-wali-damage", role: "wali", feature: "damage" },
+  { id: "2026-12-31-wali-orsec", role: "wali", feature: "orsec" },
+  { id: "2026-12-31-wali-plans", role: "wali", feature: "plans" },
+  { id: "2026-12-31-wali-dispatch", role: "wali", feature: "dispatch" },
+  { id: "2026-12-31-wali-ics", role: "wali", feature: "ics" },
+  { id: "2026-12-31-resp_hospital-triage", role: "resp_hospital", feature: "triage" },
+  { id: "2026-12-31-resp_shelter-incidents", role: "resp_shelter", feature: "incidents" },
+  { id: "2026-12-31-resp_morgue-map", role: "resp_morgue", feature: "map" },
+  { id: "2026-12-31-resp_morgue-incidents", role: "resp_morgue", feature: "incidents" },
+  { id: "2026-12-31-resp_unit-incidents", role: "resp_unit", feature: "incidents" },
+  { id: "2026-12-31-resp_equipment-dash_incident", role: "resp_equipment", feature: "dash_incident" },
+  { id: "2026-12-31-resp_equipment-dash_unit", role: "resp_equipment", feature: "dash_unit" },
+  { id: "2026-12-31-resp_equipment-map", role: "resp_equipment", feature: "map" },
+  { id: "2026-12-31-resp_equipment-incidents", role: "resp_equipment", feature: "incidents" },
+  { id: "2026-12-31-resp_equipment-teams", role: "resp_equipment", feature: "teams" },
+  { id: "2026-12-31-resp_equipment-comms", role: "resp_equipment", feature: "comms" },
+  { id: "2026-12-31-resp_equipment-assistant", role: "resp_equipment", feature: "assistant" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

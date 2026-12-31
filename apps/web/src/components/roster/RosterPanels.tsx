@@ -8,8 +8,8 @@
 // (`/<entités>/:id/members|vehicles`). Chaque volet se filtre par
 // disponibilité ou par état, se cherche, et ouvre la fiche d'une ligne ; le
 // bouton d'ajout n'apparaît que si le serveur dit que le compte peut ajouter.
-// Un compte qui engage (`dispatch:create`) choisit des lignes libres et les
-// engage sur un incident ; un compte qui libère (`dispatch:update`) libère
+// Un compte qui engage (`assignments:create`) choisit des lignes libres et les
+// engage sur un incident ; un compte qui libère (`assignments:update`) libère
 // celles qui sont engagées.
 // ============================================================================
 

@@ -25,6 +25,8 @@ import {
 import {
   type Assignments,
   CIVIL_ROLES,
+  MORGUE_TYPE_OF_ROLE,
+  REGIONAL_ROLES,
   RESPONSIBILITY_KINDS,
   RESPONSIBILITY_LABELS,
   ROLE_RESPONSIBILITY,
@@ -253,7 +255,7 @@ const DEMO_PASSWORD = "argos";
 const DEMO_PASSWORD_ACCOUNTS = new Set(["h.alami", "y.tazi"]);
 
 /** Codes temporaires écrits dans le code source (seed et documentation). */
-const PUBLISHED_CODES = new Set([DEV_FOUNDER_CODE, "A7X2-K9D3", "Q4M8-P2L6", "Z9C1-H5R7", "WALI-2026", "ZONE-2026", "OPCOM-2026", "HOSP-2026"]);
+const PUBLISHED_CODES = new Set([DEV_FOUNDER_CODE, "A7X2-K9D3", "Q4M8-P2L6", "Z9C1-H5R7", "OPCOM-2026", ...["WALI", "ZONE", "COIA", "MI", "SG", "PCO", "LOG", "TECH", "COM", "PCT", "SEC", "OPS", "SOUTIEN", "FAR", "PLAN", "SYNTH", "FARLOG", "HOSP", "HMC", "ABRI", "MORGUE", "PARC"].map((c) => `${c}-2026`)]);
 
 /**
  * Code initial du compte fondateur EN PRODUCTION. `FOUNDER_INITIAL_CODE`
@@ -272,6 +274,38 @@ function founderInitialCode(): string {
   return code;
 }
 
+/** L'opération autour de laquelle le dispositif de démonstration est armé, et sa région. */
+const DEMO_INCIDENT = "INC-2616";
+const DEMO_REGION = "Marrakech-Safi";
+
+/** Le dispositif ORSEC de démonstration : identifiant, matricule, prénom, nom, grade, rôle, code. */
+const DEMO_CELLULES: readonly (readonly [string, string, string, string, string | undefined, Role, string])[] = [
+  ["u-coia-demo", "a.berrami", "Adil", "Berrami", "Colonel-major", "coia", "COIA"],
+  ["u-far-chef-demo", "t.mansouri", "Tarik", "Mansouri", "Colonel", "far_chef", "FAR"],
+  ["u-far-plan-demo", "d.rami", "Driss", "Rami", "Commandant", "far_planification", "PLAN"],
+  ["u-far-ops-demo", "b.haddad", "Bilal", "Haddad", "Commandant", "far_operations", "SYNTH"],
+  ["u-far-log-demo", "f.alaoui", "Fouad", "Alaoui", "Commandant", "far_logistique", "FARLOG"],
+  ["u-pct-chef-demo", "m.kettani", "Mehdi", "Kettani", "Lt-Colonel", "pct_chef", "PCT"],
+  ["u-pct-sec-demo", "h.amrani", "Hassan", "Amrani", "Commandant", "pct_securite", "SEC"],
+  ["u-pct-ops-demo", "z.lahlou", "Zineb", "Lahlou", "Capitaine", "pct_operations", "OPS"],
+  ["u-pct-log-demo", "y.sabri", "Youssef", "Sabri", "Capitaine", "pct_logistique", "SOUTIEN"],
+  ["u-interieur-demo", "s.guerraoui", "Samir", "Guerraoui", undefined, "interieur", "MI"],
+  ["u-sg-demo", "a.naciri", "Amina", "Naciri", "Administratrice générale", "pco_secretariat", "SG"],
+  // Identifiant d'avant l'organisation ORSEC, gardé : une station existante le connaît.
+  ["u-opcom-demo", "o.chraibi", "Nabil", "Chraibi", "Commissaire divisionnaire", "pco_operations", "PCO"],
+  ["u-pco-log-demo", "k.filali", "Karim", "Filali", "Ingénieur principal", "pco_logistique", "LOG"],
+  ["u-pco-tech-demo", "l.berrada", "Leila", "Berrada", "Ingénieure en chef", "pco_technique", "TECH"],
+  ["u-pco-com-demo", "i.ouazzani", "Imane", "Ouazzani", "Attachée de presse", "pco_communication", "COM"],
+];
+
+/** Un responsable de démonstration par nature d'entité que le jeu ne tenait pas encore. */
+const DEMO_RESPONSABLES: readonly (readonly [string, string, string, string, string, Role, Assignments, string])[] = [
+  ["u-resp-fh1", "n.zerouali", "Nadia", "Zerouali", "Médecin-Cdt", "resp_field_hospital", { field_hospital: "FH-1" }, "HMC"],
+  ["u-resp-ab1", "r.tahiri", "Rachida", "Tahiri", "Capitaine", "resp_shelter", { shelter: "AB-01" }, "ABRI"],
+  ["u-resp-m3", "j.bouzid", "Jamal", "Bouzid", "Médecin-Cne", "resp_morgue", { morgue: "M3" }, "MORGUE"],
+  ["u-resp-parc2", "e.saidi", "Elias", "Saidi", "Adjudant-chef", "resp_equipment", { equipment: "U2" }, "PARC"],
+];
+
 @Injectable()
 export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationShutdown {
   private readonly users: ManagedUser[] = [
@@ -279,9 +313,9 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     // mot de passe personnel OBLIGATOIRE au 1er login — aucun passe-partout.
     { id: "u-benjelloun", matricule: "m.zraib", nom: "Zraib", prenom: "Mohammed", grade: "Commandant", roles: ["superadmin"], passwordChanged: false, tempPassword: DEV_FOUNDER_CODE, activatedByAdmin: true, disabled: false, online: false, builtin: true, createdBy: "système", createdAt: "2026-01-04T08:00:00Z", lastLogin: null },
     { id: "u-alami", matricule: "h.alami", nom: "Cdt. H. Alami", grade: "Commandant", roles: ["admin"], passwordChanged: true, password: "scrypt$16384$1s0JG1NuVeAEwerY1RQAqA==$c9dbS7Lbm7UDIC1n2ZXBL16ao/G+MFOuCLOK7d78liM=", tempPassword: null, activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-02-11T09:20:00Z", lastLogin: "2026-07-13T18:40:00Z" },
-    { id: "u-tazi", matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["bluecell"], passwordChanged: true, password: "scrypt$16384$ioFs7w2kCfzyNx6ducv+hg==$ZEtL9fePu5hyUcw/fTXxRytMHJE8rf0QlOIealBdb1Q=", tempPassword: null, activatedByAdmin: false, disabled: false, online: true, createdBy: "h.alami", createdAt: "2026-03-02T14:05:00Z", lastLogin: "2026-07-14T00:10:00Z" },
+    { id: "u-tazi", matricule: "y.tazi", nom: "Cne. Y. Tazi", grade: "Capitaine", roles: ["pct_operations"], passwordChanged: true, password: "scrypt$16384$ioFs7w2kCfzyNx6ducv+hg==$ZEtL9fePu5hyUcw/fTXxRytMHJE8rf0QlOIealBdb1Q=", tempPassword: null, activatedByAdmin: false, disabled: false, online: true, createdBy: "h.alami", createdAt: "2026-03-02T14:05:00Z", lastLogin: "2026-07-14T00:10:00Z" },
     { id: "u-fassi", matricule: "n.fassi", nom: "Lt. N. Fassi", grade: "Lieutenant", roles: ["resp_unit"], assignments: { unit: "U3" }, passwordChanged: false, tempPassword: "A7X2-K9D3", activatedByAdmin: false, disabled: false, online: false, createdBy: "h.alami", createdAt: "2026-07-12T11:30:00Z", lastLogin: null },
-    { id: "u-bennani", matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant", roles: ["tacom", "bluecell", "resp_unit"], assignments: { unit: "U2" }, passwordChanged: false, tempPassword: "Q4M8-P2L6", activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-13T16:45:00Z", lastLogin: null },
+    { id: "u-bennani", matricule: "s.bennani", nom: "Cdt. S. Bennani", grade: "Commandant", roles: ["pct_chef", "pct_operations", "resp_unit"], assignments: { unit: "U2" }, passwordChanged: false, tempPassword: "Q4M8-P2L6", activatedByAdmin: false, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-13T16:45:00Z", lastLogin: null },
     { id: "u-idrissi", matricule: "r.idrissi", nom: "Cne. R. Idrissi", grade: "Capitaine", roles: ["strategic"], passwordChanged: false, tempPassword: "Z9C1-H5R7", activatedByAdmin: true, disabled: false, online: false, createdBy: "k.benjelloun", createdAt: "2026-07-10T10:15:00Z", lastLogin: null },
 
     // --- comptes de DÉMONSTRATION des portées (lot V-4) ---------------------
@@ -291,9 +325,24 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     // le changement au premier login reste obligatoire, comme pour tout compte.
     { id: "u-wali-casa", matricule: "w.casa", nom: "Bennani", prenom: "Karim", roles: ["wali"], assignments: { region: "Casablanca-Settat" }, passwordChanged: false, tempPassword: "WALI-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
     { id: "u-pa-casa", matricule: "p.casa", nom: "Sekkat", prenom: "Rachid", grade: "Colonel", roles: ["place_arme"], assignments: { region: "Casablanca-Settat" }, passwordChanged: false, tempPassword: "ZONE-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
-    // OPCOM créé NON déployé : le déploiement est un acte distinct (V-2), et un
-    // compte non déployé ne voit rien — c'est la première chose à démontrer.
-    { id: "u-opcom-demo", matricule: "o.chraibi", nom: "Chraibi", prenom: "Nabil", grade: "Colonel", roles: ["opcom"], passwordChanged: false, tempPassword: "OPCOM-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
+    { id: "u-wali-marrakech", matricule: "w.marrakech", nom: "Chafik", prenom: "Farid", roles: ["wali"], assignments: { region: DEMO_REGION }, passwordChanged: false, tempPassword: "WALI-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null },
+    // Le dispositif ORSEC (ADR 0040), un compte par cellule, armé autour du
+    // séisme d'Al Haouz : le COIA a activé un PC FAR pour l'opération, le PC
+    // tactique y est déployé sous ses ordres, le Ministère de l'Intérieur et le
+    // PC opérationnel y collaborent. La chaîne se joue ainsi d'un bout à
+    // l'autre. `y.tazi` et `s.bennani` restent NON déployés : ils montrent ce que
+    // voit un poste tant qu'on ne lui a rien confié.
+    ...DEMO_CELLULES.map(([id, matricule, prenom, nom, grade, role, code]): ManagedUser => ({
+      id, matricule, nom, prenom, grade, roles: [role],
+      ...(REGIONAL_ROLES.includes(role) ? { assignments: { region: DEMO_REGION } } : isDeployableRole(role) ? { assignments: { incident: DEMO_INCIDENT } } : {}),
+      passwordChanged: false, tempPassword: `${code}-2026`, activatedByAdmin: true, disabled: false, online: false,
+      createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
+    })),
+    ...DEMO_RESPONSABLES.map(([id, matricule, prenom, nom, grade, role, assignments, code]): ManagedUser => ({
+      id, matricule, nom, prenom, grade, roles: [role], assignments,
+      passwordChanged: false, tempPassword: `${code}-2026`, activatedByAdmin: true, disabled: false, online: false,
+      createdBy: "système", createdAt: "2026-12-31T08:00:00Z", lastLogin: null,
+    })),
     { id: "u-resp-h2", matricule: "s.moutaouakil", nom: "Moutaouakil", prenom: "Salma", grade: "Médecin-Cdt", roles: ["resp_hospital"], assignments: { hospital: "H2" }, passwordChanged: false, tempPassword: "HOSP-2026", activatedByAdmin: true, disabled: false, online: false, createdBy: "système", createdAt: "2026-08-01T08:00:00Z", lastLogin: null },
   ];
 
@@ -389,11 +438,13 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
    */
   private restore(snap: Partial<IamSnapshot>, save = false): void {
     let migratedPasswords = false;
+    let migratedRoles = false;
     if (snap.users && snap.users.length > 0) {
       // `online` est un état de session : on repart déconnecté après un restart.
       // Les rôles HÉRITÉS (avant la refonte de l'organisation) sont migrés vers
       // leur rôle de reprise (LEGACY_ROLE_MAP) — aucun compte n'est invalidé.
       const migrate = (roles: string[]): Role[] => {
+        if (roles.some((r) => !isRole(r))) migratedRoles = true;
         const out = roles.map((r) => (isRole(r) ? r : LEGACY_ROLE_MAP[r] ?? "resp_unit"));
         return [...new Set(out)];
       };
@@ -433,11 +484,15 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
         founder.grade = "Commandant";
       }
     }
-    // La matrice persistée peut porter d'anciens rôles : on repart des défauts
-    // de la nouvelle organisation si elle ne couvre pas les rôles actuels.
+    // Matrice enregistrée : les réglages du Super Administrateur sont gardés
+    // pour les rôles qui existent toujours ; un rôle apparu depuis (les cellules
+    // ORSEC, ADR 0040) part de ses défauts, un rôle disparu s'en va.
     let grantedFeatures = false;
-    if (snap.roleFeatures && ROLES.every((r) => r in snap.roleFeatures!)) {
-      this.roleFeatures = snap.roleFeatures;
+    if (snap.roleFeatures) {
+      const saved = snap.roleFeatures;
+      const known = ROLES.filter((r) => r in saved);
+      this.roleFeatures = { ...defaultRoleFeatures(), ...Object.fromEntries(known.map((r) => [r, saved[r]])) };
+      if (known.length < ROLES.length) grantedFeatures = true;
       // Modules ouverts à un rôle depuis l'enregistrement de cette matrice :
       // la case s'ouvre une fois, puis le choix du Super Administrateur prime.
       const applied = new Set(snap.featureGrants ?? []);
@@ -460,7 +515,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
         sealedCodes = true;
       }
     }
-    if (migratedPasswords || unsetFounder || sealedCodes || grantedFeatures || save) this.persist();
+    if (migratedPasswords || migratedRoles || unsetFounder || sealedCodes || grantedFeatures || save) this.persist();
     if (this.production) this.warnDefaultCredentials();
   }
 
@@ -611,7 +666,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       for (const [key, value] of Object.entries(provided)) {
         if (value === undefined || value === null || String(value).trim() === "") continue;
         // Périmètre (région / ville / incident) : autorisé si un rôle du compte
-        // le porte. Un OPCOM n'a pas de région, un wali n'a pas d'incident.
+        // le porte. Un chef de PC tactique n'a pas de région, un wali n'a pas d'incident.
         if (isScopeKey(key)) {
           if (!allowedScopes.includes(key)) {
             throw new BadRequestException(
@@ -694,6 +749,23 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
     }
   }
 
+  /** Vérifie qu'une entité affectée existe — inscrit par le domaine, que ce registre ne connaît pas. */
+  private entityCheck?: (kind: ResponsibilityKind, id: string, morgueKind?: "fixed" | "mobile") => string | undefined;
+
+  registerEntityCheck(fn: NonNullable<UsersService["entityCheck"]>): void {
+    this.entityCheck = fn;
+  }
+
+  private assertEntitiesExist(roles: readonly Role[], assignments: Assignments | undefined): void {
+    if (!this.entityCheck || !assignments) return;
+    for (const role of roles) {
+      const kind = ROLE_RESPONSIBILITY[role];
+      const id = kind && assignments[kind];
+      const missing = id ? this.entityCheck(kind, id, MORGUE_TYPE_OF_ROLE[role]) : undefined;
+      if (missing) throw new BadRequestException(missing);
+    }
+  }
+
   // --- écriture ------------------------------------------------------------
 
   create(
@@ -703,6 +775,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   ): CreatedAccount {
     this.validateRoles(creator, input.roles);
     const assignments = this.normalizeAssignments(input.roles, input.assignments, input.assignments !== undefined);
+    this.assertEntitiesExist(input.roles, assignments);
     this.assertCivilHasNoGrade(input.roles, input.grade);
     this.assertUniqueOnRegion(input.roles, assignments);
     const matricule = input.matricule.trim();
@@ -753,6 +826,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
         patch.assignments ?? u.assignments,
         patch.assignments !== undefined,
       );
+      if (patch.assignments !== undefined) this.assertEntitiesExist(u.roles, u.assignments);
       this.assertUniqueOnRegion(u.roles, u.assignments, u.id);
     }
     this.assertCivilHasNoGrade(u.roles, patch.grade !== undefined ? patch.grade : u.grade);
@@ -893,7 +967,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
   //
   // Écriture ÉTROITE, volontairement distincte de `update()` : déployer n'est pas
   // administrer un compte. `update()` exige d'être admin (`assertManageable`),
-  // alors qu'un OPCOM — qui n'a aucun droit sur les comptes — doit pouvoir armer
+  // alors qu'un chef de PC tactique — qui n'a aucun droit sur les comptes — doit pouvoir armer
   // SON opération. Le contrôle d'accès du geste vit donc sur la route
   // (`incidents:update` + visibilité de l'incident), pas ici.
 
@@ -927,7 +1001,7 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
    * `viewer` n'est PAS décoratif : la règle « un compte Super Administrateur est
    * invisible à tout autre rôle » vaut ici comme partout ailleurs. Un superadmin
    * cumulant un rôle déployable (le cas du compte de service) apparaîtrait
-   * autrement dans la fiche d'incident de n'importe quel OPCOM.
+   * autrement dans la fiche d'incident de n'importe quel chef de PC.
    */
   listDeployedOn(incidentId: string, viewer: Role = "superadmin"): ManagedUserPublic[] {
     return this.users
@@ -960,6 +1034,11 @@ export class UsersService implements ScopeResolver, OnModuleInit, OnApplicationS
       }
     }
     return out;
+  }
+
+  /** Comptes actifs tenant ce rôle, où qu'ils soient — le COIA, prévenu de toute déclaration. */
+  listByRole(role: Role): ManagedUser[] {
+    return this.users.filter((u) => !u.disabled && u.roles.includes(role));
   }
 
   /** Comptes actifs tenant l'un de ces rôles SUR cette région — les autorités à prévenir. */

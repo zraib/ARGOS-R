@@ -14,7 +14,7 @@ import { RequirePermission } from "@/common/decorators/require-permission.decora
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
 import { AuditMeta, type AuditMetaSetter } from "@/common/decorators/audit-meta.decorator";
-import { DomainService } from "@/modules/domain/domain.service";
+import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { DeploymentService } from "@/modules/domain/deployment.service";
 import { CommsService } from "@/modules/domain/comms.service";
@@ -22,7 +22,7 @@ import { IncidentTypesService } from "@/modules/domain/incident-types.service";
 import { SubIncidentTypesService } from "@/modules/domain/sub-incident-types.service";
 import { NoticesService } from "@/modules/realtime/notices.service";
 import { UsersService } from "@/modules/iam/users.service";
-import { REGIONAL_AUTHORITY_ROLES } from "@/shared/responsibilities";
+import { REGIONAL_ROLES, isDeployableRole } from "@/shared/responsibilities";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { LeadsService } from "@/modules/domain/leads.service";
 
@@ -64,8 +64,8 @@ export class IncidentsController {
   @ApiOperation({
     summary: "Liste des incidents VISIBLES par le compte.",
     description:
-      "Filtrée par la doctrine de visibilité (lot V-1) : globale pour l'état-major, la région pour un wali, " +
-      "la zone de 40 km pour une place d'armes, l'incident de déploiement pour la conduite, les incidents " +
+      "Filtrée par la doctrine de visibilité (lot V-1) : le pays pour le COIA, l'état-major et le Ministère de " +
+      "l'Intérieur, la région pour une place d'armes, un wali et le PC opérationnel, l'incident de déploiement pour le PC FAR et le PC tactique, les incidents " +
       "servis pour un responsable d'entité. Un rôle cantonné SANS affectation ne voit rien.",
   })
   incidents(@CurrentUser() user: AuthUser) {
@@ -167,27 +167,41 @@ export class IncidentsController {
   @Post("incidents")
   @ApiReturns("Incident", { status: 201 })
   @RequirePermission("incidents:create")
-  @ApiOperation({ summary: "Déclarer un incident (audité) — type validé contre le catalogue" })
-  createIncident(@Body() dto: CreateIncidentDto) {
+  @ApiOperation({
+    summary: "Déclarer un incident (audité) — type validé contre le catalogue",
+    description:
+      "Celui qui déclare garde l'incident sous les yeux (ADR 0040) : le PC opérationnel déclare dans SA région, " +
+      "le chef d'un PC FAR ou d'un PC tactique est déployé sur l'incident qu'il déclare. Le COIA est prévenu aussitôt : " +
+      "c'est lui qui active un PC FAR. Nommer des unités sur la fiche, c'est les affecter : COIA et PC FAR seulement.",
+  })
+  @ApiResponse({ status: 403, description: "PC opérationnel : l'incident est hors de sa région ; ou des unités sont nommées sans le droit d'affecter." })
+  @ApiResponse({ status: 409, description: "Chef de PC déjà déployé sur une opération ouverte." })
+  createIncident(@Body() dto: CreateIncidentDto, @CurrentUser() user: AuthUser) {
     if (!this.incidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Type d'incident inconnu : ${dto.type}`);
     }
+    this.assertMayDeclare(user, dto.region);
+    this.assertMayAssign(user, [], dto.responders?.units);
     const inc = this.domain.createIncident(dto);
+    if (isDeployableRole(user.role) && this.users.hasRole(user.username, user.role)) {
+      this.deployment.deploy(inc.id, user.username, user.username);
+    }
     // Tout incident naît avec son canal de coordination (ADR 0007, P1-a) : les
     // intervenants ont un lieu pour se parler dès la déclaration, et les jalons
     // de boucle viendront s'y inscrire tout seuls. Le canal porte le TITRE de
     // l'opération — c'est sous ce nom que l'état-major la désigne à l'oral.
     this.comms.channelForIncident(inc.id, inc.titre);
-    // Le wali et le commandant de place d'armes de la région sont prévenus à
-    // la déclaration — eux, et eux seuls : l'alerte est adressée, pas diffusée.
-    // Elle porte le point de l'incident, pour que leur carte s'y centre.
+    // Le COIA est prévenu de TOUTE déclaration : lui seul active un PC FAR. Avec
+    // lui, le commandant de place d'armes, le wali et le PC opérationnel de la
+    // région : l'alerte est adressée, pas diffusée. Elle porte le point de
+    // l'incident, pour que leur carte s'y centre.
     // …et, avec eux, les commandants d'unité, directeurs d'hôpital, responsables
     // de morgue et d'abri dont l'établissement est dans la région : l'incident
     // les concerne, ils le verront (même règle de région que la visibilité).
-    const autorites = this.users.listByRegion(inc.region, REGIONAL_AUTHORITY_ROLES).map((u) => u.matricule);
+    const autorites = [...this.users.listByRole("coia"), ...this.users.listByRegion(inc.region, REGIONAL_ROLES)].map((u) => u.matricule);
     // Les responsables désignés (ADR 0035) comptent comme les comptes rattachés.
     const responsables = [...this.leads.responsibles("superadmin"), ...this.users.listResponsibles()]
-      .filter((r): r is typeof r & { kind: Exclude<typeof r.kind, "incident" | "field_hospital"> } => r.kind !== "incident" && r.kind !== "field_hospital")
+      .filter((r): r is typeof r & { kind: Exclude<typeof r.kind, "incident"> } => r.kind !== "incident")
       .filter((r) => this.domain.regionOfEntity(r.kind, r.entityId) === inc.region)
       .map((r) => r.matricule);
     const destinataires = [...new Set([...autorites, ...responsables].map((m) => m.toLowerCase()))];
@@ -210,6 +224,9 @@ export class IncidentsController {
     if (dto.type && !this.incidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Type d'incident inconnu : ${dto.type}`);
     }
+    this.assertCanSee(id, user);
+    if (dto.region && this.scopeFor(user).kind === "region") this.assertMayDeclare(user, dto.region);
+    this.assertMayAssign(user, this.domain.findIncident(id)?.responders?.units ?? [], dto.responders?.units);
     const inc = this.domain.updateIncident(id, dto);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
     return inc;
@@ -290,10 +307,13 @@ export class IncidentsController {
   @ApiReturns("Incident", { status: 201 })
   @RequirePermission("subincidents:create")
   @ApiOperation({ summary: "Rattacher un sous-incident (aléa secondaire) à un incident (audité)" })
-  addSubIncident(@Param("id") id: string, @Body() dto: CreateSubIncidentDto) {
+  addSubIncident(@Param("id") id: string, @Body() dto: CreateSubIncidentDto, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
     if (!this.subIncidentTypes.isValid(dto.type)) {
       throw new BadRequestException(`Sous-type inconnu : ${dto.type}`);
     }
+    const current = this.domain.findIncident(id);
+    this.assertMayAssign(user, current ? unitsNamedOn(current) : [], dto.responders?.units, false);
     const inc = this.domain.addSubIncident(id, dto);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
     return inc;
@@ -303,7 +323,8 @@ export class IncidentsController {
   @ApiReturns("Incident")
   @RequirePermission("subincidents:archive")
   @ApiOperation({ summary: "Détacher un sous-incident (audité)" })
-  removeSubIncident(@Param("id") id: string, @Param("subId") subId: string) {
+  removeSubIncident(@Param("id") id: string, @Param("subId") subId: string, @CurrentUser() user: AuthUser) {
+    this.assertCanSee(id, user);
     const inc = this.domain.removeSubIncident(id, subId);
     if (!inc) throw new NotFoundException(`Incident inconnu : ${id}`);
     return inc;
@@ -316,11 +337,11 @@ export class IncidentsController {
   // il décide de ce que cet officier VERRA (doctrine V-1). D'où trois routes
   // dédiées plutôt qu'un champ noyé dans `PATCH /iam/users/:id`.
   //
-  // Double contrôle : `incidents:update` (le RBAC — admin, OPCOM, TACOM) PUIS
-  // la visibilité de l'incident. Sans le second, un OPCOM déployé sur une
-  // opération pourrait armer celle d'un autre en devinant son identifiant. Avec
-  // lui, un OPCOM non déployé ne voit aucune opération et ne peut donc s'auto-
-  // déployer nulle part : le geste vient toujours d'en haut.
+  // Trois contrôles : `incidents:update` (le RBAC), la visibilité de l'incident,
+  // puis qui désigne qui (`mayDeploy`) — le COIA compose le PC FAR et installe
+  // le PC tactique avec son chef, le chef du PC tactique complète ses équipes. Un chef non déployé ne voit aucune opération et ne peut s'y
+  // déployer lui-même : le geste vient d'en haut, ou de l'incident qu'il vient
+  // de déclarer.
 
   @Get("incidents/:id/deployments")
   @ApiReturns("DeployedPost", { array: true })
@@ -359,6 +380,7 @@ export class IncidentsController {
       "si le compte n'occupe pas un poste déployable.",
   })
   @ApiResponse({ status: 400, description: "Le compte n'occupe pas un poste déployable." })
+  @ApiResponse({ status: 403, description: "Ce compte ne relève pas de la désignation de celui qui le déploie." })
   @ApiResponse({ status: 404, description: "Incident ou compte inconnu." })
   @ApiResponse({ status: 409, description: "Opération close ou archivée." })
   deployPost(
@@ -368,7 +390,7 @@ export class IncidentsController {
     @AuditMeta() audit: AuditMetaSetter,
   ) {
     this.assertCanSee(id, user);
-    const res = this.deployment.deploy(id, dto.matricule, user.username);
+    const res = this.deployment.deploy(id, dto.matricule, user.username, user.role);
     audit({ deployed: res.matricule, onto: res.incidentId, withdrawnFrom: res.previousIncidentId, changed: res.changed });
     return res;
   }
@@ -389,7 +411,7 @@ export class IncidentsController {
     @AuditMeta() audit: AuditMetaSetter,
   ) {
     this.assertCanSee(id, user);
-    const res = this.deployment.withdraw(id, matricule, user.username);
+    const res = this.deployment.withdraw(id, matricule, user.username, user.role);
     audit({ withdrawn: res.matricule, from: res.incidentId });
     return res;
   }
@@ -402,6 +424,41 @@ export class IncidentsController {
    */
   private scopeFor(user: AuthUser) {
     return this.visibility.scopeOfUser(user.role, user.scope, (kind, id) => this.domain.regionOfEntity(kind, id));
+  }
+
+  /**
+   * Celui qui déclare doit garder l'incident sous les yeux : hors de sa région,
+   * un compte régional ne le reverrait plus ; déjà à la tête d'une opération,
+   * un chef de PC FAR ou de PC tactique perdrait la sienne en prenant la nouvelle.
+   */
+  private assertMayDeclare(user: AuthUser, region: string): void {
+    const scope = this.scopeFor(user);
+    if (scope.kind === "region" && scope.region !== region) {
+      throw new ForbiddenException(
+        scope.region
+          ? `Votre PC opérationnel tient la région ${scope.region} : un incident en ${region} se déclare auprès du sien.`
+          : "Aucune région n'est affectée à ce compte : contactez l'administrateur.",
+      );
+    }
+    if (scope.kind === "incident" && scope.incidentId) {
+      const served = this.domain.findIncident(scope.incidentId);
+      if (served && served.st !== "closed" && !served.archived) {
+        throw new ConflictException(
+          `Vous tenez déjà le PC de ${served.id}. Rattachez un sous-incident, ou signalez le nouvel incident au COIA.`,
+        );
+      }
+    }
+  }
+
+  /**
+   * Nommer une unité sur la fiche d'un incident, c'est l'y AFFECTER : « à partir
+   * du COIA ou PC FAR ». Un autre compte peut déclarer et corriger la fiche, pas
+   * changer ses unités (`replaces` : la liste envoyée remplace celle de la fiche).
+   */
+  private assertMayAssign(user: AuthUser, before: readonly string[], after: readonly string[] | undefined, replaces = true): void {
+    if (!after || user.permissions === "*" || user.permissions.includes("assignments:create")) return;
+    const changed = after.some((u) => !before.includes(u)) || (replaces && before.some((u) => !after.includes(u)));
+    if (changed) throw new ForbiddenException("L'affectation d'une unité à un incident revient au COIA et au PC FAR : demandez-leur ce moyen.");
   }
 
   /**

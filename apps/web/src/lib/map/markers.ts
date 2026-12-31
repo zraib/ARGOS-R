@@ -45,7 +45,7 @@ function labelHTML(text: string, extra = ""): string {
 
 /**
  * Poste d'opération : une étiquette pleine, de la couleur de sa nature, qui
- * porte son code (OPCOM, TACOM, cellule, abri, parc) et, dessous, son libellé
+ * porte son code (PCO, PCT, équipe, abri, parc) et, dessous, son libellé
  * ou l'entité qu'il représente.
  */
 export function postMarkerHTML(code: string, fill: string, sel: boolean, caption?: string): string {
@@ -222,7 +222,7 @@ export function fieldMarkerName(f: FieldHospital, w: MarkerWording): string {
   return tpl(w.c.mk_health, { nom: f.nom, type: kindLong(f.kind, w.sante) });
 }
 
-/** Un poste se nomme par son code (OPCOM, ABRI…) et, s'il en a un, son libellé. */
+/** Un poste se nomme par son code (PCO, ABRI…) et, s'il en a un, son libellé. */
 export function postMarkerName(code: string, caption: string | undefined, w: MarkerWording): string {
   return tpl(w.c.mk_post, { nom: caption ? `${code} ${caption}` : code });
 }

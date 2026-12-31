@@ -26,7 +26,7 @@ export class IncidentDashboardController {
     description:
       "Double garde : la permission `dash_incident:view` (le rôle peut-il lire un tableau de bord " +
       "d'incident ?) ET la portée de visibilité (celui-CI est-il le sien ?). La première seule " +
-      "laisserait un OPCOM ouvrir le tableau de bord d'une autre opération en devinant son identifiant.",
+      "laisserait un compte du PC tactique ouvrir le tableau de bord d'une autre opération en devinant son identifiant.",
   })
   @ApiResponse({ status: 404, description: "Incident inconnu — ou hors de la portée du compte." })
   async incidentDashboard(@Param("id") id: string, @CurrentUser() user: AuthUser) {

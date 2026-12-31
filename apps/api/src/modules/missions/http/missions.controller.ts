@@ -6,10 +6,13 @@
 // règle métier ici : si une condition d'acceptation se décidait dans ce
 // fichier, elle serait à la mauvaise place.
 //
-// DEUX GARDES DISTINCTES, et c'est voulu :
+// TROIS GARDES DISTINCTES, et c'est voulu :
 //  1. `@RequirePermission` — le RBAC dit si ce RÔLE peut toucher aux missions
 //     (default-deny, appliqué côté serveur) ;
-//  2. le domaine — la règle de boucle dit si CET ACTEUR peut faire CE geste
+//  2. la doctrine (`mayIssue`) — « l'affectation d'une unité se fait à partir du
+//     COIA ou PC FAR, la mise en œuvre au niveau du PC TACTIQUE » ; un incident
+//     hors de portée est inconnu (404) ;
+//  3. le domaine — la règle de boucle dit si CET ACTEUR peut faire CE geste
 //     sur CETTE mission (seul le destinataire accepte, seul l'émetteur annule).
 //     Elle rend 403, comme un refus d'autorisation, car c'en est un.
 //
@@ -33,12 +36,17 @@ import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import type { AuthUser } from "@/common/types/auth-user";
-import { responsibilityOfRole } from "@/shared/responsibilities";
+import type { Permission } from "@/shared/permissions";
+import { isCollaborateurCivil, responsibilityOfRole } from "@/shared/responsibilities";
+import { DomainService, unitsNamedOn } from "@/modules/domain/domain.service";
+import { incidentReach } from "@/modules/domain/incident-reach";
+import { VisibilityService } from "@/modules/domain/visibility.service";
 import { MissionService, type MissionList } from "@/modules/missions/application/mission.service";
 import {
   isMissionKind,
   isMissionState,
   type MissionActor,
+  type MissionSnapshot,
 } from "@/modules/missions/domain/mission";
 import {
   MissionActorError,
@@ -62,34 +70,53 @@ function actorOf(user: AuthUser): MissionActor {
   };
 }
 
+function holds(user: AuthUser, permission: Permission): boolean {
+  return user.permissions === "*" || user.permissions.includes(permission);
+}
+
 @ApiTags("missions")
 @ApiBearerAuth()
 @Controller("missions")
 export class MissionsController {
-  constructor(private readonly missions: MissionService) {}
+  constructor(
+    private readonly missions: MissionService,
+    private readonly domain: DomainService,
+    private readonly visibility: VisibilityService,
+  ) {}
 
   @Get()
   @ApiReturns("MissionList")
   @RequirePermission("missions:view")
-  @ApiOperation({ summary: "Missions filtrées (incident, nature, état, boucles ouvertes)." })
+  @ApiOperation({
+    summary: "Missions des incidents que le compte voit (filtres : incident, nature, état, boucles ouvertes).",
+    description: "Celles qui lui sont adressées ou qu'il a émises y figurent toujours, même si l'incident est sorti de sa portée.",
+  })
   @ApiQuery({ name: "incidentId", required: false })
-  @ApiQuery({ name: "kind", required: false, description: "order · resource_request · transfer" })
+  @ApiQuery({ name: "kind", required: false, description: "order · task · resource_request · transfer" })
   @ApiQuery({ name: "state", required: false })
   @ApiQuery({ name: "openOnly", required: false, type: Boolean })
   async list(
+    @CurrentUser() user: AuthUser,
     @Query("incidentId") incidentId?: string,
     @Query("kind") kind?: string,
     @Query("state") state?: string,
     @Query("openOnly") openOnly?: string,
   ): Promise<MissionList> {
-    return {
-      missions: await this.missions.list({
-        ...(incidentId ? { incidentId } : {}),
-        ...(isMissionKind(kind) ? { kind } : {}),
-        ...(isMissionState(state) ? { state } : {}),
-        ...(openOnly === "true" ? { openOnly: true } : {}),
-      }),
-    };
+    const found = await this.missions.list({
+      ...(incidentId ? { incidentId } : {}),
+      ...(isMissionKind(kind) ? { kind } : {}),
+      ...(isMissionState(state) ? { state } : {}),
+      ...(openOnly === "true" ? { openOnly: true } : {}),
+    });
+    const reads = this.readerOf(user);
+    return { missions: found.filter(reads) };
+  }
+
+  /** Ce compte lit-il cette mission ? L'incident est dans sa portée, ou la boucle est la sienne. */
+  private readerOf(user: AuthUser): (m: MissionSnapshot) => boolean {
+    const sees = incidentReach(user, this.domain, this.visibility);
+    const me = actorOf(user);
+    return (m) => sees(m.incidentId) || this.missions.concerns(m, me);
   }
 
   @Get("inbox")
@@ -118,34 +145,68 @@ export class MissionsController {
   @RequirePermission("missions:view")
   @ApiOperation({ summary: "Une mission par son identifiant." })
   @ApiResponse({ status: 404, description: "Mission introuvable." })
-  async byId(@Param("id") id: string) {
-    return this.run(() => this.missions.byId(id));
+  async byId(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    const mission = await this.run(() => this.missions.byId(id));
+    if (!this.readerOf(user)(mission)) throw new NotFoundException(`Mission introuvable : ${id}`);
+    return mission;
   }
 
   @Post()
   @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:create")
   @ApiOperation({
-    summary: "Émettre une mission (ordre, demande de moyen, transfert).",
-    description: "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif.",
+    summary: "Émettre une mission (affectation, mise en œuvre, demande de moyen, transfert).",
+    description:
+      "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident " +
+      "(COIA, PC FAR) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. " +
+      "L'émetteur est toujours le compte de la session.",
   })
   @ApiResponse({ status: 400, description: "Corps invalide ou nature de mission inconnue." })
+  @ApiResponse({ status: 403, description: "Ce rôle n'affecte pas, ou n'ordonne pas." })
+  @ApiResponse({ status: 404, description: "Incident inconnu ou hors de la portée du compte." })
+  @ApiResponse({ status: 409, description: "Mise en œuvre d'une unité qui n'est pas affectée à cet incident." })
   async issue(@Body() dto: IssueMissionDto, @CurrentUser() user: AuthUser) {
     const me = actorOf(user);
+    await this.assertMayIssue(dto, user);
     return this.run(() =>
       this.missions.issue(
         {
           incidentId: dto.incidentId,
           label: dto.label,
           to: dto.to,
-          // Émetteur déduit de la session par défaut : on ne laisse pas un
-          // client se déclarer émetteur d'une boucle qu'il n'ouvre pas.
-          from: dto.from ?? { role: me.role, userId: me.userId, ...(me.entity ? { entity: me.entity } : {}) },
+          // Émetteur déduit de la session : un client ne se déclare pas
+          // émetteur d'une boucle qu'il n'ouvre pas.
+          from: { role: me.role, userId: me.userId, ...(me.entity ? { entity: me.entity } : {}) },
           payload: dto.payload as never,
         },
         me.userId,
       ),
     );
+  }
+
+  /** La doctrine d'émission : qui affecte, qui met en œuvre, sur quel incident. */
+  private async assertMayIssue(dto: IssueMissionDto, user: AuthUser): Promise<void> {
+    const incident = this.domain.findIncident(dto.incidentId);
+    if (!incident || !incidentReach(user, this.domain, this.visibility)(dto.incidentId)) {
+      throw new NotFoundException(`Incident inconnu : ${dto.incidentId}`);
+    }
+    const { kind, unitId } = dto.payload;
+    if (kind !== "order" && kind !== "task") return;
+    if (kind === "order") {
+      if (!holds(user, "assignments:create")) {
+        throw new ForbiddenException("L'affectation d'une unité à un incident revient au COIA et au PC FAR : demandez-leur ce moyen.");
+      }
+      return;
+    }
+    if (isCollaborateurCivil(user.role) || responsibilityOfRole(user.role)) {
+      throw new ForbiddenException("Mettre une unité en œuvre revient au PC tactique.");
+    }
+    const assigned =
+      unitsNamedOn(incident).includes(unitId ?? "") ||
+      (await this.missions.list({ incidentId: incident.id, kind: "order", openOnly: true })).some((m) => m.payload.kind === "order" && m.payload.unitId === unitId);
+    if (!assigned) {
+      throw new ConflictException(`${unitId ?? "Cette unité"} n'est pas affectée à ${incident.id} : le COIA ou le PC FAR l'y affecte d'abord.`);
+    }
   }
 
   @Post(":id/accept")

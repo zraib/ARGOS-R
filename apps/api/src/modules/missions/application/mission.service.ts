@@ -115,6 +115,12 @@ export class MissionService {
     return this.repo.findAll(query);
   }
 
+  /** Cette boucle attend-elle un geste de cet acteur, ou l'a-t-il émise ? */
+  concerns(snapshot: MissionSnapshot, actor: MissionActor): boolean {
+    const mission = Mission.restore(snapshot);
+    return mission.isFor(actor) || mission.isFrom(actor);
+  }
+
   /** Une mission par son identifiant. Lève si elle n'existe pas. */
   async byId(id: string): Promise<MissionSnapshot> {
     const s = await this.repo.findById(id);

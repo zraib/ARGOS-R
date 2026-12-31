@@ -26,12 +26,12 @@ describe("Gouvernance — suppressions réservées au Super Administrateur", () 
     return res.body.access_token as string;
   };
 
-  const createIncident = async (tok: string, titre: string): Promise<string> => {
+  const createIncident = async (tok: string, titre: string, region = "Fès-Meknès"): Promise<string> => {
     const res = await base()
       .post("/api/incidents")
       .set("Authorization", `Bearer ${tok}`)
       .send({
-        type: "wildfire", titre, region: "Fès-Meknès",
+        type: "wildfire", titre, region,
         sev: "high", st: "open", x: 300, y: 150, ll: [-5.11, 33.53],
       })
       .expect(201);
@@ -62,29 +62,29 @@ describe("Gouvernance — suppressions réservées au Super Administrateur", () 
     expect((list.body as { id: string }[]).some((i) => i.id === id)).toBe(true);
   });
 
-  it("la CONDUITE (opcom) ne peut pas non plus (403)", async () => {
+  it("la CONDUITE (pco_operations) ne peut pas non plus (403)", async () => {
     const admin = await devToken("h.alami", "admin");
-    const id = await createIncident(admin, "Incident de test — opcom");
-    const opcom = await devToken("c.opcom", "opcom");
-    await base().delete(`/api/incidents/${id}`).set("Authorization", `Bearer ${opcom}`).expect(403);
+    const id = await createIncident(admin, "Incident de test — pco_operations");
+    const pco_operations = await devToken("o.chraibi", "pco_operations");
+    await base().delete(`/api/incidents/${id}`).set("Authorization", `Bearer ${pco_operations}`).expect(403);
   });
 
   it("le SUPERADMIN supprime, et la cascade emporte les boucles", async () => {
     const admin = await devToken("h.alami", "admin");
     const id = await createIncident(admin, "Incident de test — cascade");
-    const tacom = await devToken("c.tacom", "tacom");
+    const coia = await devToken("a.berrami", "coia");
 
     // Une boucle ouverte sur cet incident.
     await base()
       .post("/api/missions")
-      .set("Authorization", `Bearer ${tacom}`)
+      .set("Authorization", `Bearer ${coia}`)
       .send({
         incidentId: id, label: "Renfort",
         to: { role: "resp_unit", entity: "U9" },
         payload: { kind: "order", unitId: "U9" },
       })
       .expect(201);
-    const before = await base().get(`/api/missions?incidentId=${id}`).set("Authorization", `Bearer ${tacom}`).expect(200);
+    const before = await base().get(`/api/missions?incidentId=${id}`).set("Authorization", `Bearer ${coia}`).expect(200);
     expect(before.body.missions).toHaveLength(1);
 
     const su = await devToken("m.zraib", "superadmin");
@@ -97,15 +97,84 @@ describe("Gouvernance — suppressions réservées au Super Administrateur", () 
     expect(after.body.missions).toHaveLength(0);
   });
 
-  it("le TACOM modifie la fiche mais n'archive pas (403) ; la CONDUITE archive", async () => {
+  it("le chef du PC tactique modifie SA fiche mais n'archive pas (403) ; le Secrétariat Général de la région valide la clôture, la Cellule opérations non", async () => {
     const admin = await devToken("h.alami", "admin");
-    const id = await createIncident(admin, "Incident de test — archivage");
-    const tacom = await devToken("c.tacom", "tacom");
-    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${tacom}`).send({ st: "prog" }).expect(200);
-    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${tacom}`).send({ archived: true }).expect(403);
-    const opcom = await devToken("c.opcom", "opcom");
-    const res = await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${opcom}`).send({ archived: true }).expect(200);
+    const id = await createIncident(admin, "Incident de test — archivage", "Marrakech-Safi");
+    // Avant son déploiement, l'opération n'existe pas pour lui.
+    const pct_chef = await devToken("m.kettani", "pct_chef");
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${pct_chef}`).send({ st: "prog" }).expect(404);
+    await base().post(`/api/incidents/${id}/deployments`).set("Authorization", `Bearer ${admin}`).send({ matricule: "m.kettani" }).expect(201);
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${pct_chef}`).send({ st: "prog" }).expect(200);
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${pct_chef}`).send({ archived: true }).expect(403);
+    const pco_operations = await devToken("o.chraibi", "pco_operations");
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${pco_operations}`).send({ archived: true }).expect(403);
+    const secretariat = await devToken("a.naciri", "pco_secretariat");
+    const res = await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${secretariat}`).send({ archived: true }).expect(200);
     expect((res.body as { archived?: boolean }).archived).toBe(true);
+  });
+
+  it("déclarer garde l'incident sous les yeux : le PC opérationnel dans sa région, le chef de PC tactique déployé dessus", async () => {
+    const corps = { type: "flood", titre: "Crue test — déclaration", region: "Marrakech-Safi", x: 0, y: 0, ll: [-7.5, 33.5], sev: "low", st: "open" };
+    const pco = await devToken("o.chraibi", "pco_operations");
+    const refus = await base().post("/api/incidents").set("Authorization", `Bearer ${pco}`).send({ ...corps, region: "L'Oriental", ll: [-1.9, 34.68] }).expect(403);
+    expect(String(refus.body.message)).toContain("Marrakech-Safi");
+    const a = (await base().post("/api/incidents").set("Authorization", `Bearer ${pco}`).send(corps).expect(201)).body as { id: string };
+    const vus = (await base().get("/api/incidents").set("Authorization", `Bearer ${pco}`).expect(200)).body as { id: string }[];
+    expect(vus.some((i) => i.id === a.id)).toBe(true);
+
+    const su = await devToken("m.zraib", "superadmin");
+    const m = `pct.declare.${Date.now()}`;
+    await base().post("/api/iam/users").set("Authorization", `Bearer ${su}`).send({ matricule: m, nom: "Chef", roles: ["pct_chef"] }).expect(201);
+    const pct = await devToken(m, "pct_chef");
+    const b = (await base().post("/api/incidents").set("Authorization", `Bearer ${pct}`).send(corps).expect(201)).body as { id: string };
+    const siens = (await base().get("/api/incidents").set("Authorization", `Bearer ${pct}`).expect(200)).body as { id: string }[];
+    expect(siens.map((i) => i.id)).toEqual([b.id]);
+    // À la tête d'une opération, il n'en déclare pas une seconde : il perdrait la première de vue.
+    const deja = await base().post("/api/incidents").set("Authorization", `Bearer ${pct}`).send(corps).expect(409);
+    expect(String(deja.body.message)).toContain(b.id);
+  });
+
+  it("le Ministère de l'Intérieur déclare partout, et le COIA est prévenu aussitôt", async () => {
+    const mi = await devToken("s.guerraoui", "interieur");
+    const corps = { type: "flood", titre: "Crue test — Ministère", region: "L'Oriental", x: 0, y: 0, ll: [-1.9, 34.68], sev: "high", st: "open" };
+    const id = ((await base().post("/api/incidents").set("Authorization", `Bearer ${mi}`).send(corps).expect(201)).body as { id: string }).id;
+    const coia = await devToken("a.berrami", "coia");
+    const avis = (await base().get("/api/comms/notices").set("Authorization", `Bearer ${coia}`).expect(200)).body;
+    expect(JSON.stringify(avis)).toContain(id);
+    // Il suit l'incident ; il ne le conduit pas.
+    await base().patch(`/api/incidents/${id}`).set("Authorization", `Bearer ${mi}`).send({ st: "prog" }).expect(403);
+    await base().post(`/api/incidents/${id}/deployments`).set("Authorization", `Bearer ${mi}`).send({ matricule: "y.tazi" }).expect(403);
+  });
+
+  it("nommer des unités sur la fiche, c'est les affecter : le COIA oui, le chef de PC tactique et les civils non (403)", async () => {
+    const corps = { type: "flood", titre: "Crue test — unités", region: "Marrakech-Safi", x: 0, y: 0, ll: [-7.5, 33.5], sev: "low", st: "open" };
+    const responders = { units: ["U2"], hospitals: [], morgues: [] as string[] };
+    const pco = await devToken("o.chraibi", "pco_operations");
+    await base().post("/api/incidents").set("Authorization", `Bearer ${pco}`).send({ ...corps, responders }).expect(403);
+    const coia = await devToken("a.berrami", "coia");
+    const inc = (await base().post("/api/incidents").set("Authorization", `Bearer ${coia}`).send({ ...corps, responders }).expect(201)).body as { id: string };
+    const pct = await devToken("m.kettani", "pct_chef");
+    await base().patch("/api/incidents/INC-2616").set("Authorization", `Bearer ${pct}`).send({ responders: { ...responders, units: ["U14"] } }).expect(404);
+    await base().post(`/api/incidents/${inc.id}/deployments`).set("Authorization", `Bearer ${coia}`).send({ matricule: "m.kettani" }).expect(201);
+    await base().patch(`/api/incidents/${inc.id}`).set("Authorization", `Bearer ${pct}`).send({ responders: { ...responders, units: ["U2", "U14"] } }).expect(403);
+    // Garder les unités déjà affectées en corrigeant le reste de la fiche passe.
+    await base().patch(`/api/incidents/${inc.id}`).set("Authorization", `Bearer ${pct}`).send({ sev: "high", responders }).expect(200);
+  });
+
+  it("le COIA compose le PC FAR et installe le PC tactique ; le chef du PC FAR ne les désigne pas, celui du PC tactique complète ses équipes", async () => {
+    const coia = await devToken("a.berrami", "coia");
+    const corps = { type: "earthquake", titre: "Séisme test — activation", region: "Marrakech-Safi", x: 0, y: 0, ll: [-7.5, 33.5], sev: "high", st: "open" };
+    const id = ((await base().post("/api/incidents").set("Authorization", `Bearer ${coia}`).send(corps).expect(201)).body as { id: string }).id;
+    const envoyer = async (qui: [string, string], matricule: string) =>
+      (await base().post(`/api/incidents/${id}/deployments`).set("Authorization", `Bearer ${await devToken(...qui)}`).send({ matricule })).status;
+    for (const m of ["t.mansouri", "b.haddad", "m.kettani"]) expect([m, await envoyer(["a.berrami", "coia"], m)]).toEqual([m, 201]);
+    expect(await envoyer(["t.mansouri", "far_chef"], "f.alaoui")).toBe(403);
+    expect(await envoyer(["t.mansouri", "far_chef"], "y.sabri")).toBe(403);
+    expect(await envoyer(["m.kettani", "pct_chef"], "y.sabri")).toBe(201);
+    const choix = async (qui: [string, string]) =>
+      ((await base().get("/api/deployable-posts").set("Authorization", `Bearer ${await devToken(...qui)}`).expect(200)).body as { roles: string[] }[]).flatMap((p) => p.roles);
+    expect((await choix(["m.kettani", "pct_chef"])).some((r) => r.startsWith("far_"))).toBe(false);
+    expect(await choix(["a.berrami", "coia"])).toEqual(expect.arrayContaining(["far_chef", "far_logistique", "pct_chef", "pct_securite"]));
   });
 
   it("supprimer un incident inconnu rend 404, pas un succès silencieux", async () => {

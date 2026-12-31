@@ -13,6 +13,7 @@ import { MAQUETTE_EN } from "@/lib/i18n/areas/maquette.en";
 import { ANNUAIRE_EN } from "@/lib/i18n/areas/annuaire.en";
 import { MATERIEL_EN } from "@/lib/i18n/areas/materiel.en";
 import { ENTITES_EN } from "@/lib/i18n/areas/entites.en";
+import { ORGANISATION_EN } from "@/lib/i18n/areas/organisation.en";
 import { SOINS_EN } from "@/lib/i18n/areas/soins.en";
 import { TABLEAUX_EN } from "@/lib/i18n/areas/tableaux.en";
 import { OPERATIONS_EN } from "@/lib/i18n/areas/operations.en";
@@ -131,7 +132,7 @@ export const EN_MODULES: ModulesDict = {
     f_name: "Name", f_last: "Surname", f_first: "First name", f_cni: "National ID", f_cni_ph: "if any", f_age: "Age", f_age_ph: "unknown", f_hospital: "Evacuation facility", f_hospital_none: "— Not evacuated / unknown —", last_seen: "Last sighting",
     assign: "Assign to a morgue", assign_hint: "The morgue attached at declaration comes first (★), then the region's sites and the nearest, with their free places.", assigned: "Deceased assigned: record opened at", no_morgue: "No morgue", at_morgue: "At the morgue", confirmed: "Identity confirmed", no_site: "No open mortuary site.",
   },
-  roles: { superadmin: "Super Administrator", admin: "Administrator", strategic: "Strategic User", place_arme: "Place d'Armes", wali: "Wali / Governor", opcom: "OPCOM", tacom: "TACOM", bluecell: "Blue Cell — Operations", greencell: "Green Cell — Logistics", orangecell: "Orange Cell — Security", resp_hospital: "Hospital Manager", resp_shelter: "Shelter Manager", resp_morgue: "Morgue Manager", resp_unit: "Unit Manager", resp_equipment: "Equipment Manager" },
+  roles: { superadmin: "Super Administrator", admin: "Administrator", coia: "COIA · Joint Operations Centre", strategic: "General Staff", place_arme: "Place d'Armes", interieur: "Ministry of the Interior", wali: "Wali / Governor", pco_secretariat: "Operational CP · Secretariat and synthesis", pco_operations: "Operational CP · Operations cell", pco_logistique: "Operational CP · Logistics cell", pco_technique: "Operational CP · Technical cell", pco_communication: "Operational CP · Communication and information cell", pct_chef: "Tactical CP · CP commander", pct_securite: "Tactical CP · Security team", pct_operations: "Tactical CP · Operations team", pct_logistique: "Tactical CP · Logistics team", far_chef: "FAR CP · CP commander", far_planification: "FAR CP · Planning and intelligence cell", far_operations: "FAR CP · Operations and synthesis cell", far_logistique: "FAR CP · Logistics cell", resp_hospital: "Hospital Manager", resp_field_hospital: "Field Hospital Manager", resp_shelter: "Shelter Manager", resp_morgue: "Morgue Manager", resp_mobile_morgue: "Mobile Morgue Manager", resp_unit: "Unit Manager", resp_equipment: "Equipment Manager" },
   users: {
     title: "User management", subtitle: "Account creation, roles and lifecycle",
     tab_users: "Users", tab_roles: "Roles & features",
@@ -159,12 +160,12 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
     assignment: "Assignment",
     assignment_hint: "A manager only operates the entity assigned to them. The API rejects any action outside that scope.",
     assignment_none: "— Select —",
-    assignment_id_ph: "Entity identifier",
+    assignment_empty: "None yet: create one",
     region: "Administrative region", region_none: "— Select a region —",
-    region_hint: "The wali and the garrison commander answer for a region. A region has one holder of each: the API refuses a second.",
+    region_hint: "The Wali, the garrison commander and the cells of the operational CP answer for a region: they see all its operations. A region has one Wali and one garrison commander; its operational CP has as many accounts as it needs.",
     civil_no_grade: "Civil authority: no military rank.",
     entity_missing: "The entity does not exist yet? Create it here: it will be assigned at once.",
-    responsibility: { hospital: "Military hospital", unit: "Unit", shelter: "Shelter", morgue: "Morgue", equipment: "Equipment pool" },
+    responsibility: { hospital: "Military hospital", field_hospital: "Field hospital", unit: "Unit", shelter: "Shelter", morgue: "Morgue", equipment: "Equipment pool" },
     role_features_title: "Features per role", role_features_hint: "Enable or disable the modules allowed for each role. These rights complement API-side enforcement.",
     feature: "Feature", reset_role: "Reset", locked_all: "Full access (locked)",
     select_role: "Pick a role", empty: "No users.",
@@ -462,6 +463,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   materiel: MATERIEL_EN,
   entites: ENTITES_EN,
   soins: SOINS_EN,
+  organisation: ORGANISATION_EN,
   tableaux: TABLEAUX_EN,
   operations: OPERATIONS_EN,
   simu: SIMULATION_EN,

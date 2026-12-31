@@ -85,11 +85,11 @@ describe("Abris rattachés à un incident (ADR 0036)", () => {
   it("un lecteur qui ne voit pas l'opération lit l'abri, pas l'incident (liste et catalogue)", async () => {
     const sh = (await open({ nom: "Internat Ouirgane", incidentId: QUAKE }, 201)).body as ShelterRow;
     // Un commandant tactique sans déploiement ne voit aucune opération.
-    const tacom = await token("t.sans-operation", "tacom");
-    const lu = (await shelters(tacom)).find((x) => x.id === sh.id);
+    const pct_chef = await token("t.sans-operation", "pct_chef");
+    const lu = (await shelters(pct_chef)).find((x) => x.id === sh.id);
     expect(lu?.incidentId).toBeUndefined();
     expect(lu?.incidentElsewhere).toBe(true);
-    const catalogue = (await base().get("/api/catalog").set(tacom).expect(200)).body.shelters as ShelterRow[];
+    const catalogue = (await base().get("/api/catalog").set(pct_chef).expect(200)).body.shelters as ShelterRow[];
     expect(catalogue.find((x) => x.id === sh.id)).toMatchObject({ incidentElsewhere: true });
     expect(catalogue.find((x) => x.id === sh.id)?.incidentId).toBeUndefined();
     // L'administration, elle, voit tout.

@@ -10,7 +10,7 @@ import { AppModule } from "@/app.module";
 // C'est ici que la garde `canSeeIncident`, écrite au lot V-1, sert enfin à
 // quelque chose. La permission `dash_incident:view` dit « ce rôle peut lire un
 // tableau de bord d'incident » ; elle ne dit pas LEQUEL. Sans la seconde garde,
-// un OPCOM ouvrirait celui d'une autre opération en devinant son identifiant —
+// un compte de la Cellule opérations ouvrirait celui d'une autre opération en devinant son identifiant —
 // et l'identifiant est séquentiel.
 // ============================================================================
 
@@ -66,9 +66,9 @@ describe("V-3 — tableau de bord par incident", () => {
     await base().get(`/api/incidents/${ELSEWHERE}/dashboard`).set(auth(t)).expect(404);
   });
 
-  it("un OPCOM n'ouvre que le tableau de bord de l'opération où il est déployé", async () => {
+  it("un chef de PC tactique n'ouvre que le tableau de bord de l'opération où il est déployé", async () => {
     const m = `o.v3.${Date.now()}`;
-    const t = await account(m, "opcom");
+    const t = await account(m, "pct_chef");
 
     // Non déployé : aucun tableau de bord, pas même celui d'un incident réel.
     await base().get(`/api/incidents/${CASA}/dashboard`).set(auth(t)).expect(404);
@@ -103,10 +103,10 @@ describe("V-3 — tableau de bord par incident", () => {
     await base().get(`/api/incidents/${CASA}/dashboard`).set(auth(t)).expect(200);
   });
 
-  it("DEFAULT-DENY : un rôle absent de la ligne `dash_incident` reçoit 403", async () => {
-    // `resp_equipment` n'y figure pas : il pilote un parc, pas une opération.
-    const t = await account(`e.v3.${Date.now()}`, "resp_equipment", { equipment: "P1" });
-    await base().get(`/api/incidents/${CASA}/dashboard`).set(auth(t)).expect(403);
+  it("DEFAULT-DENY : sans session 401 ; un parc qui ne sert pas l'opération ne l'ouvre pas (404)", async () => {
+    await base().get(`/api/incidents/${CASA}/dashboard`).expect(401);
+    const t = await account(`e.v3.${Date.now()}`, "resp_equipment", { equipment: "U2" });
+    await base().get(`/api/incidents/${ELSEWHERE}/dashboard`).set(auth(t)).expect(404);
   });
 
   it("une opération inconnue reste inconnue (404)", async () => {
@@ -171,7 +171,7 @@ describe("V-3 — tableau de bord par incident", () => {
 
   it("le fil de l'opération repose sur le LIEN, pas sur une recherche dans le texte", async () => {
     const m = `f.v3.${Date.now()}`;
-    await base().post("/api/iam/users").set(auth(su)).send({ matricule: m, nom: "Essai", roles: ["opcom"] }).expect(201);
+    await base().post("/api/iam/users").set(auth(su)).send({ matricule: m, nom: "Essai", roles: ["pct_chef"] }).expect(201);
 
     const beforeMine = (await base().get(`/api/incidents/${ELSEWHERE}/dashboard`).set(auth(su)).expect(200)).body
       .timeline.length as number;

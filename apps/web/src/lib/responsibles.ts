@@ -36,8 +36,8 @@ export function isOnline(online: readonly PresenceUser[], matricule: string): bo
 
 /**
  * En ligne SOUS CE RÔLE. Un compte à plusieurs profils ouvre sa session sous
- * l'un d'eux : connecté comme OPCOM, il n'est pas « en ligne » comme cellule
- * bleue, même si le compte tient aussi ce rôle. La présence est celle du
+ * l'un d'eux : connecté comme Cellule opérations, il n'est pas « en ligne »
+ * comme chef de PC tactique, même si le compte tient aussi ce rôle. La présence est celle du
  * poste tenu, pas celle de la personne.
  */
 export function isOnlineAs(online: readonly PresenceUser[], matricule: string, role: string): boolean {

@@ -174,7 +174,7 @@ export type FieldHospStatus = "op" | "partial";
 export type DirectoryEntry = Schemas["DirectoryEntry"];
 
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
-export type PostKind = "opcom" | "tacom" | "bluecell" | "greencell" | "orangecell" | "shelter" | "equipment";
+export type PostKind = "pco_operations" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "shelter" | "equipment";
 
 /** Un poste occupé sur une opération (contrat OpenAPI, `/incidents/{id}/deployments`). */
 export type DeployedPost = Schemas["DeployedPost"];

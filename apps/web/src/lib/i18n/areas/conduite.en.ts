@@ -30,6 +30,7 @@ export const CONDUITE_EN: ConduiteDict = {
     st_attached: "Assigned",
     reason_attached: "Named on the incident sheet",
     reco_why: "Arrives in {eta}, covers {m} of {r} required capabilities, operational readiness {p}.",
+    assign_by_command: "Assigning a unit is up to the COIA and the FAR CP. Add a need: they receive it in this queue.",
     reco_none: "No unit fits this need.",
     reco_reason: "Recommendation applied: score {score} out of 100, arrival in {eta}",
     apply_reco: "Apply the recommendation",

@@ -56,7 +56,7 @@ function setup(initial: DispatchState = emptyDispatchState()) {
 
 const reader = (over: Partial<DispatchReader> = {}): DispatchReader => ({
   username: "y.tazi",
-  issuer: { role: "bluecell", userId: "y.tazi" },
+  issuer: { role: "pct_operations", userId: "y.tazi" },
   rights: { canCreate: true, canEdit: true, canEngage: true },
   sees: () => true,
   ...over,
@@ -109,7 +109,7 @@ describe("File du répartiteur — servir un besoin", () => {
         label: "Groupement U2 — REQ-1 · La plus proche",
         note: "Besoin REQ-1 : Évacuation de 6 blessés",
         etaMin: 25,
-        from: { role: "bluecell", userId: "y.tazi" },
+        from: { role: "pct_operations", userId: "y.tazi" },
       },
     ]);
     expect(view.needs[0]).toMatchObject({ status: "served", served: { unitId: "U2", unitName: "Groupement U2", missionId: "M-0001" } });

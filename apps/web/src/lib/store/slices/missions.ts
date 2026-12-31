@@ -123,7 +123,7 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
         label: input.label,
         // La demande s'adresse à la CONDUITE, pas à quelqu'un en particulier :
         // c'est une file partagée, pas un message privé.
-        to: { role: "tacom" },
+        to: { role: "pct_chef" },
         payload: { kind: "resource_request", capability: input.capability, urgency: input.urgency },
       });
       if (res.error) return false;

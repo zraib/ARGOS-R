@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { DEPLOYABLE_ROLES, type Assignments, type ResponsibilityKind } from "@/shared/responsibilities";
+import { DEPLOYABLE_ROLES, REGIONAL_ROLES, RESPONSIBILITY_KINDS, ROLE_RESPONSIBILITY, isDeployableRole, type Assignments, type ResponsibilityKind } from "@/shared/responsibilities";
 import type { Role } from "@/shared/permissions";
 import type { Incident, Unit } from "@/modules/domain/domain.service";
 
@@ -8,29 +8,25 @@ import type { Incident, Unit } from "@/modules/domain/domain.service";
 //
 // Le RBAC dit « ce rôle peut-il lire les incidents ? ». Il ne dit pas
 // « LESQUELS ». Jusqu'ici la réponse était « tous », pour tout le monde : un
-// wali voyait les opérations de l'autre bout du pays, un OPCOM déployé sur un
+// wali voyait les opérations de l'autre bout du pays, un compte du PC tactique déployé sur un
 // séisme voyait les crues d'une autre région. Ce fichier répond à la question
 // manquante, et il est le SEUL à y répondre — un filtrage dispersé dans les
 // contrôleurs finirait par diverger d'une route à l'autre.
 //
-// CINQ PORTÉES, une par doctrine de commandement :
+// QUATRE PORTÉES, une par doctrine de commandement :
 //
-//   global    — admin, superadmin, strategic : le pays entier. Le rôle
-//               stratégique a besoin de la vue d'ensemble, c'est sa fonction.
-//   region    — wali : les incidents de SA région administrative. Décision
-//               produit : SEULS les incidents sont filtrés ; le réseau
-//               hospitalier et les unités restent visibles au national, pour
-//               qu'il puisse demander des renforts extérieurs.
-//   zone      — place d'armes : ce qu'elle peut atteindre — incidents, unités
-//               et hôpitaux de campagne dans un rayon autour de sa ville. Une
-//               zone de compétence n'est pas une frontière administrative.
-//   incident  — conduite déployée (OPCOM, TACOM, cellules, resp. abri et
-//               équipement) : l'opération sur laquelle elle est affectée, et
-//               elle seule. Un seul incident à la fois.
-//   entity    — responsables hôpital / unité / morgue : ils servent PLUSIEURS
-//               incidents à la fois. Leur périmètre est donc l'ensemble des
-//               incidents où leur entité est engagée — par les intervenants
-//               déclarés ou par une boucle qui les vise.
+//   global    — admin, superadmin, COIA, état-major général et Ministère de
+//               l'Intérieur : le pays entier, c'est leur fonction.
+//   region    — place d'armes, wali et PC opérationnel : les incidents de LEUR
+//               région administrative. Décision produit : SEULS les incidents
+//               sont filtrés ; le réseau hospitalier et les unités restent
+//               visibles au national, pour demander des renforts extérieurs.
+//   incident  — PC FAR et PC tactique : l'opération pour laquelle le COIA a
+//               activé le PC, et elle seule. Un seul incident à la fois.
+//   entity    — les responsables d'entité : ils servent PLUSIEURS incidents à
+//               la fois. Leur périmètre est l'ensemble des incidents où leur
+//               entité est engagée, ceux de sa région, et celui où le compte
+//               est déployé (abri, parc).
 //
 // FILTRER N'EST PAS SÉCURISER À SOI SEUL : ce service est appelé côté serveur,
 // dans les contrôleurs de lecture. Le frontend n'a rien à filtrer — il reçoit
@@ -48,7 +44,7 @@ export type VisibilityScope =
       entities: string[];
       /** Régions des entités : un responsable voit aussi ce qui se déclare dans la région de son établissement. */
       regions: string[];
-      /** Opération sur laquelle le compte est déployé (responsable d'abri) — visible aussi. */
+      /** Opération sur laquelle le compte est déployé (responsable d'abri ou de parc) — visible aussi. */
       incidentId?: string | null;
     };
 
@@ -56,12 +52,10 @@ export type VisibilityScope =
 export type RegionOfEntity = (kind: ResponsibilityKind, id: string) => string | undefined;
 
 /** Rôles qui voient tout — leur fonction l'exige. */
-const GLOBAL_ROLES: readonly Role[] = ["superadmin", "admin", "strategic"];
+const GLOBAL_ROLES: readonly Role[] = ["superadmin", "admin", "coia", "strategic", "interieur"];
 
 /**
  * Rôles de conduite cantonnés à l'incident sur lequel ils sont déployés.
- * Le responsable d'abri et celui du parc en font partie : contrairement à
- * l'hôpital ou l'unité, ils servent une opération à la fois.
  *
  * La liste n'est pas écrite ici mais DÉRIVÉE de `ROLE_SCOPE_KEY` : c'est la même
  * table qui autorise l'affectation d'un incident (lot V-1) et qui décide du
@@ -77,7 +71,7 @@ function regionsOf(kind: ResponsibilityKind, ids: readonly string[], regionOf?: 
 }
 
 /** Rôles dont le périmètre est l'ensemble des incidents où leur entité sert. */
-const MULTI_INCIDENT_ROLES: readonly Role[] = ["resp_hospital", "resp_unit", "resp_morgue"];
+const ENTITY_ROLES = Object.keys(ROLE_RESPONSIBILITY) as Role[];
 
 @Injectable()
 export class VisibilityService {
@@ -85,41 +79,33 @@ export class VisibilityService {
    * Portée d'un compte, depuis son rôle et ses affectations.
    *
    * DEFAULT-DENY : un rôle cantonné SANS affectation ne voit rien. Un wali
-   * sans région, un OPCOM non déployé : liste vide. Le silence d'une
+   * sans région, un compte du PC tactique non déployé : liste vide. Le silence d'une
    * affectation ne vaut pas permission — c'est ce qui rend l'oubli
    * administratif visible plutôt que dangereux.
    */
   scopeOf(role: Role, assignments: Assignments | undefined, regionOf?: RegionOfEntity): VisibilityScope {
     if (GLOBAL_ROLES.includes(role)) return { kind: "global" };
 
-    // Le responsable d'abri : SON abri, la région de son abri, et l'opération
-    // où il est déployé — avant la règle générale des postes déployables, qui
-    // l'aveuglerait sur tout le reste tant qu'on ne l'a pas déployé.
-    if (role === "resp_shelter") {
-      const entities = assignments?.shelter ? [assignments.shelter] : [];
-      return { kind: "entity", entities, regions: regionsOf("shelter", entities, regionOf), incidentId: assignments?.incident ?? null };
+    // Un responsable : SES entités, leur région, et l'opération où il est
+    // déployé s'il l'est (abri, parc) — avant la règle générale des postes
+    // déployables, qui l'aveuglerait sur le reste tant qu'il ne l'est pas.
+    if (ENTITY_ROLES.includes(role)) {
+      const parKind = RESPONSIBILITY_KINDS.flatMap((kind) => (assignments?.[kind] ? [[kind, assignments[kind]] as const] : []));
+      return {
+        kind: "entity",
+        entities: [...new Set(parKind.map(([, id]) => id))],
+        regions: [...new Set(parKind.flatMap(([kind, id]) => regionsOf(kind, [id], regionOf)))],
+        ...(isDeployableRole(role) ? { incidentId: assignments?.incident ?? null } : {}),
+      };
     }
 
-    // Wali et commandant de place d'armes : LEUR région, rien d'autre. La
-    // place d'armes couvrait un rayon de 40 km autour d'une ville ; elle suit
-    // désormais le découpage administratif, comme le wali.
-    if (role === "wali" || role === "place_arme") {
+    // Place d'armes, wali et PC opérationnel : LEUR région, rien d'autre.
+    if (REGIONAL_ROLES.includes(role)) {
       return { kind: "region", region: assignments?.region ?? "" };
     }
 
     if (DEPLOYED_ROLES.includes(role)) {
       return { kind: "incident", incidentId: assignments?.incident ?? null };
-    }
-
-    if (MULTI_INCIDENT_ROLES.includes(role)) {
-      const parKind: [ResponsibilityKind, string | undefined][] = [
-        ["hospital", assignments?.hospital],
-        ["unit", assignments?.unit],
-        ["morgue", assignments?.morgue],
-      ];
-      const entities = parKind.map(([, id]) => id).filter((x): x is string => !!x);
-      const regions = [...new Set(parKind.flatMap(([kind, id]) => (id ? regionsOf(kind, [id], regionOf) : [])))];
-      return { kind: "entity", entities, regions };
     }
 
     // Rôle inconnu de la doctrine : rien. Ajouter un rôle sans le classer ici
@@ -170,7 +156,7 @@ export class VisibilityService {
 
   /**
    * Un incident précis est-il visible ? Sert à garder le dashboard d'incident
-   * (lot V-3) : un OPCOM ne doit pas pouvoir ouvrir celui d'une autre opération
+   * (lot V-3) : un compte du PC tactique ne doit pas pouvoir ouvrir celui d'une autre opération
    * en devinant son identifiant.
    */
   canSeeIncident(

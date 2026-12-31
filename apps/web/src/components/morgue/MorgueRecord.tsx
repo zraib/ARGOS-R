@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { RESPONSIBILITY_OF_ROLE } from "@/lib/roles";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -100,7 +101,7 @@ export function MorgueRecord({
   const courant: Onglet =
     (onglet === "eng" && !canReadEngagements) || ((onglet === "staff" || onglet === "veh") && !canReadRoster) ? "bodies" : onglet;
 
-  const canWrite = role === "superadmin" || role === "admin" || role === "resp_morgue";
+  const canWrite = useCanEditEntity("morgue", site.id);
   const corps = sortRegistry(records.filter((r) => r.mid === site.id));
   const presents = presentBodies(site, records);
   const echelon = levelOf(site);
@@ -159,7 +160,7 @@ export function MorgueRecord({
                 {m.morgue.map}
               </button>
             )}
-            {role === "resp_morgue" && canEdit && (
+            {RESPONSIBILITY_OF_ROLE[role] === "morgue" && canEdit && (
               <Link href={HREF.myrespManage} className="btn-discret text-sm text-accent max-lg:min-h-[44px]">
                 {m.morgue.open_site}
               </Link>

@@ -29,7 +29,7 @@ import { HREF } from "@/lib/nav";
 // ============================================================================
 
 export interface ResponsibleCardProps {
-  /** Nature de l'entité — ou `incident` pour un poste déployé (OPCOM, TACOM, cellule) : `entityId` est alors l'incident. */
+  /** Nature de l'entité — ou `incident` pour un poste déployé (PC ou cellule) : `entityId` est alors l'incident. */
   kind: ResponsibleKind;
   entityId: string;
   /** Pour un poste déployé : le rôle qui tient le poste sur cet incident. */
@@ -111,7 +111,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
   };
 
   // En ligne SOUS le rôle qui tient la charge : un directeur connecté comme
-  // TACOM n'est pas en ligne comme directeur.
+  // chef de PC tactique n'est pas en ligne comme directeur.
   const en = !!r && isOnlineAs(online, r.matricule, r.role);
   const label = dark ? "text-white/60" : "text-fg-3";
   const strong = dark ? "text-white" : "text-fg";

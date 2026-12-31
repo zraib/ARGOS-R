@@ -8,10 +8,10 @@ import type { Shelter } from "@/lib/data/modules";
 import type { DeployableAccount, Incident, IncidentPost, PostKind, Responsible, Unit } from "@/lib/types";
 import { MAP_GOLD } from "@/lib/map/palette";
 
-export const POST_KINDS: readonly PostKind[] = ["opcom", "tacom", "bluecell", "greencell", "orangecell", "shelter", "equipment"];
+export const POST_KINDS: readonly PostKind[] = ["pco_operations", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef", "shelter", "equipment"];
 
 /** Les natures tenues par un compte déployable ; les deux autres représentent une entité. */
-export const ROLE_POST_KINDS: readonly PostKind[] = ["opcom", "tacom", "bluecell", "greencell", "orangecell"];
+export const ROLE_POST_KINDS: readonly PostKind[] = ["pco_operations", "pct_chef", "pct_securite", "pct_operations", "pct_logistique", "far_chef"];
 
 /** Type MIME du glisser-déposer d'un chip de la boîte à outils vers la carte. */
 export const POST_DRAG_MIME = "application/x-argos-post";
@@ -97,13 +97,14 @@ export function pickGroups(
   return groups;
 }
 
-/** Couleur de chaque nature — la palette des cellules est celle de leur nom. */
+/** Couleur de chaque nature — une couleur par poste, la même sur la carte et dans la légende. */
 export const POST_FILL: Record<PostKind, string> = {
-  opcom: MAP_GOLD,
-  tacom: "#8B6B2A",
-  bluecell: "#3B82F6",
-  greencell: "#22C55E",
-  orangecell: "#F97316",
+  pco_operations: MAP_GOLD,
+  pct_chef: "#8B6B2A",
+  pct_operations: "#3B82F6",
+  pct_logistique: "#22C55E",
+  pct_securite: "#F97316",
+  far_chef: "#4D7C0F",
   shelter: "#14B8A6",
   equipment: "#6B7280",
 };
@@ -111,11 +112,12 @@ export const POST_FILL: Record<PostKind, string> = {
 /** Le code court écrit sur le marqueur. */
 export function postCode(kind: PostKind, d: Dict): string {
   return {
-    opcom: d.post_code_opcom,
-    tacom: d.post_code_tacom,
-    bluecell: d.post_code_bluecell,
-    greencell: d.post_code_greencell,
-    orangecell: d.post_code_orangecell,
+    pco_operations: d.post_code_pco_operations,
+    pct_chef: d.post_code_pct_chef,
+    pct_operations: d.post_code_pct_operations,
+    pct_logistique: d.post_code_pct_logistique,
+    pct_securite: d.post_code_pct_securite,
+    far_chef: d.post_code_far_chef,
     shelter: d.post_code_shelter,
     equipment: d.post_code_equipment,
   }[kind];

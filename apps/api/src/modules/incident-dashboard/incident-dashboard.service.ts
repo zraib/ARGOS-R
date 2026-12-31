@@ -23,7 +23,7 @@ import type { Role } from "@/shared/permissions";
 //
 // CALCULÉ CÔTÉ SERVEUR, comme le tableau de bord national. Deux raisons : les
 // chiffres font foi au même endroit pour tout le monde, et surtout la route est
-// gardée par `canSeeIncident` — un OPCOM ne doit pas pouvoir ouvrir le tableau
+// gardée par `canSeeIncident` — un compte du PC tactique ne doit pas pouvoir ouvrir le tableau
 // de bord d'une autre opération en devinant son identifiant. Un agrégat
 // reconstruit dans le navigateur n'aurait aucune garde.
 // ============================================================================

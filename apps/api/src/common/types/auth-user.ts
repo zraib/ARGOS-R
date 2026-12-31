@@ -17,7 +17,7 @@ export interface AuthUser {
    * comptes à CHAQUE requête — jamais lue dans le jeton, pour qu'une
    * réaffectation prenne effet immédiatement et qu'aucune portée ne puisse
    * être revendiquée par le client. Absente pour les rôles non rattachés
-   * (superadmin, admin, TACOM, cellules).
+   * (superadmin, admin, stratégique).
    */
   scope?: Assignments;
 }

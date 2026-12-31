@@ -37,7 +37,7 @@ class SpyPublisher implements MissionEventPublisher {
   }
 }
 
-const TACOM: MissionActor = { userId: "c.tacom", role: "tacom" };
+const CHEF_PCT: MissionActor = { userId: "c.pct_chef", role: "pct_chef" };
 const RESP_U2: MissionActor = { userId: "r.u2", role: "resp_unit", entity: "U2" };
 const RESP_U5: MissionActor = { userId: "r.u5", role: "resp_unit", entity: "U5" };
 
@@ -54,17 +54,17 @@ function build() {
   return { service, repo, clock, events };
 }
 
-/** Émet un ordre TACOM → responsable de l'unité U2. */
+/** Émet un ordre du chef du PCT → responsable de l'unité U2. */
 async function issueOrder(service: MissionService) {
   return service.issue(
     {
       incidentId: "INC-2613",
       label: "1er GI — renfort sur zone",
-      from: { role: "tacom", userId: "c.tacom" },
+      from: { role: "pct_chef", userId: "c.pct_chef" },
       to: { role: "resp_unit", entity: "U2" },
       payload: ORDER_PAYLOAD,
     },
-    "c.tacom",
+    "c.pct_chef",
   );
 }
 
@@ -124,7 +124,7 @@ describe("MissionService — le cycle nominal", () => {
     const { id } = await issueOrder(service);
     const declined = await service.decline(id, RESP_U2, "Unité en maintenance");
     expect(declined.state).toBe("declined");
-    expect(seen).toEqual(["mission.issued:c.tacom", "mission.declined:r.u2"]);
+    expect(seen).toEqual(["mission.issued:c.pct_chef", "mission.declined:r.u2"]);
     // Le diffuseur reçoit toujours les événements, avant les abonnés.
     expect(events.events.map((e) => e.type)).toEqual(["mission.issued", "mission.declined"]);
   });
@@ -149,14 +149,14 @@ describe("MissionService — la poignée de main ne se contourne pas", () => {
   it("l'émetteur lui-même ne peut pas accepter sa propre demande", async () => {
     const { service } = build();
     const { id } = await issueOrder(service);
-    await expect(service.accept(id, TACOM)).rejects.toThrow(/destinataire/i);
+    await expect(service.accept(id, CHEF_PCT)).rejects.toThrow(/destinataire/i);
   });
 
   it("seul l'émetteur annule — le destinataire ne le peut pas", async () => {
     const { service } = build();
     const { id } = await issueOrder(service);
     await expect(service.cancel(id, RESP_U2, "plus nécessaire")).rejects.toThrow(/émetteur/i);
-    const cancelled = await service.cancel(id, TACOM, "incident clos");
+    const cancelled = await service.cancel(id, CHEF_PCT, "incident clos");
     expect(cancelled.state).toBe("cancelled");
     expect(cancelled.reason).toBe("incident clos");
   });
@@ -191,7 +191,7 @@ describe("MissionService — la machine d'états tient", () => {
     const { id } = await issueOrder(service);
     await service.decline(id, RESP_U2, "indisponible");
     await expect(service.accept(id, RESP_U2)).rejects.toThrow(/close/i);
-    await expect(service.cancel(id, TACOM, "trop tard")).rejects.toThrow(/close/i);
+    await expect(service.cancel(id, CHEF_PCT, "trop tard")).rejects.toThrow(/close/i);
   });
 
   it("une mission inconnue lève une erreur nommée", async () => {
@@ -208,7 +208,7 @@ describe("MissionService — les corbeilles alimentent les écrans", () => {
     await service.issue({
       incidentId: "INC-2613",
       label: "5e BS — appui",
-      from: { role: "tacom", userId: "c.tacom" },
+      from: { role: "pct_chef", userId: "c.pct_chef" },
       to: { role: "resp_unit", entity: "U5" },
       payload: { kind: "order", unitId: "U5" },
     });
@@ -234,7 +234,7 @@ describe("MissionService — les corbeilles alimentent les écrans", () => {
   it("l'outbox suit ce que l'émetteur a demandé", async () => {
     const { service } = build();
     await issueOrder(service);
-    const mine = await service.outbox(TACOM);
+    const mine = await service.outbox(CHEF_PCT);
     expect(mine).toHaveLength(1);
     expect(await service.outbox(RESP_U2)).toHaveLength(0);
   });
@@ -247,7 +247,7 @@ describe("MissionService — cascade de suppression d'incident (lot G2)", () => 
     await service.issue({
       incidentId: "INC-2607",
       label: "Autre incident",
-      from: { role: "tacom", userId: "c.tacom" },
+      from: { role: "pct_chef", userId: "c.pct_chef" },
       to: { role: "resp_unit", entity: "U5" },
       payload: { kind: "order", unitId: "U5" },
     });
@@ -302,10 +302,10 @@ describe("MissionService — la charge utile est vérifiée selon sa nature", ()
   const base = {
     incidentId: "INC-2613",
     label: "Demande",
-    from: { role: "tacom", userId: "c.tacom" },
+    from: { role: "pct_chef", userId: "c.pct_chef" },
     to: { role: "resp_unit", entity: "U2" },
   };
-  const issue = (payload: unknown) => build().service.issue({ ...base, payload: payload as MissionPayload }, "c.tacom");
+  const issue = (payload: unknown) => build().service.issue({ ...base, payload: payload as MissionPayload }, "c.pct_chef");
 
   it("un ordre sans unité, une demande sans urgence, un transfert sans destination sont refusés", async () => {
     await expect(issue({ kind: "order" })).rejects.toThrow(/unité/);

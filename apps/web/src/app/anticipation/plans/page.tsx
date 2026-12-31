@@ -19,9 +19,10 @@ import { STATUS } from "./_parts/tones";
 type Filtre = "all" | PlanStatus;
 
 /**
- * Registre des plans — tenu par le serveur (`/plans`, ADR 0020). OPCOM
- * inscrit les plans, les fait passer de brouillon à en vigueur, les déclenche
- * et les lève ; le déclenchement s'inscrit aussi dans la main courante ORSEC.
+ * Registre des plans — tenu par le serveur (`/plans`, ADR 0020 et 0040). La
+ * Cellule technique et la planification du PC FAR les rédigent ; le Secrétariat
+ * Général les met en vigueur ; lui et le Wali les déclenchent et les lèvent, ce
+ * qui s'inscrit aussi dans la main courante ORSEC.
  * Les autres rôles qui ont l'écran le lisent, en direct.
  */
 export default function PlansPage() {

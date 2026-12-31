@@ -52,6 +52,7 @@ export function AccountsView() {
   const incidents = useArgos((s) => s.incidents);
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
+  const fieldHosps = useArgos((s) => s.fieldHosps);
   const shelters = useArgos((s) => s.shelters);
   const morgues = useArgos((s) => s.morgues);
   const [source, setSource] = useState<Source | null>(null);
@@ -97,7 +98,7 @@ export function AccountsView() {
     return inc ? `${id} — ${inc.titre}` : id;
   };
   const entityName = (h: HeldEntity) => {
-    const list = h.kind === "unit" ? units : h.kind === "hospital" ? hospitals : h.kind === "shelter" ? shelters : h.kind === "morgue" ? morgues : units;
+    const list = h.kind === "unit" ? units : h.kind === "field_hospital" ? fieldHosps : h.kind === "hospital" ? hospitals : h.kind === "shelter" ? shelters : h.kind === "morgue" ? morgues : units;
     return list.find((x) => x.id === h.entityId)?.nom ?? h.entityId;
   };
   const affectation = (p: PersonnelRow) => [...p.holds.map(entityName), ...(p.region ? [p.region] : [])].join(" · ") || "—";
@@ -162,7 +163,7 @@ export function AccountsView() {
                     {p.nom}
                   </span>
                 </td>
-                <td className={TD_MUTED}>{p.roles.map(roleLabel).join(" · ") || "—"}</td>
+                <td className={TD_MUTED}>{p.roles.map(roleLabel).join(", ") || "—"}</td>
                 <td className={TD_MUTED}>{p.deployedOn ? incidentLabel(p.deployedOn) : "—"}</td>
                 <td className={TD_MUTED}>{affectation(p)}</td>
                 <td className={TD}>{status(p)}</td>
@@ -191,7 +192,7 @@ export function AccountsView() {
                 <Champ label={m.personnel.col_matricule} mono>
                   {p.matricule}
                 </Champ>
-                <Champ label={m.personnel.col_roles}>{p.roles.map(roleLabel).join(" · ") || "—"}</Champ>
+                <Champ label={m.personnel.col_roles}>{p.roles.map(roleLabel).join(", ") || "—"}</Champ>
                 <Champ label={m.personnel.col_deployment}>{p.deployedOn ? incidentLabel(p.deployedOn) : "—"}</Champ>
                 <Champ label={t.h_assign}>{affectation(p)}</Champ>
               </dl>

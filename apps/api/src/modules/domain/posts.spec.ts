@@ -55,27 +55,34 @@ describe("Postes sur la carte — édition réservée, instances uniques, lectur
   });
 
   it("seul le Super Administrateur pose un poste — l'Administrateur et la conduite sont refusés", async () => {
-    for (const [u, r] of [["h.alami", "admin"], ["s.bennani", "tacom"], ["w.casa", "wali"]] as const) {
-      await base().post(`/api/incidents/${casa.id}/posts`).set(auth(await token(u, r))).send({ kind: "opcom", ll: [-7.6, 33.58], matricule: "o.chraibi" }).expect(403);
+    for (const [u, r] of [["h.alami", "admin"], ["s.bennani", "pct_chef"], ["w.casa", "wali"]] as const) {
+      await base().post(`/api/incidents/${casa.id}/posts`).set(auth(await token(u, r))).send({ kind: "pco_operations", ll: [-7.6, 33.58], matricule: "o.chraibi" }).expect(403);
     }
   });
 
   it("un PC désigne LE compte qui le tient : posé, il est déployé sur l'opération ; posé deux fois, refusé", async () => {
-    await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "opcom", ll: [-7.6, 33.58] }).expect(400);
-    await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "opcom", ll: [-7.6, 33.58], matricule: "s.bennani" }).expect(400);
-    await base().post(`/api/incidents/INC-0000/posts`).set(auth(admin)).send({ kind: "opcom", ll: [-7.6, 33.58], matricule: "o.chraibi" }).expect(404);
-    const res = await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "opcom", ll: [-7.6, 33.58], label: " PC avancé ", matricule: "o.chraibi" }).expect(201);
-    expect(res.body).toMatchObject({ incidentId: casa.id, kind: "opcom", ll: [-7.6, 33.58], label: "PC avancé", matricule: "o.chraibi", createdBy: "k.benjelloun" });
+    await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "pct_chef", ll: [-7.6, 33.58] }).expect(400);
+    await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "pct_chef", ll: [-7.6, 33.58], matricule: "y.tazi" }).expect(400);
+    await base().post(`/api/incidents/INC-0000/posts`).set(auth(admin)).send({ kind: "pct_chef", ll: [-7.6, 33.58], matricule: "m.kettani" }).expect(404);
+    const res = await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "pct_chef", ll: [-7.6, 33.58], label: " PC avancé ", matricule: "m.kettani" }).expect(201);
+    expect(res.body).toMatchObject({ incidentId: casa.id, kind: "pct_chef", ll: [-7.6, 33.58], label: "PC avancé", matricule: "m.kettani", createdBy: "k.benjelloun" });
     expect((res.body as Post).entityId).toBeUndefined();
     // Le compte est maintenant déployé sur l'opération — la doctrine de visibilité s'y appliquera.
     const deployed = (await base().get(`/api/incidents/${casa.id}/deployments`).set(auth(admin)).expect(200)).body as { matricule: string }[];
-    expect(deployed.some((d) => d.matricule === "o.chraibi")).toBe(true);
+    expect(deployed.some((d) => d.matricule === "m.kettani")).toBe(true);
     // Une instance ne se pose qu'une fois — ici comme ailleurs, quelle que soit la casse.
-    await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "opcom", ll: [-7.7, 33.5], matricule: "O.CHRAIBI" }).expect(409);
-    await base().post(`/api/incidents/${ailleurs.id}/posts`).set(auth(admin)).send({ kind: "opcom", ll: [-7.9, 31.4], matricule: "o.chraibi" }).expect(409);
+    await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "pct_chef", ll: [-7.7, 33.5], matricule: "M.KETTANI" }).expect(409);
+    await base().post(`/api/incidents/${ailleurs.id}/posts`).set(auth(admin)).send({ kind: "pct_chef", ll: [-7.9, 31.4], matricule: "m.kettani" }).expect(409);
     // Un poste refusé n'a rien déployé.
     const la = (await base().get(`/api/incidents/${ailleurs.id}/deployments`).set(auth(admin)).expect(200)).body as { matricule: string }[];
-    expect(la.some((d) => d.matricule === "o.chraibi")).toBe(false);
+    expect(la.some((d) => d.matricule === "m.kettani")).toBe(false);
+  });
+
+  it("le PC opérationnel se pose sans être déployé : il tient toute sa région", async () => {
+    const res = await base().post(`/api/incidents/${casa.id}/posts`).set(auth(admin)).send({ kind: "pco_operations", ll: [-7.61, 33.57], matricule: "o.chraibi" }).expect(201);
+    const deployed = (await base().get(`/api/incidents/${casa.id}/deployments`).set(auth(admin)).expect(200)).body as { matricule: string }[];
+    expect(deployed.some((d) => d.matricule === "o.chraibi")).toBe(false);
+    await base().delete(`/api/incidents/${casa.id}/posts/${(res.body as Post).id}`).set(auth(admin)).expect(200);
   });
 
   it("un abri ou un parc représentent une entité existante, posée une fois ; une nature inconnue est refusée", async () => {
@@ -91,21 +98,21 @@ describe("Postes sur la carte — édition réservée, instances uniques, lectur
   });
 
   it("lire les postes suit la visibilité des incidents : le wali ne voit que sa région", async () => {
-    await base().post(`/api/incidents/${ailleurs.id}/posts`).set(auth(admin)).send({ kind: "tacom", ll: [-7.9, 31.4], matricule: "s.bennani" }).expect(201);
+    await base().post(`/api/incidents/${ailleurs.id}/posts`).set(auth(admin)).send({ kind: "pct_chef", ll: [-7.9, 31.4], matricule: "s.bennani" }).expect(201);
     const duWali = (await base().get("/api/posts").set(auth(await token("w.casa", "wali"))).expect(200)).body as Post[];
     expect(duWali.length).toBeGreaterThan(0);
     expect(duWali.every((p) => p.incidentId === casa.id)).toBe(true);
     const tous = (await base().get("/api/posts").set(auth(admin)).expect(200)).body as Post[];
     expect(tous.some((p) => p.incidentId === ailleurs.id)).toBe(true);
     // Un poste déployable NON déployé ne voit aucune opération, donc aucun poste (default-deny).
-    expect((await base().get("/api/posts").set(auth(await token("y.tazi", "bluecell"))).expect(200)).body).toEqual([]);
+    expect((await base().get("/api/posts").set(auth(await token("y.tazi", "pct_operations"))).expect(200)).body).toEqual([]);
   });
 
   it("se déplace, se renomme, se retire — et part avec son opération", async () => {
     const tmp = (await base().post("/api/incidents").set(auth(admin))
       .send({ type: "flood", titre: "Crue test — postes", region: "Casablanca-Settat", x: 0, y: 0, ll: [-7.5, 33.5], sev: "low", st: "open" })
       .expect(201)).body as { id: string };
-    const post = (await base().post(`/api/incidents/${tmp.id}/posts`).set(auth(admin)).send({ kind: "bluecell", ll: [-7.5, 33.5], matricule: "y.tazi" }).expect(201)).body as Post;
+    const post = (await base().post(`/api/incidents/${tmp.id}/posts`).set(auth(admin)).send({ kind: "pct_operations", ll: [-7.5, 33.5], matricule: "y.tazi" }).expect(201)).body as Post;
     const moved = await base().patch(`/api/incidents/${tmp.id}/posts/${post.id}`).set(auth(admin)).send({ ll: [-7.51, 33.51], label: "Opérations" }).expect(200);
     expect(moved.body).toMatchObject({ ll: [-7.51, 33.51], label: "Opérations" });
     await base().patch(`/api/incidents/${casa.id}/posts/${post.id}`).set(auth(admin)).send({ ll: [-7.5, 33.5] }).expect(404);

@@ -17,7 +17,7 @@ import type { PostKind } from "@/lib/types";
 // ============================================================================
 // Boîte à outils du mode édition (lot #12) — Super Administrateur seulement.
 //
-// Il n'y a pas UN OPCOM, UN TACOM, UNE cellule : il y en a plusieurs, et
+// Il n'y a pas UN PC OPÉRATIONNEL, UN PC TACTIQUE, UNE cellule : il y en a plusieurs, et
 // plusieurs abris, plusieurs parcs. La boîte liste donc les INSTANCES, par
 // nature — chaque compte tenant le rôle (avec l'opération qu'il sert déjà),
 // chaque abri, chaque parc — et dit pour chacune si elle est disponible,
@@ -101,7 +101,7 @@ export function PostToolbox() {
                         const key = i.pick.matricule ?? i.pick.entityId ?? i.pick.title;
                         const armed = isArmed(i);
                         const inactif = !!i.placedOn;
-                        // Présent sous CE rôle : connecté comme OPCOM, on n'est pas là comme cellule.
+                        // Présent sous CE rôle : connecté sous un autre de ses rôles, on ne tient pas ce poste.
                         const present = !!i.pick.matricule && isOnlineAs(online, i.pick.matricule, g.kind);
                         return (
                           <button

@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { COMPOSE_INPUT } from "@/components/console/Composer";
 import {
-  LEAD_ROLE,
+  LEAD_ROLES,
   leadInitials,
   leadText,
   ledBy,
@@ -163,7 +163,7 @@ export function LeadPicker({
 
   const listId = `${uid}-list`;
   const optId = (i: number) => `${uid}-opt-${i}`;
-  const fit = LEAD_ROLE[kind];
+  const fit = LEAD_ROLES[kind];
   const leadsLine = (held: LedEntity[]) => (held.length ? tpl(l.leads, { list: held.map((h) => h.nom).join(", ") }) : "");
 
   // --- choisi : la carte du responsable, avec « changer » et « retirer » ---
@@ -285,7 +285,7 @@ export function LeadPicker({
                       {held.length > 0 && <span className="text-amber-700 dark:text-amber-400"> · {leadsLine(held)}</span>}
                     </span>
                   </span>
-                  {(c.roles as readonly string[]).includes(fit) && (
+                  {c.roles.some((r) => fit.includes(r)) && (
                     <span className="shrink-0 rounded-md border border-sec/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sec">{l.fit}</span>
                   )}
                 </li>

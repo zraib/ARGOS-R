@@ -31,7 +31,7 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     return res.body.access_token as string;
   };
 
-  /** Émet un ordre TACOM → responsable de l'unité U2, et rend son identifiant. */
+  /** Le COIA affecte l'unité U2 : l'ordre part vers son responsable. Rend son identifiant. */
   const issueOrderToU2 = async (tok: string): Promise<string> => {
     const res = await base()
       .post("/api/missions")
@@ -87,14 +87,14 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     // file n'existait pas encore. P2-a le leur accorde délibérément — un
     // hôpital saturé doit pouvoir réclamer. Ce test enregistre ce changement
     // de règle plutôt que de perpétuer l'ancienne.
-    const tok = await devToken("resp.u2", "resp_unit");
+    const tok = await devToken("s.bennani", "resp_unit");
     const res = await base()
       .post("/api/missions")
       .set("Authorization", `Bearer ${tok}`)
       .send({
-        incidentId: "INC-2613",
+        incidentId: "INC-2616",
         label: "U2 — Eau / potabilisation",
-        to: { role: "tacom" },
+        to: { role: "pct_chef" },
         payload: { kind: "resource_request", capability: "eau", urgency: "high" },
       })
       .expect(201);
@@ -105,16 +105,16 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
   it("mais la RÈGLE D'ACTEUR tient toujours : il n'agit pas sur la boucle d'autrui", async () => {
     // Le droit d'émettre n'ouvre aucun droit sur les missions des autres :
     // c'est le domaine qui tranche, pas la table de permissions.
-    const tacom = await devToken("c.tacom", "tacom");
-    const id = await issueOrderToU2(tacom);
+    const coia = await devToken("a.berrami", "coia");
+    const id = await issueOrderToU2(coia);
     const autre = await devToken("resp.u5", "resp_unit");
     const res = await base().post(`/api/missions/${id}/accept`).set("Authorization", `Bearer ${autre}`).send({});
     expect(res.status).toBe(403);
     expect(String(res.body.message)).toMatch(/destinataire/i);
   });
 
-  it("la conduite (tacom) émet une mission (201)", async () => {
-    const tok = await devToken("c.tacom", "tacom");
+  it("le COIA affecte une unité à un incident (201)", async () => {
+    const tok = await devToken("a.berrami", "coia");
     const id = await issueOrderToU2(tok);
     expect(id).toMatch(/^M-\d{4}$/);
   });
@@ -122,19 +122,19 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
   // --- Frontière 2 : la règle de boucle -------------------------------------
 
   it("un tiers HABILITÉ ne peut pas accepter à la place du destinataire (403)", async () => {
-    const tacom = await devToken("c.tacom", "tacom");
-    const id = await issueOrderToU2(tacom);
+    const coia = await devToken("a.berrami", "coia");
+    const id = await issueOrderToU2(coia);
 
-    // `tacom` détient `missions:update` — le RBAC le laisse passer. C'est le
+    // Le COIA détient `missions:update` — le RBAC le laisse passer. C'est le
     // DOMAINE qui refuse : il n'est pas le destinataire.
-    const res = await base().post(`/api/missions/${id}/accept`).set("Authorization", `Bearer ${tacom}`).send({});
+    const res = await base().post(`/api/missions/${id}/accept`).set("Authorization", `Bearer ${coia}`).send({});
     expect(res.status).toBe(403);
     expect(String(res.body.message)).toMatch(/destinataire/i);
   });
 
   it("le destinataire accepte, jalonne et clôt sa mission", async () => {
-    const tacom = await devToken("c.tacom", "tacom");
-    const id = await issueOrderToU2(tacom);
+    const coia = await devToken("a.berrami", "coia");
+    const id = await issueOrderToU2(coia);
     // Compte de démonstration affecté à l'unité U2 (portée ABAC du dev-token).
     const u2 = await devToken("resp.u2", "resp_unit");
 
@@ -149,8 +149,8 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
   });
 
   it("refuser sans motif est rejeté par la validation (400)", async () => {
-    const tacom = await devToken("c.tacom", "tacom");
-    const id = await issueOrderToU2(tacom);
+    const coia = await devToken("a.berrami", "coia");
+    const id = await issueOrderToU2(coia);
     const u2 = await devToken("resp.u2", "resp_unit");
     await base()
       .post(`/api/missions/${id}/decline`)
@@ -160,7 +160,7 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
   });
 
   it("un champ non déclaré fait échouer la requête (forbidNonWhitelisted)", async () => {
-    const tok = await devToken("c.tacom", "tacom");
+    const tok = await devToken("a.berrami", "coia");
     await base()
       .post("/api/missions")
       .set("Authorization", `Bearer ${tok}`)
@@ -174,8 +174,56 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
       .expect(400);
   });
 
+  // --- Frontière 3 : la doctrine — qui affecte, qui met en œuvre ------------
+
+  const corps = (kind: string, unitId: string, incidentId = "INC-2616") => ({
+    incidentId, label: `${unitId} — ${kind}`, to: { role: "resp_unit", entity: unitId }, payload: { kind, unitId },
+  });
+  const emettre = async (matricule: string, role: string, body: object) =>
+    base().post("/api/missions").set("Authorization", `Bearer ${await devToken(matricule, role)}`).send(body);
+
+  it("affecter une unité revient au COIA et au PC FAR : le PC tactique, la planification et les civils reçoivent 403", async () => {
+    for (const [m, role] of [["m.kettani", "pct_chef"], ["d.rami", "far_planification"], ["w.marrakech", "wali"], ["o.chraibi", "pco_operations"], ["s.guerraoui", "interieur"]]) {
+      expect([role, (await emettre(m, role, corps("order", "U7"))).status]).toEqual([role, 403]);
+    }
+    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U7"], ["b.haddad", "far_operations", "U8"], ["a.berrami", "coia", "U9"]]) {
+      expect([role, (await emettre(m, role, corps("order", unite))).status]).toEqual([role, 201]);
+    }
+  });
+
+  it("le PC tactique met en œuvre une unité DÉJÀ affectée à son incident (201), jamais une autre (409)", async () => {
+    const refus = await emettre("m.kettani", "pct_chef", corps("task", "U13"));
+    expect(refus.status).toBe(409);
+    expect(String(refus.body.message)).toMatch(/n'est pas affectée à INC-2616/);
+    expect((await emettre("a.berrami", "coia", corps("order", "U13"))).status).toBe(201);
+    const mise = await emettre("m.kettani", "pct_chef", { ...corps("task", "U13"), payload: { kind: "task", unitId: "U13", zone: "Douar Tinzert", note: "Déblaiement" } });
+    expect(mise.status).toBe(201);
+    expect(mise.body).toMatchObject({ kind: "task", from: { role: "pct_chef", userId: "m.kettani" }, payload: { unitId: "U13", zone: "Douar Tinzert" } });
+    // Un civil ne met pas en œuvre un moyen militaire, un responsable ne se commande pas lui-même.
+    expect((await emettre("o.chraibi", "pco_operations", corps("task", "U13"))).status).toBe(403);
+    expect((await emettre("s.bennani", "resp_unit", corps("task", "U13"))).status).toBe(403);
+  });
+
+  it("l'émetteur est le compte de la session : le corps ne peut pas en nommer un autre (400)", async () => {
+    expect((await emettre("a.berrami", "coia", { ...corps("order", "U2"), from: { role: "superadmin", userId: "m.zraib" } })).status).toBe(400);
+  });
+
+  it("chacun lit les boucles des incidents qu'il voit, et les siennes : le PC FAR celles de son opération", async () => {
+    const ailleurs = await emettre("a.berrami", "coia", corps("order", "U2", "INC-2613"));
+    expect(ailleurs.status).toBe(201);
+    const far = await devToken("t.mansouri", "far_chef");
+    const vues = (await base().get("/api/missions").set("Authorization", `Bearer ${far}`).expect(200)).body.missions as { incidentId: string }[];
+    expect(vues.length).toBeGreaterThan(0);
+    expect(vues.every((m) => m.incidentId === "INC-2616")).toBe(true);
+    await base().get(`/api/missions/${ailleurs.body.id}`).set("Authorization", `Bearer ${far}`).expect(404);
+    // Hors de portée, l'incident est « inconnu » : on n'y émet rien.
+    expect((await emettre("t.mansouri", "far_chef", corps("order", "U5", "INC-2613"))).status).toBe(404);
+    // L'unité destinataire, elle, lit l'ordre qui lui est adressé.
+    await base().get(`/api/missions/${ailleurs.body.id}`).set("Authorization", `Bearer ${await devToken("s.bennani", "resp_unit")}`).expect(200);
+  });
+
   it("une mission inconnue rend 404", async () => {
-    const tok = await devToken("c.tacom", "tacom");
+    const tok = await devToken("a.berrami", "coia");
     await base().get("/api/missions/M-9999").set("Authorization", `Bearer ${tok}`).expect(404);
   });
 

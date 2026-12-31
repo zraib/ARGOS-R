@@ -12,6 +12,7 @@
 
 import { Injectable } from "@nestjs/common";
 import { loadDevState, saveDevState } from "@/common/dev-store";
+import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { MissionSnapshot } from "@/modules/missions/domain/mission";
 import type { MissionQuery, MissionRepository } from "@/modules/missions/ports/mission-repository.port";
 
@@ -22,7 +23,10 @@ export class InMemoryMissionRepository implements MissionRepository {
   private missions: MissionSnapshot[];
 
   constructor() {
-    this.missions = loadDevState<MissionSnapshot[]>("missions", []);
+    // Une boucle ouverte sous un ancien rôle suit la cellule qui le remplace
+    // (ADR 0040) : sans cette reprise, plus personne ne pourrait la clore.
+    const reprise = (party: MissionSnapshot["from"]) => ({ ...party, role: LEGACY_ROLE_MAP[party.role] ?? party.role });
+    this.missions = loadDevState<MissionSnapshot[]>("missions", []).map((m) => ({ ...m, from: reprise(m.from), to: reprise(m.to) }));
   }
 
   async findById(id: string): Promise<MissionSnapshot | null> {

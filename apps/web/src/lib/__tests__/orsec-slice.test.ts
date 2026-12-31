@@ -118,7 +118,7 @@ describe("tableau ORSEC — lecture", () => {
 
 describe("tableau ORSEC — gestes", () => {
   it("déclencher : le tableau rendu remplace celui du magasin", async () => {
-    serveur.setOrsecActivation.mockResolvedValue(ok(tableau({ activation: { active: true, since: "2026-12-14T08:00:00Z", by: "opcom1" } })));
+    serveur.setOrsecActivation.mockResolvedValue(ok(tableau({ activation: { active: true, since: "2026-12-14T08:00:00Z", by: "sg1" } })));
     const s = magasin("*");
     expect(await s.getState().setOrsecActive(true)).toEqual({ ok: true });
     expect(serveur.setOrsecActivation).toHaveBeenCalledWith(true);

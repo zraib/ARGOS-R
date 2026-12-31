@@ -19,7 +19,7 @@ function aircraft(over: Partial<TrackedAircraft> = {}): TrackedAircraft {
     role: "waterbomber",
     archived: false,
     addedAt: "2026-08-14T10:00:00.000Z",
-    addedBy: "opcom",
+    addedBy: "pco_operations",
     ...over,
   };
 }

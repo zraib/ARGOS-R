@@ -20,11 +20,11 @@ describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
     }
     return { Authorization: `Bearer ${tokens.get(key)}` };
   };
-  // Données du seed (les tests n'héritent pas du dev-store) : la cellule bleue
+  // Données du seed (les tests n'héritent pas du dev-store) : l'équipe opérations
   // `y.tazi` est un poste déployable, qu'on déploie sur le séisme d'Al Haouz.
   const SEISME = "INC-2616";
   const CRUES = "INC-2617";
-  const bleue = () => auth("bluecell", "y.tazi");
+  const bleue = () => auth("pct_operations", "y.tazi");
   const ids = (body: { forms: { id: string }[] }) => body.forms.map((f) => f.id);
   const ouvrir = async (who: Record<string, string>, incidentId = SEISME, kind = "202") =>
     (await base().post("/api/ics").set(who).send({ kind, incidentId }).expect(201)).body.forms
@@ -51,18 +51,19 @@ describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
     await base().post("/api/ics").send({ kind: "201", incidentId: SEISME }).expect(401);
   });
 
-  it("lecture : administration, TACOM et cellule bleue ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "tacom", "bluecell"]) {
+  it("lecture : administration et cellules de conduite ; les autres reçoivent 403", async () => {
+    for (const role of ["admin", "wali", "pco_secretariat", "pco_operations", "pct_chef", "pct_operations", "pct_securite", "far_planification"]) {
       const res = await base().get("/api/ics").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.forms)).toBe(true);
     }
-    for (const role of ["opcom", "strategic", "greencell", "resp_unit", "resp_hospital", "wali"]) {
+    for (const role of ["pco_communication", "strategic", "pco_logistique", "resp_unit", "resp_hospital", "place_arme"]) {
       await base().get("/api/ics").set(await auth(role)).expect(403);
     }
   });
 
   it("les droits du compte sont dits avec les formulaires", async () => {
-    expect((await base().get("/api/ics").set(await auth("tacom"))).body).toMatchObject({ canCreate: false, canEdit: false, canDelete: false });
+    expect((await base().get("/api/ics").set(await auth("pct_securite"))).body).toMatchObject({ canCreate: false, canEdit: false, canDelete: false });
+    expect((await base().get("/api/ics").set(await auth("pct_chef"))).body).toMatchObject({ canCreate: true, canEdit: true, canDelete: false });
     expect((await base().get("/api/ics").set(await bleue())).body).toMatchObject({ canCreate: true, canEdit: true, canDelete: false });
     expect((await base().get("/api/ics").set(await auth("superadmin"))).body).toMatchObject({ canCreate: true, canEdit: true, canDelete: true });
   });
@@ -76,16 +77,16 @@ describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
     const deploye = (await base().get("/api/ics").set(await bleue()).expect(200)).body;
     expect(deploye.forms.every((f: { incidentId: string }) => f.incidentId === SEISME)).toBe(true);
     expect(ids(deploye)).not.toContain(autre);
-    expect((await base().get("/api/ics").set(await auth("bluecell", "t-non-deploye")).expect(200)).body.forms).toEqual([]);
+    expect((await base().get("/api/ics").set(await auth("pct_operations", "t-non-deploye")).expect(200)).body.forms).toEqual([]);
     // Hors de portée, le formulaire et l'incident sont « introuvables ».
     await base().patch(`/api/ics/${autre}`).set(await bleue()).send({ period: "J1" }).expect(404);
     await base().post("/api/ics").set(await bleue()).send({ kind: "201", incidentId: CRUES }).expect(404);
-    await base().post("/api/ics").set(await auth("bluecell", "t-non-deploye")).send({ kind: "201", incidentId: SEISME }).expect(404);
+    await base().post("/api/ics").set(await auth("pct_operations", "t-non-deploye")).send({ kind: "201", incidentId: SEISME }).expect(404);
     await base().post("/api/ics").set(await auth("superadmin")).send({ kind: "201", incidentId: "INC-999999" }).expect(404);
   });
 
-  it("ouvrir : la cellule bleue oui, les lecteurs non ; l'auteur est le compte, pas le corps", async () => {
-    for (const role of ["admin", "tacom"]) {
+  it("ouvrir : l'équipe opérations oui, les lecteurs non ; l'auteur est le compte, pas le corps", async () => {
+    for (const role of ["admin", "pct_securite"]) {
       await base().post("/api/ics").set(await auth(role)).send({ kind: "201", incidentId: SEISME }).expect(403);
     }
     const res = await base()
@@ -105,10 +106,10 @@ describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
 
   it("rédiger et faire approuver : ics:update ; un formulaire approuvé est figé", async () => {
     const id = await ouvrir(await bleue());
-    await base().patch(`/api/ics/${id}`).set(await auth("tacom")).send({ sections: { safety: "x" } }).expect(403);
+    await base().patch(`/api/ics/${id}`).set(await auth("pct_securite")).send({ sections: { safety: "x" } }).expect(403);
     const ed = await base().patch(`/api/ics/${id}`).set(await bleue()).send({ sections: { safety: "Casque obligatoire" } }).expect(200);
     expect(ed.body.forms.find((f: { id: string }) => f.id === id).sections.safety).toBe("Casque obligatoire");
-    await base().post(`/api/ics/${id}/status`).set(await auth("tacom")).send({ status: "review" }).expect(403);
+    await base().post(`/api/ics/${id}/status`).set(await auth("pct_securite")).send({ status: "review" }).expect(403);
     await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "approved" }).expect(409);
     await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "review" }).expect(200);
     const ok = await base().post(`/api/ics/${id}/status`).set(await bleue()).send({ status: "approved" }).expect(200);
@@ -122,7 +123,7 @@ describe("Formulaires ICS — droits, portée et gestes via HTTP", () => {
 
   it("retirer un formulaire : le Super Administrateur seul", async () => {
     const id = await ouvrir(await bleue());
-    for (const role of ["admin", "tacom"]) {
+    for (const role of ["admin", "pct_chef"]) {
       await base().delete(`/api/ics/${id}`).set(await auth(role)).expect(403);
     }
     await base().delete(`/api/ics/${id}`).set(await bleue()).expect(403);

@@ -72,7 +72,9 @@ export function PlanModal({
   if (!p || !register) return null;
   const st = STATUS[p.status];
   const editable = contentEditable(p);
-  const passages = nextStatuses(p);
+  // La planification rédige et soumet ; le Secrétariat Général met en vigueur et
+  // en retire (`orsec:update` en plus). Déclencher revient à qui tient ORSEC.
+  const passages = register.canEdit ? nextStatuses(p).filter((to) => register.canCommand || (to !== "active" && p.status !== "active")) : [];
   const evenements = [...p.history].reverse();
 
   /** Joue un geste ; en cas d'échec, la raison s'affiche dans la fenêtre. */
@@ -138,7 +140,7 @@ export function PlanModal({
             <p dir="auto" className="min-w-0 flex-1 basis-48 text-sm text-fg">
               {tpl(a.triggered_since, { date: fmt.dayTime(p.triggered.since), qui: p.triggered.byName || p.triggered.by || "—" })}
             </p>
-            {register.canEdit && mode === "view" && (
+            {register.canCommand && mode === "view" && (
               <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={() => { setErreur(null); setMode("trigger"); }}>
                 <Icon path={UI_ICONS.power} size={14} />
                 {a.stand_down}
@@ -197,9 +199,9 @@ export function PlanModal({
           </div>
         )}
 
-        {mode === "view" && (register.canEdit || register.canDelete) && (
+        {mode === "view" && (register.canEdit || register.canCommand || register.canDelete) && (
           <div className="flex flex-col gap-3 border-t border-line pt-4">
-            {register.canEdit && (
+            {(register.canEdit || register.canCommand) && (
               <>
                 {p.triggered ? (
                   <p className={`${HINT} mt-0`}>{a.locked_triggered}</p>
@@ -212,13 +214,13 @@ export function PlanModal({
                       {a[transitionKey(p.status, to)]}
                     </button>
                   ))}
-                  {editable && (
+                  {editable && register.canEdit && (
                     <button type="button" className="btn-secondaire text-sm max-lg:min-h-[44px]" onClick={modifier} disabled={busy}>
                       <Icon path={UI_ICONS.edit} size={14} />
                       {a.edit}
                     </button>
                   )}
-                  {p.status === "active" && !p.triggered && (
+                  {register.canCommand && p.status === "active" && !p.triggered && (
                     <button type="button" className="btn-primaire ms-auto text-sm max-lg:min-h-[44px]" onClick={() => { setErreur(null); setMode("trigger"); }} disabled={busy}>
                       <Icon path={UI_ICONS.alert} size={14} />
                       {a.trigger}

@@ -42,17 +42,17 @@ describe("Dommages — droits et gestes via HTTP", () => {
   });
 
   it("lecture : le commandement et les agents sur le terrain ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "tacom", "bluecell", "resp_unit"]) {
+    for (const role of ["admin", "pct_chef", "pct_operations", "pco_technique", "pct_logistique", "wali", "resp_unit"]) {
       const res = await base().get("/api/damage").set(await auth(role)).expect(200);
       expect(Array.isArray(res.body.assessments)).toBe(true);
     }
-    for (const role of ["strategic", "opcom", "greencell", "resp_hospital", "resp_shelter"]) {
+    for (const role of ["strategic", "pco_communication", "resp_hospital", "resp_shelter"]) {
       await base().get("/api/damage").set(await auth(role)).expect(403);
     }
   });
 
   it("le relevé dit ce que le compte peut faire", async () => {
-    expect((await base().get("/api/damage").set(await auth("tacom"))).body).toMatchObject({ canRecord: false, canReassess: false, canDelete: false });
+    expect((await base().get("/api/damage").set(await auth("pct_chef"))).body).toMatchObject({ canRecord: false, canReassess: false, canDelete: false });
     expect((await base().get("/api/damage").set(await auth("resp_unit"))).body).toMatchObject({ canRecord: true, canReassess: true, canDelete: false });
     expect((await base().get("/api/damage").set(await auth("superadmin"))).body).toMatchObject({ canRecord: true, canReassess: true, canDelete: true });
   });
@@ -64,7 +64,7 @@ describe("Dommages — droits et gestes via HTTP", () => {
   });
 
   it("ouvrir une fiche : l'agent oui, le commandement en lecture non ; l'évaluateur est le compte, pas le corps", async () => {
-    for (const role of ["admin", "tacom", "bluecell"]) {
+    for (const role of ["admin", "pct_chef", "pco_operations"]) {
       await base().post("/api/damage").set(await auth(role)).send(fiche).expect(403);
     }
     const res = await base().post("/api/damage").set(await auth("resp_unit", "m.terrain-essai")).send(fiche).expect(201);
@@ -80,7 +80,7 @@ describe("Dommages — droits et gestes via HTTP", () => {
 
   it("réévaluer : damage:update ; l'évaluation précédente passe dans l'historique", async () => {
     const id = (await base().post("/api/damage").set(await auth("resp_unit")).send(fiche).expect(201)).body.assessments[0].id as string;
-    await base().patch(`/api/damage/${id}`).set(await auth("tacom")).send({ grade: 4, habitability: "no" }).expect(403);
+    await base().patch(`/api/damage/${id}`).set(await auth("pct_chef")).send({ grade: 4, habitability: "no" }).expect(403);
     const res = await base().patch(`/api/damage/${id}`).set(await auth("resp_unit", "m.chef-essai")).send({ grade: 4, habitability: "no", note: "Après la réplique." }).expect(200);
     const d = res.body.assessments.find((x: { id: string }) => x.id === id);
     expect(d).toMatchObject({ grade: 4, habitability: "no", assessor: "m.chef-essai", building: fiche.building });
@@ -92,7 +92,7 @@ describe("Dommages — droits et gestes via HTTP", () => {
 
   it("retirer une fiche : le Super Administrateur seul", async () => {
     const id = (await base().post("/api/damage").set(await auth("resp_unit")).send(fiche).expect(201)).body.assessments[0].id as string;
-    for (const role of ["resp_unit", "admin", "tacom"]) {
+    for (const role of ["resp_unit", "admin", "pct_chef"]) {
       await base().delete(`/api/damage/${id}`).set(await auth(role)).expect(403);
     }
     const res = await base().delete(`/api/damage/${id}`).set(await auth("superadmin")).expect(200);

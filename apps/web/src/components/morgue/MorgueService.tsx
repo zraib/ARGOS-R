@@ -29,6 +29,8 @@
 // ============================================================================
 
 import { useCallback, useMemo, useState } from "react";
+import { RESPONSIBILITY_OF_ROLE } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import { useArgos, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { Icon } from "@/components/ui/Icon";
@@ -134,8 +136,10 @@ function MorgueConsole({
   const [transferring, setTransferring] = useState<MortuaryRecord | null>(null);
 
   // Qui agit : le service (admin) et les responsables de site ; les autres lisent.
-  const canWrite = role === "superadmin" || role === "admin" || role === "resp_morgue";
-  const canCreate = role === "superadmin" || role === "admin";
+  const canWrite = useCan("morgue:update");
+  const mayCreate = useCan("morgue:create");
+  // Un responsable tient son site ; il n'en ouvre pas d'autres.
+  const canCreate = mayCreate && !RESPONSIBILITY_OF_ROLE[role];
 
   const levelLabel: Record<SiteLevel, string> = { regional: m.morgue.level_regional, city: m.morgue.level_city, mobile: m.morgue.level_mobile };
   // Une morgue mobile repliée n'est plus dans le réseau.

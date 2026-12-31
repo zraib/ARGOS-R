@@ -20,8 +20,8 @@ interface Person {
 }
 
 const OPS: Person = { by: "demo-ops", byName: "Col. M. El Fassi" };
-const TACOM: Person = { by: "demo-tacom", byName: "Lt-Col. N. Alaoui" };
-const CELLULE: Person = { by: "demo-bluecell", byName: "Cdt. H. Berrada" };
+const CHEF_PCT: Person = { by: "demo-pct_chef", byName: "Lt-Col. N. Alaoui" };
+const CELLULE: Person = { by: "demo-pct_operations", byName: "Cdt. H. Berrada" };
 
 /**
  * Les heures sont prises entre l'incident et maintenant, jamais dans le futur :
@@ -68,12 +68,12 @@ export function demoDispatchState(now: Date): DispatchState {
   const note = "Doublon de REQ-5007 (même besoin de pompage).";
 
   const needs: DispatchNeed[] = [
-    open("REQ-5004", "evac", "urgent", "Rotation EVASAN — point de tri Tizi N'Test", "INC-2616", [-8.2, 30.9], seisme(0.2), TACOM),
+    open("REQ-5004", "evac", "urgent", "Rotation EVASAN — point de tri Tizi N'Test", "INC-2616", [-8.2, 30.9], seisme(0.2), CHEF_PCT),
     open("REQ-5007", "logistics", "medium", "Pompage & potabilisation — crues Ourika", "INC-2617", [-7.79, 31.32], crues(0.28), OPS),
     { ...doublon, status: "cancelled", cancelNote: note, updatedAt: annule, history: [...doublon.history, { kind: "cancelled", at: annule, ...OPS, note }] },
     open("REQ-5009", "shelter", "high", "Renfort tentes & vivres — abris Talat N'Yaaqoub", "INC-2616", [-8.26, 30.98], seisme(0.45), CELLULE),
-    open("REQ-5011", "logistics", "high", "Groupes électrogènes + éclairage — PC Amizmiz", "INC-2616", [-8.25, 31.22], seisme(0.6), TACOM),
-    open("REQ-5012", "evac", "urgent", "Évacuation 14 blessés graves — Douar Tnirt", "INC-2616", [-8.36, 31.05], seisme(0.75), TACOM),
+    open("REQ-5011", "logistics", "high", "Groupes électrogènes + éclairage — PC Amizmiz", "INC-2616", [-8.25, 31.22], seisme(0.6), CHEF_PCT),
+    open("REQ-5012", "evac", "urgent", "Évacuation 14 blessés graves — Douar Tnirt", "INC-2616", [-8.36, 31.05], seisme(0.75), CHEF_PCT),
   ];
   return { needs, seq: 5012 };
 }

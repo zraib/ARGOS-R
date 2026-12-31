@@ -46,14 +46,14 @@ describe("tableau ORSEC — sources réelles seulement", () => {
 
   it("plan, organigramme, permanence et décisions viennent du tableau servi par /orsec", () => {
     const board: OrsecBoardView = {
-      activation: { active: true, since: "2026-12-14T08:00:00Z", by: "opcom1", byName: "Col. A. Idrissi" },
+      activation: { active: true, since: "2026-12-14T08:00:00Z", by: "sg1", byName: "Col. A. Idrissi" },
       organisation: [{ id: "P1", role: "COS", name: "Col. X" }],
       duty: [{ id: "P2", role: "Officier de permanence", name: "Cdt. Y" }],
       // La main courante arrive la plus récente d'abord.
       journal: [
-        { id: "O-3", kind: "decision", at: "2026-12-14T09:30:00Z", author: "tacom1", authorName: "Cdt. Z", text: "Ouvrir un second PMA" },
-        { id: "O-2", kind: "decision", at: "2026-12-14T08:15:00Z", author: "opcom1", authorName: "", text: "Évacuer le quartier nord" },
-        { id: "O-1", kind: "activation", at: "2026-12-14T08:00:00Z", author: "opcom1", authorName: "Col. A. Idrissi", text: "" },
+        { id: "O-3", kind: "decision", at: "2026-12-14T09:30:00Z", author: "pct1", authorName: "Cdt. Z", text: "Ouvrir un second PMA" },
+        { id: "O-2", kind: "decision", at: "2026-12-14T08:15:00Z", author: "sg1", authorName: "", text: "Évacuer le quartier nord" },
+        { id: "O-1", kind: "activation", at: "2026-12-14T08:00:00Z", author: "sg1", authorName: "Col. A. Idrissi", text: "" },
       ],
       journalTotal: 3,
       canRecord: true,
@@ -65,7 +65,7 @@ describe("tableau ORSEC — sources réelles seulement", () => {
     expect(b.duty).toEqual([{ role: "Officier de permanence", name: "Cdt. Y" }]);
     // Décisions seules, dans l'ordre du temps ; le matricule quand le nom manque.
     expect(b.decisions.map((d) => [d.author, d.decision])).toEqual([
-      ["opcom1", "Évacuer le quartier nord"],
+      ["sg1", "Évacuer le quartier nord"],
       ["Cdt. Z", "Ouvrir un second PMA"],
     ]);
     expect(b.decisions[0].time).not.toBe("");

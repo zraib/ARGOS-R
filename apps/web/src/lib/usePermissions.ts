@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { loadMyPermissions } from "@/lib/api";
 import { useArgos } from "@/lib/store";
-import type { Permissions } from "@/lib/permissions";
+import { hasPermission, type Permissions } from "@/lib/permissions";
 
 /**
  * Permissions du compte connecté (`/iam/me`), relues à chaque changement de
@@ -23,4 +23,13 @@ export function useMyPermissions(): Permissions {
     };
   }, [role]);
   return perms;
+}
+
+/**
+ * Le compte peut-il faire ce geste (`"incidents:create"`) ? C'est la réponse du
+ * serveur (`/iam/me`), pas une liste de rôles recopiée : un droit changé dans la
+ * matrice change l'écran du même coup. Tant qu'elle est inconnue, non.
+ */
+export function useCan(name: string): boolean {
+  return useArgos((s) => hasPermission(s.permissions, name));
 }

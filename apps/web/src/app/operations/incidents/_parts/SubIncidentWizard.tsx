@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
+import { useCan } from "@/lib/usePermissions";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { UI_ICONS } from "@/lib/icons";
@@ -41,6 +42,8 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
       .filter((o) => o.label);
   }, [suggested, subCatalog.types, lang]);
 
+  // Affecter une unité revient au COIA et au PC FAR.
+  const mayAssign = useCan("assignments:create");
   const [type, setType] = useState("");
   const [sev, setSev] = useState<Severity>("medium");
   const [note, setNote] = useState("");
@@ -184,8 +187,9 @@ export function SubIncidentWizard({ incident, onClose }: { incident: Incident; o
               </fieldset>
               <fieldset>
                 <legend className={sectionCls}>{t.lg_units}</legend>
+                {!mayAssign && <p className={hintCls}>{wz.units_by_command_sub}</p>}
                 <div className="flex flex-wrap gap-1.5">
-                  {units.map((u) => (
+                  {(mayAssign ? units : []).map((u) => (
                     <button key={u.id} type="button" aria-pressed={selUnits.includes(u.id)} className={chip(selUnits.includes(u.id))} onClick={() => toggle(setSelUnits, u.id)}>
                       {tick(selUnits.includes(u.id))}
                       {u.nom}

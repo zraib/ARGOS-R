@@ -39,7 +39,7 @@ describe("Analytique — droits et délais mesurés via HTTP", () => {
   });
 
   it("lecture : les rôles qui tiennent analytics:view ; les autres reçoivent 403", async () => {
-    for (const role of ["admin", "strategic", "wali", "opcom", "tacom", "bluecell", "greencell", "resp_unit"]) {
+    for (const role of ["admin", "strategic", "wali", "pco_operations", "pct_chef", "pct_operations", "pct_logistique", "resp_unit"]) {
       const res = await base().get("/api/analytics").set(await auth(role)).expect(200);
       expect(res.body).toMatchObject({ windowDays: 30, kpis: expect.any(Object), samples: expect.any(Object), incidentTrend: expect.any(Array) });
     }
@@ -56,12 +56,12 @@ describe("Analytique — droits et délais mesurés via HTTP", () => {
   it("une unité engagée qui accepte, part et arrive donne l'alerte → sur site", async () => {
     const lire = async () => (await base().get("/api/analytics").set(await auth("admin")).expect(200)).body;
     const avant = await lire();
-    const tacom = await auth("tacom");
+    const coia = await auth("coia", "a.berrami");
     // Compte du seed affecté à l'unité U2.
     const u2 = await auth("resp_unit", "s.bennani");
     const issued = await base()
       .post("/api/missions")
-      .set(tacom)
+      .set(coia)
       .send({ incidentId: "INC-2613", label: "1er GI — renfort sur zone", to: { role: "resp_unit", entity: "U2" }, payload: { kind: "order", unitId: "U2" } })
       .expect(201);
     const id = issued.body.id as string;

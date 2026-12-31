@@ -106,7 +106,7 @@ export function LegendPanel() {
           <Ligne symbole={<Incident sev="low" />}>{tpl(c.lg_incident, { etat: t.sev_low })}</Ligne>
           <Ligne symbole={<Incident sev="low" closed />}>{tpl(c.lg_incident, { etat: t.st_closed })}</Ligne>
           <Ligne symbole={<Forme><path d="M0,-6.5 L6.5,0 L0,6.5 L-6.5,0 Z" fill={MAP_STATE.info} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_veh}</Ligne>
-          <Ligne symbole={<Forme><rect x={-7.5} y={-4.5} width={15} height={9} rx={2.2} fill={POST_FILL.opcom} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_posts}</Ligne>
+          <Ligne symbole={<Forme><rect x={-7.5} y={-4.5} width={15} height={9} rx={2.2} fill={POST_FILL.pco_operations} stroke={MAP_INK} strokeWidth={1.5} /></Forme>}>{t.lg_posts}</Ligne>
         </ul>
       </PanelSection>
 

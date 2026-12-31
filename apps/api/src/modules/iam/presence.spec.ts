@@ -67,7 +67,7 @@ describe("Présence — connexion, déconnexion, suspension, suppression", () =>
     await base().post("/api/auth/logout").set(auth(t)).expect(200);
     expect((await compte("y.tazi"))?.online).toBe(false);
     // Jeton valide pour un nom que le registre ne connaît pas : rien à retirer.
-    await base().post("/api/auth/logout").set(auth(await token("personne.ici", "bluecell"))).expect(200);
+    await base().post("/api/auth/logout").set(auth(await token("personne.ici", "pct_operations"))).expect(200);
   });
 
   it("une requête servie après la déconnexion ne remet pas le compte en ligne", async () => {

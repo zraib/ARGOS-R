@@ -39,7 +39,7 @@ src/
 │   ├── interceptors/ audit des mutations
 │   ├── ports/ · types/ · dev-store.ts (instantané JSON de développement)
 ├── shared/
-│   ├── permissions.ts       LA matrice : 15 rôles × ressources × lettres A/M/R/V
+│   ├── permissions.ts       LA matrice : 25 rôles × ressources × lettres A/M/R/V
 │   └── responsibilities.ts  rattachement ABAC (le périmètre d'un responsable)
 ├── db/                      schéma Drizzle (cible PostgreSQL)
 └── modules/                 douze modules, voir ci-dessous
@@ -135,7 +135,7 @@ l'API que par le client généré.
 | --- | --- |
 | une nouvelle route API | le module concerné, `http/` ; déclarer `@RequirePermission` (ou `@SelfService`/`@Public`) — sinon `authz-coverage` échoue ; puis le chemin du §4 |
 | une règle métier côté API | `domain/` du module (hexagonal) ou une fonction pure à côté du service, avec sa suite jest |
-| une permission | `shared/permissions.ts` (une ligne, 15 rôles) et `04-securite.md` |
+| une permission | `shared/permissions.ts` (une ligne, 25 rôles) puis `npm run docs:roles` |
 | un écran | `app/<section>/<route>/page.tsx` + `lib/nav.ts` + trois fichiers i18n ; sous-composants dans `_parts/` ; présentation selon [11-design-system.md](11-design-system.md) |
 | un calcul pour l'écran | `lib/<domaine>/` avec un test dans `__tests__/` — pas dans le composant |
 | de l'état client | la tranche existante de `lib/store/slices/`, ou une nouvelle tranche déclarée dans `lib/store.ts` |

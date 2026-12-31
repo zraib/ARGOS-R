@@ -32,9 +32,9 @@ import { NewFormModal } from "./_parts/NewFormModal";
 import { STATUS } from "./_parts/tones";
 
 /**
- * Formulaires ICS — tenus par le serveur (`/ics`, ADR 0022). La cellule bleue
+ * Formulaires ICS — tenus par le serveur (`/ics`, ADR 0022). L'équipe opérations
  * ouvre les formulaires d'une opération, les rédige, les soumet et les
- * approuve ; TACOM et l'administration les lisent, en direct. Chacun ne voit
+ * approuve ; les autres cellules et l'administration les lisent, en direct. Chacun ne voit
  * que les formulaires des opérations de sa portée.
  */
 export default function IcsPage() {

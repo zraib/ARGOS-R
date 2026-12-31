@@ -72,7 +72,7 @@ describe("Alertes — le wali et la place d'armes sont prévenus à la déclarat
   it("ne prévient ni un poste déployable sans établissement dans la région, ni les autorités d'une AUTRE région", async () => {
     const inc = await declare("Marrakech-Safi", "Crue test — Ourika", [-7.79, 31.32]);
     // y.tazi tient une cellule, aucune entité : rien ne le rattache à la région.
-    expect((await noticesOf("y.tazi", "bluecell")).some((n) => n.incidentId === inc.id)).toBe(false);
+    expect((await noticesOf("y.tazi", "pct_operations")).some((n) => n.incidentId === inc.id)).toBe(false);
     // s.bennani commande U2, à Marrakech : l'incident le concerne, il est prévenu.
     expect((await noticesOf("s.bennani", "resp_unit")).some((n) => n.incidentId === inc.id)).toBe(true);
     expect((await noticesOf("w.casa", "wali")).some((n) => n.incidentId === inc.id)).toBe(false);
@@ -82,7 +82,7 @@ describe("Alertes — le wali et la place d'armes sont prévenus à la déclarat
   it("est poussée sur le flux des seuls destinataires connectés", async () => {
     const rt = app.get(RealtimeService);
     const wali = rt.open("w.casa", "wali");
-    const tiers = rt.open("s.bennani", "tacom");
+    const tiers = rt.open("s.bennani", "pct_chef");
     const recus: RealtimeEvent[] = [];
     const recusTiers: RealtimeEvent[] = [];
     wali.events.subscribe((e) => recus.push(e));

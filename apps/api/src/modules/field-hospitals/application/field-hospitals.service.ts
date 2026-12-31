@@ -89,6 +89,17 @@ export interface FieldBoardView extends FieldRights {
   fieldHospitals: FieldHospitalView[];
 }
 
+/**
+ * UN hôpital de campagne, rattaché ou autonome : ce qu'ouvre son responsable
+ * (ADR 0040), sans la liste des autres hôpitaux de campagne de l'établissement.
+ */
+export interface FieldRecordView {
+  field: FieldHospitalView;
+  /** Nom de l'établissement de rattachement ; vide pour un autonome. */
+  hospitalName: string;
+  canEdit: boolean;
+}
+
 /** Le compte qui lit ou agit, et ce qu'il peut faire sur CET établissement. */
 export interface FieldReader extends FieldRights {
   username: string;
@@ -138,6 +149,12 @@ export class FieldHospitalsService {
   /** Les hôpitaux de campagne qui ont un directeur désigné, repliés compris (ADR 0035). */
   leads(): { id: string; lead: FieldLead }[] {
     return this.state.hospitals.filter((h) => h.lead).map((h) => ({ id: h.id, lead: h.lead as FieldLead }));
+  }
+
+  /** Où se trouve un hôpital de campagne, replié compris ; `undefined` s'il n'existe pas. */
+  placeOf(fieldId: string): { hid: string; ll: [number, number] } | undefined {
+    const h = this.state.hospitals.find((x) => x.id === fieldId);
+    return h && { hid: h.hid, ll: h.ll };
   }
 
   board(hid: string, reader: FieldReader): FieldBoardView {
@@ -217,6 +234,25 @@ export class FieldHospitalsService {
     this.fieldOf(STANDALONE, fieldId);
     this.commit(removeFieldHospital(this.state, fieldId), STANDALONE);
     return this.standaloneBoard(reader);
+  }
+
+  // --- une seule fiche, pour son responsable (ADR 0040) ------------------------------
+
+  record(fieldId: string, reader: FieldReader): FieldRecordView {
+    const h = this.state.hospitals.find((x) => x.id === fieldId);
+    if (!h) throw new FieldNotFoundError(`Hôpital de campagne ${fieldId} introuvable.`);
+    return {
+      field: strip(h),
+      hospitalName: h.hid === STANDALONE ? "" : (this.parents.find(h.hid)?.name ?? ""),
+      canEdit: reader.canEdit,
+    };
+  }
+
+  updateRecord(fieldId: string, input: FieldInput, reader: FieldReader): FieldRecordView {
+    const { field } = this.record(fieldId, reader);
+    if (field.hid === STANDALONE) this.updateStandalone(fieldId, input, reader);
+    else this.update(field.hid, fieldId, input, reader);
+    return this.record(fieldId, reader);
   }
 
   /** Limites, pour la documentation de l'API et les tests. */

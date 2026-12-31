@@ -9,7 +9,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { sevBadge, subTypeLabel } from "@/lib/helpers";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
-import { canRemoveSubIncident } from "@/lib/roles";
+import { useCan } from "@/lib/usePermissions";
 import type { Incident, SubIncident } from "@/lib/types";
 import { llTxt } from "@/app/operations/incidents/_parts/shared";
 import { tollOf } from "@/lib/casualties";
@@ -29,14 +29,13 @@ export function SubIncidentCard({ incident, sub }: { incident: Incident; sub: Su
   const sd = op.detail;
   const f = useFormat();
   const lang = useArgos((s) => s.lang);
-  const role = useArgos((s) => s.role);
   const subCatalog = useArgos((s) => s.subCatalog);
   const units = useArgos((s) => s.units);
   const hospitals = useArgos((s) => s.hospitals);
   const loadDomain = useArgos((s) => s.loadDomain);
   const showToast = useArgos((s) => s.showToast);
-  // La cellule bleue, qui peut ajouter un sous-incident, ne peut pas en retirer.
-  const canRemove = canRemoveSubIncident(role);
+  // Ajouter et retirer sont deux droits : une équipe opérations ajoute, elle ne retire pas.
+  const canRemove = useCan("subincidents:archive");
   const [busy, setBusy] = useState(false);
 
   const sb = sevBadge(sub.sev, t);

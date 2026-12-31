@@ -11,7 +11,8 @@ import { Modal } from "@/components/ui/Modal";
 import { StatTile } from "@/components/ui/StatTile";
 import { Table, TD, TR } from "@/components/ui/Table";
 import { UI_ICONS } from "@/lib/icons";
-import { ROLES, assignableRoles, isSuperAdmin, type Role } from "@/lib/roles";
+import { RoleOptions } from "@/components/roles/RoleOptions";
+import { assignableRoles, isSuperAdmin, type Role } from "@/lib/roles";
 import { initials } from "@/lib/data/users";
 import { type ApiUser, fullName } from "@/app/administration/utilisateurs/_parts/shared";
 import { RoleChips } from "@/app/administration/utilisateurs/_parts/RoleChips";
@@ -361,11 +362,7 @@ export function UsersTab({ creatorRole, currentMatricule }: { creatorRole: Role;
           onChange={(e) => setRoleFiltre(e.target.value as Role | "all")}
         >
           <option value="all">{a.us_role_all}</option>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {m.roles[r]}
-            </option>
-          ))}
+          <RoleOptions />
         </select>
         <button type="button" className={`btn-primaire ${OUTIL} w-full py-0 text-sm sm:ms-auto sm:w-auto`} onClick={() => setForm({ mode: "create" })}>
           <Icon path={UI_ICONS.plus} size={15} />

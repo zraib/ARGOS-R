@@ -3,13 +3,13 @@ import { filterPersonnel, personnelFromDirectory, personnelFromUsers, type Manag
 import type { DirectoryEntry, Responsible } from "@/lib/types";
 
 const user = (matricule: string, nom: string, extra: Partial<ManagedUser> = {}): ManagedUser => ({
-  id: matricule, matricule, nom, roles: ["tacom"], status: "active", activatedByAdmin: true, hasTempCode: false,
+  id: matricule, matricule, nom, roles: ["pct_chef"], status: "active", activatedByAdmin: true, hasTempCode: false,
   online: false, builtin: false, createdBy: "admin", createdAt: "2026-01-01T00:00:00Z", lastLogin: null, resetRequestedAt: null,
   ...extra,
 });
 
 const responsables: Responsible[] = [
-  { kind: "incident", entityId: "INC-0042", role: "tacom", matricule: "B200", nom: "Bennani" },
+  { kind: "incident", entityId: "INC-0042", role: "pct_chef", matricule: "B200", nom: "Bennani" },
   { kind: "unit", entityId: "U1", role: "resp_unit", matricule: "C300", nom: "Chraibi" },
 ];
 
@@ -35,7 +35,7 @@ describe("écran Personnel — comptes réels", () => {
   });
 
   it("depuis l'annuaire : présence lue sur le flux temps réel, statut inconnu", () => {
-    const dir: DirectoryEntry[] = [{ matricule: "B200", nom: "Bennani", roles: ["tacom"] }];
+    const dir: DirectoryEntry[] = [{ matricule: "B200", nom: "Bennani", roles: ["pct_chef"] }];
     const [r] = personnelFromDirectory(dir, responsables, new Set(["B200"]));
     expect(r.deployedOn).toBe("INC-0042");
     expect(r.online).toBe(true);

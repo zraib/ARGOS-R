@@ -81,7 +81,7 @@ describe("noms des repères, lus par les lecteurs d'écran", () => {
   });
 
   it("nomme un poste, un convoi et un aéronef", () => {
-    expect(postMarkerName("OPCOM", undefined, FR)).toBe("OPCOM — poste d'opération");
+    expect(postMarkerName("PCO", undefined, FR)).toBe("PCO — poste d'opération");
     expect(postMarkerName("ABRI", "Lycée Ibn Sina", FR)).toBe("ABRI Lycée Ibn Sina — poste d'opération");
     expect(vehMarkerName({ id: "TR-1", label: "Convoi Alpha" }, FR)).toBe("Convoi Alpha — convoi");
     expect(vehMarkerName({ id: "TR-1", label: "" }, FR)).toBe("TR-1 — convoi");

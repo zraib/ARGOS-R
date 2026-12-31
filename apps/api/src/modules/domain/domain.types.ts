@@ -542,16 +542,19 @@ export interface FeedItem {
 // --- postes d'opération sur la carte (lot #12) ---------------------------------
 
 /** Natures de poste posables sur la carte d'une opération. */
-export const POST_KINDS = ["opcom", "tacom", "bluecell", "greencell", "orangecell", "shelter", "equipment"] as const;
+export const POST_KINDS = [
+  "pco_operations", "pct_chef", "pct_operations", "pct_logistique", "pct_securite", "far_chef", "shelter", "equipment",
+] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 
 /**
- * Un poste posé sur la carte d'une opération : un PC (OPCOM, TACOM), une
- * cellule, un abri ou un parc d'équipement, à un point précis.
+ * Un poste posé sur la carte d'une opération : un PC (opérationnel, tactique,
+ * FAR), une équipe du PC tactique, un abri ou un parc d'équipement, à un point
+ * précis.
  *
- * Un poste désigne une INSTANCE, jamais une nature : ce compte-ci (un OPCOM,
- * un TACOM, une cellule — plusieurs par opération, déployés à la pose) ou
- * cette entité-ci (un abri, un parc). Une instance n'est posée qu'une fois.
+ * Un poste désigne une INSTANCE, jamais une nature : ce compte-ci (déployé à la
+ * pose, sauf celui du PC opérationnel, qui tient toute la région) ou cette
+ * entité-ci (un abri, un parc). Une instance n'est posée qu'une fois.
  */
 export interface IncidentPost {
   id: string;
@@ -562,7 +565,7 @@ export interface IncidentPost {
   label?: string;
   /** Entité représentée : identifiant de l'abri (`shelter`) ou de l'unité détentrice du parc (`equipment`). */
   entityId?: string;
-  /** Compte qui tient un PC ou une cellule — déployé sur l'opération à la pose du poste. */
+  /** Compte qui tient un PC ou une équipe. */
   matricule?: string;
   createdBy: string;
   createdAt: string;

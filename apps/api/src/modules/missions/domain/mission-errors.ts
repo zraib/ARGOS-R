@@ -40,7 +40,7 @@ export class MissionTransitionError extends MissionDomainError {
  *
  * Ce n'est PAS le RBAC (qui dit « ce rôle peut agir sur les missions ») mais
  * la règle de boucle : seul le destinataire accepte ou refuse, seul l'émetteur
- * annule. Une permission ne remplace pas cette règle — un OPCOM habilité ne
+ * annule. Une permission ne remplace pas cette règle — un compte habilité ne
  * peut pas accepter à la place de l'unité destinataire.
  */
 export class MissionActorError extends MissionDomainError {

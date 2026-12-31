@@ -11,6 +11,7 @@
 import { useResponsibility } from "@/lib/responsibility";
 import { NoResponsibility } from "@/components/responsibility/Shared";
 import { HospitalManagement } from "@/components/responsibility/HospitalViews";
+import { FieldHospitalManagement } from "@/components/responsibility/FieldHospitalViews";
 import { UnitManagement } from "@/components/responsibility/UnitViews";
 import { ShelterManagement } from "@/components/responsibility/ShelterViews";
 import { MorgueManagement } from "@/components/responsibility/MorgueViews";
@@ -24,6 +25,7 @@ export default function GestionPage() {
 
   switch (kind) {
     case "hospital": return <HospitalManagement hid={entityId} />;
+    case "field_hospital": return <FieldHospitalManagement fid={entityId} />;
     case "unit": return <UnitManagement uid={entityId} />;
     case "shelter": return <ShelterManagement sid={entityId} />;
     case "morgue": return <MorgueManagement mid={entityId} />;

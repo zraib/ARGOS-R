@@ -44,10 +44,9 @@ export const DISPO_SIGNAL: Record<Unit["dispo"], Signal> = { ready: "ok", standb
 /** Le compte peut-il modifier cette unité ? Le droit, et pour un responsable la sienne seulement. */
 export function useCanEditUnit(unitId: string): boolean {
   const permissions = useArgos((s) => s.permissions);
-  const role = useArgos((s) => s.role);
   const { kind, entityId } = useResponsibility();
   if (!hasPermission(permissions, "units:update")) return false;
-  return role !== "resp_unit" || (kind === "unit" && entityId === unitId);
+  return !kind || (kind === "unit" && entityId === unitId);
 }
 
 export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void }) {
@@ -70,7 +69,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack: () => void })
   const couverture = nommes === null ? null : namedCoverage(nommes, unit.eff);
   const engageSur = incidents.find((i) => !i.archived && i.responders?.units?.includes(unit.id));
   // Le compte des engagés n'a de sens que tiré du registre : une lecture partielle (fiches seules) se tait.
-  const litRegistre = permissions !== null && mayRead(permissions, "dispatch:view");
+  const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");
   const engages = engagements.loading ? undefined : engagements.rows.length;
   const releves = engagements.rows.filter((r) => r.relief).length;
 

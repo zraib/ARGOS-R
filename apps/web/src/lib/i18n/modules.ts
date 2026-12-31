@@ -6,6 +6,7 @@
 // ============================================================================
 
 
+import type { ResponsibilityKind, Role } from "@/lib/roles";
 import type { ShellDict } from "@/lib/i18n/areas/shell.fr";
 import type { AnticipationDict } from "@/lib/i18n/areas/anticipation.fr";
 import type { CapaciteDict } from "@/lib/i18n/areas/capacite.fr";
@@ -15,6 +16,7 @@ import type { MaquetteDict } from "@/lib/i18n/areas/maquette.fr";
 import type { AnnuaireDict } from "@/lib/i18n/areas/annuaire.fr";
 import type { MaterielDict } from "@/lib/i18n/areas/materiel.fr";
 import type { EntitesDict } from "@/lib/i18n/areas/entites.fr";
+import type { OrganisationDict } from "@/lib/i18n/areas/organisation.fr";
 import type { SoinsDict } from "@/lib/i18n/areas/soins.fr";
 import type { TableauxDict } from "@/lib/i18n/areas/tableaux.fr";
 import type { OperationsDict } from "@/lib/i18n/areas/operations.fr";
@@ -482,12 +484,7 @@ export interface ModulesDict {
     f_name: string; f_last: string; f_first: string; f_cni: string; f_cni_ph: string; f_age: string; f_age_ph: string; f_hospital: string; f_hospital_none: string; last_seen: string;
     assign: string; assign_hint: string; assigned: string; no_morgue: string; at_morgue: string; confirmed: string; no_site: string;
   };
-  roles: Record<
-    | "superadmin" | "admin" | "strategic" | "tacom" | "bluecell" | "greencell" | "orangecell"
-    | "place_arme" | "wali" | "opcom"
-    | "resp_hospital" | "resp_shelter" | "resp_morgue" | "resp_unit" | "resp_equipment",
-    string
-  >;
+  roles: Record<Role, string>;
   users: {
     title: string;
     subtitle: string;
@@ -556,14 +553,14 @@ export interface ModulesDict {
     assignment: string;
     assignment_hint: string;
     assignment_none: string;
-    assignment_id_ph: string;
+    assignment_empty: string;
     region: string;
     region_none: string;
     region_hint: string;
     civil_no_grade: string;
     
     entity_missing: string;
-    responsibility: Record<"hospital" | "unit" | "shelter" | "morgue" | "equipment", string>;
+    responsibility: Record<ResponsibilityKind, string>;
     need_fields: string;
     dup_matricule: string;
     role_features_title: string;
@@ -898,6 +895,7 @@ export interface ModulesDict {
   materiel: MaterielDict;
   entites: EntitesDict;
   soins: SoinsDict;
+  organisation: OrganisationDict;
   /** Tableaux de bord de Capacité (ADR 0037) : l'accueil et les six registres. */
   tableaux: TableauxDict;
 }

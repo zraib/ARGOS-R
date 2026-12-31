@@ -58,7 +58,7 @@ describe("Comms — responsables et conversation directe", () => {
     });
     const res = await base().get("/api/comms/responsables").set(auth(admin)).expect(200);
     const postes = (res.body as Resp[]).filter((r) => r.kind === "incident" && r.matricule === "s.bennani");
-    expect(postes.map((p) => p.role).sort()).toEqual(["bluecell", "tacom"]);
+    expect(postes.map((p) => p.role).sort()).toEqual(["pct_chef", "pct_operations"]);
     expect(postes.every((p) => p.entityId === "INC-2616")).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe("Comms — responsables et conversation directe", () => {
         c.chans.map((ch) => ch.id),
       );
     expect(await ids(wali)).toContain(first.body.id);
-    expect(await ids(await token("s.bennani", "tacom"))).toContain(first.body.id);
+    expect(await ids(await token("s.bennani", "pct_chef"))).toContain(first.body.id);
     expect(await ids(await token("p.casa", "place_arme"))).not.toContain(first.body.id);
     expect(await ids(await token("k.benjelloun", "superadmin"))).not.toContain(first.body.id);
   });

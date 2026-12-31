@@ -17,7 +17,7 @@
 // RÈGLE D'ACTEUR — distincte du RBAC
 // Le RBAC dit qui a le droit de toucher aux missions ; le domaine dit qui a le
 // droit de faire CE geste sur CETTE mission : seul le destinataire accepte ou
-// refuse, seul l'émetteur annule. Un OPCOM habilité ne peut pas accepter à la
+// refuse, seul l'émetteur annule. Un compte habilité ne peut pas accepter à la
 // place de l'unité destinataire — sinon la « poignée de main » ne prouve plus
 // rien.
 // ============================================================================
@@ -29,7 +29,7 @@ import {
 } from "@/modules/missions/domain/mission-errors";
 
 /** Nature de la boucle. Le cycle de vie est le même pour les trois. */
-export const MISSION_KINDS = ["order", "resource_request", "transfer"] as const;
+export const MISSION_KINDS = ["order", "task", "resource_request", "transfer"] as const;
 export type MissionKind = (typeof MISSION_KINDS)[number];
 
 /** États de la boucle. */
@@ -76,7 +76,7 @@ const MAX_REASON = 400;
  * permet de dire « cette mission est pour VOUS » sans interroger l'annuaire.
  */
 export interface Party {
-  /** Rôle attendu du côté concerné (ex. « resp_unit », « tacom »). */
+  /** Rôle attendu du côté concerné (ex. « resp_unit », « pct_chef »). */
   role: string;
   /** Matricule, quand la partie est une personne nommée. */
   userId?: string;
@@ -96,7 +96,10 @@ export interface Milestone {
  * lire un champ d'ordre sur un transfert.
  */
 export type MissionPayload =
+  /** Affectation d'une unité à un incident : émise par le COIA ou le PC FAR. */
   | { kind: "order"; unitId: string; note?: string; etaMin?: number }
+  /** Mise en œuvre d'une unité DÉJÀ affectée : sa tâche et sa zone, données par le PC tactique. */
+  | { kind: "task"; unitId: string; zone?: string; note?: string; etaMin?: number }
   | { kind: "resource_request"; capability: string; urgency: "low" | "medium" | "high"; note?: string }
   | {
       kind: "transfer";
@@ -182,14 +185,16 @@ function requirePayload(p: MissionPayload | undefined): MissionPayload {
   }
   const raw = p as Partial<Record<string, unknown>>;
   const note = optionalText(raw.note as string | undefined, "note", 400);
-  if (kind === "order") {
+  if (kind === "order" || kind === "task") {
     const etaMin = raw.etaMin;
     if (etaMin !== undefined && (typeof etaMin !== "number" || !Number.isInteger(etaMin) || etaMin < 0)) {
       throw new MissionValidationError("Le champ « etaMin » doit être un nombre entier de minutes.");
     }
+    const zone = kind === "task" ? optionalText(raw.zone as string | undefined, "zone", 120) : undefined;
     return {
       kind,
       unitId: requireText(raw.unitId as string | undefined, "unité", 40),
+      ...(zone ? { zone } : {}),
       ...(note ? { note } : {}),
       ...(etaMin !== undefined ? { etaMin: etaMin as number } : {}),
     };

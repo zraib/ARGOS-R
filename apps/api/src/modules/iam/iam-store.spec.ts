@@ -40,7 +40,7 @@ const compte = (id: string, matricule: string, over: Partial<ManagedUser> = {}):
   id,
   matricule,
   nom: `Compte ${id}`,
-  roles: ["opcom"],
+  roles: ["pco_operations"],
   passwordChanged: true,
   password: "scrypt$empreinte",
   tempPassword: null,
@@ -89,10 +89,10 @@ describe.each(STORES)("Magasin du registre des comptes — %s", (_nom, make) => 
 
   it("rend ce qu'il a reçu, sauf l'état de session : on repart hors ligne", async () => {
     const a = compte("u-a", "a.alpha", { assignments: { hospital: "H2" }, grade: "Colonel" });
-    await store.save({ users: [a], roleFeatures: { opcom: { carte: true } } as unknown as IamSnapshot["roleFeatures"] });
+    await store.save({ users: [a], roleFeatures: { pco_operations: { carte: true } } as unknown as IamSnapshot["roleFeatures"] });
     const relu = await store.load();
     expect(relu?.users).toEqual([{ ...a, online: false }]);
-    expect(relu?.roleFeatures).toEqual({ opcom: { carte: true } });
+    expect(relu?.roleFeatures).toEqual({ pco_operations: { carte: true } });
   });
 
   it("remplace le registre d'un bloc : un compte retiré disparaît, un compte modifié est réécrit", async () => {

@@ -5,9 +5,9 @@
 //
 // Ce qui, de cette unité ou de cet abri, est parti sur un incident : qui,
 // où, pour quelle mission, depuis quand, et s'il faut prévoir la relève. Un
-// compte qui lit le registre (`dispatch:view`) voit tout, matériel compris ;
+// compte qui lit le registre (`assignments:view`) voit tout, matériel compris ;
 // un autre voit ce que portent les fiches de la liste et du parc (personnes
-// et véhicules), et la note le dit. Un compte qui libère (`dispatch:update`)
+// et véhicules), et la note le dit. Un compte qui libère (`assignments:update`)
 // choisit des lignes et les libère : chaque ressource rentre à son entité.
 // ============================================================================
 
@@ -46,7 +46,7 @@ export function useHolderEngagements(kind: HolderKind, id: string): { rows: Hold
   const loadEngagements = useArgos((s) => s.loadEngagements);
   const members = useArgos((s) => s.holderMembers);
   const vehicles = useArgos((s) => s.holderVehicles);
-  const readsBoard = permissions !== null && mayRead(permissions, "dispatch:view");
+  const readsBoard = permissions !== null && mayRead(permissions, "assignments:view");
 
   useEffect(() => {
     if (readsBoard) void loadEngagements();
@@ -70,7 +70,7 @@ export function EngagementsPanel({ kind, id }: { kind: HolderKind; id: string })
   const { dayTime, n } = useFormat();
   const permissions = useArgos((s) => s.permissions);
   const { rows, partial, loading, reliefHours } = useHolderEngagements(kind, id);
-  const canRelease = !partial && hasPermission(permissions, "dispatch:update");
+  const canRelease = !partial && hasPermission(permissions, "assignments:update");
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [liberer, setLiberer] = useState<HolderEngagement[] | null>(null);
 

@@ -161,33 +161,24 @@ Quand un rôle gagne la lecture d'un module, la liste `FEATURE_GRANTS` ouvre
 une fois la case correspondante de la matrice rôle → fonctionnalités des
 stations déjà en service ; le Super Administrateur peut la refermer ensuite.
 
-## 4. Les 15 rôles
+## 4. Les 27 rôles
 
-Les attributions sont la **transcription littérale** de
-`docs/MATRICE ROLES.xlsx` : la table `MATRIX` du code
-reprend le tableur ligne par ligne, et les dotations en sont **calculées**.
-Faire évoluer les droits = modifier cette table, jamais des listes à la main.
+Les rôles suivent le dispositif ORSEC ([ADR 0040](adr/0040-roles-selon-le-dispositif-orsec.md)) :
+le Super Administrateur et l'Administrateur ; le commandement militaire (COIA,
+état-major général, Place d'Armes) ; treize cellules et équipes réparties sur le
+PC FAR (`far_*`), le PC tactique (`pct_*`) et le PC opérationnel (`pco_*`) ; les
+autorités civiles (Ministère de l'Intérieur, Wali), collaborateurs avec le PC
+opérationnel ;
+sept responsables d'entité (`resp_*`).
 
-| Rôle | Libellé | Dans la matrice |
-| --- | --- | --- |
-| `superadmin` | Super Administrateur | absent — détient tout (`*`), **seul à supprimer** |
-| `admin` | Administrateur | A-M-Ar-V sur toutes les lignes |
-| `strategic` | Utilisateur Stratégique | lecture ; V-M sur comms et assistant |
-| `place_arme` | Place d'Armes | lecture de la situation ; V-M sur comms et assistant |
-| `wali` | Wali / Gouverneur | idem Place d'Armes |
-| `opcom` | OPCOM | A-M-Ar-V sur incidents, sous-incidents et rapports |
-| `tacom` | TACOM | V-M incidents ; A-M-Ar-V sous-incidents |
-| `bluecell` | Cellule Bleue — Opérations | A-M-V sous-incidents ; lecture ailleurs |
-| `greencell` | Cellule Verte — Logistique | A-M-V Hospinet ; lecture ailleurs |
-| `orangecell` | Cellule Orange — Sécurité | lecture |
-| `resp_hospital` | Responsable Hôpital | A-M-V Hospinet (pas d'archivage) |
-| `resp_shelter` | Responsable Abri | A-M-V Abri |
-| `resp_morgue` | Responsable Morgue | A-M-V Morgue |
-| `resp_unit` | Responsable Unité | A-M-V Unité ; A-M-V relevé des dommages (hors matrice, ADR 0019) |
-| `resp_equipment` | Responsable Équipement | A-M-V Gestion Équipement |
+**Qui a quel droit : [Rôles et droits](roles-et-droits.md)**, dont les tableaux
+sont écrits depuis le code par `npm run docs:roles`. Faire évoluer les droits =
+modifier les tables `MATRIX` et `LEGACY` de `shared/permissions.ts`, jamais des
+listes à la main.
 
-Une **cellule vide du tableur = aucun droit** sur la fonctionnalité
-(default-deny). Un rôle absent d'une ligne n'y a donc rien.
+Un rôle absent d'une ligne n'a **aucun droit** sur la fonctionnalité
+(default-deny). Les sous-cellules de l'organigramme sont les attributions des
+cellules : elles se lisent, aucun contrôle ne les emploie.
 
 ### Visibilité du registre des comptes
 
@@ -218,15 +209,16 @@ en session (menu utilisateur) sans se déconnecter.
 ### Migration des anciens rôles
 
 Les comptes persistés avec l'ancien modèle sont migrés au démarrage :
-`auditor → strategic`, `command → tacom`, `dispatcher → bluecell`,
-`unit_commander → resp_unit`, `field_agent → resp_unit`.
+`auditor → strategic`, `command → pct_chef`, `dispatcher → pct_operations`,
+`unit_commander → resp_unit`, `field_agent → resp_unit`, et les noms d'avant
+l'ADR 0040 vers la cellule qui reprend leur travail (`LEGACY_ROLE_MAP`).
 
 ## 5. Rattachement ABAC — le périmètre d'un responsable
 
 Le RBAC répond à « ce rôle peut-il modifier un hôpital ? ». Il ne répond pas à
 « **lequel** ? ». C'est l'objet du rattachement.
 
-Cinq rôles sont **responsables d'une entité précise**, affectée par
+Sept rôles sont **responsables d'une entité précise**, affectée par
 l'administrateur à la création du compte :
 
 | Rôle | Nature d'entité | Référentiel |
@@ -234,11 +226,15 @@ l'administrateur à la création du compte :
 | `resp_hospital` | hôpital militaire | 7 HM servis par l'API |
 | `resp_unit` | unité | 6 unités servies par l'API |
 | `resp_shelter` | abri | 6 abris servis par l'API |
-| `resp_morgue` | site mortuaire | 3 sites + registre DVI |
+| `resp_field_hospital` | hôpital de campagne | rattaché ou autonome, servi par l'API |
+| `resp_morgue` | morgue fixe | sites fixes + registre DVI |
+| `resp_mobile_morgue` | morgue mobile | sites mobiles + registre DVI |
 | `resp_equipment` | parc d'équipement | parc de l'unité détentrice (`unitId`) |
 
-Les autres rôles (superadmin, admin, TACOM, cellules) ne sont rattachés à rien :
-leur accès est gouverné par le seul RBAC.
+Le Wali, la place d'armes et le PC opérationnel portent une **région** ; le PC
+FAR et le PC tactique, l'**opération** où ils sont déployés. Le Super
+Administrateur, l'Administrateur, le COIA, l'état-major général et le Ministère
+de l'Intérieur ne sont rattachés à rien : leur accès est gouverné par le seul RBAC.
 
 ### Chaîne complète
 
@@ -461,7 +457,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `domain/catalog-reader.spec.ts` | une section du catalogue servie à un rôle qui n'a pas la lecture de son module |
 | `iam/domain-reads.spec.ts` | une lecture du domaine servie sans la permission que le poste lui associe |
 | `domain/governance.authz.spec.ts` | qui supprime quoi : la suppression définitive n'appartient qu'au Super Administrateur |
-| `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali → sa région, place d'armes → sa zone, opcom/tacom/cellules → leur incident |
+| `domain/visibility.spec.ts` | la doctrine de visibilité (lot V-1) : wali, place d'armes et PC opérationnel → leur région, PC FAR et PC tactique → leur opération, responsable → les opérations où son entité sert |
 | `domain/deployment.spec.ts` | le déploiement comme acte gardé (lot V-2) |
 | `orders/http/orders.authz.spec.ts` · `missions/http/missions.authz.spec.ts` | 401/403 sur les routes des bons de travail et des missions, cycle de vie via HTTP |
 | `realtime/comms.spec.ts` | routes du centre de communication **gardées**, participer ≠ administrer (`comms_admin`), présence = connexion, pièces jointes : liste blanche de types vérifiée sur les octets, nom d'origine jamais utilisé comme chemin |
@@ -471,7 +467,7 @@ expire sous la contention CPU). Les suites qui portent la sécurité :
 | `plans/http/plans.authz.spec.ts` · `plans/application/plans.service.spec.ts` | 401 sans jeton, lecture refusée sans `plans:view`, inscription sans `plans:create`, contenu, état ou déclenchement sans `plans:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; passage d'état hors de la table, plan en vigueur modifié, plan non en vigueur déclenché, plan déclenché changé d'état ou retiré (409) ; déclenchement et levée inscrits dans la main courante ORSEC |
 | `tracking/tracking.spec.ts` | registre des traceurs = liste blanche de l'écouteur TCP ; un IMEI inconnu est rejeté avant tout décodage |
 | `triage/http/triage.authz.spec.ts` · `triage/application/triage.service.spec.ts` | 401 sans jeton, lecture refusée sans `triage:view`, point ou fiche sans `triage:create`, nouveau tri, déplacement ou point changé sans `triage:update`, retrait par un autre que le Super Administrateur ; auteur et heure pris de la session et du serveur, champ en trop refusé ; étiquette déjà prise, point fermé, passage hors de la table, nouveau tri d'une victime partie, point retiré avec des fiches (409) ; évacuation sans destination (400) |
-| `ics/http/ics.authz.spec.ts` · `ics/application/ics.service.spec.ts` | 401 sans jeton, lecture refusée sans `ics:view`, formulaire ouvert sans `ics:create`, rédaction ou changement d'état sans `ics:update`, retrait par un autre que le Super Administrateur ; formulaire d'un incident hors de la portée du compte (404, en lecture comme en écriture), TACOM ou cellule bleue non déployés qui ne voient rien ; auteur et heure pris de la session et du serveur, champ en trop ou rubrique inconnue du type refusés (400) ; passage d'état hors de la table, formulaire approuvé modifié (409) ; formulaires retirés avec leur incident |
+| `ics/http/ics.authz.spec.ts` · `ics/application/ics.service.spec.ts` | 401 sans jeton, lecture refusée sans `ics:view`, formulaire ouvert sans `ics:create`, rédaction ou changement d'état sans `ics:update`, retrait par un autre que le Super Administrateur ; formulaire d'un incident hors de la portée du compte (404, en lecture comme en écriture), poste du PC tactique non déployé qui ne voient rien ; auteur et heure pris de la session et du serveur, champ en trop ou rubrique inconnue du type refusés (400) ; passage d'état hors de la table, formulaire approuvé modifié (409) ; formulaires retirés avec leur incident |
 | `capacity-history/http/capacity-history.authz.spec.ts` | relevés de capacité : 401 sans jeton, une série fermée au rôle absente de la réponse, le total du personnel tu au Responsable Unité, le dernier point égal aux registres |
 | `analytics/http/analytics.authz.spec.ts` · `iam/domain-reads.spec.ts` | 401 sans jeton, analytique refusée (403) sans `analytics:view` ; analytique absente du catalogue ; la permission de `GET /analytics` recopiée à l'identique par le poste |
 | `dispatch/http/dispatch.authz.spec.ts` · `dispatch/application/dispatch.service.spec.ts` | 401 sans jeton, lecture refusée sans `dispatch:view`, besoin inscrit sans `dispatch:create`, annulé sans `dispatch:update`, servi sans `dispatch:update` et `missions:create` ; besoin d'un incident hors de la portée du compte (404, en lecture comme en écriture) ; auteur et heure pris de la session et du serveur, champ en trop refusé (400) ; besoin déjà servi ou annulé, unité déjà engagée (409), et dans ces cas aucun ordre émis ; besoin remis dans la file quand l'unité refuse l'ordre ou que son émetteur la relève |

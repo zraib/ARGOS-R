@@ -40,7 +40,7 @@ describe("conversations flottantes", () => {
   });
 
   it("la présence est la connexion", () => {
-    const online = [{ matricule: "A", role: "tacom", sessions: 1, since: "" }];
+    const online = [{ matricule: "A", role: "pct_chef", sessions: 1, since: "" }];
     expect(isOnline("a", online)).toBe(true);
     expect(isOnline("b", online)).toBe(false);
     expect(isOnline(undefined, online)).toBe(false);
