@@ -9,7 +9,6 @@
 // la Place d'Armes y lit la même chose, et peut affecter elle-même.
 // ============================================================================
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { EngageModal } from "@/app/operations/repartition/_parts/EngageModal";
 import { useDuration } from "@/app/operations/repartition/_parts/MovementParts";
@@ -25,12 +24,12 @@ import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
 import { HREF, dispatchHref } from "@/lib/nav";
-import { mayRead } from "@/lib/permissions";
 import { needFromIncident, recommend, type Suggestion } from "@/lib/reco";
 import { isRequested } from "@/lib/sides";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import type { Incident } from "@/lib/types";
 import { useAssigner } from "@/lib/useAssigner";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 const SUBHEAD = "text-[11px] font-semibold uppercase tracking-wider text-fg-3";
 const ROW = "rounded-lg bg-surface-2 px-3 py-2";
@@ -70,8 +69,6 @@ function RegionMeansBody({ incident }: { incident: Incident }) {
   // Le même calcul que la répartition : le délai d'arrivée, et l'unité qui part.
   const ranked = useMemo(() => new Map(recommend(needFromIncident(incident), has.units.map((u) => u.unit)).map((s) => [s.unit.id, s])), [incident, has.units]);
   const free = has.units.filter((u) => u.free).length;
-  const readUnits = mayRead(permissions, "teams:view");
-  const readSites = mayRead(permissions, "hospinet:view");
 
   const engage = (s: Suggestion, reason: string) => {
     setChosen(null);
@@ -95,11 +92,7 @@ function RegionMeansBody({ incident }: { incident: Incident }) {
       <li key={u.id} className={`${ROW} flex flex-wrap items-center gap-x-3 gap-y-2`}>
         <div className="min-w-0 flex-1 basis-52">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {readUnits ? (
-              <Link href={`${HREF.opsnet}?unite=${encodeURIComponent(u.id)}`} dir="auto" className={`${NAME} underline-offset-2 hover:underline`}>{u.nom}</Link>
-            ) : (
-              <span dir="auto" className={NAME}>{u.nom}</span>
-            )}
+            <ScreenLink href={`${HREF.opsnet}?unite=${encodeURIComponent(u.id)}`} dir="auto" text={NAME} className={`${NAME} underline-offset-2 hover:underline`}>{u.nom}</ScreenLink>
             {here ? <Pill tone="green" size="sm" label={d.here} /> : elsewhere.length > 0 ? <Pill tone="blue" size="sm" label={tpl(d.elsewhere, { ids: elsewhere.join(", ") })} /> : <Badge type={badge.type} label={badge.label} />}
           </p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums text-fg-2">
@@ -128,7 +121,7 @@ function RegionMeansBody({ incident }: { incident: Incident }) {
   const siteRow = (h: RegionHospital) => (
     <li key={h.id} className={`${ROW} flex flex-wrap items-center justify-between gap-x-3 gap-y-1`}>
       <span className="flex min-w-0 flex-wrap items-center gap-2">
-        {readSites ? <Link href={hospitalHref(h.id)} dir="auto" className={`${NAME} underline-offset-2 hover:underline`}>{h.name}</Link> : <span dir="auto" className={NAME}>{h.name}</span>}
+        <ScreenLink href={hospitalHref(h.id)} dir="auto" text={NAME} className={`${NAME} underline-offset-2 hover:underline`}>{h.name}</ScreenLink>
         {h.field && <Pill tone="gray" size="sm" label={d.field} />}
       </span>
       <span className="text-xs tabular-nums text-fg-2">{h.free === null ? d.unreported : tpl(d.beds_free, { n: f.n(h.free), total: f.n(h.beds) })}</span>
@@ -140,9 +133,7 @@ function RegionMeansBody({ incident }: { incident: Incident }) {
       title={d.title}
       subtitle={tpl(role === "place_arme" ? d.subtitle_mine : d.subtitle, { region: incident.region })}
       actions={
-        role !== "place_arme" && mayRead(permissions, "dispatch:view") ? (
-          <Link href={dispatchHref(incident.id)} className="btn-discret cible-tactile px-2 text-xs">{d.others}</Link>
-        ) : undefined
+        role !== "place_arme" ? <ScreenLink href={dispatchHref(incident.id)} className="btn-discret cible-tactile px-2 text-xs">{d.others}</ScreenLink> : undefined
       }
     >
       <div className="grid gap-4 lg:grid-cols-2">

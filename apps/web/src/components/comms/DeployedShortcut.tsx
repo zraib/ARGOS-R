@@ -8,6 +8,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { deploymentOf } from "@/lib/responsibles";
 import { HREF } from "@/lib/nav";
+import { useOpens } from "@/lib/useNavContext";
 
 /**
  * Un compte déployé sur une opération porte un raccourci devant son nom : la
@@ -20,6 +21,7 @@ import { HREF } from "@/lib/nav";
 export function DeployedShortcut({ matricule, tone = "light" }: { matricule: string; tone?: "light" | "dark" }) {
   const t = useDict();
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const responsables = useArgos((s) => s.responsables);
   const posts = useArgos((s) => s.posts);
   const incidents = useArgos((s) => s.incidents);
@@ -28,7 +30,7 @@ export function DeployedShortcut({ matricule, tone = "light" }: { matricule: str
   const closeAll = useArgos((s) => s.closeAllChats);
 
   const dep = deploymentOf(responsables, matricule);
-  if (!dep) return null;
+  if (!dep || !mapOpen) return null;
   const libelle = tpl(t.cm_deployed_on, { id: dep.entityId });
 
   const aller = (e: MouseEvent<HTMLButtonElement>) => {

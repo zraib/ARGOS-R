@@ -10,11 +10,13 @@ import { UI_ICONS } from "@/lib/icons";
 import { HREF } from "@/lib/nav";
 import { useArgos, useModules } from "@/lib/store";
 import { sortTracings } from "@/lib/tracings";
+import { useOpens } from "@/lib/useNavContext";
 
 /** Sur la fiche d'un incident : ce qui est tracé pour lui, et le chemin vers la carte pour en tracer d'autres. */
 export function IncidentTracings({ incidentId }: { incidentId: string }) {
   const c = useModules().traces;
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const board = useArgos((s) => s.tracingsBoard);
   const load = useArgos((s) => s.loadTracings);
   const select = useArgos((s) => s.select);
@@ -29,7 +31,7 @@ export function IncidentTracings({ incidentId }: { incidentId: string }) {
     <Panel
       title={c.incident.title}
       actions={
-        draws ? (
+        draws && mapOpen ? (
           <button
             type="button"
             className="btn-primaire cible-tactile whitespace-nowrap text-sm"
@@ -54,10 +56,10 @@ export function IncidentTracings({ incidentId }: { incidentId: string }) {
                 tracing={t}
                 all={board?.tracings ?? []}
                 className="px-4 py-3"
-                onOpen={() => {
+                onOpen={mapOpen ? () => {
                   select("trace", t.id);
                   router.push(HREF.map);
-                }}
+                } : undefined}
               />
             </li>
           ))}

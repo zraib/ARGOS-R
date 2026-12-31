@@ -39,6 +39,7 @@ import { toDecide } from "@/lib/signals";
 import { Pill } from "@/components/ui/Pill";
 import { HREF, incidentHref } from "@/lib/nav";
 import { EventTime } from "@/components/ui/EventTime";
+import { useOpens } from "@/lib/useNavContext";
 
 const TABS = ["active", "signalements", "archived"] as const;
 type Tab = (typeof TABS)[number];
@@ -58,6 +59,7 @@ function IncidentsRegister() {
   const rg = m.operations.register;
   const f = useFormat();
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const incidents = useArgos((s) => s.incidents);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   const units = useArgos((s) => s.units);
@@ -257,7 +259,7 @@ function IncidentsRegister() {
     <>
       <button className={iconBtn} title={t.act_view} aria-label={`${t.act_view} — ${i.id}`} onClick={() => setViewInc(i)}><Icon path={UI_ICONS.eye} size={16} /></button>
       {canEdit && <button className={iconBtn} title={t.act_edit} aria-label={`${t.act_edit} — ${i.id}`} onClick={() => openWizardEdit(i)}><Icon path={UI_ICONS.edit} size={15} /></button>}
-      <button className={iconBtn} title={t.to_map} aria-label={`${t.to_map} — ${i.id}`} onClick={() => toMap(i.id)}><Icon path={UI_ICONS.map} size={16} /></button>
+      {mapOpen && <button className={iconBtn} title={t.to_map} aria-label={`${t.to_map} — ${i.id}`} onClick={() => toMap(i.id)}><Icon path={UI_ICONS.map} size={16} /></button>}
       {canArchive && (i.archived || i.st === "closed") && (
         i.archived
           ? <button className={iconBtn} title={t.act_unarchive} aria-label={`${t.act_unarchive} — ${i.id}`} disabled={busy} onClick={() => void setArchived(i.id, false)}><Icon path={UI_ICONS.archive} size={15} /></button>
@@ -557,7 +559,7 @@ function IncidentsRegister() {
 
       {/* Détails masqués tant que la modale d'ajout de sous-incident est ouverte : une seule modale à la fois (pas d'imbrication). */}
       {victimsFor && <VictimsModal incident={victimsFor} onClose={() => setVictimsFor(null)} />}
-      {viewInc && !subFor && !victimsFor && <DetailsModal incident={viewInc} onClose={() => setViewInc(null)} onMap={toMap} onVictims={(inc) => setVictimsFor(inc)} onEdit={canEdit ? (inc) => { openWizardEdit(inc); setViewInc(null); } : undefined} onSub={(incident, sub) => setSubFor({ incident, sub })} />}
+      {viewInc && !subFor && !victimsFor && <DetailsModal incident={viewInc} onClose={() => setViewInc(null)} onMap={mapOpen ? toMap : undefined} onVictims={(inc) => setVictimsFor(inc)} onEdit={canEdit ? (inc) => { openWizardEdit(inc); setViewInc(null); } : undefined} onSub={(incident, sub) => setSubFor({ incident, sub })} />}
       {subFor && <SubIncidentWizard {...subFor} onClose={() => setSubFor(null)} />}
       {deletePrompt && (
         <DeleteIncidentModal

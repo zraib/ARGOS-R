@@ -14,6 +14,7 @@ import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole, useMyEntities } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
 import { HREF, SIGNALS_HREF, channelHref, exerciseHref, incidentHref, needHref, orderHref, relativeHref, releaseHref, reportHref, victimHref } from "@/lib/nav";
+import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -69,6 +70,7 @@ export function NotificationBell() {
   const { ordres } = m;
   const dispositif = m.dispositif.notice;
   const router = useRouter();
+  const opens = useOpens();
   const status = useArgos((s) => s.rtStatus);
   const channels = useArgos((s) => s.comChannels);
   const notices = useArgos((s) => s.rtNotices);
@@ -110,6 +112,9 @@ export function NotificationBell() {
     setOuvert(false);
     router.push(channelHref(id));
   };
+
+  /** Sur la carte ; un compte qui n'a pas la carte lit la fiche de l'incident. */
+  const onMap = (incidentId: string) => router.push(opens(HREF.map) ? HREF.map : incidentHref(incidentId));
 
   /** Ouvre une alerte : la carte se centre sur l'incident, la gestion des comptes ou la demande de moyens s'ouvre. */
   const ouvrirAlerte = async (n: Notice) => {
@@ -171,7 +176,7 @@ export function NotificationBell() {
     }
     if (n.kind === "tracing") {
       select("trace", n.tracingId);
-      router.push(HREF.map);
+      onMap(n.incidentId);
       return;
     }
     if (n.kind === "exercise") {
@@ -183,7 +188,8 @@ export function NotificationBell() {
       return;
     }
     if (n.kind === "hazard") {
-      router.push(isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
+      // La substance et ses distances sont sur la fiche, pour le responsable comme pour les PC.
+      router.push(incidentHref(n.incidentId));
       return;
     }
     if (n.kind === "signal") {
@@ -194,7 +200,7 @@ export function NotificationBell() {
     const inc = incidents.find((i) => i.id === n.incidentId);
     if (inc) focusIncident(inc);
     else setMapCenter(n.ll, 10, n.titre);
-    router.push(HREF.map);
+    onMap(n.incidentId);
   };
 
   // Le libellé porte le compte ET l'état de la liaison : lu d'un trait par un
@@ -207,9 +213,10 @@ export function NotificationBell() {
   }`;
 
   const etat = status === "open" ? t.notif_live : status === "connecting" ? t.notif_connecting : t.notif_offline;
+  const carte = opens(HREF.map) ? t.notif_open_map : dispositif.open_incident;
   /** Ce qu'ouvre une alerte, dit au survol. */
   const ouvre: Record<Notice["kind"], string> = {
-    incident_declared: t.notif_open_map,
+    incident_declared: carte,
     password_reset_requested: t.notif_reset_open,
     means_requested: avis.open,
     means_answered: avis.open,
@@ -224,7 +231,7 @@ export function NotificationBell() {
     alert_level: dispositif.open_alert,
     relative: avis.open,
     release: m.points.notice.open,
-    tracing: t.notif_open_map,
+    tracing: carte,
     hazard: dispositif.open_incident,
     means: avis.open_site,
     channel_invite: m.comms.invitation.open,

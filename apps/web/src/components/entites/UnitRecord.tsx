@@ -26,6 +26,7 @@ import { hasPermission, mayRead } from "@/lib/permissions";
 import { useResponsibility } from "@/lib/responsibility";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { responsibleOf } from "@/lib/responsibles";
 import { CapabilityList } from "@/components/units/CapabilityPicker";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { EraseEntityButton } from "@/components/registres/EraseEntity";
@@ -69,6 +70,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }
   const ordres = useArgos((s) => s.engagements);
   const membres = useArgos((s) => s.holderMembers);
   const canEdit = useCanEditUnit(unit.id);
+  const held = responsibleOf(useArgos((s) => s.responsables), "unit", unit.id) !== undefined;
   const vehicules = useArgos((s) => s.holderVehicles);
   const [edition, setEdition] = useState(false);
   useHolderRoster("unit", unit.id);
@@ -114,7 +116,8 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }
           </>
         ),
     },
-    { label: t.ops_commander, value: <span dir="auto">{unit.cmdt || "—"}</span> },
+    // Tenue par un compte, son commandant est la carte sous ces faits : il ne s'écrit pas deux fois.
+    ...(held ? [] : [{ label: t.ops_commander, value: <span dir="auto">{unit.cmdt || "—"}</span> }]),
   ];
   if (litRegistre) {
     faits.push({ label: k.opsnet.stat_engaged, value: engages === undefined ? "…" : n(engages), signal: engages ? "info" : undefined });

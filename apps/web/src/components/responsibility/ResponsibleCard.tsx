@@ -5,6 +5,7 @@ import { tpl } from "@/lib/i18n/format";
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { deployedOn, isOnlineAs, responsibleOf, type ResponsibleKind } from "@/lib/responsibles";
+import { nomAvecGrade } from "@/lib/data/users";
 import type { Role } from "@/lib/roles";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
@@ -130,7 +131,7 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
         <>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className={`text-sm font-semibold leading-snug [overflow-wrap:anywhere] ${strong}`}>{r.grade ? `${r.grade} ${r.nom}` : r.nom}</div>
+              <div className={`text-sm font-semibold leading-snug [overflow-wrap:anywhere] ${strong}`}>{nomAvecGrade(r)}</div>
               <div className={`truncate text-xs ${muted}`}>{m.roles[r.role]}</div>
             </div>
             {/* L'état se lit au point ET au mot : jamais à la couleur seule. */}

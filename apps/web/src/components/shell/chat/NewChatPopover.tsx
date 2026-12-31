@@ -6,13 +6,14 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
+import { nomAvecGrade } from "@/lib/data/users";
 import type { Role } from "@/lib/roles";
 import type { Contact, PresenceUser } from "@/lib/types";
 
 /** Nom lisible d'un compte d'après l'annuaire ; à défaut, son matricule. */
 function nomDe(annuaire: readonly Contact[], matricule: string): string {
   const u = annuaire.find((x) => x.matricule.toLowerCase() === matricule.toLowerCase());
-  return u ? (u.grade ? `${u.grade} ${u.nom}` : u.nom) : matricule;
+  return u ? nomAvecGrade(u) : matricule;
 }
 
 /**

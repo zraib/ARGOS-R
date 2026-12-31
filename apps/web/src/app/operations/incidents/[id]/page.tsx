@@ -45,12 +45,13 @@ import { HREF, dispatchHref } from "@/lib/nav";
 import { useCan } from "@/lib/usePermissions";
 import { mayShareMeans, sideOfHospital, sideOfShelter, sideOfUnit, type Side } from "@/lib/sides";
 import { useAccountSide } from "@/lib/useAccountSide";
-import { mayRead } from "@/lib/permissions";
 import { failureMessage } from "@/components/incidents/apiResult";
 import { EventTime } from "@/components/ui/EventTime";
 import type { Incident, Mission, SubIncident } from "@/lib/types";
 import { SubIncidentCard } from "@/app/operations/incidents/_parts/SubIncidentCard";
 import { SubIncidentWizard } from "@/app/operations/incidents/_parts/SubIncidentWizard";
+import { ScreenLink } from "@/components/ui/ScreenLink";
+import { useOpens } from "@/lib/useNavContext";
 
 // ============================================================================
 // Tableau de bord d'UNE opération (lot V-3)
@@ -103,6 +104,8 @@ const TIMELINE_CAP = 10;
 export default function IncidentDashboardPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const opens = useOpens();
+  const mapOpen = opens(HREF.map);
   const t = useDict();
   const m = useModules();
   const op = m.operations;
@@ -110,7 +113,6 @@ export default function IncidentDashboardPage() {
   const f = useFormat();
   const lang = useArgos((s) => s.lang);
   const canEdit = useCan("incidents:update");
-  const permissions = useArgos((s) => s.permissions);
   const incidentTypes = useArgos((s) => s.incidentTypes);
   // La fiche du magasin sert aux gestes (modifier) ; les chiffres, eux, ne
   // viennent que de l'agrégat gardé par l'API.
@@ -266,8 +268,6 @@ export default function IncidentDashboardPage() {
   };
   // Les abris rattachés (ADR 0036) : où vont les sinistrés de l'opération.
   const abris = dash.engagement.shelters ?? [];
-  const lireAbris = mayRead(permissions, "shelters:view");
-  const repartir = mayRead(permissions, "dispatch:view");
   // L'agrégat ne dit pas le côté d'un moyen : il se lit sur sa fiche, quand ce compte la lit.
   const mark = (side: Side | undefined) => (side ? <SideMark side={side} size="xs" /> : null);
   const unitSide = (uid: string) => { const u = units.find((x) => x.id === uid); return u && sideOfUnit(u); };
@@ -322,17 +322,17 @@ export default function IncidentDashboardPage() {
           {/* Téléphone : le geste principal sur toute la largeur, les autres deux par ligne. */}
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:max-w-[26rem] xl:justify-end">
             {stored && attendu && <CommandButtons incident={stored} />}
-            <button type="button" className={`${stored && attendu ? "btn-secondaire" : "btn-primaire max-sm:col-span-2"} cible-tactile whitespace-nowrap text-sm`} onClick={toMap}>
-              <Icon path={NAV_ICONS.map} size={15} />
-              {d.open_map}
-            </button>
-            {stored && !attendu && <CommandButtons incident={stored} />}
-            {repartir && (
-              <Link href={dispatchHref(i.id)} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
-                <Icon path={NAV_ICONS.dispatch} size={15} />
-                {t.nav_dispatch}
-              </Link>
+            {mapOpen && (
+              <button type="button" className={`${stored && attendu ? "btn-secondaire" : "btn-primaire max-sm:col-span-2"} cible-tactile whitespace-nowrap text-sm`} onClick={toMap}>
+                <Icon path={NAV_ICONS.map} size={15} />
+                {d.open_map}
+              </button>
             )}
+            {stored && !attendu && <CommandButtons incident={stored} />}
+            <ScreenLink href={dispatchHref(i.id)} className="btn-secondaire cible-tactile whitespace-nowrap text-sm">
+              <Icon path={NAV_ICONS.dispatch} size={15} />
+              {t.nav_dispatch}
+            </ScreenLink>
             {stored && canEdit && (
               <button type="button" className="btn-discret cible-tactile whitespace-nowrap text-sm" onClick={() => openWizardEdit(stored)}>
                 <Icon path={UI_ICONS.edit} size={15} />
@@ -412,7 +412,7 @@ export default function IncidentDashboardPage() {
         >
           {civil && <p className="mb-3 text-xs leading-snug text-fg-2">{m.moyens.civil_view}</p>}
           {noMeans ? (
-            <EmptyState label={repartir ? tpl(d.means_none, { screen: t.nav_dispatch }) : d.means_none_read} />
+            <EmptyState label={opens(HREF.dispatch) ? tpl(d.means_none, { screen: t.nav_dispatch }) : d.means_none_read} />
           ) : (
             <div className="flex flex-col gap-4">
               {dash.engagement.units.length > 0 && (
@@ -477,15 +477,9 @@ export default function IncidentDashboardPage() {
                       return (
                         <li key={a.id} className={ROW}>
                           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                            {lireAbris ? (
-                              <Link href={`${HREF.shelters}?abri=${encodeURIComponent(a.id)}`} dir="auto" className="min-w-0 truncate text-sm font-medium text-fg underline-offset-2 hover:underline">
-                                {a.nom} <span className="font-normal text-fg-3">· {a.ville}</span>
-                              </Link>
-                            ) : (
-                              <span dir="auto" className="min-w-0 truncate text-sm font-medium text-fg">
-                                {a.nom} <span className="font-normal text-fg-3">· {a.ville}</span>
-                              </span>
-                            )}
+                            <ScreenLink text="min-w-0 truncate text-sm font-medium text-fg" href={`${HREF.shelters}?abri=${encodeURIComponent(a.id)}`} dir="auto" className="min-w-0 truncate text-sm font-medium text-fg underline-offset-2 hover:underline">
+                              {a.nom} <span className="font-normal text-fg-3">· {a.ville}</span>
+                            </ScreenLink>
                             {mark(shelterSide(a.id))}
                             <span className="ms-auto shrink-0 text-xs tabular-nums text-fg-2">{tpl(d.shelter_line, { occ: n(a.occupants), cap: n(a.capacity) })}</span>
                           </div>

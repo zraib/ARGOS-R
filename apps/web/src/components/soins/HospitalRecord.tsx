@@ -18,7 +18,6 @@
 // ============================================================================
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -51,6 +50,7 @@ import { HOSPITAL_KIND_ICONS, LOAD_SIGNAL } from "@/components/soins/hospinetCon
 import { sideOfHospital } from "@/lib/sides";
 import { useResponsibility } from "@/lib/responsibility";
 import { useCan } from "@/lib/usePermissions";
+import { ScreenLink } from "@/components/ui/ScreenLink";
 
 export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital; onBack?: () => void }) {
   const t = useDict();
@@ -158,9 +158,9 @@ export function HospitalRecord({ hospital: hosp, onBack }: { hospital: Hospital;
           <Icon path={NAV_ICONS.morgue} size={15} className="text-fg-3" />
           {m.morgue.hosp_block}
         </h3>
-        <Link href={HREF.morgue} className="cible-tactile inline-flex items-center text-xs font-medium text-accent hover:underline">
+        <ScreenLink href={HREF.morgue} className="cible-tactile inline-flex items-center text-xs font-medium text-accent hover:underline">
           {m.morgue.open_service}
-        </Link>
+        </ScreenLink>
       </div>
       <ul className="flex flex-col gap-1 text-[13px] text-fg-2">
         {morguesRattachees.length > 0 ? (

@@ -30,7 +30,7 @@ import { incidentHref } from "@/lib/nav";
 import { unitsOn } from "@/lib/engagements";
 
 /** Modale de détails enrichie (bilan humain, moyens, personnel, véhicules, sous-incidents + IA évolution). */
-export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub, onVictims }: { incident: Incident; onClose: () => void; onMap: (id: string) => void; onEdit?: (inc: Incident) => void; onSub: (inc: Incident, sub?: SubIncident) => void; onVictims?: (inc: Incident) => void }) {
+export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub, onVictims }: { incident: Incident; onClose: () => void; /** Absent : la carte n'est pas ouverte à ce compte. */ onMap?: (id: string) => void; onEdit?: (inc: Incident) => void; onSub: (inc: Incident, sub?: SubIncident) => void; onVictims?: (inc: Incident) => void }) {
   const t = useDict();
   const m = useModules();
   const dt = m.operations.detail;
@@ -124,7 +124,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub,
       actions={
         <>
           <RecordAction tone="main" icon={NAV_ICONS.dashboard} label={t.idash_open} href={incidentHref(incident.id)} />
-          <RecordAction icon={UI_ICONS.map} label={t.to_map} onClick={() => onMap(incident.id)} />
+          {onMap && <RecordAction icon={UI_ICONS.map} label={t.to_map} onClick={() => onMap(incident.id)} />}
           {onVictims && <TollButton className={recordActionClass()} onClick={() => onVictims(incident)} />}
           {onEdit && <RecordAction icon={UI_ICONS.edit} label={t.act_edit} onClick={() => onEdit(incident)} />}
         </>
@@ -174,7 +174,7 @@ export function DetailsModal({ incident: initial, onClose, onMap, onEdit, onSub,
               {t.nrbc_title}
               <Pill tone="gray" label={tpl(dt.nrbc_family, { code: incident.nrbc.family, name: nrbcFamilyLabel(incident.nrbc.family, t) })} />
             </h3>
-            {incident.nrbc.family === "C" && (
+            {incident.nrbc.family === "C" && onMap && (
               <button
                 type="button"
                 className={second}

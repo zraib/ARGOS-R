@@ -25,6 +25,7 @@ import { fmtUTC, magClass, MAG_SCALE, quakesLast24h } from "@/app/anticipation/_
 import { pointInMorocco } from "@/lib/map/morocco";
 import type { SeismicEvent } from "@/lib/types";
 import { HREF } from "@/lib/nav";
+import { useOpens } from "@/lib/useNavContext";
 
 /**
  * Champ libellé / valeur d'une zone de détail (dépliée).
@@ -56,6 +57,7 @@ export default function SeismologiePage() {
   const a = useModules().anticipation;
   const fmt = useFormat();
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const quakes = useArgos((s) => s.quakes);
   const feed = useArgos((s) => s.quakesFeed);
   const quakesOn = useArgos((s) => s.quakesOn);
@@ -205,13 +207,15 @@ export default function SeismologiePage() {
                       <td className={`${TD} whitespace-nowrap font-mono text-xs tabular-nums text-fg-2`}><bdi>{fmtUTC(q.time)}</bdi></td>
                       <td className={TD}>
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            className="btn-discret min-h-[32px] whitespace-nowrap px-2.5 py-1 text-xs max-lg:min-h-[44px]"
-                            onClick={(e) => { e.stopPropagation(); seeOnMap(q); }}
-                          >
-                            <Icon path={UI_ICONS.map} size={13} /> {f.seis_on_map}
-                          </button>
+                          {mapOpen && (
+                            <button
+                              type="button"
+                              className="btn-discret min-h-[32px] whitespace-nowrap px-2.5 py-1 text-xs max-lg:min-h-[44px]"
+                              onClick={(e) => { e.stopPropagation(); seeOnMap(q); }}
+                            >
+                              <Icon path={UI_ICONS.map} size={13} /> {f.seis_on_map}
+                            </button>
+                          )}
                           <button
                             type="button"
                             aria-expanded={open}
@@ -271,9 +275,11 @@ export default function SeismologiePage() {
                         <Detail label={f.seis_col_time} value={fmtUTC(q.time)} mono />
                         {open && details(q)}
                       </dl>
-                      <button type="button" className="btn-discret min-h-[44px] border border-line text-sm" onClick={() => seeOnMap(q)}>
-                        <Icon path={UI_ICONS.map} size={14} /> {f.seis_on_map}
-                      </button>
+                      {mapOpen && (
+                        <button type="button" className="btn-discret min-h-[44px] border border-line text-sm" onClick={() => seeOnMap(q)}>
+                          <Icon path={UI_ICONS.map} size={14} /> {f.seis_on_map}
+                        </button>
+                      )}
                     </div>
                   </li>
                 );

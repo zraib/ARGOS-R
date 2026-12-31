@@ -27,6 +27,7 @@ import { playGlobalAlert, playNationalAlert } from "@/lib/sound";
 import { HREF } from "@/lib/nav";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
+import { useOpens } from "@/lib/useNavContext";
 
 const POLL_MS = 60_000; // 1 min
 
@@ -36,6 +37,7 @@ export function QuakeAlert() {
   const a = useModules().anticipation;
   const fmt = useFormat();
   const router = useRouter();
+  const mapOpen = useOpens()(HREF.map);
   const quakesOn = useArgos((s) => s.quakesOn);
   const loadQuakes = useArgos((s) => s.loadQuakes);
   const seisConfig = useArgos((s) => s.seisConfig);
@@ -162,9 +164,11 @@ export function QuakeAlert() {
 
           {/* Les deux actions passent à la ligne plutôt que de déborder. */}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primaire min-h-[44px] flex-1 text-[13px] sm:min-h-[36px] sm:flex-none" onClick={view}>
-              <Icon path={UI_ICONS.map} size={15} /> {f.alert_view}
-            </button>
+            {mapOpen && (
+              <button type="button" className="btn-primaire min-h-[44px] flex-1 text-[13px] sm:min-h-[36px] sm:flex-none" onClick={view}>
+                <Icon path={UI_ICONS.map} size={15} /> {f.alert_view}
+              </button>
+            )}
             <button type="button" className="btn-discret min-h-[44px] text-[13px] sm:min-h-[36px]" onClick={dismiss}>
               {f.alert_dismiss}
             </button>
