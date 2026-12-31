@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useAssigner } from "@/lib/useAssigner";
 import { useArgos, useModules, useDict, type Engagement } from "@/lib/store";
 import { closedNeeds, lastReopen, outcomeOf, queueOf, type QueueItem } from "@/lib/data/dispatch";
-import { recommend, needFromIncident, capsFor, DEFAULT_WEIGHTS, type Need, type Suggestion, type Weights } from "@/lib/reco";
+import { recommend, needFromIncident, capsForNeed, requiredCapsOf, DEFAULT_WEIGHTS, type Need, type Suggestion, type Weights } from "@/lib/reco";
 import { SideMark } from "@/components/console";
 import { Icon } from "@/components/ui/Icon";
 import { Badge } from "@/components/ui/Badge";
@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { dispoBadge, dispoLabel, sevBadge } from "@/lib/helpers";
 import { unitCounts } from "@/lib/units";
 import { isActiveIncident } from "@/lib/derive";
-import { commitmentsOf, pendingImpediment, saidOf, unitsOn, type Commitment } from "@/lib/engagements";
+import { commitmentsOf, pendingImpediment, saidOf, onSiteOf, unitsOn, type Commitment } from "@/lib/engagements";
 import { incidentHref } from "@/lib/nav";
 import { mayTakeFrom } from "@/lib/command";
 import { groupByAssigner, isRequested, sideOfRole, sideOfUnit } from "@/lib/sides";
@@ -214,7 +214,7 @@ function RepartitionDesk() {
       return inc ? needFromIncident(inc) : null;
     }
     const q = queue.find((x) => x.id === sel.id);
-    return q ? { target: q.target, type: q.type, label: q.label } : null;
+    return q ? { target: q.target, type: q.type, label: q.label, caps: capsForNeed(q.kind, q.type) } : null;
   }, [sel, incidents, queue]);
 
   const selectedIncidentId = !sel ? "" : sel.kind === "incident" ? sel.id : sel.incidentId;
@@ -224,19 +224,28 @@ function RepartitionDesk() {
   const mayEngage = (u: { corps?: string; region?: string }) => engageAllowed && assigns(u);
 
   // Un besoin ne se sert qu'avec les unités du côté à qui il s'adresse.
-  const candidates = useMemo(() => (selNeed ? units.filter((u) => sideOfUnit(u) === selNeed.to) : units), [selNeed, units]);
+  const candidates = useMemo(
+    () =>
+      units
+        .filter((u) => !selNeed || sideOfUnit(u) === selNeed.to)
+        .map((u) => {
+          const from = incidents.find((i) => i.id === onSiteOf(u.id, engagements));
+          return from ? { ...u, ll: from.ll } : u;
+        }),
+    [selNeed, units, incidents, engagements],
+  );
   const suggestions = useMemo(
     () => (need ? recommend(need, candidates, { engagedUnitIds: engagedIds, weights }) : []),
     [need, candidates, engagedIds, weights],
   );
-  // Pour un incident, la recommandation cherche un RENFORT : une unité qui y sert déjà n'en est pas un.
+  // La recommandation cherche un RENFORT : une unité qui sert déjà l'opération n'en est pas un, une tâche lui suffit.
   const already = useMemo(() => {
-    const inc = sel?.kind === "incident" ? incidents.find((i) => i.id === sel.id) : undefined;
+    const inc = incidents.find((i) => i.id === selectedIncidentId);
     return new Set(inc ? unitsOn(inc, engagements) : []);
-  }, [sel, incidents, engagements]);
+  }, [selectedIncidentId, incidents, engagements]);
   // Classées selon qui les affecte, celles qui servent déjà ici à la fin : la meilleure option ouvre la liste.
   const groups = useMemo(() => groupByAssigner(suggestions, { role, holds: mayAssign, assigns }, already), [suggestions, role, mayAssign, assigns, already]);
-  const best = groups.flatMap((g) => g.list).find((s) => !s.excluded && !already.has(s.unit.id));
+  const best = groups.flatMap((g) => g.list).find((s) => !s.excluded && s.capMatched > 0 && !already.has(s.unit.id));
   /** Pourquoi ce compte n'engage pas cette unité : elle relève de l'autre côté, ou d'une autre région. */
   const notMine = (u: { corps?: string; region?: string }) => {
     if (!mayAssign || assigns(u)) return null;
@@ -291,6 +300,11 @@ function RepartitionDesk() {
 
   const engagementFor = (unitId: string) => engagements.find((e) => e.unitId === unitId);
   const commitmentFor = (unitId: string) => commitments.find((x) => x.unitId === unitId);
+  /** D'où part cette unité : l'opération où elle est arrivée, sinon sa garnison. */
+  const whereabouts = (u: { id: string; ville: string }) => {
+    const from = onSiteOf(u.id, engagements);
+    return from ? tpl(c.on_incident, { ids: from }) : u.ville;
+  };
   /** Où sert déjà cette unité, hors de l'incident choisi : la prendre l'en retire. */
   const elsewhere = (unitId: string) => (commitmentFor(unitId)?.incidentIds ?? []).filter((id) => id !== selectedIncidentId);
   // Une unité tenue par un ordre change d'incident si ce compte tranche sur lui : le serveur le dit.
@@ -300,7 +314,7 @@ function RepartitionDesk() {
   };
   // Nommée ailleurs par une fiche, sans ordre : le serveur demande qui dispose d'elle là-bas.
   const movable = (unitId: string) => elsewhere(unitId).every((id) => mayTakeFrom(role, incidents.find((i) => i.id === id)));
-  const requiredCaps = need ? capsFor(need.type) : [];
+  const requiredCaps = need ? requiredCapsOf(need) : [];
   const movingCount = movements.filter((x) => x.status === "en_route").length;
   const openMoves = movements.filter((x) => x.status === "en_route" || x.status === "planned").length;
   // Une unité que ce compte ne voit pas n'a pas de nom ici : on dit seulement qu'elle est militaire.
@@ -539,7 +553,7 @@ function RepartitionDesk() {
                         <Badge {...dispoBadge(best.unit.dispo, t)} />
                         {bestCommitment && commitmentPill(bestCommitment)}
                       </div>
-                      <p dir="auto" className="mt-0.5 text-[13px] text-fg-2 [text-align:match-parent]">{best.unit.ville}</p>
+                      <p dir="auto" className="mt-0.5 text-[13px] text-fg-2 [text-align:match-parent]">{whereabouts(best.unit)}</p>
                       {/* L'explication en clair : pourquoi cette unité, avant les jauges. */}
                       <p className="mt-2 max-w-prose text-[13px] leading-relaxed text-fg-2">
                         {tpl(c.reco_why, { eta: duree(best.etaMin), m: f.n(best.capMatched), r: f.n(best.capRequired), p: f.pct(best.unit.readiness) })}
@@ -584,10 +598,10 @@ function RepartitionDesk() {
 
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
                     <p className="min-w-0 flex-1 basis-56 text-xs text-fg-3">{!mayAssign ? m.moyens.assign.both : selNeed && !selNeed.canServe ? tpl(c.elsewhere, { at: d.at[selNeed.level] }) : (notMine(best.unit) ?? (isRequested(best.unit) ? m.moyens.request.ask_note : m.dispatch.reco_hint))}</p>
-                    {!bestEngagement && mayEngage(best.unit) && movable(best.unit.id) && (
+                    {(bestEngagement ? mayTake(best) : mayEngage(best.unit) && movable(best.unit.id)) && (
                       <button className="btn-primaire w-full text-sm sm:w-auto" onClick={() => openConfirm(best, "reco")}>
                         <Icon path={UI_ICONS.check} size={15} strokeWidth={2.4} />
-                        {isRequested(best.unit) ? tpl(m.moyens.request.ask_named, { nom: best.unit.nom }) : c.apply_reco}
+                        {bestEngagement ? m.ordres.take : isRequested(best.unit) ? tpl(m.moyens.request.ask_named, { nom: best.unit.nom }) : c.apply_reco}
                       </button>
                     )}
                   </div>
@@ -666,12 +680,15 @@ function RepartitionDesk() {
                       <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-line/60 bg-surface-2 px-4 py-2 text-xs font-semibold text-fg-2">
                         {c.group[g.key]}
                         <span className="font-normal tabular-nums text-fg-3">{f.n(g.list.length)}</span>
+                        {g.key === "serving" && <span className="font-normal text-fg-3">{c.serving_hint}</span>}
                       </h3>
                     )}
                     <ol>
                       {g.list.map((s, i) => {
                         const eng = engagementFor(s.unit.id);
                         const commitment = commitmentFor(s.unit.id);
+                        // Déjà là : ni trajet ni note, elle n'est pas à envoyer.
+                        const rated = !s.excluded && g.key !== "serving";
                         // Une seule commande par ligne, rendue seulement si elle existe :
                         // engager une unité libre, relever celle qu'on a engagée soi-même.
                         const action = eng ? (
@@ -710,12 +727,12 @@ function RepartitionDesk() {
                                 {commitment && commitmentPill(commitment)}
                               </div>
                               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
-                                <span dir="auto">{s.unit.ville}</span>
+                                <span dir="auto">{whereabouts(s.unit)}</span>
                                 <SideMark side={sideOfUnit(s.unit)} />
                                 <Badge {...dispoBadge(s.unit.dispo, t)} />
                                 {/* Les colonnes ETA et correspondance n'existent pas sous
                                     `sm`/`md` : on replie leur valeur ici pour ne rien perdre. */}
-                                {!s.excluded && (
+                                {rated && (
                                   <>
                                     <span className="tabular-nums sm:hidden">{labelValue(t, m.dispatch.eta, duree(s.etaMin))}</span>
                                     <span className="tabular-nums md:hidden">{labelValue(t, m.dispatch.match, ratio(s.capMatched, s.capRequired))}</span>
@@ -724,7 +741,7 @@ function RepartitionDesk() {
                                 {s.exclusion && <Pill tone="gray" label={`${m.dispatch.excluded} · ${s.exclusion === "undeclared" ? c.caps_undeclared : tpl(c.cap_required, { cap: c.caps[s.exclusion] })}`} />}
                               </div>
                             </div>
-                            {!s.excluded && (
+                            {rated && (
                               <>
                                 <div className="hidden w-24 shrink-0 text-center sm:block">
                                   <div className="whitespace-nowrap text-sm font-semibold tabular-nums text-fg">{duree(s.etaMin)}</div>

@@ -53,7 +53,7 @@ export function DeleteIncidentModal({ incident, onCancel, onConfirm }: DeleteInc
       <ComposerStep index={1} title={t.del_warning} done>
         <ul className="list-disc space-y-1 ps-4 text-[13px] leading-snug text-fg-2">
           <li>{t.del_casc_sub}</li>
-          <li>{t.del_casc_loops}</li>
+          <li>{t.del_casc_orders}</li>
           <li>{t.del_casc_posts}</li>
           <li>{t.del_casc_channel}</li>
         </ul>

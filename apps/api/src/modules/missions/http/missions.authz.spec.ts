@@ -188,7 +188,7 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     for (const [m, role] of [["m.kettani", "pct_chef"], ["d.rami", "far_planification"], ["w.marrakech", "wali"], ["o.chraibi", "pco_operations"], ["s.guerraoui", "interieur"]]) {
       expect([role, (await emettre(m, role, corps("order", "U4"))).status]).toEqual([role, 403]);
     }
-    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U5"], ["b.haddad", "far_operations", "U6"], ["a.berrami", "coia", "U9"], ["r.idrissi", "strategic", "U3"], ["o.chraibi", "pco_operations", "U15"]]) {
+    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U5"], ["b.haddad", "far_operations", "U6"], ["a.berrami", "coia", "U9"], ["r.idrissi", "strategic", "U4"], ["o.chraibi", "pco_operations", "U15"]]) {
       expect([role, (await emettre(m, role, corps("order", unite))).status]).toEqual([role, 201]);
     }
   });
@@ -257,12 +257,13 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     expect((await emettre("a.berrami", "coia", { ...corps("order", "U2"), from: { role: "superadmin", userId: "m.zraib" } })).status).toBe(400);
   });
 
-  it("chacun lit les boucles des incidents qu'il voit, et les siennes : le PC FAR celles de son opération", async () => {
+  it("chacun lit les ordres des incidents qu'il voit, et les siennes : le PC FAR celles de son opération", async () => {
     const ailleurs = await issueOrderToU2(await devToken("a.berrami", "coia"));
     const far = await devToken("t.mansouri", "far_chef");
     const vues = (await base().get("/api/missions").set("Authorization", `Bearer ${far}`).expect(200)).body.missions as { incidentId: string }[];
     expect(vues.length).toBeGreaterThan(0);
-    expect(vues.every((m) => m.incidentId === "INC-2616")).toBe(true);
+    // Le même PC FAR conduit le séisme et les crues ; les autres opérations lui échappent.
+    expect(vues.filter((m) => !["INC-2616", "INC-2617"].includes(m.incidentId))).toEqual([]);
     await base().get(`/api/missions/${ailleurs}`).set("Authorization", `Bearer ${far}`).expect(404);
     // Hors de portée, l'incident est « inconnu » : on n'y émet rien.
     expect((await emettre("t.mansouri", "far_chef", corps("order", "U5", "INC-2613"))).status).toBe(404);

@@ -42,6 +42,7 @@ export const CONDUITE_AR: ConduiteDict = {
     caps_undeclared: "القدرات غير مصرَّح بها",
     ranked_hint: "مرتَّبة حسب الاحتياج المحدَّد وحسب من يخصصها",
     group: { mine: "الوحدات التي تخصصها أنت", region: "وحدات عسكرية من جهة أخرى", military: "الوحدات العسكرية", civil: "الوحدات المدنية", serving: "موجودة في هذه العملية" },
+    serving_hint: "تكفي مهمة، دون أمر جديد",
     rank: "المرتبة {n}",
     weights_toggle: "ضبط أولويات الترتيب",
     st_issued: "قيد الانتظار",

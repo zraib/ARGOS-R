@@ -5,12 +5,12 @@
 // l'abstraction définie par le métier, jamais l'inverse. Le service ne connaît
 // pas ce fichier et ne l'importe nulle part.
 //
-// Aucun jeu de démonstration : une mission naît d'un geste réel (un
-// engagement, une demande, un transfert). En semer serait afficher des boucles
-// que personne n'a ouvertes.
+// Les ordres du jeu de démonstration viennent de `demo-orders.registrar.ts`
+// (ADR 0080) ; sans démonstration, ce qui en reste s'efface à la lecture.
 // ============================================================================
 
 import { Injectable } from "@nestjs/common";
+import { demoDataEnabled, noteDemoRemoval } from "@/common/demo-data";
 import { loadDevState, saveDevState } from "@/common/dev-store";
 import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { MissionSnapshot } from "@/modules/missions/domain/mission";
@@ -26,7 +26,14 @@ export class InMemoryMissionRepository implements MissionRepository {
     // Une boucle ouverte sous un ancien rôle suit la cellule qui le remplace
     // (ADR 0040) : sans cette reprise, plus personne ne pourrait la clore.
     const reprise = (party: MissionSnapshot["from"]) => ({ ...party, role: LEGACY_ROLE_MAP[party.role] ?? party.role });
-    this.missions = loadDevState<MissionSnapshot[]>("missions", []).map((m) => ({ ...m, from: reprise(m.from), to: reprise(m.to) }));
+    const stored = loadDevState<MissionSnapshot[]>("missions", []);
+    const kept = demoDataEnabled() ? stored : stored.filter((m) => m.seeded !== true);
+    this.missions = kept.map((m) => ({ ...m, from: reprise(m.from), to: reprise(m.to) }));
+    if (kept.length < stored.length) {
+      const removed = stored.length - kept.length;
+      noteDemoRemoval([`${removed} ordre${removed > 1 ? "s" : ""}`]);
+      this.persist();
+    }
   }
 
   async findById(id: string): Promise<MissionSnapshot | null> {

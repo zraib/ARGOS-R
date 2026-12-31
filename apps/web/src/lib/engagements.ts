@@ -56,6 +56,11 @@ export function engagementsFromMissions(missions: readonly Mission[]): Engagemen
   return [...parUnite.values()];
 }
 
+/** L'incident sur le lieu duquel l'unité est arrivée : elle part de là, plus de sa garnison. */
+export function onSiteOf(unitId: string, engagements: readonly Engagement[]): string | undefined {
+  return engagements.find((e) => e.unitId === unitId && e.mission?.milestones.some((x) => x.key === "on_site"))?.incidentId;
+}
+
 type Sheet = Pick<Incident, "id" | "responders" | "subIncidents">;
 
 /** Les unités que la fiche nomme, sous-incidents compris. */

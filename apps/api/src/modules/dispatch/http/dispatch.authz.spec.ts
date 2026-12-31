@@ -58,6 +58,9 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     await app.init();
     await base().post(`/api/incidents/${SEISME}/deployments`).set(await auth("superadmin", "m.zraib")).send({ matricule: "y.tazi" }).expect(201);
     far = await conduite();
+    // Les unités de la démonstration servent déjà le séisme : relevées, elles sont libres de servir un besoin.
+    const orders = (await base().get(`/api/missions?incidentId=${SEISME}&kind=order&openOnly=true`).set(far).expect(200)).body.missions as { id: string }[];
+    for (const m of orders) await base().post(`/api/missions/${m.id}/cancel`).set(far).send({ reason: "Relève" }).expect(201);
   });
 
   afterAll(async () => {

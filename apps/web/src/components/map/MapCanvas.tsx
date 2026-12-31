@@ -80,7 +80,7 @@ import type { MorgueSite } from "@/lib/types";
  *
  * Ce composant tient la carte, ses contrôles et la boucle d'animation ; chaque
  * COUCHE vit dans `components/map/layers/` (marqueurs, aéronefs, séismes,
- * boucles opérationnelles, mesure, panache NRBC, météo) sous forme de fonctions
+ * ordres en cours, mesure, panache NRBC, météo) sous forme de fonctions
  * impératives qui reçoivent la carte et leur objet d'état — testables et
  * lisibles une par une. Les calculs purs sont dans `lib/map/canvas/`.
  *
@@ -185,9 +185,8 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const mapCenterRequest = useArgos((s) => s.mapCenterRequest);
   const setMapCenter = useArgos((s) => s.setMapCenter);
   const quakeSelected = useArgos((s) => s.quakeSelected);
-  // Boucles opérationnelles (ADR 0007, P1-c) : liens unité → incident.
-  const missionInbox = useArgos((s) => s.missionInbox);
-  const missionOutbox = useArgos((s) => s.missionOutbox);
+  // Ordres en cours (ADR 0007, P1-c) : liens unité → incident.
+  const engagements = useArgos((s) => s.engagements);
   // Panache NRBC (ADR 0005) : données + style de combinaison des référentiels.
   const plumeData = useArgos((s) => s.plumeData);
   const plumeModels = useArgos((s) => s.plumeModels);
@@ -765,10 +764,10 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     if (map && readyRef.current) syncQuakes(map, quakes, quakesOn);
   }, [quakes, quakesOn]);
 
-  // --- boucles opérationnelles : redessinées à chaque évolution ---
+  // --- ordres en cours : redessinés à chaque évolution ---
   useEffect(() => {
     if (readyRef.current) applyMissions(mapRef.current);
-  }, [missionInbox, missionOutbox, incidents, layers]);
+  }, [engagements, incidents, layers]);
 
   // --- LECTURE ANIMÉE du panache (lot V1) ---
   useEffect(() => {

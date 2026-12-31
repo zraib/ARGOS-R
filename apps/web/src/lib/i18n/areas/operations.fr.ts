@@ -129,7 +129,7 @@ export const OPERATIONS_FR = {
     back_mosaic: "Mosaïque des incidents",
     missing: "Cette opération est introuvable : elle n'existe pas, a été supprimée, ou se trouve hors de votre périmètre.",
     open_map: "Voir sur la carte",
-    loops_open: "{n} en cours",
+    orders_open: "{n} en cours",
     vehicles: "Ambulances : {amb} · Hélicoptères : {heli}",
     means_none_read: "Aucun moyen engagé sur cette opération.",
     means_none: "Aucun moyen engagé sur cette opération. Engagez des unités depuis « {screen} ».",

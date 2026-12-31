@@ -145,7 +145,7 @@ export interface LayerState {
   field: boolean;
   /** Aéronefs inscrits au suivi (bombardiers d'eau, hélicoptères…). */
   aircraft: boolean;
-  /** Boucles opérationnelles : liens unité → incident des ordres en cours. */
+  /** Ordres en cours : liens unité → incident des ordres en cours. */
   missions: boolean;
   /** Le registre des abris (Abris), chacun à sa position. */
   shelters: boolean;

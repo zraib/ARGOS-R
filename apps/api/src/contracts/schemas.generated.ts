@@ -9074,6 +9074,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "updatedAt": {
         "type": "string"
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur."
       }
     },
     "required": [
@@ -9182,6 +9186,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "updatedAt": {
         "type": "string"
+      },
+      "seeded": {
+        "type": "boolean",
+        "description": "Fait partie du jeu de démonstration ; tombe au premier geste d'un opérateur."
       }
     },
     "required": [

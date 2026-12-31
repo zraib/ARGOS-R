@@ -177,7 +177,7 @@ export const PHRASES: readonly { re: RegExp; said: readonly [en: string, ar: str
   { re: /^(\d+) personnes? hébergées?$/, said: ["people housed: {0}", "أشخاص مأويون: {0}"] },
   { re: /^(\d+) corps au registre$/, said: ["bodies in the register: {0}", "جثامين في السجل: {0}"] },
   { re: /^comptes? responsables? \((.+)\) à réaffecter$/, said: ["accounts in charge ({0}) to be reassigned", "حسابات مسؤولة ({0}) يجب إعادة إسنادها"] },
-  { re: /^(\d+) boucles? ouvertes? \(ordre, demande ou transfert\) à clore$/, said: ["open orders, requests or transfers to close: {0}", "أوامر أو طلبات أو تنقيلات مفتوحة يجب إغلاقها: {0}"] },
+  { re: /^(\d+) ordres? ou demandes? à clore$/, said: ["orders or requests to close: {0}", "أوامر أو طلبات يجب إغلاقها: {0}"] },
   { re: /^(\d+) personnes? à muter ou retirer$/, said: ["people to move or remove: {0}", "أشخاص يجب نقلهم أو سحبهم: {0}"] },
   { re: /^(\d+) véhicules? à muter ou retirer$/, said: ["vehicles to move or remove: {0}", "مركبات يجب نقلها أو سحبها: {0}"] },
   { re: /^(\d+) personnes? et (\d+) véhicules? à muter ou retirer$/, said: ["people ({0}) and vehicles ({1}) to move or remove", "أشخاص ({0}) ومركبات ({1}) يجب نقلهم أو سحبهم"] },
