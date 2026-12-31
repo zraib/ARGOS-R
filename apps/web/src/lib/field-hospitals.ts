@@ -10,6 +10,7 @@
 import type { components } from "@/lib/api-client/openapi";
 import type { FieldHospitalChangeBody, NewFieldHospitalBody } from "@/lib/api-client";
 import { leadPatch, type LeadChoice } from "@/lib/leads";
+import { incidentPatch } from "@/lib/shelter-incident";
 
 type Schemas = components["schemas"];
 export type FieldBoardView = Schemas["FieldBoardView"];
@@ -72,6 +73,8 @@ export interface FieldDraft {
   specialties: CareSpecialty[];
   /** Le directeur désigné, un compte de la plateforme (ADR 0035). */
   lead: LeadChoice | null;
+  /** L'opération servie (ADR 0049) ; vide pour aucune. */
+  incidentId: string;
 }
 
 /** La saisie de départ : la fiche, ou un déploiement au réseau et à la position de l'établissement. */
@@ -88,6 +91,7 @@ export function fieldDraftOf(board: Pick<FieldBoardView, "defaultKind" | "defaul
     note: h?.note ?? "",
     specialties: [...(h?.specialties ?? [])],
     lead: h?.lead ? { matricule: h.lead.matricule, nom: h.lead.nom, ...(h.lead.grade ? { grade: h.lead.grade } : {}) } : null,
+    incidentId: h?.incidentId ?? "",
   };
 }
 
@@ -126,6 +130,7 @@ export function newFieldBody(d: FieldDraft): NewFieldHospitalBody {
   if (note) body.note = note;
   if (d.specialties.length) body.specialties = CARE_SPECIALTIES.filter((x) => d.specialties.includes(x));
   if (d.lead) body.lead = d.lead.matricule;
+  if (d.incidentId) body.incidentId = d.incidentId;
   return body;
 }
 
@@ -149,6 +154,9 @@ export function fieldChangeBody(h: FieldHospitalView, d: FieldDraft): FieldHospi
   if (specialties.join() !== (h.specialties ?? []).join()) body.specialties = specialties;
   const lead = leadPatch(h.lead, d.lead);
   if (lead !== undefined) body.lead = lead;
+  // Une opération tue ne se lit pas, donc ne se change pas d'ici.
+  const serves = h.incidentElsewhere ? undefined : incidentPatch(h.incidentId, d.incidentId);
+  if (serves !== undefined) body.incidentId = serves;
   return Object.keys(body).length > 0 ? body : null;
 }
 

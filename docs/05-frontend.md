@@ -172,7 +172,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/anticipation/orsec` | tableau ORSEC : bilan et moyens du poste ; déclenchement du plan, organigramme, permanence et main courante tenus par le serveur (ADR 0018) |
 | `/anticipation/plans` | registre des plans tenu par le serveur : inscription, cycle de vie, version en vigueur figée, déclenchement et levée inscrits dans la main courante ORSEC, historique de chaque plan (ADR 0020) |
 | **Capacité** | |
-| `/capacite` | tableau de bord de la section : chaîne de prise en charge, occupation dans le temps, points à traiter, ce que tient chaque registre, carte, capacité libre par région, qui est parti où (ADR 0037) |
+| `/capacite` | tableau de bord de la section : chaîne de prise en charge du réseau, ou celle d'une opération en vue éclatée (`?incident=`, ADR 0049), occupation dans le temps, points à traiter, ce que tient chaque registre, carte, capacité libre par région, qui est parti où (ADR 0037) |
 | `/capacite/unites` | unités : cartes + détail ; liste nominative et parc de véhicules tenus par le serveur (inscrire, modifier, muter, historique), volets selon les droits de lecture |
 | `/capacite/personnel` | personnel de la station : tableau de bord (équipes à former, disponibilité, fatigue, compétences rares), recherche (`?vue=search`), engagements, comptes de la plateforme |
 | `/capacite/opsnet` | unités d'intervention : tableau de bord (préparation, aptitudes par corps, implantation), réseau par corps (`?vue=reseau`), engagements ; fiche `?unite=…` |
@@ -186,7 +186,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | **Opérations** | |
 | `/operations` | mosaïque des incidents en cours |
 | `/operations/incidents` | registre : liste, recherche, sous-incidents, édition, archivage |
-| `/operations/incidents/[id]` | tableau de bord d'une opération |
+| `/operations/incidents/[id]` | tableau de bord d'une opération, avec sa chaîne de prise en charge en vue éclatée (`components/care-chain/`, `GET /incidents/{id}/care-chain`, ADR 0049) |
 | `/operations/situation` | situation nationale, évolution |
 | `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, séismes, météo |
 | `/operations/repartition` | répartiteur : recommandations explicables ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, le régler, le transmettre au-dessus ou le refuser avec motif ; un besoin revient quand son ordre tombe), parcours et délai de chaque demande, besoins sortis de la file (ADR 0024, 0045) ; vue « Engagements » : les unités empêchées d'abord, à trancher, relever ou réaffecter (ADR 0046) ; vue « Mouvements » : les mouvements de transport tenus par le serveur, à suivre ou terminés, fiche de chaque mouvement (avancement, arrivée attendue, retard, position du moment et sa source, historique) et ses gestes (inscrire, départ, point de situation, arrivée, modifier, annuler avec motif) selon les droits (ADR 0028) |

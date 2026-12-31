@@ -216,7 +216,7 @@ export const CAPACITE_AR: CapaciteDict = {
     ev_changed: "تعديل: {fields}",
     ev_status: "الحالة: من {from} إلى {to}",
     by_at: "{name} · {when}",
-    fields: { nom: "الاسم", kind: "الشبكة", cap: "السعة", ll: "الموقع", note: "الملاحظة" },
+    fields: { nom: "الاسم", kind: "الشبكة", cap: "السعة", ll: "الموقع", note: "الملاحظة", specialties: "التخصصات", lead: "المدير", incidentId: "العملية المخدومة" },
     err_denied: "رُفض الإجراء: لا يملك هذا الحساب هذا الحق على هذه المؤسسة.",
     err_missing: "البطاقة غير موجودة: ربما تغيرت في مركز آخر. تُعاد قراءة القائمة.",
     err_conflict: "رفض الخادم الإجراء.",

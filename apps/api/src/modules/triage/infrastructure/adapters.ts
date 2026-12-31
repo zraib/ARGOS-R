@@ -59,7 +59,7 @@ export class StationBeds implements TriageBeds {
 
   field(id: string): FieldSite | undefined {
     const f = this.domain.findField(id);
-    return f && { id, nom: f.nom, ll: f.ll, parentId: f.hid, open: f.open, answers: this.answers("field_hospital", id) };
+    return f && { id, nom: f.nom, ll: f.ll, parentId: f.hid, open: f.open, ...(f.incidentId ? { incidentId: f.incidentId } : {}), answers: this.answers("field_hospital", id) };
   }
 
   setReserved(counts: ReadonlyMap<string, number>): void {

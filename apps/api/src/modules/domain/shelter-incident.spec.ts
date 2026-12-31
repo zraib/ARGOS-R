@@ -10,7 +10,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "@/app.module";
 import { DomainService } from "@/modules/domain/domain.service";
-import { shelterForReader } from "@/modules/domain/incident-reach";
+import { servingForReader } from "@/modules/domain/incident-reach";
 
 type ShelterRow = { id: string; nom: string; incidentId?: string; incidentElsewhere?: boolean; occupants: number };
 
@@ -130,8 +130,8 @@ describe("Abris rattachés à un incident (ADR 0036)", () => {
 
   it("taire l'incident ne touche pas la fiche elle-même", () => {
     const fiche = { id: "AB-99", incidentId: "INC-1" };
-    expect(shelterForReader(fiche, () => false)).toEqual({ id: "AB-99", incidentElsewhere: true });
-    expect(shelterForReader(fiche, () => true)).toBe(fiche);
+    expect(servingForReader(fiche, () => false)).toEqual({ id: "AB-99", incidentElsewhere: true });
+    expect(servingForReader(fiche, () => true)).toBe(fiche);
     expect(fiche).toEqual({ id: "AB-99", incidentId: "INC-1" });
   });
 });

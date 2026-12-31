@@ -58,6 +58,8 @@ export interface RealtimeSlice {
   rtNoticesSeen: string[];
   /** Qui écrit dans quel canal, à l'instant — un signal qui s'éteint seul. */
   rtTyping: Record<string, TypingSignal>;
+  /** Monte à chaque changement qui touche la chaîne de prise en charge : une vue ouverte se relit. */
+  careTurn: number;
   // --- temps réel (lot COMMS) ---
   /** Ouvre le flux. Idempotent : appelée à chaque montage de la coquille. */
   rtConnect: () => void;
@@ -75,6 +77,9 @@ export interface RealtimeSlice {
   rtSendTyping: (channelId: string) => void;
 }
 
+/** Les changements qui déplacent une victime, un lit, une unité, une place. */
+const CARE_EVENTS: ReadonlySet<string> = new Set(["domain", "triage", "missions", "fieldHospitals"]);
+
 export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice> = (set, get) => ({
   rtOnline: [],
   rtStatus: "closed",
@@ -83,6 +88,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
   rtNoticesSeen: [],
   rtTyping: {},
   rtActiveChannel: null,
+  careTurn: 0,
   // --- temps réel (lot COMMS) ------------------------------------------------
   rtConnect: () => {
     // Un seul flux par onglet : rappeler `rtConnect` ne doit pas en ouvrir un
@@ -165,6 +171,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (s.sounds.alerts) playNotificationTone();
           return;
         }
+        if (CARE_EVENTS.has(e.kind)) set((x) => ({ careTurn: x.careTurn + 1 }));
         if (e.kind === "forecasts") {
           // Le modèle a fini de recalculer les prévisions (ou y a renoncé) : on relit.
           void get().loadForecasts();

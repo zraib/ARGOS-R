@@ -26,6 +26,9 @@ export class FieldHospitalsRegistrar implements OnModuleInit {
     // Où il est, et comment il se nomme : sa région décide des incidents que son responsable voit.
     // Ses chiffres entrent dans ses comptes rendus, son nom et sa ville dans les listes de personnel et de véhicules.
     this.domain.registerFieldSource(() => this.field.facts());
+    // Celui qui sert une opération y a sa place : son responsable la voit, et une suppression ne laisse pas de lien mort (ADR 0049).
+    this.domain.registerServing((incidentId) => this.field.serving(incidentId));
+    this.domain.registerIncidentCascade(async (incidentId) => this.field.forgetIncident(incidentId));
     // Les directeurs désignés des hôpitaux de campagne (ADR 0035) : la fiche
     // et la carte les lisent dans « qui tient quoi », avec les autres.
     this.domain.registerLeadSource(() => this.field.leads().map((f) => ({ kind: "field_hospital" as const, entityId: f.id, lead: f.lead })));

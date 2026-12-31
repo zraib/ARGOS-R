@@ -31,12 +31,12 @@ export function incidentReach(user: AuthUser, domain: DomainService, visibility:
 }
 
 /**
- * Un abri tel qu'un lecteur le reçoit (ADR 0036) : rattaché à un incident
- * qu'il ne voit pas, l'identifiant de l'incident est tu et `incidentElsewhere`
+ * Un abri (ADR 0036) ou un hôpital de campagne (ADR 0049) tel qu'un lecteur le
+ * reçoit : rattaché à un incident qu'il ne voit pas, l'identifiant de l'incident est tu et `incidentElsewhere`
  * le dit. Rend la fiche telle quelle sinon.
  */
-export function shelterForReader<T extends { incidentId?: string; incidentElsewhere?: boolean }>(shelter: T, reach: (incidentId: string) => boolean): T {
-  if (!shelter.incidentId || reach(shelter.incidentId)) return shelter;
-  const { incidentId: _tu, ...rest } = shelter;
+export function servingForReader<T extends { incidentId?: string; incidentElsewhere?: boolean }>(entity: T, reach: (incidentId: string) => boolean): T {
+  if (!entity.incidentId || reach(entity.incidentId)) return entity;
+  const { incidentId: _tu, ...rest } = entity;
   return { ...rest, incidentElsewhere: true } as T;
 }

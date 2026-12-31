@@ -136,7 +136,7 @@ export const EVACUATION_EN: EvacuationDict = {
   open_file: "Open tag {tag}",
   entry_none: "No triage point at the entrance. Open one to record arrivals.",
 
-  field_kept: "Run by its manager, who reports its beds and occupancy. You can stand it down, reopen it or appoint its director.",
+  field_kept: "Run by its manager, who reports its beds and occupancy. You can stand it down, reopen it, change the operation it serves or appoint its director.",
 
   ev: {
     bed_asked: "Bed requested from {destination}",

@@ -74,6 +74,7 @@ import type { TrackedAircraft } from "@/modules/aviation/aircraft.types";
 import type { AircraftStates } from "@/modules/aviation/aviation.service";
 import type { PlumeView, Substance, SubstanceList } from "@/modules/nrbc/nrbc.types";
 import type { SubstanceLibrary } from "@/modules/nrbc/nrbc.service";
+import type { CareChainView } from "@/modules/incident-dashboard/care-chain";
 import type { IncidentDashboard } from "@/modules/incident-dashboard/incident-dashboard.service";
 import type {
   AssistantAnswer,
@@ -163,6 +164,7 @@ export interface ContractTypes {
   FieldRecordView: FieldRecordView;
   Incident: Incident;
   IncidentDashboard: IncidentDashboard;
+  CareChainView: CareChainView;
   IncidentDeleted: IncidentDeleted;
   IncidentPost: IncidentPost;
   IncidentTypeDef: IncidentTypeDef;

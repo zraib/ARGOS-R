@@ -69,6 +69,12 @@ export class NewFieldHospitalDto {
   @ArrayMaxSize(CARE_SPECIALTIES.length)
   @IsIn(CARE_SPECIALTIES as unknown as string[], { each: true })
   specialties?: CareSpecialty[];
+
+  @ApiPropertyOptional({ example: "INC-2616", maxLength: 40, description: "Opération servie (ADR 0049) : un incident en cours que le compte voit ; chaîne vide pour la retirer." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  incidentId?: string;
 }
 
 export class FieldHospitalChangeDto {
@@ -129,4 +135,10 @@ export class FieldHospitalChangeDto {
   @ArrayMaxSize(CARE_SPECIALTIES.length)
   @IsIn(CARE_SPECIALTIES as unknown as string[], { each: true })
   specialties?: CareSpecialty[];
+
+  @ApiPropertyOptional({ example: "INC-2616", maxLength: 40, description: "Opération servie (ADR 0049) : un incident en cours que le compte voit ; chaîne vide pour la retirer." })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  incidentId?: string;
 }

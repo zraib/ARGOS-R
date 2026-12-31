@@ -245,4 +245,26 @@ describe("Hôpitaux de campagne — droits, établissement et fiches via HTTP", 
     // L'Administration garde la main sur toutes les fiches.
     expect(await lit(await auth("admin"), tenu.id)).toMatchObject({ canEdit: true, field: { canKeep: true } });
   });
+
+  it("ADR 0049 : l'opération servie se choisit parmi celles que le compte voit, et se tait aux autres", async () => {
+    const admin = await auth("admin");
+    const logistique = await auth("far_logistique", "far.log");
+    const lit = async (qui: Record<string, string>, fid: string) => (await base().get(`/api/field-hospitals/${fid}/record`).set(qui).expect(200)).body as { field: Field & { incidentId?: string; incidentElsewhere?: boolean } };
+    const [fh] = (await network(admin)).filter((f) => f.kind === "mil_field");
+    const change = (qui: Record<string, string>, body: object, status = 200) => base().patch(`/api/field-hospitals/${fh.id}/record`).set(qui).send(body).expect(status);
+
+    await change(admin, { incidentId: "INC-9999" }, 404);
+    await change(admin, { incidentId: "" });
+    expect((await lit(admin, fh.id)).field).not.toHaveProperty("incidentId");
+    await change(admin, { incidentId: "INC-2616" });
+    expect((await lit(admin, fh.id)).field).toMatchObject({ incidentId: "INC-2616" });
+    expect((await base().get("/api/incidents/INC-2616/care-chain").set(admin).expect(200)).body.sites).toEqual(expect.arrayContaining([expect.objectContaining({ id: fh.id, named: true })]));
+
+    // Un PC FAR qui ne conduit pas cette opération sait que l'hôpital est pris, pas pour quoi ; il ne l'y rattache pas non plus.
+    for (const vu of [(await lit(logistique, fh.id)).field, (await network(logistique)).find((f) => f.id === fh.id)]) {
+      expect(vu).toMatchObject({ incidentElsewhere: true });
+      expect(vu).not.toHaveProperty("incidentId");
+    }
+    await change(logistique, { incidentId: "INC-2616" }, 404);
+  });
 });

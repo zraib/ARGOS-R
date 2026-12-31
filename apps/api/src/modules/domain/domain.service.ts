@@ -300,6 +300,8 @@ export interface FieldFacts {
   occ: number;
   /** Faux une fois replié. */
   open: boolean;
+  /** L'opération qu'il sert (ADR 0049). */
+  incidentId?: string;
 }
 
 /** Nature d'une entité qu'on peut retirer du réseau (ADR 0032). */

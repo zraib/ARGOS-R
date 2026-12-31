@@ -216,7 +216,7 @@ export const CAPACITE_EN: CapaciteDict = {
     ev_changed: "Changed: {fields}",
     ev_status: "Status: {from} → {to}",
     by_at: "{name} · {when}",
-    fields: { nom: "name", kind: "network", cap: "capacity", ll: "position", note: "note" },
+    fields: { nom: "name", kind: "network", cap: "capacity", ll: "position", note: "note", specialties: "specialties", lead: "director", incidentId: "operation served" },
     err_denied: "Refused: this account does not have this right on this facility.",
     err_missing: "Record not found: it may have changed on another workstation. The list is reloaded.",
     err_conflict: "Refused by the server.",

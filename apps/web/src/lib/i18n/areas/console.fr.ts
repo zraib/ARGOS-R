@@ -286,6 +286,10 @@ export const CONSOLE_FR = {
     rings: "Les cercles marquent 3 et 15 km autour de l'incident : un abri se monte hors de la zone touchée, sans trop s'en éloigner.",
     distance: "À {km} km de l'incident",
   },
+  field_op: {
+    none_option: "Aucune : hôpital hors opération",
+    hint: "L'hôpital figure dans la chaîne de prise en charge de cette opération, et les blessés triés à son entrée comptent pour elle.",
+  },
   needs: {
     legend: "Besoins connus",
     hint: "Cochez ce qui manque déjà ; précisez le reste en remarque.",

@@ -40,7 +40,7 @@ const bed = (kind: BedSite["kind"], id: string, answers: boolean): BedSite => ({
   kind, id, nom: `Nom ${id}`, ville: "", military: id !== "HC1", ll: [-8, 31], free: 1, icuFree: null, specialties: [], answers,
 });
 
-function setup(initial?: TriageState) {
+function setup(initial?: TriageState, serves: { incidentId?: string } = {}) {
   const store = new MemoryStore(initial);
   let events = 0;
   let clock = Date.parse("2026-12-15T10:00:00Z");
@@ -55,7 +55,7 @@ function setup(initial?: TriageState) {
     {
       sites: () => sites.map(free),
       site: (kind, id) => sites.filter((s) => s.kind === kind && s.id === id).map(free)[0],
-      field: (id) => (id === "FH-1" ? { id, nom: "Nom FH-1", ll: [-8, 31], parentId: "H2", open: true, answers: true } : undefined),
+      field: (id) => (id === "FH-1" ? { id, nom: "Nom FH-1", ll: [-8, 31], parentId: "H2", open: true, answers: true, ...serves } : undefined),
       setReserved: (counts) => void (beds.reserved = new Map(counts)),
       shift: (kind, id, delta) => void beds.shifts.push(`${kind}:${id}${delta > 0 ? "+" : ""}${delta}`),
     },
@@ -206,6 +206,20 @@ describe("TriageService", () => {
     service.askBed("TV-1", { kind: "hospital", id: "HC1" }, CHEF_HMC);
     service.move("TV-1", "depart", CHEF_HMC);
     expect(beds.shifts).toEqual(["field_hospital:FH-1+1", "field_hospital:FH-1-1"]);
+  });
+
+  it("l'entrée d'un hôpital de campagne trie pour l'opération qu'il sert, et garde celle du jour de son ouverture", () => {
+    const serves: { incidentId?: string } = {};
+    const { service } = setup(undefined, serves);
+    // Ouverte avant que l'hôpital ait une opération : elle prend celle qu'on lui donne.
+    service.openPoint({ name: "Entrée" }, CHEF_HMC);
+    service.record({ tag: "T-1", color: "red", pointId: "TP-1" }, CHEF_HMC);
+    expect(service.ofIncident("INC-1", OPS).victims).toEqual([]);
+    serves.incidentId = "INC-1";
+    expect(service.ofIncident("INC-1", OPS).victims.map((v) => v.id)).toEqual(["TV-1"]);
+    service.openPoint({ name: "Entrée est" }, CHEF_HMC);
+    serves.incidentId = "INC-2";
+    expect(service.ofIncident("INC-1", OPS).points.map((p) => p.id)).toEqual(["TP-2"]);
   });
 
   it("chaque opération a son tri : hors de portée, un point et ses fiches n'existent pas", () => {

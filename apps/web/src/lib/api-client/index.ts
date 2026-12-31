@@ -274,6 +274,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     /** Tableau de bord d'UNE opération (V-3) — gardé par la portée, pas seulement par le rôle. */
     getIncidentDashboard: (id: string) =>
       client.GET("/api/incidents/{id}/dashboard", { params: { path: { id } } }),
+    /** La chaîne de prise en charge d'UNE opération, éclatée en ses pièces (ADR 0049). */
+    getCareChain: (id: string) => client.GET("/api/incidents/{id}/care-chain", { params: { path: { id } } }),
     getDeployablePosts: () => client.GET("/api/deployable-posts"),
 
     // --- bibliothèque de substances dangereuses (N-3) ---

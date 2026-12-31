@@ -33,7 +33,7 @@ import type { ForecastsService } from "@/modules/assistant/application/forecasts
 import type { CopilotData } from "@/modules/assistant/copilot";
 import type { CopilotDataSource, CopilotViewer } from "@/modules/assistant/ports/copilot-data.port";
 import type { Permission } from "@/shared/permissions";
-import { shelterForReader } from "@/modules/domain/incident-reach";
+import { servingForReader } from "@/modules/domain/incident-reach";
 
 /** Le flux sismique vient d'une source externe : on ne l'attend pas plus que ça. */
 const QUAKES_WAIT_MS = 1_500;
@@ -77,7 +77,7 @@ export class ModuleCopilotData implements CopilotDataSource {
       const inc = domain.findIncident(id);
       return inc !== undefined && visibility.canSeeIncident(inc, scope, entitiesOn);
     };
-    const shelters = holds("shelters:view") ? domain.listShelters().filter((s) => means.sees("shelter", s.id)).map((s) => shelterForReader(s, reach)) : [];
+    const shelters = holds("shelters:view") ? domain.listShelters().filter((s) => means.sees("shelter", s.id)).map((s) => servingForReader(s, reach)) : [];
     const equipment = this.m.catalog.forReader(holds, reach, means.sees).equipment;
     const dashStats = holds("dashboard:view") ? domain.stats() : null;
     const alertLevel = holds("missions:view") ? domain.getAlertLevel() : 1;

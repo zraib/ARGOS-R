@@ -24,7 +24,7 @@ import { loadOfOccupancy } from "@/lib/soins";
 import { fieldFree, fieldOccupancy } from "@/lib/field-hospitals";
 import { Icon } from "@/components/ui/Icon";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ArcGauge, ChipList, coordsLabel, Dossier, DossierIdentity, FactList, Insignia, Stepper } from "@/components/console";
+import { ArcGauge, ChipList, coordsLabel, Dossier, DossierIdentity, FactList, Insignia, ServedOperation, Stepper } from "@/components/console";
 import { ResponsibleCard } from "@/components/responsibility/ResponsibleCard";
 import { MembersPanel, VehiclesPanel } from "@/components/roster/RosterPanels";
 import { EngagementsPanel, useHolderEngagements } from "@/components/entites/EngagementsPanel";
@@ -137,6 +137,7 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
                     f.standalone
                   ),
                 },
+                { label: m.console.shelter_op.label, value: <ServedOperation of={h} />, signal: h.incidentId || h.incidentElsewhere ? undefined : "idle" },
                 { label: p.since, value: dayTime(h.deployedAt) },
                 ...(h.closedAt ? [{ label: f.status.closed, value: dayTime(h.closedAt) }] : []),
                 { label: m.console.morgues.fact_position, value: <span dir="ltr">{coordsLabel(h.ll)}</span> },

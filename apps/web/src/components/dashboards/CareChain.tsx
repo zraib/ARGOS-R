@@ -13,7 +13,7 @@
 // ============================================================================
 
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useArgos, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
@@ -82,7 +82,7 @@ function Wires({ from, to, rtl }: { from: readonly ChainLink[]; to: readonly Cha
   );
 }
 
-export function CareChain({ chain, hrefOf }: { chain: readonly ChainLink[]; hrefOf: (key: LinkKey) => string | null }) {
+export function CareChain({ chain, hrefOf, actions }: { chain: readonly ChainLink[]; hrefOf: (key: LinkKey) => string | null; actions?: ReactNode }) {
   const m = useModules();
   const d = m.tableaux;
   const c = d.ov.chain;
@@ -134,6 +134,7 @@ export function CareChain({ chain, hrefOf }: { chain: readonly ChainLink[]; href
     <DashPanel
       title={c.title}
       className={SPAN.full}
+      actions={actions}
       insight={worst ? tpl(c.worst, { label: label(worst), p: pct(worst.pct) }) : c.calm}
       empty={chain.length === 0 && c.empty}
       table={{

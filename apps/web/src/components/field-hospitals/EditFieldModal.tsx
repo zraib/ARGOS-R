@@ -8,7 +8,7 @@
 // replier, il faut que les lits soient vides. Le responsable de l'hôpital ne
 // change pas son réseau : il se décide au-dessus de lui. Dès qu'il est nommé, il
 // est seul à tenir le contenu de la fiche (ADR 0048) : les autres comptes n'ont
-// ici que l'état, le réseau et le directeur.
+// ici que l'état, le réseau, l'opération servie et le directeur.
 // ============================================================================
 
 import { useId, useState } from "react";
@@ -27,8 +27,10 @@ import {
   ComposerSummary,
   coordsLabel,
   LeadPicker,
+  OperationSelect,
   PointPicker,
   Stepper,
+  useServesSomething,
   type Signal,
 } from "@/components/console";
 import {
@@ -71,8 +73,9 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
     setError(null);
   };
 
+  const serves = useServesSomething(h);
   const replie = h.statut === "closed";
-  /** Le compte tient les chiffres de la fiche ; sinon il n'a que l'état, le réseau et le directeur. */
+  /** Le compte tient les chiffres de la fiche ; sinon il n'a que l'état, le réseau, l'opération servie et le directeur. */
   const keeps = h.canKeep;
   const problem = fieldProblem(draft, network.map((x) => x.nom).filter((x) => x !== h.nom));
   const change = fieldChangeBody(h, draft);
@@ -99,6 +102,7 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
       onChange={(kind) => edit({ kind })}
     />
   );
+  const operation = <OperationSelect of={h} value={draft.incidentId} onChange={(incidentId) => edit({ incidentId })} none={m.console.field_op.none_option} />;
   const leadPicker = <LeadPicker kind="field_hospital" value={draft.lead} onChange={(next) => edit({ lead: next })} except={{ kind: "field_hospital", id: h.id }} showHint={false} />;
 
   return (
@@ -153,7 +157,8 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
       {!replie && !keeps && (
         <>
           <ComposerStep index={2} title={f.f_kind} done>{kindTiles}</ComposerStep>
-          <ComposerStep index={3} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>{leadPicker}</ComposerStep>
+          {serves && <ComposerStep index={3} title={m.console.shelter_op.label} hint={m.console.field_op.hint} optional={k.optional} done={!!draft.incidentId}>{operation}</ComposerStep>}
+          <ComposerStep index={serves ? 4 : 3} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>{leadPicker}</ComposerStep>
         </>
       )}
       {!replie && keeps && (
@@ -166,14 +171,15 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
             </div>
             {!held && kindTiles}
           </ComposerStep>
-          <ComposerStep index={3} title={k.s_field_beds} done={occ <= cap && cap > 0}>
+          {serves && <ComposerStep index={3} title={m.console.shelter_op.label} hint={m.console.field_op.hint} optional={k.optional} done={!!draft.incidentId}>{operation}</ComposerStep>}
+          <ComposerStep index={serves ? 4 : 3} title={k.s_field_beds} done={occ <= cap && cap > 0}>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Stepper label={f.f_cap} value={cap} min={1} max={FIELD_LIMITS.beds} step={10} onChange={(v) => edit({ cap: String(v) })} />
               <Stepper label={f.f_occ} value={occ} max={FIELD_LIMITS.beds} onChange={(v) => edit({ occ: String(v) })} />
             </div>
             {(problem === "over" || problem === "occupied") && <p className="text-xs text-red-700 dark:text-danger-400">{f[problem]}</p>}
           </ComposerStep>
-          <ComposerStep index={4} title={k.s_place} hint={k.s_field_place_hint} done>
+          <ComposerStep index={serves ? 5 : 4} title={k.s_place} hint={k.s_field_place_hint} done>
             <PointPicker
               value={moved}
               fallback={h.ll}
@@ -183,14 +189,14 @@ export function EditFieldModal({ record, onClose, onSaved }: { record: FieldReco
               note={moved ? undefined : `${m.poste.fh.place_now} ${coordsLabel(h.ll)}`}
             />
           </ComposerStep>
-          <ComposerStep index={5} title={m.poste.fh.care_title} hint={care.hint} done={draft.specialties.length > 0}>
+          <ComposerStep index={serves ? 6 : 5} title={m.poste.fh.care_title} hint={care.hint} done={draft.specialties.length > 0}>
             <ChipPicker legend={care.legend} options={CARE_SPECIALTIES.map((v) => ({ value: v, label: care.items[v] }))} value={draft.specialties} onChange={(specialties) => edit({ specialties })} />
             <div>
               <label htmlFor={`${uid}-note`} className={COMPOSE_LABEL}>{f.f_note}</label>
               <textarea id={`${uid}-note`} dir="auto" rows={2} className={`${COMPOSE_INPUT} resize-y`} value={draft.note} maxLength={FIELD_LIMITS.note} onChange={(e) => edit({ note: e.target.value })} />
             </div>
           </ComposerStep>
-          <ComposerStep index={6} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>
+          <ComposerStep index={serves ? 7 : 6} last title={lead.step.field_hospital} optional={k.optional} done={!!draft.lead}>
             {leadPicker}
           </ComposerStep>
         </>
