@@ -23,6 +23,7 @@ import { MissionsModule } from "@/modules/missions/missions.module";
 import { IncidentDashboardModule } from "@/modules/incident-dashboard/incident-dashboard.module";
 import { AssistantModule } from "@/modules/assistant/assistant.module";
 import { OrsecModule } from "@/modules/orsec/orsec.module";
+import { PointsModule } from "@/modules/points/points.module";
 import { SignalsModule } from "@/modules/signals/signals.module";
 import { DamageModule } from "@/modules/damage/damage.module";
 import { IcsModule } from "@/modules/ics/ics.module";
@@ -66,6 +67,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     OrsecModule,
     DamageModule,
     SignalsModule,
+    PointsModule,
     PlansModule,
     TriageModule,
     IcsModule,

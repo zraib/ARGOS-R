@@ -38,7 +38,7 @@ import { RealtimeService } from "@/modules/realtime/realtime.service";
 // importateurs existants (contrôleurs, autres modules).
 export type { Incident, SubIncident, Unit, Sitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviStatus, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind } from "@/modules/domain/domain.types";
 export { DVI_STATUSES, DVI_SAMPLES } from "@/modules/domain/domain.types";
-import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
+import type { AlertLevel, AlertLevelChange, Incident, SubIncident, Unit, Sitrep, SitrepKind, MissingSitrep, Hospital, HospitalWard, Shelter, MorgueSite, DviSample, MortuaryRecord, RecordChange, FeedItem, IncidentPost, PostKind, IncidentVictim, VictimKind, PersonIdentity, MorgueType } from "@/modules/domain/domain.types";
 import { checkPost, POST_LABELS, type PostLookup } from "@/modules/domain/post.rules";
 import { LEGACY_ROLE_MAP } from "@/shared/permissions";
 import type { ResponsibilityKind } from "@/shared/responsibilities";
@@ -1432,21 +1432,35 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   /** Publie un compte rendu — immuable une fois écrit. */
-  publishSitrep(input: Omit<Sitrep, "id" | "number" | "publishedAt">): Sitrep {
+  publishSitrep(input: Omit<Sitrep, "id" | "number" | "publishedAt" | "incidentIds">): Sitrep {
     const number = this.sitreps.length + 1;
     const snapshot = this.sitrepFigures(input.entityKind, input.entityId);
     const rec: Sitrep = {
       ...input,
       ...(snapshot ? { snapshot } : {}),
+      incidentIds: this.operationsOf(input.entityKind, input.entityId),
       id: `SIT-${String(number).padStart(4, "0")}`,
       number,
       publishedAt: new Date().toISOString(),
     };
     this.sitreps.unshift(rec);
     saveDevState("sitreps", this.sitreps);
-    const nom = rec.entityKind === "field_hospital" ? this.findField(rec.entityId)?.nom : this.entityName(rec.entityKind, rec.entityId);
-    this.pushFeed(`${rec.id} — compte rendu de ${nom ?? rec.entityId} : ${SITREP_STATE_LABEL[rec.state]}`, "bg-blue-500", undefined, { kind: rec.entityKind, id: rec.entityId });
+    this.pushFeed(`${rec.id} — compte rendu de ${this.reporterName(rec)} : ${SITREP_STATE_LABEL[rec.state]}`, "bg-blue-500", undefined, { kind: rec.entityKind, id: rec.entityId });
     return rec;
+  }
+
+  /** Le nom de l'entité qui rend compte. */
+  reporterName({ entityKind, entityId }: Pick<Sitrep, "entityKind" | "entityId">): string {
+    return (entityKind === "field_hospital" ? this.findField(entityId)?.nom : this.entityName(entityKind, entityId)) ?? entityId;
+  }
+
+  /** Les opérations ouvertes que cette entité sert ; à défaut, celles qu'un PC conduit dans sa région. */
+  private operationsOf(kind: SitrepKind, id: string): string[] {
+    const open = this.incidents.filter((i) => i.st !== "closed" && !i.archived);
+    const served = open.filter((i) => this.entitiesOnIncident(i.id).includes(id));
+    if (served.length > 0) return served.map((i) => i.id);
+    const region = this.regionOfEntity(kind, id);
+    return open.filter((i) => i.region === region && i.command?.far && !i.command.far.ended).map((i) => i.id);
   }
 
   /**

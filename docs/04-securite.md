@@ -195,6 +195,11 @@ opérationnel les unités civiles. Elle borne aussi l'écriture
 (`MeansViewService.assertMaintains`) : chaque côté tient ses fiches, listes nominatives
 et parcs, et lit ceux de l'autre.
 
+Un point de situation du PC FAR aux autorités civiles passe le même filtre à
+l'écriture : `POST /api/points` refuse un texte qui nomme un moyen militaire non
+partagé. La synthèse destinée au COIA n'est pas servie à un compte civil
+([ADR 0047](adr/0047-le-compte-rendu-monte-le-point-redescend.md)).
+
 ### Gestes à deux
 
 Deux décisions demandent deux personnes, et le serveur compare les comptes : la

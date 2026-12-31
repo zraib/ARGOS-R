@@ -50,6 +50,8 @@ export type RealtimeEvent =
   | { kind: "signals" }
   /** La file du répartiteur a changé (besoin inscrit, servi, annulé, revenu dans la file) : les écrans qui la montrent relisent ce qu'ils voient. */
   | { kind: "dispatch" }
+  /** Un compte rendu ou un point d'opération est publié : les écrans qui les montrent relisent. */
+  | { kind: "reports" }
   /** Un ordre, une tâche ou un transfert a bougé : chacun relit ses missions, avec ses droits. */
   | { kind: "missions" }
   /** Le journal des mouvements de stock a changé (mouvement inscrit) : les écrans qui le montrent le relisent. */
@@ -200,8 +202,32 @@ export interface AlertLevelNotice extends NoticeBase {
   note?: string;
 }
 
+/** Un responsable vient de rendre compte : aux postes qui conduisent l'opération qu'il sert. */
+export interface SitrepNotice extends NoticeBase {
+  kind: "sitrep";
+  sitrepId: string;
+  /** L'entité qui rend compte. */
+  nom: string;
+  state: "nominal" | "strained" | "overwhelmed";
+  byName: string;
+  incidentId?: string;
+  /** Les besoins écrits par le responsable. */
+  note?: string;
+}
+
+/** Le PC FAR a publié une synthèse (COIA) ou un point de situation (autorités civiles). */
+export interface PointNotice extends NoticeBase {
+  kind: "point";
+  pointId: string;
+  incidentId: string;
+  titre: string;
+  audience: "coia" | "civil";
+  state: "nominal" | "strained" | "overwhelmed";
+  byName: string;
+}
+
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | AlertLevelNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | SitrepNotice | PointNotice | AlertLevelNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

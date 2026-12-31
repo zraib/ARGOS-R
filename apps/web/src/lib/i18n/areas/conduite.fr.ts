@@ -526,7 +526,7 @@ export const CONDUITE_FR = {
     views: "Vue des comptes rendus",
     caption_published: "Comptes rendus publiés",
     caption_late: "Entités en retard de compte rendu",
-    view_published: "Publiés",
+    view_published: "Comptes rendus",
     view_late: "En retard",
     kpi_overwhelmed: "Entités débordées",
     kpi_strained: "Entités tendues",

@@ -67,7 +67,7 @@ export function Reports({ reports, onPublish }: { reports: MyReports; onPublish:
                 <span dir="ltr" className="font-mono text-[11px] text-fg-3">{sitrepRef(r)}</span>
                 <Pill tone={STATE_TONE[r.state]} label={p.sr_states[r.state].t} size="sm" />
                 <span className="text-xs text-fg-2">{dayTime(r.publishedAt)}</span>
-                <span className="text-xs text-fg-3">{tpl(p.sr_by, { name: r.author })}</span>
+                <span className="text-xs text-fg-3">{tpl(p.sr_by, { name: r.byName })}</span>
               </p>
               {(r.needs || r.nextPoint) && (
                 <dl className="grid gap-x-6 gap-y-2 text-[13px] sm:grid-cols-2">

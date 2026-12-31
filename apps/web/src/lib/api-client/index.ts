@@ -75,6 +75,7 @@ export type OrsecPostBody = Json<NonNullable<paths["/api/orsec/duty"]["put"]["re
 export type ActivateCommandBody = Json<NonNullable<paths["/api/incidents/{id}/command"]["post"]["requestBody"]>>;
 export type TacticalTeamBody = Json<NonNullable<paths["/api/incidents/{id}/command/tactical"]["post"]["requestBody"]>>;
 export type NewSignalBody = Json<NonNullable<paths["/api/signals"]["post"]["requestBody"]>>;
+export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["requestBody"]>>;
 export type ConfirmSignalBody = Json<NonNullable<paths["/api/signals/{id}/confirmation"]["post"]["requestBody"]>>;
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
 export type NewDamageBody = Json<NonNullable<paths["/api/damage"]["post"]["requestBody"]>>;
@@ -343,6 +344,9 @@ export function createArgosClient(opts: ArgosClientOptions) {
     closeIncident: (id: string, note?: string) => client.POST("/api/incidents/{id}/closure", { params: { path: { id } }, body: { note } }),
     reopenIncident: (id: string, note?: string) => client.POST("/api/incidents/{id}/reopening", { params: { path: { id } }, body: { note } }),
 
+    // --- points d'opération (ADR 0047) ---
+    getPoints: () => client.GET("/api/points", {}),
+    publishPoint: (body: PublishPointBody) => client.POST("/api/points", { body }),
     // --- signalements (ADR 0042) ---
     getSignals: () => client.GET("/api/signals", {}),
     sendSignal: (body: NewSignalBody) => client.POST("/api/signals", { body }),

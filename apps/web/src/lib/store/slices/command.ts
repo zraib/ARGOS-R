@@ -21,7 +21,7 @@ import type { Incident } from "@/lib/types";
 export type CommandFailure = "denied" | "conflict" | "invalid" | "network";
 export type CommandResult<T = Incident> = { ok: true; data: T } | { ok: false; reason: CommandFailure; detail?: string };
 
-type Answer<T> = Promise<{ data?: T; error?: unknown; response: Response }>;
+export type Answer<T> = Promise<{ data?: T; error?: unknown; response: Response }>;
 
 export interface CommandSlice {
   commandWindow: CommandWindow | null;
@@ -65,7 +65,7 @@ function detailOf(error: unknown): string | undefined {
   return Array.isArray(message) && typeof message[0] === "string" ? message[0] : undefined;
 }
 
-async function run<T>(call: () => Answer<T>): Promise<CommandResult<T>> {
+export async function run<T>(call: () => Answer<T>): Promise<CommandResult<T>> {
   try {
     const res = await call();
     if (res.data !== undefined) return { ok: true, data: res.data };

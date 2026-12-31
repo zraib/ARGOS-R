@@ -384,6 +384,28 @@ compte rendu long n'est pas rendu.**
 Publié = **numéroté et immuable** (`SIT-0001`, `SIT-0002`…). Un compte rendu
 qu'on peut réécrire après coup ne prouve rien.
 
+Il ne reste pas dans un registre : il prévient aussitôt ceux qui conduisent
+l'opération que l'entité sert (ADR 0047).
+
+| Qui rend compte | Qui est prévenu |
+| --- | --- |
+| une entité militaire engagée | chef et Équipe opérations du PC tactique, chef et Cellule opérations du PC FAR |
+| une entité civile engagée | Secrétariat et Cellule opérations du PC opérationnel de la région |
+| une entité sans opération, tendue ou débordée | Place d'Armes, ou PC opérationnel si l'entité est civile |
+
+### La synthèse et le point de situation
+
+Des comptes rendus, le PC FAR tire deux textes (`POST /api/points`) :
+
+- la **synthèse** pour le COIA : la situation, ce qui est en cours, ce qui manque ;
+- le **point de situation** pour le Ministère de l'Intérieur, le Wali et le PC
+  opérationnel : la situation, et ce qu'on attend d'eux. S'il nomme un moyen
+  militaire que le PC FAR n'a pas partagé, l'API le refuse et dit lequel.
+
+Chacun part numéroté (`PS-0001`), avec les chiffres de l'heure et l'heure du
+suivant. On les écrit depuis la fiche de l'incident ou depuis
+`/operations/rapports`, en reprenant d'un geste les derniers comptes rendus.
+
 ### Le silence devient un signal
 
 `GET /api/sitreps/missing` liste les entités **en retard**, et surtout celles

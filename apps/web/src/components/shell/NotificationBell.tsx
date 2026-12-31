@@ -10,7 +10,7 @@ import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
 import { isResponsibleRole } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, incidentHref, needHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, incidentHref, needHref, reportHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -45,6 +45,8 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   means_answered: { icon: NAV_ICONS.dispatch, urgent: false },
   means_overdue: { icon: UI_ICONS.clock, urgent: true },
   order: { icon: NAV_ICONS.res, urgent: true },
+  sitrep: { icon: NAV_ICONS.reports, urgent: false },
+  point: { icon: NAV_ICONS.reports, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
 };
 
@@ -132,6 +134,10 @@ export function NotificationBell() {
       router.push(incidentHref(n.incidentId));
       return;
     }
+    if (n.kind === "sitrep" || n.kind === "point") {
+      router.push(n.kind === "sitrep" ? reportHref(n.sitrepId, "cr") : reportHref(n.pointId, "point"));
+      return;
+    }
     if (n.kind === "signal") {
       // L'incident qui en est sorti, sinon le registre des signalements.
       router.push(n.incidentId ? incidentHref(n.incidentId) : SIGNALS_HREF);
@@ -161,6 +167,8 @@ export function NotificationBell() {
     means_answered: avis.open,
     means_overdue: avis.open,
     order: ordres.notice.open,
+    sitrep: m.points.notice.open,
+    point: m.points.notice.open,
     command: dispositif.open_incident,
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,
@@ -242,7 +250,7 @@ export function NotificationBell() {
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                           !fraiche
                             ? "bg-surface-2 text-fg-3"
-                            : vue.urgent
+                            : vue.urgent || (n.kind === "sitrep" && n.state === "overwhelmed")
                               ? "bg-danger-500/15 text-red-700 dark:text-danger-400"
                               : "bg-amber-500/15 text-amber-800 dark:text-amber-400"
                         }`}

@@ -507,7 +507,7 @@ export const CONDUITE_AR: ConduiteDict = {
     views: "عرض تقارير الوضعية",
     caption_published: "تقارير الوضعية المنشورة",
     caption_late: "الكيانات المتأخرة في رفع تقريرها",
-    view_published: "المنشورة",
+    view_published: "التقارير",
     view_late: "المتأخرة",
     kpi_overwhelmed: "كيانات فوق طاقتها",
     kpi_strained: "كيانات تحت الضغط",

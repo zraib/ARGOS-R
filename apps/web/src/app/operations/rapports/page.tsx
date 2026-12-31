@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { PointComposer } from "@/components/points/PointComposer";
+import { PointsRegister } from "@/components/points/PointsRegister";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { api } from "@/lib/api";
 import { StatTile } from "@/components/ui/StatTile";
@@ -11,15 +14,16 @@ import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
 import { SearchBox } from "@/components/ui/SearchBox";
 import { Segmented } from "@/components/ui/Segmented";
-import { Table, TR, TD, TD_MUTED, TD_MONO, TD_STRONG } from "@/components/ui/Table";
+import { Table, TR, TD, TD_MUTED, TD_STRONG } from "@/components/ui/Table";
 import { FLUX_ICONS, KPI_ICONS, NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
 import { HREF } from "@/lib/nav";
+import { useCan } from "@/lib/usePermissions";
 import { isResponsibleRole } from "@/lib/responsibility";
-import { sitrepEntityName, sitrepPublished, sitrepRef, type Sitrep } from "@/lib/sitreps";
+import { sitrepPublished, sitrepRef, type Sitrep } from "@/lib/sitreps";
 import type { MissingSitrep } from "@/lib/types";
 
-type View = "published" | "late";
+type View = "points" | "published" | "late";
 type EntityKind = Sitrep["entityKind"];
 
 type StateKey = "state_nominal" | "state_strained" | "state_overwhelmed";
@@ -40,36 +44,61 @@ const KIND: Record<EntityKind, KindKey> = {
 };
 const KINDS: EntityKind[] = ["hospital", "field_hospital", "unit", "shelter", "morgue"];
 
-/**
- * Rapports — les comptes rendus de situation réellement publiés (`GET /sitreps`),
- * du plus récent au plus ancien. La publication se fait depuis « Ma
- * responsabilité » : un compte rendu engage l'entité qui le rend, pas l'écran
- * de consultation. Un rôle sans droit de lecture voit l'état vide.
- *
- * Deux vues : ce qui a été rendu, et ce qui manque — les entités en retard sur
- * la cadence attendue, nommées une à une.
- */
+/** `useSearchParams` demande une frontière de chargement : la page l'enveloppe. */
 export default function RapportsPage() {
+  return (
+    <Suspense>
+      <Rapports />
+    </Suspense>
+  );
+}
+
+/**
+ * Rapports, dans l'ordre où ils se lisent en conduite : les points d'opération
+ * du PC FAR (synthèse au COIA, point aux autorités civiles), les comptes rendus
+ * dont ils sont tirés, et ce qui manque, les entités en retard nommées une à une.
+ *
+ * Un compte rendu se publie depuis « Ma responsabilité » : il engage l'entité
+ * qui le rend, pas l'écran de consultation.
+ */
+function Rapports() {
   const m = useModules();
   const c = m.conduite.reports;
   const t = useDict();
   const id = useId();
   const role = useArgos((s) => s.role);
-  const hospitals = useArgos((s) => s.hospitals);
-  const units = useArgos((s) => s.units);
-  const shelters = useArgos((s) => s.shelters);
-  const morgues = useArgos((s) => s.morgues);
+  const params = useSearchParams();
+  const pointsBoard = useArgos((s) => s.pointsBoard);
+  const loadPoints = useArgos((s) => s.loadPoints);
+  const turn = useArgos((s) => s.reportsTurn);
+  const readsPoints = useCan("reports:view");
   const missing = useArgos((s) => s.sitrepMissing);
   const cadence = useArgos((s) => s.sitrepCadenceMin);
   const [reports, setReports] = useState<Sitrep[] | null>(null);
   // Le serveur n'a pas répondu : à dire, plutôt qu'un « aucun compte rendu » trompeur.
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [view, setView] = useState<View>("published");
+  // La cloche ouvre un point ou un compte rendu précis.
+  const point = params.get("point");
+  const cr = params.get("cr");
+  const [chosen, setView] = useState<View | null>(null);
+  const view: View = chosen ?? (cr || !readsPoints ? "published" : "points");
+  const [writing, setWriting] = useState(false);
   const [etat, setEtat] = useState<"all" | Sitrep["state"]>("all");
   const [kind, setKind] = useState<"all" | EntityKind>("all");
   const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(cr);
+  // Une autre alerte ouverte depuis cette page change l'adresse, pas l'écran.
+  const [asked, setAsked] = useState(`${point}/${cr}`);
+  if (asked !== `${point}/${cr}`) {
+    setAsked(`${point}/${cr}`);
+    setView(null);
+    setOpenId(cr);
+  }
+
+  useEffect(() => {
+    void loadPoints();
+  }, [loadPoints]);
 
   useEffect(() => {
     let vivant = true;
@@ -88,12 +117,11 @@ export default function RapportsPage() {
     return () => {
       vivant = false;
     };
-  }, [attempt]);
+  }, [attempt, turn]);
 
-  const entities = useMemo(() => ({ hospitals, units, shelters, morgues }), [hospitals, units, shelters, morgues]);
   const rows = useMemo(() => reports ?? [], [reports]);
   const kindLabel = (k: EntityKind) => m.reports[KIND[k]];
-  const entity = (r: Sitrep) => `${kindLabel(r.entityKind)} · ${sitrepEntityName(r, entities)}`;
+  const entity = (r: Sitrep) => `${kindLabel(r.entityKind)} · ${r.nom}`;
 
   // L'état d'une entité est celui de son DERNIER compte rendu (la liste arrive
   // du plus récent au plus ancien) : dix comptes rendus « débordé » d'un même
@@ -116,9 +144,9 @@ export default function RapportsPage() {
         (r) =>
           (etat === "all" || r.state === etat) &&
           (kind === "all" || r.entityKind === kind) &&
-          (!q || `${sitrepRef(r)} ${sitrepEntityName(r, entities)} ${r.author} ${r.needs ?? ""} ${r.nextPoint ?? ""}`.toLowerCase().includes(q)),
+          (!q || `${sitrepRef(r)} ${r.nom} ${r.byName} ${r.needs ?? ""} ${r.nextPoint ?? ""}`.toLowerCase().includes(q)),
       ),
-    [rows, etat, kind, q, entities],
+    [rows, etat, kind, q],
   );
   const late = useMemo(
     () => missing.filter((x) => (kind === "all" || x.entityKind === kind) && (!q || x.nom.toLowerCase().includes(q))),
@@ -179,6 +207,7 @@ export default function RapportsPage() {
           value={view}
           onChange={setView}
           options={[
+            ...(readsPoints ? [{ value: "points" as const, label: m.points.view, count: pointsBoard?.points.length }] : []),
             { value: "published", label: c.view_published, count: reports === null ? undefined : rows.length },
             { value: "late", label: c.view_late, count: missing.length },
           ]}
@@ -189,7 +218,13 @@ export default function RapportsPage() {
           {m.reports.classification}
         </span>
         {/* Les listes gardent leur largeur naturelle : à l'étroit elles passent à la ligne plutôt que de rogner leur libellé. */}
-        <div className="ms-auto flex w-full flex-wrap items-center gap-2 lg:w-auto">
+        {view === "points" && !!pointsBoard?.writesFor.length && (
+          <button type="button" className="btn-primaire cible-tactile ms-auto whitespace-nowrap text-sm" onClick={() => setWriting(true)}>
+            <Icon path={UI_ICONS.edit} size={14} />
+            {m.points.write}
+          </button>
+        )}
+        <div className={`ms-auto w-full flex-wrap items-center gap-2 lg:w-auto ${view === "points" ? "hidden" : "flex"}`}>
           {view === "published" && (
             <>
               <label htmlFor={`${id}-etat`} className="sr-only">{c.filter}</label>
@@ -215,7 +250,7 @@ export default function RapportsPage() {
             onPick={(s) => (view === "published" ? setOpenId(s.id) : setQuery(s.label))}
             suggestions={
               view === "published"
-                ? matched.slice(0, 6).map((r) => ({ id: r.id, label: sitrepEntityName(r, entities), sub: `${sitrepRef(r)} · ${m.reports[STATE[r.state].key]}` }))
+                ? matched.slice(0, 6).map((r) => ({ id: r.id, label: r.nom, sub: `${sitrepRef(r)} · ${m.reports[STATE[r.state].key]}` }))
                 : late.slice(0, 6).map((x) => ({ id: `${x.entityKind}:${x.entityId}`, label: x.nom, sub: kindLabel(x.entityKind) }))
             }
             placeholder={c.search_ph}
@@ -229,6 +264,9 @@ export default function RapportsPage() {
           )}
         </div>
       </div>
+
+      {view === "points" && <PointsRegister focus={point} />}
+      {writing && <PointComposer onClose={() => setWriting(false)} />}
 
       {view === "published" && (
         <>
@@ -271,7 +309,7 @@ export default function RapportsPage() {
                       <td className={TD}><Pill tone={st.tone} label={m.reports[st.key]} /></td>
                       <td dir="auto" className={`${TD_MUTED} max-w-[260px] [text-align:match-parent]`}><span className="line-clamp-2">{r.needs || "—"}</span></td>
                       <td dir="auto" className={`${TD_MUTED} max-w-[200px] [text-align:match-parent]`}><span className="line-clamp-2">{r.nextPoint || "—"}</span></td>
-                      <td className={TD_MONO}>{r.author}</td>
+                      <td dir="auto" className={`${TD_MUTED} [text-align:match-parent]`}>{r.byName}</td>
                       <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{sitrepPublished(r)}</td>
                     </tr>
                   );
@@ -297,7 +335,7 @@ export default function RapportsPage() {
                     </span>
                     {r.needs && ligne(m.reports.col_needs, r.needs)}
                     {r.nextPoint && ligne(m.reports.col_next, r.nextPoint)}
-                    <span className="block w-full font-mono text-xs text-fg-3">{r.author}</span>
+                    <span dir="auto" className="block w-full text-xs text-fg-3 [text-align:match-parent]">{r.byName}</span>
                   </button>
                 </li>
               );
@@ -343,7 +381,7 @@ export default function RapportsPage() {
       )}
 
       {opened && (
-        <Modal open title={`${sitrepRef(opened)} — ${sitrepEntityName(opened, entities)}`} onClose={() => setOpenId(null)} size="md">
+        <Modal open title={`${sitrepRef(opened)} — ${opened.nom}`} onClose={() => setOpenId(null)} size="md">
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone={STATE[opened.state].tone} label={m.reports[STATE[opened.state].key]} />
@@ -351,7 +389,7 @@ export default function RapportsPage() {
             </div>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-[13px]">
               <Champ label={m.reports.col_published} value={sitrepPublished(opened)} />
-              <Champ label={m.common.author} value={opened.author} mono />
+              <Champ label={m.common.author} value={opened.byName} />
               <Champ label={m.reports.col_needs} value={opened.needs || "—"} wide donnee />
               <Champ label={m.reports.col_next} value={opened.nextPoint || "—"} wide donnee />
             </dl>

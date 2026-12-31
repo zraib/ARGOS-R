@@ -234,12 +234,21 @@ export interface Sitrep {
   /** Photographie automatique des chiffres de l'entité au moment du rendu. */
   snapshot?: Record<string, number>;
   author: string;
+  /** Les opérations que l'entité servait en rendant compte. */
+  incidentIds?: string[];
   publishedAt: string;
+}
+
+/** Un compte rendu tel que l'écran le reçoit : l'entité a un nom et un côté, son auteur un nom. */
+export interface SitrepView extends Sitrep {
+  nom: string;
+  side: Side;
+  byName: string;
 }
 
 /** Comptes rendus, du plus récent au plus ancien, et la cadence attendue. */
 export interface SitrepList {
-  sitreps: Sitrep[];
+  sitreps: SitrepView[];
   /** Cadence attendue en minutes, dérivée du niveau d'alerte national. */
   cadenceMin: number;
 }
