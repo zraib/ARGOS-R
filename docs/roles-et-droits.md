@@ -133,6 +133,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Noms des blessés et des morts | L | L | L | L |
 | Recherche d'un proche | L | · | · | · |
 | Communiqués de presse | L | L M | L | L |
+| Périmètres, barrages et itinéraires | L | L | L | L |
 | Triage de masse | L | L | · | · |
 | Formulaires ICS | L | L | · | · |
 | Évaluation des dommages | L | L | · | · |
@@ -183,6 +184,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Déploiement d'une morgue mobile | L A | · | · | L A |
 | Noms des blessés et des morts | L | · | L | · |
 | Communiqués de presse | L M | L M | L M | · |
+| Périmètres, barrages et itinéraires | L A M | L A M | L A M | L |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L | L A M | L | · |
 | Évaluation des dommages | L | L | L A M | L |
@@ -231,6 +233,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Noms des blessés et des morts | L | · | L | · |
 | Recherche d'un proche | L | · | L A M | · |
 | Communiqués de presse | L | · | · | · |
+| Périmètres, barrages et itinéraires | L A M | L A M | L A M | L |
 | Triage de masse | L | · | L A M | L |
 | Formulaires ICS | L A M | L | L A M | L |
 | Évaluation des dommages | L | L | L A M | L |
@@ -280,6 +283,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Déploiement d'une morgue mobile | · | · | · | · | L A | · | · |
 | Noms des blessés et des morts | L | L | L | L | · | · | · |
 | Communiqués de presse | L | L M | L | L | · | · | L A |
+| Périmètres, barrages et itinéraires | L | L | L | L A M | L | L | L |
 | Triage de masse | · | · | · | L | · | · | · |
 | Formulaires ICS | · | L | L | L | · | · | · |
 | Évaluation des dommages | · | L | L | L | L | L A M | · |
@@ -320,6 +324,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
 | Déploiement d'un hôpital de campagne | L A | · | · | · | · | · | · |
 | Déploiement d'une morgue mobile | L A | · | · | · | · | · | · |
+| Périmètres, barrages et itinéraires | L | L | L | L | L | L | · |
 | Triage de masse | L | L A M | · | L | L | · | · |
 | Évaluation des dommages | · | · | · | · | · | L A M | · |
 | Personnel | · | · | · | · | · | L A M | · |

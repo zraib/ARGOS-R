@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useArgos, useDict, useModules } from "@/lib/store";
 import { labelValue } from "@/lib/i18n/format";
@@ -15,6 +16,9 @@ import { isPlumeCandidate } from "@/lib/derive";
 import { AircraftPanel } from "@/components/map/AircraftPanel";
 import { PlacePostModal } from "@/components/map/PlacePostModal";
 import { PostToolbox } from "@/components/map/PostToolbox";
+import { TracingCard, TracingGestures } from "@/components/tracings/TracingCard";
+import { TracingStatus } from "@/components/tracings/TracingStatus";
+import { TracingsPanel } from "@/components/tracings/TracingsPanel";
 import { WindRose } from "@/components/map/WindRose";
 import { MapCanvas } from "@/components/map/parts/MapCanvas";
 import { MapPanel, PanelBody, PanelFooter, SimBadge } from "@/components/map/parts/Panel";
@@ -30,7 +34,7 @@ import { useHomeDescent } from "@/components/map/parts/homeDescent";
 import { SideMark } from "@/components/console/SideMark";
 
 /** Les panneaux du rail d'outils ; un simulateur ouvre le sien d'entrée. */
-export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "edit" | "flood" | "fire";
+export type MapPanelKey = "layers" | "air" | "legend" | "nrbc" | "edit" | "flood" | "fire" | "trace";
 
 /** Une entrée du rail : un outil, ou — sous `lg` — la fiche de l'élément sélectionné. */
 type RailKey = MapPanelKey | "selection";
@@ -67,7 +71,7 @@ export function MapWorkspace({
   home?: boolean;
 }) {
   const t = useDict();
-  const c = useModules().carte;
+  const { carte: c, traces } = useModules();
   const etroit = useEtroit();
   const role = useArgos((s) => s.role);
   const permissions = useArgos((s) => s.permissions);
@@ -87,6 +91,11 @@ export function MapWorkspace({
   const setFloodArming = useArgos((s) => s.setFloodArming);
   const setFireArming = useArgos((s) => s.setFireArming);
   const armPost = useArgos((s) => s.armPost);
+  const loadTracings = useArgos((s) => s.loadTracings);
+  const dessine = useArgos((s) => s.tracingDraft !== null);
+  const tracingFor = useArgos((s) => s.tracingFor);
+  const openTracingTool = useArgos((s) => s.openTracingTool);
+  const setMapCenter = useArgos((s) => s.setMapCenter);
   const plumeIncidentId = useArgos((s) => s.plumeIncidentId);
   const hidePlume = useArgos((s) => s.hidePlume);
   // Accueil, fenêtre des sections ouverte : la carte n'est que le globe sous
@@ -97,6 +106,8 @@ export function MapWorkspace({
   const descente = useHomeDescent();
   const voile = home && (launcherOpen || descente);
   const sel = useSelection();
+  /** Le tracé sélectionné a-t-il un geste pour ce compte ? Sinon, pas de pied de fiche vide. */
+  const traceActs = useArgos((s) => Boolean(sel?.trace && s.tracingsBoard?.tracings.some((t) => t.id === sel.trace && t.may.length > 0)));
 
   const [full, setFull] = useState(false);
   /** Panneau d'outil ouvert — un seul à la fois, fermé par défaut. */
@@ -137,6 +148,41 @@ export function MapWorkspace({
       setPliee(false);
     }
   }, [armement]);
+
+  // Les périmètres, barrages et itinéraires se lisent avec la carte ; un
+  // changement fait ailleurs arrive ensuite par le direct.
+  useEffect(() => {
+    void loadTracings();
+  }, [loadTracings, permissions]);
+
+  // « Tracer sur la carte », demandé depuis la fiche d'un incident : l'outil
+  // s'ouvre sur son lieu, et cette opération est proposée.
+  const [traceIncident, setTraceIncident] = useState<string | null>(null);
+  useEffect(() => {
+    if (!tracingFor) return;
+    setTraceIncident(tracingFor);
+    openTracingTool(null);
+    clearSelection();
+    setOpenPanel("trace");
+    setVueFeuille("outil");
+    setPliee(false);
+    const ll = useArgos.getState().incidents.find((i) => i.id === tracingFor)?.ll;
+    if (ll) setMapCenter(ll, 11.5);
+  }, [tracingFor, openTracingTool, clearSelection, setMapCenter]);
+
+  // Un dessin commence (nouveau, ou la forme d'un tracé reprise depuis sa
+  // fiche) : son panneau s'ouvre. Au doigt, il se replie : on dessine sur la
+  // carte, et la pastille du haut ramène au panneau.
+  const dessinait = useRef(dessine);
+  useEffect(() => {
+    if (dessine === dessinait.current) return;
+    dessinait.current = dessine;
+    if (dessine) {
+      setOpenPanel("trace");
+      setVueFeuille("outil");
+    }
+    setPliee(dessine);
+  }, [dessine]);
 
   /** Incidents chimiques actifs : rendent le bouton NRBC découvrable depuis la carte. */
   const nrbcIncidents = useMemo(() => incidents.filter(isPlumeCandidate), [incidents]);
@@ -222,6 +268,7 @@ export function MapWorkspace({
   const fermerOutil = () => {
     const k = openPanel;
     setOpenPanel(null);
+    setTraceIncident(null);
     if (k) railRef.current?.querySelector<HTMLButtonElement>(`[data-tool="${k}"]`)?.focus({ preventScroll: true });
   };
 
@@ -235,11 +282,14 @@ export function MapWorkspace({
     fire: { icon: TYPE_ICONS.wildfire, label: t.fire_panel },
     edit: { icon: UI_ICONS.edit, label: t.map_edit_mode },
     nrbc: { icon: UI_ICONS.nrbc, label: t.nrbc_panel },
+    // Périmètres, barrages et itinéraires de la conduite (ADR 0057).
+    trace: { icon: UI_ICONS.outline, label: traces.tool },
   };
   // Un outil dont le serveur refuserait la lecture n'est pas proposé : le
   // suivi aérien (`aviation:view`), le panache (`nrbc:view`). Les simulateurs
   // de crue et de feu, calculés sur le poste, restent à qui voit la carte.
   const cles: MapPanelKey[] = ["layers"];
+  if (mayRead(permissions, "tracings:view")) cles.push("trace");
   if (mayRead(permissions, "aviation:view")) cles.push("air");
   cles.push("legend", "flood", "fire");
   // Le mode édition n'existe que pour qui peut poser un poste : l'API le
@@ -348,6 +398,8 @@ export function MapWorkspace({
                 <FloodPanel defaultView={initialPanel === "flood" ? "sim" : "feed"} />
               ) : openPanel === "fire" ? (
                 <FirePanel />
+              ) : openPanel === "trace" ? (
+                <TracingsPanel incidentId={traceIncident ?? undefined} onDone={() => setTraceIncident(null)} />
               ) : openPanel === "edit" ? (
                 <PostToolbox />
               ) : (
@@ -440,6 +492,16 @@ export function MapWorkspace({
                 </div>
               )}
 
+              {/* Un dessin en cours, son panneau replié : combien de points, et le retour au panneau. */}
+              {dessine && openPanel === "trace" && !outilVisible("trace") && (
+                <TracingStatus
+                  onOpen={() => {
+                    setVueFeuille("outil");
+                    setPliee(false);
+                  }}
+                />
+              )}
+
               {/* AUCUN fond de carte configuré : la carte est vide, et il faut le
                   dire — sans ce message, un opérateur croit à une zone sans donnée.
                   L'origine du fond (externe ou souverain) n'est pas signalée à
@@ -469,15 +531,23 @@ export function MapWorkspace({
                       <div key={`${i}-${ln.k}`} className="flex items-baseline justify-between gap-3 px-2.5 py-1.5">
                         <dt className="min-w-0 text-fg-2">{ln.k}</dt>
                         <dd className="min-w-0 text-end font-semibold text-fg">
-                          <bdi>{ln.v}</bdi>
+                          {ln.href ? (
+                            <Link href={ln.href} onClick={clearSelection} className="underline decoration-line underline-offset-4 hover:decoration-current">
+                              <bdi>{ln.v}</bdi>
+                            </Link>
+                          ) : (
+                            <bdi>{ln.v}</bdi>
+                          )}
                         </dd>
                       </div>
                     ))}
                   </dl>
+                  {sel.trace && <TracingCard id={sel.trace} />}
                   {sel.responsible && <ResponsibleCard {...sel.responsible} hideIfNone={sel.responsible.kind === "hospital"} />}
                 </PanelBody>
-                {(sel.action || sel.remove) && (
+                {(sel.action || sel.remove || traceActs) && (
                   <PanelFooter>
+                    {sel.trace && <TracingGestures key={sel.trace} id={sel.trace} />}
                     {sel.action && (
                       <button type="button" className="btn-secondaire min-h-11 flex-1 text-[13px] lg:min-h-9" onClick={sel.action}>
                         {t.view}

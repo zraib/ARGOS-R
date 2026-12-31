@@ -33,7 +33,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms">): NoticeText {
+export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres" | "points" | "communiques" | "evacuation" | "conduite" | "familles" | "comms" | "traces">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -71,6 +71,11 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
       return { title: n.sought, what: tpl(m.familles.notice[n.step], { state: m.familles.trace.state[n.state], place: n.place }), detail: n.incidentId };
     case "release":
       return { title: n.titre, what: [tpl(m.communiques.notice[n.step], { name: n.byName }), n.note].filter(Boolean).join(" · "), detail: n.incidentId };
+    case "tracing": {
+      const c = m.traces;
+      const rule = (c.rules[n.shape] as Record<string, string>)[n.rule];
+      return { title: n.name, what: [tpl(c.notice[n.step], { kind: c.kinds[n.shape], name: n.byName }), rule, n.note].filter(Boolean).join(" · "), detail: n.incidentId };
+    }
     case "channel_invite":
       return { title: n.name, what: tpl(m.comms.invitation.notice, { name: n.byName }) };
     case "alert_level":

@@ -8,12 +8,14 @@ import { freeBeds, freeIcuBeds, hospitalTypeLabel } from "@/lib/hospitals";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { occupancyLevel } from "@/lib/entites";
-import { HREF } from "@/lib/nav";
+import { HREF, incidentHref } from "@/lib/nav";
 import { postCaption } from "@/lib/posts";
 import { canEditMap } from "@/lib/roles";
 import { postKindLabel } from "@/components/map/PostToolbox";
 import type { SelInfo } from "@/components/map/parts/shared";
 import { shelterOperation, shelterOperationText } from "@/lib/shelter-incident";
+import { useTracingWords, STATE_BADGE } from "@/components/tracings/useTracingWords";
+import { heldByUnit } from "@/lib/tracings";
 import { sideOfHospital, sideOfMorgue, sideOfShelter, sideOfUnit } from "@/lib/sides";
 
 /**
@@ -45,6 +47,8 @@ export function useSelection(): SelInfo | null {
   const deletePost = useArgos((s) => s.deletePost);
   const showToast = useArgos((s) => s.showToast);
   const setSelHosp = useArgos((s) => s.setSelHosp);
+  const tracings = useArgos((s) => s.tracingsBoard?.tracings);
+  const words = useTracingWords();
 
   if (!selMarker) return null;
   const { kind, id } = selMarker;
@@ -132,7 +136,25 @@ export function useSelection(): SelInfo | null {
     const sb = sevBadge(i.sev, t);
     return {
       titre: i.titre, sub: i.region, badgeType: sb.type, badgeLabel: sb.label,
-      lines: [{ k: t.col_id, v: i.id }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: formatIncidentTime(i) }],
+      lines: [{ k: t.col_id, v: i.id, href: incidentHref(i.id) }, { k: t.h_typev, v: typeLabel(i.type, incidentTypes, lang) }, { k: t.col_status, v: stBadge(i.st, t).label }, { k: t.col_time, v: formatIncidentTime(i) }],
+    };
+  }
+
+  if (kind === "trace") {
+    const tr = tracings?.find((x) => x.id === id);
+    if (!tr) return null;
+    const card = m.traces.card;
+    const measure = words.measure(tr);
+    const inc = incidents.find((i) => i.id === tr.incidentId);
+    return {
+      titre: tr.name, sub: words.rule(tr.kind, tr.rule), badgeType: STATE_BADGE[tr.state], badgeLabel: m.traces.states[tr.state],
+      lines: [
+        { k: card.operation, v: inc ? `${inc.id} · ${inc.titre}` : tr.incidentId, ...(inc ? { href: incidentHref(inc.id) } : {}) },
+        { k: card.desk, v: m.traces.desks[tr.desk] },
+        ...(heldByUnit(tr.kind) ? [{ k: card.holder, v: tr.unit ? (tr.unit.name ?? card.holder_hidden) : card.holder_none }] : []),
+        ...(measure ? [{ k: tr.kind === "route" ? m.traces.draw.length : m.traces.draw.surface, v: measure }] : []),
+      ],
+      trace: tr.id,
     };
   }
 

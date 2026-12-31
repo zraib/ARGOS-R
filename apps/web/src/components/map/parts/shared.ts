@@ -6,7 +6,11 @@ import type { LayerState } from "@/lib/store";
 import type { MarkerKind } from "@/lib/types";
 import type { Side } from "@/lib/sides";
 
-export interface SelLine { k: string; v: string }
+export interface SelLine {
+  k: string; v: string;
+  /** La page que cette ligne ouvre : l'opération d'un tracé, la fiche d'un incident. */
+  href?: string;
+}
 
 export interface SelInfo {
   titre: string; sub: string; badgeType: BadgeType; badgeLabel: string;
@@ -15,6 +19,8 @@ export interface SelInfo {
   lines: SelLine[]; action?: () => void;
   /** Le titulaire de l'élément (commandant, directeur, poste déployé…) : présence et contact. */
   responsible?: { kind: ResponsibleKind; entityId: string; role?: Role; matricule?: string; incidentId?: string };
+  /** Un tracé de la conduite : ses alertes, son histoire et ses gestes suivent ses lignes (ADR 0057). */
+  trace?: string;
   /** Retirer l'élément de la carte — un poste, en mode édition. */
   remove?: () => void;
 }

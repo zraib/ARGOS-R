@@ -446,6 +446,17 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/releases/{id}/return` | `releases:update` | Renvoyer à la Cellule communication, avec ce qu'il faut changer |
 | `POST` | `/api/releases/{id}/send` | `releases:create` | Envoyer un brouillon : aux militaires si le texte en parle ou si la Cellule le demande, sinon au Wali |
 
+## tracings
+
+| Méthode | Route | Accès | Rôle |
+| --- | --- | --- | --- |
+| `GET` | `/api/tracings` | `tracings:view` | Les périmètres, barrages et itinéraires des opérations que ce compte voit |
+| `POST` | `/api/tracings` | `tracings:create` | Tracer un périmètre, un barrage ou un itinéraire |
+| `DELETE` | `/api/tracings/{id}` | `tracings:update` | Effacer un tracé seulement prévu |
+| `PATCH` | `/api/tracings/{id}` | `tracings:update` | Modifier un tracé, ou le déplacer |
+| `POST` | `/api/tracings/{id}/lift` | `tracings:update` | Lever un tracé en place |
+| `POST` | `/api/tracings/{id}/place` | `tracings:update` | Dire qu'un tracé prévu est en place sur le terrain |
+
 ## plans
 
 | Méthode | Route | Accès | Rôle |
@@ -549,7 +560,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-267 chemins · 348 opérations · 33 groupes.
+271 chemins · 354 opérations · 34 groupes.
 
 ## Modifier le contrat
 

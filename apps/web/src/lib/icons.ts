@@ -224,6 +224,8 @@ export const UI_ICONS = {
   // 🎯 Cible / point d'évacuation (croix de visée)
   target: "M12 3a9 9 0 100 18 9 9 0 000-18z M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3",
   flag: "M4 22V3 M4 4h13l-2.5 4 2.5 4H4",
+  /** Un contour et ses sommets : les tracés de la conduite sur la carte. */
+  outline: "M7.3 5.6l8.9 1.9 M18.6 9.4l-1.2 6.9 M14.8 18.6l-6.6-1.2 M5.3 15.2L5 7 M5 3.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z M18.8 6a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z M17 17a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z M6 15.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z",
   /** Message Flash, à accuser. */
   flash: "M13 2L3 14h7l-1 8 10-12h-7l1-8z",
 } as const;

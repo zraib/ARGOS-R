@@ -51,6 +51,8 @@ import {
 import { FireRuntime, applyFireSeed, applyFireSim, fitFireExtent, focusFireStart, playFire, setupFireLayers } from "@/components/map/layers/fire";
 import { applyMorgues, setupMorgueLayers } from "@/components/map/layers/morgues";
 import { applyShelters, setupShelterLayers } from "@/components/map/layers/shelters";
+import { NAMES_MIN_ZOOM, TracingsRuntime, applyDraft, applyTracings, focusTracing, setupTracingLayers, tracingAt } from "@/components/map/layers/tracings";
+import { addPoint, type TracingView } from "@/lib/tracings";
 import type { Shelter } from "@/lib/data/modules";
 import { applySituationIncidents, applySituationLevel, setupSituationLayers } from "@/components/map/layers/situation";
 import {
@@ -97,6 +99,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const wxRt = useRef(new WeatherRuntime());
   const floodRt = useRef(new FloodRuntime());
   const fireRt = useRef(new FireRuntime());
+  const tracingsRt = useRef(new TracingsRuntime());
   const quakeBound = useRef(false); // handlers hover/clic de la couche séismes posés une fois
   const quakePopupRef = useRef<maplibregl.Popup | null>(null); // bandeau collé au séisme
   const [wxTimeIdx, setWxTimeIdx] = useState(0);
@@ -147,6 +150,8 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const [route, setRoute] = useState<RouteResult | null>(null);
   const measureOnRef = useRef(false);
   measureOnRef.current = measureOn;
+  /** Repeint le dessin en cours ; tenu par référence pour la mise en place du style. */
+  const syncDraftRef = useRef<() => void>(() => {});
 
   // abonnements qui doivent déclencher une re-synchro des marqueurs
   const layers = useArgos((s) => s.layers);
@@ -210,6 +215,10 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   const fireArming = useArgos((s) => s.fireArming);
   const morgues = useArgos((s) => s.morgues);
   const shelters = useArgos((s) => s.shelters);
+  // --- périmètres, barrages et itinéraires de la conduite, dessin en cours (ADR 0057) ---
+  const tracingsBoard = useArgos((s) => s.tracingsBoard);
+  const tracingDraft = useArgos((s) => s.tracingDraft);
+  const tracingArmed = useArgos((s) => s.tracingArmed);
   const wxGrid = useArgos((s) => s.wxGrid);
   const wxWorld = useArgos((s) => s.wxWorld);
   const wxLayers = useArgos((s) => s.wxLayers);
@@ -225,6 +234,12 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
   placesLabelRef.current = (s: Shelter) => `${m.moyens.side[sideOfShelter(s)]} · ${tpl(c.lg_shelter_places, { n: f.n(Math.max(0, s.capacity - s.occupants)), c: f.n(s.capacity) })}`;
   const morgueSideRef = useRef<(s: MorgueSite) => string>(() => "");
   morgueSideRef.current = (s: MorgueSite) => m.moyens.side[sideOfMorgue(s, useArgos.getState().hospitals)];
+  const traces = m.traces;
+  /** Ce qu'un tracé dit au survol : son nom, sa consigne, où il en est. */
+  const tracingNameRef = useRef<(tr: TracingView) => string>(() => "");
+  tracingNameRef.current = (tr) => `${tr.name} · ${(traces.rules[tr.kind] as Record<string, string>)[tr.rule]} · ${traces.states[tr.state]}`;
+  /** Le dessin prend les clics : ouvert, commencé, l'outil passe avant tout le reste de la carte. */
+  const drawing = tracingArmed && tracingDraft !== null;
   // Le bouton « recentrer » est créé hors de React (contrôle MapLibre) : on
   // garde sa référence pour que son nom suive la langue.
   const centerBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -334,6 +349,16 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     // sur l'horizon de la planète.
     map.on("click", (e) => {
       if (!lngLatOnPlanet(map, e.point.x, e.point.y)) return;
+      // Un tracé est en cours de dessin : ce clic pose un point.
+      const st0 = useArgos.getState();
+      if (st0.tracingArmed && st0.tracingDraft) {
+        const at: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+        const next = addPoint(st0.tracingDraft, at);
+        st0.setTracingDraft(next);
+        // Posé de trop haut, un barrage ou un cercle ne se verrait pas : la carte s'en approche.
+        if (next.pts.length === 1 && (next.kind === "roadblock" || next.shape === "circle") && next.kind !== "route" && map.getZoom() < 10) map.flyTo({ center: at, zoom: 12.5, duration: 900 });
+        return;
+      }
       // Un chip de la boîte à outils est armé : ce clic pose le poste ici.
       const armed = useArgos.getState().armedPost;
       if (armed) {
@@ -365,13 +390,18 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
         setPts((prev) => [...prev, [e.lngLat.lng, e.lngLat.lat]]);
         return;
       }
-      if (!map.getLayer("quakes-circle")) return;
-      const hit = map.queryRenderedFeatures(e.point, { layers: ["quakes-circle"] })[0];
+      const hit = map.getLayer("quakes-circle") ? map.queryRenderedFeatures(e.point, { layers: ["quakes-circle"] })[0] : undefined;
       const id = hit?.properties?.id;
       if (typeof id === "string") {
         const q = useArgos.getState().quakes.find((x) => x.id === id);
         if (q) useArgos.getState().selectQuake(q);
+        return;
       }
+      // Un site posé dans une zone passe avant la zone : sa couche a déjà pris le clic.
+      const sites = ["shelters-circle", "morgues-circle"].filter((l) => map.getLayer(l));
+      if (sites.length > 0 && map.queryRenderedFeatures(e.point, { layers: sites }).length > 0) return;
+      const trace = tracingAt(map, e.point);
+      if (trace) useArgos.getState().select("trace", trace);
     });
 
     // Les marqueurs sont des surcouches DOM indépendantes du chargement des
@@ -427,6 +457,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     const suivreZoom = () => {
       syncCityVisibility(wx, map);
       map.getContainer().classList.toggle("carte-loin", map.getZoom() < MARKERS_MIN_ZOOM);
+      map.getContainer().classList.toggle("carte-sans-noms", map.getZoom() < NAMES_MIN_ZOOM);
     };
     suivreZoom();
     map.on("zoom", suivreZoom);
@@ -461,6 +492,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       // mesure, météo sous les repères, séismes, panache). Le pays vu de loin
       // dessous : tout le reste se lit par-dessus.
       setupSituationLayers(map);
+      setupTracingLayers(map);
       setupRoutesLayer(map);
       setupMissionLayers(map);
       setupMeasureLayer(map);
@@ -476,6 +508,8 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
       applySituationIncidents(map, st.incidents, st.layers.incidents);
       applyMorgues(map, st.morgues, st.layers.morgues, morgueSideRef.current);
       applyShelters(map, st.shelters, st.layers.shelters, placesLabelRef.current);
+      applyTracings(tracingsRt.current, map, st.tracingsBoard?.tracings ?? [], st.layers.tracings, st.selMarker?.kind === "trace" ? st.selMarker.id : null, (tr) => tracingNameRef.current(tr));
+      syncDraftRef.current();
       applyFireSeed(map, st.fireSeed);
       applyFireSim(fireRt.current, map, st.fireSim, st.fireProgress, st.firePlaying);
       applyFloodGauges(map, st.floodGauges, st.floodGaugesOn, st.floodSel);
@@ -597,11 +631,33 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     if (readyRef.current) syncMarkers(markersRt.current, mapRef.current);
   }, [layers, selMarker, incidents, fieldHosps, posts, mapEdit, movements, t, c]);
 
-  // Chip armé, ou point de départ d'une inondation attendu : le curseur le dit avant le clic.
+  // Chip armé, point de départ d'une inondation attendu, dessin d'un tracé : le curseur le dit avant le clic.
   useEffect(() => {
     const canvas = mapRef.current?.getCanvas();
-    if (canvas) canvas.style.cursor = armedPost || floodArming || fireArming ? "crosshair" : "";
-  }, [armedPost, floodArming, fireArming]);
+    if (canvas) canvas.style.cursor = armedPost || floodArming || fireArming || drawing ? "crosshair" : "";
+  }, [armedPost, floodArming, fireArming, drawing]);
+
+  // --- périmètres, barrages, itinéraires : les tracés, puis le dessin en cours ---
+  const selTrace = selMarker?.kind === "trace" ? selMarker.id : null;
+  useEffect(() => {
+    if (readyRef.current) applyTracings(tracingsRt.current, mapRef.current, tracingsBoard?.tracings ?? [], layers.tracings, selTrace, (tr) => tracingNameRef.current(tr));
+  }, [tracingsBoard, layers.tracings, selTrace, traces]);
+  // Un tracé choisi est cadré en entier — venu d'une alerte, il l'est dès que la liste est lue.
+  const traceKnown = selTrace !== null && !!tracingsBoard?.tracings.some((x) => x.id === selTrace);
+  useEffect(() => {
+    if (!traceKnown || (restes?.sel?.kind === "trace" && restes.sel.id === selTrace)) return;
+    const tr = useArgos.getState().tracingsBoard?.tracings.find((x) => x.id === selTrace);
+    if (tr) focusTracing(mapRef.current, tr);
+  }, [selTrace, traceKnown]);
+  syncDraftRef.current = () => {
+    const st = useArgos.getState();
+    applyDraft(tracingsRt.current, mapRef.current, st.tracingArmed ? st.tracingDraft : null, { vertex: (n) => tpl(traces.draw.vertex, { n }), radius: traces.draw.radius_handle }, (next) => st.setTracingDraft((d) => d && next(d)));
+  };
+  useEffect(() => {
+    if (readyRef.current) syncDraftRef.current();
+    // Tant qu'on dessine, les repères de la carte laissent passer le clic : un point se pose aussi sur un incident.
+    mapRef.current?.getContainer().classList.toggle("carte-dessin", drawing);
+  }, [tracingDraft, tracingArmed, drawing, traces]);
 
   // --- suivi aérien : interrogation du flux ---
   // Le minuteur s'arrête dès que la couche est masquée, pour ne pas consommer
@@ -639,6 +695,7 @@ export function MapCanvas({ home = false }: { home?: boolean }) {
     const map = mapRef.current;
     if (!map || !selMarker || selMarker === restes?.sel) return;
     const st = useArgos.getState();
+    if (selMarker.kind === "trace") return; // cadré en entier, une fois lu (voir plus haut)
     const ll =
       selMarker.kind === "inc" ? st.incidents.find((i) => i.id === selMarker.id)?.ll
       : selMarker.kind === "unit" ? st.units.find((u) => u.id === selMarker.id)?.ll

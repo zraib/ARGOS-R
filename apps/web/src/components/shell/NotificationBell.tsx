@@ -54,6 +54,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
   relative: { icon: UI_ICONS.search, urgent: false },
   release: { icon: UI_ICONS.megaphone, urgent: false },
+  tracing: { icon: UI_ICONS.outline, urgent: false },
   channel_invite: { icon: UI_ICONS.users, urgent: false },
 };
 
@@ -72,6 +73,7 @@ export function NotificationBell() {
   const incidents = useArgos((s) => s.incidents);
   const role = useArgos((s) => s.role);
   const focusIncident = useArgos((s) => s.focusIncident);
+  const select = useArgos((s) => s.select);
   const setMapCenter = useArgos((s) => s.setMapCenter);
   const openCommand = useArgos((s) => s.openCommand);
   const dismissToast = useArgos((s) => s.dismissToast);
@@ -152,6 +154,11 @@ export function NotificationBell() {
       router.push(releaseHref(n.releaseId));
       return;
     }
+    if (n.kind === "tracing") {
+      select("trace", n.tracingId);
+      router.push(HREF.map);
+      return;
+    }
     if (n.kind === "relative") {
       router.push(relativeHref(n.requestId));
       return;
@@ -193,6 +200,7 @@ export function NotificationBell() {
     alert_level: dispositif.open_alert,
     relative: avis.open,
     release: m.points.notice.open,
+    tracing: t.notif_open_map,
     channel_invite: m.comms.invitation.open,
   };
   // Ligne du panneau, dans le style des menus de la barre du haut.

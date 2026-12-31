@@ -20,9 +20,11 @@ import {
   MORGUE_COLOR,
   NRBC_LEVEL_COLOR,
   SHELTER_COLOR,
+  TRACING_COLOR,
   QUAKE_CLASS_COLOR,
 } from "@/lib/map/palette";
 import { MAP_CREDITS, TILES_MODE } from "@/lib/map/tiles";
+import { TracingSymbol } from "@/components/tracings/TracingSymbol";
 import { PanelBody, PanelSection } from "@/components/map/parts/Panel";
 
 // ============================================================================
@@ -129,6 +131,18 @@ export function LegendPanel() {
           <Ligne symbole={<Trait color={MAP_GOLD} dashed />}>{t.ms_state_issued}</Ligne>
           <Ligne symbole={<Trait color={MAP_STATE.info} />}>{t.ms_state_accepted}</Ligne>
           <Ligne symbole={<Trait color={MAP_STATE.ok} />}>{t.ms_state_progress}</Ligne>
+        </ul>
+      </PanelSection>
+
+      <PanelSection title={m.traces.layer}>
+        <ul className="flex flex-col gap-0.5">
+          <Ligne symbole={<Trait color={TRACING_COLOR.forbidden} />}>{m.traces.legend.forbidden}</Ligne>
+          <Ligne symbole={<Trait color={TRACING_COLOR.rescue} />}>{m.traces.legend.rescue}</Ligne>
+          <Ligne symbole={<Trait color={TRACING_COLOR.evacuate} />}>{m.traces.legend.evacuate}</Ligne>
+          <Ligne symbole={<Trait color={TRACING_COLOR.evacuation} />}>{m.traces.legend.evacuation}</Ligne>
+          <Ligne symbole={<Trait color={TRACING_COLOR.detour} />}>{m.traces.legend.detour}</Ligne>
+          <Ligne symbole={<Trait color={MAP_STATE.neutral} dashed />}>{m.traces.legend.planned}</Ligne>
+          <Ligne symbole={<TracingSymbol kind="roadblock" rule="closed" size={18} />}>{m.traces.legend.roadblock}</Ligne>
         </ul>
       </PanelSection>
 

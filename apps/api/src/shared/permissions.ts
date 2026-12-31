@@ -61,6 +61,7 @@ export const LEGACY_FEATURES = [
   "identities", // Lire les noms des blessés et des morts
   "relatives",  // Recherche d'un proche
   "releases",   // Communiqués de presse
+  "tracings",   // Périmètres, barrages et itinéraires tracés sur la carte
   "triage",     // Triage de masse
   "ics",        // Formulaires ICS
   "damage",     // Évaluation des dommages
@@ -121,6 +122,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   identities: "Noms des blessés et des morts",
   relatives: "Recherche d'un proche",
   releases: "Communiqués de presse",
+  tracings: "Périmètres, barrages et itinéraires",
   triage: "Triage de masse",
   ics: "Formulaires ICS",
   damage: "Évaluation des dommages",
@@ -408,6 +410,12 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
     admin: V, ...a(V, HAUT, ["pct_chef", "interieur", "pco_secretariat", "pco_operations"]),
     ...a(VM, ["coia", "far_chef", "far_planification", "far_operations", "wali"]), pco_communication: AV,
   },
+  // Tracer un périmètre, un barrage ou un itinéraire (réponse 51, ADR 0057). Un
+  // PC tient les siens ; tous ceux qui suivent l'opération les lisent.
+  tracings: {
+    admin: V, ...a(V, MILITAIRES, CIVILS, RESPONSABLES), resp_equipment: "",
+    ...a(AMV, ["far_chef", "far_planification", "far_operations", "pct_chef", "pct_securite", "pct_operations", "pco_operations"]),
+  },
   // Le tri est tenu par le médical : au PC tactique, au PC FAR et à l'entrée
   // d'un hôpital de campagne.
   triage: {
@@ -685,6 +693,32 @@ export const FEATURE_GRANTS: readonly { id: string; role: Role; feature: string 
   { id: "2026-12-31-pco_secretariat-releases", role: "pco_secretariat", feature: "releases" },
   { id: "2026-12-31-pco_operations-releases", role: "pco_operations", feature: "releases" },
   { id: "2026-12-31-pco_communication-releases", role: "pco_communication", feature: "releases" },
+  // Périmètres, barrages et itinéraires (ADR 0057).
+  { id: "2026-12-31-admin-tracings", role: "admin", feature: "tracings" },
+  { id: "2026-12-31-coia-tracings", role: "coia", feature: "tracings" },
+  { id: "2026-12-31-strategic-tracings", role: "strategic", feature: "tracings" },
+  { id: "2026-12-31-place_arme-tracings", role: "place_arme", feature: "tracings" },
+  { id: "2026-12-31-far_chef-tracings", role: "far_chef", feature: "tracings" },
+  { id: "2026-12-31-far_planification-tracings", role: "far_planification", feature: "tracings" },
+  { id: "2026-12-31-far_operations-tracings", role: "far_operations", feature: "tracings" },
+  { id: "2026-12-31-far_logistique-tracings", role: "far_logistique", feature: "tracings" },
+  { id: "2026-12-31-pct_chef-tracings", role: "pct_chef", feature: "tracings" },
+  { id: "2026-12-31-pct_securite-tracings", role: "pct_securite", feature: "tracings" },
+  { id: "2026-12-31-pct_operations-tracings", role: "pct_operations", feature: "tracings" },
+  { id: "2026-12-31-pct_logistique-tracings", role: "pct_logistique", feature: "tracings" },
+  { id: "2026-12-31-interieur-tracings", role: "interieur", feature: "tracings" },
+  { id: "2026-12-31-wali-tracings", role: "wali", feature: "tracings" },
+  { id: "2026-12-31-pco_secretariat-tracings", role: "pco_secretariat", feature: "tracings" },
+  { id: "2026-12-31-pco_operations-tracings", role: "pco_operations", feature: "tracings" },
+  { id: "2026-12-31-pco_logistique-tracings", role: "pco_logistique", feature: "tracings" },
+  { id: "2026-12-31-pco_technique-tracings", role: "pco_technique", feature: "tracings" },
+  { id: "2026-12-31-pco_communication-tracings", role: "pco_communication", feature: "tracings" },
+  { id: "2026-12-31-resp_hospital-tracings", role: "resp_hospital", feature: "tracings" },
+  { id: "2026-12-31-resp_field_hospital-tracings", role: "resp_field_hospital", feature: "tracings" },
+  { id: "2026-12-31-resp_shelter-tracings", role: "resp_shelter", feature: "tracings" },
+  { id: "2026-12-31-resp_morgue-tracings", role: "resp_morgue", feature: "tracings" },
+  { id: "2026-12-31-resp_mobile_morgue-tracings", role: "resp_mobile_morgue", feature: "tracings" },
+  { id: "2026-12-31-resp_unit-tracings", role: "resp_unit", feature: "tracings" },
 ];
 
 /** Copie profonde des défauts (état initial modifiable). */

@@ -26,6 +26,7 @@ import { AssistantModule } from "@/modules/assistant/assistant.module";
 import { OrsecModule } from "@/modules/orsec/orsec.module";
 import { PointsModule } from "@/modules/points/points.module";
 import { ReleasesModule } from "@/modules/releases/releases.module";
+import { TracingsModule } from "@/modules/tracings/tracings.module";
 import { SignalsModule } from "@/modules/signals/signals.module";
 import { DamageModule } from "@/modules/damage/damage.module";
 import { IcsModule } from "@/modules/ics/ics.module";
@@ -74,6 +75,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     SignalsModule,
     PointsModule,
     ReleasesModule,
+    TracingsModule,
     PlansModule,
     TriageModule,
     FamiliesModule,

@@ -144,6 +144,8 @@ export interface LayerState {
   shelters: boolean;
   /** Sites mortuaires fixes et morgues mobiles déployées. */
   morgues: boolean;
+  /** Périmètres, barrages et itinéraires tracés par la conduite (ADR 0057). */
+  tracings: boolean;
 }
 
 /**

@@ -110,3 +110,17 @@ export const AIRCRAFT_ROLE_COLOR = {
   transport: "#C4B5FD",
   medevac: "#F87171",
 } as const;
+
+/**
+ * Tracés de la conduite, par consigne : rouge où personne ne passe, bleu où
+ * seuls les secours passent, orange où la population doit partir, vert par où
+ * elle sort, jaune pour la déviation des autres.
+ */
+export const TRACING_COLOR = {
+  forbidden: "#EF4444",
+  closed: "#EF4444",
+  rescue: "#3B82F6",
+  evacuate: "#F97316",
+  evacuation: "#10B981",
+  detour: "#FACC15",
+} as const;

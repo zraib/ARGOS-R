@@ -151,6 +151,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           if (n.kind === "alert_level") void get().loadPosture();
           if (n.kind === "signal") void get().loadSignals();
           if (n.kind === "release") void get().loadReleases();
+          if (n.kind === "tracing") void get().loadTracings();
           if (s.sounds.alerts) playNotificationTone();
           return;
         }
@@ -197,6 +198,11 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
         if (e.kind === "releases") {
           // Un communiqué a été rédigé, vérifié, approuvé ou diffusé : même règle.
           if (get().releasesBoard) void get().loadReleases();
+          return;
+        }
+        if (e.kind === "tracings") {
+          // Un périmètre, un barrage ou un itinéraire a changé : même règle.
+          if (get().tracingsBoard) void get().loadTracings();
           return;
         }
         if (e.kind === "damage") {

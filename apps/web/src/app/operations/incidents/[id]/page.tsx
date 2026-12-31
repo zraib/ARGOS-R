@@ -21,6 +21,7 @@ import { ClosureBanner } from "@/components/command/ClosureBanner";
 import { CommandButtons } from "@/components/command/CommandButtons";
 import { IncidentPoints } from "@/components/points/IncidentPoints";
 import { IncidentReleases } from "@/components/releases/IncidentReleases";
+import { IncidentTracings } from "@/components/tracings/IncidentTracings";
 import { CareChainPanel } from "@/components/care-chain/CareChainPanel";
 import { DispositifPanel } from "@/components/command/DispositifPanel";
 import { UnitChainLine } from "@/components/command/UnitChainLine";
@@ -353,6 +354,9 @@ export default function IncidentDashboardPage() {
 
       {/* --- qui conduit, qui tient le terrain (ADR 0042) --- */}
       {stored && <DispositifPanel incident={stored} />}
+
+      {/* --- ce que la conduite a tracé sur la carte (ADR 0057) --- */}
+      <IncidentTracings incidentId={i.id} />
 
       {/* --- la synthèse et le point de situation du PC FAR (ADR 0047) --- */}
       <IncidentPoints incidentId={i.id} />
