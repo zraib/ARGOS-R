@@ -12,7 +12,7 @@
 // jamais de la requête.
 // ============================================================================
 
-import { Body, Controller, ForbiddenException, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ApiReturns } from "@/common/decorators/api-returns.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
@@ -21,6 +21,7 @@ import type { AuthUser } from "@/common/types/auth-user";
 import { responsibilityOfRole } from "@/shared/responsibilities";
 import { DomainService } from "@/modules/domain/domain.service";
 import { DispatchService, type EntityReader, type EntityRequestsView } from "@/modules/dispatch/application/dispatch.service";
+import { FieldStockService } from "@/modules/field-stock/application/field-stock.service";
 import { DispatchReaders, run } from "@/modules/dispatch/http/readers";
 import { CancelNeedDto, EntityRequestDto, ForwardNeedDto, SettleNeedDto } from "@/modules/dispatch/http/dto";
 
@@ -32,6 +33,7 @@ export class RequestsController {
     private readonly dispatch: DispatchService,
     private readonly domain: DomainService,
     private readonly readers: DispatchReaders,
+    private readonly stock: FieldStockService,
   ) {}
 
   /** Le responsable et son entité. Un compte qui ne tient rien n'a personne au nom de qui demander. */
@@ -74,7 +76,12 @@ export class RequestsController {
   })
   @ApiResponse({ status: 403, description: "Ce compte ne tient aucune entité." })
   ask(@Body() dto: EntityRequestDto, @CurrentUser() user: AuthUser): Promise<EntityRequestsView> {
-    return run(() => this.dispatch.ask(dto, this.readerOf(user)));
+    const reader = this.readerOf(user);
+    const { supply } = dto;
+    if (supply && !(reader.entity.kind === "field_hospital" && this.stock.item(reader.entity.id, supply.itemId))) {
+      throw new NotFoundException(`Article ${supply.itemId} introuvable dans votre stock.`);
+    }
+    return run(() => this.dispatch.ask(dto, reader));
   }
 
   @Post(":id/withdraw")

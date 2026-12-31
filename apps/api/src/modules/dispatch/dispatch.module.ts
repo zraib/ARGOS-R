@@ -5,6 +5,7 @@
 import { Module } from "@nestjs/common";
 import { DomainModule } from "@/modules/domain/domain.module";
 import { DomainService } from "@/modules/domain/domain.service";
+import { FieldStockModule } from "@/modules/field-stock/field-stock.module";
 import { IamModule } from "@/modules/iam/iam.module";
 import { UsersService } from "@/modules/iam/users.service";
 import { MissionService } from "@/modules/missions/application/mission.service";
@@ -38,7 +39,7 @@ import {
 } from "@/modules/dispatch/ports/dispatch.ports";
 
 @Module({
-  imports: [IamModule, DomainModule, MissionsModule],
+  imports: [IamModule, DomainModule, FieldStockModule, MissionsModule],
   controllers: [DispatchController, RequestsController],
   providers: [
     { provide: DISPATCH_STORE, useFactory: () => new SnapshotDispatchStore() },

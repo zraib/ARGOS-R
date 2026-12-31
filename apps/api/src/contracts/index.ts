@@ -110,6 +110,7 @@ import type {
   VehicleProfileView,
 } from "@/modules/engagements/application/engagements.service";
 import type { FieldBoardView, FieldHospital, FieldRecordView } from "@/modules/field-hospitals/application/field-hospitals.service";
+import type { FieldStockView } from "@/modules/field-stock/application/field-stock.service";
 import type { TransportBoardView, TransportMovement } from "@/modules/transport/application/transport.service";
 import type { CopilotStreamEvent } from "@/modules/assistant/application/copilot.service";
 import type { CopilotLayer1 } from "@/modules/assistant/copilot";
@@ -166,6 +167,7 @@ export interface ContractTypes {
   VehiclesView: VehiclesView;
   FieldBoardView: FieldBoardView;
   FieldRecordView: FieldRecordView;
+  FieldStockView: FieldStockView;
   Incident: Incident;
   IncidentDashboard: IncidentDashboard;
   CareChainView: CareChainView;

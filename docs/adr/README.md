@@ -61,6 +61,7 @@ dépendance runtime.
 | [0053](0053-le-message-flash-s-accuse.md) | Le message Flash n'est pas un niveau d'urgence mais un message que chacun, dans le canal, doit accuser : il s'ouvre au milieu de l'écran et l'expéditeur voit qui manque ; un civil ne compte pas ceux qu'il ne peut nommer — complète l'ADR 0052 | **accepté** | `apps/api` : `modules/comms/domain/flash.ts` ; `apps/web` : `components/comms/Flash*` |
 | [0054](0054-abris-hybrides-et-plan-compose.md) | Un abri peut réunir un bâtiment et des tentes ; son plan se compose en 2D par glisser-déposer et se voit en 3D, et il donne alors le type et la capacité de la fiche — complète les ADR 0033 et 0038 | **accepté** | `apps/api` : `domain/shelter.layout.ts` ; `apps/web` : `lib/maquette`, `components/abris/{plan,composeur}` |
 | [0055](0055-le-circuit-d-un-communique.md) | Un communiqué est rédigé par la Cellule communication, vérifié par le PC FAR (le COIA à défaut) si IRIS y trouve quelque chose de militaire, approuvé par le Wali, puis noté comme diffusé ; un texte envoyé ne se modifie plus sans être repris |
+| [0056](0056-le-stock-d-un-hopital-de-campagne.md) | Un hôpital de campagne tient ses articles et leur seuil ; la quantité ne bouge que par un bon signé (reçu, utilisé, cédé, compté), et une demande faite d'un article se referme quand son arrivée est notée — complète les ADR 0027 et 0045 | **accepté** | `apps/api` : `modules/field-stock` ; `apps/web` : `components/field-hospitals/Stock*`, `lib/stock.ts` |
 
 ## Écrire un ADR
 

@@ -18,6 +18,7 @@ import { UI_ICONS } from "@/lib/icons";
 import { hospitalHref } from "@/lib/hospitals";
 import { sideOfHospital } from "@/lib/sides";
 import { POSTE_TABS, arrivalTodos, entryTodos, fieldTodos } from "@/lib/poste";
+import { stockTodos } from "@/lib/stock";
 import { boardOf } from "@/lib/triage";
 import { useCan } from "@/lib/usePermissions";
 import { loadOfOccupancy } from "@/lib/soins";
@@ -38,6 +39,8 @@ import { Arrivals, pendingArrivals, useArrivals } from "@/components/triage/Arri
 import { TriageDesk } from "@/components/triage/TriageDesk";
 import { FieldHistory } from "@/components/field-hospitals/FieldParts";
 import { EditFieldModal, FIELD_SIGNAL, RemoveFieldModal } from "@/components/field-hospitals/EditFieldModal";
+import { StockPanel } from "@/components/field-hospitals/StockPanel";
+import { useFieldStock } from "@/components/field-hospitals/useFieldStock";
 import { useFieldGesture, useFieldRecord, type FieldRecordView } from "@/components/field-hospitals/useFieldRecord";
 
 export function FieldHospitalRecord({ id, onBack }: { id: string; onBack?: () => void }) {
@@ -75,6 +78,11 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
   const place = { kind: "field_hospital", id: h.id } as const;
   const entry = board ? boardOf(board, place) : null;
   const waiting = entry?.victims.filter((v) => v.stage === "site" && v.color !== "black").length ?? 0;
+
+  // Ce qu'il a, ce qui lui manque, ce qu'il a demandé (ADR 0056).
+  const st = m.stock;
+  const desk = useFieldStock(h.id);
+  const requests = useArgos((s) => s.myRequests)?.requests ?? [];
 
   const ouvert = h.statut !== "closed";
   const taux = fieldOccupancy(h);
@@ -127,6 +135,7 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
                 { label: net.f_beds, value: n(h.cap) },
                 { label: net.f_free, value: ouvert ? n(free) : "—", signal: ouvert && free === 0 ? "crit" : undefined },
                 ...(h.reserved > 0 ? [{ label: net.f_reserved, value: n(h.reserved), signal: "info" as const }] : []),
+                ...(ouvert && desk.stock && desk.stock.items.length > 0 ? [{ label: st.fact, value: h.short > 0 ? tpl(st.fact_short, { n: n(h.short) }) : st.fact_ok, signal: h.short > 0 ? ("warn" as const) : undefined }] : []),
                 {
                   label: p.parent,
                   value: h.hid ? (
@@ -152,7 +161,8 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
           label={m.entites.record_tabs}
           first="sit"
           onEdit={() => setOpen("edit")}
-          todos={[...arrivalTodos(arrivals), ...entryTodos(entry?.victims ?? []), ...fieldTodos(h, Date.now())]}
+          served={h.incidentId ? [h.incidentId] : []}
+          todos={[...arrivalTodos(arrivals), ...entryTodos(entry?.victims ?? []), ...fieldTodos(h, Date.now()), ...stockTodos(desk.stock, requests)]}
           tabs={[
             {
               value: "sit",
@@ -183,6 +193,13 @@ function Loaded({ record, reload, onBack }: { record: FieldRecordView; reload: (
               count: waiting || undefined,
               show: canReadTriage && ouvert,
               content: () => (board ? <TriageDesk board={board} place={place} /> : <EmptyState carte label={m.conduite.triage.loading} />),
+            },
+            {
+              value: POSTE_TABS.stock,
+              label: st.tab,
+              count: h.short || undefined,
+              show: ouvert || (desk.stock?.items.length ?? 0) > 0,
+              content: () => <StockPanel desk={desk} name={h.nom} parent={record.hospitalName} served={h.incidentId ? [h.incidentId] : []} />,
             },
             {
               value: "pers",
