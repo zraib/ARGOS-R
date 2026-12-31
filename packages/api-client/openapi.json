@@ -6291,7 +6291,7 @@
         ]
       },
       "post": {
-        "description": "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. L'émetteur est toujours le compte de la session.",
+        "description": "Ouvre une boucle : le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. L'émetteur est toujours le compte de la session.",
         "operationId": "MissionsController_issue",
         "parameters": [],
         "requestBody": {
@@ -6325,7 +6325,7 @@
             "description": "Incident inconnu ou hors de la portée du compte."
           },
           "409": {
-            "description": "Mise en œuvre d'une unité qui n'est pas affectée à cet incident."
+            "description": "Mise en œuvre d'une unité qui n'est pas affectée à cet incident ; unité déjà affectée, ou tenue par un ordre d'un niveau au-dessus."
           }
         },
         "security": [
@@ -6513,7 +6513,7 @@
             "description": "Motif manquant."
           },
           "403": {
-            "description": "Vous n'êtes pas le destinataire de cette mission."
+            "description": "Vous n'êtes pas le destinataire de cette mission, ou l'ordre est militaire : il ne se refuse pas."
           }
         },
         "security": [
@@ -6521,7 +6521,167 @@
             "bearer": []
           }
         ],
-        "summary": "Refuser avec motif — réservé au destinataire.",
+        "summary": "Refuser avec motif — réservé au destinataire, et à une unité civile ou de la Gendarmerie Royale.",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
+    "/api/missions/{id}/impediment": {
+      "post": {
+        "description": "L'ordre tient tant que celui qui a affecté l'unité n'a pas tranché. L'unité qui reprend l'exécution lève l'empêchement.",
+        "operationId": "MissionsController_impede",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MissionSnapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Motif manquant, ou mission qui n'est pas un ordre à une unité."
+          },
+          "403": {
+            "description": "Vous n'êtes pas le destinataire de cette mission."
+          },
+          "409": {
+            "description": "Un empêchement attend déjà une décision, ou la mission est close."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Signaler un empêchement, avec son motif — réservé au destinataire.",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
+    "/api/missions/{id}/impediment/decision": {
+      "post": {
+        "description": "Celui qui a affecté l'unité, sa fonction, ou un niveau au-dessus.",
+        "operationId": "MissionsController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImpedimentDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MissionSnapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionSnapshot"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ordre maintenu sans consigne."
+          },
+          "403": {
+            "description": "Ce compte ne tranche pas sur cet ordre."
+          },
+          "404": {
+            "description": "Mission introuvable ou hors de la portée du compte."
+          },
+          "409": {
+            "description": "Aucun empêchement n'attend de décision."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trancher sur un empêchement : maintenir l'ordre avec une consigne, ou relever l'unité.",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
+    "/api/missions/{id}/arrival": {
+      "post": {
+        "operationId": "MissionsController_confirmArrival",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "MissionSnapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionSnapshot"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Seul le PC tactique confirme une arrivée."
+          },
+          "404": {
+            "description": "Mission introuvable ou hors de la portée du compte."
+          },
+          "409": {
+            "description": "L'unité n'a pas accusé réception, ou son arrivée est déjà confirmée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirmer l'arrivée d'une unité sur zone — réservé au PC tactique.",
         "tags": [
           "missions"
         ]
@@ -6656,7 +6816,7 @@
             "description": "Motif manquant."
           },
           "403": {
-            "description": "Seul l'émetteur peut annuler."
+            "description": "Ce compte ne tranche pas sur cette mission."
           }
         },
         "security": [
@@ -6664,7 +6824,7 @@
             "bearer": []
           }
         ],
-        "summary": "Annuler avec motif — réservé à l'émetteur.",
+        "summary": "Annuler avec motif — réservé à celui qui l'a émise, à sa fonction, ou à un niveau au-dessus.",
         "tags": [
           "missions"
         ]
@@ -15085,6 +15245,27 @@
           "reason"
         ]
       },
+      "ImpedimentDecisionDto": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "maintained",
+              "released"
+            ],
+            "description": "`maintained` : l'ordre tient, avec une consigne ; `released` : l'unité est relevée"
+          },
+          "note": {
+            "type": "string",
+            "example": "Partez avec les deux véhicules disponibles, un porte-engins vous rejoint",
+            "description": "La consigne, obligatoire si l'ordre est maintenu"
+          }
+        },
+        "required": [
+          "verdict"
+        ]
+      },
       "MilestoneDto": {
         "type": "object",
         "properties": {
@@ -18017,6 +18198,22 @@
           "resourceUtil",
           "hospitalSat",
           "triageOutcomes"
+        ]
+      },
+      "Arrival": {
+        "description": "L'arrivée d'une unité sur zone, confirmée par le PC tactique (réponse 58).",
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by"
         ]
       },
       "Assignments": {
@@ -21820,6 +22017,53 @@
           "review"
         ]
       },
+      "Impediment": {
+        "description": "Ce qui empêche une unité d'exécuter un ordre, et l'issue. Sans issue,\nl'empêchement attend : celui qui l'a affectée maintient l'ordre ou relève\nl'unité (la mission est alors annulée) ; l'unité qui reprend l'exécution le\nlève d'elle-même.",
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "object",
+            "properties": {
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "lifted",
+                  "maintained",
+                  "released"
+                ]
+              },
+              "note": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "verdict",
+              "at",
+              "by"
+            ]
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "by"
+        ]
+      },
       "Incident": {
         "type": "object",
         "properties": {
@@ -23425,7 +23669,7 @@
           "missions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MissionSnapshot"
+              "$ref": "#/components/schemas/MissionView"
             }
           }
         },
@@ -23617,6 +23861,20 @@
           "payload": {
             "$ref": "#/components/schemas/MissionPayload"
           },
+          "binding": {
+            "type": "boolean",
+            "description": "Un ordre militaire : il ne se refuse pas, il se discute par un empêchement."
+          },
+          "impediments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impediment"
+            },
+            "description": "Les empêchements signalés, le dernier à la fin."
+          },
+          "arrival": {
+            "$ref": "#/components/schemas/Arrival"
+          },
           "issuedAt": {
             "type": "string"
           },
@@ -23629,6 +23887,116 @@
           }
         },
         "required": [
+          "id",
+          "kind",
+          "incidentId",
+          "label",
+          "from",
+          "to",
+          "state",
+          "milestones",
+          "payload",
+          "issuedAt",
+          "updatedAt"
+        ]
+      },
+      "MissionView": {
+        "description": "Une mission et ce que ce compte peut en faire, à l'instant.",
+        "type": "object",
+        "properties": {
+          "gestures": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "accept",
+                "cancel",
+                "complete",
+                "confirm_arrival",
+                "decide",
+                "decline",
+                "impede",
+                "milestone",
+                "take"
+              ]
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "order",
+              "resource_request",
+              "task",
+              "transfer"
+            ]
+          },
+          "incidentId": {
+            "type": "string",
+            "description": "Incident de rattachement : TOUTE mission est ancrée à un incident."
+          },
+          "label": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "to": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "cancelled",
+              "completed",
+              "declined",
+              "in_progress",
+              "issued"
+            ]
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Milestone"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motif — obligatoire au refus et à l'annulation."
+          },
+          "payload": {
+            "$ref": "#/components/schemas/MissionPayload"
+          },
+          "binding": {
+            "type": "boolean",
+            "description": "Un ordre militaire : il ne se refuse pas, il se discute par un empêchement."
+          },
+          "impediments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impediment"
+            },
+            "description": "Les empêchements signalés, le dernier à la fin."
+          },
+          "arrival": {
+            "$ref": "#/components/schemas/Arrival"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "description": "Acceptation par le destinataire (ISO 8601) : avec l'émission et les\njalons, elle mesure les délais d'intervention. Absente tant que la\nmission n'est pas acceptée, et sur les missions d'avant qu'on la note."
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "gestures",
           "id",
           "kind",
           "incidentId",
@@ -24639,6 +25007,9 @@
             "$ref": "#/components/schemas/MeansOverdueNotice"
           },
           {
+            "$ref": "#/components/schemas/OrderNotice"
+          },
+          {
             "$ref": "#/components/schemas/CommandNotice"
           },
           {
@@ -24695,6 +25066,65 @@
         },
         "required": [
           "ok"
+        ]
+      },
+      "OrderNotice": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "order"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "impeded",
+              "maintained",
+              "on_site",
+              "received",
+              "released",
+              "taken"
+            ]
+          },
+          "missionId": {
+            "type": "string"
+          },
+          "incidentId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "L'objet de l'ordre, le motif de l'empêchement, la consigne, ou l'incident qui prend l'unité."
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "ISO 8601."
+          }
+        },
+        "required": [
+          "kind",
+          "step",
+          "missionId",
+          "incidentId",
+          "unitId",
+          "unit",
+          "byName",
+          "id",
+          "at"
         ]
       },
       "OrderSnapshot": {

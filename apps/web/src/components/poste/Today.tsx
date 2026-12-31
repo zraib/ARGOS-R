@@ -19,7 +19,7 @@ import { incidentHref } from "@/lib/nav";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { SIGNAL_FILL, SIGNAL_HALO, SIGNAL_TEXT } from "@/components/console";
-import { OrdersInbox } from "@/components/missions/OrdersInbox";
+import { OrdersInbox } from "@/components/ordres/OrdersInbox";
 import { SignalButton } from "@/components/command/SignalButton";
 import { usePoste } from "@/components/poste/PosteContext";
 import { POSTE_TABS, receivedTodos, refusedTodos, sitrepTodos, sortTodos, type PosteAct, type Todo } from "@/lib/poste";

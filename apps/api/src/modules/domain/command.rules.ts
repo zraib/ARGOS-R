@@ -30,6 +30,12 @@ export function farActive(inc: Pick<Incident, "command">): boolean {
   return !!inc.command?.far && !inc.command.far.ended;
 }
 
+/** Où siège le PC FAR qui conduit cet incident : sur le sien, ou sur celui pour lequel il a été activé (ADR 0042). */
+export function farBase(incident: Pick<Incident, "id" | "command">): string {
+  const far = incident.command?.far;
+  return far?.leadId && !far.ended ? far.leadId : incident.id;
+}
+
 /** Le Ministère de l'Intérieur attend-il que le COIA active un PC FAR ? */
 export function awaitingFar(inc: WithCommand): boolean {
   return isOpen(inc) && !!inc.command?.requested && !inc.command.far;

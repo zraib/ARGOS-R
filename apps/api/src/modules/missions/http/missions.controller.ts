@@ -14,8 +14,9 @@
 //     opérationnel affecte les unités civiles (`shared/sides.ts`) ; un incident
 //     hors de portée est inconnu (404) ;
 //  3. le domaine — la règle de boucle dit si CET ACTEUR peut faire CE geste
-//     sur CETTE mission (seul le destinataire accepte, seul l'émetteur annule).
-//     Elle rend 403, comme un refus d'autorisation, car c'en est un.
+//     sur CETTE mission (seul le destinataire accepte ; seule la fonction qui a
+//     donné l'ordre, ou un niveau au-dessus, tranche et annule). Elle rend 403,
+//     comme un refus d'autorisation, car c'en est un.
 //
 // Les mutations sont journalisées par l'intercepteur d'audit global.
 // ============================================================================
@@ -45,7 +46,7 @@ import { incidentReach } from "@/modules/domain/incident-reach";
 import { MeansViewService } from "@/modules/domain/means-view.service";
 import { VisibilityService } from "@/modules/domain/visibility.service";
 import { civilReads } from "@/modules/missions/application/mission-means";
-import { MissionService, type MissionList } from "@/modules/missions/application/mission.service";
+import { MissionService, type MissionList, type MissionView } from "@/modules/missions/application/mission.service";
 import {
   isMissionKind,
   isMissionState,
@@ -57,8 +58,9 @@ import {
   MissionNotFoundError,
   MissionTransitionError,
   MissionValidationError,
+  UnitHeldError,
 } from "@/modules/missions/domain/mission-errors";
-import { IssueMissionDto, MilestoneDto, ReasonDto } from "@/modules/missions/http/dto";
+import { ImpedimentDecisionDto, IssueMissionDto, MilestoneDto, ReasonDto } from "@/modules/missions/http/dto";
 
 /**
  * Construit l'acteur du domaine depuis la session. L'entité vient de la portée
@@ -112,8 +114,16 @@ export class MissionsController {
       ...(isMissionState(state) ? { state } : {}),
       ...(openOnly === "true" ? { openOnly: true } : {}),
     });
-    const reads = this.readerOf(user);
-    return { missions: found.filter(reads) };
+    return { missions: this.view(found.filter(this.readerOf(user)), user) };
+  }
+
+  /** Chaque mission avec les gestes offerts à ce compte : l'écran ne montre qu'eux. */
+  private view(missions: readonly MissionSnapshot[], user: AuthUser): MissionView[] {
+    const me = actorOf(user);
+    const sees = incidentReach(user, this.domain, this.visibility);
+    const employs = EMPLOYERS.includes(user.role);
+    const writes = user.permissions === "*" || user.permissions.includes("missions:update");
+    return missions.map((m) => ({ ...m, gestures: writes ? this.missions.gesturesFor(m, me, { reaches: sees(m.incidentId), employs }) : [] }));
   }
 
   /**
@@ -138,7 +148,7 @@ export class MissionsController {
       "Le destinataire est résolu depuis la session (rôle + entité affectée), jamais depuis la requête.",
   })
   async inbox(@CurrentUser() user: AuthUser): Promise<MissionList> {
-    return { missions: await this.missions.inbox(actorOf(user)) };
+    return { missions: this.view(await this.missions.inbox(actorOf(user)), user) };
   }
 
   @Get("outbox")
@@ -146,7 +156,7 @@ export class MissionsController {
   @RequirePermission("missions:view")
   @ApiOperation({ summary: "Boucles ouvertes que j'ai émises — le suivi de mes demandes." })
   async outbox(@CurrentUser() user: AuthUser): Promise<MissionList> {
-    return { missions: await this.missions.outbox(actorOf(user)) };
+    return { missions: this.view(await this.missions.outbox(actorOf(user)), user) };
   }
 
   @Get(":id")
@@ -166,14 +176,15 @@ export class MissionsController {
   @ApiOperation({
     summary: "Émettre une mission (affectation, mise en œuvre, transfert).",
     description:
-      "Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident " +
+      "Ouvre une boucle : le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident " +
       "(COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. " +
+      "Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. " +
       "L'émetteur est toujours le compte de la session.",
   })
   @ApiResponse({ status: 400, description: "Corps invalide ou nature de mission inconnue." })
   @ApiResponse({ status: 403, description: "Ce rôle n'affecte pas, ou n'ordonne pas." })
   @ApiResponse({ status: 404, description: "Incident inconnu ou hors de la portée du compte." })
-  @ApiResponse({ status: 409, description: "Mise en œuvre d'une unité qui n'est pas affectée à cet incident." })
+  @ApiResponse({ status: 409, description: "Mise en œuvre d'une unité qui n'est pas affectée à cet incident ; unité déjà affectée, ou tenue par un ordre d'un niveau au-dessus." })
   async issue(@Body() dto: IssueMissionDto, @CurrentUser() user: AuthUser) {
     const me = actorOf(user);
     await this.assertMayIssue(dto, user);
@@ -189,6 +200,7 @@ export class MissionsController {
           payload: dto.payload as never,
         },
         me.userId,
+        incidentReach(user, this.domain, this.visibility),
       ),
     );
   }
@@ -235,11 +247,54 @@ export class MissionsController {
   @Post(":id/decline")
   @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
-  @ApiOperation({ summary: "Refuser avec motif — réservé au destinataire." })
+  @ApiOperation({ summary: "Refuser avec motif — réservé au destinataire, et à une unité civile ou de la Gendarmerie Royale." })
   @ApiResponse({ status: 400, description: "Motif manquant." })
-  @ApiResponse({ status: 403, description: "Vous n'êtes pas le destinataire de cette mission." })
+  @ApiResponse({ status: 403, description: "Vous n'êtes pas le destinataire de cette mission, ou l'ordre est militaire : il ne se refuse pas." })
   async decline(@Param("id") id: string, @Body() dto: ReasonDto, @CurrentUser() user: AuthUser) {
     return this.run(() => this.missions.decline(id, actorOf(user), dto.reason));
+  }
+
+  @Post(":id/impediment")
+  @ApiReturns("MissionSnapshot", { status: 201 })
+  @RequirePermission("missions:update")
+  @ApiOperation({ summary: "Signaler un empêchement, avec son motif — réservé au destinataire.", description: "L'ordre tient tant que celui qui a affecté l'unité n'a pas tranché. L'unité qui reprend l'exécution lève l'empêchement." })
+  @ApiResponse({ status: 400, description: "Motif manquant, ou mission qui n'est pas un ordre à une unité." })
+  @ApiResponse({ status: 403, description: "Vous n'êtes pas le destinataire de cette mission." })
+  @ApiResponse({ status: 409, description: "Un empêchement attend déjà une décision, ou la mission est close." })
+  async impede(@Param("id") id: string, @Body() dto: ReasonDto, @CurrentUser() user: AuthUser) {
+    return this.run(() => this.missions.impede(id, actorOf(user), dto.reason));
+  }
+
+  @Post(":id/impediment/decision")
+  @ApiReturns("MissionSnapshot", { status: 201 })
+  @RequirePermission("missions:update")
+  @ApiOperation({ summary: "Trancher sur un empêchement : maintenir l'ordre avec une consigne, ou relever l'unité.", description: "Celui qui a affecté l'unité, sa fonction, ou un niveau au-dessus." })
+  @ApiResponse({ status: 400, description: "Ordre maintenu sans consigne." })
+  @ApiResponse({ status: 403, description: "Ce compte ne tranche pas sur cet ordre." })
+  @ApiResponse({ status: 404, description: "Mission introuvable ou hors de la portée du compte." })
+  @ApiResponse({ status: 409, description: "Aucun empêchement n'attend de décision." })
+  async decide(@Param("id") id: string, @Body() dto: ImpedimentDecisionDto, @CurrentUser() user: AuthUser) {
+    await this.assertReads(id, user);
+    return this.run(() => this.missions.decide(id, actorOf(user), dto.verdict, dto.note));
+  }
+
+  @Post(":id/arrival")
+  @ApiReturns("MissionSnapshot", { status: 201 })
+  @RequirePermission("missions:update")
+  @ApiOperation({ summary: "Confirmer l'arrivée d'une unité sur zone — réservé au PC tactique." })
+  @ApiResponse({ status: 403, description: "Seul le PC tactique confirme une arrivée." })
+  @ApiResponse({ status: 404, description: "Mission introuvable ou hors de la portée du compte." })
+  @ApiResponse({ status: 409, description: "L'unité n'a pas accusé réception, ou son arrivée est déjà confirmée." })
+  async confirmArrival(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    if (!EMPLOYERS.includes(user.role)) throw new ForbiddenException("Confirmer l'arrivée d'une unité revient au PC tactique : son chef et ses équipes.");
+    await this.assertReads(id, user);
+    return this.run(() => this.missions.confirmArrival(id, user.username));
+  }
+
+  /** Une mission hors de la portée du compte est inconnue, comme en lecture. */
+  private async assertReads(id: string, user: AuthUser): Promise<void> {
+    const mission = await this.run(() => this.missions.byId(id));
+    if (!this.readerOf(user)(mission)) throw new NotFoundException(`Mission introuvable : ${id}`);
   }
 
   @Post(":id/milestone")
@@ -264,10 +319,11 @@ export class MissionsController {
   @Post(":id/cancel")
   @ApiReturns("MissionSnapshot", { status: 201 })
   @RequirePermission("missions:update")
-  @ApiOperation({ summary: "Annuler avec motif — réservé à l'émetteur." })
+  @ApiOperation({ summary: "Annuler avec motif — réservé à celui qui l'a émise, à sa fonction, ou à un niveau au-dessus." })
   @ApiResponse({ status: 400, description: "Motif manquant." })
-  @ApiResponse({ status: 403, description: "Seul l'émetteur peut annuler." })
+  @ApiResponse({ status: 403, description: "Ce compte ne tranche pas sur cette mission." })
   async cancel(@Param("id") id: string, @Body() dto: ReasonDto, @CurrentUser() user: AuthUser) {
+    await this.assertReads(id, user);
     return this.run(() => this.missions.cancel(id, actorOf(user), dto.reason));
   }
 
@@ -282,7 +338,7 @@ export class MissionsController {
     } catch (e) {
       if (e instanceof MissionNotFoundError) throw new NotFoundException(e.message);
       if (e instanceof MissionActorError) throw new ForbiddenException(e.message);
-      if (e instanceof MissionTransitionError) throw new ConflictException(e.message);
+      if (e instanceof MissionTransitionError || e instanceof UnitHeldError) throw new ConflictException(e.message);
       if (e instanceof MissionValidationError) throw new BadRequestException(e.message);
       throw e;
     }

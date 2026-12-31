@@ -145,13 +145,17 @@ describe("File du répartiteur — droits, portée et gestes via HTTP", () => {
     expect((await need(created.id)).status).toBe("served");
   });
 
-  it("un ordre refusé par l'unité, ou annulé par son émetteur, remet le besoin dans la file", async () => {
+  it("une unité empêchée puis relevée, ou un ordre annulé, remet le besoin dans la file", async () => {
     const created = await inscrire("Rotation EVASAN supplémentaire");
     const first = (await servir(created.id).expect(200)).body.needs.find((n: Need) => n.id === created.id) as Need;
-    await base().post(`/api/missions/${first.served?.missionId}/decline`).set(await unite()).send({ reason: "Unité en maintenance" }).expect(201);
+    // Un ordre militaire ne se refuse pas : l'unité signale un empêchement, le PC FAR la relève.
+    await base().post(`/api/missions/${first.served?.missionId}/decline`).set(await unite()).send({ reason: "Unité en maintenance" }).expect(403);
+    await base().post(`/api/missions/${first.served?.missionId}/impediment`).set(await unite()).send({ reason: "Unité en maintenance" }).expect(201);
+    expect((await need(created.id)).status).toBe("served");
+    await base().post(`/api/missions/${first.served?.missionId}/impediment/decision`).set(far).send({ verdict: "released" }).expect(201);
     const back = await need(created.id);
     expect(back).toMatchObject({ status: "open", served: null });
-    expect(back.history.at(-1)).toMatchObject({ kind: "reopened", cause: "declined", note: "Unité en maintenance" });
+    expect(back.history.at(-1)).toMatchObject({ kind: "reopened", cause: "cancelled", note: "Unité en maintenance" });
 
     const second = (await servir(created.id).expect(200)).body.needs.find((n: Need) => n.id === created.id) as Need;
     await base().post(`/api/missions/${second.served?.missionId}/cancel`).set(far).send({ reason: "Unité relevée" }).expect(201);

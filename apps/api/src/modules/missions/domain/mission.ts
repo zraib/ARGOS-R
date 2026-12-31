@@ -17,11 +17,16 @@
 // RÈGLE D'ACTEUR — distincte du RBAC
 // Le RBAC dit qui a le droit de toucher aux missions ; le domaine dit qui a le
 // droit de faire CE geste sur CETTE mission : seul le destinataire accepte ou
-// refuse, seul l'émetteur annule. Un compte habilité ne peut pas accepter à la
-// place de l'unité destinataire — sinon la « poignée de main » ne prouve plus
-// rien.
+// refuse ; seule la fonction qui l'a émise, ou un niveau au-dessus, l'annule. Un
+// compte habilité ne peut pas accepter à la place de l'unité destinataire —
+// sinon la « poignée de main » ne prouve plus rien.
+//
+// UN ORDRE MILITAIRE NE SE REFUSE PAS (ADR 0046) : l'unité signale un
+// empêchement avec son motif, et celui qui l'a affectée tranche. Une unité
+// civile, ou de la Gendarmerie Royale à qui l'on demande, peut refuser.
 // ============================================================================
 
+import { commands } from "@/modules/missions/domain/chain";
 import {
   MissionActorError,
   MissionTransitionError,
@@ -92,6 +97,33 @@ export interface Milestone {
 }
 
 /**
+ * Ce qui empêche une unité d'exécuter un ordre, et l'issue. Sans issue,
+ * l'empêchement attend : celui qui l'a affectée maintient l'ordre ou relève
+ * l'unité (la mission est alors annulée) ; l'unité qui reprend l'exécution le
+ * lève d'elle-même.
+ */
+export interface Impediment {
+  reason: string;
+  at: string;
+  by: string;
+  decision?: { verdict: ImpedimentVerdict | "lifted"; note?: string; at: string; by: string };
+}
+
+/** Maintenir l'ordre, avec une consigne ; ou relever l'unité. */
+export const IMPEDIMENT_VERDICTS = ["maintained", "released"] as const;
+export type ImpedimentVerdict = (typeof IMPEDIMENT_VERDICTS)[number];
+
+/** L'arrivée d'une unité sur zone, confirmée par le PC tactique (réponse 58). */
+export interface Arrival {
+  at: string;
+  by: string;
+}
+
+/** Ce qu'un compte peut faire d'une mission, à l'instant : l'écran ne montre que cela. */
+export const MISSION_GESTURES = ["accept", "decline", "impede", "milestone", "complete", "decide", "cancel", "confirm_arrival", "take"] as const;
+export type MissionGesture = (typeof MISSION_GESTURES)[number];
+
+/**
  * Charge utile propre au `kind`. Union discriminée : le compilateur refuse de
  * lire un champ d'ordre sur un transfert.
  */
@@ -130,6 +162,12 @@ export interface MissionSnapshot {
   /** Motif — obligatoire au refus et à l'annulation. */
   reason?: string;
   payload: MissionPayload;
+  /** Un ordre militaire : il ne se refuse pas, il se discute par un empêchement. */
+  binding?: boolean;
+  /** Les empêchements signalés, le dernier à la fin. */
+  impediments?: Impediment[];
+  /** Le PC tactique a vu l'unité arriver. */
+  arrival?: Arrival;
   issuedAt: string;
   /**
    * Acceptation par le destinataire (ISO 8601) : avec l'émission et les
@@ -148,6 +186,7 @@ export interface NewMissionProps {
   from: Party;
   to: Party;
   payload: MissionPayload;
+  binding?: boolean;
 }
 
 /** Normalise et valide un champ texte obligatoire. */
@@ -267,6 +306,9 @@ export class Mission {
     private readonly _issuedAt: string,
     private _updatedAt: string,
     private _acceptedAt: string | undefined,
+    private readonly _binding: boolean,
+    private readonly _impediments: Impediment[],
+    private _arrival: Arrival | undefined,
   ) {}
 
   /** Émet une nouvelle mission à l'état « émise ». */
@@ -287,6 +329,9 @@ export class Mission {
       at,
       at,
       undefined,
+      props.binding === true && (payload.kind === "order" || payload.kind === "task"),
+      [],
+      undefined,
     );
   }
 
@@ -299,6 +344,7 @@ export class Mission {
     return new Mission(
       s.id, s.kind, s.incidentId, s.label, s.from, s.to, s.state,
       [...s.milestones], s.reason, s.payload, s.issuedAt, s.updatedAt, s.acceptedAt,
+      s.binding === true, (s.impediments ?? []).map((i) => ({ ...i })), s.arrival,
     );
   }
 
@@ -334,16 +380,59 @@ export class Mission {
     return partyMatches(this._from, actor);
   }
 
+  /** L'acteur tranche-t-il sur cette mission : il l'a émise, il en tient la fonction, ou il est au-dessus ? */
+  answersTo(actor: MissionActor): boolean {
+    return this.isFrom(actor) || (this.concernsUnit && commands(actor.role, this._from.role));
+  }
+
+  /** Affectation ou mise en œuvre : ce qui parle d'une unité. */
+  private get concernsUnit(): boolean {
+    return this._kind === "order" || this._kind === "task";
+  }
+
+  /** L'empêchement qui attend une décision, s'il y en a un. */
+  get pendingImpediment(): Impediment | undefined {
+    const last = this._impediments[this._impediments.length - 1];
+    return last && !last.decision && !this.isTerminal ? last : undefined;
+  }
+
+  /**
+   * Les gestes offerts à cet acteur. `reaches` : l'incident est dans sa portée ;
+   * `employs` : il met des unités en œuvre (PC tactique). Mêmes conditions que
+   * les gestes eux-mêmes : l'écran ne propose rien que l'API refuserait.
+   */
+  gesturesFor(actor: MissionActor, { reaches, employs }: { reaches: boolean; employs: boolean }): MissionGesture[] {
+    if (this.isTerminal) return [];
+    const out: MissionGesture[] = [];
+    const running = this._state === "accepted" || this._state === "in_progress";
+    if (this.isFor(actor)) {
+      if (this._state === "issued") out.push("accept", ...(this._binding ? [] : ["decline" as const]));
+      if (this.concernsUnit && (this._binding || running) && !this.pendingImpediment) out.push("impede");
+      if (running) out.push("milestone", "complete");
+    }
+    if (this.isFrom(actor) || (reaches && this.answersTo(actor))) {
+      if (this.pendingImpediment) out.push("decide");
+      out.push("cancel");
+      if (this._kind === "order") out.push("take");
+    }
+    if (reaches && employs && this._kind === "order" && running && !this._arrival) out.push("confirm_arrival");
+    return out;
+  }
+
   /** Le destinataire accuse réception et prend la mission à son compte. */
   accept(actor: MissionActor, now: Date): void {
     this.guardRecipient(actor, "accepter");
     this.moveTo("accepted", now);
+    this.liftImpediment(actor, now);
     this._acceptedAt = now.toISOString();
   }
 
   /** Le destinataire refuse — le motif est obligatoire, c'est ce qui rend le refus exploitable. */
   decline(actor: MissionActor, reason: string, now: Date): void {
     this.guardRecipient(actor, "refuser");
+    if (this._binding) {
+      throw new MissionActorError(`Un ordre militaire ne se refuse pas : signalez un empêchement sur ${this._id}, celui qui a affecté l'unité tranchera.`);
+    }
     this._reason = requireText(reason, "motif de refus", MAX_REASON);
     this.moveTo("declined", now);
   }
@@ -369,6 +458,7 @@ export class Mission {
     }
     this._milestones.push({ key, at: now.toISOString(), by: actor.userId });
     if (this._state === "accepted") this._state = "in_progress";
+    this.liftImpediment(actor, now);
     this.touch(now);
   }
 
@@ -378,13 +468,53 @@ export class Mission {
     this.moveTo("completed", now);
   }
 
-  /** L'émetteur annule — motif obligatoire, comme pour un refus. */
-  cancel(actor: MissionActor, reason: string, now: Date): void {
-    if (!this.isFrom(actor)) {
-      throw new MissionActorError(
-        `Seul l'émetteur peut annuler la mission ${this._id}.`,
-      );
+  /**
+   * Le destinataire signale ce qui l'empêche d'exécuter. L'ordre tient tant que
+   * celui qui l'a donné n'a pas tranché.
+   */
+  impede(actor: MissionActor, reason: string, now: Date): void {
+    this.guardRecipient(actor, "signaler un empêchement sur");
+    if (!this.concernsUnit) throw new MissionValidationError("Un empêchement se signale sur un ordre donné à une unité.");
+    const said = requireText(reason, "motif de l'empêchement", MAX_REASON);
+    this.guardOpen("issued");
+    if (this.pendingImpediment) throw new MissionTransitionError(this._state, this._state, `Un empêchement attend déjà une décision sur ${this._id}.`);
+    this._impediments.push({ reason: said, at: now.toISOString(), by: actor.userId });
+    this.touch(now);
+  }
+
+  /** Celui qui a affecté l'unité tranche : l'ordre tient, avec une consigne, ou l'unité est relevée. */
+  decide(actor: MissionActor, verdict: ImpedimentVerdict, note: string | undefined, now: Date): void {
+    this.guardCommander(actor, "trancher");
+    this.guardOpen("issued");
+    const waiting = this.pendingImpediment;
+    if (!waiting) throw new MissionTransitionError(this._state, this._state, `Aucun empêchement n'attend de décision sur ${this._id}.`);
+    if (!IMPEDIMENT_VERDICTS.includes(verdict)) throw new MissionValidationError(`Décision inconnue : ${String(verdict)}.`);
+    const said = verdict === "maintained" ? requireText(note, "consigne", MAX_REASON) : optionalText(note, "note", MAX_REASON);
+    waiting.decision = { verdict, ...(said ? { note: said } : {}), at: now.toISOString(), by: actor.userId };
+    if (verdict === "released") {
+      this._reason = said ?? waiting.reason;
+      this.moveTo("cancelled", now);
+      return;
     }
+    this.touch(now);
+  }
+
+  /** Le PC tactique confirme l'arrivée : l'unité est sur zone, qu'elle l'ait dit ou non. */
+  confirmArrival(by: string, now: Date): void {
+    if (this._kind !== "order") throw new MissionValidationError("Seule l'arrivée d'une unité affectée se confirme.");
+    if (this._state !== "accepted" && this._state !== "in_progress") {
+      throw new MissionTransitionError(this._state, "in_progress", `Arrivée impossible à confirmer : l'unité n'a pas encore accusé réception de ${this._id}.`);
+    }
+    if (this._arrival) throw new MissionTransitionError(this._state, this._state, `L'arrivée est déjà confirmée sur ${this._id}.`);
+    this._arrival = { at: now.toISOString(), by };
+    if (!this._milestones.some((m) => m.key === "on_site")) this._milestones.push({ key: "on_site", at: now.toISOString(), by });
+    this._state = "in_progress";
+    this.touch(now);
+  }
+
+  /** Celui qui l'a émise, sa fonction ou un niveau au-dessus annule — motif obligatoire, comme pour un refus. */
+  cancel(actor: MissionActor, reason: string, now: Date): void {
+    this.guardCommander(actor, "l'annuler");
     this._reason = requireText(reason, "motif d'annulation", MAX_REASON);
     this.moveTo("cancelled", now);
   }
@@ -414,6 +544,9 @@ export class Mission {
       payload: this._payload,
       issuedAt: this._issuedAt,
       ...(this._acceptedAt ? { acceptedAt: this._acceptedAt } : {}),
+      ...(this._binding ? { binding: true } : {}),
+      ...(this._impediments.length > 0 ? { impediments: this._impediments.map((i) => ({ ...i })) } : {}),
+      ...(this._arrival ? { arrival: { ...this._arrival } } : {}),
       updatedAt: this._updatedAt,
     };
   }
@@ -440,6 +573,23 @@ export class Mission {
         `Seul le destinataire peut ${geste} la mission ${this._id}.`,
       );
     }
+  }
+
+  private guardCommander(actor: MissionActor, geste: string): void {
+    if (!this.answersTo(actor)) {
+      throw new MissionActorError(`Seul celui qui a émis la mission ${this._id}, ou un niveau au-dessus, peut ${geste}.`);
+    }
+  }
+
+  /** L'unité reprend l'exécution : son empêchement n'attend plus de décision. */
+  private liftImpediment(actor: MissionActor, now: Date): void {
+    const waiting = this.pendingImpediment;
+    if (waiting) waiting.decision = { verdict: "lifted", at: now.toISOString(), by: actor.userId };
+  }
+
+  /** Une mission close n'attend plus rien de personne. */
+  private guardOpen(next: MissionState): void {
+    if (this.isTerminal) throw new MissionTransitionError(this._state, next, `La mission ${this._id} est close ; elle n'est plus modifiable.`);
   }
 
   private touch(now: Date): void {

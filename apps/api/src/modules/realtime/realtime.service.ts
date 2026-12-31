@@ -50,6 +50,8 @@ export type RealtimeEvent =
   | { kind: "signals" }
   /** La file du répartiteur a changé (besoin inscrit, servi, annulé, revenu dans la file) : les écrans qui la montrent relisent ce qu'ils voient. */
   | { kind: "dispatch" }
+  /** Un ordre, une tâche ou un transfert a bougé : chacun relit ses missions, avec ses droits. */
+  | { kind: "missions" }
   /** Le journal des mouvements de stock a changé (mouvement inscrit) : les écrans qui le montrent le relisent. */
   | { kind: "inventory" }
   /** La liste nominative ou le parc de véhicules d'entités (unités, hôpitaux, abris, sites mortuaires) a changé (fiche inscrite, modifiée, mutée, engagée, libérée, retirée) : les écrans qui montrent ces entités relisent ce qu'ils voient. */
@@ -143,6 +145,22 @@ export interface MeansOverdueNotice extends NoticeBase {
   minutes: number;
 }
 
+/** Un pas d'un ordre donné à une unité, pour celui qui doit agir ou savoir (ADR 0046). */
+export const ORDER_STEPS = ["received", "impeded", "maintained", "released", "taken", "on_site"] as const;
+export type OrderStep = (typeof ORDER_STEPS)[number];
+
+export interface OrderNotice extends NoticeBase {
+  kind: "order";
+  step: OrderStep;
+  missionId: string;
+  incidentId: string;
+  unitId: string;
+  unit: string;
+  byName: string;
+  /** L'objet de l'ordre, le motif de l'empêchement, la consigne, ou l'incident qui prend l'unité. */
+  note?: string;
+}
+
 /** Un pas du dispositif militaire ou de la clôture d'un incident (ADR 0042). */
 export const COMMAND_STEPS = [
   "requested", "activated", "tactical_installed", "end_proposed", "ended",
@@ -183,7 +201,7 @@ export interface AlertLevelNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | CommandNotice | SignalNotice | AlertLevelNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | AlertLevelNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

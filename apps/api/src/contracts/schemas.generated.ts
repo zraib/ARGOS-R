@@ -1138,6 +1138,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "triageOutcomes"
     ]
   },
+  "Arrival": {
+    "description": "L'arrivée d'une unité sur zone, confirmée par le PC tactique (réponse 58).",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "by"
+    ]
+  },
   "Assignments": {
     "description": "Entités affectées à un compte, une par nature au plus.\nExemple : `{ hospital: \"H4\", unit: \"U2\" }` pour un compte cumulant deux\nresponsabilités.\n\nDEUX RATTACHEMENTS NON-ENTITÉ (lot V-1) s'y ajoutent, parce que tous les\nrôles ne répondent pas d'une entité :\n\n • `region`   — le commandant de place d'armes, le wali et les cellules du\n                PC opérationnel répondent d'un TERRITOIRE, pas d'un\n                établissement. La place d'armes était\n                rattachée à une ville avec un rayon de 40 km ; l'état-major a\n                tranché pour la région, comme le wali — un seul rattachement,\n                un seul titulaire par région, et une visibilité qui suit le\n                découpage administratif plutôt qu'un cercle sur la carte ;\n • `incident` — le PC FAR et le PC tactique répondent d'UNE\n                OPÉRATION : le COIA active un PC FAR pour un incident ou une\n                mission. Un seul incident à la fois : réaffecter remplace.\n\nIls vivent ici et non dans une table à part parce qu'ils répondent à la même\nquestion que les autres — « de quoi ce compte répond-il ? » — et qu'ils sont\nrésolus par le même chemin (`resolveScope`), à chaque requête.",
     "allOf": [
@@ -4939,6 +4955,53 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "review"
     ]
   },
+  "Impediment": {
+    "description": "Ce qui empêche une unité d'exécuter un ordre, et l'issue. Sans issue,\nl'empêchement attend : celui qui l'a affectée maintient l'ordre ou relève\nl'unité (la mission est alors annulée) ; l'unité qui reprend l'exécution le\nlève d'elle-même.",
+    "type": "object",
+    "properties": {
+      "reason": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "decision": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "lifted",
+              "maintained",
+              "released"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "at",
+          "by"
+        ]
+      }
+    },
+    "required": [
+      "reason",
+      "at",
+      "by"
+    ]
+  },
   "Incident": {
     "type": "object",
     "properties": {
@@ -6544,7 +6607,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "missions": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/MissionSnapshot"
+          "$ref": "#/components/schemas/MissionView"
         }
       }
     },
@@ -6736,6 +6799,20 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "payload": {
         "$ref": "#/components/schemas/MissionPayload"
       },
+      "binding": {
+        "type": "boolean",
+        "description": "Un ordre militaire : il ne se refuse pas, il se discute par un empêchement."
+      },
+      "impediments": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Impediment"
+        },
+        "description": "Les empêchements signalés, le dernier à la fin."
+      },
+      "arrival": {
+        "$ref": "#/components/schemas/Arrival"
+      },
       "issuedAt": {
         "type": "string"
       },
@@ -6748,6 +6825,116 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       }
     },
     "required": [
+      "id",
+      "kind",
+      "incidentId",
+      "label",
+      "from",
+      "to",
+      "state",
+      "milestones",
+      "payload",
+      "issuedAt",
+      "updatedAt"
+    ]
+  },
+  "MissionView": {
+    "description": "Une mission et ce que ce compte peut en faire, à l'instant.",
+    "type": "object",
+    "properties": {
+      "gestures": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "cancel",
+            "complete",
+            "confirm_arrival",
+            "decide",
+            "decline",
+            "impede",
+            "milestone",
+            "take"
+          ]
+        }
+      },
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "order",
+          "resource_request",
+          "task",
+          "transfer"
+        ]
+      },
+      "incidentId": {
+        "type": "string",
+        "description": "Incident de rattachement : TOUTE mission est ancrée à un incident."
+      },
+      "label": {
+        "type": "string"
+      },
+      "from": {
+        "$ref": "#/components/schemas/Party"
+      },
+      "to": {
+        "$ref": "#/components/schemas/Party"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "cancelled",
+          "completed",
+          "declined",
+          "in_progress",
+          "issued"
+        ]
+      },
+      "milestones": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Milestone"
+        }
+      },
+      "reason": {
+        "type": "string",
+        "description": "Motif — obligatoire au refus et à l'annulation."
+      },
+      "payload": {
+        "$ref": "#/components/schemas/MissionPayload"
+      },
+      "binding": {
+        "type": "boolean",
+        "description": "Un ordre militaire : il ne se refuse pas, il se discute par un empêchement."
+      },
+      "impediments": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Impediment"
+        },
+        "description": "Les empêchements signalés, le dernier à la fin."
+      },
+      "arrival": {
+        "$ref": "#/components/schemas/Arrival"
+      },
+      "issuedAt": {
+        "type": "string"
+      },
+      "acceptedAt": {
+        "type": "string",
+        "description": "Acceptation par le destinataire (ISO 8601) : avec l'émission et les\njalons, elle mesure les délais d'intervention. Absente tant que la\nmission n'est pas acceptée, et sur les missions d'avant qu'on la note."
+      },
+      "updatedAt": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "gestures",
       "id",
       "kind",
       "incidentId",
@@ -7758,6 +7945,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/MeansOverdueNotice"
       },
       {
+        "$ref": "#/components/schemas/OrderNotice"
+      },
+      {
         "$ref": "#/components/schemas/CommandNotice"
       },
       {
@@ -7814,6 +8004,65 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "ok"
+    ]
+  },
+  "OrderNotice": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "order"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "impeded",
+          "maintained",
+          "on_site",
+          "received",
+          "released",
+          "taken"
+        ]
+      },
+      "missionId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "unitId": {
+        "type": "string"
+      },
+      "unit": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "L'objet de l'ordre, le motif de l'empêchement, la consigne, ou l'incident qui prend l'unité."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "missionId",
+      "incidentId",
+      "unitId",
+      "unit",
+      "byName",
+      "id",
+      "at"
     ]
   },
   "OrderSnapshot": {

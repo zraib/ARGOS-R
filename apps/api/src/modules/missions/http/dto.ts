@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
-import { MISSION_KINDS, MISSION_MILESTONES } from "@/modules/missions/domain/mission";
+import { IMPEDIMENT_VERDICTS, MISSION_KINDS, MISSION_MILESTONES } from "@/modules/missions/domain/mission";
 
 // ============================================================================
 // ARGOS — corps de requête du module missions
@@ -104,6 +104,17 @@ export class ReasonDto {
   @ApiProperty({ example: "Unité déjà engagée sur INC-2607" })
   @IsString() @MinLength(1) @MaxLength(400)
   reason!: string;
+}
+
+/** Ce que décide celui qui a affecté l'unité, devant un empêchement. */
+export class ImpedimentDecisionDto {
+  @ApiProperty({ enum: IMPEDIMENT_VERDICTS, description: "`maintained` : l'ordre tient, avec une consigne ; `released` : l'unité est relevée" })
+  @IsIn(IMPEDIMENT_VERDICTS as unknown as string[])
+  verdict!: (typeof IMPEDIMENT_VERDICTS)[number];
+
+  @ApiPropertyOptional({ example: "Partez avec les deux véhicules disponibles, un porte-engins vous rejoint", description: "La consigne, obligatoire si l'ordre est maintenu" })
+  @IsOptional() @IsString() @MaxLength(400)
+  note?: string;
 }
 
 /** Franchissement d'un jalon d'exécution. */

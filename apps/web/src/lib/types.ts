@@ -88,8 +88,10 @@ export type MissingSitrep = Schemas["MissingSitrep"];
 
 // --- Missions : la boucle fermée (ADR 0007, docs/08-workflow-operationnel.md) ---
 
-/** Mission telle que servie par l'API (contrat OpenAPI). */
-export type Mission = Schemas["MissionSnapshot"];
+/** Mission telle que servie par l'API (contrat OpenAPI), avec les gestes qu'elle offre à ce compte. */
+export type Mission = Schemas["MissionView"];
+/** Ce qu'un compte peut faire d'une mission, à l'instant. */
+export type MissionGesture = Mission["gestures"][number];
 /** Nature de la boucle. Le cycle de vie est le même pour les trois. */
 export type MissionKind = Mission["kind"];
 /** États de la boucle. */

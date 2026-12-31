@@ -10,6 +10,7 @@ import { type StreamHandle } from "@/lib/realtime/stream";
 import type { components } from "@/lib/api-client/openapi";
 import type { AiAnswerStats, AiCrossBlock, AiHospitalRow, AiIncidentRow, AiIntent, AiSuggestion, AiTopEquip, AiUnitResult } from "@/lib/ai/copilot/answer";
 import type { Assignments, Role } from "@/lib/roles";
+import type { Mission } from "@/lib/types";
 
 
 /** Présence du centre de communication (interlocuteurs). Les salles vocales ont leur tranche (`voice`). */
@@ -163,12 +164,12 @@ export interface Engagement {
   /** Libellé de l'ordre (unité — motif). */
   reason: string;
   state: "issued" | "accepted" | "in_progress";
-  /** Matricule de l'émetteur : lui seul peut annuler l'ordre (relève). */
-  issuer?: string;
   /** Temps de trajet estimé à l'émission, en minutes. */
   etaMin?: number;
   /** Instant d'émission (ISO). */
   at: string;
+  /** La mission « ordre » qui la porte ; absente tant que l'émission n'est pas confirmée. */
+  mission?: Mission;
 }
 
 /** Entrée du journal de l'assistant IA (audit : chaque échange est tracé, §6.17). */

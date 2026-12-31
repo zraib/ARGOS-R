@@ -16,11 +16,16 @@ export interface MissionEvent {
     | "mission.accepted"
     | "mission.declined"
     | "mission.milestone"
+    | "mission.impeded"
+    | "mission.maintained"
+    | "mission.arrived"
     | "mission.completed"
     | "mission.cancelled";
   mission: MissionSnapshot;
   /** État précédent, pour les changements d'étape. */
   from?: MissionState;
+  /** L'unité est reprise pour un autre incident : celui-ci. */
+  reassignedTo?: string;
   /** Matricule à l'origine du geste. */
   actor?: string;
   /** Horodatage ISO 8601. */

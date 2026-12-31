@@ -39,12 +39,12 @@ D'où un objet unique, la **mission**, et une règle unique :
 
 | État | Ce qu'il veut dire | Qui peut en sortir |
 | --- | --- | --- |
-| `issued` | La demande est partie, personne ne l'a encore prise | le **destinataire** (accepter/refuser), l'**émetteur** (annuler) |
+| `issued` | La demande est partie, personne ne l'a encore prise | le **destinataire** (accuser réception, signaler un empêchement ; refuser si ce n'est qu'une demande), **celui qui l'a donné** ou un niveau au-dessus (annuler) |
 | `accepted` | Le destinataire s'en charge | le **destinataire** |
 | `in_progress` | Au moins un jalon franchi | le **destinataire** |
-| `declined` | Refusée, avec motif | terminal |
+| `declined` | Refusée, avec motif : unités civiles et Gendarmerie Royale seulement | terminal |
 | `completed` | Boucle close | terminal |
-| `cancelled` | Retirée par l'émetteur, avec motif | terminal |
+| `cancelled` | Unité relevée ou reprise, avec motif | terminal |
 
 **Jalons** : `en_route`, `on_site`, `handover`. Le premier jalon fait passer la
 mission en exécution — l'état découle du terrain, il n'est pas ressaisi à part.
@@ -53,6 +53,18 @@ mission en exécution — l'état découle du terrain, il n'est pas ressaisi à 
 
 Un refus sans motif n'est pas exploitable : il ne dit pas s'il faut réengager
 ailleurs, escalader ou attendre. Le domaine le refuse (400).
+
+### Un ordre militaire ne se refuse pas
+
+Une unité des Forces Armées Royales qui ne peut pas exécuter **signale un
+empêchement** (ADR 0046). L'ordre reste ouvert : celui qui l'a donné le
+**maintient** avec une consigne, ou **relève** l'unité. Si l'unité reprend
+l'ordre d'elle-même, l'empêchement est levé. Quand elle se dit sur zone, le PC
+tactique **confirme son arrivée**.
+
+Une unité ne sert qu'un incident. L'affecter ailleurs annule l'ordre en cours et
+prévient celui qui l'avait donné ; un niveau inférieur ne reprend pas l'unité
+qu'un niveau supérieur a placée.
 
 ## 3. Les quatre natures de boucle
 
@@ -85,8 +97,13 @@ par inadvertance.
 
 La règle d'acteur dit :
 
-- **seul le destinataire** accepte, refuse et jalonne ;
-- **seul l'émetteur** annule.
+- **seul le destinataire** accuse réception, signale un empêchement et jalonne ;
+- **celui qui a donné l'ordre**, la même fonction ou un niveau au-dessus tranche
+  sur l'empêchement et annule ;
+- **le PC tactique** de l'incident confirme l'arrivée.
+
+Chaque mission rendue par l'API porte ses `gestures` : ce que ce compte peut en
+faire, à l'instant. L'écran n'en montre pas d'autres.
 
 Sans elle, n'importe quel titulaire de `missions:update` — un chef de PC
 parfaitement habilité, par exemple — pourrait accuser réception à la place de
@@ -484,20 +501,18 @@ gestes légitimes dans son état.
 
 Deux règles d'interface qui découlent du domaine :
 
-- **le motif de refus est bloquant dans l'écran comme dans l'API.** Le bouton
-  *Refuser* reste désarmé tant que le motif est vide : l'API le rejetterait
-  (400), autant ne pas le proposer ;
+- **un empêchement ou un refus s'explique.** La fenêtre ne s'enregistre pas tant
+  que la phrase est vide : l'API la rejetterait (400), autant le dire avant ;
 - **les jalons sont offerts dans l'ordre.** On ne montre pas *Sur zone* à
   quelqu'un qui n'a pas déclaré *En route* — une action visible qui échoue est
   pire qu'une action absente.
 
 ### Le rafraîchissement
 
-Les corbeilles se rechargent toutes les **15 s**, dans un effet **lié à la
-session** — délibérément séparé du tick de simulation : les greffer dessus les
-aurait éteintes avec lui, alors qu'un ordre reçu doit apparaître même
-simulation coupée. Pas de WebSocket, pas de dépendance nouvelle ; EMQX prendra
-le relais en production sans changer le contrat de `/missions/inbox`.
+Chaque transition pousse l'événement `missions` sur le flux temps réel : les
+écrans ouverts relisent leurs missions aussitôt, chacun avec ses droits. Un relevé
+toutes les **15 s**, lié à la session et non à la simulation, reste le filet de
+sécurité si le flux se coupe.
 
 ### Sur la carte — voir ce qui se joue
 
@@ -534,10 +549,13 @@ L'interrupteur de l'arbre des couches éteint les deux traits d'un coup.
 | `GET` | `/api/missions/:id` | `missions:view` | |
 | `POST` | `/api/missions` | `missions:create` | `order` : COIA et PC FAR · `task` : PC tactique · demandes : tous |
 | `POST` | `/api/missions/:id/accept` | `missions:update` | **destinataire** |
-| `POST` | `/api/missions/:id/decline` | `missions:update` | **destinataire** · motif |
+| `POST` | `/api/missions/:id/decline` | `missions:update` | **destinataire** d'une demande · motif |
+| `POST` | `/api/missions/:id/impediment` | `missions:update` | **destinataire** d'un ordre · ce qui l'empêche |
+| `POST` | `/api/missions/:id/impediment/decision` | `missions:update` | **celui qui a donné l'ordre**, ou au-dessus · maintenir ou relever |
+| `POST` | `/api/missions/:id/arrival` | `missions:update` | **PC tactique** de l'incident |
 | `POST` | `/api/missions/:id/milestone` | `missions:update` | **destinataire** |
 | `POST` | `/api/missions/:id/complete` | `missions:update` | **destinataire** |
-| `POST` | `/api/missions/:id/cancel` | `missions:update` | **émetteur** · motif |
+| `POST` | `/api/missions/:id/cancel` | `missions:update` | **celui qui a donné l'ordre**, ou au-dessus · motif |
 
 Aucun rôle ne détient `missions:delete` — `expand()` n'émet jamais `delete`,
 et aucune route ne l'expose.

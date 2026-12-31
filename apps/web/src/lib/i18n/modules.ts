@@ -28,6 +28,7 @@ import type { ConduiteDict } from "@/lib/i18n/areas/conduite.fr";
 import type { MoyensDict } from "@/lib/i18n/areas/moyens.fr";
 import type { DispositifDict } from "@/lib/i18n/areas/dispositif.fr";
 import type { DemandesDict } from "@/lib/i18n/areas/demandes.fr";
+import type { OrdresDict } from "@/lib/i18n/areas/ordres.fr";
 import type { CarteDict } from "@/lib/i18n/areas/carte.fr";
 
 export interface ModulesDict {
@@ -208,7 +209,6 @@ export interface ModulesDict {
     st_draft: string;
     st_review: string;
     st_expired: string;
-    
   };
   ics: {
     col_incident: string;
@@ -300,7 +300,6 @@ export interface ModulesDict {
     score: string;
     match: string;
     engage: string;
-    relieve: string;
     engaged: string;
     reco_title: string;
     reco_hint: string;
@@ -329,8 +328,6 @@ export interface ModulesDict {
     sim_active: string;
     weights_title: string;
     weights_eta_unit: string;
-    relieved: string;
-    relieve_failed: string;
   };
   ai: {
     guardrail: string;
@@ -361,7 +358,6 @@ export interface ModulesDict {
     model: string;
     model_ph: string;
     detect: string;
-    
     status_connected: string;
     status_offline: string;
     status_checking: string;
@@ -373,7 +369,6 @@ export interface ModulesDict {
     llm_temp: string; llm_temp_hint: string;
     llm_sysprompt: string; llm_sysprompt_hint: string; llm_sysprompt_reset: string;
     llm_model_manual: string;
-    
     flags_hint: string;
     types_title: string;
     types_hint: string;
@@ -409,7 +404,6 @@ export interface ModulesDict {
     seis_saved: string;
     seis_log: string;
     seis_log_empty: string;
-    
   };
   sup: { title: string; subtitle: string; back: string; empty: string };
   resp: {
@@ -441,7 +435,6 @@ export interface ModulesDict {
     dvi_status: Record<"unidentified" | "in_progress" | "identified" | "released", string>;
     dvi_sample: Record<"dna" | "dental" | "fingerprint", string>;
     dvi_sex: Record<"m" | "f" | "unknown", string>;
-    
     supply: Record<"ok" | "low" | "critical", string>;
     ward_status: Record<"open" | "saturated" | "closed", string>;
   };
@@ -552,7 +545,6 @@ export interface ModulesDict {
     region_none: string;
     region_hint: string;
     civil_no_grade: string;
-    
     entity_missing: string;
     responsibility: Record<ResponsibilityKind, string>;
     need_fields: string;
@@ -560,11 +552,9 @@ export interface ModulesDict {
     role_features_title: string;
     role_features_hint: string;
     feature: string;
-    
     reset_role: string;
     locked_all: string;
     select_role: string;
-    
     empty: string;
     cp_title: string;
     cp_hint: string;
@@ -592,8 +582,6 @@ export interface ModulesDict {
     reset_pw_done_hint: string;
     reset_requested: string;
     reset_requested_hint: string;
-    
-    
   };
   copilot: {
     model: string;
@@ -720,7 +708,6 @@ export interface ModulesDict {
     delta_hint: string;
     affected_suffix: string;
     type_sev: string;
-    
     no_quake: string;
     dur_recent: string;
     dur_deploying: string;
@@ -737,13 +724,8 @@ export interface ModulesDict {
     slider_casualties: string;
     slider_affected: string;
     unit_pts: string;
-    
-    
     unit_times: string;
-    
     unit_mw: string;
-    
-    
     title: string;
     choose_incident: string;
     whatif: string;
@@ -755,7 +737,6 @@ export interface ModulesDict {
     baseline: string;
     reset: string;
     presets: string;
-    
     apply_view: string;
     select_hint: string;
     risk_evolution: string;
@@ -790,7 +771,6 @@ export interface ModulesDict {
     permanent_field_line: string;
     free_of_beds: string;
     pct_beds: string;
-    
     beds_occ_line: string;
     occ_saturated: string;
     occ_tight: string;
@@ -883,6 +863,7 @@ export interface ModulesDict {
   moyens: MoyensDict;
   dispositif: DispositifDict;
   demandes: DemandesDict;
+  ordres: OrdresDict;
   /** Capacité, registres (ADR 0032) : textes partagés, puis un fichier par écran. */
   registres: RegistresDict;
   /** Console de réseau (OPSnet, Hospinet, Abris) : textes partagés et corps des unités. */

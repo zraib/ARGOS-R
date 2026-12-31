@@ -16,10 +16,11 @@
 // faire échouer une transition déjà enregistrée.
 // ============================================================================
 
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { CommsService } from "@/modules/domain/comms.service";
 import { DomainService } from "@/modules/domain/domain.service";
 import { meansOf } from "@/modules/missions/application/mission-means";
+import { RealtimeService } from "@/modules/realtime/realtime.service";
 import type { MissionEvent, MissionEventPublisher } from "@/modules/missions/ports/mission-events.port";
 
 /** Libellé lisible de la transition, pour le fil et le canal. */
@@ -28,6 +29,9 @@ const LABEL: Record<MissionEvent["type"], string> = {
   "mission.accepted": "ACCUSÉ RÉCEPTION",
   "mission.declined": "REFUSÉE",
   "mission.milestone": "JALON",
+  "mission.impeded": "EMPÊCHEMENT",
+  "mission.maintained": "ORDRE MAINTENU",
+  "mission.arrived": "ARRIVÉE CONFIRMÉE",
   "mission.completed": "TERMINÉE",
   "mission.cancelled": "ANNULÉE",
 };
@@ -38,6 +42,9 @@ const TINT: Record<MissionEvent["type"], string> = {
   "mission.accepted": "bg-green-500",
   "mission.declined": "bg-danger-500",
   "mission.milestone": "bg-blue-500",
+  "mission.impeded": "bg-danger-500",
+  "mission.maintained": "bg-or-500",
+  "mission.arrived": "bg-green-500",
   "mission.completed": "bg-green-500",
   "mission.cancelled": "bg-danger-500",
 };
@@ -49,6 +56,7 @@ export class OperationalMissionEventPublisher implements MissionEventPublisher {
   constructor(
     private readonly domain: DomainService,
     private readonly comms: CommsService,
+    @Optional() private readonly realtime?: RealtimeService,
   ) {}
 
   async publish(event: MissionEvent): Promise<void> {
@@ -56,13 +64,16 @@ export class OperationalMissionEventPublisher implements MissionEventPublisher {
       const { mission } = event;
       const last = mission.milestones[mission.milestones.length - 1];
       const detail = event.type === "mission.milestone" && last ? ` · ${last.key}` : "";
-      const reason = mission.reason ? ` — ${mission.reason}` : "";
+      const block = mission.impediments?.at(-1);
+      const said = event.type === "mission.impeded" ? block?.reason : event.type === "mission.maintained" ? block?.decision?.note : mission.reason;
+      const reason = said ? ` — ${said}` : "";
       const txt = `${mission.id} · ${LABEL[event.type]}${detail} — ${mission.label}${reason}`;
 
       this.domain.pushFeed(txt, TINT[event.type], mission.incidentId, meansOf(mission, (kind, id) => this.domain.sideOf(kind, id)));
       this.comms.postSystem(mission.incidentId, txt);
       this.syncUnitPosture(event);
       this.applyTransfer(event);
+      this.realtime?.emit({ kind: "missions" });
     } catch (e) {
       // La diffusion ne fait jamais échouer le métier — mais elle se signale.
       this.logger.warn(`Diffusion de ${event.type} impossible : ${(e as Error).message}`);
@@ -131,7 +142,7 @@ export class OperationalMissionEventPublisher implements MissionEventPublisher {
     if (!unitId) return;
 
     const dispo =
-      event.type === "mission.milestone" ? "deployed" :
+      event.type === "mission.milestone" || event.type === "mission.arrived" ? "deployed" :
       event.type === "mission.accepted" ? "standby" :
       event.type === "mission.completed" || event.type === "mission.declined" || event.type === "mission.cancelled"
         ? "ready"

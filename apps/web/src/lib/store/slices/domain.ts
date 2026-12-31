@@ -35,6 +35,7 @@ import { mayRead, type Permissions } from "@/lib/permissions";
 import type { TransportMovement } from "@/lib/transport";
 import { EMPTY_CATALOG, type Analytics, type Catalog, Shelter } from "@/lib/data/modules";
 import { throttledReload } from "@/lib/realtime/throttle";
+import { messageOf } from "@/lib/store/slices/roster";
 import { tpl } from "@/lib/i18n/format";
 import type { MeansKind } from "@/lib/sides";
 import {
@@ -141,8 +142,6 @@ export interface DomainSlice {
    * l'API l'a acceptée ; l'engagement affiché est celui que relit `/missions`.
    */
   engageUnit: (unitId: string, incidentId: string, reason: string, etaMin?: number) => Promise<boolean>;
-  /** Relève une unité : annule son ordre ouvert (seul l'émetteur le peut). */
-  relieveUnit: (unitId: string) => Promise<boolean>;
   simTick: () => void;
 }
 
@@ -578,23 +577,9 @@ export const createDomainSlice: StateCreator<ArgosState, [], [], DomainSlice> = 
       // Émission refusée (droits, incident inconnu) : on le dit plutôt que de
       // laisser croire qu'un ordre est parti.
       set((st) => ({ engagements: st.engagements.filter((e) => e.id !== provisoire.id) }));
-      get().showToast(tpl(get().modulesDict.conduite.dispatch.order_failed, { unit: unit?.nom ?? unitId }));
+      get().showToast(messageOf(res?.error) ?? tpl(get().modulesDict.conduite.dispatch.order_failed, { unit: unit?.nom ?? unitId }));
       return false;
     }
-    await get().loadMissions();
-    void get().loadDomain();
-    return true;
-  },
-  relieveUnit: async (unitId) => {
-    const eng = get().engagements.find((e) => e.unitId === unitId);
-    if (!eng || eng.id.startsWith("pending-")) return false;
-    const res = await api.cancelMission(eng.id, "Unité relevée depuis l'écran de répartition.").catch(() => null);
-    const m = get().modulesDict.dispatch;
-    if (!res || res.error) {
-      get().showToast(m.relieve_failed);
-      return false;
-    }
-    get().showToast(m.relieved);
     await get().loadMissions();
     void get().loadDomain();
     return true;

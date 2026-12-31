@@ -1,6 +1,7 @@
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { InMemoryMissionRepository } from "@/modules/missions/infrastructure/in-memory-mission.repository";
 import { SequentialMissionIdGenerator } from "@/modules/missions/infrastructure/sequential-mission-id.generator";
+import type { UnitPosts } from "@/modules/missions/ports/unit-posts.port";
 import type { MissionActor, MissionPayload } from "@/modules/missions/domain/mission";
 import type { Clock } from "@/modules/missions/ports/clock.port";
 import type { MissionEvent, MissionEventPublisher } from "@/modules/missions/ports/mission-events.port";
@@ -37,6 +38,27 @@ class SpyPublisher implements MissionEventPublisher {
   }
 }
 
+/** Des unités de papier : U2 et U5 peuvent refuser ; `M…` sont militaires, un ordre les oblige. */
+class PaperUnits implements UnitPosts {
+  /** Les fiches d'incident qui nomment une unité. */
+  readonly sheets = new Map<string, string[]>();
+  isBound(unitId: string): boolean {
+    return unitId.startsWith("M");
+  }
+  nameOf(unitId: string): string {
+    return unitId;
+  }
+  authorityOf(): string {
+    return "far_chef";
+  }
+  namedOn(unitId: string): string[] {
+    return this.sheets.get(unitId) ?? [];
+  }
+  withdraw(unitId: string, incidentId: string): void {
+    this.sheets.set(unitId, this.namedOn(unitId).filter((id) => id !== incidentId));
+  }
+}
+
 const CHEF_PCT: MissionActor = { userId: "c.pct_chef", role: "pct_chef" };
 const RESP_U2: MissionActor = { userId: "r.u2", role: "resp_unit", entity: "U2" };
 const RESP_U5: MissionActor = { userId: "r.u5", role: "resp_unit", entity: "U5" };
@@ -50,8 +72,9 @@ function build() {
   (repo as unknown as { missions: unknown[] }).missions = [];
   const clock = new FrozenClock();
   const events = new SpyPublisher();
-  const service = new MissionService(repo, clock, new SequentialMissionIdGenerator(repo), events);
-  return { service, repo, clock, events };
+  const units = new PaperUnits();
+  const service = new MissionService(repo, clock, new SequentialMissionIdGenerator(repo), events, units);
+  return { service, repo, clock, events, units };
 }
 
 /** Émet un ordre du chef du PCT → responsable de l'unité U2. */
@@ -131,10 +154,8 @@ describe("MissionService — le cycle nominal", () => {
 
   it("numérote les missions en séquence continue", async () => {
     const { service } = build();
-    await issueOrder(service);
-    await issueOrder(service);
-    const third = await issueOrder(service);
-    expect(third.id).toBe("M-0003");
+    for (const id of ["M-0001", "M-0002"]) await service.cancel((await issueOrder(service)).id, CHEF_PCT, `${id} reprise`);
+    expect((await issueOrder(service)).id).toBe("M-0003");
   });
 });
 
@@ -152,10 +173,10 @@ describe("MissionService — la poignée de main ne se contourne pas", () => {
     await expect(service.accept(id, CHEF_PCT)).rejects.toThrow(/destinataire/i);
   });
 
-  it("seul l'émetteur annule — le destinataire ne le peut pas", async () => {
+  it("celui qui a donné l'ordre annule — le destinataire ne le peut pas", async () => {
     const { service } = build();
     const { id } = await issueOrder(service);
-    await expect(service.cancel(id, RESP_U2, "plus nécessaire")).rejects.toThrow(/émetteur/i);
+    await expect(service.cancel(id, RESP_U2, "plus nécessaire")).rejects.toThrow(/celui qui a émis/i);
     const cancelled = await service.cancel(id, CHEF_PCT, "incident clos");
     expect(cancelled.state).toBe("cancelled");
     expect(cancelled.reason).toBe("incident clos");
@@ -291,7 +312,7 @@ describe("MissionService — ce que le service annonce", () => {
         seen.push((await repo.findById(e.mission.id))?.state ?? "ABSENTE");
       },
     };
-    const service = new MissionService(repo, clock, new SequentialMissionIdGenerator(repo), publisher);
+    const service = new MissionService(repo, clock, new SequentialMissionIdGenerator(repo), publisher, new PaperUnits());
     const { id } = await issueOrder(service);
     await service.accept(id, RESP_U2);
     expect(seen).toEqual(["issued", "accepted"]);
@@ -319,5 +340,119 @@ describe("MissionService — la charge utile est vérifiée selon sa nature", ()
     expect(m.payload).toEqual({ kind: "resource_request", capability: "eau", urgency: "high" });
     const t = await issue({ kind: "transfer", subject: "casualty", toEntity: "H2", triage: "red" });
     expect(t.payload).toEqual({ kind: "transfer", subject: "casualty", toEntity: "H2", triage: "red" });
+  });
+});
+
+// --- Un ordre militaire ne se refuse pas (réponses 56, 58 et 59, ADR 0046) ---
+
+const COIA: MissionActor = { userId: "a.berrami", role: "coia" };
+const CHEF_FAR: MissionActor = { userId: "t.mansouri", role: "far_chef" };
+const RELEVE_FAR: MissionActor = { userId: "b.haddad", role: "far_operations" };
+const PCO: MissionActor = { userId: "o.chraibi", role: "pco_operations" };
+const RESP_M1: MissionActor = { userId: "r.m1", role: "resp_unit", entity: "M1" };
+
+const affecte = (service: MissionService, by: MissionActor, incidentId: string, unitId = "M1", reaches?: (id: string) => boolean) =>
+  service.issue(
+    { incidentId, label: `${unitId} — renfort`, from: { role: by.role, userId: by.userId }, to: { role: "resp_unit", entity: unitId }, payload: { kind: "order", unitId } },
+    by.userId,
+    reaches,
+  );
+
+describe("MissionService — un ordre militaire ne se refuse pas, il se discute", () => {
+  it("l'unité militaire ne refuse pas : elle signale un empêchement, et l'ordre tient", async () => {
+    const { service, events } = build();
+    const { id, binding } = await affecte(service, CHEF_FAR, "INC-1");
+    expect(binding).toBe(true);
+    await expect(service.decline(id, RESP_M1, "non")).rejects.toThrow(/ne se refuse pas/);
+    await expect(service.impede(id, RESP_M1, "  ")).rejects.toThrow(/motif/);
+    await expect(service.impede(id, CHEF_FAR, "x")).rejects.toThrow(/destinataire/);
+    const m = await service.impede(id, RESP_M1, "Deux porteurs en panne");
+    expect(m).toMatchObject({ state: "issued", impediments: [{ reason: "Deux porteurs en panne", by: "r.m1" }] });
+    await expect(service.impede(id, RESP_M1, "encore")).rejects.toThrow(/attend déjà/);
+    expect(events.events.at(-1)?.type).toBe("mission.impeded");
+  });
+
+  it("celui qui l'a affectée tranche : la relève de son poste ou un niveau au-dessus aussi, le PC tactique jamais", async () => {
+    const { service } = build();
+    const { id } = await affecte(service, CHEF_FAR, "INC-1");
+    await expect(service.decide(id, CHEF_FAR, "released")).rejects.toThrow(/Aucun empêchement/);
+    await service.impede(id, RESP_M1, "Route coupée");
+    await expect(service.decide(id, CHEF_PCT, "released")).rejects.toThrow(/niveau au-dessus/);
+    await expect(service.decide(id, PCO, "released")).rejects.toThrow(/niveau au-dessus/);
+    await expect(service.decide(id, RELEVE_FAR, "maintained", " ")).rejects.toThrow(/consigne/);
+    const tenu = await service.decide(id, RELEVE_FAR, "maintained", "Passez par Asni");
+    expect(tenu.state).toBe("issued");
+    expect(tenu.impediments?.[0].decision).toMatchObject({ verdict: "maintained", note: "Passez par Asni", by: "b.haddad" });
+    // Un nouvel empêchement s'ajoute, le premier reste au dossier.
+    await service.impede(id, RESP_M1, "Asni coupée aussi");
+    const releve = await service.decide(id, COIA, "released");
+    expect(releve).toMatchObject({ state: "cancelled", reason: "Asni coupée aussi" });
+    expect(releve.impediments).toHaveLength(2);
+  });
+
+  it("l'unité qui reprend l'exécution lève son empêchement", async () => {
+    const { service } = build();
+    const { id } = await affecte(service, CHEF_FAR, "INC-1");
+    await service.impede(id, RESP_M1, "Panne");
+    expect((await service.accept(id, RESP_M1)).impediments?.[0].decision).toMatchObject({ verdict: "lifted", by: "r.m1" });
+    await expect(service.decide(id, CHEF_FAR, "released")).rejects.toThrow(/Aucun empêchement/);
+  });
+
+  it("le PC tactique confirme l'arrivée une fois l'ordre accusé, une seule fois", async () => {
+    const { service, clock } = build();
+    const { id } = await affecte(service, CHEF_FAR, "INC-1");
+    await expect(service.confirmArrival(id, "m.kettani")).rejects.toThrow(/accusé réception/);
+    await service.accept(id, RESP_M1);
+    clock.advance(30);
+    const m = await service.confirmArrival(id, "m.kettani");
+    expect(m).toMatchObject({ state: "in_progress", arrival: { by: "m.kettani", at: "2026-08-30T09:30:00.000Z" }, milestones: [{ key: "on_site", by: "m.kettani" }] });
+    await expect(service.confirmArrival(id, "m.kettani")).rejects.toThrow(/déjà confirmée/);
+  });
+
+  it("dit à chacun ce qu'il peut faire, et rien d'autre", async () => {
+    const { service } = build();
+    const voit = { reaches: true, employs: false };
+    const ordre = await affecte(service, CHEF_FAR, "INC-1");
+    expect(service.gesturesFor(ordre, RESP_M1, voit)).toEqual(["accept", "impede"]);
+    expect(service.gesturesFor(ordre, CHEF_FAR, voit)).toEqual(["cancel", "take"]);
+    expect(service.gesturesFor(ordre, CHEF_PCT, { reaches: true, employs: true })).toEqual([]);
+    expect(service.gesturesFor(ordre, RELEVE_FAR, { reaches: false, employs: false })).toEqual([]);
+    const bloque = await service.impede(ordre.id, RESP_M1, "Panne");
+    expect(service.gesturesFor(bloque, RELEVE_FAR, voit)).toEqual(["decide", "cancel", "take"]);
+    const parti = await service.accept(ordre.id, RESP_M1);
+    expect(service.gesturesFor(parti, CHEF_PCT, { reaches: true, employs: true })).toEqual(["confirm_arrival"]);
+    // Une unité civile, elle, peut refuser.
+    expect(service.gesturesFor(await affecte(service, PCO, "INC-1", "U7"), { userId: "x", role: "resp_unit", entity: "U7" }, voit)).toEqual(["accept", "decline"]);
+  });
+});
+
+describe("MissionService — une unité, un incident : qui l'emporte", () => {
+  it("le COIA reprend l'unité du PC FAR : elle change d'incident, et l'ordre remplacé dit pour lequel", async () => {
+    const { service, events, units } = build();
+    const premier = await affecte(service, CHEF_FAR, "INC-1");
+    units.sheets.set("M1", ["INC-1", "INC-3"]);
+    const second = await affecte(service, COIA, "INC-2");
+    expect(second.state).toBe("issued");
+    expect(await service.byId(premier.id)).toMatchObject({ state: "cancelled", reason: "M1 change d'incident : INC-2." });
+    expect(events.events.find((e) => e.type === "mission.cancelled")).toMatchObject({ reassignedTo: "INC-2", actor: "a.berrami" });
+    expect(units.namedOn("M1")).toEqual([]);
+  });
+
+  it("le PC FAR ne reprend pas une unité affectée par le COIA, ni une unité hors de sa portée ; rien n'a bougé", async () => {
+    const { service } = build();
+    const { id } = await affecte(service, COIA, "INC-1");
+    await expect(affecte(service, CHEF_FAR, "INC-2")).rejects.toThrow(/niveau au-dessus/);
+    await expect(affecte(service, CHEF_FAR, "INC-2", "M1", (i) => i === "INC-2")).rejects.toThrow(/hors de votre portée/);
+    await expect(affecte(service, COIA, "INC-1")).rejects.toThrow(/déjà affectée/);
+    expect((await service.byId(id)).state).toBe("issued");
+    expect(await service.list({ kind: "order" })).toHaveLength(1);
+  });
+
+  it("l'affectation finie emporte les tâches de l'unité sur cet incident", async () => {
+    const { service } = build();
+    const { id } = await affecte(service, CHEF_FAR, "INC-1");
+    const tache = await service.issue({ incidentId: "INC-1", label: "Déblaiement", from: { role: "pct_chef", userId: "c.pct_chef" }, to: { role: "resp_unit", entity: "M1" }, payload: { kind: "task", unitId: "M1" } });
+    await service.cancel(id, CHEF_FAR, "Mission remplie");
+    expect(await service.byId(tache.id)).toMatchObject({ state: "cancelled", reason: `Affectation ${id} terminée.` });
   });
 });
