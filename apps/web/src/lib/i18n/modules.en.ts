@@ -29,6 +29,7 @@ import { DEMANDES_EN } from "@/lib/i18n/areas/demandes.en";
 import { POINTS_EN } from "@/lib/i18n/areas/points.en";
 import { STOCK_EN } from "@/lib/i18n/areas/stock.en";
 import { COMMUNIQUES_EN } from "@/lib/i18n/areas/communiques.en";
+import { TRACES_EN } from "@/lib/i18n/areas/traces.en";
 import { EVACUATION_EN } from "@/lib/i18n/areas/evacuation.en";
 import { CHAINE_EN } from "@/lib/i18n/areas/chaine.en";
 import { COMMS_EN } from "@/lib/i18n/areas/comms.en";
@@ -483,6 +484,7 @@ firstname: "First name", firstname_ph: "e.g. Ahmed", phone: "Phone number", phon
   ordres: ORDRES_EN,
   points: POINTS_EN,
   communiques: COMMUNIQUES_EN,
+  traces: TRACES_EN,
   stock: STOCK_EN,
   evacuation: EVACUATION_EN,
   chaine: CHAINE_EN,

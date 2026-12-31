@@ -4232,6 +4232,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tracings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Les périmètres, barrages et itinéraires des opérations que ce compte voit
+         * @description Avec ce qu'il peut faire de chacun. Un responsable d'entité ne lit pas ce qui n'est que prévu.
+         */
+        get: operations["TracingsController_board"];
+        put?: never;
+        /**
+         * Tracer un périmètre, un barrage ou un itinéraire
+         * @description Prévu, ou déjà en place avec `active`.
+         */
+        post: operations["TracingsController_draw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Effacer un tracé seulement prévu */
+        delete: operations["TracingsController_erase"];
+        options?: never;
+        head?: never;
+        /**
+         * Modifier un tracé, ou le déplacer
+         * @description La forme se donne en entier. Un texte vide efface la remarque ou l'unité.
+         */
+        patch: operations["TracingsController_edit"];
+        trace?: never;
+    };
+    "/api/tracings/{id}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dire qu'un tracé prévu est en place sur le terrain
+         * @description Le PC qui l'a tracé, ou le PC tactique s'il vient du PC FAR.
+         */
+        post: operations["TracingsController_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tracings/{id}/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lever un tracé en place
+         * @description Il quitte la carte et reste au registre, avec qui l'a levé.
+         */
+        post: operations["TracingsController_lift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plans": {
         parameters: {
             query?: never;
@@ -5173,7 +5258,7 @@ export interface components {
         };
         ToggleRoleFeatureDto: {
             /** @enum {string} */
-            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
+            feature: "dashboard" | "dash_incident" | "dash_hospital" | "dash_shelter" | "dash_morgue" | "dash_unit" | "map" | "incidents" | "subincidents" | "victims" | "hospinet" | "shelters" | "morgue" | "units" | "equipment" | "teams" | "comms" | "reports" | "analytics" | "assistant" | "users" | "settings" | "dispatch" | "assignments" | "unit_assignments" | "field_deployment" | "morgue_deployment" | "identities" | "relatives" | "releases" | "tracings" | "triage" | "ics" | "damage" | "orsec" | "orsec_roster" | "plans" | "personnel" | "workorders" | "seismic" | "audit" | "aviation" | "nrbc" | "signals" | "command" | "closure" | "alert_level" | "flash" | "missions" | "tracking" | "map_edit";
             enabled: boolean;
         };
         ToggleFlagDto: {
@@ -6853,6 +6938,89 @@ export interface components {
             outlets: ("agency" | "broadcast" | "online" | "local")[];
         };
         DropReleaseDto: {
+            note?: string;
+        };
+        NewTracingDto: {
+            /** @example INC-2616 */
+            incidentId: string;
+            /**
+             * @description Périmètre, barrage ou itinéraire
+             * @enum {string}
+             */
+            kind: "perimeter" | "roadblock" | "route";
+            /**
+             * @description La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`.
+             * @enum {string}
+             */
+            rule: "forbidden" | "rescue" | "evacuate" | "closed" | "evacuation" | "detour";
+            /** @example Barrage de Ouirgane */
+            name: string;
+            /**
+             * @description Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage
+             * @example [
+             *       [
+             *         -8.0823,
+             *         31.1701
+             *       ]
+             *     ]
+             */
+            points: [
+                number,
+                number
+            ][];
+            /** @description Le rayon d'un périmètre tracé en cercle, en mètres */
+            radiusM?: number;
+            /** @description La route suivie entre les points de passage, quand elle est connue */
+            line?: [
+                number,
+                number
+            ][];
+            /**
+             * @description L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne
+             * @example U3
+             */
+            unitId?: string;
+            note?: string;
+            /** @description Il est déjà en place sur le terrain */
+            active?: boolean;
+        };
+        EditTracingDto: {
+            /**
+             * @description La consigne. Périmètre : `forbidden`, `rescue`, `evacuate`. Barrage : `closed`, `rescue`. Itinéraire : `rescue`, `evacuation`, `detour`.
+             * @enum {string}
+             */
+            rule?: "forbidden" | "rescue" | "evacuate" | "closed" | "evacuation" | "detour";
+            /** @example Barrage de Ouirgane */
+            name?: string;
+            /**
+             * @description Longitude et latitude : le contour, le centre d'un cercle, le barrage, ou les points de passage
+             * @example [
+             *       [
+             *         -8.0823,
+             *         31.1701
+             *       ]
+             *     ]
+             */
+            points?: [
+                number,
+                number
+            ][];
+            /** @description Le rayon d'un périmètre tracé en cercle, en mètres */
+            radiusM?: number;
+            /** @description La route suivie entre les points de passage, quand elle est connue */
+            line?: [
+                number,
+                number
+            ][];
+            /**
+             * @description L'unité engagée sur l'opération qui tient le barrage ou le périmètre ; vide, personne
+             * @example U3
+             */
+            unitId?: string;
+            note?: string;
+        };
+        LiftTracingDto: {
+            /** @description Pourquoi il est levé */
             note?: string;
         };
         NewPlanDto: {
@@ -9580,6 +9748,11 @@ export interface components {
             grade?: string;
             roles: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
         };
+        /** @description Longitude, latitude. */
+        LngLat: [
+            number,
+            number
+        ];
         /** @description Une capacité et ce qui en est pris. */
         Load: {
             total: number;
@@ -10300,7 +10473,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["ChannelInviteNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["BedNotice"] | components["schemas"]["SitrepNotice"] | components["schemas"]["PointNotice"] | components["schemas"]["AlertLevelNotice"] | components["schemas"]["RelativeNotice"] | components["schemas"]["ReleaseNotice"] | components["schemas"]["TracingNotice"] | components["schemas"]["ChannelInviteNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -10504,7 +10677,7 @@ export interface components {
          * @description Une permission (`fonctionnalité:action`).
          * @enum {string}
          */
-        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
+        PermissionName: "alert_level:archive" | "alert_level:create" | "alert_level:delete" | "alert_level:update" | "alert_level:view" | "analytics:archive" | "analytics:create" | "analytics:delete" | "analytics:update" | "analytics:view" | "assignments:archive" | "assignments:create" | "assignments:delete" | "assignments:update" | "assignments:view" | "assistant:archive" | "assistant:create" | "assistant:delete" | "assistant:update" | "assistant:view" | "audit:archive" | "audit:create" | "audit:delete" | "audit:update" | "audit:view" | "aviation:archive" | "aviation:create" | "aviation:delete" | "aviation:update" | "aviation:view" | "closure:archive" | "closure:create" | "closure:delete" | "closure:update" | "closure:view" | "command:archive" | "command:create" | "command:delete" | "command:update" | "command:view" | "comms:archive" | "comms:create" | "comms:delete" | "comms:update" | "comms:view" | "damage:archive" | "damage:create" | "damage:delete" | "damage:update" | "damage:view" | "dash_hospital:archive" | "dash_hospital:create" | "dash_hospital:delete" | "dash_hospital:update" | "dash_hospital:view" | "dash_incident:archive" | "dash_incident:create" | "dash_incident:delete" | "dash_incident:update" | "dash_incident:view" | "dash_morgue:archive" | "dash_morgue:create" | "dash_morgue:delete" | "dash_morgue:update" | "dash_morgue:view" | "dash_shelter:archive" | "dash_shelter:create" | "dash_shelter:delete" | "dash_shelter:update" | "dash_shelter:view" | "dash_unit:archive" | "dash_unit:create" | "dash_unit:delete" | "dash_unit:update" | "dash_unit:view" | "dashboard:archive" | "dashboard:create" | "dashboard:delete" | "dashboard:update" | "dashboard:view" | "dispatch:archive" | "dispatch:create" | "dispatch:delete" | "dispatch:update" | "dispatch:view" | "equipment:archive" | "equipment:create" | "equipment:delete" | "equipment:update" | "equipment:view" | "field_deployment:archive" | "field_deployment:create" | "field_deployment:delete" | "field_deployment:update" | "field_deployment:view" | "flash:archive" | "flash:create" | "flash:delete" | "flash:update" | "flash:view" | "hospinet:archive" | "hospinet:create" | "hospinet:delete" | "hospinet:update" | "hospinet:view" | "ics:archive" | "ics:create" | "ics:delete" | "ics:update" | "ics:view" | "identities:archive" | "identities:create" | "identities:delete" | "identities:update" | "identities:view" | "incidents:archive" | "incidents:create" | "incidents:delete" | "incidents:update" | "incidents:view" | "map:archive" | "map:create" | "map:delete" | "map:update" | "map:view" | "map_edit:archive" | "map_edit:create" | "map_edit:delete" | "map_edit:update" | "map_edit:view" | "missions:archive" | "missions:create" | "missions:delete" | "missions:update" | "missions:view" | "morgue:archive" | "morgue:create" | "morgue:delete" | "morgue:update" | "morgue:view" | "morgue_deployment:archive" | "morgue_deployment:create" | "morgue_deployment:delete" | "morgue_deployment:update" | "morgue_deployment:view" | "nrbc:archive" | "nrbc:create" | "nrbc:delete" | "nrbc:update" | "nrbc:view" | "orsec:archive" | "orsec:create" | "orsec:delete" | "orsec:update" | "orsec:view" | "orsec_roster:archive" | "orsec_roster:create" | "orsec_roster:delete" | "orsec_roster:update" | "orsec_roster:view" | "personnel:archive" | "personnel:create" | "personnel:delete" | "personnel:update" | "personnel:view" | "plans:archive" | "plans:create" | "plans:delete" | "plans:update" | "plans:view" | "relatives:archive" | "relatives:create" | "relatives:delete" | "relatives:update" | "relatives:view" | "releases:archive" | "releases:create" | "releases:delete" | "releases:update" | "releases:view" | "reports:archive" | "reports:create" | "reports:delete" | "reports:update" | "reports:view" | "seismic:archive" | "seismic:create" | "seismic:delete" | "seismic:update" | "seismic:view" | "settings:archive" | "settings:create" | "settings:delete" | "settings:update" | "settings:view" | "shelters:archive" | "shelters:create" | "shelters:delete" | "shelters:update" | "shelters:view" | "signals:archive" | "signals:create" | "signals:delete" | "signals:update" | "signals:view" | "subincidents:archive" | "subincidents:create" | "subincidents:delete" | "subincidents:update" | "subincidents:view" | "teams:archive" | "teams:create" | "teams:delete" | "teams:update" | "teams:view" | "tracings:archive" | "tracings:create" | "tracings:delete" | "tracings:update" | "tracings:view" | "tracking:archive" | "tracking:create" | "tracking:delete" | "tracking:update" | "tracking:view" | "triage:archive" | "triage:create" | "triage:delete" | "triage:update" | "triage:view" | "unit_assignments:archive" | "unit_assignments:create" | "unit_assignments:delete" | "unit_assignments:update" | "unit_assignments:view" | "units:archive" | "units:create" | "units:delete" | "units:update" | "units:view" | "users:archive" | "users:create" | "users:delete" | "users:update" | "users:view" | "victims:archive" | "victims:create" | "victims:delete" | "victims:update" | "victims:view" | "workorders:archive" | "workorders:create" | "workorders:delete" | "workorders:update" | "workorders:view";
         /** @description Ce qui persiste, et où : le pilote de base et le stockage effectif de chaque module. */
         PersistenceReport: {
             driver: components["schemas"]["DbDriver"];
@@ -11953,6 +12126,80 @@ export interface components {
             reference?: string;
             /** @description Dernier changement (ISO 8601). */
             at: string;
+        };
+        /** @description L'unité qui tient le tracé, telle que le lecteur a le droit de la connaître. */
+        TracingHolder: {
+            /** @description Absent quand c'est une unité militaire que ce compte ne voit pas. */
+            id?: string;
+            name?: string;
+            /** @description L'unité a quitté l'opération : plus personne ne le tient. */
+            gone: boolean;
+        };
+        /** @description Un périmètre, un barrage ou un itinéraire : à mettre en place, en place, déplacé ou levé (ADR 0057). */
+        TracingNotice: {
+            /** @enum {string} */
+            kind: "tracing";
+            /** @enum {string} */
+            step: "active" | "lifted" | "moved" | "planned";
+            tracingId: string;
+            incidentId: string;
+            /** @enum {string} */
+            shape: "perimeter" | "roadblock" | "route";
+            rule: string;
+            name: string;
+            byName: string;
+            /** @description La raison d'une levée, ou la remarque du tracé. */
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
+        };
+        TracingStep: {
+            /** @enum {string} */
+            step: "active" | "drawn" | "lifted" | "moved";
+            at: string;
+            /** @description Pourquoi le tracé est levé, si on l'a dit. */
+            note?: string;
+            by: string;
+            byName: string;
+            byRole: string;
+        };
+        /** @description Un tracé tel que l'écran le reçoit. */
+        TracingView: {
+            /** @description La longueur d'un itinéraire. */
+            km?: number;
+            /** @description La surface d'un périmètre. */
+            areaKm2?: number;
+            unit?: components["schemas"]["TracingHolder"];
+            /** @description Ce que ce compte peut en faire maintenant. */
+            may: ("edit" | "erase" | "lift" | "place")[];
+            /** @description `TRC-n`. */
+            id: string;
+            note?: string;
+            /** @enum {string} */
+            kind: "perimeter" | "roadblock" | "route";
+            incidentId: string;
+            name: string;
+            /** @enum {string} */
+            state: "active" | "lifted" | "planned";
+            /** @description Du plus ancien au plus récent. */
+            steps: components["schemas"]["TracingStep"][];
+            /** @enum {string} */
+            rule: "closed" | "detour" | "evacuate" | "evacuation" | "forbidden" | "rescue";
+            /** @description Le contour, le centre du cercle, le barrage, ou les points de passage. */
+            points: components["schemas"]["LngLat"][];
+            /** @description Le rayon d'un périmètre tracé en cercle, en mètres. */
+            radiusM?: number;
+            /** @description La route suivie entre les points de passage, quand elle est connue. */
+            line?: components["schemas"]["LngLat"][];
+            /** @enum {string} */
+            desk: "far" | "pco" | "pct";
+        };
+        TracingsBoardView: {
+            /** @description Du plus récent au plus ancien. */
+            tracings: components["schemas"]["TracingView"][];
+            /** @description Les opérations pour lesquelles ce compte trace. */
+            drawsFor: string[];
         };
         /** @description Un aéronef inscrit à la surveillance par un opérateur. */
         TrackedAircraft: {
@@ -20162,6 +20409,206 @@ export interface operations {
                 content?: never;
             };
             /** @description Le communiqué n'en est plus là, ou son texte a changé. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TracingsBoardView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingsBoardView"];
+                };
+            };
+        };
+    };
+    TracingsController_draw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewTracingDto"];
+            };
+        };
+        responses: {
+            /** @description TracingView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_erase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditTracingDto"];
+            };
+        };
+        responses: {
+            /** @description TracingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_place: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TracingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TracingsController_lift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiftTracingDto"];
+            };
+        };
+        responses: {
+            /** @description TracingView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracingView"];
+                };
+            };
+            /** @description Ce tracé appartient à un autre PC. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Le tracé n'en est plus là, ou son nom est déjà pris. */
             409: {
                 headers: {
                     [name: string]: unknown;

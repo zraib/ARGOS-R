@@ -88,6 +88,7 @@ import type { ForecastRefresh, RiskForecast, SituationForecast } from "@/modules
 import type { OrsecBoardView } from "@/modules/orsec/application/orsec.service";
 import type { PointView, PointsBoardView } from "@/modules/points/application/points.service";
 import type { ReleaseView, ReleasesBoardView } from "@/modules/releases/application/releases.service";
+import type { TracingView, TracingsBoardView } from "@/modules/tracings/application/tracings.service";
 import type { SignalView, SignalsBoardView } from "@/modules/signals/application/signals.service";
 import type { DamageBoardView } from "@/modules/damage/application/damage.service";
 import type { PlansRegisterView } from "@/modules/plans/application/plans.service";
@@ -217,6 +218,8 @@ export interface ContractTypes {
   PointsBoardView: PointsBoardView;
   ReleaseView: ReleaseView;
   ReleasesBoardView: ReleasesBoardView;
+  TracingView: TracingView;
+  TracingsBoardView: TracingsBoardView;
   SignalsBoardView: SignalsBoardView;
   SitrepView: SitrepView;
   SitrepList: SitrepList;

@@ -53,6 +53,7 @@ export function setupMorgueLayers(map: maplibregl.Map): void {
     bulle.remove();
   });
   map.on("click", "morgues-circle", (e) => {
+    if (useArgos.getState().tracingArmed) return; // ce clic pose un point du dessin
     const id = e.features?.[0]?.properties?.id;
     if (typeof id === "string") useArgos.getState().select("morgue", id);
   });

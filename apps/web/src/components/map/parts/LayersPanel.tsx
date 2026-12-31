@@ -46,6 +46,8 @@ export function LayersPanel() {
   // Une couche que le serveur ne servirait pas au rôle n'a pas d'interrupteur.
   const permissions = useArgos((s) => s.permissions);
   const voitAerien = mayRead(permissions, "aviation:view");
+  const voitTraces = mayRead(permissions, "tracings:view");
+  const tracings = useArgos((s) => s.tracingsBoard?.tracings);
   const voitFlux = mayRead(permissions, "seismic:view");
   /** Ordres en cours tracés sur la carte (inbox + outbox, sans doublon). */
   const missionInbox = useArgos((s) => s.missionInbox);
@@ -141,6 +143,10 @@ export function LayersPanel() {
           label: t.lg_posts,
           leaves: posts.map((p) => ({ id: p.id, label: `${postKindLabel(p.kind, t, m)} · ${postCaption(p, { shelters, units, responsables }) ?? p.incidentId}`, kind: "post" as const })),
         },
+        // Ce que la conduite a tracé : périmètres, barrages, itinéraires (ADR 0057).
+        ...(voitTraces
+          ? [{ key: "tracings" as const, label: m.traces.layer, leaves: (tracings ?? []).filter((x) => x.state !== "lifted").map((x) => ({ id: x.id, label: `${x.name} · ${x.incidentId}`, kind: "trace" as const })) }]
+          : []),
       ],
     },
   ];

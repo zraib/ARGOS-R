@@ -32,6 +32,7 @@ import type { DemandesDict } from "@/lib/i18n/areas/demandes.fr";
 import type { PointsDict } from "@/lib/i18n/areas/points.fr";
 import type { StockDict } from "@/lib/i18n/areas/stock.fr";
 import type { CommuniquesDict } from "@/lib/i18n/areas/communiques.fr";
+import type { TracesDict } from "@/lib/i18n/areas/traces.fr";
 import type { EvacuationDict } from "@/lib/i18n/areas/evacuation.fr";
 import type { ChaineDict } from "@/lib/i18n/areas/chaine.fr";
 import type { CommsDict } from "@/lib/i18n/areas/comms.fr";
@@ -877,6 +878,7 @@ export interface ModulesDict {
   ordres: OrdresDict;
   points: PointsDict;
   communiques: CommuniquesDict;
+  traces: TracesDict;
   stock: StockDict;
   evacuation: EvacuationDict;
   chaine: ChaineDict;

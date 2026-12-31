@@ -7359,6 +7359,15 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "roles"
     ]
   },
+  "LngLat": {
+    "description": "Longitude, latitude.",
+    "type": "array",
+    "items": {
+      "type": "number"
+    },
+    "minItems": 2,
+    "maxItems": 2
+  },
   "Load": {
     "description": "Une capacité et ce qui en est pris.",
     "type": "object",
@@ -9587,6 +9596,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "$ref": "#/components/schemas/ReleaseNotice"
       },
       {
+        "$ref": "#/components/schemas/TracingNotice"
+      },
+      {
         "$ref": "#/components/schemas/ChannelInviteNotice"
       }
     ]
@@ -10414,6 +10426,11 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "teams:delete",
       "teams:update",
       "teams:view",
+      "tracings:archive",
+      "tracings:create",
+      "tracings:delete",
+      "tracings:update",
+      "tracings:view",
       "tracking:archive",
       "tracking:create",
       "tracking:delete",
@@ -14887,6 +14904,268 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "name",
       "place",
       "at"
+    ]
+  },
+  "TracingHolder": {
+    "description": "L'unité qui tient le tracé, telle que le lecteur a le droit de la connaître.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Absent quand c'est une unité militaire que ce compte ne voit pas."
+      },
+      "name": {
+        "type": "string"
+      },
+      "gone": {
+        "type": "boolean",
+        "description": "L'unité a quitté l'opération : plus personne ne le tient."
+      }
+    },
+    "required": [
+      "gone"
+    ]
+  },
+  "TracingNotice": {
+    "description": "Un périmètre, un barrage ou un itinéraire : à mettre en place, en place, déplacé ou levé (ADR 0057).",
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "tracing"
+        ]
+      },
+      "step": {
+        "type": "string",
+        "enum": [
+          "active",
+          "lifted",
+          "moved",
+          "planned"
+        ]
+      },
+      "tracingId": {
+        "type": "string"
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "shape": {
+        "type": "string",
+        "enum": [
+          "perimeter",
+          "roadblock",
+          "route"
+        ]
+      },
+      "rule": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "La raison d'une levée, ou la remarque du tracé."
+      },
+      "id": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string",
+        "description": "ISO 8601."
+      }
+    },
+    "required": [
+      "kind",
+      "step",
+      "tracingId",
+      "incidentId",
+      "shape",
+      "rule",
+      "name",
+      "byName",
+      "id",
+      "at"
+    ]
+  },
+  "TracingStep": {
+    "type": "object",
+    "properties": {
+      "step": {
+        "type": "string",
+        "enum": [
+          "active",
+          "drawn",
+          "lifted",
+          "moved"
+        ]
+      },
+      "at": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string",
+        "description": "Pourquoi le tracé est levé, si on l'a dit."
+      },
+      "by": {
+        "type": "string"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "byRole": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "step",
+      "at",
+      "by",
+      "byName",
+      "byRole"
+    ]
+  },
+  "TracingView": {
+    "description": "Un tracé tel que l'écran le reçoit.",
+    "type": "object",
+    "properties": {
+      "km": {
+        "type": "number",
+        "description": "La longueur d'un itinéraire."
+      },
+      "areaKm2": {
+        "type": "number",
+        "description": "La surface d'un périmètre."
+      },
+      "unit": {
+        "$ref": "#/components/schemas/TracingHolder"
+      },
+      "may": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "edit",
+            "erase",
+            "lift",
+            "place"
+          ]
+        },
+        "description": "Ce que ce compte peut en faire maintenant."
+      },
+      "id": {
+        "type": "string",
+        "description": "`TRC-n`."
+      },
+      "note": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "perimeter",
+          "roadblock",
+          "route"
+        ]
+      },
+      "incidentId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "active",
+          "lifted",
+          "planned"
+        ]
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TracingStep"
+        },
+        "description": "Du plus ancien au plus récent."
+      },
+      "rule": {
+        "type": "string",
+        "enum": [
+          "closed",
+          "detour",
+          "evacuate",
+          "evacuation",
+          "forbidden",
+          "rescue"
+        ]
+      },
+      "points": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LngLat"
+        },
+        "description": "Le contour, le centre du cercle, le barrage, ou les points de passage."
+      },
+      "radiusM": {
+        "type": "number",
+        "description": "Le rayon d'un périmètre tracé en cercle, en mètres."
+      },
+      "line": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/LngLat"
+        },
+        "description": "La route suivie entre les points de passage, quand elle est connue."
+      },
+      "desk": {
+        "type": "string",
+        "enum": [
+          "far",
+          "pco",
+          "pct"
+        ]
+      }
+    },
+    "required": [
+      "may",
+      "id",
+      "kind",
+      "incidentId",
+      "name",
+      "state",
+      "steps",
+      "rule",
+      "points",
+      "desk"
+    ]
+  },
+  "TracingsBoardView": {
+    "type": "object",
+    "properties": {
+      "tracings": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TracingView"
+        },
+        "description": "Du plus récent au plus ancien."
+      },
+      "drawsFor": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les opérations pour lesquelles ce compte trace."
+      }
+    },
+    "required": [
+      "tracings",
+      "drawsFor"
     ]
   },
   "TrackedAircraft": {

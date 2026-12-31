@@ -70,6 +70,8 @@ export type NewSignalBody = Json<NonNullable<paths["/api/signals"]["post"]["requ
 export type NewReleaseBody = Json<NonNullable<paths["/api/releases"]["post"]["requestBody"]>>;
 export type EditReleaseBody = Json<NonNullable<paths["/api/releases/{id}"]["patch"]["requestBody"]>>;
 export type IssueReleaseBody = Json<NonNullable<paths["/api/releases/{id}/issue"]["post"]["requestBody"]>>;
+export type NewTracingBody = Json<NonNullable<paths["/api/tracings"]["post"]["requestBody"]>>;
+export type EditTracingBody = Json<NonNullable<paths["/api/tracings/{id}"]["patch"]["requestBody"]>>;
 export type PublishPointBody = Json<NonNullable<paths["/api/points"]["post"]["requestBody"]>>;
 export type ConfirmSignalBody = Json<NonNullable<paths["/api/signals/{id}/confirmation"]["post"]["requestBody"]>>;
 /** Relevé des dommages : ouverture d'une fiche et réévaluation (contrat OpenAPI). */
@@ -364,6 +366,13 @@ export function createArgosClient(opts: ArgosClientOptions) {
     recallRelease: (id: string) => client.POST("/api/releases/{id}/recall", { params: { path: { id } } }),
     issueRelease: (id: string, body: IssueReleaseBody) => client.POST("/api/releases/{id}/issue", { params: { path: { id } }, body }),
     dropRelease: (id: string, note?: string) => client.POST("/api/releases/{id}/drop", { params: { path: { id } }, body: { note } }),
+    /** Périmètres, barrages et itinéraires de la carte (ADR 0057). */
+    getTracings: () => client.GET("/api/tracings", {}),
+    drawTracing: (body: NewTracingBody) => client.POST("/api/tracings", { body }),
+    editTracing: (id: string, body: EditTracingBody) => client.PATCH("/api/tracings/{id}", { params: { path: { id } }, body }),
+    placeTracing: (id: string) => client.POST("/api/tracings/{id}/place", { params: { path: { id } } }),
+    liftTracing: (id: string, note?: string) => client.POST("/api/tracings/{id}/lift", { params: { path: { id } }, body: { note } }),
+    eraseTracing: (id: string) => client.DELETE("/api/tracings/{id}", { params: { path: { id } } }),
     // --- signalements (ADR 0042) ---
     getSignals: () => client.GET("/api/signals", {}),
     sendSignal: (body: NewSignalBody) => client.POST("/api/signals", { body }),

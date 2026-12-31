@@ -62,6 +62,7 @@ export type RealtimeEvent =
   | { kind: "reports" }
   /** Un communiqué de presse a changé (rédigé, vérifié, approuvé, diffusé) : même règle. */
   | { kind: "releases" }
+  | { kind: "tracings" }
   /** Un ordre, une tâche ou un transfert a bougé : chacun relit ses missions, avec ses droits. */
   | { kind: "missions" }
   /** Le journal des mouvements de stock a changé (mouvement inscrit) : les écrans qui le montrent le relisent. */
@@ -284,6 +285,20 @@ export interface ReleaseNotice extends NoticeBase {
   note?: string;
 }
 
+/** Un périmètre, un barrage ou un itinéraire : à mettre en place, en place, déplacé ou levé (ADR 0057). */
+export interface TracingNotice extends NoticeBase {
+  kind: "tracing";
+  step: "planned" | "active" | "moved" | "lifted";
+  tracingId: string;
+  incidentId: string;
+  shape: "perimeter" | "roadblock" | "route";
+  rule: string;
+  name: string;
+  byName: string;
+  /** La raison d'une levée, ou la remarque du tracé. */
+  note?: string;
+}
+
 /** On est invité dans un canal privé : accepter, ou décliner (ADR 0052). */
 export interface ChannelInviteNotice extends NoticeBase {
   kind: "channel_invite";
@@ -293,7 +308,7 @@ export interface ChannelInviteNotice extends NoticeBase {
 }
 
 /** Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | ChannelInviteNotice;
+export type Notice = IncidentNotice | PasswordResetNotice | MeansRequestedNotice | MeansAnsweredNotice | MeansOverdueNotice | OrderNotice | CommandNotice | SignalNotice | BedNotice | SitrepNotice | PointNotice | AlertLevelNotice | RelativeNotice | ReleaseNotice | TracingNotice | ChannelInviteNotice;
 
 /** Ce que l'émetteur fournit : tout sauf l'identifiant et l'heure, posés à l'émission. */
 export type NoticeInput = { [K in Notice["kind"]]: Omit<Extract<Notice, { kind: K }>, "id" | "at"> }[Notice["kind"]];

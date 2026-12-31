@@ -4,6 +4,7 @@
 
 import { farBase } from "@/modules/domain/command.rules";
 import type { DomainService } from "@/modules/domain/domain.service";
+import { hiddenNameIn, militaryNameIn } from "@/modules/domain/means-names";
 import { accountName } from "@/modules/iam/account-name";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { Release } from "@/modules/releases/domain/releases";
@@ -17,9 +18,6 @@ export const RELEASE_CHECKERS: readonly Role[] = ["far_chef", "far_planification
 export const RELEASE_WRITER: Role = "pco_communication";
 export const RELEASE_APPROVER: Role = "wali";
 
-/** Les noms trop courts (« H2 ») se trouveraient partout. */
-const SHORTEST_NAME = 4;
-
 export class DomainReleaseIncidents implements ReleaseIncidents {
   constructor(private readonly domain: DomainService) {}
 
@@ -29,22 +27,15 @@ export class DomainReleaseIncidents implements ReleaseIncidents {
   }
 
   militaryNameIn(text: string): string | undefined {
-    return this.named(text, () => true);
+    return militaryNameIn(this.domain, text);
   }
 
   hiddenNameIn(incidentId: string, text: string): string | undefined {
-    const shared = new Set((this.domain.findIncident(incidentId)?.shares ?? []).map((s) => `${s.kind}:${s.id}`));
-    return this.named(text, (key) => !shared.has(key));
+    return hiddenNameIn(this.domain, incidentId, text);
   }
 
   note(incidentId: string, line: string): void {
     this.domain.pushFeed(line, "bg-blue-500", incidentId);
-  }
-
-  private named(text: string, counts: (key: string) => boolean): string | undefined {
-    return this.domain
-      .listMeansNames()
-      .find((m) => m.nom.length >= SHORTEST_NAME && text.includes(m.nom) && counts(`${m.kind}:${m.id}`) && this.domain.sideOf(m.kind, m.id) !== "civil")?.nom;
   }
 }
 

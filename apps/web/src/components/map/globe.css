@@ -20,6 +20,18 @@
   pointer-events: none;
 }
 
+/* Les noms des tracés de la conduite ne se lisent que de près
+   (`NAMES_MIN_ZOOM`, `layers/tracings.ts`). */
+.carte-sans-noms .maplibregl-marker.carte-nom {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Un tracé est en cours de dessin : un clic pose un point, même sur un repère. */
+.carte-dessin .maplibregl-marker:not(.carte-sommet) {
+  pointer-events: none;
+}
+
 /* Accueil, fenêtre des sections ouverte : les commandes natives de la carte
    (zoom, boussole, recentrage) s'effacent avec le reste de l'habillage. */
 .carte-ctrl-voilable {

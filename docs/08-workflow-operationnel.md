@@ -590,6 +590,20 @@ doit montrer les deux.
 
 L'interrupteur de l'arbre des couches éteint les deux traits d'un coup.
 
+### Sur la carte — tracer un périmètre, un barrage, un itinéraire
+
+L'outil est dans le rail de la carte ; la fiche de l'incident y mène aussi
+([ADR 0057](adr/0057-perimetres-barrages-et-itineraires.md)). On touche la carte, on dit qui passe,
+on nomme, puis on choisit : prévu, ou en place tout de suite.
+
+| Geste | Qui |
+| --- | --- |
+| Tracer, modifier, déplacer, lever | le PC qui l'a tracé : chef, planification, opérations du PC FAR ; chef, sécurité, opérations du PC tactique ; Cellule opérations du PC opérationnel |
+| Faire les mêmes gestes sur un tracé du PC tactique | le PC FAR |
+| Mettre en place un tracé prévu par le PC FAR | aussi le PC tactique |
+| Effacer | celui qui le tient, tant qu'il n'est que prévu |
+| Lire | tous ceux qui lisent l'opération ; les responsables d'entité ne voient pas ce qui n'est que prévu |
+
 ## 12. Les endpoints
 
 | Méthode | Route | Permission | Qui, en pratique |
