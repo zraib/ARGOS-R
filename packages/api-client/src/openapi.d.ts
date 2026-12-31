@@ -4729,6 +4729,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/field-hospitals/{fid}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stock d'un hôpital de campagne : ses articles, ce qui manque d'abord, et ses derniers bons */
+        get: operations["FieldStockController_view"];
+        put?: never;
+        /**
+         * Ajouter un article, son seuil et ce qu'il y en a déjà
+         * @description 409 si un article porte déjà ce nom, ou si l'hôpital est replié.
+         */
+        post: operations["FieldStockController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{fid}/stock/slips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Établir un bon : reçu, utilisé, cédé ou compté, sur un ou plusieurs articles
+         * @description Tout passe, ou rien. 409 s'il sort plus que le stock, si l'arrivée de la demande est déjà notée, ou si l'hôpital replié reçoit ou consomme.
+         */
+        post: operations["FieldStockController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/field-hospitals/{fid}/stock/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Retirer un article épuisé ; ses bons restent au journal
+         * @description 409 s'il en reste.
+         */
+        delete: operations["FieldStockController_remove"];
+        options?: never;
+        head?: never;
+        /** Changer le nom, la famille, l'unité ou le seuil d'un article ; sa quantité bouge par un bon */
+        patch: operations["FieldStockController_edit"];
+        trace?: never;
+    };
     "/api/inventory/movements": {
         parameters: {
             query?: never;
@@ -7007,6 +7069,11 @@ export interface components {
             /** @description Pourquoi le besoin quitte la file (doublon, couvert autrement, sans objet). */
             reason: string;
         };
+        NeedSupplyDto: {
+            /** @description L'article (ART-…), au stock de l'hôpital de campagne du compte. */
+            itemId: string;
+            qty: number;
+        };
         EntityRequestDto: {
             /**
              * @description Nature du besoin : vivres et matériel, évacuation sanitaire, moyens médicaux, unités, places d'abri. Elle désigne la cellule qui le traite.
@@ -7022,6 +7089,67 @@ export interface components {
             label: string;
             /** @description L'incident (INC-…), qui doit exister et être visible du compte. */
             incidentId: string;
+            /** @description Hôpital de campagne : l'article de son stock à regarnir (ADR 0056). */
+            supply?: components["schemas"]["NeedSupplyDto"];
+        };
+        NewStockItemDto: {
+            /** @example Sang O négatif */
+            name: string;
+            /**
+             * @description Médicaments, sang, oxygène, pansements et solutés, matériel stérile, eau et vivres
+             * @enum {string}
+             */
+            family: "drugs" | "blood" | "oxygen" | "dressing" | "sterile" | "supplies";
+            /**
+             * @description En quoi l'article se compte
+             * @enum {string}
+             */
+            unit: "dose" | "bag" | "bottle" | "box" | "piece" | "litre" | "ration";
+            /** @description En dessous, l'article manque */
+            low: number;
+            /**
+             * @description Ce qu'il y en a déjà
+             * @default 0
+             */
+            qty: number;
+        };
+        StockSlipRowDto: {
+            /** @example ART-1 */
+            itemId: string;
+            /** @description La quantité qui bouge ; pour un comptage, ce qu'il y a sur l'étagère */
+            qty: number;
+        };
+        NewStockSlipDto: {
+            /**
+             * @description Reçu, utilisé par les soins, cédé, compté
+             * @enum {string}
+             */
+            kind: "in" | "used" | "sent" | "count";
+            rows: components["schemas"]["StockSlipRowDto"][];
+            /** @description Reçu : d'où ; cédé : où. Obligatoire dans ces deux cas. */
+            place?: string;
+            note?: string;
+            /**
+             * @description Reçu : la demande que cette arrivée referme
+             * @example REQ-12
+             */
+            needId?: string;
+        };
+        StockItemChangeDto: {
+            /** @example Sang O négatif */
+            name?: string;
+            /**
+             * @description Médicaments, sang, oxygène, pansements et solutés, matériel stérile, eau et vivres
+             * @enum {string}
+             */
+            family?: "drugs" | "blood" | "oxygen" | "dressing" | "sterile" | "supplies";
+            /**
+             * @description En quoi l'article se compte
+             * @enum {string}
+             */
+            unit?: "dose" | "bag" | "bottle" | "box" | "piece" | "litre" | "ration";
+            /** @description En dessous, l'article manque */
+            low?: number;
         };
         NewMovementDto: {
             /**
@@ -8582,6 +8710,8 @@ export interface components {
             occ: number;
             /** @description Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
             reserved: number;
+            /** @description Articles de son stock à court : épuisés, ou sous leur seuil (ADR 0056). */
+            short: number;
             /** @enum {string} */
             statut: "op" | "partial";
             /** @description Position [longitude, latitude]. */
@@ -8603,6 +8733,8 @@ export interface components {
         FieldHospitalView: {
             /** @description Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
             reserved: number;
+            /** @description Articles de son stock à court : épuisés, ou sous leur seuil (ADR 0056). */
+            short: number;
             /** @description Il sert une opération que ce compte ne voit pas (ADR 0049). */
             incidentElsewhere?: boolean;
             /**
@@ -8666,6 +8798,22 @@ export interface components {
             canEdit: boolean;
             /** @description Retirer une fiche saisie par erreur. */
             canRemove: boolean;
+        };
+        /** @description Le stock d'un hôpital de campagne. */
+        FieldStockView: {
+            fieldId: string;
+            /** @description Ce compte tient ce stock. */
+            canKeep: boolean;
+            /** @description Replié, l'hôpital ne peut plus que céder ou compter ce qui reste. */
+            open: boolean;
+            /** @description Ce qui manque d'abord. */
+            items: components["schemas"]["StockItemView"][];
+            /** @description Les derniers bons, du plus récent au plus ancien. */
+            slips: components["schemas"]["StockSlipView"][];
+            /** @description Bons gardés. */
+            total: number;
+            /** @description Les demandes dont l'arrivée est notée. */
+            received: string[];
         };
         /** @description Un message Flash qui attend l'accusé de ce compte. */
         FlashAlert: {
@@ -10060,6 +10208,14 @@ export interface components {
          */
         NeedStatus: "cancelled" | "open" | "served" | "settled";
         /**
+         * @description L'article du stock d'un hôpital de campagne que la demande veut regarnir
+         *     (ADR 0056) : c'est par lui que l'arrivée se note, une fois la réponse reçue.
+         */
+        NeedSupply: {
+            itemId: string;
+            qty: number;
+        };
+        /**
          * @description Urgence, de la plus forte à la plus faible.
          * @enum {string}
          */
@@ -10097,6 +10253,7 @@ export interface components {
              */
             origin?: "coia" | "far" | "hospital" | "pco" | "pct";
             entity?: components["schemas"]["NeedEntity"];
+            supply?: components["schemas"]["NeedSupply"];
             urgency: components["schemas"]["NeedUrgency"];
             /** @description Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
             label: string;
@@ -11259,6 +11416,7 @@ export interface components {
                 number,
                 number
             ];
+            place: string;
             decision?: components["schemas"]["SignalDecision"];
             /** @enum {string} */
             state: "attached" | "confirmed" | "pending" | "rejected";
@@ -11269,7 +11427,6 @@ export interface components {
             /** @enum {string} */
             source: "partner" | "seen" | "told";
             region: string;
-            place: string;
             /** @description Rôle tenu par celui qui signale. */
             byRole: string;
         };
@@ -11446,6 +11603,50 @@ export interface components {
             unitName: string;
             stock: number;
             threshold: number;
+        };
+        /** @description Un article, tel que l'écran le reçoit. */
+        StockItemView: {
+            /** @enum {string} */
+            level: "low" | "ok" | "out";
+            /** @description Consommé par les soins depuis 24 heures. */
+            usedDay: number;
+            /** @enum {string} */
+            unit: "bag" | "bottle" | "box" | "dose" | "litre" | "piece" | "ration";
+            /** @description Le seuil : en dessous, l'article manque. Zéro : on ne le surveille pas. */
+            low: number;
+            /** @description `ART-n`. */
+            id: string;
+            updatedAt: string;
+            qty: number;
+            name: string;
+            /** @enum {string} */
+            family: "blood" | "dressing" | "drugs" | "oxygen" | "sterile" | "supplies";
+            updatedByName: string;
+        };
+        /** @enum {string} */
+        StockSlipKind: "count" | "in" | "opened" | "sent" | "used";
+        /** @description Une ligne de bon : l'article tel qu'il se nommait alors. */
+        StockSlipRow: {
+            itemId: string;
+            name: string;
+            /** @enum {string} */
+            unit: "bag" | "bottle" | "box" | "dose" | "litre" | "piece" | "ration";
+            /** @description Variation signée. */
+            delta: number;
+            after: number;
+        };
+        StockSlipView: {
+            /** @description `BS-n`. */
+            id: string;
+            note: string;
+            at: string;
+            kind: components["schemas"]["StockSlipKind"];
+            byName: string;
+            /** @description Reçu : d'où ; cédé : où. Vide sinon. */
+            place: string;
+            /** @description La demande que cette arrivée referme. */
+            needId: string | null;
+            rows: components["schemas"]["StockSlipRow"][];
         };
         /** @description Aléa secondaire rattaché à un incident principal (mêmes détails qu'un incident). */
         SubIncident: {
@@ -20876,6 +21077,158 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EntityRequestsView"];
                 };
+            };
+        };
+    };
+    FieldStockController_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldStockView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldStockView"];
+                };
+            };
+        };
+    };
+    FieldStockController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStockItemDto"];
+            };
+        };
+        responses: {
+            /** @description FieldStockView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldStockView"];
+                };
+            };
+            /** @description Ce stock est tenu par le responsable de l'hôpital de campagne. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldStockController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStockSlipDto"];
+            };
+        };
+        responses: {
+            /** @description FieldStockView */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldStockView"];
+                };
+            };
+            /** @description Ce stock est tenu par le responsable de l'hôpital de campagne. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldStockController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description FieldStockView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldStockView"];
+                };
+            };
+            /** @description Ce stock est tenu par le responsable de l'hôpital de campagne. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FieldStockController_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockItemChangeDto"];
+            };
+        };
+        responses: {
+            /** @description FieldStockView */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldStockView"];
+                };
+            };
+            /** @description Ce stock est tenu par le responsable de l'hôpital de campagne. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -62,6 +62,8 @@ export interface FieldHospital {
   occ: number;
   /** Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
   reserved: number;
+  /** Articles de son stock à court : épuisés, ou sous leur seuil (ADR 0056). */
+  short: number;
   statut: "op" | "partial";
   /** Position [longitude, latitude]. */
   ll: [number, number];
@@ -81,6 +83,8 @@ export interface FieldHospital {
 export interface FieldHospitalView extends Omit<FieldHospitalRecord, "seeded"> {
   /** Lits réservés pour des blessés en route ou prêts à partir (ADR 0048). */
   reserved: number;
+  /** Articles de son stock à court : épuisés, ou sous leur seuil (ADR 0056). */
+  short: number;
   /** Il sert une opération que ce compte ne voit pas (ADR 0049). */
   incidentElsewhere?: boolean;
   /**
@@ -138,6 +142,9 @@ export class FieldHospitalsService {
   private state: FieldState;
   /** Tenus par le registre des blessés, jamais enregistrés ici. */
   private reserved: ReadonlyMap<string, number> = new Map();
+  /** Tenus par son stock, jamais enregistrés ici. */
+  private short: ReadonlyMap<string, number> = new Map();
+  private readonly removals: ((fieldId: string) => void)[] = [];
 
   constructor(
     @Inject(FIELD_STORE) private readonly store: FieldStore,
@@ -162,6 +169,7 @@ export class FieldHospitalsService {
         cap: h.cap,
         occ: h.occ,
         reserved: this.reserved.get(h.id) ?? 0,
+        short: this.short.get(h.id) ?? 0,
         statut: h.statut,
         ll: h.ll,
         specialties: h.specialties,
@@ -235,6 +243,7 @@ export class FieldHospitalsService {
     this.fieldOf(hid, fieldId);
     this.assertExpectsNobody(fieldId);
     this.commit(removeFieldHospital(this.state, fieldId), hid);
+    for (const forget of this.removals) forget(fieldId);
     return this.board(hid, reader);
   }
 
@@ -276,6 +285,7 @@ export class FieldHospitalsService {
     this.fieldOf(STANDALONE, fieldId);
     this.assertExpectsNobody(fieldId);
     this.commit(removeFieldHospital(this.state, fieldId), STANDALONE);
+    for (const forget of this.removals) forget(fieldId);
     return this.standaloneBoard(reader);
   }
 
@@ -323,10 +333,34 @@ export class FieldHospitalsService {
     this.commit({ ...this.state, hospitals: this.state.hospitals.map((x) => (x.id === id ? { ...h, occ, updatedAt: this.clock.now().toISOString() } : x)) }, h.hid);
   }
 
+  // --- le stock, tenu par son module (ADR 0056) ---------------------------------------
+
+  /** Ouvert, replié, ou inconnu. */
+  openOf(fieldId: string): boolean | undefined {
+    const h = this.state.hospitals.find((x) => x.id === fieldId);
+    return h && h.statut !== "closed";
+  }
+
+  /** Quand il a été déployé. */
+  deployedAtOf(fieldId: string): string | undefined {
+    return this.state.hospitals.find((x) => x.id === fieldId)?.deployedAt;
+  }
+
+  /** Le stock d'un hôpital de campagne a changé : les postes qui le regardent relisent sa fiche. */
+  setShort(counts: ReadonlyMap<string, number>, fieldId: string | null): void {
+    this.short = counts;
+    if (fieldId) this.events.changed([this.parentIdOf(fieldId)]);
+  }
+
+  /** Ce qui dépend d'une fiche part avec elle. */
+  onRemoval(forget: (fieldId: string) => void): void {
+    this.removals.push(forget);
+  }
+
   // --- interne ---------------------------------------------------------------------
 
   private card({ seeded: _seeded, ...h }: FieldHospitalRecord, reader: FieldReader): FieldHospitalView {
-    return { ...h, reserved: this.reserved.get(h.id) ?? 0, canKeep: reader.canEdit && reader.keeps(h.id) };
+    return { ...h, reserved: this.reserved.get(h.id) ?? 0, short: this.short.get(h.id) ?? 0, canKeep: reader.canEdit && reader.keeps(h.id) };
   }
 
   /** On ne replie pas, et on ne retire pas, un hôpital de campagne qui attend des blessés. */

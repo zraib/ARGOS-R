@@ -114,6 +114,10 @@ export type HolderKind = "unit" | "hospital" | "field_hospital" | "shelter" | "m
 /** Celles qui s'effacent (ADR 0032) : un hôpital de campagne se replie, il ne s'efface pas. */
 export type ErasableKind = Exclude<HolderKind, "field_hospital">;
 /** Demander un moyen au nom de l'entité dont le compte est responsable (ADR 0043). */
+/** Le stock d'un hôpital de campagne (ADR 0056). */
+export type NewStockItemBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/stock"]["post"]["requestBody"]>>;
+export type StockItemChangeBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/stock/{itemId}"]["patch"]["requestBody"]>>;
+export type NewStockSlipBody = Json<NonNullable<paths["/api/field-hospitals/{fid}/stock/slips"]["post"]["requestBody"]>>;
 export type EntityRequestBody = Json<NonNullable<paths["/api/dispatch/requests"]["post"]["requestBody"]>>;
 export type NewFieldHospitalBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals"]["post"]["requestBody"]>>;
 export type FieldHospitalChangeBody = Json<NonNullable<paths["/api/hospitals/{id}/field-hospitals/{fid}"]["patch"]["requestBody"]>>;
@@ -768,6 +772,13 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getFieldRecord: (fid: string) => client.GET("/api/field-hospitals/{fid}/record", { params: { path: { fid } } }),
     updateFieldRecord: (fid: string, body: FieldHospitalChangeBody) =>
       client.PATCH("/api/field-hospitals/{fid}/record", { params: { path: { fid } }, body }),
+    // Son stock : articles, seuils et bons (ADR 0056).
+    getFieldStock: (fid: string) => client.GET("/api/field-hospitals/{fid}/stock", { params: { path: { fid } } }),
+    addStockItem: (fid: string, body: NewStockItemBody) => client.POST("/api/field-hospitals/{fid}/stock", { params: { path: { fid } }, body }),
+    editStockItem: (fid: string, itemId: string, body: StockItemChangeBody) =>
+      client.PATCH("/api/field-hospitals/{fid}/stock/{itemId}", { params: { path: { fid, itemId } }, body }),
+    removeStockItem: (fid: string, itemId: string) => client.DELETE("/api/field-hospitals/{fid}/stock/{itemId}", { params: { path: { fid, itemId } } }),
+    recordStockSlip: (fid: string, body: NewStockSlipBody) => client.POST("/api/field-hospitals/{fid}/stock/slips", { params: { path: { fid } }, body }),
     updateStandaloneField: (fid: string, body: FieldHospitalChangeBody) =>
       client.PATCH("/api/field-hospitals/{fid}", { params: { path: { fid } }, body }),
     removeStandaloneField: (fid: string) => client.DELETE("/api/field-hospitals/{fid}", { params: { path: { fid } } }),

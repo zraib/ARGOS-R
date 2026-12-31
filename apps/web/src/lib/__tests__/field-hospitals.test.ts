@@ -21,7 +21,7 @@ const camp = (over: Partial<FieldHospitalView> = {}): FieldHospitalView => ({
   specialties: [],
   cap: 60,
   occ: 48,
-  reserved: 0,
+  reserved: 0, short: 0,
   canKeep: true,
   statut: "op",
   ll: [-8.24, 31.22],

@@ -24,6 +24,7 @@ import { occLevel } from "@/components/health/parts/shared";
 import { LOAD_FILL, LOAD_TEXT } from "@/components/responsibility/Shared";
 import { FIELD } from "@/app/administration/_parts/AdminUI";
 import { hospitalHref } from "@/lib/hospitals";
+import { POSTE_TABS } from "@/lib/poste";
 import { fieldFree, fieldOccupancy, readCount, splitBoard, type FieldHospitalView } from "@/lib/field-hospitals";
 import { FieldStatusPill, failureText } from "@/components/field-hospitals/FieldParts";
 import { DeployFieldHospitalModal } from "@/components/field-hospitals/DeployFieldHospitalModal";
@@ -121,7 +122,7 @@ export function FieldHospitalsPanel({ hospitalId }: { hospitalId: string }) {
 
 /** Un hôpital de campagne ouvert : son état, son occupation, sa dernière déclaration. */
 function FieldCard({ hospital: h }: { hospital: FieldHospitalView }) {
-  const f = useModules().capacite.fieldHosp;
+  const { stock, capacite: { fieldHosp: f } } = useModules();
   const fmt = useFormat();
   const pct = fieldOccupancy(h);
   const level = occLevel(pct);
@@ -158,6 +159,12 @@ function FieldCard({ hospital: h }: { hospital: FieldHospitalView }) {
         <p>{tpl(f.since, { when: fmt.dayTime(h.deployedAt) })}</p>
         <p dir="auto" className="[text-align:match-parent]">{tpl(f.reported, { name: h.reportedByName || "—", when: fmt.dayTime(h.reportedAt) })}</p>
       </div>
+      {h.short > 0 && (
+        <Link href={`${hospitalHref(h.id)}&volet=${POSTE_TABS.stock}`} className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-400 max-lg:min-h-[44px]">
+          <Icon path={UI_ICONS.alert} size={13} />
+          {h.short === 1 ? stock.short.one : tpl(stock.short.many, { n: fmt.n(h.short) })}
+        </Link>
+      )}
       {h.canKeep && <QuickReport hospital={h} />}
     </li>
   );

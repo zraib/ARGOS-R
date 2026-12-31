@@ -18,7 +18,7 @@ export type PosteKind = ResponsibilityKind;
 export type PosteAct = "edit" | "sitrep" | "request";
 
 /** Les volets ajoutés à la fiche quand elle est le poste de son responsable. */
-export const POSTE_TABS = { today: "jour", requests: "demandes", reports: "rendus", arrivals: "arrivees", entry: "tri" } as const;
+export const POSTE_TABS = { today: "jour", requests: "demandes", reports: "rendus", arrivals: "arrivees", entry: "tri", stock: "stock" } as const;
 
 export type TodoKey =
   | "beds_asked" | "wounded_coming" | "entry_waiting"
@@ -27,7 +27,7 @@ export type TodoKey =
   | "field_old" | "field_full" | "field_tight" | "field_closed" | "specialty_none"
   | "supplies_low" | "supplies_critical" | "shelter_full" | "shelter_needs" | "census_gap" | "families_receive"
   | "bodies_receive" | "bodies_identify" | "bodies_sample" | "bodies_transfer" | "bodies_release" | "morgue_full" | "morgue_tight"
-  | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "relief_due" | "orders_open";
+  | "readiness_low" | "named_low" | "vehicles_down" | "stock_low" | "stock_oos" | "stock_out" | "stock_receive" | "stock_return" | "relief_due" | "orders_open";
 
 export interface Todo {
   key: TodoKey;
@@ -237,7 +237,7 @@ export const REQUEST_KIND: Record<RequestKey, QueueKind> = {
 
 export const REQUESTS_OF: Record<PosteKind, readonly RequestKey[]> = {
   hospital: ["evac_out", "medics", "oxygen", "blood", "power", "drugs", "other"],
-  field_hospital: ["evac_out", "medics", "drugs", "blood", "water", "power", "other"],
+  field_hospital: ["evac_out", "medics", "drugs", "blood", "oxygen", "water", "power", "other"],
   shelter: ["water", "food", "bedding", "drugs", "sanitary", "places", "evac_in", "other"],
   morgue: ["body_transport", "body_bags", "cold_room", "forensic", "power", "other"],
   unit: ["relief", "fuel", "food", "gear", "evac_in", "other"],

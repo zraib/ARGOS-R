@@ -299,7 +299,21 @@ réservé aussitôt sur sa dernière déclaration, et l'écran demande de confir
 téléphone.
 
 **Un hôpital de campagne qui a son responsable est tenu par lui seul** : lits,
-tri d'entrée, personnel, véhicules. Les autres lisent.
+tri d'entrée, personnel, véhicules, stock. Les autres lisent.
+
+### Le stock d'un hôpital de campagne
+
+Onglet **« Stock »** de la fiche : les articles, leur quantité, leur seuil, et les derniers bons
+([ADR 0056](adr/0056-le-stock-d-un-hopital-de-campagne.md)). Ce qui manque est en tête.
+
+| Geste | Qui | Ce qui change |
+| --- | --- | --- |
+| Noter un mouvement | celui qui tient la fiche | un bon signé : reçu, utilisé, cédé ou compté, pour un ou plusieurs articles |
+| Demander | celui qui tient la fiche | la demande part à l'hôpital de rattachement avec l'article et la quantité |
+| Noter l'arrivée | celui qui tient la fiche | ce qui est arrivé entre en stock, et la demande se referme |
+
+Une demande accordée attend dans **« À recevoir »** tant que l'arrivée n'est pas notée. Un hôpital
+replié ne fait plus que céder ou compter ce qui lui reste.
 
 ### La chaîne d'une opération
 

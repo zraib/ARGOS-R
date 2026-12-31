@@ -104,6 +104,15 @@ export interface NeedHospital {
   name: string;
 }
 
+/**
+ * L'article du stock d'un hôpital de campagne que la demande veut regarnir
+ * (ADR 0056) : c'est par lui que l'arrivée se note, une fois la réponse reçue.
+ */
+export interface NeedSupply {
+  itemId: string;
+  qty: number;
+}
+
 /** Un besoin de la file. */
 export interface DispatchNeed {
   /** « REQ-<n> », attribué par le serveur. */
@@ -124,6 +133,8 @@ export interface DispatchNeed {
   hospital?: NeedHospital;
   /** L'entité qui demande, quand c'est son responsable qui l'inscrit ; absente pour un besoin de la conduite. */
   entity?: NeedEntity;
+  /** L'article demandé, quand la demande part d'un stock. */
+  supply?: NeedSupply;
   kind: NeedKind;
   urgency: NeedUrgency;
   /** Ce qui est demandé, et où (« Évacuation 14 blessés graves — Douar Tnirt »). */
@@ -164,6 +175,8 @@ export interface NewNeedInput {
   label: unknown;
   incidentId: unknown;
   target?: unknown;
+  /** L'article de stock demandé, déjà retrouvé par l'adaptateur. */
+  supply?: NeedSupply;
 }
 
 /** Le chemin que le cas d'usage a trouvé pour un besoin : d'où il part, où il arrive. */
@@ -315,6 +328,7 @@ export function createNeed(
     ...(route.origin ? { origin: route.origin } : {}),
     ...(route.hospital ? { hospital: { ...route.hospital } } : {}),
     ...(route.entity ? { entity: { ...route.entity } } : {}),
+    ...(input.supply ? { supply: { itemId: input.supply.itemId, qty: input.supply.qty } } : {}),
     kind,
     urgency,
     label,
@@ -519,6 +533,7 @@ export function restoreDispatchState(raw: unknown): DispatchState {
       ...(level(n.origin) ? { origin: level(n.origin) } : {}),
       ...(h ? { hospital: h } : {}),
       ...(asker ? { entity: asker } : {}),
+      ...(n.supply && str(n.supply.itemId) && finite(n.supply.qty) ? { supply: { itemId: str(n.supply.itemId), qty: n.supply.qty } } : {}),
       kind: n.kind as NeedKind,
       urgency: n.urgency as NeedUrgency,
       label: str(n.label),

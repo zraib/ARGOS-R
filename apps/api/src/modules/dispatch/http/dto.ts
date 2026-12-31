@@ -6,7 +6,8 @@
 // ============================================================================
 
 import { ApiProperty, ApiPropertyOptional, OmitType } from "@nestjs/swagger";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { Type } from "class-transformer";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { NEED_KINDS, NEED_LIMITS, NEED_SIDES, NEED_URGENCIES, type NeedKind, type NeedSide, type NeedUrgency } from "@/modules/dispatch/domain/needs";
 
 export class NewNeedDto {
@@ -48,8 +49,28 @@ export class NewNeedDto {
   to?: NeedSide;
 }
 
+/** L'article d'un stock d'hôpital de campagne qu'une demande veut regarnir. */
+export class NeedSupplyDto {
+  @ApiProperty({ maxLength: 40, description: "L'article (ART-…), au stock de l'hôpital de campagne du compte." })
+  @IsString()
+  @MaxLength(40)
+  itemId!: string;
+
+  @ApiProperty({ minimum: 1, maximum: 100_000 })
+  @IsInt()
+  @Min(1)
+  @Max(100_000)
+  qty!: number;
+}
+
 /** Ce qu'un responsable demande au nom de son entité : ni le destinataire ni le point ne se choisissent. */
-export class EntityRequestDto extends OmitType(NewNeedDto, ["target", "to"] as const) {}
+export class EntityRequestDto extends OmitType(NewNeedDto, ["target", "to"] as const) {
+  @ApiPropertyOptional({ type: NeedSupplyDto, description: "Hôpital de campagne : l'article de son stock à regarnir (ADR 0056)." })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NeedSupplyDto)
+  supply?: NeedSupplyDto;
+}
 
 export class ServeNeedDto {
   @ApiProperty({ maxLength: 40, description: "L'unité engagée (U…)." })

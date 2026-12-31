@@ -105,8 +105,8 @@ apps/web/src/
 │   ├── missions/ · org/ · responsibility/ · substances/
 │   ├── roster/               liste nominative et parc de véhicules d'une
 │   │                         entité
-│   ├── field-hospitals/      hôpitaux de campagne : leur fiche, et la liste
-│   │                         de ceux d'un établissement
+│   ├── field-hospitals/      hôpitaux de campagne : leur fiche, leur stock, et
+│   │                         la liste de ceux d'un établissement
 │   ├── voice/                salle vocale (VoiceRoomPanel), bandeau d'appel
 │   │                         (CallBar), useVoiceCall
 └── lib/
@@ -180,7 +180,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/personnel` | personnel de la station : tableau de bord (équipes à former, disponibilité, fatigue, compétences rares), recherche (`?vue=search`), engagements, comptes de la plateforme |
 | `/capacite/opsnet` | unités d'intervention : tableau de bord (préparation, aptitudes par corps, implantation), réseau par corps (`?vue=reseau`), engagements ; fiche `?unite=…` |
 | `/capacite/traceurs` | traceurs GPS |
-| `/capacite/hospinet` | hôpitaux : tableau de bord (pression lits et réanimation, régions, vers qui orienter), réseau (`?vue=reseau`), engagements ; fiche `?hopital=…` (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
+| `/capacite/hospinet` | hôpitaux : tableau de bord (pression lits et réanimation, régions, vers qui orienter), réseau (`?vue=reseau`), engagements ; fiche `?hopital=…` (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits ; celle d'un hôpital de campagne porte son stock, `&volet=stock`) |
 | `/capacite/morgue` | service morgue : tableau de bord (parcours d'identification, prélèvements, sites), réseau (`?vue=reseau`), registre des corps (`?vue=corps`) |
 | `/capacite/moyens` | véhicules et matériel : tableau de bord (stock face au seuil, parc, mouvements de la semaine), recherche (`?vue=search`), engagements, catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
 | `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…`, registre des familles (`&volet=fam`, ADR 0051) et plan 2D et 3D du site, avec son configurateur (`&volet=3d`, ADR 0038 et 0054) |

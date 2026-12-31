@@ -34,6 +34,7 @@ import { DispatchModule } from "@/modules/dispatch/dispatch.module";
 import { InventoryModule } from "@/modules/inventory/inventory.module";
 import { RosterModule } from "@/modules/roster/roster.module";
 import { FieldHospitalsModule } from "@/modules/field-hospitals/field-hospitals.module";
+import { FieldStockModule } from "@/modules/field-stock/field-stock.module";
 import { TransportModule } from "@/modules/transport/transport.module";
 import { VoiceModule } from "@/modules/voice/voice.module";
 import { PlansModule } from "@/modules/plans/plans.module";
@@ -82,6 +83,7 @@ import { CapacityHistoryModule } from "@/modules/capacity-history/capacity-histo
     InventoryModule,
     RosterModule,
     FieldHospitalsModule,
+    FieldStockModule,
     TransportModule,
     VoiceModule,
     EngagementsModule,

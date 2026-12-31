@@ -287,6 +287,11 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `PATCH` | `/api/field-hospitals/{fid}` | `hospinet:update` | Modifier un hôpital de campagne autonome : ses champs, son occupation, ou son état (replier, rouvrir) |
 | `GET` | `/api/field-hospitals/{fid}/record` | `hospinet:view` | Un hôpital de campagne, rattaché ou autonome, avec son historique — le sien pour son responsable |
 | `PATCH` | `/api/field-hospitals/{fid}/record` | `hospinet:update` | Tenir un hôpital de campagne : ses champs, son occupation, son état (replier, rouvrir) |
+| `GET` | `/api/field-hospitals/{fid}/stock` | `hospinet:view` | Stock d'un hôpital de campagne : ses articles, ce qui manque d'abord, et ses derniers bons |
+| `POST` | `/api/field-hospitals/{fid}/stock` | `hospinet:update` | Ajouter un article, son seuil et ce qu'il y en a déjà |
+| `DELETE` | `/api/field-hospitals/{fid}/stock/{itemId}` | `hospinet:update` | Retirer un article épuisé ; ses bons restent au journal |
+| `PATCH` | `/api/field-hospitals/{fid}/stock/{itemId}` | `hospinet:update` | Changer le nom, la famille, l'unité ou le seuil d'un article ; sa quantité bouge par un bon |
+| `POST` | `/api/field-hospitals/{fid}/stock/slips` | `hospinet:update` | Établir un bon : reçu, utilisé, cédé ou compté, sur un ou plusieurs articles |
 | `GET` | `/api/field-hospitals/standalone` | `hospinet:view` | Hôpitaux de campagne autonomes (sans établissement de rattachement), repliés compris, avec ce que le compte peut y faire |
 | `GET` | `/api/hospitals/{id}/field-hospitals` | `hospinet:view` | Hôpitaux de campagne d'un établissement, repliés compris, avec leur historique et ce que le compte peut y faire |
 | `POST` | `/api/hospitals/{id}/field-hospitals` | `field_deployment:create` | Déployer un hôpital de campagne rattaché à un établissement — le sien pour un Responsable Hôpital |
@@ -544,7 +549,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-264 chemins · 343 opérations · 33 groupes.
+267 chemins · 348 opérations · 33 groupes.
 
 ## Modifier le contrat
 

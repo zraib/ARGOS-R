@@ -4728,6 +4728,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "number",
         "description": "Lits réservés pour des blessés en route ou prêts à partir (ADR 0048)."
       },
+      "short": {
+        "type": "number",
+        "description": "Articles de son stock à court : épuisés, ou sous leur seuil (ADR 0056)."
+      },
       "statut": {
         "type": "string",
         "enum": [
@@ -4799,6 +4803,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "cap",
       "occ",
       "reserved",
+      "short",
       "statut",
       "ll",
       "specialties",
@@ -4813,6 +4818,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "reserved": {
         "type": "number",
         "description": "Lits réservés pour des blessés en route ou prêts à partir (ADR 0048)."
+      },
+      "short": {
+        "type": "number",
+        "description": "Articles de son stock à court : épuisés, ou sous leur seuil (ADR 0056)."
       },
       "incidentElsewhere": {
         "type": "boolean",
@@ -4931,6 +4940,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     },
     "required": [
       "reserved",
+      "short",
       "canKeep",
       "id",
       "history",
@@ -4997,6 +5007,57 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "hospitalName",
       "canEdit",
       "canRemove"
+    ]
+  },
+  "FieldStockView": {
+    "description": "Le stock d'un hôpital de campagne.",
+    "type": "object",
+    "properties": {
+      "fieldId": {
+        "type": "string"
+      },
+      "canKeep": {
+        "type": "boolean",
+        "description": "Ce compte tient ce stock."
+      },
+      "open": {
+        "type": "boolean",
+        "description": "Replié, l'hôpital ne peut plus que céder ou compter ce qui reste."
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/StockItemView"
+        },
+        "description": "Ce qui manque d'abord."
+      },
+      "slips": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/StockSlipView"
+        },
+        "description": "Les derniers bons, du plus récent au plus ancien."
+      },
+      "total": {
+        "type": "number",
+        "description": "Bons gardés."
+      },
+      "received": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Les demandes dont l'arrivée est notée."
+      }
+    },
+    "required": [
+      "fieldId",
+      "canKeep",
+      "open",
+      "items",
+      "slips",
+      "total",
+      "received"
     ]
   },
   "FlashAlert": {
@@ -9216,6 +9277,22 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "settled"
     ]
   },
+  "NeedSupply": {
+    "description": "L'article du stock d'un hôpital de campagne que la demande veut regarnir\n(ADR 0056) : c'est par lui que l'arrivée se note, une fois la réponse reçue.",
+    "type": "object",
+    "properties": {
+      "itemId": {
+        "type": "string"
+      },
+      "qty": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "itemId",
+      "qty"
+    ]
+  },
   "NeedUrgency": {
     "description": "Urgence, de la plus forte à la plus faible.",
     "type": "string",
@@ -9307,6 +9384,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
           },
           "entity": {
             "$ref": "#/components/schemas/NeedEntity"
+          },
+          "supply": {
+            "$ref": "#/components/schemas/NeedSupply"
           },
           "urgency": {
             "$ref": "#/components/schemas/NeedUrgency"
@@ -13219,6 +13299,9 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "maxItems": 2,
         "description": "[lng, lat]"
       },
+      "place": {
+        "type": "string"
+      },
       "decision": {
         "$ref": "#/components/schemas/SignalDecision"
       },
@@ -13256,9 +13339,6 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "region": {
         "type": "string"
       },
-      "place": {
-        "type": "string"
-      },
       "byRole": {
         "type": "string",
         "description": "Rôle tenu par celui qui signale."
@@ -13271,13 +13351,13 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "byName",
       "type",
       "ll",
+      "place",
       "state",
       "title",
       "desc",
       "sev",
       "source",
       "region",
-      "place",
       "byRole"
     ]
   },
@@ -13841,6 +13921,173 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "unitName",
       "stock",
       "threshold"
+    ]
+  },
+  "StockItemView": {
+    "description": "Un article, tel que l'écran le reçoit.",
+    "type": "object",
+    "properties": {
+      "level": {
+        "type": "string",
+        "enum": [
+          "low",
+          "ok",
+          "out"
+        ]
+      },
+      "usedDay": {
+        "type": "number",
+        "description": "Consommé par les soins depuis 24 heures."
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "bag",
+          "bottle",
+          "box",
+          "dose",
+          "litre",
+          "piece",
+          "ration"
+        ]
+      },
+      "low": {
+        "type": "number",
+        "description": "Le seuil : en dessous, l'article manque. Zéro : on ne le surveille pas."
+      },
+      "id": {
+        "type": "string",
+        "description": "`ART-n`."
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "qty": {
+        "type": "number"
+      },
+      "name": {
+        "type": "string"
+      },
+      "family": {
+        "type": "string",
+        "enum": [
+          "blood",
+          "dressing",
+          "drugs",
+          "oxygen",
+          "sterile",
+          "supplies"
+        ]
+      },
+      "updatedByName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "level",
+      "usedDay",
+      "unit",
+      "low",
+      "id",
+      "updatedAt",
+      "qty",
+      "name",
+      "family",
+      "updatedByName"
+    ]
+  },
+  "StockSlipKind": {
+    "type": "string",
+    "enum": [
+      "count",
+      "in",
+      "opened",
+      "sent",
+      "used"
+    ]
+  },
+  "StockSlipRow": {
+    "description": "Une ligne de bon : l'article tel qu'il se nommait alors.",
+    "type": "object",
+    "properties": {
+      "itemId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "unit": {
+        "type": "string",
+        "enum": [
+          "bag",
+          "bottle",
+          "box",
+          "dose",
+          "litre",
+          "piece",
+          "ration"
+        ]
+      },
+      "delta": {
+        "type": "number",
+        "description": "Variation signée."
+      },
+      "after": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "itemId",
+      "name",
+      "unit",
+      "delta",
+      "after"
+    ]
+  },
+  "StockSlipView": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "`BS-n`."
+      },
+      "note": {
+        "type": "string"
+      },
+      "at": {
+        "type": "string"
+      },
+      "kind": {
+        "$ref": "#/components/schemas/StockSlipKind"
+      },
+      "byName": {
+        "type": "string"
+      },
+      "place": {
+        "type": "string",
+        "description": "Reçu : d'où ; cédé : où. Vide sinon."
+      },
+      "needId": {
+        "type": "string",
+        "nullable": true,
+        "description": "La demande que cette arrivée referme."
+      },
+      "rows": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/StockSlipRow"
+        }
+      }
+    },
+    "required": [
+      "id",
+      "note",
+      "at",
+      "kind",
+      "byName",
+      "place",
+      "needId",
+      "rows"
     ]
   },
   "SubIncident": {
