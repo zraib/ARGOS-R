@@ -8,9 +8,12 @@ import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { noticeText, noticeTime, unseenNotices } from "@/lib/notices";
 import type { Notice } from "@/lib/types";
+import { channelFullName, totalUnread } from "@/lib/comms/channels";
+import { UnreadBadge, channelIcon } from "@/components/comms/marks";
+import { useLastLine, useUnreadLabel } from "@/components/comms/useComms";
 import { isResponsibleRole } from "@/lib/responsibility";
 import { POSTE_TABS } from "@/lib/poste";
-import { HREF, SIGNALS_HREF, incidentHref, needHref, relativeHref, reportHref, victimHref } from "@/lib/nav";
+import { HREF, SIGNALS_HREF, channelHref, incidentHref, needHref, relativeHref, reportHref, victimHref } from "@/lib/nav";
 
 // ============================================================================
 // Cloche de notification (lot COMMS)
@@ -50,6 +53,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   point: { icon: NAV_ICONS.reports, urgent: false },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
   relative: { icon: UI_ICONS.search, urgent: false },
+  channel_invite: { icon: UI_ICONS.users, urgent: false },
 };
 
 export function NotificationBell() {
@@ -59,10 +63,8 @@ export function NotificationBell() {
   const { ordres } = m;
   const dispositif = m.dispositif.notice;
   const router = useRouter();
-  const unread = useArgos((s) => s.rtUnread);
   const status = useArgos((s) => s.rtStatus);
-  const comCats = useArgos((s) => s.comCats);
-  const setActive = useArgos((s) => s.rtSetActiveChannel);
+  const channels = useArgos((s) => s.comChannels);
   const notices = useArgos((s) => s.rtNotices);
   const seen = useArgos((s) => s.rtNoticesSeen);
   const markSeen = useArgos((s) => s.rtMarkNoticeSeen);
@@ -73,30 +75,19 @@ export function NotificationBell() {
   const openCommand = useArgos((s) => s.openCommand);
   const dismissToast = useArgos((s) => s.dismissToast);
 
+  const dernier = useLastLine();
+  const nonLus = useUnreadLabel();
+
   const [ouvert, setOuvert] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
 
-  const totalMessages = useMemo(() => Object.values(unread).reduce((a, b) => a + b, 0), [unread]);
+  const totalMessages = useMemo(() => totalUnread(channels), [channels]);
   const fraiches = useMemo(() => unseenNotices(notices, seen), [notices, seen]);
   const total = totalMessages + fraiches.length;
 
-  /** Nom lisible d'un canal — l'identifiant ne dit rien à personne. */
-  const nomCanal = (id: string): string => {
-    for (const c of comCats) {
-      const ch = c.chans.find((x) => x.id === id);
-      if (ch) return ch.name;
-    }
-    return id;
-  };
-
-  const lignes = useMemo(
-    () =>
-      Object.entries(unread)
-        .filter(([, n]) => n > 0)
-        .sort((a, b) => b[1] - a[1]),
-    [unread],
-  );
+  // Le canal où l'on a parlé en dernier d'abord : c'est là qu'on attend une réponse.
+  const lignes = useMemo(() => channels.filter((c) => c.unread > 0).sort((a, b) => (b.last?.id ?? 0) - (a.last?.id ?? 0)), [channels]);
 
   // Ouvrir la liste, c'est lire l'annonce : elle ne reste pas par-dessus.
   useEffect(() => {
@@ -106,9 +97,8 @@ export function NotificationBell() {
   usePopover({ open: ouvert, close: () => setOuvert(false), root: zone, trigger: bouton });
 
   const allerAuCanal = (id: string) => {
-    setActive(id);
     setOuvert(false);
-    router.push(HREF.comms);
+    router.push(channelHref(id));
   };
 
   /** Ouvre une alerte : la carte se centre sur l'incident, la gestion des comptes ou la demande de moyens s'ouvre. */
@@ -152,6 +142,11 @@ export function NotificationBell() {
       router.push(n.kind === "sitrep" ? reportHref(n.sitrepId, "cr") : reportHref(n.pointId, "point"));
       return;
     }
+    if (n.kind === "channel_invite") {
+      // Acceptée, l'invitation est devenue un canal ; sinon, elle attend en tête du centre.
+      router.push(channels.some((c) => c.id === n.channelId) ? channelHref(n.channelId) : HREF.comms);
+      return;
+    }
     if (n.kind === "relative") {
       router.push(relativeHref(n.requestId));
       return;
@@ -192,6 +187,7 @@ export function NotificationBell() {
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,
     relative: avis.open,
+    channel_invite: m.comms.invitation.open,
   };
   // Ligne du panneau, dans le style des menus de la barre du haut.
   const ligne =
@@ -290,14 +286,17 @@ export function NotificationBell() {
                   </li>
                 );
               })}
-              {lignes.map(([id, n]) => (
-                <li key={id}>
-                  <button onClick={() => allerAuCanal(id)} className={`${ligne} items-center`}>
+              {lignes.map((c) => (
+                <li key={c.id}>
+                  <button onClick={() => allerAuCanal(c.id)} className={`${ligne} items-center`}>
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-3">
-                      <Icon path={UI_ICONS.hash} size={14} />
+                      <Icon path={channelIcon(c)} size={14} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-fg">{nomCanal(id)}</span>
-                    <span className="shrink-0 rounded-full bg-danger-600 px-1.5 font-mono text-[11px] font-bold leading-[18px] text-white">{n}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-fg">{channelFullName(c, m)}</span>
+                      <span dir="auto" className="block truncate text-xs text-fg-3 [text-align:match-parent]">{dernier(c)}</span>
+                    </span>
+                    <UnreadBadge n={c.unread} label={nonLus(c.unread)} />
                   </button>
                 </li>
               ))}

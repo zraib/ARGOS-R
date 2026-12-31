@@ -123,7 +123,7 @@ const ROUTES_DOMAINE: Record<keyof typeof DOMAIN_READS, string> = {
 };
 const CORPS_DOMAINE: Record<string, unknown> = {
   "/api/catalog": { ...EMPTY_CATALOG, marque: "catalogue du serveur" },
-  "/api/comms": { categories: [{ id: "cat1", name: "Opérations", chans: [] }], messages: { c1: [{ id: 1, who: "PC", txt: "RAS" }] }, members: { online: ["PC"], offline: [], voice: [] } },
+  "/api/comms": { channels: [{ id: "n-commandement", kind: "network", key: "command", audience: "military", basis: "member", canWrite: true, canShare: false, closed: false, unread: 1, readUpTo: 0 }], invitations: [] },
   "/api/reference": { provinces: [{ id: "p1" }], cities: [{ id: "v1" }] },
   "/api/transport/movements": { movements: [{ id: "TR-1" }], canCreate: false, canEdit: false, fleet: [] },
   "/api/dashboard/stats": { marque: "statistiques du serveur" },
@@ -598,7 +598,7 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.shelters).toHaveLength(1);
     expect(s.dashStats).toEqual({ marque: "statistiques du serveur" });
     expect(s.analytics).toEqual({ marque: "analytique du serveur" });
-    expect(s.comCats).toHaveLength(1);
+    expect(s.comChannels).toHaveLength(1);
     expect(s.provinces).toHaveLength(1);
     // Les mouvements de transport : la liste de la carte et le tableau de la répartition, d'une même lecture.
     expect(s.movements).toEqual([{ id: "TR-1" }]);
@@ -661,9 +661,9 @@ describe("chargement du domaine — lectures filtrées par permission", () => {
     expect(s.dashStats).toBeNull();
     expect(s.analytics).toBeNull();
     expect(s.subCatalog).toEqual({ types: [], byParent: {} });
-    expect(s.comCats).toEqual([]);
-    expect(s.comMsgs).toEqual({});
-    expect(s.comMembers).toEqual({ online: [], offline: [] });
+    expect(s.comChannels).toEqual([]);
+    expect(s.comInvitations).toEqual([]);
+    expect(s.comThreads).toEqual({});
   });
 
   it("permissions inconnues (`/iam/me` muet) : tout est tenté, et un refus garde la valeur en place", async () => {

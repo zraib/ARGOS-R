@@ -44,18 +44,26 @@ export type City = Schemas["CityDef"];
 /** Itinéraire animé sur la carte (convoi, rotation d'hélicoptère). */
 /** Statistiques de commandement (`/dashboard/stats`). */
 export type DashStats = Schemas["DashStats"];
-export type Channel = Schemas["Channel"];
+/** Un canal tel que ce compte le voit (contrat OpenAPI, `GET /comms`, ADR 0052). */
+export type Channel = Schemas["ChannelView"];
 export type ChannelKind = Channel["kind"];
-export type CommCategory = Schemas["CommCategory"];
+/** Ce qui nomme un canal de conduite ; l'écran le traduit. */
+export type ChannelKey = NonNullable<Channel["key"]>;
+/** À qui un canal est ouvert : militaires, civils, ou les deux. */
+export type ChannelAudience = Channel["audience"];
+export type CommsView = Schemas["CommsView"];
+export type ChannelInvitation = CommsView["invitations"][number];
+/** Un canal ouvert : ses messages, ceux qui y sont, jusqu'où ils ont lu. */
+export type ChannelThread = Schemas["ChannelThread"];
+export type ChannelMember = ChannelThread["members"][number];
+export type ChannelMessage = Schemas["MessageView"];
 /** Pièce jointe d'un message — le contenu vit côté serveur. */
-export type CommAttachment = Schemas["CommAttachment"];
+export type ChannelAttachment = NonNullable<ChannelMessage["attachment"]>;
+export type MessageHit = Schemas["MessageHit"];
+/** Un compte que l'on peut joindre, avec sa fonction, sa région et son opération. */
+export type Contact = Schemas["Contact"];
 /** Fiche d'une pièce jointe versée, telle que `POST /comms/attachments` la rend (contrat OpenAPI). */
 export type UploadedAttachment = Schemas["Attachment"];
-/**
- * Message du centre de communication. `mine` n'est jamais servi : le même
- * message part vers tous les postes, il se décide ici (`marquerMiens`).
- */
-export type CommMessage = Schemas["CommMessage"] & { mine?: boolean };
 /** Qui tient quoi : titulaire d'une entité affectée ou d'un poste déployé. */
 export type Responsible = Schemas["Responsible"];
 export type AlertLevelChange = Schemas["AlertLevelChange"];
@@ -171,11 +179,7 @@ export const ARGOS_WARD_REFERENCE: { key: HospitalServiceKey; label: string; def
 
 export type FieldHospStatus = "op" | "partial";
 
-// --- Communications ------------------------------------------------------
-
-/** Compte joignable, tel que l'annuaire du centre de communication le rend (contrat OpenAPI). */
-export type DirectoryEntry = Schemas["DirectoryEntry"];
-
+// --- Postes et présence --------------------------------------------------
 /** Natures de poste posables sur la carte d'une opération (miroir de l'API). */
 export type PostKind = "pco_operations" | "pct_chef" | "pct_securite" | "pct_operations" | "pct_logistique" | "far_chef" | "shelter" | "equipment";
 
@@ -186,9 +190,6 @@ export type DeployableAccount = Schemas["DeployablePost"];
 
 /** Un compte réellement connecté, tel que le flux temps réel le rapporte (contrat OpenAPI). */
 export type PresenceUser = Schemas["PresenceUser"];
-
-/** Interlocuteur du centre de communication (contrat OpenAPI). */
-export type Member = Schemas["Member"];
 
 // --- Flux externes : sismologie (EMSC) & météo (Open-Meteo) --------------
 // Contrats stables servis par l'API (proxy souverain, voir docs/adr/0002).

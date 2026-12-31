@@ -1,6 +1,6 @@
 # ADR 0029 — Les salles vocales sont raccordées : la voix passe d'un poste à l'autre, le serveur tient qui est dans la salle
 
-- **Statut :** accepté
+- **Statut :** accepté ; les salles ne se créent plus à la main, chaque canal a son appel ([ADR 0052](0052-les-canaux-suivent-l-organisation.md))
 - **Date :** 2026-12-15
 - **Portée :** `apps/api` : nouveau module `src/modules/voice/`, contrat
   (`VoiceBoardView`, `VoiceJoined`, `VoiceRoomView`), événements temps réel

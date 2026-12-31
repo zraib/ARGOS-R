@@ -7,10 +7,10 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import type { Role } from "@/lib/roles";
-import type { DirectoryEntry, PresenceUser } from "@/lib/types";
+import type { Contact, PresenceUser } from "@/lib/types";
 
 /** Nom lisible d'un compte d'après l'annuaire ; à défaut, son matricule. */
-function nomDe(annuaire: readonly DirectoryEntry[], matricule: string): string {
+function nomDe(annuaire: readonly Contact[], matricule: string): string {
   const u = annuaire.find((x) => x.matricule.toLowerCase() === matricule.toLowerCase());
   return u ? (u.grade ? `${u.grade} ${u.nom}` : u.nom) : matricule;
 }
@@ -33,28 +33,28 @@ export function NewChatPopover({
   const { roles } = useModules();
   const rtOnline = useArgos((s) => s.rtOnline);
   const sessionUser = useArgos((s) => s.sessionUser);
-  const comDirectory = useArgos((s) => s.comDirectory);
-  const loadCommsDirectory = useArgos((s) => s.loadCommsDirectory);
+  const contacts = useArgos((s) => s.comContacts);
+  const loadContacts = useArgos((s) => s.loadContacts);
   const startChatWith = useArgos((s) => s.startChatWith);
   const showToast = useArgos((s) => s.showToast);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    if (comDirectory.length === 0) void loadCommsDirectory();
-  }, [comDirectory.length, loadCommsDirectory]);
+    void loadContacts();
+  }, [loadContacts]);
 
   const moi = sessionUser?.matricule.toLowerCase();
   const filtre = q.trim().toLowerCase();
   const { connectes, annuaire } = useMemo(() => {
-    const correspond = (m: string) => !filtre || `${m} ${nomDe(comDirectory, m)}`.toLowerCase().includes(filtre);
+    const correspond = (m: string) => !filtre || `${m} ${nomDe(contacts, m)}`.toLowerCase().includes(filtre);
     const connectes: PresenceUser[] = rtOnline.filter((u) => u.matricule.toLowerCase() !== moi && correspond(u.matricule));
     const enLigne = new Set(connectes.map((u) => u.matricule.toLowerCase()));
-    const annuaire: DirectoryEntry[] = comDirectory.filter(
+    const annuaire: Contact[] = contacts.filter(
       (u) => u.matricule.toLowerCase() !== moi && !enLigne.has(u.matricule.toLowerCase()) && correspond(u.matricule),
     );
     return { connectes, annuaire };
-  }, [rtOnline, comDirectory, moi, filtre]);
+  }, [rtOnline, contacts, moi, filtre]);
 
   const choisir = async (matricule: string) => {
     if (busy) return;
@@ -78,14 +78,14 @@ export function NewChatPopover({
       className="flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-start transition-colors hover:bg-surface-3 disabled:opacity-50"
     >
       <span className="relative shrink-0">
-        <Avatar nom={nomDe(comDirectory, matricule)} size={30} />
+        <Avatar nom={nomDe(contacts, matricule)} size={30} />
         <span
           aria-hidden="true"
           className={`absolute -bottom-px -end-px h-2.5 w-2.5 rounded-full ring-2 ring-surface ${online ? "bg-emerald-500" : "border-2 border-fg-3 bg-surface"}`}
         />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium text-fg">{nomDe(comDirectory, matricule)}</span>
+        <span className="block truncate text-[13px] font-medium text-fg">{nomDe(contacts, matricule)}</span>
         <span className="block truncate text-[11px] text-fg-3">{sousTitre}</span>
       </span>
     </button>
@@ -129,7 +129,7 @@ export function NewChatPopover({
         {annuaire.length > 0 && (
           <div className="surtitre px-3 pb-0.5 pt-2">{t.ch_directory}</div>
         )}
-        {annuaire.map((u) => ligne(u.matricule, u.matricule, false))}
+        {annuaire.map((u) => ligne(u.matricule, roles[u.role as Role] ?? u.role, false))}
         {connectes.length === 0 && annuaire.length === 0 && (
           <p className="px-3 py-5 text-center text-xs text-fg-3">{t.ch_nobody}</p>
         )}

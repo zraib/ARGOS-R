@@ -88,6 +88,9 @@ describe("Centre de communication via HTTP", () => {
     expect(await ids("k.filali")).toEqual(["commun", "l-logistique"]);
     const chefs = await thread("a.naciri", `${SEISME}-l-chefs`);
     expect(chefs.members.map((m) => m.matricule)).toEqual(expect.arrayContaining(["a.naciri", "t.mansouri", "m.kettani"]));
+    // Le plan des transmissions montre qui tient chaque fonction, sans ouvrir le canal.
+    const liaison = (await view("a.naciri")).channels.find((c) => c.id === `${SEISME}-l-chefs`);
+    expect(liaison?.holders?.map((p) => p.matricule).sort()).toEqual(chefs.members.map((p) => p.matricule).sort());
   });
 
   it("activer un PC FAR ouvre ses canaux dans la minute, sans que personne ne les crée", async () => {
@@ -239,6 +242,18 @@ describe("Centre de communication via HTTP", () => {
     for (const p of [...militaire, ...civil]) expect(Object.keys(p).filter((k) => !permis.includes(k))).toEqual([]);
     // Joindre quelqu'un n'est pas administrer les comptes.
     await base().get("/api/iam/users").set(await as("t.mansouri")).expect(403);
+  });
+
+  it("la liste des présents ne le lui montre pas non plus, ni par le flux, ni par la route", async () => {
+    const [wali, far, hmc, civil] = [stream("w.marrakech"), stream("t.mansouri"), stream("n.zerouali"), stream("r.tahiri")];
+    const seen = (s: ReturnType<typeof stream>) => s.of("presence").at(-1)!.online.map((p) => p.matricule);
+    expect(seen(far)).toEqual(["n.zerouali", "r.tahiri", "t.mansouri", "w.marrakech"]);
+    // Le chef du PC FAR reste joignable ; le responsable de l'hôpital militaire de campagne nommerait le moyen.
+    expect(seen(wali)).toEqual(["r.tahiri", "t.mansouri", "w.marrakech"]);
+    expect(seen(hmc)).toContain("n.zerouali");
+    const lue = (await base().get("/api/comms/presence").set(await as("w.marrakech")).expect(200)).body as { online: { matricule: string }[] };
+    expect(lue.online.map((p) => p.matricule)).toEqual(["r.tahiri", "t.mansouri", "w.marrakech"]);
+    for (const s of [wali, far, hmc, civil]) s.close();
   });
 
   it("la conversation directe se retrouve, et reste introuvable au tiers", async () => {

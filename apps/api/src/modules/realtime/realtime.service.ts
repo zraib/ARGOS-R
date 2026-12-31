@@ -320,6 +320,9 @@ export interface Presence {
  */
 export const HEARTBEAT_MS = 25_000;
 
+/** Une session, pour dire qui la voit en ligne. */
+export type Present = Pick<PresenceUser, "matricule" | "role">;
+
 @Injectable()
 export class RealtimeService implements OnModuleDestroy {
   private readonly log = new Logger("Realtime");
@@ -328,6 +331,9 @@ export class RealtimeService implements OnModuleDestroy {
   private readonly flux = new Map<string, { subject: Subject<RealtimeEvent>; matricule: string; role: string; since: string; tab?: string }>();
 
   private compteur = 0;
+
+  /** Ce présent est-il montré à ce compte ? Posée par qui connaît les comptes et leur côté (le centre de communication). */
+  private shows: (viewer: Present, other: Present) => boolean = () => true;
 
   /** Ceux qui veulent savoir qu'un onglet n'a plus de liaison ouverte (les salles vocales). */
   private readonly tabClosedListeners: ((tab: string) => void)[] = [];
@@ -388,6 +394,16 @@ export class RealtimeService implements OnModuleDestroy {
     return [...parCompte.values()].sort((a, b) => a.matricule.localeCompare(b.matricule, "fr"));
   }
 
+  /** Les présents, tels que ce compte peut les voir. Il s'y voit toujours lui-même. */
+  onlineFor(viewer: Present): PresenceUser[] {
+    return this.online().filter((p) => p.matricule === viewer.matricule || this.shows(viewer, p));
+  }
+
+  /** Dit qui voit qui en ligne. */
+  restrictPresence(shows: (viewer: Present, other: Present) => boolean): void {
+    this.shows = shows;
+  }
+
   /** Cet onglet a-t-il une liaison ouverte ? */
   isTabOpen(tab: string): boolean {
     for (const f of this.flux.values()) if (f.tab === tab) return true;
@@ -415,7 +431,7 @@ export class RealtimeService implements OnModuleDestroy {
   }
 
   private diffuserPresence(): void {
-    this.emit({ kind: "presence", online: this.online() });
+    for (const f of this.flux.values()) f.subject.next({ kind: "presence", online: this.onlineFor(f) });
   }
 
   onModuleDestroy(): void {

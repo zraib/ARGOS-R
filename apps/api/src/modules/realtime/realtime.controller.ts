@@ -66,7 +66,7 @@ export class RealtimeController {
     // mais reposerait sur un ordre d'exécution que rien ne garantit.
     const initiale = of({
       type: "presence",
-      data: { kind: "presence", online: this.realtime.online() },
+      data: { kind: "presence", online: this.realtime.onlineFor({ matricule: user.username, role: user.role }) },
     } as MessageEvent);
 
     return merge(initiale, flux, battements);
@@ -79,10 +79,11 @@ export class RealtimeController {
     summary: "Comptes actuellement connectés.",
     description:
       "Doublon volontaire du flux : un écran qui vient d'ouvrir doit connaître l'état sans attendre " +
-      "le prochain changement. Deux onglets d'un même officier font UN présent, pas deux.",
+      "le prochain changement. Deux onglets d'un même officier font UN présent, pas deux. Un compte civil n'y lit " +
+      "pas qui tient une unité ou un hôpital militaire.",
   })
-  presence() {
-    return { online: this.realtime.online() };
+  presence(@CurrentUser() user: AuthUser) {
+    return { online: this.realtime.onlineFor({ matricule: user.username, role: user.role }) };
   }
 }
 

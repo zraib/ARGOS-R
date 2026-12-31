@@ -31,6 +31,7 @@ import type { DemandesDict } from "@/lib/i18n/areas/demandes.fr";
 import type { PointsDict } from "@/lib/i18n/areas/points.fr";
 import type { EvacuationDict } from "@/lib/i18n/areas/evacuation.fr";
 import type { ChaineDict } from "@/lib/i18n/areas/chaine.fr";
+import type { CommsDict } from "@/lib/i18n/areas/comms.fr";
 import type { FamillesDict } from "@/lib/i18n/areas/familles.fr";
 import type { PertesDict } from "@/lib/i18n/areas/pertes.fr";
 import type { OrdresDict } from "@/lib/i18n/areas/ordres.fr";
@@ -875,6 +876,7 @@ export interface ModulesDict {
   pertes: PertesDict;
   /** Familles des abris, recherche d'un proche (ADR 0051). */
   familles: FamillesDict;
+  comms: CommsDict;
   /** Capacité, registres (ADR 0032) : textes partagés, puis un fichier par écran. */
   registres: RegistresDict;
   /** Console de réseau (OPSnet, Hospinet, Abris) : textes partagés et corps des unités. */

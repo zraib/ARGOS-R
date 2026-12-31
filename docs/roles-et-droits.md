@@ -29,7 +29,7 @@ et `apps/api/src/shared/orsec-organisation.ts` (les cellules et leurs attributio
 | **PC opérationnel** (civil) | déclare, engage les unités civiles, demande un moyen militaire au PC FAR, tient le bilan de la population, les hôpitaux, abris, morgues et parcs civils, et l'expertise des bâtiments ; sa Cellule opérations propose la clôture |
 | **Responsables d'entité** | tiennent leur hôpital, hôpital de campagne, abri, morgue, morgue mobile, unité ou parc, et lui seul |
 
-Huit règles qui surprennent parfois :
+Neuf règles qui surprennent parfois :
 
 - **Affecter n'est pas mettre en œuvre.** Affecter une unité militaire à un incident
   revient au COIA, à l'état-major général, au chef et à la Cellule opérations du PC FAR,
@@ -54,7 +54,11 @@ Huit règles qui surprennent parfois :
   d'Armes, aux chefs du PC FAR et du PC tactique, au Wali et au Secrétariat Général. La
   planification et les opérations du PC FAR, le Secrétariat Général et la Cellule
   technique rédigent.
-- **Personne ne supprime**, sauf le Super Administrateur. Les autres archivent.
+- **Lire le centre de communication, c'est aussi y écrire.** Les canaux où l'on entre
+  suivent la fonction, pas ce tableau ; un civil n'y voit aucun canal militaire
+  ([ADR 0052](adr/0052-les-canaux-suivent-l-organisation.md)).
+- **Personne ne supprime**, sauf le Super Administrateur. Les autres archivent. Une seule
+  exception : chacun supprime ses propres messages.
 
 ## Les droits, rôle par rôle
 
@@ -115,7 +119,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unité | L A M R | L | L | L |
 | Gestion Équipement | L A M R | L | · | L |
 | Unités / Équipes | L A M R | L | L | L |
-| Centre de communication | L A M R | L M | L M | L M |
+| Centre de communication | L | L | L | L |
 | Rapports d'incidents | L A M R | L A M | L | L |
 | Analytique | L A M R | L | L | L |
 | Assistant IA | L A M R | L M | L M | L M |
@@ -146,7 +150,6 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Niveau d'alerte national | L M | L M | L M | L |
 | Missions (boucles opérationnelles) | L A M R | L A M | L A M | L A M |
 | Traceurs GPS (FMC920) | L A M R | L A M | L | L |
-| Administration des canaux | L A M R | A M | · | · |
 
 ### PC FAR
 
@@ -167,7 +170,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unité | L | L | L | L |
 | Gestion Équipement | L | L | L | L A M |
 | Unités / Équipes | L | L | L | L |
-| Centre de communication | L M | L M | L M | L M |
+| Centre de communication | L | L | L | L |
 | Rapports d'incidents | L A M | L | L A M | L |
 | Analytique | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
@@ -194,7 +197,6 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Niveau d'alerte national | L | L | L | L |
 | Missions (boucles opérationnelles) | L A M | L | L A M | L A M |
 | Traceurs GPS (FMC920) | L | L | L A M | L A M |
-| Administration des canaux | A M | · | · | · |
 
 ### PC tactique
 
@@ -215,7 +217,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unité | L | L | L | L |
 | Gestion Équipement | L | L | L | L A M |
 | Unités / Équipes | L | L | L | L |
-| Centre de communication | L M | L M | L M | L M |
+| Centre de communication | L | L | L | L |
 | Rapports d'incidents | L A M | L | L | L |
 | Analytique | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M |
@@ -261,7 +263,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unité | L | L | L | L | L | L | L |
 | Gestion Équipement | · | L | · | L | L A M | · | · |
 | Unités / Équipes | L | L | L | L | L | L | L |
-| Centre de communication | L M | L M | L M | L M | L M | L M | L M |
+| Centre de communication | L | L | L | L | L | L | L |
 | Rapports d'incidents | L | L A M | L A M R | L A M | L | L | L |
 | Analytique | L | L | L | L | L | L | L |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
@@ -305,7 +307,7 @@ Le Super Administrateur a tous les droits et n'apparaît pas dans les tableaux.
 | Unité | · | · | · | · | · | L A M | · |
 | Gestion Équipement | · | · | · | · | · | L | L A M |
 | Unités / Équipes | · | · | · | · | · | L | L |
-| Centre de communication | L M | L M | L M | L M | L M | L M | L M |
+| Centre de communication | L | L | L | L | L | L | L |
 | Analytique | · | · | · | · | · | L | · |
 | Assistant IA | L M | L M | L M | L M | L M | L M | L M |
 | Déploiement d'un hôpital de campagne | L A | · | · | · | · | · | · |

@@ -48,6 +48,7 @@ import {
   type MessageAttachment,
   type PrivateChannel,
 } from "@/modules/comms/domain/conversations";
+import type { Role } from "@/shared/permissions";
 import { CommsForbiddenError, CommsInputError, CommsNotFoundError, CommsStateError } from "@/modules/comms/domain/errors";
 import {
   COMMS_ATTACHMENTS,
@@ -110,6 +111,10 @@ export interface ChannelView {
   incidentId?: string;
   incidentTitle?: string;
   zone?: string;
+  /** Canal d'un PC ou d'une liaison : les fonctions qui s'y retrouvent. */
+  roles?: Role[];
+  /** Ceux qui tiennent ces fonctions, tels que ce compte les voit : le plan des transmissions les montre. */
+  holders?: Person[];
   /** Qui tient un canal privé. */
   owner?: string;
   basis: Basis;
@@ -138,7 +143,7 @@ export interface CommsView {
   invitations: InvitationView[];
 }
 
-export interface MemberView extends Person {
+export interface ChannelMember extends Person {
   basis: "member" | "invited";
 }
 
@@ -149,7 +154,7 @@ export interface ChannelThread {
   messages: MessageView[];
   /** D'autres messages précèdent. */
   more: boolean;
-  members: MemberView[];
+  members: ChannelMember[];
   /** Matricule → dernier message lu. */
   read: Record<string, number>;
   /** Conversation directe : matricule → dernier message arrivé sur son poste. */
@@ -472,20 +477,25 @@ export class CommsService {
     return me.role === "superadmin" ? { type: "direct", channel, basis: "observer" } : undefined;
   }
 
-  private members(f: Found, me: Seat): MemberView[] {
+  private members(f: Found, me: Seat): ChannelMember[] {
     if (f.type === "direct") return f.channel.pair.map((m) => ({ ...this.person(m), basis: "member" }));
     if (f.type === "private") {
       return [
-        ...f.channel.members.map((m): MemberView => ({ ...this.person(m), basis: "member" })),
-        ...f.channel.invited.map((i): MemberView => ({ ...this.person(i.matricule), basis: "invited" })),
+        ...f.channel.members.map((m): ChannelMember => ({ ...this.person(m), basis: "member" })),
+        ...f.channel.invited.map((i): ChannelMember => ({ ...this.person(i.matricule), basis: "invited" })),
       ];
     }
-    const seen = new Map<string, MemberView>();
+    return this.holders(f.duty, me).map((p) => ({ ...p, basis: "member" }));
+  }
+
+  /** Ceux qui sont dans un canal par leur fonction. */
+  private holders(duty: DutyChannel, me: Seat): Person[] {
+    const seen = new Map<string, Person>();
     for (const s of this.directory.seats()) {
-      if (seen.has(s.username.toLowerCase()) || dutyBasis(f.duty, s) !== "member") continue;
+      if (seen.has(s.username.toLowerCase()) || dutyBasis(duty, s) !== "member") continue;
       const person = this.directory.personOf(s.username);
       // Qui tient une unité militaire se tait avec elle pour un compte civil.
-      if (person && (same(s.username, me.username) || this.directory.reachable(me, s.username))) seen.set(s.username.toLowerCase(), { ...person, role: s.role, side: s.side, basis: "member" });
+      if (person && (same(s.username, me.username) || this.directory.reachable(me, s.username))) seen.set(s.username.toLowerCase(), { ...person, role: s.role, side: s.side });
     }
     return [...seen.values()];
   }
@@ -566,6 +576,7 @@ export class CommsService {
       ...common, kind: duty.kind, key: duty.key, audience: duty.audience,
       ...(duty.region ? { region: duty.region } : {}), ...(duty.incidentId ? { incidentId: duty.incidentId } : {}),
       ...(titre ? { incidentTitle: titre } : {}), ...(duty.zone ? { zone: duty.zone } : {}),
+      ...(duty.roles ? { roles: [...duty.roles], holders: this.holders(duty, me) } : {}),
     };
   }
 

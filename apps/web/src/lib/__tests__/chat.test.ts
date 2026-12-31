@@ -1,42 +1,26 @@
 import { describe, expect, it } from "vitest";
-import {
-  correspondentOf,
-  directChannels,
-  isOnline,
-  lastMessageId,
-  maxOpenWindows,
-  orderConversations,
-  unreadDirect,
-  windowOffset,
-  withOpened,
-} from "@/lib/chat";
-import type { Channel, CommCategory, CommMessage } from "@/lib/types";
+import { floatingChannels, isOnline, maxOpenWindows, orderConversations, windowOffset, withOpened } from "@/lib/chat";
+import { canal, dernier } from "./comms-kit";
 
-const dm = (id: string, name: string, members: string[], extra: Partial<Channel> = {}): Channel => ({ id, name, kind: "text", members, direct: true, ...extra });
-const msg = (id: number): CommMessage => ({ id, who: "x", initials: "X", av: "", time: "10:00", txt: "…" });
+const dm = (id: string, last?: number) => canal(id, { kind: "direct", last: last ? dernier(last) : undefined });
 
-const cats: CommCategory[] = [
-  { id: "g1", name: "OPS", chans: [{ id: "c1", name: "état-major", kind: "text" }] },
-  {
-    id: "g-direct",
-    name: "DIRECT",
-    chans: [
-      dm("dm-a_moi", "Alami", ["a", "moi"]),
-      dm("dm-b_moi", "Bennani", ["moi", "b"]),
-      dm("dm-c_moi", "Chraibi", ["c", "moi"], { archived: true }),
-    ],
-  },
+const chans = [
+  canal("n-commandement"),
+  dm("dm-a_moi", 2),
+  dm("dm-b_moi", 10),
+  canal("p-1", { kind: "private", name: "Piste" }),
+  canal("p-2", { kind: "private", name: "Fermé", closed: true }),
+  canal("dm-c_d", { kind: "direct", basis: "observer" }),
 ];
 
 describe("conversations flottantes", () => {
-  it("ne retient que les conversations directes vivantes", () => {
-    expect(directChannels(cats).map((c) => c.id)).toEqual(["dm-a_moi", "dm-b_moi"]);
+  it("retient les conversations directes et les canaux privés dont on est membre, pas ceux du dispositif, ni les fermés, ni les échanges des autres", () => {
+    expect(floatingChannels(chans).map((c) => c.id)).toEqual(["dm-a_moi", "dm-b_moi", "p-1"]);
   });
 
-  it("nomme le correspondant : l'AUTRE membre, quelle que soit la casse", () => {
-    expect(correspondentOf(dm("x", "x", ["A.Alami", "moi"]), "MOI")).toBe("A.Alami");
-    // Une conversation dont je ne suis pas membre n'a pas de correspondant pour moi.
-    expect(correspondentOf(dm("x", "x", ["a", "b"]), "moi")).toBeUndefined();
+  it("ordonne : fenêtres ouvertes d'abord, puis la plus récemment active", () => {
+    expect(orderConversations(floatingChannels(chans), ["p-1"]).map((c) => c.id)).toEqual(["p-1", "dm-b_moi", "dm-a_moi"]);
+    expect(orderConversations(floatingChannels(chans), []).map((c) => c.id)).toEqual(["dm-b_moi", "dm-a_moi", "p-1"]);
   });
 
   it("la présence est la connexion", () => {
@@ -44,22 +28,6 @@ describe("conversations flottantes", () => {
     expect(isOnline("a", online)).toBe(true);
     expect(isOnline("b", online)).toBe(false);
     expect(isOnline(undefined, online)).toBe(false);
-  });
-
-  it("le dernier message ignore les brouillons (identifiants négatifs)", () => {
-    expect(lastMessageId([msg(3), msg(-9), msg(7)])).toBe(7);
-    expect(lastMessageId(undefined)).toBe(0);
-  });
-
-  it("ordonne : fenêtres ouvertes d'abord, puis la plus récemment active", () => {
-    const chans = directChannels(cats).concat(dm("dm-d_moi", "Drissi", ["d", "moi"]));
-    const msgs = { "dm-a_moi": [msg(2)], "dm-b_moi": [msg(10)], "dm-d_moi": [] };
-    expect(orderConversations(chans, msgs, ["dm-d_moi"]).map((c) => c.id)).toEqual(["dm-d_moi", "dm-b_moi", "dm-a_moi"]);
-    expect(orderConversations(chans, msgs, []).map((c) => c.id)).toEqual(["dm-b_moi", "dm-a_moi", "dm-d_moi"]);
-  });
-
-  it("compte les non-lus des seules conversations directes", () => {
-    expect(unreadDirect(directChannels(cats), { "dm-a_moi": 2, "dm-b_moi": 1, c1: 40 })).toBe(3);
   });
 
   it("une fenêtre sur téléphone, sinon ce que la largeur permet entre les boutons et la réserve", () => {
@@ -81,7 +49,6 @@ describe("conversations flottantes", () => {
     expect(windowOffset(0, 375, false)).toBe(16);
     expect(maxOpenWindows(1024, false)).toBe(1);
   });
-
 
   it("ouvrir met en tête et ne garde que les plus récentes", () => {
     expect(withOpened(["a", "b"], "c", 2)).toEqual(["c", "a"]);

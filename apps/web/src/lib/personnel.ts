@@ -11,7 +11,7 @@
 // ============================================================================
 
 import type { components } from "@/lib/api-client/openapi";
-import type { DirectoryEntry, Responsible } from "@/lib/types";
+import type { Contact, Responsible } from "@/lib/types";
 
 /** Compte tel que `/iam/users` le renvoie (contrat OpenAPI). */
 export type ManagedUser = components["schemas"]["ManagedUserPublic"];
@@ -86,7 +86,7 @@ export function personnelFromUsers(users: ManagedUser[], responsables: Responsib
 
 /** Lignes depuis l'annuaire (`/comms/directory`) ; la présence vient du flux temps réel. */
 export function personnelFromDirectory(
-  directory: DirectoryEntry[],
+  directory: Contact[],
   responsables: Responsible[],
   onlineMatricules: ReadonlySet<string> | null,
 ): PersonnelRow[] {

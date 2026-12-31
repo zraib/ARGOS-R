@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useArgos, useDict } from "@/lib/store";
+import { useArgos, useDict, useModules } from "@/lib/store";
 import { Icon } from "@/components/ui/Icon";
 import { NAV_ICONS, UI_ICONS } from "@/lib/icons";
 import { tpl } from "@/lib/i18n/format";
@@ -12,12 +12,10 @@ import {
   CHAT_MOBILE_MAX,
   CHAT_WINDOWS_END_SM,
   CHAT_WINDOWS_END_XS,
-  correspondentOf,
-  directChannels,
+  floatingChannels,
   isOnline,
   maxOpenWindows,
   orderConversations,
-  unreadDirect,
   windowOffset,
 } from "@/lib/chat";
 import { ChatHead } from "@/components/shell/chat/ChatHead";
@@ -25,6 +23,7 @@ import { ChatWindow } from "@/components/shell/chat/ChatWindow";
 import { NewChatPopover } from "@/components/shell/chat/NewChatPopover";
 import { useExitList } from "@/components/shell/chat/useExitList";
 import { useViewportWidth } from "@/components/shell/chat/useViewportWidth";
+import { channelName, totalUnread } from "@/lib/comms/channels";
 import { HREF } from "@/lib/nav";
 import { useHiddenUnderLauncher } from "@/components/home/useLauncherSheet";
 import { FAB_BADGE, FAB_DISC, FAB_TIP } from "@/components/shell/copilot/floating";
@@ -33,7 +32,7 @@ import { FAB_BADGE, FAB_DISC, FAB_TIP } from "@/components/shell/copilot/floatin
 // ARGOS — conversations à chaud : le dock flottant, façon messagerie instantanée
 //
 // Un bouton à côté du Copilot. Au clic, les têtes des conversations directes
-// se déroulent à l'horizontale, vers le bord de départ ; une tête ouvre sa
+// et des canaux privés se déroulent à l'horizontale, vers le bord de départ ; une tête ouvre sa
 // fenêtre au-dessus de la rangée ; un clic hors du dock, ou Échap, replie tout
 // — chaque mouvement animé, et coupé si l'opérateur réduit les animations.
 //
@@ -55,11 +54,9 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   const t = useDict();
   const pathname = usePathname();
   const sousLaFeuille = useHiddenUnderLauncher();
-  const comCats = useArgos((s) => s.comCats);
-  const comMsgs = useArgos((s) => s.comMsgs);
-  const rtUnread = useArgos((s) => s.rtUnread);
+  const m = useModules();
+  const channels = useArgos((s) => s.comChannels);
   const rtOnline = useArgos((s) => s.rtOnline);
-  const sessionUser = useArgos((s) => s.sessionUser);
   const dockOpen = useArgos((s) => s.chatDockOpen);
   const open = useArgos((s) => s.chatOpen);
   const toggleDock = useArgos((s) => s.toggleChatDock);
@@ -69,12 +66,12 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
   const [nouveau, setNouveau] = useState(false);
   const zone = useRef<HTMLDivElement>(null);
 
-  const chans = useMemo(() => directChannels(comCats), [comCats]);
-  const ordonnees = useMemo(() => orderConversations(chans, comMsgs, open), [chans, comMsgs, open]);
-  const nonLus = unreadDirect(chans, rtUnread);
+  const chans = useMemo(() => floatingChannels(channels), [channels]);
+  const ordonnees = useMemo(() => orderConversations(chans, open), [chans, open]);
+  const nonLus = totalUnread(chans);
   const mobile = width < CHAT_MOBILE_MAX;
   const limite = maxOpenWindows(width, besideCopilot);
-  // Une fenêtre ouverte sur un canal qui a disparu (canal supprimé) ne se rend pas.
+  // Une fenêtre ouverte sur un canal qui a disparu (on en a été retiré) ne se rend pas.
   const fenetres = useMemo(() => open.filter((id) => chans.some((c) => c.id === id)).slice(0, limite), [open, chans, limite]);
 
   // Clic hors du dock, ou Échap : tout se replie — têtes, fenêtres, sélecteur.
@@ -162,9 +159,9 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
               return (
                 <ChatHead
                   key={h.id}
-                  name={ch.name}
-                  online={isOnline(correspondentOf(ch, sessionUser?.matricule), rtOnline)}
-                  unread={rtUnread[h.id] ?? 0}
+                  channel={ch}
+                  name={channelName(ch, m)}
+                  online={ch.person ? isOnline(ch.person.matricule, rtOnline) : undefined}
                   active={open.includes(h.id)}
                   leaving={h.leaving}
                   delayMs={h.leaving ? 0 : rang * STAGGER_MS}
@@ -220,6 +217,7 @@ export function ChatDock({ besideCopilot }: { besideCopilot: boolean }) {
           <ChatWindow
             key={w.id}
             channel={ch}
+            online={ch.person ? isOnline(ch.person.matricule, rtOnline) : undefined}
             leaving={w.leaving}
             offset={decalage(i)}
             bottom={bas}

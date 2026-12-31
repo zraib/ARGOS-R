@@ -66,6 +66,8 @@ export interface DutyChannel {
   region?: string;
   incidentId?: string;
   zone?: string;
+  /** Les fonctions qui s'y retrouvent, quand le canal est celui d'un PC ou d'une liaison : le plan des transmissions les place. */
+  roles?: readonly Role[];
   closed: boolean;
   /** Y entre par sa fonction. */
   seats(seat: Seat): boolean;
@@ -130,10 +132,10 @@ export function operationChannels(op: Operation): DutyChannel[] {
   const closed = op.closed || op.far.ended;
   const post = { ...base, kind: "post", audience: "military", closed } as const;
   // Un PC FAR qui conduit plusieurs incidents n'a qu'un réseau : celui de l'incident pour lequel il a été activé.
-  if (op.far.base === op.id) channels.push({ ...post, id: `${prefix}-far`, key: "far", seats: farHere, oversees: (s) => TOP.includes(s.role) });
+  if (op.far.base === op.id) channels.push({ ...post, id: `${prefix}-far`, key: "far", roles: FAR_ROLES, seats: farHere, oversees: (s) => TOP.includes(s.role) });
   op.tactical.forEach((t, i) => {
     channels.push({
-      ...post, id: `${prefix}-${t.id.toLowerCase()}`, key: "pct", ...(t.zone ? { zone: t.zone } : {}),
+      ...post, id: `${prefix}-${t.id.toLowerCase()}`, key: "pct", roles: PCT_ROLES, ...(t.zone ? { zone: t.zone } : {}),
       // Un officier du PC tactique sans poste nommé rejoint le premier.
       seats: (s) => pctHere(s) && (t.seats.includes(s.username.toLowerCase()) || (i === 0 && !op.tactical.some((x) => x.seats.includes(s.username.toLowerCase())))),
       oversees: (s) => TOP.includes(s.role) || chefFar(s),
@@ -143,7 +145,7 @@ export function operationChannels(op: Operation): DutyChannel[] {
     const roles: readonly Role[] = l.roles;
     const seats = (s: Seat) => roles.includes(s.role) && (farHere(s) || pctHere(s) || (PCO.includes(s.role) && s.region === op.region));
     channels.push({
-      ...base, closed, id: `${prefix}-l-${l.id}`, kind: "liaison", key: `liaison_${l.id}`, audience: "joint", seats,
+      ...base, closed, id: `${prefix}-l-${l.id}`, kind: "liaison", key: `liaison_${l.id}`, roles, audience: "joint", seats,
       // Deux cellules en désaccord : les chefs de leurs PC tranchent, puis le COIA et le Wali (réponse 20).
       oversees: (s) => TOP.includes(s.role) || s.role === "interieur" || (s.role === "wali" && s.region === op.region) || chefFar(s) || (s.role === "pct_chef" && pctHere(s)),
     });

@@ -4,13 +4,15 @@ import { useState } from "react";
 import { tpl } from "@/lib/i18n/format";
 import { useRouter } from "next/navigation";
 import { useArgos, useDict, useModules } from "@/lib/store";
-import { deployedOn, incidentChannelId, isOnlineAs, responsibleOf, type ResponsibleKind } from "@/lib/responsibles";
+import { deployedOn, isOnlineAs, responsibleOf, type ResponsibleKind } from "@/lib/responsibles";
 import type { Role } from "@/lib/roles";
 import { Icon } from "@/components/ui/Icon";
 import { UI_ICONS } from "@/lib/icons";
 import { LEAD_KINDS, type LeadKind } from "@/lib/leads";
 import { DesignateLeadModal } from "@/components/responsibility/DesignateLeadModal";
-import { HREF } from "@/lib/nav";
+import { incidentChannel } from "@/lib/comms/channels";
+import { channelHref } from "@/lib/nav";
+import { sideOfRole } from "@/lib/sides";
 
 // ============================================================================
 // Le titulaire d'une entité et son état de connexion, avec de quoi lui parler.
@@ -59,10 +61,8 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
   const router = useRouter();
   const responsables = useArgos((s) => s.responsables);
   const online = useArgos((s) => s.rtOnline);
-  const comCats = useArgos((s) => s.comCats);
+  const channels = useArgos((s) => s.comChannels);
   const sessionUser = useArgos((s) => s.sessionUser);
-  const selectChannel = useArgos((s) => s.selectChannel);
-  const setActive = useArgos((s) => s.rtSetActiveChannel);
   const startChatWith = useArgos((s) => s.startChatWith);
   const showToast = useArgos((s) => s.showToast);
   const [busy, setBusy] = useState(false);
@@ -85,16 +85,10 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
         ? m.roles[role]
         : ""
       : { unit: t.resp_kind_unit, hospital: t.resp_kind_hospital, field_hospital: t.resp_kind_field_hospital, shelter: t.resp_kind_shelter, morgue: t.resp_kind_morgue, equipment: t.resp_kind_equipment }[kind];
-  const hasChannel = (id: string) => comCats.some((c) => c.chans.some((ch) => ch.id === id));
   const onIncident = incidentId ?? (kind === "incident" ? entityId : undefined);
-  const incidentChannel = onIncident ? incidentChannelId(onIncident) : undefined;
+  // Là où cette personne lit : le canal militaire pour un militaire, le canal commun pour un collaborateur civil.
+  const channel = onIncident && r ? incidentChannel(channels, onIncident, sideOfRole(r.role)) : undefined;
   const isMe = !!r && !!sessionUser && r.matricule.toLowerCase() === sessionUser.matricule.toLowerCase();
-
-  const goTo = (id: string) => {
-    selectChannel(id);
-    setActive(id);
-    router.push(HREF.comms);
-  };
 
   /** La conversation directe : ouverte (ou retrouvée) côté serveur, puis sa bulle, ici même. */
   const contact = async () => {
@@ -151,8 +145,8 @@ export function ResponsibleCard({ kind, entityId, role, matricule, incidentId, t
                 <Icon path={UI_ICONS.hash} size={12} />
                 {busy ? t.resp_opening : t.resp_contact}
               </button>
-              {incidentChannel && hasChannel(incidentChannel) && (
-                <button type="button" className="btn-secondaire text-xs" onClick={() => goTo(incidentChannel)}>
+              {channel && (
+                <button type="button" className="btn-secondaire text-xs" onClick={() => router.push(channelHref(channel.id))}>
                   {t.resp_incident_channel}
                 </button>
               )}

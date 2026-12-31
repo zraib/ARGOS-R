@@ -28,6 +28,7 @@ import { DEMANDES_AR } from "@/lib/i18n/areas/demandes.ar";
 import { POINTS_AR } from "@/lib/i18n/areas/points.ar";
 import { EVACUATION_AR } from "@/lib/i18n/areas/evacuation.ar";
 import { CHAINE_AR } from "@/lib/i18n/areas/chaine.ar";
+import { COMMS_AR } from "@/lib/i18n/areas/comms.ar";
 import { FAMILLES_AR } from "@/lib/i18n/areas/familles.ar";
 import { PERTES_AR } from "@/lib/i18n/areas/pertes.ar";
 import { ORDRES_AR } from "@/lib/i18n/areas/ordres.ar";
@@ -481,4 +482,5 @@ firstname: "الاسم الشخصي", firstname_ph: "مثال: أحمد", phone:
   chaine: CHAINE_AR,
   pertes: PERTES_AR,
   familles: FAMILLES_AR,
+  comms: COMMS_AR,
 };

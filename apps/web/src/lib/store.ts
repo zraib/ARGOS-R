@@ -12,6 +12,7 @@ import { createRealtimeSlice, type RealtimeSlice } from "@/lib/store/slices/real
 import { createAiSlice, type AiSlice } from "@/lib/store/slices/ai";
 import { createAviationSlice, type AviationSlice } from "@/lib/store/slices/aviation";
 import { createChatSlice, type ChatSlice } from "@/lib/store/slices/chat";
+import { createCommsSlice, type CommsSlice } from "@/lib/store/slices/comms";
 import { createFloodSlice, type FloodSlice } from "@/lib/store/slices/flood";
 import { createFireSlice, type FireSlice } from "@/lib/store/slices/fire";
 import { createWardsSlice, type WardsSlice } from "@/lib/store/slices/wards";
@@ -35,7 +36,7 @@ import { setFormatLang } from "@/lib/i18n/format";
 
 // Les types publics du magasin vivent dans lib/store/shared.ts ; ré-exportés ici
 // pour les importateurs existants.
-export type { CommMembers, SessionUser, SessionInit, LayerState, Engagement, AiMessage } from "@/lib/store/shared";
+export type { SessionUser, SessionInit, LayerState, Engagement, AiMessage } from "@/lib/store/shared";
 export type { Role } from "@/lib/store/shared";
 
 /**
@@ -43,7 +44,7 @@ export type { Role } from "@/lib/store/shared";
  * lib/store/slices/ ; aucune n'importe une autre — elles ne partagent que ce
  * type et lib/store/shared.ts.
  */
-export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
+export interface ArgosState extends SessionSlice, UiSlice, DomainSlice, SeismicSlice, MapSlice, MissionsSlice, NrbcSlice, RealtimeSlice, AiSlice, AviationSlice, ChatSlice, CommsSlice, FloodSlice, FireSlice, WardsSlice, OrsecSlice, CommandSlice, PointsSlice, DamageSlice, PlansSlice, TriageSlice, IcsSlice, DispatchSlice, InventorySlice, RosterSlice, RegistresSlice, FieldHospitalsSlice, TransportSlice, VoiceSlice {}
 
 export const useArgos = create<ArgosState>()((...a) => ({
   ...createSessionSlice(...a),
@@ -57,6 +58,7 @@ export const useArgos = create<ArgosState>()((...a) => ({
   ...createAiSlice(...a),
   ...createAviationSlice(...a),
   ...createChatSlice(...a),
+  ...createCommsSlice(...a),
   ...createFloodSlice(...a),
   ...createFireSlice(...a),
   ...createWardsSlice(...a),

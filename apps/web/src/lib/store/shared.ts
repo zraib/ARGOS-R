@@ -7,16 +7,10 @@
 // ============================================================================
 
 import { type StreamHandle } from "@/lib/realtime/stream";
-import type { components } from "@/lib/api-client/openapi";
 import type { AiAnswerStats, AiCrossBlock, AiHospitalRow, AiIncidentRow, AiIntent, AiSuggestion, AiTopEquip, AiUnitResult } from "@/lib/ai/copilot/answer";
 import type { Assignments, Role } from "@/lib/roles";
 import type { Mission } from "@/lib/types";
 
-
-/** Présence du centre de communication (interlocuteurs). Les salles vocales ont leur tranche (`voice`). */
-export type CommMembers = components["schemas"]["CommsView"]["members"];
-
-export const EMPTY_MEMBERS: CommMembers = { online: [], offline: [] };
 
 export const THEME_KEY = "kanban_rdia_theme";
 

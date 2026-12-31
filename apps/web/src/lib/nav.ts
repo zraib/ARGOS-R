@@ -200,6 +200,11 @@ export function relativeHref(id: string): string {
   return `${HREF.relatives}?demande=${encodeURIComponent(id)}`;
 }
 
+/** Un canal, ouvert au centre de communication. */
+export function channelHref(id: string): string {
+  return `${HREF.comms}?canal=${encodeURIComponent(id)}`;
+}
+
 /** Une demande de la file de répartition, ouverte sur le bureau. */
 export function needHref(id: string): string {
   return `${HREF.dispatch}?besoin=${encodeURIComponent(id)}`;
@@ -322,7 +327,7 @@ export const AREAS: NavArea[] = [
         items: [item("dashboard"), item("map", { bleed: true }), item("dispatch"), item("triage")],
       },
       { key: "suivi", items: [item("workorders"), item("damage"), item("ics"), item("reports"), item("relatives", { needs: "relatives:view" })] },
-      { key: "liaison", items: [item("comms")] },
+      { key: "liaison", items: [item("comms", { bleed: true })] },
     ],
   },
   {

@@ -2895,6 +2895,48 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "private"
     ]
   },
+  "ChannelMember": {
+    "type": "object",
+    "properties": {
+      "basis": {
+        "type": "string",
+        "enum": [
+          "invited",
+          "member"
+        ]
+      },
+      "matricule": {
+        "type": "string"
+      },
+      "nom": {
+        "type": "string"
+      },
+      "initials": {
+        "type": "string"
+      },
+      "grade": {
+        "type": "string"
+      },
+      "role": {
+        "type": "string"
+      },
+      "side": {
+        "type": "string",
+        "enum": [
+          "civil",
+          "military"
+        ]
+      }
+    },
+    "required": [
+      "basis",
+      "matricule",
+      "nom",
+      "initials",
+      "role",
+      "side"
+    ]
+  },
   "ChannelThread": {
     "description": "Un canal ouvert : ses messages, ceux qui y sont, et jusqu'où ils ont lu.",
     "type": "object",
@@ -2916,7 +2958,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "members": {
         "type": "array",
         "items": {
-          "$ref": "#/components/schemas/MemberView"
+          "$ref": "#/components/schemas/ChannelMember"
         }
       },
       "read": {
@@ -2995,6 +3037,49 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "zone": {
         "type": "string"
+      },
+      "roles": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "coia",
+            "far_chef",
+            "far_logistique",
+            "far_operations",
+            "far_planification",
+            "interieur",
+            "pco_communication",
+            "pco_logistique",
+            "pco_operations",
+            "pco_secretariat",
+            "pco_technique",
+            "pct_chef",
+            "pct_logistique",
+            "pct_operations",
+            "pct_securite",
+            "place_arme",
+            "resp_equipment",
+            "resp_field_hospital",
+            "resp_hospital",
+            "resp_mobile_morgue",
+            "resp_morgue",
+            "resp_shelter",
+            "resp_unit",
+            "strategic",
+            "superadmin",
+            "wali"
+          ]
+        },
+        "description": "Canal d'un PC ou d'une liaison : les fonctions qui s'y retrouvent."
+      },
+      "holders": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Person"
+        },
+        "description": "Ceux qui tiennent ces fonctions, tels que ce compte les voit : le plan des transmissions les montre."
       },
       "owner": {
         "type": "string",
@@ -7624,14 +7709,52 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
     ]
   },
   "MemberView": {
+    "description": "Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration.",
     "type": "object",
     "properties": {
-      "basis": {
+      "id": {
+        "type": "string",
+        "description": "`PE-n`."
+      },
+      "history": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/RosterEvent"
+        }
+      },
+      "grade": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "status": {
         "type": "string",
         "enum": [
-          "invited",
-          "member"
+          "available",
+          "deployed",
+          "rest",
+          "unavailable"
         ]
+      },
+      "createdAt": {
+        "type": "string"
+      },
+      "updatedAt": {
+        "type": "string"
+      },
+      "holderKind": {
+        "type": "string",
+        "enum": [
+          "field_hospital",
+          "hospital",
+          "morgue",
+          "shelter",
+          "unit"
+        ]
+      },
+      "holderId": {
+        "type": "string"
       },
       "matricule": {
         "type": "string"
@@ -7639,30 +7762,64 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "nom": {
         "type": "string"
       },
-      "initials": {
-        "type": "string"
-      },
-      "grade": {
-        "type": "string"
-      },
-      "role": {
-        "type": "string"
-      },
-      "side": {
+      "category": {
         "type": "string",
         "enum": [
-          "civil",
-          "military"
+          "command",
+          "forensic",
+          "logistics",
+          "medical",
+          "paramedical",
+          "rescue",
+          "social",
+          "support",
+          "technical"
         ]
+      },
+      "fonction": {
+        "type": "string"
+      },
+      "spec": {
+        "type": "string"
+      },
+      "skills": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon."
+      },
+      "phone": {
+        "type": "string"
+      },
+      "engagement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardEngagement"
+          }
+        ],
+        "nullable": true,
+        "description": "Engagement en cours ; `null` quand la fiche est libre."
       }
     },
     "required": [
-      "basis",
+      "id",
+      "history",
+      "grade",
+      "note",
+      "status",
+      "createdAt",
+      "updatedAt",
+      "holderKind",
+      "holderId",
       "matricule",
       "nom",
-      "initials",
-      "role",
-      "side"
+      "category",
+      "fonction",
+      "spec",
+      "skills",
+      "phone",
+      "engagement"
     ]
   },
   "MembersView": {
@@ -7692,117 +7849,7 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "members": {
         "type": "array",
         "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "description": "`PE-n`."
-            },
-            "history": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/RosterEvent"
-              }
-            },
-            "grade": {
-              "type": "string"
-            },
-            "note": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "available",
-                "deployed",
-                "rest",
-                "unavailable"
-              ]
-            },
-            "createdAt": {
-              "type": "string"
-            },
-            "updatedAt": {
-              "type": "string"
-            },
-            "holderKind": {
-              "type": "string",
-              "enum": [
-                "field_hospital",
-                "hospital",
-                "morgue",
-                "shelter",
-                "unit"
-              ]
-            },
-            "holderId": {
-              "type": "string"
-            },
-            "matricule": {
-              "type": "string"
-            },
-            "nom": {
-              "type": "string"
-            },
-            "category": {
-              "type": "string",
-              "enum": [
-                "command",
-                "forensic",
-                "logistics",
-                "medical",
-                "paramedical",
-                "rescue",
-                "social",
-                "support",
-                "technical"
-              ]
-            },
-            "fonction": {
-              "type": "string"
-            },
-            "spec": {
-              "type": "string"
-            },
-            "skills": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon."
-            },
-            "phone": {
-              "type": "string"
-            },
-            "engagement": {
-              "allOf": [
-                {
-                  "$ref": "#/components/schemas/CardEngagement"
-                }
-              ],
-              "nullable": true,
-              "description": "Engagement en cours ; `null` quand la fiche est libre."
-            }
-          },
-          "required": [
-            "id",
-            "history",
-            "grade",
-            "note",
-            "status",
-            "createdAt",
-            "updatedAt",
-            "holderKind",
-            "holderId",
-            "matricule",
-            "nom",
-            "category",
-            "fonction",
-            "spec",
-            "skills",
-            "phone",
-            "engagement"
-          ]
+          "$ref": "#/components/schemas/MemberView"
         },
         "description": "Par disponibilité (déployés d'abord), puis par nom."
       },

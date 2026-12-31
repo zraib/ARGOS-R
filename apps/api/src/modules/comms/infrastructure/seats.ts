@@ -3,7 +3,7 @@
 // chacun occupe, de quel côté il est, et qui peut écrire à qui (ADR 0052)
 // ============================================================================
 
-import { Injectable, Optional } from "@nestjs/common";
+import { Injectable, Optional, type OnModuleInit } from "@nestjs/common";
 import type { AuthUser } from "@/common/types/auth-user";
 import type { Seat } from "@/modules/comms/domain/channels";
 import type { CommsDirectory, Person } from "@/modules/comms/ports/comms.ports";
@@ -35,8 +35,11 @@ export function initialsOf(identite: string): string {
 
 type Session = Pick<AuthUser, "username" | "role" | "scope">;
 
+/** Ce compte tient-il une unité, un hôpital ou un autre moyen militaire ? Le nommer à un civil nommerait le moyen. */
+const holdsMilitaryMeans = (role: Role, side: Seat["side"]) => side === "military" && !!responsibilityOfRole(role);
+
 @Injectable()
-export class AccountsDirectory implements CommsDirectory {
+export class AccountsDirectory implements CommsDirectory, OnModuleInit {
   constructor(
     private readonly users: UsersService,
     private readonly domain: DomainService,
@@ -44,6 +47,15 @@ export class AccountsDirectory implements CommsDirectory {
     private readonly means: MeansViewService,
     @Optional() private readonly realtime?: RealtimeService,
   ) {}
+
+  /** Un civil ne lit pas non plus, dans la liste des présents, qui tient un moyen militaire. */
+  onModuleInit(): void {
+    const session = (p: { matricule: string; role: string }): Session => ({ username: p.matricule, role: p.role as Role, scope: this.users.resolveScope(p.matricule) });
+    this.realtime?.restrictPresence((viewer, other) => {
+      const [v, o] = [session(viewer), session(other)];
+      return !holdsMilitaryMeans(o.role, this.sideOf(o.role, o.scope)) || this.sideOf(v.role, v.scope) === "military";
+    });
+  }
 
   /** Le siège d'une session : son rôle du moment, sa portée relue dans le registre. */
   seatOf(user: Session): Seat {
@@ -78,7 +90,7 @@ export class AccountsDirectory implements CommsDirectory {
     if (!u || u.status !== "active") return undefined;
     const person = this.personOf(u.matricule);
     // Qui tient une unité ou un hôpital militaire se tait avec elle pour un compte civil.
-    if (!person || (seat.side === "civil" && person.side === "military" && responsibilityOfRole(person.role as Role))) return undefined;
+    if (!person || (seat.side === "civil" && holdsMilitaryMeans(person.role as Role, person.side))) return undefined;
     return person;
   }
 

@@ -2415,7 +2415,7 @@ export interface paths {
         };
         /**
          * Comptes actuellement connectés.
-         * @description Doublon volontaire du flux : un écran qui vient d'ouvrir doit connaître l'état sans attendre le prochain changement. Deux onglets d'un même officier font UN présent, pas deux.
+         * @description Doublon volontaire du flux : un écran qui vient d'ouvrir doit connaître l'état sans attendre le prochain changement. Deux onglets d'un même officier font UN présent, pas deux. Un compte civil n'y lit pas qui tient une unité ou un hôpital militaire.
          */
         get: operations["RealtimeController_presence"];
         put?: never;
@@ -7645,6 +7645,17 @@ export interface components {
         };
         /** @enum {string} */
         ChannelKind: "common" | "direct" | "liaison" | "military" | "network" | "post" | "private";
+        ChannelMember: {
+            /** @enum {string} */
+            basis: "invited" | "member";
+            matricule: string;
+            nom: string;
+            initials: string;
+            grade?: string;
+            role: string;
+            /** @enum {string} */
+            side: "civil" | "military";
+        };
         /** @description Un canal ouvert : ses messages, ceux qui y sont, et jusqu'où ils ont lu. */
         ChannelThread: {
             channel: components["schemas"]["ChannelView"];
@@ -7652,7 +7663,7 @@ export interface components {
             messages: components["schemas"]["MessageView"][];
             /** @description D'autres messages précèdent. */
             more: boolean;
-            members: components["schemas"]["MemberView"][];
+            members: components["schemas"]["ChannelMember"][];
             /** @description Matricule → dernier message lu. */
             read: {
                 [key: string]: number;
@@ -7678,6 +7689,10 @@ export interface components {
             incidentId?: string;
             incidentTitle?: string;
             zone?: string;
+            /** @description Canal d'un PC ou d'une liaison : les fonctions qui s'y retrouvent. */
+            roles?: ("admin" | "coia" | "far_chef" | "far_logistique" | "far_operations" | "far_planification" | "interieur" | "pco_communication" | "pco_logistique" | "pco_operations" | "pco_secretariat" | "pco_technique" | "pct_chef" | "pct_logistique" | "pct_operations" | "pct_securite" | "place_arme" | "resp_equipment" | "resp_field_hospital" | "resp_hospital" | "resp_mobile_morgue" | "resp_morgue" | "resp_shelter" | "resp_unit" | "strategic" | "superadmin" | "wali")[];
+            /** @description Ceux qui tiennent ces fonctions, tels que ce compte les voit : le plan des transmissions les montre. */
+            holders?: components["schemas"]["Person"][];
             /** @description Qui tient un canal privé. */
             owner?: string;
             basis: components["schemas"]["Basis"];
@@ -9150,16 +9165,31 @@ export interface components {
             by: string;
             at: string;
         };
+        /** @description Une fiche telle que l'écran la reçoit : sans le marqueur de démonstration. */
         MemberView: {
+            /** @description `PE-n`. */
+            id: string;
+            history: components["schemas"]["RosterEvent"][];
+            grade: string;
+            note: string;
             /** @enum {string} */
-            basis: "invited" | "member";
+            status: "available" | "deployed" | "rest" | "unavailable";
+            createdAt: string;
+            updatedAt: string;
+            /** @enum {string} */
+            holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
+            holderId: string;
             matricule: string;
             nom: string;
-            initials: string;
-            grade?: string;
-            role: string;
             /** @enum {string} */
-            side: "civil" | "military";
+            category: "command" | "forensic" | "logistics" | "medical" | "paramedical" | "rescue" | "social" | "support" | "technical";
+            fonction: string;
+            spec: string;
+            /** @description Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon. */
+            skills: string[];
+            phone: string;
+            /** @description Engagement en cours ; `null` quand la fiche est libre. */
+            engagement: components["schemas"]["CardEngagement"] | null;
         };
         /** @description La liste nominative d'une entité. */
         MembersView: {
@@ -9170,31 +9200,7 @@ export interface components {
             /** @description L'effectif que l'entité déclare (un nombre, tenu par sa fiche). */
             declared: number;
             /** @description Par disponibilité (déployés d'abord), puis par nom. */
-            members: {
-                /** @description `PE-n`. */
-                id: string;
-                history: components["schemas"]["RosterEvent"][];
-                grade: string;
-                note: string;
-                /** @enum {string} */
-                status: "available" | "deployed" | "rest" | "unavailable";
-                createdAt: string;
-                updatedAt: string;
-                /** @enum {string} */
-                holderKind: "field_hospital" | "hospital" | "morgue" | "shelter" | "unit";
-                holderId: string;
-                matricule: string;
-                nom: string;
-                /** @enum {string} */
-                category: "command" | "forensic" | "logistics" | "medical" | "paramedical" | "rescue" | "social" | "support" | "technical";
-                fonction: string;
-                spec: string;
-                /** @description Compétences et qualifications (« PSE2 », « Permis PL », « Anglais »…), sans doublon. */
-                skills: string[];
-                phone: string;
-                /** @description Engagement en cours ; `null` quand la fiche est libre. */
-                engagement: components["schemas"]["CardEngagement"] | null;
-            }[];
+            members: components["schemas"]["MemberView"][];
             /** @description Les entités de même nature, triées par nom (destinations d'une mutation). */
             holders: components["schemas"]["HolderRef"][];
             canAdd: boolean;
