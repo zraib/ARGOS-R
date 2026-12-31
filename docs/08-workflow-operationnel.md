@@ -201,6 +201,15 @@ Un message part quand le serveur l'a reçu : si l'envoi échoue, le texte reste 
 la saisie et l'écran le dit. Chacun **supprime ses messages** ; la place reste
 marquée, et le superadministrateur lit encore le texte.
 
+### Le message Flash
+
+Tous les messages se valent ; un **Flash** est un message que chacun, dans le
+canal, doit **accuser** ([ADR 0053](adr/0053-le-message-flash-s-accuse.md)). Il
+s'ouvre au milieu de l'écran, où que l'on soit, et ne se ferme que par « Reçu ».
+Un absent le trouve à sa prochaine connexion. Dans le fil, tout le canal lit
+combien ont accusé, et qui l'on attend encore. L'administration l'envoie sans
+jamais avoir à l'accuser.
+
 ### L'annuaire des correspondants
 
 `GET /comms/directory`, sous `comms:view` et **non** sous `users:view` : joindre
@@ -217,7 +226,8 @@ tient une unité ou un hôpital militaire, ni dans la liste des connectés.
 | Lire et écrire | qui y est par sa fonction ; un chef, dans les réseaux de ses cellules |
 | Supprimer un message | son auteur |
 | Partager vers le canal commun | son auteur ; COIA, état-major, chef et cellule opérations du PC FAR |
-| Tout lire, messages supprimés compris | le superadministrateur, sans écrire |
+| Envoyer un message Flash | COIA, état-major, Place d'Armes, chef et cellule opérations du PC FAR, chef du PC tactique, responsables d'une entité, Ministère de l'Intérieur, Wali, secrétariat du PC opérationnel, administration |
+| Tout lire, messages supprimés compris | le superadministrateur ; il n'écrit que dans les canaux commun et militaire des opérations |
 
 ## 7. Supprimer un incident — le superadmin, et personne d'autre
 

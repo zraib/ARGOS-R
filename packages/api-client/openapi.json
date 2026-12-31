@@ -4900,6 +4900,151 @@
         ]
       }
     },
+    "/api/comms/channels/{id}/flash": {
+      "post": {
+        "description": "Il s'affiche sur l'écran de chaque destinataire jusqu'à son accusé, et l'attend à sa prochaine connexion s'il est absent.",
+        "operationId": "CommsController_flash",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlashDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "MessageView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Texte vide, trop long, ou canal sans autre membre."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Envoyer un message Flash, que chacun dans le canal doit accuser (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}/messages/{messageId}/ack": {
+      "post": {
+        "operationId": "CommsController_acknowledge",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CommsView",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommsView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ce message n'attend pas l'accusé de ce compte."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accuser réception d'un message Flash (audité)",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
+    "/api/comms/channels/{id}/messages/{messageId}/acks": {
+      "get": {
+        "description": "Un compte civil n'y lit pas ceux qui tiennent un moyen militaire.",
+        "operationId": "CommsController_recipients",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste de FlashRecipient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FlashRecipient"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Qui a accusé un message Flash, et qui manque",
+        "tags": [
+          "comms"
+        ]
+      }
+    },
     "/api/comms/channels/{id}/receipts": {
       "post": {
         "operationId": "CommsController_receipt",
@@ -13769,6 +13914,7 @@
               "command",
               "closure",
               "alert_level",
+              "flash",
               "missions",
               "tracking",
               "map_edit"
@@ -16028,6 +16174,20 @@
           "attachmentId": {
             "type": "string",
             "description": "Un fichier déjà versé par ce compte (`POST /comms/attachments`)."
+          }
+        },
+        "required": [
+          "txt"
+        ]
+      },
+      "FlashDto": {
+        "type": "object",
+        "properties": {
+          "txt": {
+            "type": "string",
+            "description": "Le texte, lisible d'un coup d'œil.",
+            "maxLength": 500,
+            "example": "Réplique attendue. Tous les postes quittent les bâtiments."
           }
         },
         "required": [
@@ -22053,11 +22213,19 @@
             "items": {
               "$ref": "#/components/schemas/InvitationView"
             }
+          },
+          "flashes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlashAlert"
+            },
+            "description": "Les messages Flash à accuser, du plus ancien au plus récent."
           }
         },
         "required": [
           "channels",
-          "invitations"
+          "invitations",
+          "flashes"
         ]
       },
       "Contact": {
@@ -23776,6 +23944,82 @@
           "hospitalName",
           "canEdit",
           "canRemove"
+        ]
+      },
+      "FlashAlert": {
+        "description": "Un message Flash qui attend l'accusé de ce compte.",
+        "type": "object",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/ChannelView"
+          },
+          "message": {
+            "$ref": "#/components/schemas/MessageView"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Person"
+          }
+        },
+        "required": [
+          "channel",
+          "message"
+        ]
+      },
+      "FlashCount": {
+        "type": "object",
+        "properties": {
+          "acked": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Ce compte doit encore l'accuser."
+          }
+        },
+        "required": [
+          "acked",
+          "total"
+        ]
+      },
+      "FlashRecipient": {
+        "description": "Un destinataire d'un message Flash. `at` absent : on l'attend encore.",
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "matricule": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "initials": {
+            "type": "string"
+          },
+          "grade": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "civil",
+              "military"
+            ]
+          }
+        },
+        "required": [
+          "matricule",
+          "nom",
+          "initials",
+          "role",
+          "side"
         ]
       },
       "FleetHolderKind": {
@@ -25932,6 +26176,9 @@
               "removed",
               "renamed"
             ]
+          },
+          "flash": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -26747,6 +26994,9 @@
               "removed",
               "renamed"
             ]
+          },
+          "flash": {
+            "$ref": "#/components/schemas/FlashCount"
           },
           "deletedAt": {
             "type": "string",
@@ -28908,6 +29158,11 @@
           "field_deployment:delete",
           "field_deployment:update",
           "field_deployment:view",
+          "flash:archive",
+          "flash:create",
+          "flash:delete",
+          "flash:update",
+          "flash:view",
           "hospinet:archive",
           "hospinet:create",
           "hospinet:delete",

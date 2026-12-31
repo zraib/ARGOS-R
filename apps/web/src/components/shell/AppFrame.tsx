@@ -26,6 +26,7 @@ import { Toast } from "@/components/shell/Toast";
 import { Copilot } from "@/components/shell/Copilot";
 import { CallBar } from "@/components/voice/CallBar";
 import { voiceCall } from "@/lib/voice-call";
+import { FlashGate } from "@/components/comms/FlashGate";
 import { ChatDock } from "@/components/shell/chat/ChatDock";
 import { primeAudio } from "@/lib/sound";
 import { installerKiosque } from "@/lib/kiosque";
@@ -350,6 +351,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <QuakeAlert />
       <Toast />
       {commsVisible && <ChatDock besideCopilot={aiVisible} />}
+      {commsVisible && <FlashGate />}
       {aiVisible && <Copilot />}
     </div>
   );

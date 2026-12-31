@@ -13,6 +13,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ChannelDossier } from "@/components/comms/ChannelDossier";
 import { ChannelList } from "@/components/comms/ChannelList";
+import { FlashModal } from "@/components/comms/FlashModal";
 import { NewChannelModal } from "@/components/comms/NewChannelModal";
 import { ThreadPane } from "@/components/comms/ThreadPane";
 import { TransmissionPlan } from "@/components/comms/TransmissionPlan";
@@ -21,6 +22,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { ChannelFilter } from "@/lib/comms/channels";
 import { UI_ICONS } from "@/lib/icons";
 import { useArgos, useDict, useModules } from "@/lib/store";
+import { useCan } from "@/lib/usePermissions";
 
 /** À partir de cette largeur, le dossier tient à côté du fil. */
 const WIDE = "(min-width: 1280px)";
@@ -42,6 +44,8 @@ export function CommsConsole() {
   const [filter, setFilter] = useState<ChannelFilter>("all");
   const [dossier, setDossier] = useState(false);
   const [creating, setCreating] = useState(false);
+  const mayFlash = useCan("flash:create");
+  const [flash, setFlash] = useState(false);
   const [planOnPhone, setPlanOnPhone] = useState(false);
   const [missing, setMissing] = useState<string | null>(null);
 
@@ -131,7 +135,19 @@ export function CommsConsole() {
                   </EmptyState>
                 </div>
               ) : (
-                <TransmissionPlan filter={filter} onFilter={setFilter} onPick={pick} />
+                <TransmissionPlan
+                  filter={filter}
+                  onFilter={setFilter}
+                  onPick={pick}
+                  actions={
+                    mayFlash && (
+                      <button type="button" className="btn-secondaire cible-tactile text-sm" onClick={() => setFlash(true)}>
+                        <Icon path={UI_ICONS.flash} size={15} className="text-red-700 dark:text-danger-400" />
+                        {m.comms.flash.title}
+                      </button>
+                    )
+                  }
+                />
               )}
             </div>
           )}
@@ -144,6 +160,15 @@ export function CommsConsole() {
         )}
       </div>
 
+      {flash && (
+        <FlashModal
+          onClose={() => setFlash(false)}
+          onSent={(id) => {
+            setFlash(false);
+            pick(id);
+          }}
+        />
+      )}
       {creating && (
         <NewChannelModal
           onClose={() => setCreating(false)}

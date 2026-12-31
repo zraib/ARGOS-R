@@ -76,6 +76,7 @@ export const LEGACY_FEATURES = [
   "command",    // Dispositif militaire d'un incident : activer un PC FAR, installer un PC tactique
   "closure",    // Clôture d'un incident : la proposer, la valider
   "alert_level", // Niveau d'alerte national
+  "flash",      // Message Flash, à accuser
   "missions",   // Boucles opérationnelles (ordres, demandes, transferts) — à arbitrer
   "tracking",   // Traceurs GPS FMC920 (lot N-2) — absent de la matrice, à arbitrer
   // Mode édition de la carte (lot #12) : poser, déplacer et retirer les postes
@@ -134,6 +135,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   command: "Dispositif militaire (PC FAR, PC tactique)",
   closure: "Clôture des incidents",
   alert_level: "Niveau d'alerte national",
+  flash: "Message Flash, à accuser",
   missions: "Missions (boucles opérationnelles)",
   tracking: "Traceurs GPS (FMC920)",
   map_edit: "Édition de la carte (postes d'opération)",
@@ -483,6 +485,11 @@ const LEGACY: Record<(typeof LEGACY_FEATURES)[number], Row> = {
   // comptes rendus de chaque entité. Le fixer est un acte de commandement.
   alert_level: {
     admin: VM, ...a(V, MILITAIRES, CIVILS, RESPONSABLES), ...a(VM, ["coia", "strategic", "interieur"]),
+  },
+  // Envoyer un message que chacun doit accuser (réponse 55, ADR 0053). Accuser,
+  // et voir qui l'a fait, suit le canal : `comms:view` suffit.
+  flash: {
+    admin: AV, ...a(AV, HAUT, ["far_chef", "far_operations", "pct_chef", "interieur", "wali", "pco_secretariat"], RESPONSABLES),
   },
   // Boucles : chaque côté donne ses ordres d'affectation aux unités qu'il
   // engage, le PC tactique met en œuvre, les responsables demandent, acceptent

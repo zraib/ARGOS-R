@@ -222,4 +222,6 @@ export const UI_ICONS = {
   // 🎯 Cible / point d'évacuation (croix de visée)
   target: "M12 3a9 9 0 100 18 9 9 0 000-18z M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3",
   flag: "M4 22V3 M4 4h13l-2.5 4 2.5 4H4",
+  /** Message Flash, à accuser. */
+  flash: "M13 2L3 14h7l-1 8 10-12h-7l1-8z",
 } as const;

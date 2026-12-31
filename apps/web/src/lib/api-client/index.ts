@@ -425,6 +425,11 @@ export function createArgosClient(opts: ArgosClientOptions) {
       client.POST("/api/comms/channels/{id}/messages", { params: { path: { id } }, body: { txt, ...(attachmentId ? { attachmentId } : {}) } }),
     eraseMessage: (id: string, messageId: number) =>
       client.DELETE("/api/comms/channels/{id}/messages/{messageId}", { params: { path: { id, messageId } } }),
+    /** Un message Flash, que chacun dans le canal doit accuser (permission `flash:create`). */
+    sendFlash: (id: string, txt: string) => client.POST("/api/comms/channels/{id}/flash", { params: { path: { id } }, body: { txt } }),
+    ackFlash: (id: string, messageId: number) => client.POST("/api/comms/channels/{id}/messages/{messageId}/ack", { params: { path: { id, messageId } } }),
+    /** Qui a accusé un Flash, et qui manque. */
+    getFlashRecipients: (id: string, messageId: number) => client.GET("/api/comms/channels/{id}/messages/{messageId}/acks", { params: { path: { id, messageId } } }),
     /** Porte un message du canal militaire au canal commun de l'incident. */
     shareMessage: (id: string, messageId: number) =>
       client.POST("/api/comms/channels/{id}/messages/{messageId}/share", { params: { path: { id, messageId } } }),

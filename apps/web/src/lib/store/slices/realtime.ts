@@ -106,12 +106,24 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           // têtes se déroulent, la fenêtre reste à ouvrir — elle ne saute pas
           // sur la carte au milieu d'un geste.
           if (channel?.kind === "direct") set({ chatDockOpen: true });
-          if (s.sounds.messages) playMessageTone();
+          // Un Flash à accuser a son propre signal, avec sa fenêtre.
+          if (s.sounds.messages && !d.message.flash?.mine) playMessageTone();
           return;
         }
         if (e.kind === "messageErased") {
           const d = e.data as { channelId?: string; messageId?: number; at?: string };
           if (d.channelId && typeof d.messageId === "number") s.onErased(d.channelId, d.messageId, d.at ?? new Date().toISOString());
+          return;
+        }
+        if (e.kind === "flash") {
+          void s.onFlash().then((arrived) => {
+            if (arrived && get().sounds.alerts) playNotificationTone();
+          });
+          return;
+        }
+        if (e.kind === "flashAck") {
+          const a = e.data as { channelId?: string; messageId?: number; by?: string; acked?: number };
+          if (a.channelId && a.messageId && a.by) s.onFlashAck(a.channelId, a.messageId, a.by, a.acked ?? 0);
           return;
         }
         if (e.kind === "receipt") {

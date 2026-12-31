@@ -12,8 +12,9 @@ import type { ArgosState } from "@/lib/store";
 import { api } from "@/lib/api";
 import type { CreatePrivateChannelBody } from "@/lib/api-client";
 import { mergeThread, withMessage } from "@/lib/comms/channels";
+import { withAck } from "@/lib/comms/flash";
 import { applyReceipt } from "@/lib/comms/receipts";
-import type { Channel, ChannelInvitation, ChannelMessage, ChannelThread, CommsView, Contact, MessageHit } from "@/lib/types";
+import type { Channel, ChannelInvitation, ChannelMessage, ChannelThread, CommsView, Contact, FlashAlert, MessageHit } from "@/lib/types";
 import { messageOf } from "@/lib/store/slices/roster";
 
 /** Un geste abouti, ou ce que le serveur a répondu. */
@@ -23,6 +24,10 @@ export interface CommsSlice {
   comStatus: "idle" | "ready" | "denied";
   comChannels: Channel[];
   comInvitations: ChannelInvitation[];
+  /** Les messages Flash à accuser. */
+  comFlashes: FlashAlert[];
+  /** Ceux dont l'accusé n'est pas parti (liaison coupée) : ils reviennent avec elle. */
+  comFlashHeld: number[];
   /** Les fils ouverts sur ce poste, par canal. */
   comThreads: Record<string, ChannelThread>;
   /** Les comptes que l'on peut joindre, chargés à la demande. */
@@ -37,6 +42,9 @@ export interface CommsSlice {
   loadOlder: (id: string) => Promise<boolean>;
   sendMessage: (id: string, txt: string, attachmentId?: string) => Promise<CommsOutcome>;
   eraseMessage: (id: string, messageId: number) => Promise<CommsOutcome>;
+  sendFlash: (id: string, txt: string) => Promise<CommsOutcome>;
+  ackFlash: (id: string, messageId: number) => Promise<CommsOutcome>;
+  holdFlash: (messageId: number) => void;
   /** Porte un message d'un canal militaire dans le canal commun de l'opération. */
   shareMessage: (id: string, messageId: number) => Promise<CommsOutcome>;
   searchMessages: (q: string) => Promise<MessageHit[] | null>;
@@ -55,19 +63,22 @@ export interface CommsSlice {
   onMessage: (channelId: string, message: ChannelMessage) => void;
   onErased: (channelId: string, messageId: number, at: string) => void;
   onReceipt: (channelId: string, by: string, state: "delivered" | "read", upToId: number) => void;
+  /** Un Flash attend ce compte, ou ne l'attend plus. Rend `true` s'il en est arrivé un. */
+  onFlash: () => Promise<boolean>;
+  onFlashAck: (channelId: string, messageId: number, by: string, acked: number) => void;
   /** La liste a changé (invitation, arrivée, départ, nom, fermeture) : on la relit. */
   onChannelChanged: (channelId: string) => Promise<void>;
   /** La liaison est revenue : ce qui est arrivé pendant la coupure se relit. */
   resyncComms: () => Promise<void>;
 }
 
-const EMPTY = { comChannels: [], comInvitations: [], comThreads: {}, comContacts: [] };
+const EMPTY = { comChannels: [], comInvitations: [], comFlashes: [], comFlashHeld: [], comThreads: {}, comContacts: [] };
 
 /** Le dernier message, tel que la liste le montre. */
 function lastOf(m: ChannelMessage): NonNullable<Channel["last"]> {
   return {
     id: m.id, at: m.at, who: m.who, txt: m.txt.slice(0, 140), attachment: !!m.attachment, deleted: !!m.deletedAt,
-    ...(m.author ? { author: m.author } : {}), ...(m.event ? { event: m.event } : {}),
+    ...(m.author ? { author: m.author } : {}), ...(m.event ? { event: m.event } : {}), ...(m.flash ? { flash: true as const } : {}),
   };
 }
 
@@ -102,6 +113,15 @@ export const createCommsSlice: StateCreator<ArgosState, [], [], CommsSlice> = (s
     return done;
   };
 
+  /** Mon message est parti : le flux peut l'avoir apporté avant la réponse, `withMessage` ne le double pas. */
+  const sent = (id: string, res: { data?: ChannelMessage; error?: unknown } | null): CommsOutcome => {
+    if (!res?.data) return failed(res?.error);
+    const message = res.data;
+    putMessage(id, message);
+    patch(id, (c) => ({ ...c, unread: 0, readUpTo: Math.max(c.readUpTo, message.id) }));
+    return done;
+  };
+
   return {
     comStatus: "idle",
     ...EMPTY,
@@ -109,6 +129,7 @@ export const createCommsSlice: StateCreator<ArgosState, [], [], CommsSlice> = (s
       set({
         comStatus: "ready",
         comInvitations: view.invitations,
+        comFlashes: view.flashes,
         // Ce qu'on a sous les yeux n'est jamais « non lu », même si la lecture est partie avant l'accusé.
         comChannels: view.channels.map((c) => (c.unread > 0 && underEyes(c.id) ? { ...c, unread: 0 } : c)),
       }),
@@ -151,15 +172,24 @@ export const createCommsSlice: StateCreator<ArgosState, [], [], CommsSlice> = (s
       });
       return true;
     },
-    sendMessage: async (id, txt, attachmentId) => {
-      const res = await api.sendMessage(id, txt, attachmentId).catch(() => null);
-      if (!res?.data) return failed(res?.error);
-      // Le flux peut l'avoir apporté avant la réponse : `withMessage` ne le double pas.
-      putMessage(id, res.data);
-      const sent = res.data.id;
-      patch(id, (c) => ({ ...c, unread: 0, readUpTo: Math.max(c.readUpTo, sent) }));
+    sendMessage: async (id, txt, attachmentId) => sent(id, await api.sendMessage(id, txt, attachmentId).catch(() => null)),
+    sendFlash: async (id, txt) => sent(id, await api.sendFlash(id, txt).catch(() => null)),
+    ackFlash: async (id, messageId) => {
+      const res = await api.ackFlash(id, messageId).catch(() => null);
+      if (!res?.data) {
+        // Supprimé, ou canal fermé entre-temps : la liste relue ne le porte plus.
+        if (res) void get().loadComms();
+        return failed(res?.error);
+      }
+      const before = get().comChannels.find((c) => c.id === id);
+      get().putComms(res.data);
+      const thread = get().comThreads[id];
+      if (thread) set((s) => ({ comThreads: { ...s.comThreads, [id]: withAck(thread, messageId, 0, true) } }));
+      // Le Flash était le seul message à lire du canal : l'accuser, c'est l'avoir lu.
+      if (before?.unread === 1 && before.last?.id === messageId) get().markRead(id);
       return done;
     },
+    holdFlash: (messageId) => set((s) => ({ comFlashHeld: [...s.comFlashHeld, messageId] })),
     eraseMessage: async (id, messageId) => {
       const res = await api.eraseMessage(id, messageId).catch(() => null);
       if (!res?.data) return failed(res?.error);
@@ -256,11 +286,21 @@ export const createCommsSlice: StateCreator<ArgosState, [], [], CommsSlice> = (s
       const next = applyReceipt(thread, by, state, upToId);
       if (next !== thread) set((s) => ({ comThreads: { ...s.comThreads, [id]: next } }));
     },
+    onFlash: async () => {
+      const known = new Set(get().comFlashes.map((f) => f.message.id));
+      await get().loadComms();
+      return get().comFlashes.some((f) => !known.has(f.message.id));
+    },
+    onFlashAck: (id, messageId, by, acked) => {
+      const thread = get().comThreads[id];
+      if (thread) set((s) => ({ comThreads: { ...s.comThreads, [id]: withAck(thread, messageId, acked, isMe(by)) } }));
+    },
     onChannelChanged: async (id) => {
       await get().loadComms();
       if (get().comThreads[id]) await get().openThread(id);
     },
     resyncComms: async () => {
+      set({ comFlashHeld: [] });
       await get().loadComms();
       const shown = Object.keys(get().comThreads);
       const open = shown.filter(underEyes);

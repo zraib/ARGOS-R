@@ -32,7 +32,7 @@ import type {
 import type { Deleted, Ok } from "@/contracts/common";
 import type { EquipItem } from "@/modules/domain/catalog.data";
 import type { Catalog } from "@/modules/domain/catalog.service";
-import type { ChannelThread, ChannelView, CommsView, MessageHit, MessageView, SignalApplied } from "@/modules/comms/application/comms.service";
+import type { ChannelThread, ChannelView, CommsView, FlashRecipient, MessageHit, MessageView, SignalApplied } from "@/modules/comms/application/comms.service";
 import type { Contact } from "@/modules/comms/infrastructure/seats";
 import type { DeployablePost, DeployedPost, DeploymentChange } from "@/modules/domain/deployment.service";
 import type { DashStats } from "@/modules/domain/domain.analytics";
@@ -204,6 +204,7 @@ export interface ContractTypes {
   SeismicEvent: SeismicEvent;
   SeismicNotification: SeismicNotification;
   Shelter: Shelter;
+  FlashRecipient: FlashRecipient;
   MessageHit: MessageHit;
   MessageView: MessageView;
   SignalApplied: SignalApplied;

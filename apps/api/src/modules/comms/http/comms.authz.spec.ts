@@ -189,6 +189,66 @@ describe("Centre de communication via HTTP", () => {
 
   // --- canaux privés ---------------------------------------------------------------
 
+  it("un message Flash s'accuse : il attend chacun dans le canal, et l'auteur voit qui manque", async () => {
+    const id = `${SEISME}-l-chefs`;
+    const [chef, tiers] = [stream("a.naciri"), stream("w.casa")];
+    const flash = async (who: Who, txt: string, code: number) => (await base().post(`/api/comms/channels/${id}/flash`).set(await as(who)).send({ txt }).expect(code)).body as MessageView;
+    await flash("t.mansouri", " ", 400);
+    const f = await flash("t.mansouri", "Réplique attendue. Quittez les bâtiments.", 201);
+    expect(f.flash).toEqual({ acked: 0, total: expect.any(Number) });
+    expect(f.flash!.total).toBeGreaterThan(1);
+    expect(chef.of("flash")).toEqual([{ kind: "flash", channelId: id, messageId: f.id }]);
+    expect(tiers.of("flash")).toEqual([]);
+    expect((await view("a.naciri")).flashes).toEqual([expect.objectContaining({ message: expect.objectContaining({ id: f.id, flash: { acked: 0, total: f.flash!.total, mine: true } }), from: expect.objectContaining({ role: "far_chef" }) })]);
+    expect((await view("t.mansouri")).flashes).toEqual([]);
+
+    const ack = async (who: Who, code: number) => base().post(`/api/comms/channels/${id}/messages/${f.id}/ack`).set(await as(who)).expect(code);
+    const auteur = stream("t.mansouri");
+    expect(((await ack("a.naciri", 200)).body as CommsView).flashes).toEqual([]);
+    await ack("a.naciri", 200);
+    expect(auteur.of("flashAck")).toEqual([{ kind: "flashAck", channelId: id, messageId: f.id, by: "a.naciri", acked: 1 }]);
+    await ack("t.mansouri", 404);
+    await ack("w.casa", 404);
+    const people = (await base().get(`/api/comms/channels/${id}/messages/${f.id}/acks`).set(await as("t.mansouri")).expect(200)).body as { matricule: string; at?: string }[];
+    expect(people.filter((p) => p.at).map((p) => p.matricule)).toEqual(["a.naciri"]);
+    expect(people).toHaveLength(f.flash!.total);
+
+    // Supprimé par son auteur, il n'attend plus personne.
+    expect((await view("m.kettani")).flashes).toHaveLength(1);
+    await base().delete(`/api/comms/channels/${id}/messages/${f.id}`).set(await as("t.mansouri")).expect(200);
+    expect((await view("m.kettani")).flashes).toEqual([]);
+    for (const s of [chef, tiers, auteur]) s.close();
+  });
+
+  it("seules les fonctions désignées envoient un Flash ; les autres l'accusent", async () => {
+    const send = async (who: Who, id: string) => (await base().post(`/api/comms/channels/${id}/flash`).set(await as(who)).send({ txt: "Essai." })).status;
+    for (const who of ["d.rami", "f.alaoui", "y.sabri"] as const) expect([who, await send(who, `${SEISME}-militaire`)]).toEqual([who, 403]);
+    for (const who of ["o.chraibi", "k.filali", "i.ouazzani"] as const) expect([who, await send(who, `${SEISME}-commun`)]).toEqual([who, 403]);
+    expect(await send("w.marrakech", `${SEISME}-militaire`)).toBe(404);
+  });
+
+  it("un civil ne compte pas ceux qui tiennent un moyen militaire : leur nombre le lui dirait", async () => {
+    const id = `${SEISME}-commun`;
+    const poste = stream("a.naciri");
+    const mansouri = stream("t.mansouri");
+    const f = (await base().post(`/api/comms/channels/${id}/flash`).set(await as("w.marrakech")).send({ txt: "Route coupée au PK 42." }).expect(201)).body as MessageView;
+    const lus = async (who: Who) => (await base().get(`/api/comms/channels/${id}/messages/${f.id}/acks`).set(await as(who)).expect(200)).body as { matricule: string; role: string; side: string }[];
+    const [civil, militaire] = [await lus("w.marrakech"), await lus("t.mansouri")];
+    expect(civil.filter((p) => p.side === "military" && p.role.startsWith("resp_"))).toEqual([]);
+    expect(f.flash!.total).toBe(civil.length);
+    expect(militaire.length).toBeGreaterThan(civil.length);
+    // L'administration n'a pas de fonction dans l'opération : aucun Flash ne l'attend.
+    expect(militaire.filter((p) => p.role === "admin" || p.role === "superadmin")).toEqual([]);
+    expect((poste.of("message")[0].message as MessageView).flash!.total).toBe(civil.length);
+    expect((mansouri.of("message")[0].message as MessageView).flash!.total).toBe(militaire.length);
+    // L'accusé de l'un d'eux ne part qu'à ceux qui peuvent le nommer.
+    await base().post(`/api/comms/channels/${id}/messages/${f.id}/ack`).set(await as("n.zerouali")).expect(200);
+    expect(mansouri.of("flashAck").map((e) => e.by)).toEqual(["n.zerouali"]);
+    expect(poste.of("flashAck")).toEqual([]);
+    poste.close();
+    mansouri.close();
+  });
+
   it("un canal privé : on y entre en acceptant l'invitation, personne d'autre ne le lit, sauf le superadministrateur", async () => {
     const invite = stream("m.kettani");
     const c = (await base().post("/api/comms/private").set(await as("t.mansouri")).send({ name: "Relève de nuit", joint: false, invite: ["m.kettani", "b.haddad"] }).expect(201)).body as ChannelView;

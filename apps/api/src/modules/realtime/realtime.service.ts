@@ -26,6 +26,10 @@ export type RealtimeEvent =
   | { kind: "message"; channelId: string; message: unknown }
   /** Un message a été supprimé par son auteur. */
   | { kind: "messageErased"; channelId: string; messageId: number; at: string }
+  /** Un message Flash attend ce compte, ou ne l'attend plus : il relit ce qu'il doit accuser. */
+  | { kind: "flash"; channelId: string; messageId: number }
+  /** Un accusé de plus sur un message Flash : poussé à ceux qui lisent le canal. */
+  | { kind: "flashAck"; channelId: string; messageId: number; by: string; acked: number }
   /** Un canal privé ou une conversation directe est apparu, a changé ou a disparu pour ce compte : il relit sa liste. */
   | { kind: "channel"; channelId: string }
   /** La liste des présents a changé. */
