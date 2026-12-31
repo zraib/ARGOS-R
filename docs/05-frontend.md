@@ -94,6 +94,8 @@ apps/web/src/
 │   ├── opsnet/               OPSnet (unités et abris), pendant d'Hospinet
 │   ├── abris/maquette/       maquette 3D d'un abri (volet de la fiche, aperçu
 │   │                         à la création) ; scene/ = three.js, à la demande
+│   ├── abris/plan/           plan 2D d'un abri : feuille, encres, lecture
+│   ├── abris/composeur/      configurateur : palette, plan à composer, réglages
 │   ├── whatif/               WhatIfPageShell + parts/ (simulation)
 │   ├── poste/                poste d'un responsable : la fiche de son entité
 │   │                         (EntityRecord) et ses onglets Aujourd'hui,
@@ -127,7 +129,8 @@ apps/web/src/
     ├── charts/ · dashboards/  calculs purs des graphiques (échelles, flux,
     │                         projection) et des tableaux de bord de Capacité
     ├── maquette/             d'une fiche d'abri à son plan de site en mètres :
-    │                         repères, implantation, inventaire, soleil (pur)
+    │                         repères, implantation, inventaire, soleil ; parts,
+    │                         layout, editor, drawing = plan composé (pur)
     ├── map/                  style, marqueurs, villes, Maroc, routage, vent ;
     │                         canvas/ = aides pures du rendu (MNT, météo,
     │                         séismes, panache)
@@ -180,7 +183,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/capacite/hospinet` | hôpitaux : tableau de bord (pression lits et réanimation, régions, vers qui orienter), réseau (`?vue=reseau`), engagements ; fiche `?hopital=…` (personnel, lits, véhicules, hôpitaux de campagne : déploiement, occupation déclarée, repli, selon les droits) |
 | `/capacite/morgue` | service morgue : tableau de bord (parcours d'identification, prélèvements, sites), réseau (`?vue=reseau`), registre des corps (`?vue=corps`) |
 | `/capacite/moyens` | véhicules et matériel : tableau de bord (stock face au seuil, parc, mouvements de la semaine), recherche (`?vue=search`), engagements, catalogue d'équipements, journal des mouvements de stock tenu par le serveur (inscrire une entrée, une sortie, un transfert, une correction), alertes de stock |
-| `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…`, registre des familles (`&volet=fam`, ADR 0051) et maquette 3D du site (`&volet=3d`) |
+| `/capacite/abris` | abris : tableau de bord (hébergés et capacité, besoins demandés, sites vus de dessus, encadrement, besoins des hébergés du jour), réseau (`?vue=reseau`), engagements ; fiche `?abri=…`, registre des familles (`&volet=fam`, ADR 0051) et plan 2D et 3D du site, avec son configurateur (`&volet=3d`, ADR 0038 et 0054) |
 | `/capacite/ma-responsabilite` | poste d'un responsable, nommé d'après son entité (« Mon hôpital », « Mon abri »…) : la fiche de Capacité, précédée de « Aujourd'hui » (ordres reçus, ce qui presse) et complétée de « Demandes » et « Comptes rendus » (`?volet=…`, ADR 0043) |
 | `/capacite/supervision` | supervision des responsabilités (Super Administrateur) |
 | **Opérations** | |

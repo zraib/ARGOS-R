@@ -8,7 +8,7 @@
 // et de niveaux suit la capacité, à 3,5 m² par personne.
 // ============================================================================
 
-import { DRAW_LIMITS } from "./norms";
+import { DRAW_LIMITS, STOREY_M } from "./norms";
 import { boundsOf, extent, letters, split, toSite, two } from "./geometry";
 import { TOILET_DEPTH, commonBlocks, placeRow, rowLength, toiletBlockLength } from "./services";
 import type { Hall, Place, PlaceGroup, Rect, ServiceUnit, ShelterConfig, SiteSizing, Wing } from "./types";
@@ -23,6 +23,7 @@ export interface BuildingPlan {
   services: ServiceUnit[];
   masts: { x: number; z: number }[];
   roads: Rect[];
+  paved: Rect[];
   walk: Rect[];
   shade: { x: number; z: number }[];
   pitch: Rect | null;
@@ -38,7 +39,7 @@ interface RoomKind {
   levels: (n: number) => number;
 }
 
-const ROOMS: Record<"ecole" | "college" | "lycee" | "dedie", RoomKind> = {
+export const ROOMS: Record<"ecole" | "college" | "lycee" | "dedie", RoomKind> = {
   ecole: { w: 8, d: 7, beds: 16, walk: 2.6, sides: 1, levels: (n) => (n <= 14 ? 1 : 2) },
   college: { w: 8, d: 7, beds: 16, walk: 2.6, sides: 1, levels: (n) => (n <= 6 ? 1 : n <= 48 ? 2 : 3) },
   lycee: { w: 8, d: 7, beds: 16, walk: 2.6, sides: 1, levels: (n) => (n <= 10 ? 2 : 3) },
@@ -58,7 +59,7 @@ export function courtyardWings(perLevel: number): number[] {
   return [back, west, perLevel - back - west];
 }
 
-function wing(k: RoomKind, rooms: number, levels: number): Wing {
+export function wing(k: RoomKind, rooms: number, levels: number): Wing {
   const stairs = levels > 1 ? STAIRS : 0;
   return { x: 0, z: 0, rot: 0, rooms, sides: k.sides, levels, roomW: k.w, roomD: k.d, walk: k.walk, stairs, w: rooms * k.w + stairs, d: k.sides * k.d + k.walk };
 }
@@ -95,9 +96,9 @@ function bars(list: Wing[], gap: number): Wing[] {
   }));
 }
 
-function roomsOf(wings: Wing[], capacity: number): { places: Place[]; groups: PlaceGroup[] } {
+export function roomsOf(wings: Wing[], capacity: number): { places: Place[]; groups: PlaceGroup[] } {
   const slots: Place[] = [];
-  const groups: PlaceGroup[] = wings.map((g, i) => ({ code: letters(i), x: g.x, z: g.z, w: g.w, d: g.d, rot: g.rot, beds: 0, used: 0, cells: 0 }));
+  const groups: PlaceGroup[] = wings.map((g, i) => ({ code: letters(i), kind: g.sides === 1 ? "wing" : "dorm", top: g.levels * STOREY_M, lane: 0, x: g.x, z: g.z, w: g.w, d: g.d, rot: g.rot, beds: 0, used: 0, cells: 0 }));
   const levels = Math.max(...wings.map((g) => g.levels));
   for (let level = 0; level < levels; level++) {
     let no = 0;
@@ -150,9 +151,9 @@ export function layHalls(capacity: number): Hall[] {
   }));
 }
 
-function baysOf(halls: Hall[], capacity: number): { places: Place[]; groups: PlaceGroup[] } {
+export function baysOf(halls: Hall[], capacity: number): { places: Place[]; groups: PlaceGroup[] } {
   const places: Place[] = [];
-  const groups: PlaceGroup[] = halls.map((h, i) => ({ code: `H${i + 1}`, x: h.x, z: h.z, w: h.w, d: h.d, beds: 0, used: 0, cells: 0 }));
+  const groups: PlaceGroup[] = halls.map((h, i) => ({ code: `H${i + 1}`, kind: "hall", top: h.crown, lane: 0, x: h.x, z: h.z, w: h.w, d: h.d, beds: 0, used: 0, cells: 0 }));
   let left = capacity;
   halls.forEach((h, gi) => {
     let no = 0;
@@ -312,6 +313,7 @@ export function planBuilding(c: ShelterConfig, sizing: SiteSizing): BuildingPlan
     services: services.map(move),
     masts: masts.map(move),
     roads: roads.map(move),
+    paved: [{ x: 0, z: 0, w: W - 2.4, d: D - 2.4 }],
     walk: walk.map(move),
     shade: shade.map(move),
     pitch: pitch ? move(pitch) : null,

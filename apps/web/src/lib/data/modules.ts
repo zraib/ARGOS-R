@@ -21,7 +21,7 @@ export type WoStatus = Schemas["WoStatus"];
 export type WorkOrder = Schemas["WorkOrder"];
 
 export type SupplyStatus = "ok" | "low" | "critical";
-export type ShelterKind = "tentes" | "dur";
+export type ShelterKind = "tentes" | "dur" | "hybride";
 export type ShelterBuilding = "dedie" | "ecole" | "college" | "lycee" | "autre";
 
 /** Abri d'hébergement tel que le serveur le renvoie (contrat OpenAPI). */

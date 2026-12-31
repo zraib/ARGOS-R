@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, Optional, type OnApplicationBootstrap, type OnApplicationShutdown, type OnModuleInit } from "@nestjs/common";
-import { resolveShelterTypology, type ShelterTypologyInput } from "@/modules/domain/shelter.rules";
+import { resolveShelterTypology, type ShelterTypology, type ShelterTypologyInput } from "@/modules/domain/shelter.rules";
+import { layoutTypology, readLayout, type LayoutTypology, type ShelterLayoutInput } from "@/modules/domain/shelter.layout";
 import { computeStats, type DomainSnapshot } from "@/modules/domain/domain.analytics";
 import { PROVINCES_MA, llToSvg, type Province } from "@/modules/domain/provinces.data";
 import { CITIES_MA, type CityDef } from "@/modules/domain/cities.data";
@@ -75,6 +76,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * de version, les lignes semées que personne n'a modifiées reprennent les
  * graines du code ; ce qu'un opérateur a créé ou modifié est conservé (voir
  * `seed.reconcile.ts`).
+ * v19 — le stade de Tahannaout (AB-04) est un abri hybride : gymnase et tentes (ADR 0054).
  * v18 — pertes militaires du séisme, autorité qui a signé les identités (ADR 0050).
  * v16 — le dispositif militaire du séisme et des crues, une demande en attente
  *       à Chefchaouen (`command`, ADR 0042).
@@ -94,7 +96,7 @@ const LEAD_TITLE: Record<DomainLeadKind, string> = {
  * v3 — ajout du réseau hospitalier public civil (106 établissements) et du
  *      champ `kind` différenciant les symboles cartographiques.
  */
-export const DOMAIN_SEED_VERSION = 18;
+export const DOMAIN_SEED_VERSION = 19;
 
 /** Les unités que la fiche d'un incident nomme, sous-incidents compris, chacune une fois. */
 export function unitsNamedOn(inc: Pick<Incident, "responders" | "subIncidents">): string[] {
@@ -163,6 +165,20 @@ function referenceLL(ville: string | undefined, province: string | undefined): [
     if (c) return c.ll;
   }
   return province ? PROVINCES_MA.find((p) => p.v === province)?.ll : undefined;
+}
+
+/** Le type, le bâtiment, les tentes et la capacité d'un abri : écrits ensemble, pour ne jamais se contredire. */
+function writeTypology(sh: Shelter, t: ShelterTypology | (Omit<LayoutTypology, "building"> & { building?: Shelter["building"] })): void {
+  sh.kind = t.kind;
+  sh.capacity = t.capacity;
+  if (t.kind !== "tentes" && t.building) sh.building = t.building;
+  else delete sh.building;
+  if (t.kind !== "dur" && t.tents) sh.tents = t.tents;
+  else delete sh.tents;
+  if (t.kind !== "dur" && t.perTent) sh.perTent = t.perTent;
+  else delete sh.perTent;
+  if (t.kind === "hybride") sh.hardCapacity = t.hardCapacity;
+  else delete sh.hardCapacity;
 }
 
 /** Un abri tel qu'il se sert : sa position, sinon celle de sa commune (une copie, jamais écrite). */
@@ -501,11 +517,12 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       const seed = SHELTERS.find((g) => g.id === s.id && g.nom === s.nom);
       if (!seed?.kind || seed.capacity !== s.capacity) continue;
       s.kind = seed.kind;
-      if (seed.kind === "dur") s.building = seed.building;
-      else {
+      if (seed.kind !== "tentes") s.building = seed.building;
+      if (seed.kind !== "dur") {
         s.tents = seed.tents;
         s.perTent = seed.perTent;
       }
+      if (seed.kind === "hybride") s.hardCapacity = seed.hardCapacity;
       s.region ??= seed.region;
       s.province ??= seed.province;
     }
@@ -1675,9 +1692,14 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     lead?: EntityLead;
     incidentId?: string;
     side?: Side;
+    /** Le plan composé avant même l'ouverture (ADR 0054) : il décide alors du type et de la capacité. */
+    layout?: ShelterLayoutInput;
+    /** Qui ouvre l'abri, pour signer le plan. */
+    by?: string;
   }): Shelter {
+    const plan = input.layout ? this.layoutOrRefuse(input.layout) : null;
     // La typologie décide de la capacité — et refuse ce qui ne tient pas.
-    const typo = resolveShelterTypology(input);
+    const typo = plan ? { ok: true as const, value: { ...plan.typo, building: input.building ?? plan.typo.building } } : resolveShelterTypology(input);
     if (!typo.ok) throw new BadRequestException(typo.reason);
     const incidentId = input.incidentId?.trim() || undefined;
     if (incidentId) this.requireIncident(incidentId);
@@ -1689,9 +1711,7 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       ...(input.region ? { region: input.region } : {}),
       ...(input.province ? { province: input.province } : {}),
       ...(input.ll ? { ll: input.ll } : {}),
-      kind: typo.value.kind,
       side: input.side ?? "civil",
-      ...(typo.value.kind === "dur" ? { building: typo.value.building } : { tents: typo.value.tents, perTent: typo.value.perTent }),
       capacity: typo.value.capacity,
       occupants: Math.min(input.occupants ?? 0, typo.value.capacity),
       staff: input.staff ?? 0,
@@ -1703,7 +1723,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
       adults: 0,
       children: 0,
       elderly: 0,
+      ...(plan ? { layout: { ...plan.layout, at: new Date().toISOString(), by: input.by ?? "" } } : {}),
     };
+    writeTypology(shelter, typo.value);
     this.shelters.push(shelter);
     // Rattaché, l'ouverture entre aussi dans le fil de CETTE opération.
     this.writeFeed(
@@ -1834,6 +1856,86 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.shelterCensus = fn;
   }
 
+  /**
+   * Le type et la capacité qu'aurait un abri après `patch`, ou `null` si le
+   * patch n'y touche pas (un bâtiment qui change seulement ses places s'écrit
+   * tel quel). Refuse, avant toute écriture, ce qui ne tient pas.
+   */
+  private typologyAfter(sh: Shelter, patch: Partial<Omit<Shelter, "id">>): ShelterTypology | null {
+    const asked = (["kind", "building", "tents", "perTent", "hardCapacity", "capacity"] as const).filter((k) => patch[k] !== undefined && patch[k] !== sh[k]);
+    if (asked.length === 0) return null;
+    if (sh.layout && asked.some((k) => k !== "building")) {
+      throw new ConflictException("Le type et la capacité de cet abri suivent son plan composé : modifiez le plan, ou retirez-le d'abord.");
+    }
+    const kind = patch.kind ?? sh.kind;
+    if (sh.layout || (patch.kind === undefined && (!kind || kind === "dur" || (!sh.tents && patch.tents === undefined)))) return null;
+    // D'un type à l'autre, ce qui est connu suit : l'école qui reçoit des tentes garde ses places.
+    const hardCapacity = patch.hardCapacity ?? sh.hardCapacity ?? (sh.kind === "tentes" ? undefined : sh.capacity);
+    const typo = resolveShelterTypology({
+      kind: kind as ShelterTypology["kind"],
+      building: patch.building ?? sh.building,
+      tents: patch.tents ?? sh.tents,
+      perTent: patch.perTent ?? sh.perTent,
+      hardCapacity,
+      capacity: patch.capacity ?? hardCapacity,
+    });
+    if (!typo.ok) throw new BadRequestException(typo.reason);
+    return typo.value;
+  }
+
+  // --- plan composé (ADR 0054) ---------------------------------------------------
+
+  /** Un plan rangé, avec le type et la capacité qu'il donne ; 400 s'il ne tient pas. */
+  private layoutOrRefuse(input: ShelterLayoutInput): { layout: ShelterLayoutInput; typo: LayoutTypology } {
+    const read = readLayout(input);
+    if (!read.ok) throw new BadRequestException(read.reason);
+    return { layout: read.value, typo: layoutTypology(read.value.parts) as LayoutTypology };
+  }
+
+  /**
+   * Enregistre le plan composé d'un abri. Le type, les tentes et la capacité de
+   * la fiche en découlent aussitôt ; on refuse un plan qui laisserait dehors
+   * des personnes déjà hébergées, et celui qui écraserait le travail d'un autre.
+   */
+  saveShelterLayout(id: string, input: ShelterLayoutInput, by: string, basedOn?: string): Shelter | undefined {
+    const sh = this.findShelter(id);
+    if (!sh) return undefined;
+    if (basedOn !== undefined && basedOn !== (sh.layout?.at ?? "")) {
+      throw new ConflictException(sh.layout ? `Ce plan a été changé entre-temps par ${sh.layout.by || "un autre compte"}. Rouvrez-le pour repartir de sa version.` : "Ce plan a été retiré entre-temps par un autre compte.");
+    }
+    const { layout, typo } = this.layoutOrRefuse(input);
+    const present = Math.max(sh.occupants, this.shelterCensus(id));
+    if (typo.capacity < present) throw new ConflictException(`${present} personnes sont hébergées ici : ce plan n'offre que ${typo.capacity} places.`);
+    sh.layout = { ...layout, at: new Date().toISOString(), by };
+    writeTypology(sh, { ...typo, building: sh.building ?? typo.building });
+    touched(sh);
+    this.persist();
+    return shelterWithPlace(sh);
+  }
+
+  /**
+   * Retire le plan composé : la maquette revient à l'implantation type. Le type
+   * et la capacité restent ceux du dernier plan ; des tentes de tailles
+   * différentes n'ont plus de gabarit commun, on retient leur moyenne.
+   */
+  removeShelterLayout(id: string): Shelter | undefined {
+    const sh = this.findShelter(id);
+    if (!sh) return undefined;
+    if (!sh.layout) return shelterWithPlace(sh);
+    delete sh.layout;
+    if (sh.tents && !sh.perTent) {
+      const hard = sh.hardCapacity ?? 0;
+      sh.perTent = Math.max(1, Math.round((sh.capacity - hard) / sh.tents));
+      const capacity = hard + sh.tents * sh.perTent;
+      // L'arrondi ne met personne dehors.
+      if (capacity < Math.max(sh.occupants, this.shelterCensus(id))) sh.perTent += 1;
+      sh.capacity = hard + sh.tents * sh.perTent;
+    }
+    touched(sh);
+    this.persist();
+    return shelterWithPlace(sh);
+  }
+
   /** Mise à jour d'un abri par son responsable (cantonnement : ScopeGuard). */
   updateShelter(id: string, patch: Partial<Omit<Shelter, "id">>): Shelter | undefined {
     const sh = this.shelters.find((x) => x.id === id);
@@ -1841,11 +1943,13 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // On ne déclare pas moins d'hébergés, ni moins de places, qu'il n'y a de personnes inscrites.
     const inscrits = this.shelterCensus(id);
     if ((patch.occupants ?? inscrits) < inscrits) throw new ConflictException(`${inscrits} personnes sont inscrites par famille dans cet abri. Enregistrez d'abord le départ de celles qui sont parties.`);
-    const places = sh.kind === "tentes" && (patch.tents !== undefined || patch.perTent !== undefined) ? (patch.tents ?? sh.tents ?? 0) * (patch.perTent ?? sh.perTent ?? 0) : patch.capacity;
+    const typo = this.typologyAfter(sh, patch);
+    const places = typo ? typo.capacity : patch.capacity;
     if ((places ?? inscrits) < inscrits) throw new ConflictException(`${inscrits} personnes sont inscrites par famille dans cet abri : sa capacité ne peut pas être plus basse.`);
     // Le rattachement à un incident se lit à part : vide le détache, un
     // identifiant doit exister (ADR 0036). Vérifié AVANT toute écriture.
     const { incidentId: rattache, incidentElsewhere: _tu, ...rest } = patch;
+    if (typo) for (const k of ["kind", "building", "tents", "perTent", "hardCapacity", "capacity"] as const) delete rest[k];
     const avant = sh.incidentId;
     const apres = rattache === undefined ? avant : rattache.trim() || undefined;
     if (apres && apres !== avant) this.requireIncident(apres);
@@ -1863,11 +1967,9 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     // Une remarque vidée se lit « — », comme à l'ouverture de l'abri.
     if (patch.needs !== undefined) sh.needs = patch.needs.trim() || "—";
     touched(sh);
-    // Camp de tentes : la capacité SUIT les tentes, elle ne se saisit pas.
-    if (sh.kind === "tentes" && (patch.tents !== undefined || patch.perTent !== undefined)) {
-      const typo = resolveShelterTypology({ ...sh, kind: "tentes" });
-      if (!typo.ok) throw new BadRequestException(typo.reason);
-      sh.capacity = typo.value.capacity;
+    // Tentes et hybride : la capacité SUIT ce qui est monté, elle ne se saisit pas.
+    if (typo) {
+      writeTypology(sh, typo);
       sh.occupants = Math.min(sh.occupants, sh.capacity);
     }
     this.persist();

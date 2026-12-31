@@ -18,13 +18,13 @@ const VIEW: SceneView = { reading: "model", cut: null, hour: 10.5, people: true 
 const NO_LABELS: StageLabel[] = [];
 const ignore = () => {};
 
-export function ShelterPreview({ config, ll }: { config: Omit<ShelterConfig, "id" | "occupants" | "adults" | "children" | "elderly">; ll: readonly [number, number] | null }) {
+export function ShelterPreview({ config, ll }: { config: ShelterConfig; ll: readonly [number, number] | null }) {
   const q = useModules().maquette;
   const { n } = useFormat();
   const text = useMaquetteTexts();
   const [day] = useState(() => new Date());
   // Un abri qui s'ouvre n'héberge encore personne : la maquette le montre vide, services en place.
-  const plan = useSitePlan({ ...config, id: "", occupants: 0, adults: 0, children: 0, elderly: 0 }, 250);
+  const plan = useSitePlan(config, 250);
   const labels = useMemo(() => (plan.capacity > 0 ? text.labels(plan, VIEW).filter((l) => l.id.startsWith("s:")) : NO_LABELS), [plan, text]);
   const { toilets, taps, waterM3, coveredM2, landM2 } = plan.sizing;
   return (

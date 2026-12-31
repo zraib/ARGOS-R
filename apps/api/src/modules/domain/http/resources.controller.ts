@@ -7,10 +7,11 @@
 // et `authz-coverage.spec.ts` en font foi.
 // ============================================================================
 
-import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
+import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Put, Query } from "@nestjs/common";
+import { accountName } from "@/modules/iam/account-name";
 import { assertRemover, removalOutcome } from "@/modules/domain/http/removal";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { AdmitBodyDto, CreateEquipDto, CreateMorgueDto, CreateUnitDto, DeployMobileMorgueDto, TransferBodyDto, UpdateEquipDto, UpdateMorgueDto, UpdateMortuaryRecordDto, CreateShelterDto, UpdateShelterDto, UpdateUnitDto } from "@/modules/domain/dto";
+import { AdmitBodyDto, CreateEquipDto, CreateMorgueDto, CreateUnitDto, DeployMobileMorgueDto, TransferBodyDto, UpdateEquipDto, UpdateMorgueDto, UpdateMortuaryRecordDto, CreateShelterDto, SaveShelterLayoutDto, UpdateShelterDto, UpdateUnitDto } from "@/modules/domain/dto";
 import { RequirePermission } from "@/common/decorators/require-permission.decorator";
 import { RequireScope } from "@/common/decorators/require-scope.decorator";
 import { CurrentUser } from "@/common/decorators/current-user.decorator";
@@ -132,7 +133,7 @@ export class ResourcesController {
     this.checkShelterIncident(dto.incidentId, user);
     this.means.assertOpensSites(user);
     const side = this.means.sideToCreate(user, dto.side, "civil");
-    return this.domain.createShelter({ ...dto, side, lead: this.leadOf(dto.lead) });
+    return this.domain.createShelter({ ...dto, side, lead: this.leadOf(dto.lead), by: accountName(this.users, user.username) });
   }
 
   @Patch("shelters/:id")
@@ -151,6 +152,37 @@ export class ResourcesController {
     if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
     const out = designe === undefined ? sh : (this.domain.setLead("shelter", id, designe) as Shelter);
     return servingForReader(out, incidentReach(user, this.domain, this.visibility));
+  }
+
+  @Put("shelters/:id/layout")
+  @ApiReturns("Shelter")
+  @RequirePermission("shelters:update")
+  @RequireScope("shelter")
+  @ApiOperation({
+    summary: "Enregistrer le plan composé d'un abri (audité) — un responsable ne peut agir que sur le sien",
+    description:
+      "Les composants posés sur le site (ADR 0054) : le type, les tentes et la capacité de la fiche en sont déduits. " +
+      "400 si le plan ne tient pas ; 409 s'il offre moins de places que d'hébergés, ou si `basedOn` n'est plus la version en place.",
+  })
+  saveShelterLayout(@Param("id") id: string, @Body() dto: SaveShelterLayoutDto, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "shelter", id);
+    const { basedOn, ...layout } = dto;
+    const sh = this.domain.saveShelterLayout(id, layout, accountName(this.users, user.username), basedOn);
+    if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
+    return servingForReader(sh, incidentReach(user, this.domain, this.visibility));
+  }
+
+  @Delete("shelters/:id/layout")
+  @ApiReturns("Shelter")
+  @RequirePermission("shelters:update")
+  @RequireScope("shelter")
+  @ApiOperation({ summary: "Retirer le plan composé d'un abri (audité) — la maquette revient à l'implantation type",
+    description: "Le type et les places restent ceux du plan ; des tentes de tailles différentes sont ramenées à leur gabarit moyen." })
+  removeShelterLayout(@Param("id") id: string, @CurrentUser() user: AuthUser) {
+    this.means.assertMaintains(user, "shelter", id);
+    const sh = this.domain.removeShelterLayout(id);
+    if (!sh) throw new NotFoundException(`Abri introuvable : ${id}`);
+    return servingForReader(sh, incidentReach(user, this.domain, this.visibility));
   }
 
   @Delete("shelters/:id")

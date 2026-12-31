@@ -35,7 +35,7 @@ export function placeFigures(c: ShelterConfig, places: readonly Place[], walk: r
   }
 
   const lived = places.filter((p) => p.used > 0);
-  const zones = walk.map((r) => ({ r, area: Math.max(1, r.w * r.d) }));
+  const zones = (walk.length > 0 ? walk : [court]).map((r) => ({ r, area: Math.max(1, r.w * r.d) }));
   const areaAll = zones.reduce((s, z) => s + z.area, 0);
   const pickZone = () => {
     let t = rnd() * areaAll;
@@ -49,7 +49,7 @@ export function placeFigures(c: ShelterConfig, places: readonly Place[], walk: r
   for (let i = 0; i < inside; i++) {
     const p = lived[Math.floor((i / inside) * lived.length)];
     const at = toSite(p, (rnd() - 0.5) * (p.w - 1.4) * 0.5, (rnd() - 0.4) * (p.d - 1.4) * 0.8);
-    figures.push({ ...at, rot: rnd() * Math.PI * 2, level: p.level, kind: pool[i], inside: true });
+    figures.push({ ...at, rot: rnd() * Math.PI * 2, level: p.level, kind: pool[i], inside: true, tent: p.kind === "tent" });
   }
   // Dehors : par petits groupes, dans les allées, sur la place, dans la cour.
   let i = inside;
@@ -64,7 +64,7 @@ export function placeFigures(c: ShelterConfig, places: readonly Place[], walk: r
       const r = size === 1 ? 0 : 0.55 + rnd() * 0.25;
       const at = toSite(zone, lx + Math.cos(a) * r, lz + Math.sin(a) * r);
       // Un groupe se regarde ; une personne seule marche où elle veut.
-      figures.push({ ...at, rot: size === 1 ? turn : Math.atan2(-Math.cos(a), -Math.sin(a)), level: 0, kind: pool[i], inside: false });
+      figures.push({ ...at, rot: size === 1 ? turn : Math.atan2(-Math.cos(a), -Math.sin(a)), level: 0, kind: pool[i], inside: false, tent: false });
     }
   }
   // Les encadrants : au portail et dans les allées.
@@ -72,7 +72,7 @@ export function placeFigures(c: ShelterConfig, places: readonly Place[], walk: r
   for (let k = 0; k < crew; k++) {
     const zone = k % 3 === 0 ? court : pickZone();
     const at = toSite(zone, (rnd() - 0.5) * Math.max(0.5, zone.w - 3), (rnd() - 0.5) * Math.max(0.5, zone.d - 1.5));
-    figures.push({ ...at, rot: rnd() * Math.PI * 2, level: 0, kind: "staff", inside: false });
+    figures.push({ ...at, rot: rnd() * Math.PI * 2, level: 0, kind: "staff", inside: false, tent: false });
   }
   return { figures, perFigure };
 }

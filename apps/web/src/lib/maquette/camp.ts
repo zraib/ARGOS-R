@@ -32,7 +32,7 @@ export function tentsPerSector(perTent: number): number {
   return clamp(2 * Math.round(wanted / 2), 2, SITE_NORMS.communityTents);
 }
 
-const SPACING = { family: { gap: 2.4, lane: 6 }, collective: { gap: 3, lane: 7 }, marquee: { gap: 4.5, lane: 10 } } as const;
+export const TENT_SPACING = { family: { gap: 2.4, lane: 6 }, collective: { gap: 3, lane: 7 }, marquee: { gap: 4.5, lane: 10 } } as const;
 /** Entre deux colonnes d'îlots : la rue, et le bloc de latrines qui la borde. */
 const STREET = 13;
 /** Entre deux rangs d'îlots dos à dos. */
@@ -57,12 +57,16 @@ export interface CampPlan {
   shade: { x: number; z: number }[];
 }
 
-export function planCamp(c: ShelterConfig, sizing: SiteSizing): CampPlan {
+/**
+ * `bare` : le camp d'un abri hybride (ADR 0054). Les services communs sont près
+ * du bâtiment ; restent ici les latrines de ceux qui y dorment.
+ */
+export function planCamp(c: ShelterConfig, sizing: SiteSizing, bare = false): CampPlan {
   const perTent = Math.max(1, Math.round(c.perTent ?? 5));
   const wanted = Math.max(1, Math.round(c.tents ?? c.capacity / perTent));
   const tents = Math.min(wanted, DRAW_LIMITS.tents, Math.max(1, Math.floor(DRAW_LIMITS.beds / perTent)));
   const tent = tentModel(perTent);
-  const { gap, lane } = SPACING[tent.form];
+  const { gap, lane } = TENT_SPACING[tent.form];
   const unit = tent.w + gap;
   const perSector = Math.min(tentsPerSector(perTent), Math.max(2, 2 * Math.ceil(tents / 2)));
   const cols = perSector / 2;
@@ -71,7 +75,7 @@ export function planCamp(c: ShelterConfig, sizing: SiteSizing): CampPlan {
   const sectorD = 2 * tent.d + lane;
 
   // Les services du front sud : à droite du portail ce qu'on livre, à gauche ce qui accueille.
-  const blocks = commonBlocks(c, sizing);
+  const blocks = bare ? { near: [], far: [], children: null, parking: null } : commonBlocks(c, sizing);
 
   // La grille d'îlots dont l'enceinte est la plus proche d'un rectangle de 4 sur 3.
   let best = { cols: 1, rows: n, score: Infinity };
@@ -86,6 +90,8 @@ export function planCamp(c: ShelterConfig, sizing: SiteSizing): CampPlan {
   const plaza = best.rows >= 3;
   const near: ServiceBlock[] = blocks.parking ? [...blocks.near, blocks.parking] : blocks.near;
   const far = plaza ? blocks.far.slice(0, 1) : blocks.children ? [...blocks.far, blocks.children] : blocks.far;
+  // Rien au sud à desservir : le camp nu d'un site hybride s'arrête à sa rue.
+  const front = near.length + far.length > 0 ? FRONT : 7;
   const half = Math.max(rowLength(near, 3), rowLength(far, 3)) + 5;
 
   const bx = bands(best.cols, sectorW, STREET);
@@ -108,7 +114,7 @@ export function planCamp(c: ShelterConfig, sizing: SiteSizing): CampPlan {
     z += lower.length;
   }
   const frontZ = z;
-  const D = z + FRONT + MARGIN;
+  const D = z + front + MARGIN;
   const shift = -D / 2;
 
   const places: Place[] = [];
@@ -145,9 +151,10 @@ export function planCamp(c: ShelterConfig, sizing: SiteSizing): CampPlan {
           rot: north ? 0 : Math.PI,
           beds: perTent,
           used: 0,
+          model: 0,
         });
       }
-      groups.push({ code, x: cx, z: cz, w: sectorW, d: sectorD, beds: here * perTent, used: 0, cells: here });
+      groups.push({ code, kind: "tents", top: tent.ridge, lane, x: cx, z: cz, w: sectorW, d: sectorD, beds: here * perTent, used: 0, cells: here });
       walk.push({ x: cx, z: cz, w: sectorW, d: lane - 2.2 });
 
       // Latrines au bout de l'îlot, du côté extérieur ; le compte total tombe juste au repère.
@@ -175,8 +182,7 @@ export function planCamp(c: ShelterConfig, sizing: SiteSizing): CampPlan {
   // --- la place commune : l'eau à l'est, les enfants à l'ouest --------------------------
   if (plaza) {
     const pz = plazaZ + shift;
-    const water = waterBlock(sizing);
-    services.push(...placeRow([water], 7, pz, 1, 3, 0));
+    if (!bare) services.push(...placeRow([waterBlock(sizing)], 7, pz, 1, 3, 0));
     if (blocks.children) services.push(...placeRow([blocks.children], -7, pz, -1, 3, 0));
     walk.push({ x: 0, z: pz, w: 11, d: PLAZA - 6 });
     masts.push({ x: -5.5, z: pz - PLAZA / 2 + 3 }, { x: 5.5, z: pz - PLAZA / 2 + 3 });
@@ -186,11 +192,13 @@ export function planCamp(c: ShelterConfig, sizing: SiteSizing): CampPlan {
   // --- le front sud -----------------------------------------------------------------------
   const rowZ = frontZ + shift + 10;
   services.push(...placeRow(near, 5, rowZ, 1, 3, 0), ...placeRow(far, -5, rowZ, -1, 3, 0));
-  const court = rowZ + 9.5;
-  walk.push({ x: 0, z: court, w: Math.min(W - 16, 2 * half), d: 6 });
-  masts.push({ x: -W / 4, z: court + 3.5 }, { x: W / 4, z: court + 3.5 });
-  if (W > 120) masts.push({ x: 0, z: rowZ - 7 });
-  shade.push({ x: -W / 2 + 6, z: court + 2 }, { x: W / 2 - 6, z: court + 2 }, { x: -W / 2 + 14, z: court + 4 });
+  if (front === FRONT) {
+    const court = rowZ + 9.5;
+    walk.push({ x: 0, z: court, w: Math.min(W - 16, 2 * half), d: 6 });
+    masts.push({ x: -W / 4, z: court + 3.5 }, { x: W / 4, z: court + 3.5 });
+    if (W > 120) masts.push({ x: 0, z: rowZ - 7 });
+    shade.push({ x: -W / 2 + 6, z: court + 2 }, { x: W / 2 - 6, z: court + 2 }, { x: -W / 2 + 14, z: court + 4 });
+  }
 
   // --- voirie ------------------------------------------------------------------------------
   const street = frontZ + shift + 2.6;

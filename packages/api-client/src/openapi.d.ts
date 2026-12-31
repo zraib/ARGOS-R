@@ -1101,6 +1101,30 @@ export interface paths {
         patch: operations["ResourcesController_updateShelter"];
         trace?: never;
     };
+    "/api/shelters/{id}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enregistrer le plan composé d'un abri (audité) — un responsable ne peut agir que sur le sien
+         * @description Les composants posés sur le site (ADR 0054) : le type, les tentes et la capacité de la fiche en sont déduits. 400 si le plan ne tient pas ; 409 s'il offre moins de places que d'hébergés, ou si `basedOn` n'est plus la version en place.
+         */
+        put: operations["ResourcesController_saveShelterLayout"];
+        post?: never;
+        /**
+         * Retirer le plan composé d'un abri (audité) — la maquette revient à l'implantation type
+         * @description Le type et les places restent ceux du plan ; des tentes de tailles différentes sont ramenées à leur gabarit moyen.
+         */
+        delete: operations["ResourcesController_removeShelterLayout"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/equipment-parks/{id}/items": {
         parameters: {
             query?: never;
@@ -5237,6 +5261,55 @@ export interface components {
              */
             lead?: string;
         };
+        ShelterPartDto: {
+            /**
+             * @description Repère du composant dans ce plan
+             * @example p1
+             */
+            id: string;
+            /**
+             * @description tents : bloc de tentes ; wing : salles sur galerie ; dorm : chambres sur couloir ; hall : grande salle ; water : point d'eau ; toilets : latrines ; mast : mât d'éclairage…
+             * @enum {string}
+             */
+            type: "tents" | "wing" | "dorm" | "hall" | "reception" | "medical" | "kitchen" | "store" | "children" | "water" | "toilets" | "parking" | "mast" | "road" | "pitch" | "tree";
+            /** @description Mètres vers l'est depuis le centre du terrain */
+            x: number;
+            /** @description Mètres vers le sud depuis le centre du terrain */
+            z: number;
+            /** @description Rotation en degrés, par pas de 15 (0 : façade au sud) */
+            rot: number;
+            /** @description Tentes du bloc, cabines, véhicules */
+            count?: number;
+            /** @description Bloc de tentes : personnes par tente */
+            perTent?: number;
+            /** @description Bloc de tentes : 1 rangée, ou 2 face à face */
+            rows?: number;
+            /** @description Bâtiment : salles par niveau */
+            rooms?: number;
+            /** @description Bâtiment : niveaux */
+            levels?: number;
+            /** @description Bâtiment, grande salle : places */
+            beds?: number;
+            /** @description Point d'eau : réservoirs */
+            tanks?: number;
+            /** @description Point d'eau : volume d'un réservoir, 5 ou 45 m³ */
+            tankM3?: number;
+            /** @description Point d'eau : robinets */
+            taps?: number;
+            /** @description Voie : longueur, en mètres */
+            w?: number;
+            /** @description Voie : largeur, en mètres */
+            d?: number;
+        };
+        ShelterLayoutDto: {
+            /** @description Terrain clos, d'est en ouest (m) */
+            w: number;
+            /** @description Terrain clos, du nord au sud (m) */
+            d: number;
+            /** @description Portail, sur le côté sud : mètres vers l'est depuis le milieu */
+            gateX: number;
+            parts: components["schemas"]["ShelterPartDto"][];
+        };
         CreateShelterDto: {
             /**
              * @description Nom de l'abri
@@ -5249,12 +5322,12 @@ export interface components {
              */
             ville: string;
             /**
-             * @description Typologie : camp de tentes (capacité déduite) ou bâtiment en dur (capacité saisie).
+             * @description Typologie : camp de tentes (capacité déduite), bâtiment en dur (capacité saisie) ou hybride (places du bâtiment + tentes, capacité déduite).
              * @enum {string}
              */
-            kind: "tentes" | "dur";
+            kind: "tentes" | "dur" | "hybride";
             /**
-             * @description En dur : nature du bâtiment — abri dédié, école, collège, lycée, autre établissement.
+             * @description En dur ou hybride : nature du bâtiment — abri dédié, école, collège, lycée, autre établissement.
              * @enum {string}
              */
             building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
@@ -5267,8 +5340,12 @@ export interface components {
             tents?: number;
             /** @description Tentes : personnes par tente (défaut 6, standard Sphère). */
             perTent?: number;
-            /** @description En dur : capacité d'accueil, en personnes. Ignorée pour un camp de tentes (déduite). */
+            /** @description Hybride : places dans le bâtiment ; les tentes s'y ajoutent. */
+            hardCapacity?: number;
+            /** @description En dur : capacité d'accueil, en personnes. Ignorée pour un camp de tentes ou un abri hybride (déduite). */
             capacity?: number;
+            /** @description Plan composé (ADR 0054). Présent, il fait foi : type, tentes et capacité en sont déduits. */
+            layout?: components["schemas"]["ShelterLayoutDto"];
             /**
              * @description Région d'implantation (référentiel).
              * @enum {string}
@@ -5311,11 +5388,23 @@ export interface components {
              * @enum {string}
              */
             side?: "military" | "civil";
+            /**
+             * @description Change la typologie : une école qui reçoit des tentes devient hybride. La capacité est recalculée.
+             * @enum {string}
+             */
+            kind?: "tentes" | "dur" | "hybride";
+            /**
+             * @description En dur ou hybride : nature du bâtiment.
+             * @enum {string}
+             */
+            building?: "dedie" | "ecole" | "college" | "lycee" | "autre";
+            /** @description Hybride : places dans le bâtiment — la capacité est recalculée. */
+            hardCapacity?: number;
             /** @description Tentes : nombre de tentes — la capacité est recalculée. */
             tents?: number;
             /** @description Tentes : personnes par tente — la capacité est recalculée. */
             perTent?: number;
-            /** @description Capacité d'accueil */
+            /** @description En dur : capacité d'accueil. Déduite des tentes ou du plan composé pour les autres. */
             capacity?: number;
             /** @description Personnes hébergées */
             occupants?: number;
@@ -5343,6 +5432,17 @@ export interface components {
              * @example INC-2607
              */
             incidentId?: string;
+        };
+        SaveShelterLayoutDto: {
+            /** @description Terrain clos, d'est en ouest (m) */
+            w: number;
+            /** @description Terrain clos, du nord au sud (m) */
+            d: number;
+            /** @description Portail, sur le côté sud : mètres vers l'est depuis le milieu */
+            gateX: number;
+            parts: components["schemas"]["ShelterPartDto"][];
+            /** @description La date (`at`) du plan dont on est parti, vide s'il n'y en avait pas. Le serveur refuse (409) si quelqu'un l'a changé entre-temps. */
+            basedOn?: string;
         };
         CreateEquipDto: {
             /** @example Groupe électrogène 20 kVA */
@@ -10654,11 +10754,12 @@ export interface components {
                 number
             ];
             /**
-             * @description Typologie : camp de tentes ou bâtiment en dur. Absent sur les abris
-             *     enregistrés avant la typologie — lus comme « en dur, nature inconnue ».
+             * @description Typologie : camp de tentes, bâtiment en dur, ou les deux (hybride,
+             *     ADR 0054). Absent sur les abris enregistrés avant la typologie — lus
+             *     comme « en dur, nature inconnue ».
              * @enum {string}
              */
-            kind?: "dur" | "tentes";
+            kind?: "dur" | "hybride" | "tentes";
             /**
              * @description Tenu par un militaire ou par un civil ; absent = civil. Un abri militaire se cache aux civils comme tout moyen militaire.
              * @enum {string}
@@ -10666,10 +10767,16 @@ export interface components {
             side?: "civil" | "military";
             /** @enum {string} */
             building?: "autre" | "college" | "dedie" | "ecole" | "lycee";
-            /** @description Camp de tentes : la capacité en découle (tentes × personnes par tente). */
+            /**
+             * @description Camp de tentes ou hybride : la capacité en découle (tentes × personnes par
+             *     tente). `perTent` manque quand un plan composé mêle plusieurs tentes.
+             */
             tents?: number;
             perTent?: number;
+            /** @description Hybride : les places du bâtiment ; le reste de la capacité est sous tente. */
+            hardCapacity?: number;
             capacity: number;
+            layout?: components["schemas"]["ShelterLayout"];
             occupants: number;
             staff: number;
             /** @enum {string} */
@@ -10697,6 +10804,46 @@ export interface components {
              *     ne la remplace plus.
              */
             seeded?: boolean;
+        };
+        /** @description Le plan tel qu'il est gardé, avec qui l'a composé et quand. */
+        ShelterLayout: {
+            at: string;
+            by: string;
+            /** @description Le terrain clos, en mètres : d'est en ouest, du nord au sud. */
+            w: number;
+            d: number;
+            /** @description Le portail, sur le côté sud. */
+            gateX: number;
+            parts: components["schemas"]["ShelterPart"][];
+        };
+        ShelterPart: {
+            /** @description Repère du composant dans ce plan (« p12 »). */
+            id: string;
+            /** @enum {string} */
+            type: "children" | "dorm" | "hall" | "kitchen" | "mast" | "medical" | "parking" | "pitch" | "reception" | "road" | "store" | "tents" | "toilets" | "tree" | "water" | "wing";
+            /** @description Centre, en mètres depuis le centre du terrain : x vers l'est, z vers le sud. */
+            x: number;
+            z: number;
+            /** @description Rotation en degrés, par pas de 15 ; à 0 la façade regarde le sud, à 90 l'est. */
+            rot: number;
+            /** @description Tentes du bloc, cabines, véhicules. */
+            count?: number;
+            /** @description Bloc de tentes : personnes par tente. */
+            perTent?: number;
+            /** @description Bloc de tentes : une rangée, ou deux face à face. */
+            rows?: number;
+            /** @description Bâtiment : salles par niveau, niveaux. */
+            rooms?: number;
+            levels?: number;
+            /** @description Bâtiment ou grande salle : places. */
+            beds?: number;
+            /** @description Point d'eau : réservoirs, volume de chacun en m³, robinets. */
+            tanks?: number;
+            tankM3?: number;
+            taps?: number;
+            /** @description Voie : longueur et largeur. */
+            w?: number;
+            d?: number;
         };
         SignalApplied: {
             applied: boolean;
@@ -13752,6 +13899,54 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateShelterDto"];
             };
         };
+        responses: {
+            /** @description Shelter */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shelter"];
+                };
+            };
+        };
+    };
+    ResourcesController_saveShelterLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveShelterLayoutDto"];
+            };
+        };
+        responses: {
+            /** @description Shelter */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shelter"];
+                };
+            };
+        };
+    };
+    ResourcesController_removeShelterLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Shelter */
             200: {

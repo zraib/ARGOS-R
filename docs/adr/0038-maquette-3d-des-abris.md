@@ -1,6 +1,7 @@
 # ADR 0038 — La maquette 3D d'un abri, bâtie d'après sa fiche
 
-- **Statut :** accepté
+- **Statut :** accepté ; complété par l'[ADR 0054](0054-abris-hybrides-et-plan-compose.md)
+  (abris hybrides, plan 2D, plan composé à la main)
 - **Date :** 2026-12-28
 - **Portée :** `apps/web` : `lib/maquette/` (plan de site, repères, textes
   dérivés, course du soleil), `components/abris/maquette/` (panneau, cadre,
@@ -94,7 +95,8 @@ photo, ni emplacement des tentes ; elle ne sait pas non plus qui dort où.
 - **Des modèles 3D importés (glTF)** : quelques bâtiments figés, qui ne
   suivraient ni la capacité ni le nombre de tentes, et des fichiers lourds à
   embarquer sur une station hors ligne.
-- **Un éditeur où l'on place chaque tente** : il demanderait de relever chaque
+- **Un éditeur où l'on place chaque tente** (depuis, l'ADR 0054 a retenu un éditeur
+  par blocs) : il demanderait de relever chaque
   site à la main pour une information que personne ne tiendrait à jour en
   crise. Il pourra venir ensuite, le plan de site étant déjà une donnée à part.
 - **Poser l'abri en 3D sur la carte** : l'emplacement exact et l'orientation

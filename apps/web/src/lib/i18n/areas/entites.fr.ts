@@ -84,7 +84,6 @@ export const ENTITES_FR = {
   // --- modifier un abri ---
   edit_shelter: "Modifier l'abri",
   edit_shelter_hint: "Chiffres du moment : ils alimentent les tableaux de bord et l'affecteur.",
-  tents_hint: "Camp de tentes : la capacité suit le nombre de tentes et leur gabarit.",
   err_occupants: "Les personnes hébergées dépassent la capacité.",
   err_census: "Le recensement par âge dépasse le nombre de personnes hébergées.",
   saved_shelter: "Fiche de l'abri enregistrée : {nom}.",
@@ -169,6 +168,7 @@ export const ENTITES_FR = {
     family: {
       tentes: { code: "TENTES", long: "Camps de tentes" },
       dur: { code: "DUR", long: "Bâtiments en dur" },
+      hybride: { code: "HYBR", long: "Abris hybrides" },
       unknown: { code: "?", long: "Type non renseigné" },
     },
     group_summary: "{o} hébergés · {f} places libres",

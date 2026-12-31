@@ -232,6 +232,8 @@ export const CAPACITE_EN: CapaciteDict = {
     views: "OPSnet views",
     census_missing: "Age census not recorded",
     tents: "Tents: {n} × {p}",
+    hybrid: "{b} and tents: {n} × {p}",
+    hybrid_mixed: "{b} and {n} tents",
     need: "Need to cover",
     result: "Ranking",
     units_ranking: "Ranking of units",

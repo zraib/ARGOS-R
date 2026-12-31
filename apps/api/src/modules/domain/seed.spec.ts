@@ -49,11 +49,11 @@ describe("V-4 — jeu de démonstration", () => {
     // Abris range le réseau par famille (camps de tentes, bâtiments en dur) :
     // un abri sans typologie tomberait dans « Type non renseigné ».
     for (const s of SHELTERS) {
-      const typo = resolveShelterTypology({ kind: s.kind!, building: s.building, tents: s.tents, perTent: s.perTent, capacity: s.capacity });
+      const typo = resolveShelterTypology({ kind: s.kind!, building: s.building, tents: s.tents, perTent: s.perTent, hardCapacity: s.hardCapacity, capacity: s.capacity });
       expect(typo).toMatchObject({ ok: true, value: { capacity: s.capacity } });
       expect(s.province).toBeTruthy();
     }
-    expect(new Set(SHELTERS.map((s) => s.kind))).toEqual(new Set(["tentes", "dur"]));
+    expect(new Set(SHELTERS.map((s) => s.kind))).toEqual(new Set(["tentes", "dur", "hybride"]));
   });
 
   it("les intervenants désignent des unités qui EXISTENT", () => {

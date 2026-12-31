@@ -32,3 +32,16 @@ describe("typologie d'abri", () => {
     expect(resolveShelterTypology({ kind: "dur", building: "lycee", capacity: 300 })).toEqual({ ok: true, value: { kind: "dur", building: "lycee", capacity: 300 } });
   });
 });
+
+describe("abri hybride (ADR 0054)", () => {
+  it("additionne les places du bâtiment et celles des tentes", () => {
+    const r = resolveShelterTypology({ kind: "hybride", building: "ecole", hardCapacity: 300, tents: 30, perTent: 5, capacity: 9 });
+    expect(r).toEqual({ ok: true, value: { kind: "hybride", building: "ecole", hardCapacity: 300, tents: 30, perTent: 5, capacity: 450 } });
+  });
+
+  it("exige le bâtiment, ses places et des tentes", () => {
+    expect(resolveShelterTypology({ kind: "hybride", hardCapacity: 300, tents: 3 })).toMatchObject({ ok: false, reason: expect.stringContaining("nature du bâtiment") });
+    expect(resolveShelterTypology({ kind: "hybride", building: "ecole", tents: 3 })).toMatchObject({ ok: false, reason: expect.stringContaining("places du bâtiment") });
+    expect(resolveShelterTypology({ kind: "hybride", building: "ecole", hardCapacity: 300 })).toMatchObject({ ok: false, reason: "Un abri hybride exige un nombre de tentes (au moins une)." });
+  });
+});

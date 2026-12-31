@@ -6,7 +6,7 @@
 // ============================================================================
 
 export const MAQUETTE_FR = {
-  tab: "Maquette 3D",
+  tab: "Plan 2D et 3D",
   title: "Maquette du site",
   hint: "Construite d'après la fiche : type, capacité, hébergés, besoins.",
   honesty:
@@ -147,6 +147,29 @@ export const MAQUETTE_FR = {
   preview_hint: "Implantation type, mise à jour pendant la saisie.",
   preview_needs: "À prévoir à pleine capacité : {toilets} latrines, {taps} robinets, {water} m³ d'eau par jour, {covered} m² couverts.",
   preview_land: "Terrain : {land} m².",
+  // --- plan composé, plan à plat (ADR 0054) ---
+  hint_composed: "Plan composé par {by} le {date} : les composants sont là où ils ont été posés.",
+  honesty_composed:
+    "Plan composé à la main : chaque composant est là où il a été posé. Les besoins en latrines, en eau et en surface sont calculés aux repères Sphère. Qui dort où n'est pas enregistré ; la répartition affichée est un calcul.",
+  sum_hybrid: "{hard} places en dur et {tents} tentes, {o} hébergés pour {c} places, {toilets} latrines, {taps} robinets.",
+  view: "Affichage du site",
+  view_2d: "Plan 2D",
+  view_3d: "Vue 3D",
+  aria_plan: "Plan du site de {name} : {summary}",
+  keys_plan: "Glissez pour déplacer le plan, pincez ou Ctrl + molette pour zoomer, touchez une tente ou une salle pour lire sa fiche. Au clavier : flèches, + et −, 0 pour tout revoir.",
+  fit: "Voir tout le site",
+  level: "Niveau",
+  gate: "Portail",
+  cut_both_closed: "Toits et tentes fermés",
+  cut_both_open: "Toits et tentes ouverts",
+  l_tent: "Tente",
+  l_building: "Bâtiment en dur",
+  l_road: "Voie",
+  l_service: "Service",
+  l_water: "Eau",
+  l_mast: "Mât d'éclairage",
+  src_plan: "Plan composé",
+  inv_placed: "sur le plan : {n}",
 };
 
 export type MaquetteDict = typeof MAQUETTE_FR;

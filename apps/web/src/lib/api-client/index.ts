@@ -43,6 +43,8 @@ export type SharePositionBody = Json<NonNullable<paths["/api/tracking/trackers/{
 export type CreateHospitalBody = Json<NonNullable<paths["/api/hospitals"]["post"]["requestBody"]>>;
 export type UpdateHospitalBody = Json<NonNullable<paths["/api/hospitals/{id}"]["patch"]["requestBody"]>>;
 export type UpdateUnitBody = Json<NonNullable<paths["/api/units/{id}"]["patch"]["requestBody"]>>;
+/** Le plan composé d'un abri, avec la date de celui dont on est parti (ADR 0054). */
+export type SaveShelterLayoutBody = Json<NonNullable<paths["/api/shelters/{id}/layout"]["put"]["requestBody"]>>;
 export type UpdateShelterBody = Json<NonNullable<paths["/api/shelters/{id}"]["patch"]["requestBody"]>>;
 export type UpdateMorgueBody = Json<NonNullable<paths["/api/morgues/{id}"]["patch"]["requestBody"]>>;
 export type AdmitBodyBody = Json<NonNullable<paths["/api/morgues/{id}/records"]["post"]["requestBody"]>>;
@@ -369,6 +371,8 @@ export function createArgosClient(opts: ArgosClientOptions) {
     getShelters: () => client.GET("/api/shelters"),
     updateShelter: (id: string, body: UpdateShelterBody) =>
       client.PATCH("/api/shelters/{id}", { params: { path: { id } }, body }),
+    saveShelterLayout: (id: string, body: SaveShelterLayoutBody) => client.PUT("/api/shelters/{id}/layout", { params: { path: { id } }, body }),
+    removeShelterLayout: (id: string) => client.DELETE("/api/shelters/{id}/layout", { params: { path: { id } } }),
     getMorgues: () => client.GET("/api/morgues"),
     updateMorgue: (id: string, body: UpdateMorgueBody) =>
       client.PATCH("/api/morgues/{id}", { params: { path: { id } }, body }),

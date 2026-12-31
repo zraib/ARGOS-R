@@ -22,8 +22,12 @@ import { Segmented, type SegmentedOption } from "@/components/ui/Segmented";
 import { UI_ICONS } from "@/lib/icons";
 import { AGE_STYLE, type AgePart } from "@/components/abris/CapacityBar";
 import { shelterPosition } from "@/lib/ai/opsnetAffecteur";
-import { configOf, daylight, DEFAULT_LL, draftOf, placeFacts, sameSite, serviceSpot, simulate, type ServiceKind, type SiteDraft } from "@/lib/maquette";
+import { asKind, configOf, daylight, DEFAULT_LL, draftOf, placeFacts, sameSite, serviceSpot, simulate, type ServiceKind, type SiteDraft } from "@/lib/maquette";
 import type { Shelter } from "@/lib/data/modules";
+import { SitePlanView } from "@/components/abris/plan/SitePlanView";
+import { planImage } from "@/components/abris/plan/planImage";
+import type { PlanHandle } from "@/components/abris/plan/PlanSurface";
+import { SiteComposer } from "@/components/abris/composeur/SiteComposer";
 import { exportImage } from "./exportImage";
 import { HourSlider } from "./HourSlider";
 import { PlaceCard } from "./PlaceCard";
@@ -77,7 +81,10 @@ function Swatch({ children, style, className = "" }: { children: ReactNode; styl
   );
 }
 
-export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; staff: number; vehicles?: number }) {
+/** La vue où l'on était : passer d'un abri à l'autre garde le plan ou la 3D. */
+let lastView: "3d" | "2d" = "3d";
+
+export function ShelterModel({ shelter, staff, vehicles, mayCompose = false }: { shelter: Shelter; staff: number; vehicles?: number; /** Le poste peut modifier cet abri, donc composer son plan. */ mayCompose?: boolean }) {
   const t = useDict();
   const mo = useModules();
   const q = mo.maquette;
@@ -96,6 +103,8 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
   const reference = useSitePlan(record);
 
   // --- la vue ---
+  const [flat, setFlat] = useState(lastView === "2d");
+  const [composing, setComposing] = useState(false);
   const [reading, setReading] = useState<Reading>("model");
   const [cutWanted, setCut] = useState<number | null>(null);
   const [hour, setHour] = useState(MORNING);
@@ -108,9 +117,14 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
   const [day] = useState(() => new Date());
   const sceneRef = useRef<SceneHandle | null>(null);
   const frameRef = useRef<HTMLElement>(null);
-  const live = state === "live";
+  const planRef = useRef<PlanHandle | null>(null);
+  // Un poste sans 3D garde le vrai plan, pas une image fixe.
+  const sheet = flat || state === "flat";
+  const live = state === "live" && !sheet;
 
   const cut = cutWanted === null ? null : Math.min(cutWanted, plan.levels - 1);
+  /** Le plan est une coupe : il montre toujours un étage. */
+  const level = cut ?? 0;
   const view = useMemo<SceneView>(() => ({ reading, cut, hour, people }), [reading, cut, hour, people]);
   const facts = placeFacts(plan, picked);
   // Une salle d'un étage qu'on vient de retirer n'est plus désignée.
@@ -120,7 +134,7 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
   const [lng, lat] = ll ?? DEFAULT_LL;
   const where = useMemo<[number, number]>(() => [lng, lat], [lng, lat]);
   const sun = useMemo(() => daylight(day, where), [day, where]);
-  const labels = useMemo<StageLabel[]>(() => (tags ? text.labels(plan, { reading, cut }) : []), [tags, text, plan, reading, cut]);
+  const labels = useMemo<StageLabel[]>(() => (tags ? text.labels(plan, { reading, cut: sheet ? level : cut }) : []), [tags, text, plan, reading, cut, sheet, level]);
 
   const onHandle = useCallback((handle: SceneHandle | null) => {
     sceneRef.current = handle;
@@ -143,9 +157,12 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
     setPicked(code);
     spin(false);
     sceneRef.current?.select(code, true);
+    planRef.current?.centre(p.x, p.z, Math.max(p.w, p.d));
   };
   const see = (kind: ServiceKind) => {
     spin(false);
+    const at = sheet ? serviceSpot(plan, kind) : null;
+    if (at) planRef.current?.centre(at.x, at.z, at.span);
     // L'éclairage se juge la nuit, de haut.
     if (kind === "lighting") {
       setHour(21);
@@ -170,18 +187,25 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
     else void frameRef.current?.requestFullscreen().catch(() => {});
   };
 
+  const show = (v: "3d" | "2d") => {
+    lastView = v;
+    setFlat(v === "2d");
+    spin(false);
+  };
+
   const save = async () => {
-    const root = frameRef.current?.querySelector<HTMLElement>("[data-scene]");
-    const scene = sceneRef.current;
-    if (!root || !scene) return;
+    const drawing = sheet ? planRef.current?.svg() : null;
+    const root = sheet ? drawing?.parentElement?.parentElement : frameRef.current?.querySelector<HTMLElement>("[data-scene]");
+    const shot = drawing ? planImage(drawing) : sceneRef.current?.snapshot();
+    if (!root || !shot) return;
     try {
       await exportImage({
-        shot: scene.snapshot(),
+        shot,
         root,
         title: `${shelter.nom} (${shelter.ville})`,
         code: shelter.id,
-        lines: [`${simulating ? `${q.sim_on} · ` : ""}${text.summary(plan)}`, `${date(day)} · ${q.src_layout}`],
-        file: `maquette-${shelter.id}-${day.toISOString().slice(0, 10)}.png`,
+        lines: [`${simulating ? `${q.sim_on} · ` : ""}${text.summary(plan)}`, `${date(day)} · ${plan.composed ? q.src_plan : q.src_layout}`],
+        file: `${sheet ? "plan" : "maquette"}-${shelter.id}-${day.toISOString().slice(0, 10)}.png`,
         rtl: lang === "ar",
       });
     } catch {
@@ -190,14 +214,14 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
   };
 
   // --- choix du toit et de l'étage ---
-  const camp = plan.form === "camp";
+  const [closed, opened] = plan.form === "camp" ? [q.cut_tents_closed, q.cut_tents_open] : plan.form === "hybrid" ? [q.cut_both_closed, q.cut_both_open] : [q.cut_closed, q.cut_open];
   const cuts: SegmentedOption<string>[] =
     plan.levels > 1
       ? // Sur le plan à plat, il n'y a pas de toit à fermer : seulement un étage à choisir.
-        [...(state === "flat" ? [] : [{ value: "-", label: q.cut_closed }]), ...Array.from({ length: plan.levels }, (_, i) => plan.levels - 1 - i).map((l) => ({ value: String(l), label: text.floor(l) }))]
+        [...(sheet ? [] : [{ value: "-", label: closed }]), ...Array.from({ length: plan.levels }, (_, i) => plan.levels - 1 - i).map((l) => ({ value: String(l), label: text.floor(l) }))]
       : [
-          { value: "-", label: camp ? q.cut_tents_closed : q.cut_closed },
-          { value: "0", label: camp ? q.cut_tents_open : q.cut_open },
+          { value: "-", label: closed },
+          { value: "0", label: opened },
         ];
   const readings: SegmentedOption<Reading>[] = [
     { value: "model", label: q.r_model },
@@ -221,14 +245,20 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
               {full ? shelter.nom : q.title}
               {simulating && <span className="rounded-full border border-amber-500/60 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-400">{q.sim_on}</span>}
             </h3>
-            <p className="text-xs text-fg-3">{q.hint}</p>
+            <p className="text-xs text-fg-3">{plan.composed ? tpl(q.hint_composed, { by: shelter.layout?.by ?? "—", date: shelter.layout ? date(shelter.layout.at) : "—" }) : q.hint}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1">
+            {mayCompose && (
+              <button type="button" className="btn-primaire px-3 py-1.5 text-[13px] max-lg:min-h-[44px]" onClick={() => setComposing(true)}>
+                <Icon path={UI_ICONS.edit} size={14} />
+                {shelter.layout ? mo.composeur.edit : mo.composeur.open}
+              </button>
+            )}
             <button type="button" aria-pressed={draft !== null} className="btn-secondaire px-3 py-1.5 text-[13px] max-lg:min-h-[44px]" onClick={() => setDraft(draft ? null : draftOf(record))}>
               <Icon path={UI_ICONS.sliders} size={14} />
               {q.sim}
             </button>
-            {live && (
+            {(live || sheet) && (
               <button type="button" title={q.image} className="btn-discret px-2 py-1.5 text-[13px] max-lg:min-h-[44px] max-sm:min-w-[44px]" onClick={() => void save()}>
                 <Icon path={UI_ICONS.download} size={14} />
                 <span className="max-sm:sr-only">{q.image}</span>
@@ -242,9 +272,20 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
             )}
           </div>
         </div>
-        {draft && <SimulationPanel draft={draft} onChange={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))} onReset={() => setDraft(draftOf(record))} changed={simulating} />}
+        {draft && <SimulationPanel draft={draft} onChange={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))} onKind={(kind) => setDraft((d) => (d ? asKind(record, d, kind) : d))} onReset={() => setDraft(draftOf(record))} changed={simulating} />}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-4 py-2.5 sm:px-5">
+          {state !== "flat" && (
+            <Segmented
+              options={[
+                { value: "3d", label: q.view_3d },
+                { value: "2d", label: q.view_2d },
+              ]}
+              value={sheet ? "2d" : "3d"}
+              onChange={show}
+              label={q.view}
+            />
+          )}
           <Segmented options={readings} value={reading} onChange={setReading} label={q.reading} />
           {live && (
             <div role="group" aria-label={q.camera} className="flex flex-wrap items-center gap-0.5 sm:ms-auto">
@@ -257,6 +298,23 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
           )}
         </div>
 
+        {sheet && (
+          <SitePlanView
+            plan={plan}
+            reading={reading}
+            level={level}
+            selected={selected?.code ?? null}
+            onPick={setPicked}
+            labels={labels}
+            description={tpl(q.aria_plan, { name: shelter.nom, summary: text.summary(plan) })}
+            own={full}
+            handleRef={planRef}
+            className={`border-y border-line ${full ? "min-h-0 flex-1" : "aspect-square max-h-[72vh] sm:aspect-[16/10]"}`}
+          >
+            {selected && <PlaceCard plan={plan} facts={selected} onClose={() => setPicked(null)} className="absolute bottom-3 end-3 start-3 sm:start-auto sm:w-64" />}
+          </SitePlanView>
+        )}
+        {/* La scène reste montée derrière le plan : y revenir ne reconstruit rien. */}
         <ShelterStage
           plan={plan}
           view={view}
@@ -270,7 +328,7 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
           description={tpl(q.aria, { name: shelter.nom, summary: text.summary(plan) })}
           loadingText={q.loading}
           wheelAlways={full}
-          className={`border-y border-line ${full ? "min-h-0 flex-1" : "aspect-square max-h-[72vh] sm:aspect-[16/10]"}`}
+          className={`border-y border-line ${sheet ? "hidden" : ""} ${full ? "min-h-0 flex-1" : "aspect-square max-h-[72vh] sm:aspect-[16/10]"}`}
         >
           {live && (
             <>
@@ -295,7 +353,12 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-5">
           {plan.form !== "unknown" && (live || plan.levels > 1) && (
-            <Segmented options={cuts} value={cut === null ? (state === "flat" ? "0" : "-") : String(cut)} onChange={(v) => setCut(v === "-" ? null : Number(v))} label={q.cut} />
+            <Segmented options={cuts} value={cut === null ? (sheet ? "0" : "-") : String(cut)} onChange={(v) => setCut(v === "-" ? null : Number(v))} label={sheet ? q.level : q.cut} />
+          )}
+          {sheet && (
+            <Toggle on={tags} onChange={setTags}>
+              {q.labels}
+            </Toggle>
           )}
           {live && (
             <>
@@ -331,10 +394,21 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
                 <Swatch className="border border-dashed border-line-strong">{q.legend_free}</Swatch>
               </>
             )}
+            {sheet && reading !== "occupancy" && (
+              <>
+                {plan.tentModels.length > 0 && <Swatch className="border border-or-700 bg-or-100 dark:border-or-500 dark:bg-or-900">{q.l_tent}</Swatch>}
+                {plan.wings.length + plan.halls.length > 0 && <Swatch className="border-2 border-fg bg-surface">{q.l_building}</Swatch>}
+                <Swatch className="border border-blue-700 bg-blue-600/35 dark:border-blue-300 dark:bg-blue-400/40">{q.s_toilets}</Swatch>
+                <Swatch className="rounded-full border border-blue-700 bg-blue-500/25 dark:border-blue-300">{q.l_water}</Swatch>
+                <Swatch className="border border-serie-4 bg-serie-4/15">{q.l_service}</Swatch>
+                <Swatch className="bg-line-strong/70">{q.l_road}</Swatch>
+                {plan.masts.length > 0 && <Swatch className="!w-2.5 rounded-full border border-amber-700 bg-amber-400 dark:border-amber-200">{q.l_mast}</Swatch>}
+              </>
+            )}
             {reading === "services" && live && (
               <>
-                <Swatch style={{ backgroundColor: CABIN.now }}>{`${q.s_toilets} : ${q.legend_now.toLocaleLowerCase()}`}</Swatch>
-                {plan.sizing.toilets.full > plan.sizing.toilets.now && (
+                <Swatch style={{ backgroundColor: CABIN.now }}>{plan.composed ? q.s_toilets : `${q.s_toilets} : ${q.legend_now.toLocaleLowerCase()}`}</Swatch>
+                {!plan.composed && plan.sizing.toilets.full > plan.sizing.toilets.now && (
                   <Swatch className="border border-line-strong" style={{ backgroundColor: CABIN.later }}>
                     {q.legend_full}
                   </Swatch>
@@ -357,14 +431,25 @@ export function ShelterModel({ shelter, staff, vehicles }: { shelter: Shelter; s
         </div>
 
         <div className="flex flex-col gap-1 border-t border-line px-4 py-2.5 text-[11px] leading-snug text-fg-3 sm:px-5">
-          {state === "flat" ? <p role="status">{q.flat}</p> : <p>{q.keys}</p>}
+          {state === "flat" && <p role="status">{q.flat}</p>}
+          <p>{sheet ? q.keys_plan : q.keys}</p>
           {plan.form === "unknown" && <p className="text-xs text-amber-800 dark:text-amber-400">{q.unknown_kind}</p>}
           {plan.overflow > 0 && <p className="text-xs text-red-700 dark:text-danger-400">{tpl(q.overflow, { n: n(plan.overflow) })}</p>}
           {drawn && <p>{tpl(q.clipped, { n: n(plan.drawnBeds), c: n(plan.capacity) })}</p>}
         </div>
       </section>
 
-      <SiteInventory plan={plan} reference={simulating ? reference : null} onSee={live ? see : undefined} />
+      <SiteInventory plan={plan} reference={simulating ? reference : null} onSee={live || sheet ? see : undefined} />
+      {composing && (
+        <SiteComposer
+          name={shelter.nom}
+          config={record}
+          saved={shelter.layout ?? null}
+          shelterId={shelter.id}
+          ll={where}
+          onClose={() => setComposing(false)}
+        />
+      )}
     </div>
   );
 }

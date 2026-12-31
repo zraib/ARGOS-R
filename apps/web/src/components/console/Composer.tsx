@@ -247,6 +247,7 @@ export function Stepper({
         </button>
         <input
           id={id}
+          dir="ltr"
           type="number"
           inputMode="numeric"
           min={min}

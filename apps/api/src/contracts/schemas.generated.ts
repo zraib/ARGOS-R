@@ -12488,9 +12488,10 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
         "type": "string",
         "enum": [
           "dur",
+          "hybride",
           "tentes"
         ],
-        "description": "Typologie : camp de tentes ou bâtiment en dur. Absent sur les abris\nenregistrés avant la typologie — lus comme « en dur, nature inconnue »."
+        "description": "Typologie : camp de tentes, bâtiment en dur, ou les deux (hybride,\nADR 0054). Absent sur les abris enregistrés avant la typologie — lus\ncomme « en dur, nature inconnue »."
       },
       "side": {
         "type": "string",
@@ -12512,13 +12513,20 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       },
       "tents": {
         "type": "number",
-        "description": "Camp de tentes : la capacité en découle (tentes × personnes par tente)."
+        "description": "Camp de tentes ou hybride : la capacité en découle (tentes × personnes par\ntente). `perTent` manque quand un plan composé mêle plusieurs tentes."
       },
       "perTent": {
         "type": "number"
       },
+      "hardCapacity": {
+        "type": "number",
+        "description": "Hybride : les places du bâtiment ; le reste de la capacité est sous tente."
+      },
       "capacity": {
         "type": "number"
+      },
+      "layout": {
+        "$ref": "#/components/schemas/ShelterLayout"
       },
       "occupants": {
         "type": "number"
@@ -12596,6 +12604,131 @@ export const CONTRACT_SCHEMAS: Record<string, object> = {
       "adults",
       "children",
       "elderly"
+    ]
+  },
+  "ShelterLayout": {
+    "description": "Le plan tel qu'il est gardé, avec qui l'a composé et quand.",
+    "type": "object",
+    "properties": {
+      "at": {
+        "type": "string"
+      },
+      "by": {
+        "type": "string"
+      },
+      "w": {
+        "type": "number",
+        "description": "Le terrain clos, en mètres : d'est en ouest, du nord au sud."
+      },
+      "d": {
+        "type": "number"
+      },
+      "gateX": {
+        "type": "number",
+        "description": "Le portail, sur le côté sud."
+      },
+      "parts": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ShelterPart"
+        }
+      }
+    },
+    "required": [
+      "at",
+      "by",
+      "w",
+      "d",
+      "gateX",
+      "parts"
+    ]
+  },
+  "ShelterPart": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Repère du composant dans ce plan (« p12 »)."
+      },
+      "type": {
+        "type": "string",
+        "enum": [
+          "children",
+          "dorm",
+          "hall",
+          "kitchen",
+          "mast",
+          "medical",
+          "parking",
+          "pitch",
+          "reception",
+          "road",
+          "store",
+          "tents",
+          "toilets",
+          "tree",
+          "water",
+          "wing"
+        ]
+      },
+      "x": {
+        "type": "number",
+        "description": "Centre, en mètres depuis le centre du terrain : x vers l'est, z vers le sud."
+      },
+      "z": {
+        "type": "number"
+      },
+      "rot": {
+        "type": "number",
+        "description": "Rotation en degrés, par pas de 15 ; à 0 la façade regarde le sud, à 90 l'est."
+      },
+      "count": {
+        "type": "number",
+        "description": "Tentes du bloc, cabines, véhicules."
+      },
+      "perTent": {
+        "type": "number",
+        "description": "Bloc de tentes : personnes par tente."
+      },
+      "rows": {
+        "type": "number",
+        "description": "Bloc de tentes : une rangée, ou deux face à face."
+      },
+      "rooms": {
+        "type": "number",
+        "description": "Bâtiment : salles par niveau, niveaux."
+      },
+      "levels": {
+        "type": "number"
+      },
+      "beds": {
+        "type": "number",
+        "description": "Bâtiment ou grande salle : places."
+      },
+      "tanks": {
+        "type": "number",
+        "description": "Point d'eau : réservoirs, volume de chacun en m³, robinets."
+      },
+      "tankM3": {
+        "type": "number"
+      },
+      "taps": {
+        "type": "number"
+      },
+      "w": {
+        "type": "number",
+        "description": "Voie : longueur et largeur."
+      },
+      "d": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "type",
+      "x",
+      "z",
+      "rot"
     ]
   },
   "SignalApplied": {
