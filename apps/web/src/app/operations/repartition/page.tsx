@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { dispoBadge, dispoLabel, sevBadge } from "@/lib/helpers";
 import { unitCounts } from "@/lib/units";
 import { isActiveIncident } from "@/lib/derive";
-import { commitmentsOf, unitsOn, type Commitment } from "@/lib/engagements";
+import { commitmentsOf, pendingImpediment, saidOf, unitsOn, type Commitment } from "@/lib/engagements";
 import { incidentHref } from "@/lib/nav";
 import { isRequested, sideOfRole, sideOfUnit } from "@/lib/sides";
 import { labelValue, tpl } from "@/lib/i18n/format";
@@ -34,6 +34,8 @@ import { useDuration } from "./_parts/MovementParts";
 import { EventTime } from "@/components/ui/EventTime";
 import { NeedGestures } from "@/components/demandes/NeedGestures";
 import { NeedPath } from "@/components/demandes/NeedPath";
+import { OrderGestures } from "@/components/ordres/OrderGestures";
+import { OrderNews } from "@/components/ordres/OrderNews";
 import { OUTCOME_TONE, URGENCY_TONE } from "@/components/demandes/tones";
 
 type View = "desk" | "engaged" | "moves";
@@ -112,7 +114,6 @@ export default function RepartitionPage() {
 function RepartitionDesk() {
   const units = useArgos((s) => s.units);
   const role = useArgos((s) => s.role);
-  const me = useArgos((s) => s.sessionUser?.matricule);
   const m = useModules();
   const c = m.conduite.dispatch;
   const d = m.demandes;
@@ -146,7 +147,6 @@ function RepartitionDesk() {
   const queue = useMemo(() => queueOf(board?.needs ?? [], incidents), [board, incidents]);
   const closed = useMemo(() => closedNeeds(board?.needs ?? []), [board]);
   const engageUnit = useArgos((s) => s.engageUnit);
-  const relieveUnit = useArgos((s) => s.relieveUnit);
   const showToast = useArgos((s) => s.showToast);
 
   const [view, setView] = useState<View>("desk");
@@ -277,16 +277,25 @@ function RepartitionDesk() {
 
   const engagementFor = (unitId: string) => engagements.find((e) => e.unitId === unitId);
   const commitmentFor = (unitId: string) => commitments.find((x) => x.unitId === unitId);
-  // Relever = annuler l'ordre : seul son émetteur le peut, les autres voient
-  // l'unité engagée sans bouton.
-  const canRelieve = (eng: Engagement) => !eng.id.startsWith("pending-") && (!eng.issuer || eng.issuer === me);
+  /** Où sert déjà cette unité, hors de l'incident choisi : la prendre l'en retire. */
+  const elsewhere = (unitId: string) => (commitmentFor(unitId)?.incidentIds ?? []).filter((id) => id !== selectedIncidentId);
+  // Une unité tenue par un ordre change d'incident si ce compte tranche sur lui : le serveur le dit.
+  const mayTake = (s: Suggestion) => {
+    const eng = engagementFor(s.unit.id);
+    return !!eng && eng.incidentId !== selectedIncidentId && !!eng.mission?.gestures.includes("take") && !s.excluded && mayEngage(s.unit);
+  };
   const requiredCaps = need ? capsFor(need.type) : [];
   const movingCount = movements.filter((x) => x.status === "en_route").length;
   const openMoves = movements.filter((x) => x.status === "en_route" || x.status === "planned").length;
   // Une unité que ce compte ne voit pas n'a pas de nom ici : on dit seulement qu'elle est militaire.
   const unitName = (id: string) => units.find((u) => u.id === id)?.nom ?? (id || m.moyens.hidden_unit);
   const incidentTitle = (id: string) => incidents.find((i) => i.id === id)?.titre ?? "";
-  const stateOf = (eng: Engagement) => <Pill tone={ENG_STATE[eng.state].tone} label={c[ENG_STATE[eng.state].key]} />;
+  // Un empêchement passe avant tout ; une fois en route, le dernier jalon dit où elle en est.
+  const stateOf = (eng: Engagement) => {
+    if (eng.mission && pendingImpediment(eng.mission)) return <Pill tone="red" label={c.st_blocked} />;
+    if (eng.mission?.milestones.some((x) => x.key === "on_site")) return <Pill tone="green" label={c.st_on_site} />;
+    return <Pill tone={ENG_STATE[eng.state].tone} label={c[ENG_STATE[eng.state].key]} />;
+  };
 
   const ratio = (a: number, b: number) => tpl(c.ratio, { a: f.n(a), b: f.n(b) });
   // La mesure écrite à côté de chaque jauge : la jauge dit la note du critère,
@@ -642,14 +651,16 @@ function RepartitionDesk() {
                     // Une seule commande par ligne, rendue seulement si elle existe :
                     // engager une unité libre, relever celle qu'on a engagée soi-même.
                     const action = eng ? (
-                      canRelieve(eng) ? (
+                      mayTake(s) ? (
                         <button
-                          className="btn-danger w-full px-3 py-1.5 text-xs max-lg:min-h-[44px] sm:w-auto"
-                          aria-label={tpl(c.relieve_named, { nom: s.unit.nom })}
-                          onClick={() => void relieveUnit(s.unit.id)}
+                          className="btn-secondaire w-full px-3 py-1.5 text-xs max-lg:min-h-[44px] sm:w-auto"
+                          aria-label={tpl(m.ordres.take_named, { unit: s.unit.nom })}
+                          onClick={() => openConfirm(s, "manual")}
                         >
-                          {m.dispatch.relieve}
+                          {m.ordres.take}
                         </button>
+                      ) : eng.mission ? (
+                        <OrderGestures mission={eng.mission} only={["decide", "cancel"]} className="sm:justify-end" />
                       ) : null
                     ) : !s.excluded && mayEngage(s.unit) ? (
                       <button
@@ -709,7 +720,7 @@ function RepartitionDesk() {
                           </>
                         )}
                         {/* La colonne d'action garde sa largeur au bureau, vide ou non : les jauges restent alignées. */}
-                        <div className={`shrink-0 sm:w-24 sm:text-end ${action ? "w-full" : "max-sm:hidden"}`}>{action}</div>
+                        <div className={`shrink-0 sm:w-32 sm:text-end ${action ? "w-full" : "max-sm:hidden"}`}>{action}</div>
                       </li>
                     );
                   })}
@@ -741,18 +752,17 @@ function RepartitionDesk() {
                         ))}
                       </ul>
                     </td>
-                    <td className={TD}>{order ? stateOf(order) : <Pill tone="blue" label={c.st_attached} />}</td>
+                    <td className={TD}>
+                      <span className="flex max-w-[260px] flex-col items-start gap-1.5">
+                        {order ? stateOf(order) : <Pill tone="blue" label={c.st_attached} />}
+                        {order?.mission && <OrderNews mission={order.mission} />}
+                      </span>
+                    </td>
                     <td className={`${TD_MUTED} whitespace-nowrap tabular-nums`}>{order?.etaMin === undefined ? "—" : duree(order.etaMin)}</td>
                     <td className={TD_MONO}><EventTime stack at={order?.at} /></td>
-                    <td dir="auto" className={`${TD_MUTED} max-w-[320px] [text-align:match-parent]`}>{order?.reason ?? c.reason_attached}</td>
+                    <td dir="auto" className={`${TD_MUTED} max-w-[320px] [text-align:match-parent]`}>{order ? saidOf(order.reason, unitName(unitId)) : c.reason_attached}</td>
                     <td className={TD}>
-                      {order && canRelieve(order) ? (
-                        <button className="btn-danger px-3 py-1.5 text-xs max-lg:min-h-[44px]" aria-label={tpl(c.relieve_named, { nom: unitName(unitId) })} onClick={() => void relieveUnit(unitId)}>
-                          {m.dispatch.relieve}
-                        </button>
-                      ) : (
-                        <span className="text-xs text-fg-3">—</span>
-                      )}
+                      {order?.mission?.gestures.length ? <OrderGestures mission={order.mission} /> : <span className="text-xs text-fg-3">—</span>}
                     </td>
                   </tr>
                 ))}
@@ -779,14 +789,11 @@ function RepartitionDesk() {
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
                     <Champ label={m.dispatch.eta} value={order.etaMin === undefined ? "—" : duree(order.etaMin)} chiffres />
                     <Champ label={c.col_issued} value={f.when(order.at)} chiffres />
-                    <Champ label={c.col_reason} value={order.reason} wide donnee />
+                    <Champ label={c.col_reason} value={saidOf(order.reason, unitName(unitId))} wide donnee />
                   </dl>
                 )}
-                {order && canRelieve(order) && (
-                  <button className="btn-danger min-h-[44px] w-full text-sm" aria-label={tpl(c.relieve_named, { nom: unitName(unitId) })} onClick={() => void relieveUnit(unitId)}>
-                    {m.dispatch.relieve}
-                  </button>
-                )}
+                {order?.mission && <OrderNews mission={order.mission} />}
+                {order?.mission && <OrderGestures mission={order.mission} />}
               </li>
             ))}
           </ul>
@@ -799,6 +806,7 @@ function RepartitionDesk() {
         <EngageModal
           suggestion={confirm.s}
           incidentId={selectedIncidentId}
+          leaving={elsewhere(confirm.s.unit.id)}
           need={confirm.queueId && need ? { id: confirm.queueId, label: need.label } : undefined}
           defaultReason={confirm.reason}
           onClose={() => setConfirm(null)}

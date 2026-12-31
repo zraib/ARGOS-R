@@ -2334,7 +2334,7 @@ export interface paths {
         put?: never;
         /**
          * Émettre une mission (affectation, mise en œuvre, transfert).
-         * @description Ouvre une boucle : le destinataire devra l'accepter ou la refuser avec motif. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. L'émetteur est toujours le compte de la session.
+         * @description Ouvre une boucle : le destinataire devra l'accepter. Une unité militaire ne refuse pas, elle signale un empêchement ; une unité civile ou de la Gendarmerie Royale peut refuser. `order` affecte une unité à l'incident (COIA et PC FAR pour un moyen militaire, PC opérationnel pour un moyen civil) ; `task` met en œuvre une unité déjà affectée (PC tactique). Un collaborateur civil demande, il n'ordonne pas. Une demande de moyen passe par `POST /dispatch/requests`. Une unité qui sert déjà un autre incident en change si l'émetteur tranche sur l'ordre qui la tient : le COIA l'emporte sur le PC FAR, qui est prévenu. L'émetteur est toujours le compte de la session.
          */
         post: operations["MissionsController_issue"];
         delete?: never;
@@ -2423,8 +2423,65 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refuser avec motif — réservé au destinataire. */
+        /** Refuser avec motif — réservé au destinataire, et à une unité civile ou de la Gendarmerie Royale. */
         post: operations["MissionsController_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/missions/{id}/impediment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler un empêchement, avec son motif — réservé au destinataire.
+         * @description L'ordre tient tant que celui qui a affecté l'unité n'a pas tranché. L'unité qui reprend l'exécution lève l'empêchement.
+         */
+        post: operations["MissionsController_impede"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/missions/{id}/impediment/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trancher sur un empêchement : maintenir l'ordre avec une consigne, ou relever l'unité.
+         * @description Celui qui a affecté l'unité, sa fonction, ou un niveau au-dessus.
+         */
+        post: operations["MissionsController_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/missions/{id}/arrival": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmer l'arrivée d'une unité sur zone — réservé au PC tactique. */
+        post: operations["MissionsController_confirmArrival"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2474,7 +2531,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Annuler avec motif — réservé à l'émetteur. */
+        /** Annuler avec motif — réservé à celui qui l'a émise, à sa fonction, ou à un niveau au-dessus. */
         post: operations["MissionsController_cancel"];
         delete?: never;
         options?: never;
@@ -5505,6 +5562,18 @@ export interface components {
             /** @example Unité déjà engagée sur INC-2607 */
             reason: string;
         };
+        ImpedimentDecisionDto: {
+            /**
+             * @description `maintained` : l'ordre tient, avec une consigne ; `released` : l'unité est relevée
+             * @enum {string}
+             */
+            verdict: "maintained" | "released";
+            /**
+             * @description La consigne, obligatoire si l'ordre est maintenu
+             * @example Partez avec les deux véhicules disponibles, un porte-engins vous rejoint
+             */
+            note?: string;
+        };
         MilestoneDto: {
             /** @enum {string} */
             key: "en_route" | "on_site" | "handover";
@@ -6464,6 +6533,11 @@ export interface components {
             hospitalSat: components["schemas"]["AnalyticsBar"][];
             /** @description Où en sont les victimes triées (toutes les fiches) ; `null` sans fiche. */
             triageOutcomes: components["schemas"]["AnalyticsBar"][] | null;
+        };
+        /** @description L'arrivée d'une unité sur zone, confirmée par le PC tactique (réponse 58). */
+        Arrival: {
+            at: string;
+            by: string;
         };
         /**
          * @description Entités affectées à un compte, une par nature au plus.
@@ -7744,6 +7818,24 @@ export interface components {
          * @enum {string}
          */
         IcsStatus: "approved" | "draft" | "review";
+        /**
+         * @description Ce qui empêche une unité d'exécuter un ordre, et l'issue. Sans issue,
+         *     l'empêchement attend : celui qui l'a affectée maintient l'ordre ou relève
+         *     l'unité (la mission est alors annulée) ; l'unité qui reprend l'exécution le
+         *     lève d'elle-même.
+         */
+        Impediment: {
+            reason: string;
+            at: string;
+            by: string;
+            decision?: {
+                /** @enum {string} */
+                verdict: "lifted" | "maintained" | "released";
+                note?: string;
+                at: string;
+                by: string;
+            };
+        };
         Incident: {
             id: string;
             /**
@@ -8230,7 +8322,7 @@ export interface components {
         };
         /** @description Liste de missions, telle que les routes de lecture la servent. */
         MissionList: {
-            missions: components["schemas"]["MissionSnapshot"][];
+            missions: components["schemas"]["MissionView"][];
         };
         /**
          * @description Charge utile propre au `kind`. Union discriminée : le compilateur refuse de
@@ -8293,6 +8385,42 @@ export interface components {
             /** @description Motif — obligatoire au refus et à l'annulation. */
             reason?: string;
             payload: components["schemas"]["MissionPayload"];
+            /** @description Un ordre militaire : il ne se refuse pas, il se discute par un empêchement. */
+            binding?: boolean;
+            /** @description Les empêchements signalés, le dernier à la fin. */
+            impediments?: components["schemas"]["Impediment"][];
+            arrival?: components["schemas"]["Arrival"];
+            issuedAt: string;
+            /**
+             * @description Acceptation par le destinataire (ISO 8601) : avec l'émission et les
+             *     jalons, elle mesure les délais d'intervention. Absente tant que la
+             *     mission n'est pas acceptée, et sur les missions d'avant qu'on la note.
+             */
+            acceptedAt?: string;
+            updatedAt: string;
+        };
+        /** @description Une mission et ce que ce compte peut en faire, à l'instant. */
+        MissionView: {
+            gestures: ("accept" | "cancel" | "complete" | "confirm_arrival" | "decide" | "decline" | "impede" | "milestone" | "take")[];
+            id: string;
+            /** @enum {string} */
+            kind: "order" | "resource_request" | "task" | "transfer";
+            /** @description Incident de rattachement : TOUTE mission est ancrée à un incident. */
+            incidentId: string;
+            label: string;
+            from: components["schemas"]["Party"];
+            to: components["schemas"]["Party"];
+            /** @enum {string} */
+            state: "accepted" | "cancelled" | "completed" | "declined" | "in_progress" | "issued";
+            milestones: components["schemas"]["Milestone"][];
+            /** @description Motif — obligatoire au refus et à l'annulation. */
+            reason?: string;
+            payload: components["schemas"]["MissionPayload"];
+            /** @description Un ordre militaire : il ne se refuse pas, il se discute par un empêchement. */
+            binding?: boolean;
+            /** @description Les empêchements signalés, le dernier à la fin. */
+            impediments?: components["schemas"]["Impediment"][];
+            arrival?: components["schemas"]["Arrival"];
             issuedAt: string;
             /**
              * @description Acceptation par le destinataire (ISO 8601) : avec l'émission et les
@@ -8683,7 +8811,7 @@ export interface components {
             zone: components["schemas"]["SaText"];
         };
         /** @description Une alerte adressée — discriminée par `kind`, pour que l'écran sache quoi en faire. */
-        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["AlertLevelNotice"];
+        Notice: components["schemas"]["IncidentNotice"] | components["schemas"]["PasswordResetNotice"] | components["schemas"]["MeansRequestedNotice"] | components["schemas"]["MeansAnsweredNotice"] | components["schemas"]["MeansOverdueNotice"] | components["schemas"]["OrderNotice"] | components["schemas"]["CommandNotice"] | components["schemas"]["SignalNotice"] | components["schemas"]["AlertLevelNotice"];
         /** @description Volet NRBC attaché à un incident (rempli par le wizard de déclaration). */
         NrbcDetails: {
             /** @enum {string} */
@@ -8698,6 +8826,22 @@ export interface components {
         /** @description Geste accompli, sans rien d'autre à rendre. */
         Ok: {
             ok: boolean;
+        };
+        OrderNotice: {
+            /** @enum {string} */
+            kind: "order";
+            /** @enum {string} */
+            step: "impeded" | "maintained" | "on_site" | "received" | "released" | "taken";
+            missionId: string;
+            incidentId: string;
+            unitId: string;
+            unit: string;
+            byName: string;
+            /** @description L'objet de l'ordre, le motif de l'empêchement, la consigne, ou l'incident qui prend l'unité. */
+            note?: string;
+            id: string;
+            /** @description ISO 8601. */
+            at: string;
         };
         /**
          * @description Représentation sérialisable d'un bon de travail — le seul format qui
@@ -14539,7 +14683,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Mise en œuvre d'une unité qui n'est pas affectée à cet incident. */
+            /** @description Mise en œuvre d'une unité qui n'est pas affectée à cet incident ; unité déjà affectée, ou tenue par un ordre d'un niveau au-dessus. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -14684,8 +14828,152 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Vous n'êtes pas le destinataire de cette mission, ou l'ordre est militaire : il ne se refuse pas. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MissionsController_impede: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
+            /** @description Motif manquant, ou mission qui n'est pas un ordre à une unité. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Vous n'êtes pas le destinataire de cette mission. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Un empêchement attend déjà une décision, ou la mission est close. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MissionsController_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImpedimentDecisionDto"];
+            };
+        };
+        responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
+            /** @description Ordre maintenu sans consigne. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ce compte ne tranche pas sur cet ordre. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mission introuvable ou hors de la portée du compte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Aucun empêchement n'attend de décision. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MissionsController_confirmArrival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description MissionSnapshot */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSnapshot"];
+                };
+            };
+            /** @description Seul le PC tactique confirme une arrivée. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mission introuvable ou hors de la portée du compte. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description L'unité n'a pas accusé réception, ou son arrivée est déjà confirmée. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14793,7 +15081,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Seul l'émetteur peut annuler. */
+            /** @description Ce compte ne tranche pas sur cette mission. */
             403: {
                 headers: {
                     [name: string]: unknown;

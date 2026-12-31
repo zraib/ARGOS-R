@@ -21,9 +21,9 @@ function setup(initial: DispatchState = emptyDispatchState()) {
   let refuse: Error | null = null;
   let release: (() => void) | null = null;
   const orders: DispatchOrders = {
-    engaged: async (unitId) => engaged.has(unitId),
     issue: async (request) => {
       if (refuse) throw refuse;
+      if (engaged.has(request.unitId)) throw new NeedStateError(`${request.unitId} est déjà affectée.`);
       if (release === null && hold) await new Promise<void>((r) => (release = r));
       issued.push(request);
       engaged.add(request.unitId);
@@ -126,6 +126,7 @@ describe("File du répartiteur — servir un besoin", () => {
         note: "Besoin REQ-1 : Évacuation de 6 blessés",
         etaMin: 25,
         from: { role: "pct_operations", userId: "y.tazi" },
+        reaches: expect.any(Function),
       },
     ]);
     expect(view.needs[0]).toMatchObject({ status: "served", served: { unitId: "U2", unitName: "Groupement U2", missionId: "M-0001" } });
@@ -143,7 +144,7 @@ describe("File du répartiteur — servir un besoin", () => {
     await expect(t.service.serve("REQ-1", { unitId: "", reason: "x" }, reader())).rejects.toThrow(NeedValidationError);
     await expect(t.service.serve("REQ-1", { unitId: "U9", reason: "x" }, reader())).rejects.toThrow(NeedNotFoundError);
     t.engaged.add("U1");
-    await expect(t.service.serve("REQ-1", { unitId: "U1", reason: "x" }, reader())).rejects.toThrow(/déjà engagée/);
+    await expect(t.service.serve("REQ-1", { unitId: "U1", reason: "x" }, reader())).rejects.toThrow(/déjà affectée/);
     await expect(t.service.serve("REQ-1", { unitId: "U2", reason: "x" }, reader({ sees: () => false }))).rejects.toThrow(NeedNotFoundError);
     expect(t.issued).toEqual([]);
     expect(t.saved().needs[0].status).toBe("open");

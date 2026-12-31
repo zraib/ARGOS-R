@@ -196,9 +196,12 @@ documentation interactive (Swagger) : `http://localhost:3005/api/docs`.
 | `POST` | `/api/missions` | `missions:create` | Émettre une mission (affectation, mise en œuvre, transfert). |
 | `GET` | `/api/missions/{id}` | `missions:view` | Une mission par son identifiant. |
 | `POST` | `/api/missions/{id}/accept` | `missions:update` | Accuser réception — réservé au destinataire. |
-| `POST` | `/api/missions/{id}/cancel` | `missions:update` | Annuler avec motif — réservé à l'émetteur. |
+| `POST` | `/api/missions/{id}/arrival` | `missions:update` | Confirmer l'arrivée d'une unité sur zone — réservé au PC tactique. |
+| `POST` | `/api/missions/{id}/cancel` | `missions:update` | Annuler avec motif — réservé à celui qui l'a émise, à sa fonction, ou à un niveau au-dessus. |
 | `POST` | `/api/missions/{id}/complete` | `missions:update` | Clore la boucle — réservé au destinataire. |
-| `POST` | `/api/missions/{id}/decline` | `missions:update` | Refuser avec motif — réservé au destinataire. |
+| `POST` | `/api/missions/{id}/decline` | `missions:update` | Refuser avec motif — réservé au destinataire, et à une unité civile ou de la Gendarmerie Royale. |
+| `POST` | `/api/missions/{id}/impediment` | `missions:update` | Signaler un empêchement, avec son motif — réservé au destinataire. |
+| `POST` | `/api/missions/{id}/impediment/decision` | `missions:update` | Trancher sur un empêchement : maintenir l'ordre avec une consigne, ou relever l'unité. |
 | `POST` | `/api/missions/{id}/milestone` | `missions:update` | Franchir un jalon (en route, sur zone, relève) — réservé au destinataire. |
 | `GET` | `/api/missions/inbox` | `missions:view` | Boucles ouvertes attendant un geste de moi. |
 | `GET` | `/api/missions/outbox` | `missions:view` | Boucles ouvertes que j'ai émises — le suivi de mes demandes. |
@@ -482,7 +485,7 @@ curl -s http://localhost:3005/api/orders/summary -H "Authorization: Bearer $TOK"
 
 ## Chiffres
 
-227 chemins · 301 opérations · 29 groupes.
+230 chemins · 304 opérations · 29 groupes.
 
 ## Modifier le contrat
 

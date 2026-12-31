@@ -189,7 +189,7 @@ Les anciennes adresses (`/hospinet`, `/map`…) sont redirigées
 | `/operations/incidents/[id]` | tableau de bord d'une opération |
 | `/operations/situation` | situation nationale, évolution |
 | `/operations/carte` | carte opérationnelle MapLibre : couches, 2D/3D, satellite/plan, convois, séismes, météo |
-| `/operations/repartition` | répartiteur : recommandations explicables ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, le régler, le transmettre au-dessus ou le refuser avec motif ; un besoin revient quand son ordre tombe), parcours et délai de chaque demande, besoins sortis de la file (ADR 0024, 0045) ; vue « Mouvements » : les mouvements de transport tenus par le serveur, à suivre ou terminés, fiche de chaque mouvement (avancement, arrivée attendue, retard, position du moment et sa source, historique) et ses gestes (inscrire, départ, point de situation, arrivée, modifier, annuler avec motif) selon les droits (ADR 0028) |
+| `/operations/repartition` | répartiteur : recommandations explicables ; file tenue par le serveur, qui mêle les demandes de moyens du terrain et les besoins de la conduite (inscrire un besoin, le servir en engageant une unité, le régler, le transmettre au-dessus ou le refuser avec motif ; un besoin revient quand son ordre tombe), parcours et délai de chaque demande, besoins sortis de la file (ADR 0024, 0045) ; vue « Engagements » : les unités empêchées d'abord, à trancher, relever ou réaffecter (ADR 0046) ; vue « Mouvements » : les mouvements de transport tenus par le serveur, à suivre ou terminés, fiche de chaque mouvement (avancement, arrivée attendue, retard, position du moment et sa source, historique) et ses gestes (inscrire, départ, point de situation, arrivée, modifier, annuler avec motif) selon les droits (ADR 0028) |
 | `/operations/triage` | triage de masse tenu par le serveur : compteurs START déduits des fiches, parcours des victimes, points de tri (ouvrir, fermer, renommer), une fiche par étiquette (enregistrer, retrier, évacuer, admettre, laisser libre), historique de chaque fiche (ADR 0021) |
 | `/operations/bons-de-travail` | bons de travail |
 | `/operations/dommages` | relevé des dommages (EMS-98) tenu par le serveur : fiches ouvertes et réévaluées par les agents sur le terrain, historique de chaque bâtiment (ADR 0019) |
@@ -225,7 +225,7 @@ partagent que `lib/store/shared.ts` et le type `ArgosState`.
 | `seismic` | flux EMSC, alerte globale, focus séisme |
 | `map` | couches, 3D/satellite, sélection, grille météo |
 | `command` | dispositif militaire, clôture, signalements et niveau d'alerte ; la fenêtre ouverte (`commandWindow`), une seule à la fois ; signalements relus sur l'événement temps réel `signals` (ADR 0042) |
-| `missions` | boucle fermée (ADR 0007), niveau d'alerte, comptes rendus |
+| `missions` | boucle fermée (ADR 0007, 0046) : un geste (`actOnMission`), relue sur l'événement temps réel `missions` ; niveau d'alerte, comptes rendus |
 | `nrbc` | substances, panache et sa lecture dans le temps (ADR 0005) |
 | `realtime` | liaison SSE, présence, non-lus (lot COMMS) ; passe les événements `voice` et `voiceSignal` aux salles vocales, et quitte la salle à la déconnexion |
 | `ai` | journal du Copilot, état de l'assistant et modèle préféré, prévisions de risque et de situation lues sur l'API |

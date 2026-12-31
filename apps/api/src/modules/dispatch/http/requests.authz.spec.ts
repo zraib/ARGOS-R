@@ -97,8 +97,8 @@ describe("Demandes d'une entité et comptes rendus — via HTTP", () => {
     expect((await queue(await pco())).some((n) => n.entity?.id === "FH-1")).toBe(false);
     expect((await queue(await far())).some((n) => n.entity?.id === "FH-1")).toBe(true);
     // Servie par une unité civile : le responsable de l'abri lit laquelle.
-    await base().post(`/api/dispatch/needs/${id}/serve`).set(await pco()).send({ unitId: "U7", reason: "La plus proche", etaMin: 40 }).expect(200);
-    expect(called(await mine(await abri()), libelle)).toMatchObject({ status: "served", served: { unitId: "U7" } });
+    await base().post(`/api/dispatch/needs/${id}/serve`).set(await pco()).send({ unitId: "U15", reason: "La plus proche", etaMin: 40 }).expect(200);
+    expect(called(await mine(await abri()), libelle)).toMatchObject({ status: "served", served: { unitId: "U15" } });
     // Servie, elle ne se retire plus.
     await base().post(`/api/dispatch/requests/${id}/withdraw`).set(await abri()).send({ reason: "Plus besoin" }).expect(409);
   });

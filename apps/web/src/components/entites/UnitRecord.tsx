@@ -40,6 +40,7 @@ import { MembersPanel, VehiclesPanel, useHolderRoster } from "@/components/roste
 import { RecordTabs } from "@/components/poste/RecordTabs";
 import { ROSTER_READ } from "@/lib/store/slices/roster";
 import { unitTodos } from "@/lib/poste";
+import { unitsOn } from "@/lib/engagements";
 import { fleetOf } from "@/lib/soins";
 import type { Unit } from "@/lib/types";
 import { sideOfUnit } from "@/lib/sides";
@@ -62,6 +63,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }
   const { n, pct } = useFormat();
   const permissions = useArgos((s) => s.permissions);
   const incidents = useArgos((s) => s.incidents);
+  const ordres = useArgos((s) => s.engagements);
   const membres = useArgos((s) => s.holderMembers);
   const canEdit = useCanEditUnit(unit.id);
   const vehicules = useArgos((s) => s.holderVehicles);
@@ -77,7 +79,7 @@ export function UnitRecord({ unit, onBack }: { unit: Unit; onBack?: () => void }
   const flotte = vehicules && vehicules.holderKind === "unit" && vehicules.holderId === unit.id ? vehicules.vehicles : null;
   const nommes = liste?.members.length ?? null;
   const couverture = nommes === null ? null : namedCoverage(nommes, unit.eff);
-  const servies = incidents.filter((i) => !i.archived && i.responders?.units?.includes(unit.id));
+  const servies = incidents.filter((i) => !i.archived && unitsOn(i, ordres).includes(unit.id));
   const engageSur = servies[0];
   // Le compte des engagés n'a de sens que tiré du registre : une lecture partielle (fiches seules) se tait.
   const litRegistre = permissions !== null && mayRead(permissions, "assignments:view");

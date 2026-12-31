@@ -330,7 +330,6 @@ export class DispatchService {
 
     this.serving.add(id);
     try {
-      if (await this.orders.engaged(unitId)) throw new NeedStateError(`L'unité ${unitName || unitId} est déjà engagée.`);
       const missionId = await this.orders.issue({
         incidentId: need.incidentId,
         unitId,
@@ -338,6 +337,7 @@ export class DispatchService {
         note: `Besoin ${need.id} : ${need.label}`,
         ...(etaMin !== undefined ? { etaMin } : {}),
         from: reader.issuer,
+        reaches: (incidentId) => reader.sees(incidentId),
       });
       this.commit(serveNeed(this.state, id, { unitId, unitName: unitName || unitId, missionId, reason }, this.actor(reader.username), this.at()));
       // Une demande civile servie par une unité militaire : celui qui l'attend doit la voir venir.

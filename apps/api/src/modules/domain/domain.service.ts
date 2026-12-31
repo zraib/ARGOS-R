@@ -1280,6 +1280,28 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     }
   }
 
+  /** Les incidents en cours dont la fiche nomme cette unité. */
+  incidentsNaming(unitId: string): string[] {
+    return this.incidents.filter((i) => i.st !== "closed" && !i.archived && unitsNamedOn(i).includes(unitId)).map((i) => i.id);
+  }
+
+  /** L'unité change d'incident : la fiche de celui-ci ne la nomme plus, sous-incidents compris. */
+  withdrawUnit(incidentId: string, unitId: string): void {
+    const inc = this.incidents.find((i) => i.id === incidentId);
+    if (!inc || !unitsNamedOn(inc).includes(unitId)) return;
+    for (const sheet of [inc, ...(inc.subIncidents ?? [])]) {
+      if (sheet.responders?.units) sheet.responders = { ...sheet.responders, units: sheet.responders.units.filter((id) => id !== unitId) };
+    }
+    touched(inc);
+    const unit = this.units.find((u) => u.id === unitId);
+    if (unit?.dispo === "deployed") {
+      unit.dispo = "ready";
+      touched(unit);
+    }
+    this.writeFeed(`${unit?.nom ?? unitId} quitte ${incidentId}`, "bg-or-500", incidentId);
+    this.persist();
+  }
+
   /** Rattache un sous-incident à un incident et trace l'événement. */
   addSubIncident(id: string, input: Omit<SubIncident, "id" | "time"> & { time?: string }): Incident | undefined {
     const inc = this.incidents.find((i) => i.id === id);
@@ -1589,7 +1611,15 @@ export class DomainService implements OnModuleInit, OnApplicationBootstrap, OnAp
     for (const m of this.morgues) if (m.deployment?.incidentId === incidentId) morgues.add(m.id);
     // Un abri rattaché sert l'opération dont il accueille les sinistrés (ADR 0036).
     const shelters = this.shelters.filter((s) => s.incidentId === incidentId).map((s) => s.id);
-    return [...(inc?.responders?.units ?? []), ...(inc?.responders?.hospitals ?? []), ...(inc?.responders?.morgues ?? []), ...morgues, ...shelters];
+    const awaited = this.serving.flatMap((of) => of(incidentId));
+    return [...(inc?.responders?.units ?? []), ...(inc?.responders?.hospitals ?? []), ...(inc?.responders?.morgues ?? []), ...morgues, ...shelters, ...awaited];
+  }
+
+  /** Les entités qu'un autre module attend sur un incident : l'unité qu'un ordre y envoie. */
+  private readonly serving: ((incidentId: string) => string[])[] = [];
+
+  registerServing(of: (incidentId: string) => string[]): void {
+    this.serving.push(of);
   }
 
   listUnits(): Unit[] {

@@ -2,14 +2,14 @@
 // IRIS — adaptateurs de la file du répartiteur vers le reste de l'API
 // ============================================================================
 
-import type { DomainService, Incident } from "@/modules/domain/domain.service";
-import { farActive } from "@/modules/domain/command.rules";
+import type { DomainService } from "@/modules/domain/domain.service";
+import { farActive, farBase } from "@/modules/domain/command.rules";
 import type { UsersService } from "@/modules/iam/users.service";
 import type { MissionService } from "@/modules/missions/application/mission.service";
-import { MissionActorError, MissionValidationError } from "@/modules/missions/domain/mission-errors";
+import { MissionActorError, MissionValidationError, UnitHeldError } from "@/modules/missions/domain/mission-errors";
 import type { RealtimeService } from "@/modules/realtime/realtime.service";
 import { ALERT_AFTER_MIN, cellOf, type NeedCell, type NeedLevel } from "@/modules/dispatch/domain/levels";
-import { NeedValidationError, type DispatchNeed, type NeedSide } from "@/modules/dispatch/domain/needs";
+import { NeedStateError, NeedValidationError, type DispatchNeed, type NeedSide } from "@/modules/dispatch/domain/needs";
 import type { NoticesService } from "@/modules/realtime/notices.service";
 import type { NoticeInput } from "@/modules/realtime/realtime.service";
 import type { Role } from "@/shared/permissions";
@@ -76,17 +76,9 @@ export class DomainUnits implements DispatchUnits {
   }
 }
 
-/** États d'un ordre qui tient encore l'unité. */
-const OPEN = new Set(["issued", "accepted", "in_progress"]);
-
 /** Les ordres passent par la boucle des missions, comme depuis l'écran de répartition. */
 export class MissionOrders implements DispatchOrders {
-  constructor(private readonly missions: Pick<MissionService, "list" | "issue">) {}
-
-  async engaged(unitId: string): Promise<boolean> {
-    const orders = await this.missions.list({ kind: "order" });
-    return orders.some((m) => OPEN.has(m.state) && m.payload.kind === "order" && m.payload.unitId === unitId);
-  }
+  constructor(private readonly missions: Pick<MissionService, "issue">) {}
 
   async issue(request: OrderRequest): Promise<string> {
     try {
@@ -99,9 +91,12 @@ export class MissionOrders implements DispatchOrders {
           payload: { kind: "order", unitId: request.unitId, note: request.note, ...(request.etaMin !== undefined ? { etaMin: request.etaMin } : {}) },
         },
         request.from.userId,
+        request.reaches,
       );
       return mission.id;
     } catch (e) {
+      // L'unité sert ailleurs sur ordre d'un niveau au-dessus, ou sert déjà cet incident.
+      if (e instanceof UnitHeldError) throw new NeedStateError(e.message);
       // La boucle refuse l'ordre (objet trop long, émetteur illisible) : c'est la saisie qui ne va pas.
       if (e instanceof MissionValidationError || e instanceof MissionActorError) throw new NeedValidationError(e.message);
       throw e;
@@ -119,12 +114,6 @@ export class RealtimeDispatchEvents implements DispatchEvents {
   changed(): void {
     this.realtime?.emit({ kind: "dispatch" });
   }
-}
-
-/** Où siège le PC FAR qui conduit cet incident : sur le sien, ou sur celui pour lequel il a été activé (ADR 0042). */
-function farBase(incident: Pick<Incident, "id" | "command">): string {
-  const far = incident.command?.far;
-  return far?.leadId && !far.ended ? far.leadId : incident.id;
 }
 
 /** À chaque PC, qui reçoit une demande : le chef, et la cellule que sa nature désigne (le Soutien médical relève de la logistique). */

@@ -35,6 +35,7 @@ const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const typingSent = new Map<string, number>();
 
 let domainReload: (() => void) | null = null;
+let missionsReload: (() => void) | null = null;
 
 export interface TypingSignal {
   matricule: string;
@@ -158,6 +159,7 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           const dit = noticeText(n, s.dict, s.modulesDict);
           s.showToast(`${dit.what} — ${dit.title}${n.kind === "password_reset_requested" ? ` (${n.matricule})` : ""}`);
           if (n.kind === "incident_declared" || n.kind === "command") void get().loadDomain({ ai: false });
+          if (n.kind === "order") void get().loadMissions();
           if (n.kind === "alert_level") void get().loadPosture();
           if (n.kind === "signal") void get().loadSignals();
           if (s.sounds.alerts) playNotificationTone();
@@ -174,6 +176,13 @@ export const createRealtimeSlice: StateCreator<ArgosState, [], [], RealtimeSlice
           // (le serveur les recalcule une fois pour tous les postes).
           domainReload ??= throttledReload(() => void get().loadDomain());
           domainReload();
+          return;
+        }
+        if (e.kind === "missions") {
+          // Un ordre donné, empêché, tranché ou repris : l'unité et les PC le
+          // voient aussitôt, sans attendre le relevé périodique.
+          missionsReload ??= throttledReload(() => void get().loadMissions());
+          missionsReload();
           return;
         }
         if (e.kind === "orsec") {

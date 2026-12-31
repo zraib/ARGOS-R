@@ -3,7 +3,7 @@
 //
 // COUCHE APPLICATION : elle orchestre le domaine et les ports, sans connaître
 // aucun détail technique. Elle n'importe ni Drizzle, ni un DTO HTTP, ni le fil
-// d'événements — uniquement le domaine et les quatre ports du module.
+// d'événements — uniquement le domaine et les cinq ports du module.
 //
 // Le service ne décide JAMAIS qui a le droit de faire quoi sur une mission :
 // cette règle appartient à l'agrégat (`accept` refuse un acteur qui n'est pas
@@ -15,12 +15,15 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
   Mission,
+  type ImpedimentVerdict,
   type MissionActor,
+  type MissionGesture,
   type MissionMilestoneKey,
   type MissionSnapshot,
   type NewMissionProps,
 } from "@/modules/missions/domain/mission";
-import { MissionNotFoundError } from "@/modules/missions/domain/mission-errors";
+import { commands } from "@/modules/missions/domain/chain";
+import { MissionNotFoundError, UnitHeldError } from "@/modules/missions/domain/mission-errors";
 import { MISSION_CLOCK, type Clock } from "@/modules/missions/ports/clock.port";
 import { MISSION_ID_GENERATOR, type MissionIdGenerator } from "@/modules/missions/ports/mission-id.port";
 import {
@@ -28,18 +31,27 @@ import {
   type MissionEvent,
   type MissionEventPublisher,
 } from "@/modules/missions/ports/mission-events.port";
+import { UNIT_POSTS, type UnitPosts } from "@/modules/missions/ports/unit-posts.port";
 import {
   MISSION_REPOSITORY,
   type MissionQuery,
   type MissionRepository,
 } from "@/modules/missions/ports/mission-repository.port";
 
-/** Émission d'une mission — l'identifiant est attribué par le générateur. */
-export type IssueMissionInput = Omit<NewMissionProps, "id">;
+/** Émission d'une mission — l'identifiant est attribué par le générateur, et l'unité dit si l'ordre l'oblige. */
+export type IssueMissionInput = Omit<NewMissionProps, "id" | "binding">;
+
+/** Les incidents que voit celui qui émet : il ne reprend pas une unité qui sert ailleurs, hors de sa portée. */
+export type Reach = (incidentId: string) => boolean;
+
+/** Une mission et ce que ce compte peut en faire, à l'instant. */
+export interface MissionView extends MissionSnapshot {
+  gestures: MissionGesture[];
+}
 
 /** Liste de missions, telle que les routes de lecture la servent. */
 export interface MissionList {
-  missions: MissionSnapshot[];
+  missions: MissionView[];
 }
 
 /** Un module qui suit les transitions (la file du répartiteur, par exemple). */
@@ -56,13 +68,75 @@ export class MissionService {
     @Inject(MISSION_CLOCK) private readonly clock: Clock,
     @Inject(MISSION_ID_GENERATOR) private readonly ids: MissionIdGenerator,
     @Inject(MISSION_EVENT_PUBLISHER) private readonly events: MissionEventPublisher,
+    @Inject(UNIT_POSTS) private readonly units: UnitPosts,
   ) {}
 
-  /** Ouvre une boucle : émet une mission vers son destinataire. */
-  async issue(input: IssueMissionInput, actor?: string): Promise<MissionSnapshot> {
+  /**
+   * Ouvre une boucle : émet une mission vers son destinataire.
+   *
+   * Affecter une unité qui sert déjà ailleurs la fait CHANGER d'incident
+   * (réponse 56), si l'émetteur tranche sur l'ordre qui la tient ; sinon
+   * l'émission est refusée, et rien n'a bougé.
+   */
+  async issue(input: IssueMissionInput, actor?: string, reaches: Reach = () => true): Promise<MissionSnapshot> {
+    const unitId = input.payload.kind === "order" || input.payload.kind === "task" ? input.payload.unitId : undefined;
+    const binding = unitId !== undefined && this.units.isBound(unitId);
     const id = await this.ids.next();
-    const mission = Mission.issue({ ...input, id }, this.clock.now());
+    const mission = Mission.issue({ ...input, id, binding }, this.clock.now());
+    if (input.payload.kind === "order" && unitId) await this.takeOver(unitId, input, reaches, actor);
     return this.persistAndPublish(mission, "mission.issued", undefined, actor);
+  }
+
+  /** Libère l'unité des incidents où elle sert déjà. Tout est vérifié avant le premier geste. */
+  private async takeOver(unitId: string, input: IssueMissionInput, reaches: Reach, actor: string | undefined): Promise<void> {
+    const name = this.units.nameOf(unitId);
+    const role = input.from.role;
+    const orders = (await this.repo.findAll({ kind: "order", openOnly: true })).filter((m) => m.payload.kind === "order" && m.payload.unitId === unitId);
+    if (orders.some((m) => m.incidentId === input.incidentId)) throw new UnitHeldError(`${name} est déjà affectée à ${input.incidentId}.`);
+    const sheets = this.units.namedOn(unitId).filter((id) => id !== input.incidentId);
+    const held = [...orders.map((m) => ({ id: m.incidentId, by: m.from.role })), ...sheets.map((id) => ({ id, by: this.units.authorityOf(unitId) }))].find((h) => !reaches(h.id) || !commands(role, h.by));
+    if (held) {
+      throw new UnitHeldError(
+        reaches(held.id)
+          ? `${name} sert déjà ${held.id}, sur ordre d'un niveau au-dessus du vôtre : c'est à lui de la relever.`
+          : `${name} sert déjà un incident hors de votre portée : le COIA peut la faire changer d'incident.`,
+      );
+    }
+    for (const order of orders) await this.reassign(order, input.incidentId, name, actor);
+    for (const id of sheets) this.units.withdraw(unitId, id);
+  }
+
+  /** L'ordre qui tenait l'unité s'efface devant le nouveau, et celui qui l'avait donné le saura. */
+  private async reassign(order: MissionSnapshot, incidentId: string, name: string, actor: string | undefined): Promise<void> {
+    const mission = Mission.restore(order);
+    mission.cancelBySystem(`${name} change d'incident : ${incidentId}.`, this.clock.now());
+    await this.persistAndPublish(mission, "mission.cancelled", order.state, actor, incidentId);
+  }
+
+  /** L'unité signale ce qui l'empêche d'exécuter. */
+  async impede(id: string, actor: MissionActor, reason: string): Promise<MissionSnapshot> {
+    const { mission, before } = await this.load(id);
+    mission.impede(actor, reason, this.clock.now());
+    return this.persistAndPublish(mission, "mission.impeded", before, actor.userId);
+  }
+
+  /** Celui qui a affecté l'unité maintient l'ordre, ou la relève. */
+  async decide(id: string, actor: MissionActor, verdict: ImpedimentVerdict, note?: string): Promise<MissionSnapshot> {
+    const { mission, before } = await this.load(id);
+    mission.decide(actor, verdict, note, this.clock.now());
+    return this.persistAndPublish(mission, verdict === "released" ? "mission.cancelled" : "mission.maintained", before, actor.userId);
+  }
+
+  /** Le PC tactique confirme l'arrivée de l'unité. */
+  async confirmArrival(id: string, by: string): Promise<MissionSnapshot> {
+    const { mission, before } = await this.load(id);
+    mission.confirmArrival(by, this.clock.now());
+    return this.persistAndPublish(mission, "mission.arrived", before, by);
+  }
+
+  /** Les gestes offerts à cet acteur sur cette mission. */
+  gesturesFor(snapshot: MissionSnapshot, actor: MissionActor, context: { reaches: boolean; employs: boolean }): MissionGesture[] {
+    return Mission.restore(snapshot).gesturesFor(actor, context);
   }
 
   /** Le destinataire accuse réception. */
@@ -93,7 +167,7 @@ export class MissionService {
     return this.persistAndPublish(mission, "mission.completed", before, actor.userId);
   }
 
-  /** L'émetteur annule, motif obligatoire. */
+  /** Celui qui l'a émise, ou un niveau au-dessus, annule : motif obligatoire. */
   async cancel(id: string, actor: MissionActor, reason: string): Promise<MissionSnapshot> {
     const { mission, before } = await this.load(id);
     mission.cancel(actor, reason, this.clock.now());
@@ -163,6 +237,19 @@ export class MissionService {
     return this.repo.removeByIncident(incidentId);
   }
 
+  /** Une affectation finie emporte les tâches que l'unité tenait sur cet incident : elles n'ont plus personne pour les faire. */
+  private async closeTasks(order: MissionSnapshot, actor: string | undefined): Promise<void> {
+    if (order.payload.kind !== "order" || !["declined", "completed", "cancelled"].includes(order.state)) return;
+    const { unitId } = order.payload;
+    const tasks = await this.repo.findAll({ incidentId: order.incidentId, kind: "task", openOnly: true });
+    for (const t of tasks) {
+      if (t.payload.kind !== "task" || t.payload.unitId !== unitId) continue;
+      const task = Mission.restore(t);
+      task.cancelBySystem(`Affectation ${order.id} terminée.`, this.clock.now());
+      await this.persistAndPublish(task, "mission.cancelled", t.state, actor);
+    }
+  }
+
   /** Charge un agrégat et retient son état d'avant, pour l'événement. */
   private async load(id: string): Promise<{ mission: Mission; before: MissionSnapshot["state"] }> {
     const snapshot = await this.repo.findById(id);
@@ -179,6 +266,7 @@ export class MissionService {
     type: MissionEvent["type"],
     from: MissionSnapshot["state"] | undefined,
     actor: string | undefined,
+    reassignedTo?: string,
   ): Promise<MissionSnapshot> {
     const snapshot = mission.snapshot();
     await this.repo.save(snapshot);
@@ -186,6 +274,7 @@ export class MissionService {
       type,
       mission: snapshot,
       ...(from ? { from } : {}),
+      ...(reassignedTo ? { reassignedTo } : {}),
       ...(actor ? { actor } : {}),
       at: this.clock.now().toISOString(),
     };
@@ -197,6 +286,7 @@ export class MissionService {
         this.logger.warn(`Suivi de ${type} impossible : ${(e as Error).message}`);
       }
     }
+    await this.closeTasks(snapshot, actor);
     return snapshot;
   }
 }

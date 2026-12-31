@@ -61,6 +61,8 @@ export interface OrderRequest {
   note: string;
   etaMin?: number;
   from: OrderIssuer;
+  /** Les incidents que voit l'émetteur : il ne reprend pas une unité qui sert hors de sa portée. */
+  reaches: (incidentId: string) => boolean;
 }
 
 /**
@@ -68,9 +70,10 @@ export interface OrderRequest {
  * « order ») vers elle, par la même boucle que l'écran de répartition.
  */
 export interface DispatchOrders {
-  /** L'unité est-elle déjà sous un ordre ouvert (émis, accepté, en cours) ? */
-  engaged(unitId: string): Promise<boolean>;
-  /** Émet l'ordre ; rend son identifiant. Lève si la boucle le refuse. */
+  /**
+   * Émet l'ordre ; rend son identifiant. Une unité qui sert ailleurs change
+   * d'incident si l'émetteur tranche sur l'ordre qui la tient ; sinon, lève.
+   */
   issue(request: OrderRequest): Promise<string>;
 }
 export const DISPATCH_ORDERS = Symbol("DISPATCH_ORDERS");

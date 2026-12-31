@@ -15,6 +15,7 @@ import { useArgos, useDict, useModules } from "@/lib/store";
 import { tpl } from "@/lib/i18n/format";
 import { useFormat } from "@/lib/i18n/useFormat";
 import { UI_ICONS } from "@/lib/icons";
+import { Icon } from "@/components/ui/Icon";
 import { corpsOf } from "@/lib/corps";
 import { NEED_LIMITS } from "@/lib/data/dispatch";
 import { dispoLabel } from "@/lib/helpers";
@@ -25,6 +26,7 @@ import { useDuration } from "./MovementParts";
 export function EngageModal({
   suggestion,
   incidentId,
+  leaving = [],
   need,
   defaultReason,
   onClose,
@@ -32,6 +34,8 @@ export function EngageModal({
 }: {
   suggestion: Suggestion;
   incidentId: string;
+  /** Les incidents que l'unité quitte pour celui-ci : elle n'en sert qu'un à la fois. */
+  leaving?: readonly string[];
   /** Le besoin de la file que l'engagement solde. */
   need?: { id: string; label: string };
   defaultReason: string;
@@ -89,6 +93,12 @@ export function EngageModal({
             </p>
           )}
         </div>
+        {leaving.length > 0 && (
+          <p className="flex items-start gap-1.5 text-xs leading-snug text-amber-800 dark:text-amber-300">
+            <Icon path={UI_ICONS.alert} size={13} className="mt-0.5 shrink-0" />
+            {tpl(m.ordres.take_note, { from: leaving.join(", "), to: incidentId })}
+          </p>
+        )}
         {demande && <p className="text-xs leading-snug text-fg-2">{r.ask_note}</p>}
       </ComposerStep>
       <ComposerStep index={2} last title={m.dispatch.reason} hint={tpl(m.conduite.dispatch.engage_reason_hint, { unit: u.nom })} done={reason.trim().length > 0}>

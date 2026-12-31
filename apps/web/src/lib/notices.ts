@@ -33,7 +33,7 @@ export interface NoticeText {
   detail?: string;
 }
 
-export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes">): NoticeText {
+export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "dispositif" | "demandes" | "ordres">): NoticeText {
   switch (n.kind) {
     case "incident_declared":
       return { title: n.titre, what: t.notif_incident_declared, detail: n.region };
@@ -41,6 +41,11 @@ export function noticeText(n: Notice, t: Dict, m: Pick<ModulesDict, "moyens" | "
       return { title: n.nom, what: t.notif_reset_requested, detail: n.matricule };
     case "means_requested":
       return { title: n.label, what: n.from === "civil" ? m.moyens.notice.requested_civil : m.moyens.notice.requested_military, detail: n.byName };
+    case "order": {
+      const o = m.ordres.notice;
+      const said = n.step === "taken" ? [tpl(o.taken_by, { name: n.byName, incident: n.note ?? "" })] : [n.byName, n.note];
+      return { title: n.unit, what: [o[n.step], ...said].filter(Boolean).join(" · "), detail: n.incidentId };
+    }
     case "means_answered": {
       const { served, refused } = m.moyens.notice;
       const { settled, forwarded } = m.demandes.notice;

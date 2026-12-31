@@ -44,6 +44,7 @@ const LOOK: Record<Notice["kind"], { icon: string; urgent: boolean }> = {
   means_requested: { icon: NAV_ICONS.dispatch, urgent: false },
   means_answered: { icon: NAV_ICONS.dispatch, urgent: false },
   means_overdue: { icon: UI_ICONS.clock, urgent: true },
+  order: { icon: NAV_ICONS.res, urgent: true },
   password_reset_requested: { icon: UI_ICONS.key, urgent: false },
 };
 
@@ -51,6 +52,7 @@ export function NotificationBell() {
   const t = useDict();
   const m = useModules();
   const avis = m.moyens.notice;
+  const { ordres } = m;
   const dispositif = m.dispositif.notice;
   const router = useRouter();
   const unread = useArgos((s) => s.rtUnread);
@@ -117,6 +119,11 @@ export function NotificationBell() {
       router.push(needHref(n.needId));
       return;
     }
+    if (n.kind === "order") {
+      // Un responsable lit ses ordres sur son poste ; les PC, sur la fiche de l'incident.
+      router.push(isResponsibleRole(role) ? HREF.myresp : incidentHref(n.incidentId));
+      return;
+    }
     if (n.kind === "alert_level") {
       openCommand({ kind: "alert" });
       return;
@@ -153,6 +160,7 @@ export function NotificationBell() {
     means_requested: avis.open,
     means_answered: avis.open,
     means_overdue: avis.open,
+    order: ordres.notice.open,
     command: dispositif.open_incident,
     signal: dispositif.open_signals,
     alert_level: dispositif.open_alert,

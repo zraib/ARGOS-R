@@ -178,7 +178,7 @@ describe("Moyens militaires — ce qu'un compte civil lit, demande et engage", (
     // Le Wali dirige le PC opérationnel, dont la Cellule opérations affecte (réponse 49).
     await base().post("/api/missions").set(await wali()).send(order("U13")).expect(403);
     await base().post("/api/missions").set(await pco()).send(order("U13")).expect(201);
-    await base().post("/api/missions").set(await far()).send(order("U4")).expect(201);
+    await base().post("/api/missions").set(await far()).send(order("U5")).expect(201);
     // La mise en œuvre reste au PC tactique, unités civiles comprises.
     await base().post("/api/missions").set(await wali()).send({ ...order("U13"), payload: { kind: "task", unitId: "U13" } }).expect(403);
   });

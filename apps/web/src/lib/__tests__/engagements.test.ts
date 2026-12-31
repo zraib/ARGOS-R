@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commitmentsOf, engagementsFromMissions, unitsOn } from "@/lib/engagements";
+import { commitmentsOf, engagementsFromMissions, pendingImpediment, unitsOn } from "@/lib/engagements";
 import type { Incident, Mission } from "@/lib/types";
 
 const order = (id: string, unitId: string, state: Mission["state"], issuedAt: string, etaMin?: number): Mission => ({
@@ -14,6 +14,7 @@ const order = (id: string, unitId: string, state: Mission["state"], issuedAt: st
   payload: { kind: "order", unitId, ...(etaMin !== undefined ? { etaMin } : {}) },
   issuedAt,
   updatedAt: issuedAt,
+  gestures: [],
 });
 
 describe("engagements lus sur les missions « ordre »", () => {
@@ -34,7 +35,7 @@ describe("engagements lus sur les missions « ordre »", () => {
       order("recent", "U1", "issued", "2026-01-01T09:00:00Z", 42),
     ]);
     expect(rest).toEqual([]);
-    expect(e).toMatchObject({ id: "recent", unitId: "U1", incidentId: "INC-1", state: "issued", issuer: "M-1", etaMin: 42 });
+    expect(e).toMatchObject({ id: "recent", unitId: "U1", incidentId: "INC-1", state: "issued", etaMin: 42 });
     expect(e.at).toBe("2026-01-01T09:00:00Z");
   });
 
@@ -60,5 +61,25 @@ describe("unités au travail — la fiche de l'incident et les ordres, une seule
       ["U1", ["INC-1"], "M2"],
       ["U2", ["INC-1", "INC-2"], undefined],
     ]);
+  });
+});
+
+describe("un empêchement attend une décision (ADR 0046)", () => {
+  const bloque = (id: string, unitId: string, over: Partial<Mission> = {}): Mission => ({
+    ...order(id, unitId, "issued", "2026-01-01T10:00:00Z"),
+    impediments: [{ reason: "Route coupée", at: "2026-01-01T10:05:00Z", by: "r.m1" }],
+    ...over,
+  });
+
+  it("tranché, levé, ou l'ordre clos : il n'attend plus", () => {
+    expect(pendingImpediment(bloque("M1", "U1"))?.reason).toBe("Route coupée");
+    expect(pendingImpediment(bloque("M1", "U1", { state: "cancelled" }))).toBeUndefined();
+    expect(pendingImpediment(bloque("M1", "U1", { impediments: [{ reason: "x", at: "", by: "", decision: { verdict: "maintained", at: "", by: "" } }] }))).toBeUndefined();
+    expect(pendingImpediment(order("M1", "U1", "issued", "2026-01-01T10:00:00Z"))).toBeUndefined();
+  });
+
+  it("l'unité empêchée passe devant les autres", () => {
+    const eng = engagementsFromMissions([order("M1", "U1", "in_progress", "2026-01-01T11:00:00Z"), bloque("M2", "U2")]);
+    expect(commitmentsOf([], eng).map((c) => c.unitId)).toEqual(["U2", "U1"]);
   });
 });

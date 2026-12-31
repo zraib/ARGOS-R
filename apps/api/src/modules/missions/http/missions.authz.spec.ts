@@ -33,6 +33,11 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
 
   /** Le COIA affecte l'unité U2 : l'ordre part vers son responsable. Rend son identifiant. */
   const issueOrderToU2 = async (tok: string): Promise<string> => {
+    // L'unité peut déjà y servir (test précédent) : on la relève d'abord.
+    const open = (await base().get("/api/missions?openOnly=true&kind=order").set("Authorization", `Bearer ${tok}`).expect(200)).body.missions as { id: string; payload: { unitId: string } }[];
+    for (const m of open.filter((x) => x.payload.unitId === "U2")) {
+      await base().post(`/api/missions/${m.id}/cancel`).set("Authorization", `Bearer ${tok}`).send({ reason: "Reprise" }).expect(201);
+    }
     const res = await base()
       .post("/api/missions")
       .set("Authorization", `Bearer ${tok}`)
@@ -183,7 +188,7 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     for (const [m, role] of [["m.kettani", "pct_chef"], ["d.rami", "far_planification"], ["w.marrakech", "wali"], ["o.chraibi", "pco_operations"], ["s.guerraoui", "interieur"]]) {
       expect([role, (await emettre(m, role, corps("order", "U4"))).status]).toEqual([role, 403]);
     }
-    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U4"], ["b.haddad", "far_operations", "U5"], ["a.berrami", "coia", "U9"], ["r.idrissi", "strategic", "U3"], ["o.chraibi", "pco_operations", "U7"]]) {
+    for (const [m, role, unite] of [["t.mansouri", "far_chef", "U5"], ["b.haddad", "far_operations", "U6"], ["a.berrami", "coia", "U9"], ["r.idrissi", "strategic", "U3"], ["o.chraibi", "pco_operations", "U15"]]) {
       expect([role, (await emettre(m, role, corps("order", unite))).status]).toEqual([role, 201]);
     }
   });
@@ -203,22 +208,66 @@ describe("Missions — RBAC, règle de boucle et cycle de vie via HTTP", () => {
     expect((await emettre("s.bennani", "resp_unit", corps("task", "U13"))).status).toBe(403);
   });
 
+  it("un ordre militaire ne se refuse pas (403) : l'empêchement attend le PC qui a affecté l'unité, et le PC tactique confirme l'arrivée", async () => {
+    const [far, pct, u3, pco] = [await devToken("t.mansouri", "far_chef"), await devToken("m.kettani", "pct_chef"), await devToken("n.fassi", "resp_unit"), await devToken("o.chraibi", "pco_operations")];
+    const geste = (tok: string, id: string, route: string, body: object = {}) => base().post(`/api/missions/${id}/${route}`).set("Authorization", `Bearer ${tok}`).send(body);
+    const gestes = async (tok: string, id: string) =>
+      ((await base().get("/api/missions?openOnly=true").set("Authorization", `Bearer ${tok}`).expect(200)).body.missions as { id: string; gestures: string[] }[]).find((m) => m.id === id)?.gestures;
+    const ouverts = (await base().get("/api/missions?openOnly=true&kind=order").set("Authorization", `Bearer ${far}`)).body.missions as { id: string; payload: { unitId: string } }[];
+    for (const m of ouverts.filter((x) => x.payload.unitId === "U3")) await geste(await devToken("a.berrami", "coia"), m.id, "cancel", { reason: "Reprise" }).expect(201);
+    const { id } = (await emettre("t.mansouri", "far_chef", corps("order", "U3"))).body;
+    expect((await geste(u3, id, "decline", { reason: "non" })).status).toBe(403);
+    expect(await gestes(u3, id)).toEqual(["accept", "impede"]);
+    await geste(u3, id, "impediment", { reason: "Deux porteurs en panne" }).expect(201);
+    expect(await gestes(far, id)).toEqual(["decide", "cancel", "take"]);
+    expect((await geste(pct, id, "impediment/decision", { verdict: "released" })).status).toBe(403);
+    // Un civil ne sait pas que cet ordre existe.
+    expect((await geste(pco, id, "impediment/decision", { verdict: "released" })).status).toBe(404);
+    expect((await geste(far, id, "impediment/decision", { verdict: "maintained" })).status).toBe(400);
+    await geste(far, id, "impediment/decision", { verdict: "maintained", note: "Partez avec le reste" }).expect(201);
+    await geste(u3, id, "accept").expect(201);
+    expect((await geste(far, id, "arrival")).status).toBe(403);
+    expect(await gestes(pct, id)).toEqual(["confirm_arrival"]);
+    expect((await geste(pct, id, "arrival").expect(201)).body.arrival).toMatchObject({ by: "m.kettani" });
+    // Le PC FAR lit l'empêchement dans sa cloche, l'unité la consigne.
+    const cloche = async (tok: string) => ((await base().get("/api/comms/notices").set("Authorization", `Bearer ${tok}`)).body as { kind: string; step?: string; missionId?: string }[]).filter((n) => n.kind === "order" && n.missionId === id).map((n) => n.step);
+    expect(await cloche(far)).toContain("impeded");
+    expect(await cloche(u3)).toEqual(expect.arrayContaining(["received", "maintained"]));
+  });
+
+  it("le COIA l'emporte : l'unité affectée par le PC FAR change d'incident, le PC FAR ne la reprend pas (409)", async () => {
+    const pris = await emettre("a.berrami", "coia", corps("order", "U5", "INC-2613"));
+    expect(pris.status).toBe(201);
+    const retour = await emettre("t.mansouri", "far_chef", corps("order", "U5"));
+    expect(retour.status).toBe(409);
+    expect(String(retour.body.message)).toMatch(/hors de votre portée/);
+  });
+
+  it("une unité lit l'incident où un ordre l'envoie, même hors de sa région, et cesse de le lire quand l'ordre tombe", async () => {
+    const [coia, u3] = [await devToken("a.berrami", "coia"), await devToken("n.fassi", "resp_unit")];
+    const lus = async () => ((await base().get("/api/incidents").set("Authorization", `Bearer ${u3}`).expect(200)).body as { id: string }[]).map((i) => i.id);
+    expect(await lus()).not.toContain("INC-2618");
+    const { id } = (await emettre("a.berrami", "coia", corps("order", "U3", "INC-2618"))).body;
+    expect(await lus()).toContain("INC-2618");
+    await base().post(`/api/missions/${id}/cancel`).set("Authorization", `Bearer ${coia}`).send({ reason: "Reprise" }).expect(201);
+    expect(await lus()).not.toContain("INC-2618");
+  });
+
   it("l'émetteur est le compte de la session : le corps ne peut pas en nommer un autre (400)", async () => {
     expect((await emettre("a.berrami", "coia", { ...corps("order", "U2"), from: { role: "superadmin", userId: "m.zraib" } })).status).toBe(400);
   });
 
   it("chacun lit les boucles des incidents qu'il voit, et les siennes : le PC FAR celles de son opération", async () => {
-    const ailleurs = await emettre("a.berrami", "coia", corps("order", "U2", "INC-2613"));
-    expect(ailleurs.status).toBe(201);
+    const ailleurs = await issueOrderToU2(await devToken("a.berrami", "coia"));
     const far = await devToken("t.mansouri", "far_chef");
     const vues = (await base().get("/api/missions").set("Authorization", `Bearer ${far}`).expect(200)).body.missions as { incidentId: string }[];
     expect(vues.length).toBeGreaterThan(0);
     expect(vues.every((m) => m.incidentId === "INC-2616")).toBe(true);
-    await base().get(`/api/missions/${ailleurs.body.id}`).set("Authorization", `Bearer ${far}`).expect(404);
+    await base().get(`/api/missions/${ailleurs}`).set("Authorization", `Bearer ${far}`).expect(404);
     // Hors de portée, l'incident est « inconnu » : on n'y émet rien.
     expect((await emettre("t.mansouri", "far_chef", corps("order", "U5", "INC-2613"))).status).toBe(404);
     // L'unité destinataire, elle, lit l'ordre qui lui est adressé.
-    await base().get(`/api/missions/${ailleurs.body.id}`).set("Authorization", `Bearer ${await devToken("s.bennani", "resp_unit")}`).expect(200);
+    await base().get(`/api/missions/${ailleurs}`).set("Authorization", `Bearer ${await devToken("s.bennani", "resp_unit")}`).expect(200);
   });
 
   it("une mission inconnue rend 404", async () => {

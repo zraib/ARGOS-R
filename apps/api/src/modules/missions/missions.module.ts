@@ -16,8 +16,10 @@
 
 import { Module } from "@nestjs/common";
 import { DomainModule } from "@/modules/domain/domain.module";
+import { IamModule } from "@/modules/iam/iam.module";
 import { MissionService } from "@/modules/missions/application/mission.service";
 import { MissionsController } from "@/modules/missions/http/missions.controller";
+import { UNIT_POSTS } from "@/modules/missions/ports/unit-posts.port";
 import { MISSION_REPOSITORY } from "@/modules/missions/ports/mission-repository.port";
 import { MISSION_CLOCK } from "@/modules/missions/ports/clock.port";
 import { MISSION_ID_GENERATOR } from "@/modules/missions/ports/mission-id.port";
@@ -26,14 +28,20 @@ import { InMemoryMissionRepository } from "@/modules/missions/infrastructure/in-
 import { SystemClock } from "@/modules/missions/infrastructure/system-clock";
 import { SequentialMissionIdGenerator } from "@/modules/missions/infrastructure/sequential-mission-id.generator";
 import { IncidentCascadeRegistrar } from "@/modules/missions/infrastructure/incident-cascade.registrar";
+import { ServingRegistrar } from "@/modules/missions/infrastructure/serving.registrar";
+import { DomainUnitPosts } from "@/modules/missions/infrastructure/domain-unit-posts";
+import { OrderNotices } from "@/modules/missions/infrastructure/order-notices";
 import { OperationalMissionEventPublisher } from "@/modules/missions/infrastructure/operational-mission-event.publisher";
 
 @Module({
-  imports: [DomainModule],
+  imports: [DomainModule, IamModule],
   controllers: [MissionsController],
   providers: [
     MissionService,
     IncidentCascadeRegistrar,
+    OrderNotices,
+    ServingRegistrar,
+    { provide: UNIT_POSTS, useClass: DomainUnitPosts },
     { provide: MISSION_REPOSITORY, useClass: InMemoryMissionRepository },
     { provide: MISSION_CLOCK, useClass: SystemClock },
     { provide: MISSION_ID_GENERATOR, useClass: SequentialMissionIdGenerator },

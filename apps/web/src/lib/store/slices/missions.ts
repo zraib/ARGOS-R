@@ -15,6 +15,7 @@ import type {
   } from "@/lib/types";
 import { api } from "@/lib/api";
 import { engagementsFromMissions } from "@/lib/engagements";
+import { messageOf } from "@/lib/store/slices/roster";
 import {
   Engagement,
   } from "@/lib/store/shared";
@@ -52,13 +53,29 @@ export interface MissionsSlice {
     needs?: string;
     nextPoint?: string;
   }) => Promise<boolean>;
-  /** Accepter / refuser / jalonner / clore / annuler — recharge ensuite. */
-  actOnMission: (
-    id: string,
-    action: "accept" | "decline" | "milestone" | "complete" | "cancel",
-    arg?: string,
-  ) => Promise<boolean>;
+  /** Un geste sur une mission — recharge ensuite. Le message est celui du serveur quand il refuse. */
+  actOnMission: (id: string, gesture: MissionAct) => Promise<{ ok: boolean; message?: string }>;
 }
+
+/** Un geste sur une mission, avec ce qu'il demande. */
+export type MissionAct =
+  | { act: "accept" | "complete" | "confirm_arrival" }
+  | { act: "decline" | "impede" | "cancel"; reason: string }
+  | { act: "milestone"; key: MissionMilestoneKey }
+  | { act: "decide"; verdict: "maintained" | "released"; note: string };
+
+const send = (id: string, g: MissionAct) => {
+  switch (g.act) {
+    case "accept": return api.acceptMission(id);
+    case "complete": return api.completeMission(id);
+    case "confirm_arrival": return api.confirmMissionArrival(id);
+    case "decline": return api.declineMission(id, g.reason);
+    case "impede": return api.impedeMission(id, g.reason);
+    case "cancel": return api.cancelMission(id, g.reason);
+    case "milestone": return api.missionMilestone(id, g.key);
+    case "decide": return api.decideImpediment(id, g.verdict, g.note);
+  }
+};
 
 export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice> = (set, get) => ({
   missionInbox: [],
@@ -113,21 +130,16 @@ export const createMissionsSlice: StateCreator<ArgosState, [], [], MissionsSlice
     await get().loadPosture();
     return true;
   },
-  actOnMission: async (id, action, arg) => {
+  actOnMission: async (id, gesture) => {
     set({ missionBusy: true });
     try {
-      const res =
-        action === "accept" ? await api.acceptMission(id)
-        : action === "decline" ? await api.declineMission(id, arg ?? "")
-        : action === "milestone" ? await api.missionMilestone(id, (arg ?? "en_route") as MissionMilestoneKey)
-        : action === "complete" ? await api.completeMission(id)
-        : await api.cancelMission(id, arg ?? "");
-      if (res.error) return false;
+      const res = await send(id, gesture).catch(() => null);
+      if (!res || res.error) return { ok: false, message: messageOf(res?.error) };
       // La boucle a bougé : les corbeilles ET le domaine (posture d'unité,
       // fil d'événements) sont rafraîchis.
       await get().loadMissions();
       await get().loadDomain();
-      return true;
+      return { ok: true };
     } finally {
       set({ missionBusy: false });
     }

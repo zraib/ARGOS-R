@@ -49,6 +49,13 @@ export class MissionActorError extends MissionDomainError {
   }
 }
 
+/** L'unité est déjà tenue par un ordre sur lequel ce compte ne tranche pas. */
+export class UnitHeldError extends MissionDomainError {
+  constructor(message: string) {
+    super(message);
+  }
+}
+
 /** Mission introuvable. */
 export class MissionNotFoundError extends MissionDomainError {
   constructor(readonly id: string) {

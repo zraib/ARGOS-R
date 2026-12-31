@@ -744,6 +744,14 @@ export function createArgosClient(opts: ArgosClientOptions) {
     missionMilestone: (id: string, key: "en_route" | "on_site" | "handover") =>
       client.POST("/api/missions/{id}/milestone", { params: { path: { id } }, body: { key } }),
     completeMission: (id: string) => client.POST("/api/missions/{id}/complete", { params: { path: { id } } }),
+    /** Signaler ce qui empêche d'exécuter : un ordre militaire ne se refuse pas. */
+    impedeMission: (id: string, reason: string) =>
+      client.POST("/api/missions/{id}/impediment", { params: { path: { id } }, body: { reason } }),
+    /** Trancher sur un empêchement : l'ordre tient, avec une consigne, ou l'unité est relevée. */
+    decideImpediment: (id: string, verdict: "maintained" | "released", note: string) =>
+      client.POST("/api/missions/{id}/impediment/decision", { params: { path: { id } }, body: { verdict, ...(note ? { note } : {}) } }),
+    /** Le PC tactique confirme l'arrivée d'une unité. */
+    confirmMissionArrival: (id: string) => client.POST("/api/missions/{id}/arrival", { params: { path: { id } } }),
     cancelMission: (id: string, reason: string) =>
       client.POST("/api/missions/{id}/cancel", { params: { path: { id } }, body: { reason } }),
 
